@@ -1,0 +1,3137 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no"
+    />
+    <title>d4da</title>
+    <style>
+      body {
+        background-color: black;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        color: white;
+        font-family: monospace;
+      }
+      #webglCanvas {
+        display: block;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        width: 100vw;
+        height: 100vh;
+        max-width: 100vw;
+        max-height: 100vh;
+        background-color: black;
+        cursor: default;
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 0;
+      }
+      #textOverlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1;
+        overflow: hidden;
+      }
+      #textBlockContainer {
+        text-align: center;
+        pointer-events: auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        filter: none;
+        will-change: transform, filter;
+      }
+      .text-line {
+        white-space: pre;
+      }
+      .text-word {
+        display: inline-block;
+        transition: filter 0.4s ease-out, transform 0.2s ease-out;
+        filter: blur(var(--word-blur, 4px));
+        will-change: filter, transform, color;
+      }
+      .text-word:hover {
+        filter: blur(0px);
+        transform: scale(1.05);
+      }
+      .text-word:active {
+        transform: scale(1); /* Reset scale on active/down */
+      }
+      .text-word.unblurred-perm {
+        filter: blur(0px) !important;
+      }
+      .text-word.spdf-hover {
+        /* Managed by JS for dynamic color */
+      }
+
+      .text-character {
+        display: inline-block;
+        cursor: pointer;
+        position: relative;
+        transition: color 0.2s ease-out, text-shadow 0.2s ease-out;
+        will-change: color, text-shadow;
+      }
+
+      .text-character.highlight {
+        text-shadow: 0 0 8px white, 0 0 12px white;
+        color: white;
+      }
+      .text-word.highlight > .text-character {
+        text-shadow: 0 0 8px #88f, 0 0 12px #88f;
+        color: #ccf;
+      }
+
+      footer {
+        position: absolute;
+        bottom: 10px;
+        left: 10px;
+        color: rgba(255, 255, 255, 0.3);
+        font-size: 0.8em;
+        z-index: 2;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="webglCanvas"></canvas>
+    <div id="textOverlay">
+      <div id="textBlockContainer"></div>
+    </div>
+    <footer>© CAR (Clocksmith Anthony Robledo)</footer>
+
+    <script type="module">
+      const webglCanvasElement = document.getElementById("webglCanvas");
+      const textBlockContainerElement =
+        document.getElementById("textBlockContainer");
+
+      const FONT_SIZE_BASE = 16;
+      const LINE_HEIGHT_MULTIPLIER = Math.PI * 0.8;
+      const TEXT_BLOCK_MAX_WIDTH_VW = 81;
+      const WORD_BLUR_DEFAULT = 4;
+      const TEXT_BLOCK_UNBLUR_TRIGGER_INDEX = 11; // word "unblur"
+
+      const STAR_COUNT = 256;
+      const STAR_BASE_SPEED = 100;
+      const STAR_EMIT_RADIUS_VW = 10;
+      const STAR_FAR_DEPTH = -1500;
+      const STAR_NEAR_DEPTH = -50;
+      const STAR_SIZE_MIN = 0.8;
+      const STAR_SIZE_MAX = 2.2;
+      const STAR_OPACITY_MIN = 0.05;
+      const STAR_OPACITY_MAX = 0.3;
+      const STAR_TWINKLE_SPEED_MIN = 0.5;
+      const STAR_TWINKLE_SPEED_MAX = 1.5;
+
+      const TESSERACT_DURATION_MAIN = 5000;
+      const TESSERACT_SCALE_BASE_MAIN = 80;
+      const TESSERACT_ROTATION_SPEED_MAIN = { x: 0.5, y: 0.7, z: 0.3, w: 0.1 };
+      const TESSERACT_PULSE_SPEED_MAIN = 1.5;
+      const TESSERACT_PULSE_MAGNITUDE_MAIN = 0.3;
+      const TESSERACT_FADE_OUT_DURATION_MAIN = 800;
+
+      const D4DA_FRAME_DURATION = 4.0; // seconds
+      const D4DA_FRAME_MAX_DEPTH = 4;
+
+      const SPIRAL_DURATION = 3.0;
+      const SPIRAL_SPEED = 2;
+
+      const ORBITAL_PARTICLE_SPEED = 30;
+      const ORBITAL_PARTICLE_LIFE = 1.0;
+      const ORBITAL_PARTICLE_GRAVITY = 0;
+      const ORBITAL_EMISSION_RATE = 2; // Particles per frame per hovered SPDF word
+
+      const SPDF_COMPLETION_DURATION = 4.0;
+      const SPDF_COMPLETION_SHAPE_SIZE_VW = 15;
+
+      const MOVING_SHAPE_DURATION = 2.0; // seconds
+      const MOVING_SHAPE_SIZE_VW = 10; // percent of min(width, height)
+      const MOVING_SHAPE_MIN_SPEED = 300; // px/sec
+      const MOVING_SHAPE_MAX_SPEED = 600; // px/sec
+
+      const EFFECT_TRIGGER_WINDOW_MS = 3000; // Milliseconds for sequences
+      const SEQUENCE_FAIL_RESET_DELAY_MS = 500; // Delay before resetting failed sequence state
+
+      // Word Data Map: Global Index -> Properties
+      // Includes SPDF data, unblur trigger, and effect mapping for sequences/clicks
+      const WORD_DATA_MAP = {
+        4: {
+          text: "dimension",
+          isSequenceTrigger: true,
+          sequence: "d4da",
+          effectTypeClickTrail: "tesseractShape",
+        },
+        7: {
+          text: "sharp",
+          isSpdf: true,
+          spdf: "s",
+          color: "#ff00ff",
+          frequency: 660,
+          effectTypeClickTrail: "orbitalShapeS",
+        },
+        9: {
+          text: "principal",
+          isSpdf: true,
+          spdf: "p",
+          color: "#00ff00",
+          frequency: 550,
+          effectTypeClickTrail: "orbitalShapeP",
+        },
+        11: { text: "unblur", isUnblurTrigger: true },
+        12: {
+          text: "resonate",
+          isSequenceTrigger: true,
+          sequence: "d4da",
+          effectTypeClickTrail: "orbitalShape", // General orbital shape for resonate? Or something new? Let's default
+        },
+        18: {
+          text: "shadow",
+          isSequenceTrigger: true,
+          sequence: "reality",
+          effectTypeCompletion: "spiral", // Main spiral effect for sequence completion
+          effectTypeClickTrail: "spiralShape", // Small spiral for click trail
+        },
+        19: { text: "substance", isSequenceTrigger: true, sequence: "reality" },
+        20: {
+          text: "conspire",
+          isSequenceTrigger: true,
+          sequence: "reality",
+          effectTypeClickTrail: "eyeShape",
+        },
+        22: {
+          text: "diffuse",
+          isSpdf: true,
+          spdf: "d",
+          color: "#00ffff",
+          frequency: 495,
+          isSequenceTrigger: true,
+          sequence: "d4da",
+          effectTypeClickTrail: "orbitalShapeD",
+        },
+        26: {
+          text: "thoughts",
+          effectTypeCompletion: "brain", // Main brain effect for sequence completion
+        }, // This word is not a sequence trigger itself but is near the start of the 'mind' seq
+        28: {
+          text: "lucid dreaming",
+          isSequenceTrigger: true,
+          sequence: "mind",
+          effectTypeClickTrail: "brainShape", // Small brain for click trail
+        },
+        29: {
+          text: "reason",
+          isSequenceTrigger: true,
+          sequence: "d4da",
+        },
+        30: {
+          text: "fundamental",
+          isSpdf: true,
+          spdf: "f",
+          color: "#ffff00",
+          frequency: 412,
+          isSequenceTrigger: true,
+          sequence: "mind", // Also part of mind sequence
+          effectTypeClickTrail: "orbitalShapeF",
+        },
+        31: { text: "without", isSequenceTrigger: true, sequence: "mind" },
+        32: { text: "concept", isSequenceTrigger: true, sequence: "mind" },
+
+        // Add mappings for cusp (index 8) and 64-orbital (index 14)
+        8: { text: "cusp", effectTypeClickTrail: "cuspShape" },
+        14: {
+          text: "64-orbital",
+          effectTypeClickTrail: "orbitalShape64",
+        },
+      };
+
+      // Sequence Definitions: Name -> Pattern (array of global word indices)
+      const SEQUENCE_DEFINITIONS = {
+        d4da: {
+          pattern: [4, 12, 22, 29], // dimension, resonate, diffuse, reason
+          completionEffect: "d4da",
+          sound: {
+            progress: "sequenceProgress",
+            complete: "sequenceComplete",
+            fail: "sequenceFail",
+          },
+        },
+        spdf: {
+          pattern: [7, 9, 22, 30], // sharp, principal, diffuse, fundamental
+          completionEffect: "spdfCompletion",
+          sound: {
+            progress: "sequenceProgress",
+            complete: "sequenceComplete",
+            fail: "sequenceFail",
+          },
+          allowOutOfOrder: true, // SPDF completion allows any order
+        },
+        reality: {
+          pattern: [18, 19, 20], // shadow, substance, conspire
+          completionEffect: "spiralMain", // Trigger the large spiral
+          sound: {
+            progress: "sequenceProgress",
+            complete: "sequenceComplete",
+            fail: "sequenceFail",
+          },
+        },
+        mind: {
+          pattern: [28, 30, 31, 32], // lucid dreaming, fundamental, without, concept
+          completionEffect: "brainMain", // Trigger a large brain shape
+          sound: {
+            progress: "sequenceProgress",
+            complete: "sequenceComplete",
+            fail: "sequenceFail",
+          },
+        },
+      };
+
+      const TESSERACT_VERTICES_4D = [
+        [-1, -1, -1, -1],
+        [-1, -1, -1, 1],
+        [-1, -1, 1, -1],
+        [-1, -1, 1, 1],
+        [-1, 1, -1, -1],
+        [-1, 1, -1, 1],
+        [-1, 1, 1, -1],
+        [-1, 1, 1, 1],
+        [1, -1, -1, -1],
+        [1, -1, -1, 1],
+        [1, -1, 1, -1],
+        [1, -1, 1, 1],
+        [1, 1, -1, -1],
+        [1, 1, -1, 1],
+        [1, 1, 1, -1],
+        [1, 1, 1, 1],
+      ];
+      const TESSERACT_EDGES = [
+        [0, 1],
+        [0, 2],
+        [0, 4],
+        [0, 8],
+        [1, 3],
+        [1, 5],
+        [1, 9],
+        [2, 3],
+        [2, 6],
+        [2, 10],
+        [3, 7],
+        [3, 11],
+        [4, 5],
+        [4, 6],
+        [4, 12],
+        [5, 7],
+        [5, 13],
+        [6, 7],
+        [6, 14],
+        [7, 15],
+        [8, 9],
+        [8, 10],
+        [8, 12],
+        [9, 11],
+        [9, 13],
+        [10, 11],
+        [10, 14],
+        [11, 15],
+        [12, 13],
+        [12, 14],
+        [13, 15],
+        [14, 15],
+      ];
+
+      const TEXT_CONTENT = [
+        "you're traveling through another dimension, nearing a sharp cusp",
+        "principal quantum rules vanish, 64-orbital atoms resonate gently",
+        "shadow and substance conspire, and diffuse thoughts through mind",
+        "repetitive lucid dreaming is fundamental, reason without concept",
+      ];
+
+      let devicePixelRatio = window.devicePixelRatio || 1;
+      let canvasWidth, canvasHeight;
+      let currentFontSize;
+      let currentLineHeight;
+      let lastTimestamp = 0;
+      let deltaTime = 0;
+      let animationFrameId = null;
+
+      let textWordElements = [];
+      let textCharacterElements = [];
+      let spdfHoveredWord = null; // Track which SPDF word is currently hovered
+
+      let gl;
+      let starShaderProgram,
+        tesseractShaderProgram, // For main D4DA tesseract
+        particleShaderProgram, // For generic bursts and orbital emission
+        d4daFrameShaderProgram,
+        spiralShaderProgram, // For main spiral effect
+        basicShapeShaderProgram; // For click trails and completion shapes
+
+      let starPositionBuffer,
+        starSizeBuffer,
+        starOpacityBuffer,
+        starTwinkleBuffer;
+      let tesseractVertexBufferMain, tesseractIndexBufferMain;
+      let particleBuffer; // Unified buffer for particle attributes
+      let d4daFrameVertexBuffer;
+      let spiralBufferMain;
+      let shapeBuffer; // Unified buffer for static shape definitions
+
+      let starPositions = new Float32Array(STAR_COUNT * 3);
+      let starBaseOpacities = new Float32Array(STAR_COUNT);
+      let starTwinklePhases = new Float32Array(STAR_COUNT);
+      let starTwinkleSpeeds = new Float32Array(STAR_COUNT);
+
+      let tesseractRotationMain = { x: 0, y: 0, z: 0, w: 0 };
+      let perspectiveMatrix = new Float32Array(16);
+      let orthoMatrix = new Float32Array(16);
+
+      let particles = []; // {x, y, vx, vy, gravity, size, r, g, b, life, initialLife, baseOpacity, currentOpacity}
+      let activeEffects = {
+        tesseractMain: null, // {startTime, startX, startY, endX, endY, currentX, currentY, pulsePhase, currentScale, opacity, life, duration, fadeOutDuration}
+        d4daFrame: null, // {startTime, x, y, width, height, life, duration, phase, maxDepth, opacity}
+        spiralMain: null, // {startTime, x, y, size, phase, speed, life, duration, opacity}
+        spdfCompletion: null, // {startTime, life, duration, opacity, phase, shapes: [{type, color, vertices}]}
+        movingShapes: [], // [{type, vertices, color, x, y, vx, vy, life, initialLife, rotation, rotationSpeed, size}]
+      };
+
+      let pointerState = {
+        id: null,
+        x: -1,
+        y: -1,
+        startX: -1,
+        startY: -1,
+        down: false,
+        startTime: 0,
+        isHolding: false,
+        holdTimeoutId: null,
+      };
+      let hoveredCharacterRef = null;
+      let textBlockPermanentlyUnblurred = false;
+      let currentCharacterHighlight = null;
+
+      let sequenceStates = {}; // { sequenceName: { pattern, current: [], lastTime: 0, completedIndices: [] } }
+
+      let audioContext;
+      let audioSources = {};
+
+      const clamp = (num, min, max) => Math.min(Math.max(num, min), max);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const randRange = (min, max) => Math.random() * (max - min) + min;
+      const rgbHexToRgbNormalized = (rgbHex) => {
+        const hex = rgbHex.replace("#", "");
+        if (hex.length === 3) {
+          const rh = hex[0],
+            gh = hex[1],
+            bh = hex[2];
+          return [
+            parseInt(rh + rh, 16) / 255,
+            parseInt(gh + gh, 16) / 255,
+            parseInt(bh + bh, 16) / 255,
+            1.0,
+          ];
+        }
+        const r = parseInt(hex.substring(0, 2), 16) / 255;
+        const g = parseInt(hex.substring(2, 4), 16) / 255;
+        const b = parseInt(hex.substring(4, 6), 16) / 255;
+        return [r, g, b, 1.0];
+      };
+      const getWordById = (index) =>
+        textWordElements.find((w) => w.globalIndex === index);
+
+      function createShader(type, source) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          console.error("Shader compile error:", gl.getShaderInfoLog(shader));
+          gl.deleteShader(shader);
+          return null;
+        }
+        return shader;
+      }
+      function createProgram(vertexShader, fragmentShader) {
+        if (!vertexShader || !fragmentShader) {
+          console.error("Cannot create program with null shader.");
+          return null;
+        }
+        const program = gl.createProgram();
+        gl.attachShader(program, vertexShader);
+        gl.attachShader(program, fragmentShader);
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          console.error("Program link error:", gl.getProgramInfoLog(program));
+          gl.deleteProgram(program);
+          return null;
+        }
+        return program;
+      }
+
+      function createStarShaders() {
+        const vsSource = `
+          attribute vec3 aVertexPosition;
+          attribute float aBaseOpacity;
+          attribute float aTwinklePhase;
+          attribute float aTwinkleSpeed;
+          attribute float aSizeMultiplier;
+
+          uniform mat4 uProjectionMatrix;
+          uniform float uTime;
+          uniform float uDevicePixelRatio;
+          uniform vec2 uResolution;
+
+          varying lowp float vOpacity;
+
+          void main(void) {
+            vec4 viewPosition = uProjectionMatrix * vec4(aVertexPosition, 1.0);
+            gl_Position = viewPosition;
+
+            float sizeMultiplier = aSizeMultiplier;
+            gl_PointSize = sizeMultiplier / gl_Position.w * uResolution.y * 0.1 * uDevicePixelRatio;
+
+            float twinkleValue = (sin(aTwinklePhase + uTime * aTwinkleSpeed) + 1.0) / 2.0;
+            float currentOpacity = aBaseOpacity * (0.6 + twinkleValue * 0.4);
+
+            float depthFade = smoothstep(${STAR_FAR_DEPTH}.0, ${STAR_NEAR_DEPTH}.0, aVertexPosition.z);
+
+            vec2 screenPos = gl_Position.xy / gl_Position.w;
+            vec2 screenPixelPos = screenPos * uResolution / 2.0;
+            float centerDistPixels = length(screenPixelPos);
+            float emitRadiusPixels = min(uResolution.x, uResolution.y) * ${STAR_EMIT_RADIUS_VW}.0 / 100.0;
+            float circularFade = smoothstep(emitRadiusPixels, emitRadiusPixels * 1.5, centerDistPixels);
+
+            vOpacity = currentOpacity * depthFade * (1.0 - circularFade); // Fade *in* towards center
+          }
+        `;
+        const fsSource = `
+          precision lowp float;
+          varying lowp float vOpacity;
+
+          void main(void) {
+             float dist = length(gl_PointCoord - 0.5);
+             float alpha = 1.0 - smoothstep(0.4, 0.5, dist);
+
+            gl_FragColor = vec4(1.0, 1.0, 1.0, vOpacity * alpha);
+          }
+        `;
+        const vertexShader = createShader(gl.VERTEX_SHADER, vsSource);
+        const fragmentShader = createShader(gl.FRAGMENT_SHADER, fsSource);
+        starShaderProgram = createProgram(vertexShader, fragmentShader);
+      }
+
+      function createTesseractShaders() {
+        const vsSource = `
+          attribute vec4 aVertexPosition4D;
+
+          uniform mat4 uModelViewMatrix;
+          uniform mat4 uProjectionMatrix;
+          uniform float uWRotationAngle;
+          uniform float uPulseScale;
+
+          void main(void) {
+            float x = aVertexPosition4D.x;
+            float y = aVertexPosition4D.y;
+            float z = aVertexPosition4D.z;
+            float w = aVertexPosition4D.w;
+
+            float rotatedX = x * cos(uWRotationAngle) - w * sin(uWRotationAngle);
+            float rotatedW = x * sin(uWRotationAngle) + w * cos(uWRotationAngle);
+
+            float perspectiveFactor = 1.5 / (1.5 + rotatedW);
+
+            vec3 projectedPos = vec3(rotatedX, y, z) * perspectiveFactor;
+
+            gl_Position = uProjectionMatrix * uModelViewMatrix * vec4(projectedPos * uPulseScale, 1.0);
+          }
+        `;
+        const fsSource = `
+          precision lowp float;
+          uniform lowp vec4 uFragmentColor;
+
+          void main(void) {
+            gl_FragColor = uFragmentColor;
+          }
+        `;
+        const vertexShader = createShader(gl.VERTEX_SHADER, vsSource);
+        const fragmentShader = createShader(gl.FRAGMENT_SHADER, fsSource);
+        tesseractShaderProgram = createProgram(vertexShader, fragmentShader);
+      }
+
+      function createParticleShaders() {
+        const vsSource = `
+            attribute vec2 aVertexPosition;
+            attribute vec4 aParticleColor;
+            attribute float aParticleSize;
+            attribute float aParticleOpacity;
+
+            uniform mat4 uOrthographicMatrix;
+            uniform vec2 uResolution;
+            uniform float uDevicePixelRatio;
+
+            varying lowp vec4 vColor;
+            varying lowp float vOpacity;
+
+            void main() {
+              vec2 centeredPosition = aVertexPosition - uResolution / 2.0;
+              gl_Position = uOrthographicMatrix * vec4(centeredPosition, 0.0, 1.0);
+              gl_PointSize = aParticleSize * aParticleOpacity * uDevicePixelRatio; // Size scales with opacity
+
+              vColor = aParticleColor;
+              vOpacity = aParticleOpacity;
+            }
+          `;
+        const fsSource = `
+            precision lowp float;
+            varying lowp vec4 vColor;
+            varying lowp float vOpacity;
+
+            void main() {
+              float dist = length(gl_PointCoord - 0.5);
+              float alpha = 1.0 - smoothstep(0.4, 0.5, dist);
+
+              gl_FragColor = vec4(vColor.rgb, vColor.a * vOpacity * alpha);
+            }
+          `;
+        const vertexShader = createShader(gl.VERTEX_SHADER, vsSource);
+        const fragmentShader = createShader(gl.FRAGMENT_SHADER, fsSource);
+        particleShaderProgram = createProgram(vertexShader, fragmentShader);
+      }
+
+      function createD4DAFrameShaders() {
+        const vsSource = `
+          attribute vec2 aVertexPosition;
+          uniform mat4 uModelViewMatrix;
+          uniform mat4 uOrthographicMatrix;
+
+          void main() {
+            gl_Position = uOrthographicMatrix * uModelViewMatrix * vec4(aVertexPosition, 0.0, 1.0);
+          }
+        `;
+        const fsSource = `
+          precision lowp float;
+          uniform vec4 uFrameColor;
+
+          void main() {
+            gl_FragColor = uFrameColor;
+          }
+        `;
+        const vertexShader = createShader(gl.VERTEX_SHADER, vsSource);
+        const fragmentShader = createShader(gl.FRAGMENT_SHADER, fsSource);
+        d4daFrameShaderProgram = createProgram(vertexShader, fragmentShader);
+      }
+
+      function createSpiralShaders() {
+        const vsSource = `
+               attribute vec2 aVertexPosition;
+
+               uniform mat4 uModelViewMatrix;
+               uniform mat4 uOrthographicMatrix;
+               uniform float uOpacity;
+
+               varying lowp float vOpacity;
+
+               void main() {
+                   gl_Position = uOrthographicMatrix * uModelViewMatrix * vec4(aVertexPosition, 0.0, 1.0);
+                   vOpacity = uOpacity;
+               }
+           `;
+        const fsSource = `
+               precision lowp float;
+               uniform lowp vec4 uLineColor;
+               varying lowp float vOpacity;
+
+               void main() {
+                   gl_FragColor = vec4(uLineColor.rgb, uLineColor.a * vOpacity);
+               }
+           `;
+        const vertexShader = createShader(gl.VERTEX_SHADER, vsSource);
+        const fragmentShader = createShader(gl.FRAGMENT_SHADER, fsSource);
+        spiralShaderProgram = createProgram(vertexShader, fragmentShader);
+      }
+
+      function createBasicShapeShaders() {
+        const vsSource = `
+                attribute vec2 aVertexPosition;
+                uniform mat4 uModelViewMatrix;
+                uniform mat4 uOrthographicMatrix;
+                void main() {
+                    gl_Position = uOrthographicMatrix * uModelViewMatrix * vec4(aVertexPosition, 0.0, 1.0);
+                }
+            `;
+        const fsSource = `
+                precision lowp float;
+                uniform vec4 uShapeColor;
+                uniform float uOpacity;
+                void main() {
+                    gl_FragColor = vec4(uShapeColor.rgb, uShapeColor.a * uOpacity);
+                }
+            `;
+        const vertexShader = createShader(gl.VERTEX_SHADER, vsSource);
+        const fragmentShader = createShader(gl.FRAGMENT_SHADER, fsSource);
+        basicShapeShaderProgram = createProgram(vertexShader, fragmentShader);
+      }
+
+      function mat4Perspective(out, fov, aspect, near, far) {
+        const f = 1.0 / Math.tan(fov / 2);
+        const rangeInv = 1 / (near - far);
+        out[0] = f / aspect;
+        out[1] = 0;
+        out[2] = 0;
+        out[3] = 0;
+        out[4] = 0;
+        out[5] = f;
+        out[6] = 0;
+        out[7] = 0;
+        out[8] = 0;
+        out[9] = 0;
+        out[10] = (near + far) * rangeInv;
+        out[11] = -1;
+        out[12] = 0;
+        out[13] = 0;
+        out[14] = near * far * rangeInv * 2;
+        out[15] = 0;
+        return out;
+      }
+      function mat4Orthographic(out, left, right, bottom, top, near, far) {
+        const lr = 1 / (left - right);
+        const bt = 1 / (bottom - top);
+        const nf = 1 / (near - far);
+        out[0] = -2 * lr;
+        out[1] = 0;
+        out[2] = 0;
+        out[3] = 0;
+        out[4] = 0;
+        out[5] = -2 * bt;
+        out[6] = 0;
+        out[7] = 0;
+        out[8] = 0;
+        out[9] = 0;
+        out[10] = 2 * nf;
+        out[11] = 0;
+        out[12] = (left + right) * lr;
+        out[13] = (top + bottom) * bt;
+        out[14] = (far + near) * nf;
+        out[15] = 1;
+        return out;
+      }
+      function mat4Identity(out) {
+        out.fill(0);
+        out[0] = out[5] = out[10] = out[15] = 1;
+        return out;
+      }
+      function mat4Translate(out, a, v) {
+        let x = v[0],
+          y = v[1],
+          z = v[2];
+        let a00 = a[0],
+          a01 = a[1],
+          a02 = a[2],
+          a03 = a[3];
+        let a10 = a[4],
+          a11 = a[5],
+          a12 = a[6],
+          a13 = a[7];
+        let a20 = a[8],
+          a21 = a[9],
+          a22 = a[10],
+          a23 = a[11];
+        let a30 = a[12],
+          a31 = a[13],
+          a32 = a[14],
+          a33 = a[15];
+        out[12] = a00 * x + a10 * y + a20 * z + a30;
+        out[13] = a01 * x + a11 * y + a21 * z + a31;
+        out[14] = a02 * x + a12 * y + a22 * z + a32;
+        out[15] = a03 * x + a13 * y + a23 * z + a33;
+        if (a !== out) {
+          out[0] = a00;
+          out[1] = a01;
+          out[2] = a02;
+          out[3] = a03;
+          out[4] = a10;
+          out[5] = a11;
+          out[6] = a12;
+          out[7] = a13;
+          out[8] = a20;
+          out[9] = a21;
+          out[10] = a22;
+          out[11] = a23;
+        }
+        return out;
+      }
+      function mat4RotateX(out, a, rad) {
+        let s = Math.sin(rad),
+          c = Math.cos(rad);
+        let a10 = a[4],
+          a11 = a[5],
+          a12 = a[6],
+          a13 = a[7];
+        let a20 = a[8],
+          a21 = a[9],
+          a22 = a[10],
+          a23 = a[11];
+        if (a !== out) out.set(a);
+        out[4] = a10 * c + a20 * s;
+        out[5] = a11 * c + a21 * s;
+        out[6] = a12 * c + a22 * s;
+        out[7] = a13 * c + a23 * s;
+        out[8] = a20 * c - a10 * s;
+        out[9] = a21 * c - a11 * s;
+        out[10] = a22 * c - a12 * s;
+        out[11] = a23 * c - a13 * s;
+        return out;
+      }
+      function mat4RotateY(out, a, rad) {
+        let s = Math.sin(rad),
+          c = Math.cos(rad);
+        let a00 = a[0],
+          a01 = a[1],
+          a02 = a[2],
+          a03 = a[3];
+        let a20 = a[8],
+          a21 = a[9],
+          a22 = a[10],
+          a23 = a[11];
+        if (a !== out) out.set(a);
+        out[0] = a00 * c - a20 * s;
+        out[1] = a01 * c - a21 * s;
+        out[2] = a02 * c - a22 * s;
+        out[3] = a03 * c - a23 * s;
+        out[8] = a00 * s + a20 * c;
+        out[9] = a01 * s + a21 * c;
+        out[10] = a02 * s + a22 * c;
+        out[11] = a03 * s + a23 * c;
+        return out;
+      }
+      function mat4RotateZ(out, a, rad) {
+        let s = Math.sin(rad),
+          c = Math.cos(rad);
+        let a00 = a[0],
+          a01 = a[1],
+          a02 = a[2],
+          a03 = a[3];
+        let a10 = a[4],
+          a11 = a[5],
+          a12 = a[6],
+          a13 = a[7];
+        if (a !== out) out.set(a);
+        out[0] = a00 * c + a10 * s;
+        out[1] = a01 * c + a11 * s;
+        out[2] = a02 * c + a12 * s;
+        out[3] = a03 * c + a13 * s;
+        out[4] = a10 * c - a00 * s;
+        out[5] = a11 * c - a01 * s;
+        out[6] = a12 * c - a02 * s;
+        out[7] = a13 * c - a03 * s;
+        return out;
+      }
+      function mat4Scale(out, a, v) {
+        let x = v[0],
+          y = v[1],
+          z = v[2];
+        out[0] = a[0] * x;
+        out[1] = a[1] * x;
+        out[2] = a[2] * x;
+        out[3] = a[3] * x;
+        out[4] = a[4] * y;
+        out[5] = a[5] * y;
+        out[6] = a[6] * y;
+        out[7] = a[7] * y;
+        out[8] = a[8] * z;
+        out[9] = a[9] * z;
+        out[10] = a[10] * z;
+        out[11] = a[11] * z;
+        out[12] = a[12];
+        out[13] = a[13];
+        out[14] = a[14];
+        out[15] = a[15];
+        return out;
+      }
+
+      function createCircleVertices(radius, segments = 30) {
+        const vertices = [];
+        for (let i = 0; i <= segments; i++) {
+          const angle = (i / segments) * Math.PI * 2;
+          vertices.push(radius * Math.cos(angle), radius * Math.sin(angle));
+        }
+        return vertices;
+      }
+
+      function createOvalVertices(radiusX, radiusY, segments = 30) {
+        const vertices = [];
+        for (let i = 0; i <= segments; i++) {
+          const angle = (i / segments) * Math.PI * 2;
+          vertices.push(radiusX * Math.cos(angle), radiusY * Math.sin(angle));
+        }
+        return vertices;
+      }
+
+      function createTesseractProjectionVertices(scale = 1) {
+        const projected = TESSERACT_VERTICES_4D.map((v) => {
+          // Simple w-projection to 3D, then ignore Z for 2D
+          const w = v[3];
+          const perspectiveFactor = 1.5 / (1.5 + w); // Simple W perspective
+          return [
+            v[0] * perspectiveFactor * scale,
+            v[1] * perspectiveFactor * scale,
+          ];
+        });
+
+        const vertices = [];
+        TESSERACT_EDGES.forEach((edge) => {
+          const v1 = projected[edge[0]];
+          const v2 = projected[edge[1]];
+          vertices.push(v1[0], v1[1], v2[0], v2[1]);
+        });
+        return vertices; // Returns pairs of points for LINE_STRIPS or pairs for LINES
+      }
+
+      function createCuspVertices(size = 1) {
+        const vertices = [];
+        const segments = 20;
+        const angleRange = Math.PI * 0.8; // Part of a circle/arc
+        const cuspDepth = size * 0.5; // Depth of the cusp point
+
+        // Points on the arc
+        for (let i = 0; i <= segments; i++) {
+          const angle = -angleRange / 2 + (angleRange / segments) * i;
+          vertices.push(Math.cos(angle) * size, Math.sin(angle) * size);
+        }
+
+        // Point at the cusp
+        vertices.push(0, -size - cuspDepth);
+
+        // Duplicate first point to close the shape to the cusp? Or draw as lines?
+        // Let's draw as connected lines: arc points then connect ends to cusp.
+        const lineVertices = [];
+        // Arc segment
+        for (let i = 0; i < segments; i++) {
+          lineVertices.push(vertices[i * 2], vertices[i * 2 + 1]);
+          lineVertices.push(vertices[(i + 1) * 2], vertices[(i + 1) * 2 + 1]);
+        }
+        // Connect arc ends to cusp point
+        lineVertices.push(vertices[0], vertices[1]);
+        lineVertices.push(vertices[segments * 2], vertices[segments * 2 + 1]); // Cusp point is last
+        lineVertices.push(
+          vertices[(segments - 1) * 2],
+          vertices[(segments - 1) * 2 + 1]
+        ); // Last point on arc
+        lineVertices.push(vertices[segments * 2], vertices[segments * 2 + 1]); // Cusp point
+
+        return { vertices: new Float32Array(lineVertices), mode: gl.LINES };
+      }
+
+      function createOrbitalVertices(type, size = 1) {
+        const vertices = [];
+        const mode = gl.TRIANGLE_FAN; // Default to filled for spheres/ovals
+
+        switch (type) {
+          case "s": // Sphere (Circle)
+            return {
+              vertices: new Float32Array(createCircleVertices(size)),
+              mode: gl.TRIANGLE_FAN,
+            };
+          case "p": // Dumbbell (Two Ovals)
+            // Center point for each oval
+            const ovalOffsetX = size * 0.7;
+            // Left oval
+            vertices.push(0, 0); // Center for left lobe
+            createOvalVertices(size * 0.6, size * 1.2).forEach((v, i) => {
+              if (i % 2 === 0) vertices.push(v + ovalOffsetX);
+              else vertices.push(v);
+            });
+            // Right oval
+            vertices.push(0, 0); // Center for right lobe
+            createOvalVertices(size * 0.6, size * 1.2).forEach((v, i) => {
+              if (i % 2 === 0) vertices.push(v - ovalOffsetX);
+              else vertices.push(v);
+            });
+            // Need to draw two separate shapes, maybe return an array of shapes?
+            return {
+              mode: gl.TRIANGLE_FAN,
+              shapes: [
+                {
+                  vertices: new Float32Array(
+                    createOvalVertices(size * 0.6, size * 1.2).map((v, i) =>
+                      i % 2 === 0 ? v + ovalOffsetX : v
+                    )
+                  ),
+                },
+                {
+                  vertices: new Float32Array(
+                    createOvalVertices(size * 0.6, size * 1.2).map((v, i) =>
+                      i % 2 === 0 ? v - ovalOffsetX : v
+                    )
+                  ),
+                },
+              ],
+            };
+          case "d": // Cloverleaf (Four Ovals) - Simplified
+            const dOffsetX = size * 0.5;
+            const dOffsetY = size * 0.5;
+            const dOvalSizeX = size * 0.8;
+            const dOvalSizeY = size * 0.8;
+            return {
+              mode: gl.TRIANGLE_FAN,
+              shapes: [
+                {
+                  vertices: new Float32Array(
+                    createOvalVertices(dOvalSizeX, dOvalSizeY).map((v, i) => {
+                      if (i % 2 === 0) return v + dOffsetX;
+                      else return v + dOffsetY;
+                    })
+                  ),
+                }, // Top Right
+                {
+                  vertices: new Float32Array(
+                    createOvalVertices(dOvalSizeX, dOvalSizeY).map((v, i) => {
+                      if (i % 2 === 0) return v - dOffsetX;
+                      else return v + dOffsetY;
+                    })
+                  ),
+                }, // Top Left
+                {
+                  vertices: new Float32Array(
+                    createOvalVertices(dOvalSizeX, dOvalSizeY).map((v, i) => {
+                      if (i % 2 === 0) return v - dOffsetX;
+                      else return v - dOffsetY;
+                    })
+                  ),
+                }, // Bottom Left
+                {
+                  vertices: new Float32Array(
+                    createOvalVertices(dOvalSizeX, dOvalSizeY).map((v, i) => {
+                      if (i % 2 === 0) return v + dOffsetX;
+                      else return v - dOffsetY;
+                    })
+                  ),
+                }, // Bottom Right
+              ],
+            };
+          case "f": // More complex - Simplified as several points or a star shape
+            const fVertices = [];
+            const numPoints = 10;
+            const outerRadius = size;
+            const innerRadius = size * 0.5;
+            for (let i = 0; i < numPoints * 2; i++) {
+              const radius = i % 2 === 0 ? outerRadius : innerRadius;
+              const angle = (i / (numPoints * 2)) * Math.PI * 2;
+              fVertices.push(
+                Math.cos(angle) * radius,
+                Math.sin(angle) * radius
+              );
+            }
+            return {
+              vertices: new Float32Array(fVertices),
+              mode: gl.TRIANGLE_FAN,
+            };
+          case "64": // Simplified - maybe a sphere with many dots or rings
+            const ringVertices = createCircleVertices(size * 0.8, 60);
+            const dots = [];
+            for (let i = 0; i < 64; i++) {
+              const angle = (i / 64) * Math.PI * 2;
+              const r = size * 0.6;
+              dots.push(Math.cos(angle) * r, Math.sin(angle) * r);
+            }
+            return {
+              mode: gl.LINE_STRIP, // Ring
+              shapes: [
+                {
+                  vertices: new Float32Array(ringVertices),
+                  mode: gl.LINE_STRIP,
+                },
+                { vertices: new Float32Array(dots), mode: gl.POINTS },
+              ],
+            };
+          default: // General fallback or simple circle
+            return {
+              vertices: new Float32Array(createCircleVertices(size * 0.8)),
+              mode: gl.TRIANGLE_FAN,
+            };
+        }
+      }
+
+      function initializeWebGL() {
+        gl = webglCanvasElement.getContext("webgl", {
+          antialias: true,
+          premultipliedAlpha: false,
+        });
+        if (!gl) return false;
+
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthFunc(gl.LEQUAL);
+        gl.enable(gl.VERTEX_PROGRAM_POINT_SIZE);
+
+        createStarShaders();
+        createTesseractShaders();
+        createParticleShaders();
+        createD4DAFrameShaders();
+        createSpiralShaders();
+        createBasicShapeShaders();
+
+        if (
+          !starShaderProgram ||
+          !tesseractShaderProgram ||
+          !particleShaderProgram ||
+          !d4daFrameShaderProgram ||
+          !spiralShaderProgram ||
+          !basicShapeShaderProgram
+        ) {
+          console.error("Failed to initialize shaders.");
+          return false;
+        }
+
+        starPositionBuffer = gl.createBuffer();
+        starSizeBuffer = gl.createBuffer();
+        starOpacityBuffer = gl.createBuffer();
+        starTwinkleBuffer = gl.createBuffer();
+
+        tesseractVertexBufferMain = gl.createBuffer();
+        tesseractIndexBufferMain = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tesseractIndexBufferMain);
+        gl.bufferData(
+          gl.ELEMENT_ARRAY_BUFFER,
+          new Uint16Array(TESSERACT_EDGES.flat()),
+          gl.STATIC_DRAW
+        );
+        gl.bindBuffer(gl.ARRAY_BUFFER, tesseractVertexBufferMain);
+        gl.bufferData(
+          gl.ARRAY_BUFFER,
+          new Float32Array(TESSERACT_VERTICES_4D.flat()),
+          gl.STATIC_DRAW
+        );
+
+        particleBuffer = gl.createBuffer();
+
+        d4daFrameVertexBuffer = gl.createBuffer();
+        const frameVertices = [-1, -1, 1, -1, 1, 1, -1, 1];
+        gl.bindBuffer(gl.ARRAY_BUFFER, d4daFrameVertexBuffer);
+        gl.bufferData(
+          gl.ARRAY_BUFFER,
+          new Float32Array(frameVertices),
+          gl.STATIC_DRAW
+        );
+
+        spiralBufferMain = gl.createBuffer();
+        shapeBuffer = gl.createBuffer(); // Used for various shapes
+
+        gl.clearColor(0.0, 0.0, 0.0, 1.0);
+        return true;
+      }
+
+      function initializeAudio() {
+        try {
+          audioContext = new (window.AudioContext ||
+            window.webkitAudioContext)();
+          const oscillator = audioContext.createOscillator();
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
+          const gainNode = audioContext.createGain();
+          gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+          oscillator.start();
+          audioSources.clickTone = { oscillator, gainNode };
+
+          // Unlock audio on first user gesture
+          const unlockAudio = () => {
+            if (audioContext.state === "suspended") {
+              audioContext
+                .resume()
+                .then(() => {
+                  console.log("AudioContext resumed successfully");
+                })
+                .catch((e) => console.error("AudioContext resume failed", e));
+            }
+            // Clean up listeners
+            document.body.removeEventListener("touchstart", unlockAudio);
+            document.body.removeEventListener("click", unlockAudio);
+          };
+          document.body.addEventListener("touchstart", unlockAudio, false);
+          document.body.addEventListener("click", unlockAudio, false);
+        } catch (e) {
+          console.error("Web Audio API not supported", e);
+          audioContext = null;
+        }
+      }
+
+      function playClickSound(wordIndex) {
+        if (
+          !audioContext ||
+          !audioSources.clickTone ||
+          audioContext.state === "suspended"
+        )
+          return;
+        const { oscillator, gainNode } = audioSources.clickTone;
+        const now = audioContext.currentTime;
+
+        const wordData = WORD_DATA_MAP[wordIndex];
+        let frequency =
+          wordData?.frequency || 300 + (wordData?.text?.length || 5) * 20;
+        let duration = 0.08;
+        let volume = wordData?.isSpdf ? 0.15 : 0.1;
+
+        oscillator.frequency.setValueAtTime(frequency, now);
+        gainNode.gain.cancelScheduledValues(now);
+        gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+        gainNode.gain.linearRampToValueAtTime(volume, now + 0.01);
+        gainNode.gain.linearRampToValueAtTime(0, now + duration + 0.01);
+      }
+
+      function playSequenceSound(soundType, sequenceName, step = 0) {
+        if (!audioContext || audioContext.state === "suspended") return;
+        const now = audioContext.currentTime;
+        const soundConfig =
+          SEQUENCE_DEFINITIONS[sequenceName]?.sound?.[soundType];
+        if (!soundConfig) return;
+
+        if (soundType === "sequenceProgress") {
+          const pitch = 200 + step * 50;
+          const duration = 0.05;
+          const volume = 0.05;
+          const oscillator = audioContext.createOscillator();
+          oscillator.type = "square";
+          oscillator.frequency.setValueAtTime(pitch, now);
+          const gainNode = audioContext.createGain();
+          gainNode.gain.setValueAtTime(volume, now);
+          gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+          oscillator.start(now);
+          oscillator.stop(now + duration + 0.1);
+        } else if (soundType === "sequenceComplete") {
+          const duration = 0.5;
+          const volume = 0.2;
+          const frequencies = [440, 550, 660, 880];
+          frequencies.forEach((freq, index) => {
+            const oscillator = audioContext.createOscillator();
+            oscillator.type = "sine";
+            oscillator.frequency.setValueAtTime(freq, now);
+            const gainNode = audioContext.createGain();
+            gainNode.gain.setValueAtTime(0, now);
+            gainNode.gain.linearRampToValueAtTime(
+              volume / frequencies.length,
+              now + 0.05
+            );
+            gainNode.gain.linearRampToValueAtTime(0, now + duration);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            oscillator.start(now + index * 0.02);
+            oscillator.stop(now + duration + index * 0.02);
+          });
+        } else if (soundType === "sequenceFail") {
+          const duration = 0.2;
+          const volume = 0.1;
+          const oscillator = audioContext.createOscillator();
+          oscillator.type = "sawtooth";
+          oscillator.frequency.setValueAtTime(150, now);
+          oscillator.frequency.exponentialRampToValueAtTime(
+            100,
+            now + duration
+          );
+          const gainNode = audioContext.createGain();
+          gainNode.gain.setValueAtTime(volume, now);
+          gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+          oscillator.start(now);
+          oscillator.stop(now + duration + 0.1);
+        }
+      }
+
+      function initializeApp() {
+        if (!initializeWebGL()) {
+          console.error("Failed to initialize WebGL.");
+          return; // Stop if WebGL fails
+        }
+        initializeAudio();
+        window.addEventListener("resize", handleResize);
+
+        textBlockContainerElement.addEventListener(
+          "pointerdown",
+          handlePointerDown
+        );
+        document.addEventListener("pointerup", handlePointerUp);
+        document.addEventListener("pointerleave", handlePointerLeave);
+        document.addEventListener("pointermove", handlePointerMove); // Use on document for tracking outside container
+
+        textBlockContainerElement.addEventListener(
+          "pointerover",
+          handleCharacterHover
+        );
+        textBlockContainerElement.addEventListener(
+          "pointerout",
+          handleCharacterOut
+        );
+
+        setupCanvasAndLayout();
+        createBackgroundStars();
+        createTextStructureDOM();
+        setupInitialSequenceStates();
+
+        lastTimestamp = performance.now();
+        animationFrameId = requestAnimationFrame(gameLoop);
+      }
+
+      function setupInitialSequenceStates() {
+        for (const name in SEQUENCE_DEFINITIONS) {
+          sequenceStates[name] = {
+            pattern: SEQUENCE_DEFINITIONS[name].pattern,
+            current: [],
+            completedIndices: [], // For sequences where order doesn't matter (like SPDF)
+            lastTime: 0,
+            failTimeoutId: null,
+          };
+        }
+      }
+
+      function setupCanvasAndLayout() {
+        devicePixelRatio = window.devicePixelRatio || 1;
+        canvasWidth = webglCanvasElement.clientWidth;
+        canvasHeight = webglCanvasElement.clientHeight;
+        webglCanvasElement.width = canvasWidth * devicePixelRatio;
+        webglCanvasElement.height = canvasHeight * devicePixelRatio;
+        gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+
+        currentFontSize =
+          FONT_SIZE_BASE * Math.min(canvasWidth / 800, canvasHeight / 600, 1.5);
+        currentLineHeight = currentFontSize * LINE_HEIGHT_MULTIPLIER;
+
+        textBlockContainerElement.style.width = `${TEXT_BLOCK_MAX_WIDTH_VW}vw`;
+        textBlockContainerElement.style.fontSize = `${currentFontSize}px`;
+        textBlockContainerElement.style.lineHeight = `${
+          currentLineHeight / currentFontSize
+        }`;
+
+        mat4Perspective(
+          perspectiveMatrix,
+          (45 * Math.PI) / 180,
+          gl.canvas.clientWidth / gl.canvas.clientHeight,
+          0.1,
+          2000.0
+        );
+        mat4Orthographic(
+          orthoMatrix,
+          -canvasWidth / 2,
+          canvasWidth / 2,
+          -canvasHeight / 2,
+          canvasHeight / 2,
+          -1000,
+          1000
+        );
+
+        createBackgroundStars(); // Re-initialize stars on resize
+      }
+
+      function createTextStructureDOM() {
+        textBlockContainerElement.innerHTML = "";
+        textWordElements = [];
+        textCharacterElements = [];
+        let globalWordIndex = 0;
+        let globalCharIndex = 0;
+
+        TEXT_CONTENT.forEach((lineText, lineIndex) => {
+          const lineDiv = document.createElement("div");
+          lineDiv.className = "text-line";
+
+          const wordTexts = lineText.split(" ");
+          wordTexts.forEach((wordText, wordIndexInLine) => {
+            if (!wordText) return;
+
+            const wordSpan = document.createElement("span");
+            wordSpan.className = "text-word";
+            wordSpan.dataset.globalIndex = globalWordIndex;
+            wordSpan.style.setProperty("--word-blur", `${WORD_BLUR_DEFAULT}px`);
+            if (textBlockPermanentlyUnblurred) {
+              wordSpan.classList.add("unblurred-perm");
+            }
+
+            const wordData = WORD_DATA_MAP[globalWordIndex] || {};
+            const wordElementData = {
+              text: wordText,
+              element: wordSpan,
+              lineIndex,
+              wordIndexInLine,
+              globalIndex: globalWordIndex,
+              ...wordData, // Mix in data from map
+              state: {
+                isSpdfOrbitalActive: false, // Controlled by hover + JS update
+              },
+            };
+            textWordElements.push(wordElementData);
+
+            for (let i = 0; i < wordText.length; i++) {
+              const charSpan = document.createElement("span");
+              charSpan.className = "text-character";
+              charSpan.textContent = wordText[i];
+              charSpan.dataset.globalIndex = globalCharIndex;
+              charSpan.dataset.wordIndex = globalWordIndex;
+              charSpan.dataset.char = wordText[i].toLowerCase();
+
+              const charData = {
+                char: wordText[i].toLowerCase(),
+                element: charSpan,
+                globalIndex: globalCharIndex,
+                wordIndex: globalWordIndex,
+              };
+              wordElementData.characters = wordElementData.characters || [];
+              wordElementData.characters.push(charData);
+              textCharacterElements.push(charData);
+              wordSpan.appendChild(charSpan);
+              globalCharIndex++;
+            }
+
+            lineDiv.appendChild(wordSpan);
+            if (wordIndexInLine < wordTexts.length - 1) {
+              lineDiv.appendChild(document.createTextNode(" "));
+              globalCharIndex++;
+            }
+            globalWordIndex++;
+          });
+          textBlockContainerElement.appendChild(lineDiv);
+        });
+      }
+
+      function createBackgroundStars() {
+        const emitRadius =
+          Math.min(canvasWidth, canvasHeight) * (STAR_EMIT_RADIUS_VW / 100);
+
+        const starSizes = new Float32Array(STAR_COUNT);
+
+        for (let i = 0; i < STAR_COUNT; i++) {
+          const startZ =
+            STAR_FAR_DEPTH +
+            randRange(0, (STAR_NEAR_DEPTH - STAR_FAR_DEPTH) * 0.2);
+          const startAngle = Math.random() * Math.PI * 2;
+          const startDist = randRange(0, emitRadius * 0.8); // Spawn slightly inside radius
+
+          starPositions[i * 3] = Math.cos(startAngle) * startDist;
+          starPositions[i * 3 + 1] = Math.sin(startAngle) * startDist;
+          starPositions[i * 3 + 2] = startZ;
+
+          starSizes[i] = randRange(STAR_SIZE_MIN, STAR_SIZE_MAX);
+          starBaseOpacities[i] = randRange(STAR_OPACITY_MIN, STAR_OPACITY_MAX);
+          starTwinklePhases[i] = Math.random() * Math.PI * 2;
+          starTwinkleSpeeds[i] = randRange(
+            STAR_TWINKLE_SPEED_MIN,
+            STAR_TWINKLE_SPEED_MAX
+          );
+        }
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, starPositionBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, starPositions, gl.DYNAMIC_DRAW);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, starSizeBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, starSizes, gl.STATIC_DRAW);
+
+        const starDynamicData = new Float32Array(STAR_COUNT * 3);
+        for (let i = 0; i < STAR_COUNT; i++) {
+          starDynamicData[i * 3] = starBaseOpacities[i];
+          starDynamicData[i * 3 + 1] = starTwinklePhases[i];
+          starDynamicData[i * 3 + 2] = starTwinkleSpeeds[i];
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, starOpacityBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, starDynamicData, gl.STATIC_DRAW);
+      }
+
+      function update(timestamp) {
+        deltaTime = Math.min((timestamp - lastTimestamp) / 1000, 0.1); // Cap delta time
+        lastTimestamp = timestamp;
+        const timeSeconds = timestamp / 1000.0;
+
+        updateBackgroundStars(deltaTime);
+        updateParticles(deltaTime);
+        updateActiveEffects(deltaTime, timeSeconds);
+        updateDOMStyles();
+        emitSpdfOrbitalParticles(); // Emit particles based on hovered state
+      }
+
+      function updateBackgroundStars(dt) {
+        const speed = STAR_BASE_SPEED;
+        const emitRadius =
+          Math.min(canvasWidth, canvasHeight) * (STAR_EMIT_RADIUS_VW / 100);
+
+        const positions = new Float32Array(STAR_COUNT * 3);
+
+        for (let i = 0; i < STAR_COUNT; i++) {
+          const zIndex = i * 3 + 2;
+          starPositions[zIndex] += speed * dt;
+
+          if (starPositions[zIndex] > STAR_NEAR_DEPTH) {
+            const resetZ =
+              STAR_FAR_DEPTH +
+              randRange(0, (STAR_NEAR_DEPTH - STAR_FAR_DEPTH) * 0.2);
+            const resetAngle = Math.random() * Math.PI * 2;
+            const resetDist = randRange(0, emitRadius * 0.8);
+
+            starPositions[i * 3] = Math.cos(resetAngle) * resetDist;
+            starPositions[i * 3 + 1] = Math.sin(resetAngle) * resetDist;
+            starPositions[zIndex] = resetZ;
+
+            starTwinklePhases[i] = Math.random() * Math.PI * 2;
+            starTwinkleSpeeds[i] = randRange(
+              STAR_TWINKLE_SPEED_MIN,
+              STAR_TWINKLE_SPEED_MAX
+            );
+          }
+          positions.set(starPositions.subarray(i * 3, i * 3 + 3), i * 3);
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, starPositionBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, positions, gl.DYNAMIC_DRAW);
+      }
+
+      function updateParticles(dt) {
+        const particleStride = 8; // x, y, r, g, b, a, size, life
+        const particleData = new Float32Array(
+          particles.length * particleStride
+        );
+        let dataIndex = 0;
+        const livingParticles = [];
+
+        particles.forEach((p) => {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += p.gravity * dt;
+          p.life -= dt;
+          p.currentOpacity =
+            clamp(p.life / p.initialLife, 0, 1) * p.baseOpacity;
+
+          if (p.life > 0) {
+            livingParticles.push(p);
+            particleData[dataIndex++] = p.x;
+            particleData[dataIndex++] = p.y;
+            particleData[dataIndex++] = p.r;
+            particleData[dataIndex++] = p.g;
+            particleData[dataIndex++] = p.b;
+            particleData[dataIndex++] = 1.0;
+            particleData[dataIndex++] = p.size;
+            particleData[dataIndex++] = p.currentOpacity;
+          }
+        });
+        particles = livingParticles;
+
+        if (particles.length > 0) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer);
+          gl.bufferData(
+            gl.ARRAY_BUFFER,
+            particleData.subarray(0, dataIndex),
+            gl.DYNAMIC_DRAW
+          );
+        }
+      }
+
+      function emitSpdfOrbitalParticles() {
+        if (!spdfHoveredWord || spdfHoveredWord.state.isSpdfOrbitalActive)
+          return; // Only start emission once per hover
+
+        const word = spdfHoveredWord;
+        const spdfInfo = WORD_DATA_MAP[word.globalIndex];
+        if (!spdfInfo) return;
+
+        word.state.isSpdfOrbitalActive = true; // Mark as actively emitting
+
+        // Continuous emission loop (simulated in update)
+        const emit = () => {
+          if (!word.state.isSpdfOrbitalActive) return; // Stop if no longer hovered
+
+          const wordRect = word.element.getBoundingClientRect();
+          const canvasRect = webglCanvasElement.getBoundingClientRect();
+          const originX = wordRect.left - canvasRect.left + wordRect.width / 2;
+          const originY = wordRect.top - canvasRect.top + wordRect.height / 2;
+
+          const color = rgbHexToRgbNormalized(spdfInfo.color);
+          const size = 1.0;
+
+          for (let i = 0; i < ORBITAL_EMISSION_RATE; i++) {
+            let angle = Math.random() * Math.PI * 2;
+            let speed = ORBITAL_PARTICLE_SPEED * randRange(0.8, 1.2);
+            let vx, vy;
+
+            switch (spdfInfo.spdf) {
+              case "s":
+                // Isotropic
+                vx = Math.cos(angle) * speed;
+                vy = Math.sin(angle) * speed;
+                break;
+              case "p":
+                // Dumbbell bias (e.g., Px, Py, Pz - picking one, say Py)
+                angle = Math.random() * Math.PI; // Hemisphere
+                if (Math.random() > 0.5) angle += Math.PI; // Other hemisphere
+                speed *= Math.sin(angle); // Bias speed away from 'poles'
+                vx = Math.cos(angle) * speed;
+                vy = Math.sin(angle) * speed;
+                break;
+              case "d":
+                // Cloverleaf bias (e.g., Dxy)
+                angle = (Math.random() * Math.PI) / 2; // First quadrant
+                const quadrant = Math.floor(Math.random() * 4);
+                angle += (quadrant * Math.PI) / 2; // Rotate to other quadrants
+                speed *= Math.abs(Math.sin(2 * angle)); // Bias speed along diagonals
+                vx = Math.cos(angle) * speed;
+                vy = Math.sin(angle) * speed;
+                break;
+              case "f":
+                // Very complex, simplified: random with higher variance
+                speed *= randRange(0.5, 2.0);
+                vx = Math.cos(angle) * speed;
+                vy = Math.sin(angle) * speed;
+                break;
+              default:
+                vx = Math.cos(angle) * speed;
+                vy = Math.sin(angle) * speed;
+                break;
+            }
+
+            particles.push({
+              x: originX, // Emit directly from center
+              y: originY,
+              vx: vx,
+              vy: vy,
+              gravity: ORBITAL_PARTICLE_GRAVITY,
+              size: randRange(size * 0.8, size * 1.2),
+              r: color[0],
+              g: color[1],
+              b: color[2],
+              life: ORBITAL_PARTICLE_LIFE,
+              initialLife: ORBITAL_PARTICLE_LIFE,
+              baseOpacity: randRange(0.6, 1.0),
+              currentOpacity: 0,
+            });
+          }
+        };
+
+        // Instead of a separate timer, we'll just call emit() directly here
+        // and rely on the update loop to kill particles.
+        // The state flag 'isSpdfOrbitalActive' simply means "particles should be emitted".
+        // The emission logic needs to be moved *into* the update loop, called conditionally.
+        // Let's refactor this. The `emitSpdfOrbitalParticles` is called *once* on hover.
+        // We need a check *in update* if `spdfHoveredWord` is set, and *then* emit.
+
+        // REVISED PLAN: spdfHoveredWord is set on hover over.
+        // update() loop checks if spdfHoveredWord is not null.
+        // If it's not null, emit particles for that word.
+        // handleCharacterOut clears spdfHoveredWord.
+      }
+
+      function updateDOMStyles() {
+        textWordElements.forEach((word) => {
+          const isCurrentlyHovered = word.element.matches(":hover");
+          const isSpdf = word.isSpdf;
+
+          // SPDF Hover Color
+          if (isSpdf) {
+            const spdfInfo = WORD_DATA_MAP[word.globalIndex];
+            if (isCurrentlyHovered) {
+              word.element.style.color = spdfInfo.color;
+              if (spdfHoveredWord !== word) {
+                // Start emitting if newly hovered
+                spdfHoveredWord = word;
+                // Emission logic will run in update()
+              }
+            } else {
+              word.element.style.color = ""; // Reset color
+              if (spdfHoveredWord === word) {
+                // Stop emitting if no longer hovered
+                spdfHoveredWord = null;
+                word.state.isSpdfOrbitalActive = false; // Signal emission should stop in update
+              }
+            }
+          } else if (isCurrentlyHovered) {
+            // Generic hover effect (CSS handles blur/scale)
+          } else {
+            // Ensure color is reset if it wasn't SPDF
+            if (!word.element.style.color) {
+              // Avoid resetting SPDF color if still hovered
+              word.element.style.color = "";
+            }
+          }
+        });
+      }
+
+      function updateActiveEffects(dt, time) {
+        // Update D4DA Frame effect
+        const d4daEffect = activeEffects.d4daFrame;
+        if (d4daEffect) {
+          const elapsed = time * 1000 - d4daEffect.startTime;
+          d4daEffect.life =
+            1.0 - Math.min(1, elapsed / (d4daEffect.duration * 1000.0));
+          if (d4daEffect.life <= 0) {
+            activeEffects.d4daFrame = null;
+          } else {
+            d4daEffect.phase += dt;
+            d4daEffect.opacity = d4daEffect.life;
+            d4daEffect.currentDepth =
+              (Math.floor(d4daEffect.phase * 2) % d4daEffect.maxDepth) + 1; // Cycle depth faster
+          }
+        }
+
+        // Update Main Tesseract effect
+        const tesseractEffect = activeEffects.tesseractMain;
+        if (tesseractEffect) {
+          const elapsed = time * 1000 - tesseractEffect.startTime;
+          tesseractEffect.life =
+            1.0 - Math.min(1, elapsed / tesseractEffect.duration);
+          if (tesseractEffect.life <= 0) {
+            activeEffects.tesseractMain = null;
+          } else {
+            const rotationScale = dt / (1000.0 / (Math.PI * 2));
+            tesseractRotationMain.x +=
+              TESSERACT_ROTATION_SPEED_MAIN.x * rotationScale;
+            tesseractRotationMain.y +=
+              TESSERACT_ROTATION_SPEED_MAIN.y * rotationScale;
+            tesseractRotationMain.z +=
+              TESSERACT_ROTATION_SPEED_MAIN.z * rotationScale;
+            tesseractRotationMain.w +=
+              TESSERACT_ROTATION_SPEED_MAIN.w * rotationScale;
+
+            tesseractEffect.pulsePhase =
+              time * (2 * Math.PI * TESSERACT_PULSE_SPEED_MAIN);
+            tesseractEffect.currentScale =
+              TESSERACT_SCALE_BASE_MAIN *
+              (1 +
+                Math.sin(tesseractEffect.pulsePhase) *
+                  TESSERACT_PULSE_MAGNITUDE_MAIN);
+
+            const moveProgress = 1.0 - tesseractEffect.life;
+            tesseractEffect.currentX = lerp(
+              tesseractEffect.startX,
+              tesseractEffect.endX,
+              moveProgress
+            );
+            tesseractEffect.currentY = lerp(
+              tesseractEffect.startY,
+              tesseractEffect.endY,
+              moveProgress
+            );
+
+            const fadeOutDurationSec =
+              TESSERACT_FADE_OUT_DURATION_MAIN / 1000.0;
+            if (tesseractEffect.life < fadeOutDurationSec) {
+              tesseractEffect.opacity =
+                tesseractEffect.life / fadeOutDurationSec;
+            } else {
+              tesseractEffect.opacity = 1.0;
+            }
+          }
+        }
+
+        // Update Main Spiral effect
+        const spiralEffect = activeEffects.spiralMain;
+        if (spiralEffect) {
+          const elapsed = time * 1000 - spiralEffect.startTime;
+          spiralEffect.life =
+            1.0 - Math.min(1, elapsed / (spiralEffect.duration * 1000.0));
+          if (spiralEffect.life <= 0) {
+            activeEffects.spiralMain = null;
+          } else {
+            spiralEffect.phase += dt * spiralEffect.speed;
+            spiralEffect.opacity = spiralEffect.life;
+            // Regenerate spiral vertices based on updated phase/life/size
+            const vertices = [];
+            const numPoints = 100;
+            const radius =
+              spiralEffect.size * (1.0 - Math.pow(spiralEffect.life, 0.5)); // Grow radius
+            const startAngle = spiralEffect.phase * Math.PI * 2 * 2;
+            const turns = 3 + (1.0 - spiralEffect.life) * 4; // More turns as it grows
+            const totalAngle = turns * Math.PI * 2;
+
+            for (let i = 0; i <= numPoints; i++) {
+              const t = i / numPoints;
+              const angle = startAngle + t * totalAngle;
+              const r = radius * t;
+
+              const x = spiralEffect.x + Math.cos(angle) * r;
+              const y = spiralEffect.y + Math.sin(angle) * r;
+              vertices.push(x, y);
+            }
+
+            gl.bindBuffer(gl.ARRAY_BUFFER, spiralBufferMain);
+            gl.bufferData(
+              gl.ARRAY_BUFFER,
+              new Float32Array(vertices),
+              gl.DYNAMIC_DRAW
+            );
+          }
+        }
+
+        // Update SPDF Completion effect
+        const spdfCompletionEffect = activeEffects.spdfCompletion;
+        if (spdfCompletionEffect) {
+          const elapsed = time * 1000 - spdfCompletionEffect.startTime;
+          spdfCompletionEffect.life =
+            1.0 -
+            Math.min(1, elapsed / (spdfCompletionEffect.duration * 1000.0));
+          if (spdfCompletionEffect.life <= 0) {
+            activeEffects.spdfCompletion = null;
+          } else {
+            spdfCompletionEffect.phase = elapsed / 1000.0;
+            spdfCompletionEffect.opacity = Math.sin(
+              spdfCompletionEffect.life * Math.PI
+            ); // Fade in/out
+          }
+        }
+
+        // Update Moving Shapes (Click Trails)
+        activeEffects.movingShapes = activeEffects.movingShapes.filter(
+          (effect) => {
+            effect.life -= dt;
+            if (effect.life > 0) {
+              effect.x += effect.vx * dt;
+              effect.y += effect.vy * dt;
+              if (effect.rotationSpeed) {
+                effect.rotation += effect.rotationSpeed * dt;
+              }
+              effect.opacity = clamp(effect.life / effect.initialLife, 0, 1);
+              return true; // Keep the shape
+            }
+            return false; // Remove the shape
+          }
+        );
+
+        // Emit SPDF particles if hovered
+        if (spdfHoveredWord) {
+          const word = spdfHoveredWord;
+          const spdfInfo = WORD_DATA_MAP[word.globalIndex];
+          if (spdfInfo) {
+            const wordRect = word.element.getBoundingClientRect();
+            const canvasRect = webglCanvasElement.getBoundingClientRect();
+            const originX =
+              wordRect.left - canvasRect.left + wordRect.width / 2;
+            const originY = wordRect.top - canvasRect.top + wordRect.height / 2;
+            const color = rgbHexToRgbNormalized(spdfInfo.color);
+            const size = 1.0;
+
+            for (let i = 0; i < ORBITAL_EMISSION_RATE; i++) {
+              let angle = Math.random() * Math.PI * 2;
+              let speed = ORBITAL_PARTICLE_SPEED * randRange(0.8, 1.2);
+              let vx, vy;
+
+              // Orbital velocity bias (simplified)
+              switch (spdfInfo.spdf) {
+                case "s": // Isotropic
+                  vx = Math.cos(angle) * speed;
+                  vy = Math.sin(angle) * speed;
+                  break;
+                case "p": // Dumbbell (aligned roughly vertical/horizontal)
+                  angle = (Math.random() * Math.PI) / 2;
+                  if (Math.random() > 0.5) angle += Math.PI;
+                  if (Math.random() > 0.5) angle *= -1;
+                  speed *= Math.abs(Math.cos(angle)); // Stronger velocity along axis
+                  vx = Math.cos(angle) * speed;
+                  vy = Math.sin(angle) * speed;
+                  break;
+                case "d": // Cloverleaf (aligned roughly diagonals)
+                  angle = (Math.random() * Math.PI) / 4;
+                  const quad = Math.floor(Math.random() * 4);
+                  angle += (quad * Math.PI) / 2 + Math.PI / 4; // Align to diagonals
+                  speed *= Math.abs(Math.sin(2 * angle)); // Stronger velocity along diagonals
+                  vx = Math.cos(angle) * speed;
+                  vy = Math.sin(angle) * speed;
+                  break;
+                case "f": // Complex, maybe a mix or faster random
+                  speed *= randRange(1.0, 2.0);
+                  vx = Math.cos(angle) * speed;
+                  vy = Math.sin(angle) * speed;
+                  break;
+                default: // fallback
+                  vx = Math.cos(angle) * speed;
+                  vy = Math.sin(angle) * speed;
+                  break;
+              }
+
+              particles.push({
+                x: originX,
+                y: originY,
+                vx: vx,
+                vy: vy,
+                gravity: ORBITAL_PARTICLE_GRAVITY,
+                size: randRange(size * 0.8, size * 1.2),
+                r: color[0],
+                g: color[1],
+                b: color[2],
+                life: ORBITAL_PARTICLE_LIFE,
+                initialLife: ORBITAL_PARTICLE_LIFE,
+                baseOpacity: randRange(0.6, 1.0),
+                currentOpacity: 0,
+              });
+            }
+          }
+          spdfHoveredWord.state.isSpdfOrbitalActive = true; // Keep emitting until handleCharacterOut
+        }
+      }
+
+      function draw() {
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        drawBackgroundStarsGL();
+        drawTesseractEffectGL(); // Main tesseract (D4DA sequence)
+        drawD4DAFrameEffectGL();
+        drawSpiralEffectGL(); // Main spiral (Reality sequence)
+        drawShapeEffectsGL(); // SPDF completion, Brain completion, Moving Shapes
+        drawParticlesGL(); // SPDF hover emission, generic bursts
+      }
+
+      function drawBackgroundStarsGL() {
+        if (!starShaderProgram) return;
+        gl.useProgram(starShaderProgram);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, starPositionBuffer);
+        const posAttribLocation = gl.getAttribLocation(
+          starShaderProgram,
+          "aVertexPosition"
+        );
+        gl.enableVertexAttribArray(posAttribLocation);
+        gl.vertexAttribPointer(posAttribLocation, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, starSizeBuffer);
+        const sizeMultiplierAttribLocation = gl.getAttribLocation(
+          starShaderProgram,
+          "aSizeMultiplier"
+        );
+        gl.enableVertexAttribArray(sizeMultiplierAttribLocation);
+        gl.vertexAttribPointer(
+          sizeMultiplierAttribLocation,
+          1,
+          gl.FLOAT,
+          false,
+          0,
+          0
+        );
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, starOpacityBuffer); // This buffer now contains opacity, phase, speed
+        const stride = 3 * Float32Array.BYTES_PER_ELEMENT;
+        const baseOpacityAttribLocation = gl.getAttribLocation(
+          starShaderProgram,
+          "aBaseOpacity"
+        );
+        gl.enableVertexAttribArray(baseOpacityAttribLocation);
+        gl.vertexAttribPointer(
+          baseOpacityAttribLocation,
+          1,
+          gl.FLOAT,
+          false,
+          stride,
+          0
+        );
+
+        const twinklePhaseAttribLocation = gl.getAttribLocation(
+          starShaderProgram,
+          "aTwinklePhase"
+        );
+        gl.enableVertexAttribArray(twinklePhaseAttribLocation);
+        gl.vertexAttribPointer(
+          twinklePhaseAttribLocation,
+          1,
+          gl.FLOAT,
+          false,
+          stride,
+          4
+        );
+
+        const twinkleSpeedAttribLocation = gl.getAttribLocation(
+          starShaderProgram,
+          "aTwinkleSpeed"
+        );
+        gl.enableVertexAttribArray(twinkleSpeedAttribLocation);
+        gl.vertexAttribPointer(
+          twinkleSpeedAttribLocation,
+          1,
+          gl.FLOAT,
+          false,
+          stride,
+          8
+        );
+
+        const projectionMatrixLocation = gl.getUniformLocation(
+          starShaderProgram,
+          "uProjectionMatrix"
+        );
+        gl.uniformMatrix4fv(projectionMatrixLocation, false, perspectiveMatrix);
+
+        const timeLocation = gl.getUniformLocation(starShaderProgram, "uTime");
+        gl.uniform1f(timeLocation, performance.now() / 1000.0);
+
+        const dprLocation = gl.getUniformLocation(
+          starShaderProgram,
+          "uDevicePixelRatio"
+        );
+        gl.uniform1f(dprLocation, devicePixelRatio);
+
+        const resolutionLocation = gl.getUniformLocation(
+          starShaderProgram,
+          "uResolution"
+        );
+        gl.uniform2f(
+          resolutionLocation,
+          gl.drawingBufferWidth,
+          gl.drawingBufferHeight
+        );
+
+        gl.drawArrays(gl.POINTS, 0, STAR_COUNT);
+      }
+
+      function drawTesseractEffectGL() {
+        const effect = activeEffects.tesseractMain;
+        if (!effect || effect.opacity <= 0.001 || !tesseractShaderProgram)
+          return;
+
+        gl.useProgram(tesseractShaderProgram);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, tesseractVertexBufferMain);
+        const posAttribLocation = gl.getAttribLocation(
+          tesseractShaderProgram,
+          "aVertexPosition4D"
+        );
+        gl.enableVertexAttribArray(posAttribLocation);
+        gl.vertexAttribPointer(posAttribLocation, 4, gl.FLOAT, false, 0, 0);
+
+        let modelViewMatrix = mat4Identity(new Float32Array(16));
+
+        mat4Translate(modelViewMatrix, modelViewMatrix, [
+          effect.currentX - canvasWidth / 2,
+          -(effect.currentY - canvasHeight / 2),
+          -500,
+        ]);
+
+        mat4RotateX(modelViewMatrix, modelViewMatrix, tesseractRotationMain.x);
+        mat4RotateY(modelViewMatrix, modelViewMatrix, tesseractRotationMain.y);
+        mat4RotateZ(modelViewMatrix, modelViewMatrix, tesseractRotationMain.z);
+
+        const modelViewMatrixLocation = gl.getUniformLocation(
+          tesseractShaderProgram,
+          "uModelViewMatrix"
+        );
+        gl.uniformMatrix4fv(modelViewMatrixLocation, false, modelViewMatrix);
+
+        const projectionMatrixLocation = gl.getUniformLocation(
+          tesseractShaderProgram,
+          "uProjectionMatrix"
+        );
+        gl.uniformMatrix4fv(projectionMatrixLocation, false, perspectiveMatrix);
+
+        const wRotationAngleLocation = gl.getUniformLocation(
+          tesseractShaderProgram,
+          "uWRotationAngle"
+        );
+        gl.uniform1f(wRotationAngleLocation, tesseractRotationMain.w);
+
+        const pulseScaleLocation = gl.getUniformLocation(
+          tesseractShaderProgram,
+          "uPulseScale"
+        );
+        gl.uniform1f(
+          pulseScaleLocation,
+          effect.currentScale / TESSERACT_SCALE_BASE_MAIN
+        ); // Pass scaling factor
+
+        const fragmentColorLocation = gl.getUniformLocation(
+          tesseractShaderProgram,
+          "uFragmentColor"
+        );
+        gl.uniform4f(fragmentColorLocation, 1.0, 1.0, 1.0, effect.opacity);
+
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, tesseractIndexBufferMain);
+        gl.drawElements(
+          gl.LINES,
+          TESSERACT_EDGES.length * 2,
+          gl.UNSIGNED_SHORT,
+          0
+        );
+      }
+
+      function drawParticlesGL() {
+        if (particles.length === 0 || !particleShaderProgram) return;
+
+        gl.useProgram(particleShaderProgram);
+
+        const stride = 8 * Float32Array.BYTES_PER_ELEMENT;
+        const posAttrib = gl.getAttribLocation(
+          particleShaderProgram,
+          "aVertexPosition"
+        );
+        const colorAttrib = gl.getAttribLocation(
+          particleShaderProgram,
+          "aParticleColor"
+        );
+        const sizeAttrib = gl.getAttribLocation(
+          particleShaderProgram,
+          "aParticleSize"
+        );
+        const opacityAttrib = gl.getAttribLocation(
+          particleShaderProgram,
+          "aParticleOpacity"
+        );
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer);
+        gl.enableVertexAttribArray(posAttrib);
+        gl.vertexAttribPointer(posAttrib, 2, gl.FLOAT, false, stride, 0);
+        gl.enableVertexAttribArray(colorAttrib);
+        gl.vertexAttribPointer(
+          colorAttrib,
+          4,
+          gl.FLOAT,
+          false,
+          stride,
+          2 * Float32Array.BYTES_PER_ELEMENT
+        );
+        gl.enableVertexAttribArray(sizeAttrib);
+        gl.vertexAttribPointer(
+          sizeAttrib,
+          1,
+          gl.FLOAT,
+          false,
+          stride,
+          6 * Float32Array.BYTES_PER_ELEMENT
+        );
+        gl.enableVertexAttribArray(opacityAttrib);
+        gl.vertexAttribPointer(
+          opacityAttrib,
+          1,
+          gl.FLOAT,
+          false,
+          stride,
+          7 * Float32Array.BYTES_PER_ELEMENT
+        );
+
+        const orthoMatrixLoc = gl.getUniformLocation(
+          particleShaderProgram,
+          "uOrthographicMatrix"
+        );
+        gl.uniformMatrix4fv(orthoMatrixLoc, false, orthoMatrix);
+
+        const resolutionLocation = gl.getUniformLocation(
+          particleShaderProgram,
+          "uResolution"
+        );
+        gl.uniform2f(resolutionLocation, canvasWidth, canvasHeight);
+
+        const dprLocation = gl.getUniformLocation(
+          particleShaderProgram,
+          "uDevicePixelRatio"
+        );
+        gl.uniform1f(dprLocation, devicePixelRatio);
+
+        gl.drawArrays(gl.POINTS, 0, particles.length);
+      }
+
+      function drawD4DAFrameEffectGL() {
+        const effect = activeEffects.d4daFrame;
+        if (!effect || effect.opacity <= 0.001 || !d4daFrameShaderProgram)
+          return;
+
+        gl.useProgram(d4daFrameShaderProgram);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, d4daFrameVertexBuffer);
+        const posAttrib = gl.getAttribLocation(
+          d4daFrameShaderProgram,
+          "aVertexPosition"
+        );
+        gl.enableVertexAttribArray(posAttrib);
+        gl.vertexAttribPointer(posAttrib, 2, gl.FLOAT, false, 0, 0);
+
+        const colorLoc = gl.getUniformLocation(
+          d4daFrameShaderProgram,
+          "uFrameColor"
+        );
+        const modelViewMatrixLocation = gl.getUniformLocation(
+          d4daFrameShaderProgram,
+          "uModelViewMatrix"
+        );
+        const orthoMatrixLoc = gl.getUniformLocation(
+          d4daFrameShaderProgram,
+          "uOrthographicMatrix"
+        );
+
+        gl.uniformMatrix4fv(orthoMatrixLoc, false, orthoMatrix);
+
+        const centerX = effect.x + effect.width / 2;
+        const centerY = effect.y + effect.height / 2;
+        const width = effect.width;
+        const height = effect.height;
+
+        for (let i = 0; i < effect.currentDepth; i++) {
+          const opacity = effect.opacity * Math.pow(0.7, i);
+          if (opacity < 0.001) break;
+
+          gl.uniform4f(colorLoc, 0.6, 0.6, 0.8, opacity * 0.3);
+
+          let modelViewMatrix = mat4Identity(new Float32Array(16));
+
+          mat4Translate(modelViewMatrix, modelViewMatrix, [
+            centerX - canvasWidth / 2,
+            -(centerY - canvasHeight / 2),
+            -100 - i * 20, // Layer frames back in Z
+          ]);
+
+          const scaleFactor = 1.0 + (i / effect.maxDepth) * 0.1; // Grow slightly outwards
+          mat4Scale(modelViewMatrix, modelViewMatrix, [
+            (width / 2) * scaleFactor,
+            (height / 2) * scaleFactor,
+            1,
+          ]);
+
+          gl.uniformMatrix4fv(modelViewMatrixLocation, false, modelViewMatrix);
+
+          gl.drawArrays(gl.LINE_LOOP, 0, 4);
+        }
+      }
+
+      function drawSpiralEffectGL() {
+        const effect = activeEffects.spiralMain;
+        if (!effect || effect.opacity <= 0.001 || !spiralShaderProgram) return;
+
+        gl.useProgram(spiralShaderProgram);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, spiralBufferMain);
+        const posAttrib = gl.getAttribLocation(
+          spiralShaderProgram,
+          "aVertexPosition"
+        );
+        gl.enableVertexAttribArray(posAttrib);
+        gl.vertexAttribPointer(posAttrib, 2, gl.FLOAT, false, 0, 0);
+
+        const opacityLoc = gl.getUniformLocation(
+          spiralShaderProgram,
+          "uOpacity"
+        );
+        gl.uniform1f(opacityLoc, effect.opacity);
+
+        const colorLoc = gl.getUniformLocation(
+          spiralShaderProgram,
+          "uLineColor"
+        );
+        const color = rgbHexToRgbNormalized("#ffffff"); // White spiral
+        gl.uniform4f(colorLoc, color[0], color[1], color[2], color[3]);
+
+        let modelViewMatrix = mat4Identity(new Float32Array(16));
+        mat4Translate(modelViewMatrix, modelViewMatrix, [
+          -canvasWidth / 2,
+          -canvasHeight / 2,
+          -200, // Draw spiral in front of stars
+        ]);
+        const modelViewMatrixLoc = gl.getUniformLocation(
+          spiralShaderProgram,
+          "uModelViewMatrix"
+        );
+        gl.uniformMatrix4fv(modelViewMatrixLoc, false, modelViewMatrix);
+
+        const orthoMatrixLoc = gl.getUniformLocation(
+          spiralShaderProgram,
+          "uOrthographicMatrix"
+        );
+        gl.uniformMatrix4fv(orthoMatrixLoc, false, orthoMatrix);
+
+        gl.drawArrays(
+          gl.LINE_STRIP,
+          0,
+          gl.getBufferParameter(gl.ARRAY_BUFFER, gl.BUFFER_SIZE) /
+            (2 * Float32Array.BYTES_PER_ELEMENT)
+        );
+      }
+
+      function drawShapeEffectsGL() {
+        const shapesToDraw = [...activeEffects.movingShapes];
+        if (activeEffects.spdfCompletion) {
+          activeEffects.spdfCompletion.shapes.forEach((s) =>
+            shapesToDraw.push({
+              ...s,
+              ...activeEffects.spdfCompletion,
+              type: s.type || "spdfOrbital",
+            })
+          ); // Add completion shapes
+        }
+        // Add Brain completion shape here if needed
+
+        if (shapesToDraw.length === 0 || !basicShapeShaderProgram) return;
+
+        gl.useProgram(basicShapeShaderProgram);
+
+        const orthoMatrixLoc = gl.getUniformLocation(
+          basicShapeShaderProgram,
+          "uOrthographicMatrix"
+        );
+        gl.uniformMatrix4fv(orthoMatrixLoc, false, orthoMatrix);
+        const modelViewMatrixLoc = gl.getUniformLocation(
+          basicShapeShaderProgram,
+          "uModelViewMatrix"
+        );
+        const colorLoc = gl.getUniformLocation(
+          basicShapeShaderProgram,
+          "uShapeColor"
+        );
+        const opacityLoc = gl.getUniformLocation(
+          basicShapeShaderProgram,
+          "uOpacity"
+        );
+
+        shapesToDraw.forEach((effect) => {
+          if (effect.life <= 0 || effect.opacity <= 0.001 || !effect.vertices)
+            return;
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, shapeBuffer);
+          gl.bufferData(gl.ARRAY_BUFFER, effect.vertices, gl.DYNAMIC_DRAW); // Update buffer per shape or use offset if needed
+
+          const posAttrib = gl.getAttribLocation(
+            basicShapeShaderProgram,
+            "aVertexPosition"
+          );
+          gl.enableVertexAttribArray(posAttrib);
+          gl.vertexAttribPointer(posAttrib, 2, gl.FLOAT, false, 0, 0);
+
+          let modelViewMatrix = mat4Identity(new Float32Array(16));
+          mat4Translate(modelViewMatrix, modelViewMatrix, [
+            effect.x - canvasWidth / 2,
+            -(effect.y - canvasHeight / 2),
+            -250, // Draw shapes in front of D4DA frames but behind particles
+          ]);
+          if (effect.rotation !== undefined) {
+            mat4RotateZ(modelViewMatrix, modelViewMatrix, effect.rotation);
+          }
+
+          gl.uniform1f(opacityLoc, effect.opacity);
+
+          const shapeColor = rgbHexToRgbNormalized(effect.color || "#ffffff"); // Default white
+          gl.uniform4f(
+            colorLoc,
+            shapeColor[0],
+            shapeColor[1],
+            shapeColor[2],
+            shapeColor[3]
+          );
+          gl.uniformMatrix4fv(modelViewMatrixLoc, false, modelViewMatrix);
+
+          const drawMode = effect.mode || gl.TRIANGLE_FAN; // Use mode from shape data
+
+          gl.drawArrays(drawMode, 0, effect.vertices.length / 2);
+        });
+      }
+
+      function handleResize() {
+        setupCanvasAndLayout();
+      }
+
+      function getWordAndCharFromEvent(event) {
+        const target = event.target.closest(".text-character");
+        if (!target) return { word: null, charData: null };
+        const charData = textCharacterElements.find(
+          (cd) => cd.element === target
+        );
+        if (!charData) return { word: null, charData: null };
+        const word = textWordElements.find(
+          (w) => w.globalIndex === charData.wordIndex
+        );
+        return { word, charData };
+      }
+
+      function handleCharacterHover(event) {
+        const { word, charData } = getWordAndCharFromEvent(event);
+
+        if (!charData) {
+          // If we were hovering a char and moved off, handle out
+          if (currentCharacterHighlight) {
+            handleCharacterOut(event);
+          }
+          return;
+        }
+
+        if (charData === currentCharacterHighlight) return;
+
+        // Remove previous highlight
+        if (currentCharacterHighlight) {
+          removeCharacterHighlight(currentCharacterHighlight.char);
+          // Also remove specific '4' highlight effect if active
+          if (currentCharacterHighlight.char === "4") {
+            SEQUENCE_DEFINITIONS.d4da.pattern.forEach((idx) => {
+              const word = getWordById(idx);
+              if (word) word.element.classList.remove("highlight");
+            });
+          }
+        }
+
+        // Apply new highlight
+        currentCharacterHighlight = charData;
+        applyCharacterHighlight(charData.char);
+
+        // Apply specific '4' highlight effect
+        if (charData.char === "4") {
+          SEQUENCE_DEFINITIONS.d4da.pattern.forEach((idx) => {
+            const word = getWordById(idx);
+            if (word) word.element.classList.add("highlight");
+          });
+        }
+
+        // Handle SPDF hover particle emission (starts in update() when spdfHoveredWord is set)
+        if (word?.isSpdf) {
+          spdfHoveredWord = word; // Set the word for update() to pick up
+        } else {
+          if (spdfHoveredWord) {
+            // If we were hovering an SPDF word and moved to non-SPDF
+            spdfHoveredWord.state.isSpdfOrbitalActive = false; // Signal emission stop
+            spdfHoveredWord = null; // Clear the hovered word
+          }
+        }
+      }
+
+      function handleCharacterOut(event) {
+        const relatedTarget = event.relatedTarget;
+        // Check if the relatedTarget is still inside the text overlay or null (leaving the window)
+        if (
+          relatedTarget &&
+          textBlockContainerElement.contains(relatedTarget)
+        ) {
+          return; // Still inside the text overlay, let pointerover handle the new target
+        }
+
+        // Pointer is leaving the text overlay or the window
+        if (currentCharacterHighlight) {
+          removeCharacterHighlight(currentCharacterHighlight.char);
+          // Also remove specific '4' highlight effect
+          if (currentCharacterHighlight.char === "4") {
+            SEQUENCE_DEFINITIONS.d4da.pattern.forEach((idx) => {
+              const word = getWordById(idx);
+              if (word) word.element.classList.remove("highlight");
+            });
+          }
+          currentCharacterHighlight = null;
+        }
+
+        // Stop SPDF hover particle emission
+        if (spdfHoveredWord) {
+          spdfHoveredWord.state.isSpdfOrbitalActive = false;
+          spdfHoveredWord = null;
+        }
+      }
+
+      function applyCharacterHighlight(char) {
+        if (!char || char.trim() === "") return;
+        textCharacterElements.forEach((charData) => {
+          if (charData.char === char) {
+            charData.element.classList.add("highlight");
+          }
+        });
+      }
+
+      function removeCharacterHighlight(char) {
+        if (!char || char.trim() === "") return;
+        textCharacterElements.forEach((charData) => {
+          if (charData.char === char) {
+            charData.element.classList.remove("highlight");
+          }
+        });
+      }
+
+      function updatePointerPosition(event) {
+        const canvasRect = webglCanvasElement.getBoundingClientRect();
+        pointerState.x = event.clientX - canvasRect.left;
+        pointerState.y = event.clientY - canvasRect.top;
+      }
+
+      function handlePointerDown(event) {
+        const { word, charData } = getWordAndCharFromEvent(event);
+        if (!charData) return;
+
+        if (pointerState.id !== null && pointerState.id !== event.pointerId)
+          return;
+
+        pointerState.id = event.pointerId;
+        pointerState.down = true;
+        pointerState.isHolding = false;
+        pointerState.startTime = performance.now();
+        updatePointerPosition(event);
+        pointerState.startX = pointerState.x;
+        pointerState.startY = pointerState.y;
+
+        clearTimeout(pointerState.holdTimeoutId);
+
+        // Removed word hold effect logic for now, focusing on tap/click effects
+      }
+
+      function handlePointerMove(event) {
+        if (pointerState.id !== null && event.pointerId !== pointerState.id)
+          return;
+        updatePointerPosition(event);
+
+        // Manually trigger character hover logic based on elementFromPoint
+        // Browsers can be inconsistent with pointerover/out during drags
+        const elementUnderPointer = document.elementFromPoint(
+          event.clientX,
+          event.clientY
+        );
+        if (elementUnderPointer?.closest(".text-character")) {
+          handleCharacterHover({
+            target: elementUnderPointer,
+            relatedTarget: null,
+          }); // Treat as a new hover
+        } else {
+          handleCharacterOut({ relatedTarget: elementUnderPointer }); // Treat as leaving previous char
+        }
+      }
+
+      function handlePointerUp(event) {
+        if (event.pointerId !== pointerState.id && pointerState.id !== null)
+          return; // Only respond to the tracked pointer if one is active
+
+        updatePointerPosition(event);
+        clearTimeout(pointerState.holdTimeoutId);
+
+        const duration = performance.now() - pointerState.startTime;
+        const dx = pointerState.x - pointerState.startX;
+        const dy = pointerState.y - pointerState.startY;
+        const travelDistance = Math.sqrt(dx * dx + dy * dy);
+
+        const targetElement = document.elementFromPoint(
+          event.clientX,
+          event.clientY
+        );
+        const targetCharacterElement =
+          targetElement?.closest(".text-character");
+        const targetWordElement = targetCharacterElement?.closest(".text-word");
+        const targetWord = targetWordElement
+          ? textWordElements.find((w) => w.element === targetWordElement)
+          : null;
+
+        const isTap = duration < 300 && travelDistance < 10 * devicePixelRatio;
+
+        if (pointerState.down && isTap && targetWord) {
+          triggerWordTapEffect(targetWord);
+          checkAndAdvanceSequences(targetWord.globalIndex);
+          playClickSound(targetWord.globalIndex);
+        } else if (pointerState.down && isTap && !targetWord) {
+          resetAllSequences();
+        }
+
+        // Reset pointer state after processing
+        pointerState.down = false;
+        pointerState.isHolding = false; // This was for hold effects, kept for state reset
+        pointerState.id = null;
+        pointerState.startTime = 0;
+        pointerState.startX = -1;
+        pointerState.startY = -1;
+
+        // Ensure hover state is updated correctly after pointer up
+        if (targetElement?.closest(".text-character")) {
+          handleCharacterHover({ target: targetElement, relatedTarget: null });
+        } else {
+          handleCharacterOut({ relatedTarget: targetElement });
+        }
+      }
+
+      function handlePointerLeave(event) {
+        // This fires when the pointer leaves the canvas/document area, not just the text overlay
+        if (event.pointerId === pointerState.id || pointerState.id === null) {
+          clearTimeout(pointerState.holdTimeoutId);
+          pointerState.x = -1;
+          pointerState.y = -1;
+          pointerState.down = false;
+          pointerState.isHolding = false;
+          pointerState.id = null;
+          pointerState.startTime = 0;
+          pointerState.startX = -1;
+          pointerState.startY = -1;
+
+          // Ensure hover state is cleared
+          if (currentCharacterHighlight) {
+            removeCharacterHighlight(currentCharacterHighlight.char);
+            if (currentCharacterHighlight.char === "4") {
+              SEQUENCE_DEFINITIONS.d4da.pattern.forEach((idx) => {
+                const word = getWordById(idx);
+                if (word) word.element.classList.remove("highlight");
+              });
+            }
+            currentCharacterHighlight = null;
+          }
+          // Stop SPDF emission
+          if (spdfHoveredWord) {
+            spdfHoveredWord.state.isSpdfOrbitalActive = false;
+            spdfHoveredWord = null;
+          }
+
+          resetAllSequences(); // Consider resetting sequences on pointer leave
+        }
+      }
+
+      function checkAndAdvanceSequences(clickedIndex) {
+        const now = performance.now();
+        let advancedAny = false;
+
+        for (const seqName in SEQUENCE_DEFINITIONS) {
+          const seqDef = SEQUENCE_DEFINITIONS[seqName];
+          const seqState = sequenceStates[seqName];
+
+          clearTimeout(seqState.failTimeoutId); // Clear any pending fail reset
+
+          // Check if the click is part of this sequence's pattern
+          const isPartOfPattern = seqDef.pattern.includes(clickedIndex);
+
+          // Timeout check: If time elapsed is too long, reset this sequence
+          if (now - seqState.lastTime > EFFECT_TRIGGER_WINDOW_MS) {
+            if (
+              seqState.current.length > 0 ||
+              seqState.completedIndices.length > 0
+            ) {
+              console.log(`Sequence '${seqName}' timed out, resetting.`);
+              playSequenceSound("sequenceFail", seqName); // Play fail sound on timeout reset
+            }
+            seqState.current = [];
+            seqState.completedIndices = [];
+          }
+
+          if (isPartOfPattern) {
+            if (seqDef.allowOutOfOrder) {
+              // For sequences like SPDF, order doesn't matter
+              if (!seqState.completedIndices.includes(clickedIndex)) {
+                seqState.completedIndices.push(clickedIndex);
+                seqState.lastTime = now;
+                console.log(
+                  `Sequence '${seqName}' - clicked ${clickedIndex}. Progress: ${seqState.completedIndices.length}/${seqDef.pattern.length}`
+                );
+                playSequenceSound(
+                  "sequenceProgress",
+                  seqName,
+                  seqState.completedIndices.length
+                );
+                advancedAny = true;
+
+                if (
+                  seqState.completedIndices.length === seqDef.pattern.length
+                ) {
+                  console.log(`Sequence '${seqName}' completed!`);
+                  triggerEffectByName(seqDef.completionEffect, seqName);
+                  playSequenceSound("sequenceComplete", seqName);
+                  // Reset state after completion
+                  seqState.current = [];
+                  seqState.completedIndices = [];
+                  seqState.lastTime = 0;
+                }
+              }
+            } else {
+              // For ordered sequences like D4DA
+              const expectedIndex = seqDef.pattern[seqState.current.length];
+              if (clickedIndex === expectedIndex) {
+                seqState.current.push(clickedIndex);
+                seqState.lastTime = now;
+                console.log(
+                  `Sequence '${seqName}' - clicked ${clickedIndex}. Progress: ${seqState.current.length}/${seqDef.pattern.length}`
+                );
+                playSequenceSound(
+                  "sequenceProgress",
+                  seqName,
+                  seqState.current.length
+                );
+                advancedAny = true;
+
+                if (seqState.current.length === seqDef.pattern.length) {
+                  console.log(`Sequence '${seqName}' completed!`);
+                  triggerEffectByName(seqDef.completionEffect, seqName);
+                  playSequenceSound("sequenceComplete", seqName);
+                  // Reset state after completion
+                  seqState.current = [];
+                  seqState.completedIndices = [];
+                  seqState.lastTime = 0;
+                }
+              } else {
+                // Failed sequence step
+                console.log(
+                  `Sequence '${seqName}' failed. Expected ${expectedIndex}, got ${clickedIndex}. Resetting.`
+                );
+                playSequenceSound("sequenceFail", seqName);
+                seqState.current = [];
+                seqState.completedIndices = [];
+                // Optional: reset state after a short delay to allow fail sound to play
+                seqState.failTimeoutId = setTimeout(() => {
+                  seqState.lastTime = 0;
+                }, SEQUENCE_FAIL_RESET_DELAY_MS);
+              }
+            }
+          } else {
+            // Clicked a word NOT in this sequence's pattern
+            if (
+              seqState.current.length > 0 ||
+              seqState.completedIndices.length > 0
+            ) {
+              console.log(
+                `Sequence '${seqName}' - non-pattern word clicked (${clickedIndex}). Resetting.`
+              );
+              playSequenceSound("sequenceFail", seqName);
+            }
+            seqState.current = [];
+            seqState.completedIndices = [];
+            seqState.lastTime = 0; // Immediate reset for non-pattern clicks
+          }
+        }
+        // If no sequence was advanced and at least one was active, maybe play a generic fail?
+        // Or the specific fail sound for the sequence that failed the check is enough.
+      }
+
+      function resetAllSequences() {
+        for (const name in sequenceStates) {
+          clearTimeout(sequenceStates[name].failTimeoutId);
+          if (
+            sequenceStates[name].current.length > 0 ||
+            sequenceStates[name].completedIndices.length > 0
+          ) {
+            console.log(`Manual reset: Sequence '${name}' reset.`);
+            playSequenceSound("sequenceFail", name); // Play fail sound on manual reset
+          }
+          sequenceStates[name].current = [];
+          sequenceStates[name].completedIndices = [];
+          sequenceStates[name].lastTime = 0;
+        }
+        console.log("All active sequences reset.");
+      }
+
+      function triggerEffectByName(name, sequenceOrigin = null) {
+        console.log(
+          `Triggering effect: ${name} (from sequence: ${sequenceOrigin})`
+        );
+        switch (name) {
+          case "d4da":
+            triggerD4DAEffect();
+            break;
+          case "spdfCompletion":
+            triggerSPDFCompletionEffect();
+            break;
+          case "spiralMain":
+            triggerSpiralCompletionEffect();
+            break;
+          case "brainMain":
+            triggerBrainCompletionEffect();
+            break;
+          // Add other sequence completion effects here
+        }
+      }
+
+      function triggerWordTapEffect(word) {
+        const wordRect = word.element.getBoundingClientRect();
+        const canvasRect = webglCanvasElement.getBoundingClientRect();
+        const originX = wordRect.left - canvasRect.left + wordRect.width / 2;
+        const originY = wordRect.top - canvasRect.top + wordRect.height / 2;
+
+        // Trigger moving shape effect for THIS word's specific shape type
+        const effectType = word.effectTypeClickTrail;
+        if (effectType) {
+          triggerMovingShapeEffect(effectType, originX, originY);
+        } else {
+          // Fallback generic particle burst for words without a specific trail shape
+          triggerGenericParticleBurst(originX, originY);
+        }
+
+        // Trigger unblur if this is the trigger word
+        if (word.isUnblurTrigger) {
+          triggerTextBlockUnblur();
+        }
+      }
+
+      function triggerMovingShapeEffect(type, originX, originY) {
+        const sizePx =
+          Math.min(canvasWidth, canvasHeight) * (MOVING_SHAPE_SIZE_VW / 100);
+
+        let vertices = null;
+        let mode = gl.TRIANGLES; // Default draw mode
+        let color = "#ffffff";
+        let rotationSpeed = 0;
+        let life = MOVING_SHAPE_DURATION;
+
+        switch (type) {
+          case "tesseractShape":
+            vertices = new Float32Array(
+              createTesseractProjectionVertices(sizePx / 15)
+            ); // Scale vertices
+            mode = gl.LINES;
+            rotationSpeed = randRange(-Math.PI, Math.PI) * 0.2; // Slow rotation
+            break;
+          case "cuspShape":
+            const cuspData = createCuspVertices(sizePx / 2);
+            vertices = cuspData.vertices;
+            mode = cuspData.mode;
+            rotationSpeed = randRange(-Math.PI, Math.PI) * 0.1;
+            color = "#ffff00"; // Yellowish for cusp
+            break;
+          case "orbitalShapeS":
+            vertices = new Float32Array(createCircleVertices(sizePx / 2));
+            mode = gl.TRIANGLE_FAN;
+            color = "#ff00ff"; // Magenta for S
+            break;
+          case "orbitalShapeP":
+            const pOrbitalData = createOrbitalVertices("p", sizePx / 2);
+            // For a single moving shape, pick one lobe or combine? Let's just use a simple oval or circle
+            vertices = new Float32Array(createCircleVertices(sizePx / 2)); // Simplified representation
+            mode = gl.TRIANGLE_FAN;
+            color = "#00ff00"; // Green for P
+            rotationSpeed = randRange(-Math.PI, Math.PI) * 0.5; // Spin ovals?
+            break;
+          case "orbitalShapeD":
+            const dOrbitalData = createOrbitalVertices("d", sizePx / 2);
+            // Simplified representation
+            vertices = new Float32Array(createCircleVertices(sizePx / 2));
+            mode = gl.TRIANGLE_FAN;
+            color = "#00ffff"; // Cyan for D
+            rotationSpeed = randRange(-Math.PI, Math.PI) * 0.7;
+            break;
+          case "orbitalShapeF":
+            const fOrbitalData = createOrbitalVertices("f", sizePx / 2);
+            // Simplified representation
+            vertices = new Float32Array(createCircleVertices(sizePx / 2));
+            mode = gl.TRIANGLE_FAN;
+            color = "#ffff00"; // Yellow for F
+            rotationSpeed = randRange(-Math.PI, Math.PI) * 0.9;
+            break;
+          case "orbitalShape64": // Simplified 64-orbital
+            const orb64Data = createOrbitalVertices("64", sizePx / 2);
+            // This shape returns multiple parts, handle this in drawShapeEffectsGL
+            // For simplicity here, just add one representation, e.g., the points
+            vertices = orb64Data.shapes.find(
+              (s) => s.mode === gl.POINTS
+            )?.vertices;
+            mode = gl.POINTS;
+            color = "#ccf"; // Bluish
+            rotationSpeed = randRange(-Math.PI, Math.PI); // Faster spin
+            life = MOVING_SHAPE_DURATION * 1.5; // Last longer
+            break;
+          case "spiralShape": // Small spiral
+            // Generate spiral vertices here directly for simplicity
+            const numPoints = 50;
+            const radius = sizePx / 3;
+            const spiralVertices = [];
+            for (let i = 0; i <= numPoints; i++) {
+              const t = i / numPoints;
+              const angle = t * Math.PI * 6; // 3 turns
+              const r = radius * t;
+              spiralVertices.push(Math.cos(angle) * r, Math.sin(angle) * r);
+            }
+            vertices = new Float32Array(spiralVertices);
+            mode = gl.LINE_STRIP;
+            color = "#fff";
+            rotationSpeed = randRange(-Math.PI, Math.PI);
+            break;
+          case "eyeShape":
+            vertices = new Float32Array(createCircleVertices(sizePx / 2)); // Simple circle for eye base
+            mode = gl.TRIANGLE_FAN;
+            color = "#fff"; // Base is white, pupil drawn separately if needed
+            rotationSpeed = randRange(-Math.PI, Math.PI) * 0.3;
+            break;
+          case "brainShape":
+            const brainData = createOrbitalVertices("p", sizePx / 2); // Reuse p orbital shape for lobes
+            // This also returns multiple parts, simplifying for single moving shape
+            vertices = new Float32Array(createCircleVertices(sizePx / 2)); // Simple circle for brain
+            mode = gl.TRIANGLE_FAN;
+            color = "#c88066";
+            rotationSpeed = randRange(-Math.PI, Math.PI) * 0.2;
+            break;
+
+          default:
+            console.warn(
+              `No specific shape defined for type: ${type}. Using fallback.`
+            );
+            vertices = new Float32Array(createCircleVertices(sizePx / 4));
+            mode = gl.TRIANGLE_FAN;
+            color = "#ccc";
+            break;
+        }
+
+        if (!vertices || vertices.length === 0) {
+          console.warn(`Failed to generate vertices for shape type: ${type}`);
+          return;
+        }
+
+        // Calculate start and end points on screen edges
+        const edges = ["top", "bottom", "left", "right"];
+        const startEdge = edges[Math.floor(Math.random() * edges.length)];
+        let startX, startY;
+
+        switch (startEdge) {
+          case "top":
+            startX = randRange(0, canvasWidth);
+            startY = -sizePx;
+            break;
+          case "bottom":
+            startX = randRange(0, canvasWidth);
+            startY = canvasHeight + sizePx;
+            break;
+          case "left":
+            startX = -sizePx;
+            startY = randRange(0, canvasHeight);
+            break;
+          case "right":
+            startX = canvasWidth + sizePx;
+            startY = randRange(0, canvasHeight);
+            break;
+        }
+
+        const endEdge = edges[Math.floor(Math.random() * edges.length)];
+        let endX, endY;
+
+        switch (endEdge) {
+          case "top":
+            endX = randRange(0, canvasWidth);
+            endY = -sizePx;
+            break;
+          case "bottom":
+            endX = randRange(0, canvasWidth);
+            endY = canvasHeight + sizePx;
+            break;
+          case "left":
+            endX = -sizePx;
+            endY = randRange(0, canvasHeight);
+            break;
+          case "right":
+            endX = canvasWidth + sizePx;
+            endY = randRange(0, canvasHeight);
+            break;
+        }
+
+        const totalDistance = Math.sqrt(
+          Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2)
+        );
+        const speed = randRange(MOVING_SHAPE_MIN_SPEED, MOVING_SHAPE_MAX_SPEED);
+        life = totalDistance / speed; // Life determined by travel time
+
+        const vx = (endX - startX) / life;
+        const vy = (endY - startY) / life;
+
+        activeEffects.movingShapes.push({
+          type: type,
+          vertices: vertices, // Store vertex data directly per shape instance
+          mode: mode,
+          color: color,
+          x: startX,
+          y: startY,
+          vx: vx,
+          vy: vy,
+          life: life,
+          initialLife: life,
+          opacity: 1.0,
+          rotation: Math.random() * Math.PI * 2,
+          rotationSpeed: rotationSpeed,
+          size: sizePx, // Store size for potential use in rendering if needed (e.g. point size)
+        });
+      }
+
+      function triggerGenericParticleBurst(originX, originY) {
+        const burstCount = 10; // Fewer particles for generic fallback
+        const colors = ["#eee", "#aaa", "#fff"];
+        const speed = 80; // Slower
+
+        for (let i = 0; i < burstCount; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const color = rgbHexToRgbNormalized(colors[i % colors.length]);
+          particles.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * speed * randRange(0.8, 1.2),
+            vy:
+              Math.sin(angle) * speed * randRange(0.8, 1.2) - randRange(10, 30), // Slight upward bias
+            gravity: 100,
+            size: randRange(0.8, 1.5),
+            r: color[0],
+            g: color[1],
+            b: color[2],
+            life: randRange(0.6, 1.2),
+            initialLife: 0,
+            baseOpacity: randRange(0.5, 1.0),
+            currentOpacity: 0,
+          });
+        }
+        particles.forEach((p) => {
+          if (p.initialLife === 0) p.initialLife = p.life;
+        });
+      }
+
+      function triggerSPDFCompletionEffect() {
+        if (activeEffects.spdfCompletion) return;
+
+        const sizePx =
+          Math.min(canvasWidth, canvasHeight) *
+          (SPDF_COMPLETION_SHAPE_SIZE_VW / 100);
+
+        const sShape = createOrbitalVertices("s", sizePx);
+        const pShape = createOrbitalVertices("p", sizePx);
+        const dShape = createOrbitalVertices("d", sizePx);
+        const fShape = createOrbitalVertices("f", sizePx);
+        const orb64Shape = createOrbitalVertices("64", sizePx * 1.5); // Larger 64-orbital
+
+        // Combine vertices and handle drawing logic in drawShapeEffectsGL
+        // For simplicity, the SPDF completion effect will render a set of shapes,
+        // not modify existing moving shapes.
+        // Let's create a single effect object with an array of shapes to draw.
+
+        activeEffects.spdfCompletion = {
+          startTime: performance.now(),
+          life: 1.0,
+          duration: SPDF_COMPLETION_DURATION,
+          opacity: 0.0,
+          phase: 0.0,
+          shapes: [
+            // s: simple circle
+            {
+              type: "s",
+              vertices: sShape.vertices,
+              mode: sShape.mode,
+              color: WORD_DATA_MAP[7].color,
+            },
+            // p: two ovals
+            ...pShape.shapes.map((s) => ({
+              type: "p",
+              vertices: s.vertices,
+              mode: s.mode,
+              color: WORD_DATA_MAP[9].color,
+            })),
+            // d: four ovals
+            ...dShape.shapes.map((s) => ({
+              type: "d",
+              vertices: s.vertices,
+              mode: s.mode,
+              color: WORD_DATA_MAP[22].color,
+            })),
+            // f: star shape (simplified)
+            {
+              type: "f",
+              vertices: fShape.vertices,
+              mode: fShape.mode,
+              color: WORD_DATA_MAP[30].color,
+            },
+            // 64-orbital overlay? Add the 64-orbital shape here
+            ...orb64Shape.shapes.map((s) => ({
+              type: "64",
+              vertices: s.vertices,
+              mode: s.mode,
+              color: "#ccf",
+            })),
+          ],
+          x: canvasWidth / 2, // Center
+          y: canvasHeight / 2,
+          rotation: 0,
+          rotationSpeed: Math.PI * 0.1, // Slow rotation for the group
+        };
+      }
+
+      function triggerD4DAEffect() {
+        if (activeEffects.d4daFrame) return;
+        const textBlockRect = textBlockContainerElement.getBoundingClientRect();
+        const canvasRect = webglCanvasElement.getBoundingClientRect();
+
+        activeEffects.d4daFrame = {
+          startTime: performance.now(),
+          x: textBlockRect.left - canvasRect.left,
+          y: textBlockRect.top - canvasRect.top,
+          width: textBlockRect.width,
+          height: textBlockRect.height,
+          life: 1.0,
+          duration: D4DA_FRAME_DURATION,
+          phase: 0,
+          maxDepth: D4DA_FRAME_MAX_DEPTH,
+          opacity: 1.0,
+        };
+
+        // Also trigger the main tesseract effect
+        if (activeEffects.tesseractMain) return; // Avoid multiple main tesseracts
+
+        const startX = randRange(0, canvasWidth);
+        const startY =
+          Math.random() < 0.5
+            ? Math.random() < 0.5
+              ? -canvasHeight * 0.5
+              : canvasHeight * 1.5
+            : randRange(canvasHeight * 0.2, canvasHeight * 0.8);
+        const targetWord = getWordById(SEQUENCE_DEFINITIONS.d4da.pattern[0]); // "dimension" word
+        const wordRect = targetWord.element.getBoundingClientRect();
+        const canvasRectTess = webglCanvasElement.getBoundingClientRect();
+        const endX = wordRect.left - canvasRectTess.left + wordRect.width / 2;
+        const endY = wordRect.top - canvasRectTess.top + wordRect.height / 2;
+
+        activeEffects.tesseractMain = {
+          startTime: performance.now(),
+          startX,
+          startY,
+          endX: endX,
+          endY: endY,
+          currentX: startX,
+          currentY: startY,
+          pulsePhase: 0,
+          currentScale: TESSERACT_SCALE_BASE_MAIN,
+          opacity: 1.0,
+          life: 1.0,
+          duration: TESSERACT_DURATION_MAIN,
+          fadeOutDuration: TESSERACT_FADE_OUT_DURATION_MAIN,
+        };
+      }
+
+      function triggerSpiralCompletionEffect() {
+        if (activeEffects.spiralMain) return;
+        const targetWord = getWordById(SEQUENCE_DEFINITIONS.reality.pattern[0]); // "shadow" word
+        const wordRect = targetWord.element.getBoundingClientRect();
+        const canvasRect = webglCanvasElement.getBoundingClientRect();
+        const originX = wordRect.left - canvasRect.left + wordRect.width / 2;
+        const originY = wordRect.top - canvasRect.top + wordRect.height / 2;
+
+        activeEffects.spiralMain = {
+          startTime: performance.now(),
+          x: originX,
+          y: originY,
+          size: Math.max(canvasWidth, canvasHeight) * 0.2, // Larger size for completion effect
+          phase: 0,
+          speed: SPIRAL_SPEED * 1.5, // Faster spin for completion effect
+          life: 1.0,
+          duration: SPIRAL_DURATION * 1.5, // Last longer
+          opacity: 1.0,
+        };
+      }
+
+      function triggerBrainCompletionEffect() {
+        // Add a large brain shape effect
+        activeEffects.shapes.push({
+          type: "brain",
+          startTime: performance.now(),
+          life: 1.0,
+          initialLife: 5.0, // Last for 5 seconds
+          opacity: 1.0,
+          phase: 0,
+          rotation: Math.random() * Math.PI * 2,
+          rotationSpeed: Math.PI * 0.05, // Slow rotation
+          color: "#c88066",
+          x: canvasWidth / 2, // Center
+          y: canvasHeight / 2,
+          size: Math.min(canvasWidth, canvasHeight) * 0.15, // 15% of viewport
+          // Brain uses multiple shapes, handle this in drawShapeEffectsGL
+        });
+      }
+
+      function triggerTextBlockUnblur() {
+        if (textBlockPermanentlyUnblurred) return;
+
+        textBlockPermanentlyUnblurred = true;
+        textWordElements.forEach((word) => {
+          word.element.classList.add("unblurred-perm");
+          word.element.style.setProperty("--word-blur", "0px");
+        });
+      }
+
+      function gameLoop(timestamp) {
+        update(timestamp);
+        draw();
+        animationFrameId = requestAnimationFrame(gameLoop);
+      }
+
+      initializeApp();
+    </script>
+  </body>
+</html>
