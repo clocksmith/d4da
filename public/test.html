@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test d4da</title>
+</head>
+<body>
+    <h1>Testing d4da Effects</h1>
+    <iframe src="http://localhost:8000/public/" width="100%" height="600"></iframe>
+    <div id="log"></div>
+    <script>
+    // Monitor console from iframe
+    const iframe = document.querySelector('iframe');
+    iframe.onload = () => {
+        console.log('Iframe loaded, checking for event listeners...');
+        setTimeout(() => {
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+            const canvas = iframeDoc.getElementById('webglCanvas');
+            const overlay = iframeDoc.getElementById('textOverlay');
+            console.log('Canvas found:', !!canvas);
+            console.log('Overlay found:', !!overlay);
+            if (canvas) {
+                console.log('Canvas has pointerdown listener:', canvas.onpointerdown || canvas.hasAttribute('onpointerdown'));
+            }
+        }, 2000);
+    };
+    </script>
+</body>
+</html>
