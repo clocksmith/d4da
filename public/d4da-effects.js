@@ -1273,6 +1273,21 @@ function drawShapeEffectsGL() {
         // Create a single straight line
         vertices = new Float32Array([-0.5, 0, 0.5, 0]);
         break;
+      case 'grid':
+        vertices = window.createGridVertices(1);
+        break;
+      case 'blob':
+        vertices = window.createBlobVertices(1);
+        break;
+      case 'thoughtBubble':
+        vertices = window.createThoughtBubbleVertices(1);
+        break;
+      case 'diamond':
+        vertices = window.createDiamondVertices(1);
+        break;
+      case 'lightbulb':
+        vertices = window.createLightbulbVertices(1);
+        break;
       default:
         vertices = window.createCircleVertices(1);
     }
@@ -1547,3 +1562,69 @@ window.drawEyeMainEffectGL = drawEyeMainEffectGL;
 window.drawCuspMainEffectGL = drawCuspMainEffectGL;
 window.drawParticleColumnEffectGL = drawParticleColumnEffectGL;
 window.gameLoop = gameLoop;
+
+function createGridVertices(size = 1) {
+  const vertices = [];
+  const lines = 5;
+  const step = size * 2 / (lines - 1);
+  for (let i = 0; i < lines; i++) {
+    const p = -size + i * step;
+    vertices.push(-size, p, size, p); // Horizontal
+    vertices.push(p, -size, p, size); // Vertical
+  }
+  return new Float32Array(vertices);
+}
+
+function createBlobVertices(size = 1) {
+  const vertices = [];
+  const segments = 20;
+  const bumps = 5;
+  for (let i = 0; i <= segments; i++) {
+    const angle = (i / segments) * Math.PI * 2;
+    const radius = size * (1 + 0.2 * Math.sin(angle * bumps));
+    vertices.push(Math.cos(angle) * radius, Math.sin(angle) * radius);
+  }
+  return new Float32Array(vertices);
+}
+
+function createThoughtBubbleVertices(size = 1) {
+  const vertices = [];
+  const segments = 30;
+  // Main bubble
+  for (let i = 0; i <= segments; i++) {
+    const angle = (i / segments) * Math.PI * 2;
+    const r = size * (1 + 0.1 * Math.sin(angle * 5));
+    vertices.push(r * Math.cos(angle), r * Math.sin(angle) + size * 0.3);
+  }
+  // Small circle
+  vertices.push(-size * 0.5, -size * 0.1);
+  for (let i = 0; i <= 10; i++) {
+    const angle = (i / 10) * Math.PI * 2;
+    vertices.push(-size * 0.6 + Math.cos(angle) * 0.1 * size, -size * 0.3 + Math.sin(angle) * 0.1 * size);
+  }
+  return new Float32Array(vertices);
+}
+
+function createDiamondVertices(size = 1) {
+  const s = size;
+  return new Float32Array([0, s, s, 0, 0, -s, -s, 0, 0, s]);
+}
+
+function createLightbulbVertices(size = 1) {
+    const vertices = [];
+    const s = size;
+    // Bulb
+    for (let i = 0; i <= 20; i++) {
+        const angle = (i / 20) * Math.PI;
+        vertices.push(s * Math.cos(angle), s * Math.sin(angle));
+    }
+    // Base
+    vertices.push(s * 0.4, 0, s * 0.4, -s * 0.3, -s * 0.4, -s * 0.3, -s * 0.4, 0);
+    return new Float32Array(vertices);
+}
+
+window.createGridVertices = createGridVertices;
+window.createBlobVertices = createBlobVertices;
+window.createThoughtBubbleVertices = createThoughtBubbleVertices;
+window.createDiamondVertices = createDiamondVertices;
+window.createLightbulbVertices = createLightbulbVertices;
