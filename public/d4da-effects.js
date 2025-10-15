@@ -111,6 +111,9 @@ function handlePointerDown(event) {
       triggerWordTapEffect(word);
       checkAndAdvanceSequences(wordIndex);
       trackWordClick(wordIndex); // Track for all-words effect
+      if (window.wordFx && typeof window.wordFx.recordWordClick === 'function') {
+        window.wordFx.recordWordClick(wordIndex);
+      }
       
       if (word.dataset.unblurTrigger) {
         triggerTextBlockUnblur();
@@ -200,6 +203,16 @@ function trackWordClick(wordIndex) {
         console.log(`${name} combination COMPLETE!`);
         playSequenceSound('complete', name);
         triggerEffectByName(combo.completionEffect, name);
+        const achievement = window.LEGACY_COMBO_ACHIEVEMENTS?.[name];
+        if (achievement && window.wordFx && typeof window.wordFx.unlockAchievement === 'function') {
+          window.wordFx.unlockAchievement(`legacy-combo-${name}`, {
+            title: achievement.title,
+            message: achievement.message,
+            kind: 'combos',
+            score: achievement.score ?? 90,
+            effectTrigger: achievement.effectTrigger || `legacy-combo-${name}`,
+          });
+        }
       }
     }
   });
@@ -241,11 +254,13 @@ function checkAndAdvanceSequences(clickedIndex) {
             state.completed = true;
             playSequenceSound('complete', seqName);
             triggerEffectByName(seqDef.completionEffect, seqName);
+            notifyLegacySequenceComplete(seqName);
           }
         } else if (state.progress.length === seqDef.pattern.length) {
           state.completed = true;
           playSequenceSound('complete', seqName);
           triggerEffectByName(seqDef.completionEffect, seqName);
+          notifyLegacySequenceComplete(seqName);
         }
       }
     } else {
@@ -258,6 +273,22 @@ function checkAndAdvanceSequences(clickedIndex) {
   });
   
   return anyProgress;
+}
+
+function notifyLegacySequenceComplete(seqName) {
+  const map = window.LEGACY_SEQUENCE_ACHIEVEMENTS;
+  if (!map) return;
+  const achievement = map[seqName];
+  if (!achievement) return;
+  if (window.wordFx && typeof window.wordFx.unlockAchievement === 'function') {
+    window.wordFx.unlockAchievement(`legacy-sequence-${seqName}`, {
+      title: achievement.title,
+      message: achievement.message,
+      kind: 'sequences',
+      score: achievement.score ?? 100,
+      effectTrigger: achievement.effectTrigger || `legacy-sequence-${seqName}`,
+    });
+  }
 }
 
 function resetAllSequences() {
@@ -788,6 +819,15 @@ function triggerParticleColumnEffect(options = {}) {
 function triggerTextBlockUnblur() {
   if (window.textBlockPermanentlyUnblurred) return;
   window.textBlockPermanentlyUnblurred = true;
+  if (window.wordFx && typeof window.wordFx.unlockAchievement === 'function') {
+    window.wordFx.unlockAchievement('veil-breach', {
+      title: 'Veil Breached',
+      message: 'The poem revealed its unblurred skeleton.',
+      kind: 'whispers',
+      score: 120,
+      effectTrigger: 'veilBreach',
+    });
+  }
   
   window.textWordElements.forEach((word, index) => {
     setTimeout(() => {
