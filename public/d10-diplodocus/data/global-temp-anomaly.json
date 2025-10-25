@@ -11,489 +11,489 @@
     "source": "Simulated Data",
     "points": [
       {
-        "event_time": "2020-10-25T21:03:56.367Z",
-        "ingestion_time": "2020-10-26T21:03:56.367Z",
-        "value": 0.845,
+        "event_time": "2020-10-25T21:05:23.656Z",
+        "ingestion_time": "2020-10-26T21:05:23.656Z",
+        "value": 0.755,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2020-11-25T22:03:56.367Z",
-        "ingestion_time": "2020-11-26T22:03:56.367Z",
-        "value": 0.642,
+        "event_time": "2020-11-25T22:05:23.656Z",
+        "ingestion_time": "2020-11-26T22:05:23.656Z",
+        "value": 0.621,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2020-12-25T22:03:56.367Z",
-        "ingestion_time": "2020-12-26T22:03:56.367Z",
-        "value": 0.539,
+        "event_time": "2020-12-25T22:05:23.656Z",
+        "ingestion_time": "2020-12-26T22:05:23.656Z",
+        "value": 0.519,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2021-01-25T22:03:56.367Z",
-        "ingestion_time": "2021-01-26T22:03:56.367Z",
-        "value": 0.498,
+        "event_time": "2021-01-25T22:05:23.656Z",
+        "ingestion_time": "2021-01-26T22:05:23.656Z",
+        "value": 0.529,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2021-02-25T22:03:56.367Z",
-        "ingestion_time": "2021-02-26T22:03:56.367Z",
-        "value": 0.525,
+        "event_time": "2021-02-25T22:05:23.656Z",
+        "ingestion_time": "2021-02-26T22:05:23.656Z",
+        "value": 0.673,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2021-03-25T21:03:56.367Z",
-        "ingestion_time": "2021-03-26T21:03:56.367Z",
-        "value": 0.772,
+        "event_time": "2021-03-25T21:05:23.656Z",
+        "ingestion_time": "2021-03-26T21:05:23.656Z",
+        "value": 0.801,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2021-04-25T21:03:56.367Z",
-        "ingestion_time": "2021-04-26T21:03:56.367Z",
-        "value": 0.869,
+        "event_time": "2021-04-25T21:05:23.656Z",
+        "ingestion_time": "2021-04-26T21:05:23.656Z",
+        "value": 0.879,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2021-05-25T21:03:56.367Z",
-        "ingestion_time": "2021-05-26T21:03:56.367Z",
-        "value": 1.166,
+        "event_time": "2021-05-25T21:05:23.656Z",
+        "ingestion_time": "2021-05-26T21:05:23.656Z",
+        "value": 1.172,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2021-06-25T21:03:56.367Z",
-        "ingestion_time": "2021-06-26T21:03:56.367Z",
-        "value": 1.149,
+        "event_time": "2021-06-25T21:05:23.656Z",
+        "ingestion_time": "2021-06-26T21:05:23.656Z",
+        "value": 1.184,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2021-07-25T21:03:56.367Z",
-        "ingestion_time": "2021-07-26T21:03:56.367Z",
-        "value": 1.209,
+        "event_time": "2021-07-25T21:05:23.656Z",
+        "ingestion_time": "2021-07-26T21:05:23.656Z",
+        "value": 1.242,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2021-08-25T21:03:56.367Z",
-        "ingestion_time": "2021-08-26T21:03:56.367Z",
+        "event_time": "2021-08-25T21:05:23.656Z",
+        "ingestion_time": "2021-08-26T21:05:23.656Z",
+        "value": 1.215,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2021-09-25T21:05:23.656Z",
+        "ingestion_time": "2021-09-26T21:05:23.656Z",
+        "value": 1.115,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2021-10-25T21:05:23.656Z",
+        "ingestion_time": "2021-10-26T21:05:23.656Z",
+        "value": 1.049,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2021-11-25T22:05:23.656Z",
+        "ingestion_time": "2021-11-26T22:05:23.656Z",
+        "value": 0.901,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2021-12-25T22:05:23.656Z",
+        "ingestion_time": "2021-12-26T22:05:23.656Z",
+        "value": 0.722,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2022-01-25T22:05:23.656Z",
+        "ingestion_time": "2022-01-26T22:05:23.656Z",
+        "value": 0.864,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2022-02-25T22:05:23.656Z",
+        "ingestion_time": "2022-02-26T22:05:23.656Z",
+        "value": 0.954,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2022-03-25T21:05:23.656Z",
+        "ingestion_time": "2022-03-26T21:05:23.656Z",
+        "value": 0.999,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2022-04-25T21:05:23.656Z",
+        "ingestion_time": "2022-04-26T21:05:23.656Z",
+        "value": 1.238,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2022-05-25T21:05:23.656Z",
+        "ingestion_time": "2022-05-26T21:05:23.656Z",
+        "value": 1.25,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2022-06-25T21:05:23.656Z",
+        "ingestion_time": "2022-06-26T21:05:23.656Z",
+        "value": 1.49,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2022-07-25T21:05:23.656Z",
+        "ingestion_time": "2022-07-26T21:05:23.656Z",
+        "value": 1.571,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2022-08-25T21:05:23.656Z",
+        "ingestion_time": "2022-08-26T21:05:23.656Z",
+        "value": 1.552,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2022-09-25T21:05:23.656Z",
+        "ingestion_time": "2022-09-26T21:05:23.656Z",
+        "value": 1.373,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2022-10-25T21:05:23.656Z",
+        "ingestion_time": "2022-10-26T21:05:23.656Z",
+        "value": 1.2,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2022-11-25T22:05:23.656Z",
+        "ingestion_time": "2022-11-26T22:05:23.656Z",
+        "value": 1.214,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2022-12-25T22:05:23.656Z",
+        "ingestion_time": "2022-12-26T22:05:23.656Z",
+        "value": 1.025,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2023-01-25T22:05:23.656Z",
+        "ingestion_time": "2023-01-26T22:05:23.656Z",
+        "value": 0.944,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2023-02-25T22:05:23.656Z",
+        "ingestion_time": "2023-02-26T22:05:23.656Z",
+        "value": 1.003,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2023-03-25T21:05:23.656Z",
+        "ingestion_time": "2023-03-26T21:05:23.656Z",
+        "value": 1.253,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2023-04-25T21:05:23.656Z",
+        "ingestion_time": "2023-04-26T21:05:23.656Z",
+        "value": 1.465,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2023-05-25T21:05:23.656Z",
+        "ingestion_time": "2023-05-26T21:05:23.656Z",
+        "value": 1.551,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2023-06-25T21:05:23.656Z",
+        "ingestion_time": "2023-06-26T21:05:23.656Z",
+        "value": 1.769,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2023-07-25T21:05:23.656Z",
+        "ingestion_time": "2023-07-26T21:05:23.656Z",
+        "value": 1.86,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2023-08-25T21:05:23.656Z",
+        "ingestion_time": "2023-08-26T21:05:23.656Z",
+        "value": 1.785,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2023-09-25T21:05:23.656Z",
+        "ingestion_time": "2023-09-26T21:05:23.656Z",
+        "value": 1.592,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2023-10-25T21:05:23.656Z",
+        "ingestion_time": "2023-10-26T21:05:23.656Z",
+        "value": 1.53,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2023-11-25T22:05:23.656Z",
+        "ingestion_time": "2023-11-26T22:05:23.656Z",
+        "value": 1.384,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2023-12-25T22:05:23.656Z",
+        "ingestion_time": "2023-12-26T22:05:23.656Z",
+        "value": 1.312,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2024-01-25T22:05:23.656Z",
+        "ingestion_time": "2024-01-26T22:05:23.656Z",
         "value": 1.216,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2021-09-25T21:03:56.367Z",
-        "ingestion_time": "2021-09-26T21:03:56.367Z",
-        "value": 1.175,
+        "event_time": "2024-02-25T22:05:23.656Z",
+        "ingestion_time": "2024-02-26T22:05:23.656Z",
+        "value": 1.329,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2021-10-25T21:03:56.367Z",
-        "ingestion_time": "2021-10-26T21:03:56.367Z",
-        "value": 1.055,
+        "event_time": "2024-03-25T21:05:23.656Z",
+        "ingestion_time": "2024-03-26T21:05:23.656Z",
+        "value": 1.525,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2021-11-25T22:03:56.367Z",
-        "ingestion_time": "2021-11-26T22:03:56.367Z",
-        "value": 0.911,
+        "event_time": "2024-04-25T21:05:23.656Z",
+        "ingestion_time": "2024-04-26T21:05:23.656Z",
+        "value": 1.575,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2021-12-25T22:03:56.367Z",
-        "ingestion_time": "2021-12-26T22:03:56.367Z",
-        "value": 0.786,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2022-01-25T22:03:56.367Z",
-        "ingestion_time": "2022-01-26T22:03:56.367Z",
-        "value": 0.721,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2022-02-25T22:03:56.367Z",
-        "ingestion_time": "2022-02-26T22:03:56.367Z",
-        "value": 0.905,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2022-03-25T21:03:56.367Z",
-        "ingestion_time": "2022-03-26T21:03:56.367Z",
-        "value": 0.894,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2022-04-25T21:03:56.367Z",
-        "ingestion_time": "2022-04-26T21:03:56.367Z",
-        "value": 1.245,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2022-05-25T21:03:56.367Z",
-        "ingestion_time": "2022-05-26T21:03:56.367Z",
-        "value": 1.339,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2022-06-25T21:03:56.367Z",
-        "ingestion_time": "2022-06-26T21:03:56.367Z",
-        "value": 1.361,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2022-07-25T21:03:56.367Z",
-        "ingestion_time": "2022-07-26T21:03:56.367Z",
-        "value": 1.615,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2022-08-25T21:03:56.367Z",
-        "ingestion_time": "2022-08-26T21:03:56.367Z",
-        "value": 1.4,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2022-09-25T21:03:56.367Z",
-        "ingestion_time": "2022-09-26T21:03:56.367Z",
-        "value": 1.353,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2022-10-25T21:03:56.367Z",
-        "ingestion_time": "2022-10-26T21:03:56.367Z",
-        "value": 1.226,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2022-11-25T22:03:56.367Z",
-        "ingestion_time": "2022-11-26T22:03:56.367Z",
-        "value": 1.135,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2022-12-25T22:03:56.367Z",
-        "ingestion_time": "2022-12-26T22:03:56.367Z",
-        "value": 1.121,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2023-01-25T22:03:56.367Z",
-        "ingestion_time": "2023-01-26T22:03:56.367Z",
-        "value": 1.028,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2023-02-25T22:03:56.367Z",
-        "ingestion_time": "2023-02-26T22:03:56.367Z",
-        "value": 1.14,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2023-03-25T21:03:56.367Z",
-        "ingestion_time": "2023-03-26T21:03:56.367Z",
-        "value": 1.194,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2023-04-25T21:03:56.367Z",
-        "ingestion_time": "2023-04-26T21:03:56.367Z",
-        "value": 1.335,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2023-05-25T21:03:56.367Z",
-        "ingestion_time": "2023-05-26T21:03:56.367Z",
-        "value": 1.66,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2023-06-25T21:03:56.367Z",
-        "ingestion_time": "2023-06-26T21:03:56.367Z",
-        "value": 1.671,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2023-07-25T21:03:56.367Z",
-        "ingestion_time": "2023-07-26T21:03:56.367Z",
-        "value": 1.827,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2023-08-25T21:03:56.367Z",
-        "ingestion_time": "2023-08-26T21:03:56.367Z",
-        "value": 1.777,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2023-09-25T21:03:56.367Z",
-        "ingestion_time": "2023-09-26T21:03:56.367Z",
-        "value": 1.664,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2023-10-25T21:03:56.367Z",
-        "ingestion_time": "2023-10-26T21:03:56.367Z",
-        "value": 1.46,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2023-11-25T22:03:56.367Z",
-        "ingestion_time": "2023-11-26T22:03:56.367Z",
-        "value": 1.4,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2023-12-25T22:03:56.367Z",
-        "ingestion_time": "2023-12-26T22:03:56.367Z",
-        "value": 1.309,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2024-01-25T22:03:56.367Z",
-        "ingestion_time": "2024-01-26T22:03:56.367Z",
-        "value": 1.226,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2024-02-25T22:03:56.367Z",
-        "ingestion_time": "2024-02-26T22:03:56.367Z",
-        "value": 1.318,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2024-03-25T21:03:56.367Z",
-        "ingestion_time": "2024-03-26T21:03:56.367Z",
-        "value": 1.475,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2024-04-25T21:03:56.367Z",
-        "ingestion_time": "2024-04-26T21:03:56.367Z",
-        "value": 1.657,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2024-05-25T21:03:56.367Z",
-        "ingestion_time": "2024-05-26T21:03:56.367Z",
-        "value": 1.742,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2024-06-25T21:03:56.367Z",
-        "ingestion_time": "2024-06-26T21:03:56.367Z",
-        "value": 1.863,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2024-07-25T21:03:56.367Z",
-        "ingestion_time": "2024-07-26T21:03:56.367Z",
-        "value": 2.089,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2024-08-25T21:03:56.367Z",
-        "ingestion_time": "2024-08-26T21:03:56.367Z",
-        "value": 2.027,
-        "metadata": {
-          "source": "climate-model-v1"
-        }
-      },
-      {
-        "event_time": "2024-09-25T21:03:56.367Z",
-        "ingestion_time": "2024-09-26T21:03:56.367Z",
+        "event_time": "2024-05-25T21:05:23.656Z",
+        "ingestion_time": "2024-05-26T21:05:23.656Z",
         "value": 1.906,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2024-10-25T21:03:56.367Z",
-        "ingestion_time": "2024-10-26T21:03:56.367Z",
-        "value": 1.764,
+        "event_time": "2024-06-25T21:05:23.656Z",
+        "ingestion_time": "2024-06-26T21:05:23.656Z",
+        "value": 2.006,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2024-11-25T22:03:56.367Z",
-        "ingestion_time": "2024-11-26T22:03:56.367Z",
-        "value": 1.604,
+        "event_time": "2024-07-25T21:05:23.656Z",
+        "ingestion_time": "2024-07-26T21:05:23.656Z",
+        "value": 2.055,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2024-12-25T22:03:56.367Z",
-        "ingestion_time": "2024-12-26T22:03:56.367Z",
-        "value": 1.576,
+        "event_time": "2024-08-25T21:05:23.656Z",
+        "ingestion_time": "2024-08-26T21:05:23.656Z",
+        "value": 1.989,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2025-01-25T22:03:56.367Z",
-        "ingestion_time": "2025-01-26T22:03:56.367Z",
-        "value": 1.523,
+        "event_time": "2024-09-25T21:05:23.656Z",
+        "ingestion_time": "2024-09-26T21:05:23.656Z",
+        "value": 1.819,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2025-02-25T22:03:56.367Z",
-        "ingestion_time": "2025-02-26T22:03:56.367Z",
-        "value": 1.534,
+        "event_time": "2024-10-25T21:05:23.656Z",
+        "ingestion_time": "2024-10-26T21:05:23.656Z",
+        "value": 1.745,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2025-03-25T21:03:56.367Z",
-        "ingestion_time": "2025-03-26T21:03:56.367Z",
-        "value": 1.706,
+        "event_time": "2024-11-25T22:05:23.656Z",
+        "ingestion_time": "2024-11-26T22:05:23.656Z",
+        "value": 1.542,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2025-04-25T21:03:56.367Z",
-        "ingestion_time": "2025-04-26T21:03:56.367Z",
-        "value": 1.798,
+        "event_time": "2024-12-25T22:05:23.656Z",
+        "ingestion_time": "2024-12-26T22:05:23.656Z",
+        "value": 1.497,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2025-05-25T21:03:56.367Z",
-        "ingestion_time": "2025-05-26T21:03:56.367Z",
-        "value": 2,
+        "event_time": "2025-01-25T22:05:23.656Z",
+        "ingestion_time": "2025-01-26T22:05:23.656Z",
+        "value": 1.587,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2025-06-25T21:03:56.367Z",
-        "ingestion_time": "2025-06-26T21:03:56.367Z",
-        "value": 2.216,
+        "event_time": "2025-02-25T22:05:23.656Z",
+        "ingestion_time": "2025-02-26T22:05:23.656Z",
+        "value": 1.678,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2025-07-25T21:03:56.367Z",
-        "ingestion_time": "2025-07-26T21:03:56.367Z",
-        "value": 2.255,
+        "event_time": "2025-03-25T21:05:23.656Z",
+        "ingestion_time": "2025-03-26T21:05:23.656Z",
+        "value": 1.735,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2025-08-25T21:03:56.367Z",
-        "ingestion_time": "2025-08-26T21:03:56.367Z",
-        "value": 2.202,
+        "event_time": "2025-04-25T21:05:23.656Z",
+        "ingestion_time": "2025-04-26T21:05:23.656Z",
+        "value": 1.908,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2025-09-25T21:03:56.367Z",
-        "ingestion_time": "2025-09-26T21:03:56.367Z",
-        "value": 2.177,
+        "event_time": "2025-05-25T21:05:23.656Z",
+        "ingestion_time": "2025-05-26T21:05:23.656Z",
+        "value": 2.136,
         "metadata": {
           "source": "climate-model-v1"
         }
       },
       {
-        "event_time": "2025-10-25T21:03:56.367Z",
-        "ingestion_time": "2025-10-26T21:03:56.367Z",
-        "value": 1.921,
+        "event_time": "2025-06-25T21:05:23.656Z",
+        "ingestion_time": "2025-06-26T21:05:23.656Z",
+        "value": 2.212,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2025-07-25T21:05:23.656Z",
+        "ingestion_time": "2025-07-26T21:05:23.656Z",
+        "value": 2.227,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2025-08-25T21:05:23.656Z",
+        "ingestion_time": "2025-08-26T21:05:23.656Z",
+        "value": 2.254,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2025-09-25T21:05:23.656Z",
+        "ingestion_time": "2025-09-26T21:05:23.656Z",
+        "value": 2.093,
+        "metadata": {
+          "source": "climate-model-v1"
+        }
+      },
+      {
+        "event_time": "2025-10-25T21:05:23.656Z",
+        "ingestion_time": "2025-10-26T21:05:23.656Z",
+        "value": 2.065,
         "metadata": {
           "source": "climate-model-v1"
         }
@@ -503,393 +503,48 @@
   "vintages": [
     {
       "seriesId": "global-temp-anomaly",
-      "forecastGeneratedAt": "2025-04-25T21:03:56.367Z",
+      "forecastGeneratedAt": "2025-04-25T21:05:23.656Z",
       "method": "ARIMA(2,1,2)",
       "points": [
         {
-          "event_time": "2025-05-25T21:03:56.367Z",
-          "ingestion_time": "2025-04-25T21:03:56.367Z",
-          "value": 0.986,
+          "event_time": "2025-05-25T21:05:23.656Z",
+          "ingestion_time": "2025-04-25T21:05:23.656Z",
+          "value": 1.217,
           "metadata": {
             "forecast": true,
             "horizon": 1
           }
         },
         {
-          "event_time": "2025-06-25T21:03:56.367Z",
-          "ingestion_time": "2025-04-25T21:03:56.367Z",
-          "value": 1.085,
+          "event_time": "2025-06-25T21:05:23.656Z",
+          "ingestion_time": "2025-04-25T21:05:23.656Z",
+          "value": 0.718,
           "metadata": {
             "forecast": true,
             "horizon": 2
           }
         },
         {
-          "event_time": "2025-07-25T21:03:56.367Z",
-          "ingestion_time": "2025-04-25T21:03:56.367Z",
-          "value": 0.785,
+          "event_time": "2025-07-25T21:05:23.656Z",
+          "ingestion_time": "2025-04-25T21:05:23.656Z",
+          "value": 1.267,
           "metadata": {
             "forecast": true,
             "horizon": 3
           }
         },
         {
-          "event_time": "2025-08-25T21:03:56.367Z",
-          "ingestion_time": "2025-04-25T21:03:56.367Z",
-          "value": 0.993,
+          "event_time": "2025-08-25T21:05:23.656Z",
+          "ingestion_time": "2025-04-25T21:05:23.656Z",
+          "value": 1.31,
           "metadata": {
             "forecast": true,
             "horizon": 4
           }
         },
         {
-          "event_time": "2025-09-25T21:03:56.367Z",
-          "ingestion_time": "2025-04-25T21:03:56.367Z",
-          "value": 0.849,
-          "metadata": {
-            "forecast": true,
-            "horizon": 5
-          }
-        },
-        {
-          "event_time": "2025-10-25T21:03:56.367Z",
-          "ingestion_time": "2025-04-25T21:03:56.367Z",
-          "value": 0.946,
-          "metadata": {
-            "forecast": true,
-            "horizon": 6
-          }
-        },
-        {
-          "event_time": "2025-11-25T22:03:56.367Z",
-          "ingestion_time": "2025-04-25T21:03:56.367Z",
-          "value": 1.149,
-          "metadata": {
-            "forecast": true,
-            "horizon": 7
-          }
-        },
-        {
-          "event_time": "2025-12-25T22:03:56.367Z",
-          "ingestion_time": "2025-04-25T21:03:56.367Z",
-          "value": 1.178,
-          "metadata": {
-            "forecast": true,
-            "horizon": 8
-          }
-        },
-        {
-          "event_time": "2026-01-25T22:03:56.367Z",
-          "ingestion_time": "2025-04-25T21:03:56.367Z",
-          "value": 1,
-          "metadata": {
-            "forecast": true,
-            "horizon": 9
-          }
-        },
-        {
-          "event_time": "2026-02-25T22:03:56.367Z",
-          "ingestion_time": "2025-04-25T21:03:56.367Z",
-          "value": 1.289,
-          "metadata": {
-            "forecast": true,
-            "horizon": 10
-          }
-        },
-        {
-          "event_time": "2026-03-25T21:03:56.367Z",
-          "ingestion_time": "2025-04-25T21:03:56.367Z",
-          "value": 1.457,
-          "metadata": {
-            "forecast": true,
-            "horizon": 11
-          }
-        },
-        {
-          "event_time": "2026-04-25T21:03:56.367Z",
-          "ingestion_time": "2025-04-25T21:03:56.367Z",
-          "value": 1.016,
-          "metadata": {
-            "forecast": true,
-            "horizon": 12
-          }
-        }
-      ]
-    },
-    {
-      "seriesId": "global-temp-anomaly",
-      "forecastGeneratedAt": "2025-05-25T21:03:56.367Z",
-      "method": "ARIMA(2,1,2)",
-      "points": [
-        {
-          "event_time": "2025-06-25T21:03:56.367Z",
-          "ingestion_time": "2025-05-25T21:03:56.367Z",
-          "value": 1.163,
-          "metadata": {
-            "forecast": true,
-            "horizon": 1
-          }
-        },
-        {
-          "event_time": "2025-07-25T21:03:56.367Z",
-          "ingestion_time": "2025-05-25T21:03:56.367Z",
-          "value": 1.25,
-          "metadata": {
-            "forecast": true,
-            "horizon": 2
-          }
-        },
-        {
-          "event_time": "2025-08-25T21:03:56.367Z",
-          "ingestion_time": "2025-05-25T21:03:56.367Z",
-          "value": 1.36,
-          "metadata": {
-            "forecast": true,
-            "horizon": 3
-          }
-        },
-        {
-          "event_time": "2025-09-25T21:03:56.367Z",
-          "ingestion_time": "2025-05-25T21:03:56.367Z",
-          "value": 0.888,
-          "metadata": {
-            "forecast": true,
-            "horizon": 4
-          }
-        },
-        {
-          "event_time": "2025-10-25T21:03:56.367Z",
-          "ingestion_time": "2025-05-25T21:03:56.367Z",
-          "value": 0.83,
-          "metadata": {
-            "forecast": true,
-            "horizon": 5
-          }
-        },
-        {
-          "event_time": "2025-11-25T22:03:56.367Z",
-          "ingestion_time": "2025-05-25T21:03:56.367Z",
-          "value": 1.218,
-          "metadata": {
-            "forecast": true,
-            "horizon": 6
-          }
-        },
-        {
-          "event_time": "2025-12-25T22:03:56.367Z",
-          "ingestion_time": "2025-05-25T21:03:56.367Z",
-          "value": 1.417,
-          "metadata": {
-            "forecast": true,
-            "horizon": 7
-          }
-        },
-        {
-          "event_time": "2026-01-25T22:03:56.367Z",
-          "ingestion_time": "2025-05-25T21:03:56.367Z",
-          "value": 1.29,
-          "metadata": {
-            "forecast": true,
-            "horizon": 8
-          }
-        },
-        {
-          "event_time": "2026-02-25T22:03:56.367Z",
-          "ingestion_time": "2025-05-25T21:03:56.367Z",
-          "value": 0.882,
-          "metadata": {
-            "forecast": true,
-            "horizon": 9
-          }
-        },
-        {
-          "event_time": "2026-03-25T21:03:56.367Z",
-          "ingestion_time": "2025-05-25T21:03:56.367Z",
-          "value": 1.144,
-          "metadata": {
-            "forecast": true,
-            "horizon": 10
-          }
-        },
-        {
-          "event_time": "2026-04-25T21:03:56.367Z",
-          "ingestion_time": "2025-05-25T21:03:56.367Z",
-          "value": 1.418,
-          "metadata": {
-            "forecast": true,
-            "horizon": 11
-          }
-        },
-        {
-          "event_time": "2026-05-25T21:03:56.367Z",
-          "ingestion_time": "2025-05-25T21:03:56.367Z",
-          "value": 1.243,
-          "metadata": {
-            "forecast": true,
-            "horizon": 12
-          }
-        }
-      ]
-    },
-    {
-      "seriesId": "global-temp-anomaly",
-      "forecastGeneratedAt": "2025-06-25T21:03:56.367Z",
-      "method": "ARIMA(2,1,2)",
-      "points": [
-        {
-          "event_time": "2025-07-25T21:03:56.367Z",
-          "ingestion_time": "2025-06-25T21:03:56.367Z",
-          "value": 0.89,
-          "metadata": {
-            "forecast": true,
-            "horizon": 1
-          }
-        },
-        {
-          "event_time": "2025-08-25T21:03:56.367Z",
-          "ingestion_time": "2025-06-25T21:03:56.367Z",
-          "value": 1.24,
-          "metadata": {
-            "forecast": true,
-            "horizon": 2
-          }
-        },
-        {
-          "event_time": "2025-09-25T21:03:56.367Z",
-          "ingestion_time": "2025-06-25T21:03:56.367Z",
-          "value": 0.857,
-          "metadata": {
-            "forecast": true,
-            "horizon": 3
-          }
-        },
-        {
-          "event_time": "2025-10-25T21:03:56.367Z",
-          "ingestion_time": "2025-06-25T21:03:56.367Z",
-          "value": 1.103,
-          "metadata": {
-            "forecast": true,
-            "horizon": 4
-          }
-        },
-        {
-          "event_time": "2025-11-25T22:03:56.367Z",
-          "ingestion_time": "2025-06-25T21:03:56.367Z",
-          "value": 1.012,
-          "metadata": {
-            "forecast": true,
-            "horizon": 5
-          }
-        },
-        {
-          "event_time": "2025-12-25T22:03:56.367Z",
-          "ingestion_time": "2025-06-25T21:03:56.367Z",
-          "value": 0.856,
-          "metadata": {
-            "forecast": true,
-            "horizon": 6
-          }
-        },
-        {
-          "event_time": "2026-01-25T22:03:56.367Z",
-          "ingestion_time": "2025-06-25T21:03:56.367Z",
-          "value": 1.039,
-          "metadata": {
-            "forecast": true,
-            "horizon": 7
-          }
-        },
-        {
-          "event_time": "2026-02-25T22:03:56.367Z",
-          "ingestion_time": "2025-06-25T21:03:56.367Z",
-          "value": 1.047,
-          "metadata": {
-            "forecast": true,
-            "horizon": 8
-          }
-        },
-        {
-          "event_time": "2026-03-25T21:03:56.367Z",
-          "ingestion_time": "2025-06-25T21:03:56.367Z",
-          "value": 1.113,
-          "metadata": {
-            "forecast": true,
-            "horizon": 9
-          }
-        },
-        {
-          "event_time": "2026-04-25T21:03:56.367Z",
-          "ingestion_time": "2025-06-25T21:03:56.367Z",
-          "value": 1.405,
-          "metadata": {
-            "forecast": true,
-            "horizon": 10
-          }
-        },
-        {
-          "event_time": "2026-05-25T21:03:56.367Z",
-          "ingestion_time": "2025-06-25T21:03:56.367Z",
-          "value": 1.3,
-          "metadata": {
-            "forecast": true,
-            "horizon": 11
-          }
-        },
-        {
-          "event_time": "2026-06-25T21:03:56.367Z",
-          "ingestion_time": "2025-06-25T21:03:56.367Z",
-          "value": 1.396,
-          "metadata": {
-            "forecast": true,
-            "horizon": 12
-          }
-        }
-      ]
-    },
-    {
-      "seriesId": "global-temp-anomaly",
-      "forecastGeneratedAt": "2025-07-25T21:03:56.367Z",
-      "method": "ARIMA(2,1,2)",
-      "points": [
-        {
-          "event_time": "2025-08-25T21:03:56.367Z",
-          "ingestion_time": "2025-07-25T21:03:56.367Z",
-          "value": 1.113,
-          "metadata": {
-            "forecast": true,
-            "horizon": 1
-          }
-        },
-        {
-          "event_time": "2025-09-25T21:03:56.367Z",
-          "ingestion_time": "2025-07-25T21:03:56.367Z",
-          "value": 0.968,
-          "metadata": {
-            "forecast": true,
-            "horizon": 2
-          }
-        },
-        {
-          "event_time": "2025-10-25T21:03:56.367Z",
-          "ingestion_time": "2025-07-25T21:03:56.367Z",
-          "value": 0.901,
-          "metadata": {
-            "forecast": true,
-            "horizon": 3
-          }
-        },
-        {
-          "event_time": "2025-11-25T22:03:56.367Z",
-          "ingestion_time": "2025-07-25T21:03:56.367Z",
-          "value": 1.01,
-          "metadata": {
-            "forecast": true,
-            "horizon": 4
-          }
-        },
-        {
-          "event_time": "2025-12-25T22:03:56.367Z",
-          "ingestion_time": "2025-07-25T21:03:56.367Z",
+          "event_time": "2025-09-25T21:05:23.656Z",
+          "ingestion_time": "2025-04-25T21:05:23.656Z",
           "value": 1.122,
           "metadata": {
             "forecast": true,
@@ -897,283 +552,628 @@
           }
         },
         {
-          "event_time": "2026-01-25T22:03:56.367Z",
-          "ingestion_time": "2025-07-25T21:03:56.367Z",
-          "value": 1.213,
+          "event_time": "2025-10-25T21:05:23.656Z",
+          "ingestion_time": "2025-04-25T21:05:23.656Z",
+          "value": 1.379,
           "metadata": {
             "forecast": true,
             "horizon": 6
           }
         },
         {
-          "event_time": "2026-02-25T22:03:56.367Z",
-          "ingestion_time": "2025-07-25T21:03:56.367Z",
+          "event_time": "2025-11-25T22:05:23.656Z",
+          "ingestion_time": "2025-04-25T21:05:23.656Z",
+          "value": 0.944,
+          "metadata": {
+            "forecast": true,
+            "horizon": 7
+          }
+        },
+        {
+          "event_time": "2025-12-25T22:05:23.656Z",
+          "ingestion_time": "2025-04-25T21:05:23.656Z",
+          "value": 1.183,
+          "metadata": {
+            "forecast": true,
+            "horizon": 8
+          }
+        },
+        {
+          "event_time": "2026-01-25T22:05:23.656Z",
+          "ingestion_time": "2025-04-25T21:05:23.656Z",
+          "value": 1.275,
+          "metadata": {
+            "forecast": true,
+            "horizon": 9
+          }
+        },
+        {
+          "event_time": "2026-02-25T22:05:23.656Z",
+          "ingestion_time": "2025-04-25T21:05:23.656Z",
+          "value": 1.246,
+          "metadata": {
+            "forecast": true,
+            "horizon": 10
+          }
+        },
+        {
+          "event_time": "2026-03-25T21:05:23.656Z",
+          "ingestion_time": "2025-04-25T21:05:23.656Z",
+          "value": 1.145,
+          "metadata": {
+            "forecast": true,
+            "horizon": 11
+          }
+        },
+        {
+          "event_time": "2026-04-25T21:05:23.656Z",
+          "ingestion_time": "2025-04-25T21:05:23.656Z",
+          "value": 1.323,
+          "metadata": {
+            "forecast": true,
+            "horizon": 12
+          }
+        }
+      ]
+    },
+    {
+      "seriesId": "global-temp-anomaly",
+      "forecastGeneratedAt": "2025-05-25T21:05:23.656Z",
+      "method": "ARIMA(2,1,2)",
+      "points": [
+        {
+          "event_time": "2025-06-25T21:05:23.656Z",
+          "ingestion_time": "2025-05-25T21:05:23.656Z",
+          "value": 1.033,
+          "metadata": {
+            "forecast": true,
+            "horizon": 1
+          }
+        },
+        {
+          "event_time": "2025-07-25T21:05:23.656Z",
+          "ingestion_time": "2025-05-25T21:05:23.656Z",
+          "value": 1.074,
+          "metadata": {
+            "forecast": true,
+            "horizon": 2
+          }
+        },
+        {
+          "event_time": "2025-08-25T21:05:23.656Z",
+          "ingestion_time": "2025-05-25T21:05:23.656Z",
+          "value": 1.043,
+          "metadata": {
+            "forecast": true,
+            "horizon": 3
+          }
+        },
+        {
+          "event_time": "2025-09-25T21:05:23.656Z",
+          "ingestion_time": "2025-05-25T21:05:23.656Z",
+          "value": 1.305,
+          "metadata": {
+            "forecast": true,
+            "horizon": 4
+          }
+        },
+        {
+          "event_time": "2025-10-25T21:05:23.656Z",
+          "ingestion_time": "2025-05-25T21:05:23.656Z",
+          "value": 1.265,
+          "metadata": {
+            "forecast": true,
+            "horizon": 5
+          }
+        },
+        {
+          "event_time": "2025-11-25T22:05:23.656Z",
+          "ingestion_time": "2025-05-25T21:05:23.656Z",
+          "value": 0.901,
+          "metadata": {
+            "forecast": true,
+            "horizon": 6
+          }
+        },
+        {
+          "event_time": "2025-12-25T22:05:23.656Z",
+          "ingestion_time": "2025-05-25T21:05:23.656Z",
+          "value": 1.127,
+          "metadata": {
+            "forecast": true,
+            "horizon": 7
+          }
+        },
+        {
+          "event_time": "2026-01-25T22:05:23.656Z",
+          "ingestion_time": "2025-05-25T21:05:23.656Z",
+          "value": 1.415,
+          "metadata": {
+            "forecast": true,
+            "horizon": 8
+          }
+        },
+        {
+          "event_time": "2026-02-25T22:05:23.656Z",
+          "ingestion_time": "2025-05-25T21:05:23.656Z",
+          "value": 1.433,
+          "metadata": {
+            "forecast": true,
+            "horizon": 9
+          }
+        },
+        {
+          "event_time": "2026-03-25T21:05:23.656Z",
+          "ingestion_time": "2025-05-25T21:05:23.656Z",
+          "value": 1.479,
+          "metadata": {
+            "forecast": true,
+            "horizon": 10
+          }
+        },
+        {
+          "event_time": "2026-04-25T21:05:23.656Z",
+          "ingestion_time": "2025-05-25T21:05:23.656Z",
+          "value": 1.068,
+          "metadata": {
+            "forecast": true,
+            "horizon": 11
+          }
+        },
+        {
+          "event_time": "2026-05-25T21:05:23.656Z",
+          "ingestion_time": "2025-05-25T21:05:23.656Z",
+          "value": 1.409,
+          "metadata": {
+            "forecast": true,
+            "horizon": 12
+          }
+        }
+      ]
+    },
+    {
+      "seriesId": "global-temp-anomaly",
+      "forecastGeneratedAt": "2025-06-25T21:05:23.656Z",
+      "method": "ARIMA(2,1,2)",
+      "points": [
+        {
+          "event_time": "2025-07-25T21:05:23.656Z",
+          "ingestion_time": "2025-06-25T21:05:23.656Z",
+          "value": 0.913,
+          "metadata": {
+            "forecast": true,
+            "horizon": 1
+          }
+        },
+        {
+          "event_time": "2025-08-25T21:05:23.656Z",
+          "ingestion_time": "2025-06-25T21:05:23.656Z",
+          "value": 1.043,
+          "metadata": {
+            "forecast": true,
+            "horizon": 2
+          }
+        },
+        {
+          "event_time": "2025-09-25T21:05:23.656Z",
+          "ingestion_time": "2025-06-25T21:05:23.656Z",
+          "value": 0.974,
+          "metadata": {
+            "forecast": true,
+            "horizon": 3
+          }
+        },
+        {
+          "event_time": "2025-10-25T21:05:23.656Z",
+          "ingestion_time": "2025-06-25T21:05:23.656Z",
+          "value": 1.045,
+          "metadata": {
+            "forecast": true,
+            "horizon": 4
+          }
+        },
+        {
+          "event_time": "2025-11-25T22:05:23.656Z",
+          "ingestion_time": "2025-06-25T21:05:23.656Z",
+          "value": 0.833,
+          "metadata": {
+            "forecast": true,
+            "horizon": 5
+          }
+        },
+        {
+          "event_time": "2025-12-25T22:05:23.656Z",
+          "ingestion_time": "2025-06-25T21:05:23.656Z",
+          "value": 1.181,
+          "metadata": {
+            "forecast": true,
+            "horizon": 6
+          }
+        },
+        {
+          "event_time": "2026-01-25T22:05:23.656Z",
+          "ingestion_time": "2025-06-25T21:05:23.656Z",
+          "value": 1.162,
+          "metadata": {
+            "forecast": true,
+            "horizon": 7
+          }
+        },
+        {
+          "event_time": "2026-02-25T22:05:23.656Z",
+          "ingestion_time": "2025-06-25T21:05:23.656Z",
+          "value": 1.365,
+          "metadata": {
+            "forecast": true,
+            "horizon": 8
+          }
+        },
+        {
+          "event_time": "2026-03-25T21:05:23.656Z",
+          "ingestion_time": "2025-06-25T21:05:23.656Z",
+          "value": 1.32,
+          "metadata": {
+            "forecast": true,
+            "horizon": 9
+          }
+        },
+        {
+          "event_time": "2026-04-25T21:05:23.656Z",
+          "ingestion_time": "2025-06-25T21:05:23.656Z",
+          "value": 1.412,
+          "metadata": {
+            "forecast": true,
+            "horizon": 10
+          }
+        },
+        {
+          "event_time": "2026-05-25T21:05:23.656Z",
+          "ingestion_time": "2025-06-25T21:05:23.656Z",
+          "value": 1.366,
+          "metadata": {
+            "forecast": true,
+            "horizon": 11
+          }
+        },
+        {
+          "event_time": "2026-06-25T21:05:23.656Z",
+          "ingestion_time": "2025-06-25T21:05:23.656Z",
+          "value": 1.3,
+          "metadata": {
+            "forecast": true,
+            "horizon": 12
+          }
+        }
+      ]
+    },
+    {
+      "seriesId": "global-temp-anomaly",
+      "forecastGeneratedAt": "2025-07-25T21:05:23.656Z",
+      "method": "ARIMA(2,1,2)",
+      "points": [
+        {
+          "event_time": "2025-08-25T21:05:23.656Z",
+          "ingestion_time": "2025-07-25T21:05:23.656Z",
+          "value": 1.035,
+          "metadata": {
+            "forecast": true,
+            "horizon": 1
+          }
+        },
+        {
+          "event_time": "2025-09-25T21:05:23.656Z",
+          "ingestion_time": "2025-07-25T21:05:23.656Z",
+          "value": 0.9,
+          "metadata": {
+            "forecast": true,
+            "horizon": 2
+          }
+        },
+        {
+          "event_time": "2025-10-25T21:05:23.656Z",
+          "ingestion_time": "2025-07-25T21:05:23.656Z",
+          "value": 0.881,
+          "metadata": {
+            "forecast": true,
+            "horizon": 3
+          }
+        },
+        {
+          "event_time": "2025-11-25T22:05:23.656Z",
+          "ingestion_time": "2025-07-25T21:05:23.656Z",
+          "value": 1.173,
+          "metadata": {
+            "forecast": true,
+            "horizon": 4
+          }
+        },
+        {
+          "event_time": "2025-12-25T22:05:23.656Z",
+          "ingestion_time": "2025-07-25T21:05:23.656Z",
+          "value": 0.942,
+          "metadata": {
+            "forecast": true,
+            "horizon": 5
+          }
+        },
+        {
+          "event_time": "2026-01-25T22:05:23.656Z",
+          "ingestion_time": "2025-07-25T21:05:23.656Z",
+          "value": 1.14,
+          "metadata": {
+            "forecast": true,
+            "horizon": 6
+          }
+        },
+        {
+          "event_time": "2026-02-25T22:05:23.656Z",
+          "ingestion_time": "2025-07-25T21:05:23.656Z",
+          "value": 1.248,
+          "metadata": {
+            "forecast": true,
+            "horizon": 7
+          }
+        },
+        {
+          "event_time": "2026-03-25T21:05:23.656Z",
+          "ingestion_time": "2025-07-25T21:05:23.656Z",
+          "value": 1.181,
+          "metadata": {
+            "forecast": true,
+            "horizon": 8
+          }
+        },
+        {
+          "event_time": "2026-04-25T21:05:23.656Z",
+          "ingestion_time": "2025-07-25T21:05:23.656Z",
+          "value": 1.094,
+          "metadata": {
+            "forecast": true,
+            "horizon": 9
+          }
+        },
+        {
+          "event_time": "2026-05-25T21:05:23.656Z",
+          "ingestion_time": "2025-07-25T21:05:23.656Z",
+          "value": 1.067,
+          "metadata": {
+            "forecast": true,
+            "horizon": 10
+          }
+        },
+        {
+          "event_time": "2026-06-25T21:05:23.656Z",
+          "ingestion_time": "2025-07-25T21:05:23.656Z",
+          "value": 1.45,
+          "metadata": {
+            "forecast": true,
+            "horizon": 11
+          }
+        },
+        {
+          "event_time": "2026-07-25T21:05:23.656Z",
+          "ingestion_time": "2025-07-25T21:05:23.656Z",
+          "value": 1.001,
+          "metadata": {
+            "forecast": true,
+            "horizon": 12
+          }
+        }
+      ]
+    },
+    {
+      "seriesId": "global-temp-anomaly",
+      "forecastGeneratedAt": "2025-08-25T21:05:23.656Z",
+      "method": "ARIMA(2,1,2)",
+      "points": [
+        {
+          "event_time": "2025-09-25T21:05:23.656Z",
+          "ingestion_time": "2025-08-25T21:05:23.656Z",
+          "value": 0.943,
+          "metadata": {
+            "forecast": true,
+            "horizon": 1
+          }
+        },
+        {
+          "event_time": "2025-10-25T21:05:23.656Z",
+          "ingestion_time": "2025-08-25T21:05:23.656Z",
           "value": 0.975,
           "metadata": {
             "forecast": true,
+            "horizon": 2
+          }
+        },
+        {
+          "event_time": "2025-11-25T22:05:23.656Z",
+          "ingestion_time": "2025-08-25T21:05:23.656Z",
+          "value": 1.056,
+          "metadata": {
+            "forecast": true,
+            "horizon": 3
+          }
+        },
+        {
+          "event_time": "2025-12-25T22:05:23.656Z",
+          "ingestion_time": "2025-08-25T21:05:23.656Z",
+          "value": 0.928,
+          "metadata": {
+            "forecast": true,
+            "horizon": 4
+          }
+        },
+        {
+          "event_time": "2026-01-25T22:05:23.656Z",
+          "ingestion_time": "2025-08-25T21:05:23.656Z",
+          "value": 1.246,
+          "metadata": {
+            "forecast": true,
+            "horizon": 5
+          }
+        },
+        {
+          "event_time": "2026-02-25T22:05:23.656Z",
+          "ingestion_time": "2025-08-25T21:05:23.656Z",
+          "value": 1.227,
+          "metadata": {
+            "forecast": true,
+            "horizon": 6
+          }
+        },
+        {
+          "event_time": "2026-03-25T21:05:23.656Z",
+          "ingestion_time": "2025-08-25T21:05:23.656Z",
+          "value": 1.001,
+          "metadata": {
+            "forecast": true,
             "horizon": 7
           }
         },
         {
-          "event_time": "2026-03-25T21:03:56.367Z",
-          "ingestion_time": "2025-07-25T21:03:56.367Z",
+          "event_time": "2026-04-25T21:05:23.656Z",
+          "ingestion_time": "2025-08-25T21:05:23.656Z",
+          "value": 1.28,
+          "metadata": {
+            "forecast": true,
+            "horizon": 8
+          }
+        },
+        {
+          "event_time": "2026-05-25T21:05:23.656Z",
+          "ingestion_time": "2025-08-25T21:05:23.656Z",
+          "value": 1.348,
+          "metadata": {
+            "forecast": true,
+            "horizon": 9
+          }
+        },
+        {
+          "event_time": "2026-06-25T21:05:23.656Z",
+          "ingestion_time": "2025-08-25T21:05:23.656Z",
+          "value": 1.345,
+          "metadata": {
+            "forecast": true,
+            "horizon": 10
+          }
+        },
+        {
+          "event_time": "2026-07-25T21:05:23.656Z",
+          "ingestion_time": "2025-08-25T21:05:23.656Z",
+          "value": 1.114,
+          "metadata": {
+            "forecast": true,
+            "horizon": 11
+          }
+        },
+        {
+          "event_time": "2026-08-25T21:05:23.656Z",
+          "ingestion_time": "2025-08-25T21:05:23.656Z",
+          "value": 1.347,
+          "metadata": {
+            "forecast": true,
+            "horizon": 12
+          }
+        }
+      ]
+    },
+    {
+      "seriesId": "global-temp-anomaly",
+      "forecastGeneratedAt": "2025-09-25T21:05:23.656Z",
+      "method": "ARIMA(2,1,2)",
+      "points": [
+        {
+          "event_time": "2025-10-25T21:05:23.656Z",
+          "ingestion_time": "2025-09-25T21:05:23.656Z",
+          "value": 1.047,
+          "metadata": {
+            "forecast": true,
+            "horizon": 1
+          }
+        },
+        {
+          "event_time": "2025-11-25T22:05:23.656Z",
+          "ingestion_time": "2025-09-25T21:05:23.656Z",
           "value": 1.208,
           "metadata": {
             "forecast": true,
-            "horizon": 8
-          }
-        },
-        {
-          "event_time": "2026-04-25T21:03:56.367Z",
-          "ingestion_time": "2025-07-25T21:03:56.367Z",
-          "value": 1.152,
-          "metadata": {
-            "forecast": true,
-            "horizon": 9
-          }
-        },
-        {
-          "event_time": "2026-05-25T21:03:56.367Z",
-          "ingestion_time": "2025-07-25T21:03:56.367Z",
-          "value": 1.216,
-          "metadata": {
-            "forecast": true,
-            "horizon": 10
-          }
-        },
-        {
-          "event_time": "2026-06-25T21:03:56.367Z",
-          "ingestion_time": "2025-07-25T21:03:56.367Z",
-          "value": 1.289,
-          "metadata": {
-            "forecast": true,
-            "horizon": 11
-          }
-        },
-        {
-          "event_time": "2026-07-25T21:03:56.367Z",
-          "ingestion_time": "2025-07-25T21:03:56.367Z",
-          "value": 1.083,
-          "metadata": {
-            "forecast": true,
-            "horizon": 12
-          }
-        }
-      ]
-    },
-    {
-      "seriesId": "global-temp-anomaly",
-      "forecastGeneratedAt": "2025-08-25T21:03:56.367Z",
-      "method": "ARIMA(2,1,2)",
-      "points": [
-        {
-          "event_time": "2025-09-25T21:03:56.367Z",
-          "ingestion_time": "2025-08-25T21:03:56.367Z",
-          "value": 0.987,
-          "metadata": {
-            "forecast": true,
-            "horizon": 1
-          }
-        },
-        {
-          "event_time": "2025-10-25T21:03:56.367Z",
-          "ingestion_time": "2025-08-25T21:03:56.367Z",
-          "value": 0.992,
-          "metadata": {
-            "forecast": true,
             "horizon": 2
           }
         },
         {
-          "event_time": "2025-11-25T22:03:56.367Z",
-          "ingestion_time": "2025-08-25T21:03:56.367Z",
-          "value": 1.065,
+          "event_time": "2025-12-25T22:05:23.656Z",
+          "ingestion_time": "2025-09-25T21:05:23.656Z",
+          "value": 1.15,
           "metadata": {
             "forecast": true,
             "horizon": 3
           }
         },
         {
-          "event_time": "2025-12-25T22:03:56.367Z",
-          "ingestion_time": "2025-08-25T21:03:56.367Z",
-          "value": 1.024,
+          "event_time": "2026-01-25T22:05:23.656Z",
+          "ingestion_time": "2025-09-25T21:05:23.656Z",
+          "value": 1.075,
           "metadata": {
             "forecast": true,
             "horizon": 4
           }
         },
         {
-          "event_time": "2026-01-25T22:03:56.367Z",
-          "ingestion_time": "2025-08-25T21:03:56.367Z",
-          "value": 1.229,
+          "event_time": "2026-02-25T22:05:23.656Z",
+          "ingestion_time": "2025-09-25T21:05:23.656Z",
+          "value": 0.965,
           "metadata": {
             "forecast": true,
             "horizon": 5
           }
         },
         {
-          "event_time": "2026-02-25T22:03:56.367Z",
-          "ingestion_time": "2025-08-25T21:03:56.367Z",
-          "value": 1.241,
+          "event_time": "2026-03-25T21:05:23.656Z",
+          "ingestion_time": "2025-09-25T21:05:23.656Z",
+          "value": 0.964,
           "metadata": {
             "forecast": true,
             "horizon": 6
           }
         },
         {
-          "event_time": "2026-03-25T21:03:56.367Z",
-          "ingestion_time": "2025-08-25T21:03:56.367Z",
+          "event_time": "2026-04-25T21:05:23.656Z",
+          "ingestion_time": "2025-09-25T21:05:23.656Z",
+          "value": 0.988,
+          "metadata": {
+            "forecast": true,
+            "horizon": 7
+          }
+        },
+        {
+          "event_time": "2026-05-25T21:05:23.656Z",
+          "ingestion_time": "2025-09-25T21:05:23.656Z",
           "value": 1.08,
           "metadata": {
             "forecast": true,
-            "horizon": 7
-          }
-        },
-        {
-          "event_time": "2026-04-25T21:03:56.367Z",
-          "ingestion_time": "2025-08-25T21:03:56.367Z",
-          "value": 0.992,
-          "metadata": {
-            "forecast": true,
             "horizon": 8
           }
         },
         {
-          "event_time": "2026-05-25T21:03:56.367Z",
-          "ingestion_time": "2025-08-25T21:03:56.367Z",
-          "value": 1.057,
+          "event_time": "2026-06-25T21:05:23.656Z",
+          "ingestion_time": "2025-09-25T21:05:23.656Z",
+          "value": 1.323,
           "metadata": {
             "forecast": true,
             "horizon": 9
           }
         },
         {
-          "event_time": "2026-06-25T21:03:56.367Z",
-          "ingestion_time": "2025-08-25T21:03:56.367Z",
-          "value": 1.238,
+          "event_time": "2026-07-25T21:05:23.656Z",
+          "ingestion_time": "2025-09-25T21:05:23.656Z",
+          "value": 1.135,
           "metadata": {
             "forecast": true,
             "horizon": 10
           }
         },
         {
-          "event_time": "2026-07-25T21:03:56.367Z",
-          "ingestion_time": "2025-08-25T21:03:56.367Z",
-          "value": 1.371,
-          "metadata": {
-            "forecast": true,
-            "horizon": 11
-          }
-        },
-        {
-          "event_time": "2026-08-25T21:03:56.367Z",
-          "ingestion_time": "2025-08-25T21:03:56.367Z",
-          "value": 1.182,
-          "metadata": {
-            "forecast": true,
-            "horizon": 12
-          }
-        }
-      ]
-    },
-    {
-      "seriesId": "global-temp-anomaly",
-      "forecastGeneratedAt": "2025-09-25T21:03:56.367Z",
-      "method": "ARIMA(2,1,2)",
-      "points": [
-        {
-          "event_time": "2025-10-25T21:03:56.367Z",
-          "ingestion_time": "2025-09-25T21:03:56.367Z",
-          "value": 1.021,
-          "metadata": {
-            "forecast": true,
-            "horizon": 1
-          }
-        },
-        {
-          "event_time": "2025-11-25T22:03:56.367Z",
-          "ingestion_time": "2025-09-25T21:03:56.367Z",
-          "value": 1.195,
-          "metadata": {
-            "forecast": true,
-            "horizon": 2
-          }
-        },
-        {
-          "event_time": "2025-12-25T22:03:56.367Z",
-          "ingestion_time": "2025-09-25T21:03:56.367Z",
-          "value": 1.149,
-          "metadata": {
-            "forecast": true,
-            "horizon": 3
-          }
-        },
-        {
-          "event_time": "2026-01-25T22:03:56.367Z",
-          "ingestion_time": "2025-09-25T21:03:56.367Z",
-          "value": 1.031,
-          "metadata": {
-            "forecast": true,
-            "horizon": 4
-          }
-        },
-        {
-          "event_time": "2026-02-25T22:03:56.367Z",
-          "ingestion_time": "2025-09-25T21:03:56.367Z",
-          "value": 1.046,
-          "metadata": {
-            "forecast": true,
-            "horizon": 5
-          }
-        },
-        {
-          "event_time": "2026-03-25T21:03:56.367Z",
-          "ingestion_time": "2025-09-25T21:03:56.367Z",
-          "value": 1.277,
-          "metadata": {
-            "forecast": true,
-            "horizon": 6
-          }
-        },
-        {
-          "event_time": "2026-04-25T21:03:56.367Z",
-          "ingestion_time": "2025-09-25T21:03:56.367Z",
-          "value": 1.281,
-          "metadata": {
-            "forecast": true,
-            "horizon": 7
-          }
-        },
-        {
-          "event_time": "2026-05-25T21:03:56.367Z",
-          "ingestion_time": "2025-09-25T21:03:56.367Z",
-          "value": 1.194,
-          "metadata": {
-            "forecast": true,
-            "horizon": 8
-          }
-        },
-        {
-          "event_time": "2026-06-25T21:03:56.367Z",
-          "ingestion_time": "2025-09-25T21:03:56.367Z",
-          "value": 1.136,
-          "metadata": {
-            "forecast": true,
-            "horizon": 9
-          }
-        },
-        {
-          "event_time": "2026-07-25T21:03:56.367Z",
-          "ingestion_time": "2025-09-25T21:03:56.367Z",
-          "value": 1.355,
-          "metadata": {
-            "forecast": true,
-            "horizon": 10
-          }
-        },
-        {
-          "event_time": "2026-08-25T21:03:56.367Z",
-          "ingestion_time": "2025-09-25T21:03:56.367Z",
+          "event_time": "2026-08-25T21:05:23.656Z",
+          "ingestion_time": "2025-09-25T21:05:23.656Z",
           "value": 1.155,
           "metadata": {
             "forecast": true,
@@ -1181,9 +1181,9 @@
           }
         },
         {
-          "event_time": "2026-09-25T21:03:56.367Z",
-          "ingestion_time": "2025-09-25T21:03:56.367Z",
-          "value": 1.107,
+          "event_time": "2026-09-25T21:05:23.656Z",
+          "ingestion_time": "2025-09-25T21:05:23.656Z",
+          "value": 1.276,
           "metadata": {
             "forecast": true,
             "horizon": 12
@@ -1193,112 +1193,112 @@
     },
     {
       "seriesId": "global-temp-anomaly",
-      "forecastGeneratedAt": "2025-10-25T21:03:56.367Z",
+      "forecastGeneratedAt": "2025-10-25T21:05:23.656Z",
       "method": "ARIMA(2,1,2)",
       "points": [
         {
-          "event_time": "2025-11-25T22:03:56.367Z",
-          "ingestion_time": "2025-10-25T21:03:56.367Z",
-          "value": 0.947,
+          "event_time": "2025-11-25T22:05:23.656Z",
+          "ingestion_time": "2025-10-25T21:05:23.656Z",
+          "value": 0.9,
           "metadata": {
             "forecast": true,
             "horizon": 1
           }
         },
         {
-          "event_time": "2025-12-25T22:03:56.367Z",
-          "ingestion_time": "2025-10-25T21:03:56.367Z",
-          "value": 1.185,
+          "event_time": "2025-12-25T22:05:23.656Z",
+          "ingestion_time": "2025-10-25T21:05:23.656Z",
+          "value": 1.077,
           "metadata": {
             "forecast": true,
             "horizon": 2
           }
         },
         {
-          "event_time": "2026-01-25T22:03:56.367Z",
-          "ingestion_time": "2025-10-25T21:03:56.367Z",
-          "value": 1.007,
+          "event_time": "2026-01-25T22:05:23.656Z",
+          "ingestion_time": "2025-10-25T21:05:23.656Z",
+          "value": 1.091,
           "metadata": {
             "forecast": true,
             "horizon": 3
           }
         },
         {
-          "event_time": "2026-02-25T22:03:56.367Z",
-          "ingestion_time": "2025-10-25T21:03:56.367Z",
-          "value": 1.033,
+          "event_time": "2026-02-25T22:05:23.656Z",
+          "ingestion_time": "2025-10-25T21:05:23.656Z",
+          "value": 1.148,
           "metadata": {
             "forecast": true,
             "horizon": 4
           }
         },
         {
-          "event_time": "2026-03-25T21:03:56.367Z",
-          "ingestion_time": "2025-10-25T21:03:56.367Z",
-          "value": 1.222,
+          "event_time": "2026-03-25T21:05:23.656Z",
+          "ingestion_time": "2025-10-25T21:05:23.656Z",
+          "value": 1.121,
           "metadata": {
             "forecast": true,
             "horizon": 5
           }
         },
         {
-          "event_time": "2026-04-25T21:03:56.367Z",
-          "ingestion_time": "2025-10-25T21:03:56.367Z",
-          "value": 0.995,
+          "event_time": "2026-04-25T21:05:23.656Z",
+          "ingestion_time": "2025-10-25T21:05:23.656Z",
+          "value": 1.177,
           "metadata": {
             "forecast": true,
             "horizon": 6
           }
         },
         {
-          "event_time": "2026-05-25T21:03:56.367Z",
-          "ingestion_time": "2025-10-25T21:03:56.367Z",
-          "value": 1,
+          "event_time": "2026-05-25T21:05:23.656Z",
+          "ingestion_time": "2025-10-25T21:05:23.656Z",
+          "value": 1.042,
           "metadata": {
             "forecast": true,
             "horizon": 7
           }
         },
         {
-          "event_time": "2026-06-25T21:03:56.367Z",
-          "ingestion_time": "2025-10-25T21:03:56.367Z",
-          "value": 1.243,
+          "event_time": "2026-06-25T21:05:23.656Z",
+          "ingestion_time": "2025-10-25T21:05:23.656Z",
+          "value": 1.285,
           "metadata": {
             "forecast": true,
             "horizon": 8
           }
         },
         {
-          "event_time": "2026-07-25T21:03:56.367Z",
-          "ingestion_time": "2025-10-25T21:03:56.367Z",
-          "value": 1.215,
+          "event_time": "2026-07-25T21:05:23.656Z",
+          "ingestion_time": "2025-10-25T21:05:23.656Z",
+          "value": 1.114,
           "metadata": {
             "forecast": true,
             "horizon": 9
           }
         },
         {
-          "event_time": "2026-08-25T21:03:56.367Z",
-          "ingestion_time": "2025-10-25T21:03:56.367Z",
-          "value": 1.082,
+          "event_time": "2026-08-25T21:05:23.656Z",
+          "ingestion_time": "2025-10-25T21:05:23.656Z",
+          "value": 1.193,
           "metadata": {
             "forecast": true,
             "horizon": 10
           }
         },
         {
-          "event_time": "2026-09-25T21:03:56.367Z",
-          "ingestion_time": "2025-10-25T21:03:56.367Z",
-          "value": 1.195,
+          "event_time": "2026-09-25T21:05:23.656Z",
+          "ingestion_time": "2025-10-25T21:05:23.656Z",
+          "value": 1.181,
           "metadata": {
             "forecast": true,
             "horizon": 11
           }
         },
         {
-          "event_time": "2026-10-25T21:03:56.367Z",
-          "ingestion_time": "2025-10-25T21:03:56.367Z",
-          "value": 1.302,
+          "event_time": "2026-10-25T21:05:23.656Z",
+          "ingestion_time": "2025-10-25T21:05:23.656Z",
+          "value": 1.171,
           "metadata": {
             "forecast": true,
             "horizon": 12

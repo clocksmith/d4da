@@ -60,6 +60,10 @@
         align-items: center;
         filter: none;
         will-change: transform, filter;
+        user-select: none;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
       }
       .text-line {
         white-space: pre;
@@ -73,9 +77,11 @@
       .text-word:hover {
         filter: blur(0px);
         transform: scale(1.05);
+        transition: filter 0.2s ease-out, transform 0.15s ease-out;
       }
       .text-word:active {
-        transform: scale(1); /* Reset scale on active/down */
+        transform: scale(0.98);
+        transition: transform 0.05s ease-out;
       }
       .text-word.unblurred-perm {
         filter: blur(0px) !important;
@@ -84,16 +90,26 @@
         display: inline-block;
         cursor: pointer;
         position: relative;
-        transition: color 0.2s ease-out, text-shadow 0.2s ease-out;
-        will-change: color, text-shadow;
+        transition: color 0.2s ease-out, text-shadow 0.2s ease-out, transform 0.15s ease-out;
+        will-change: color, text-shadow, transform;
+      }
+      .text-character:hover {
+        transform: translateY(-1px);
+        text-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
       }
       .text-character.highlight {
         text-shadow: 0 0 8px white, 0 0 12px white;
         color: white;
+        animation: charHighlight 0.6s ease-out;
       }
       .text-word.highlight > .text-character {
         text-shadow: 0 0 8px #88f, 0 0 12px #88f;
         color: #ccf;
+      }
+      @keyframes charHighlight {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.15); }
+        100% { transform: scale(1); }
       }
       footer {
         position: absolute;
@@ -153,6 +169,10 @@
         box-shadow: inset 0 0 0 1px rgba(64, 176, 208, 0.45);
         transition: transform 0.25s ease, box-shadow 0.35s ease,
           background 0.35s ease;
+        user-select: none;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
       }
       .word-effect::before,
       .word-effect::after {
@@ -185,9 +205,18 @@
       }
       .word-effect:hover {
         transform: translateY(-1px) scale(1.02);
+        box-shadow:
+          inset 0 0 0 1px rgba(96, 220, 255, 0.45),
+          0 0 16px rgba(96, 220, 255, 0.25),
+          0 4px 12px rgba(0, 0, 0, 0.3);
+        transition: all 0.2s ease-out;
       }
       .word-effect:active {
-        transform: scale(0.99);
+        transform: scale(0.98) translateY(0);
+        box-shadow:
+          inset 0 0 0 1px rgba(96, 220, 255, 0.3),
+          0 0 8px rgba(96, 220, 255, 0.15);
+        transition: all 0.05s ease-out;
       }
       .word-effect[data-state="dry"] {
         opacity: 0.62;
@@ -565,6 +594,56 @@
         text-shadow: 0 0 12px rgba(128, 255, 255, 0.65);
       }
 
+      /* Click ripple effect */
+      .word-effect.clicked {
+        animation: wordClickPulse 0.4s ease-out;
+      }
+      @keyframes wordClickPulse {
+        0% {
+          box-shadow:
+            0 0 0 0 rgba(96, 220, 255, 0.7),
+            inset 0 0 0 1px rgba(96, 220, 255, 0.3);
+        }
+        50% {
+          box-shadow:
+            0 0 0 8px rgba(96, 220, 255, 0),
+            inset 0 0 0 1px rgba(96, 220, 255, 0.5);
+        }
+        100% {
+          box-shadow:
+            0 0 0 16px rgba(96, 220, 255, 0),
+            inset 0 0 0 1px rgba(96, 220, 255, 0.3);
+        }
+      }
+
+      /* Unique stagger for each word effect type */
+      .word-effect:nth-child(3n+1)::before {
+        animation-delay: -0.3s;
+      }
+      .word-effect:nth-child(3n+2)::before {
+        animation-delay: -1.5s;
+      }
+      .word-effect:nth-child(3n+3)::before {
+        animation-delay: -2.7s;
+      }
+
+      /* Unique hover variations for organic feel */
+      .word-effect:nth-child(5n+1):hover {
+        transform: translateY(-1px) scale(1.02) rotate(0.5deg);
+      }
+      .word-effect:nth-child(5n+2):hover {
+        transform: translateY(-1px) scale(1.02) rotate(-0.5deg);
+      }
+      .word-effect:nth-child(5n+3):hover {
+        transform: translateY(-2px) scale(1.025);
+      }
+      .word-effect:nth-child(5n+4):hover {
+        transform: translateY(-1px) scale(1.03) rotate(-0.3deg);
+      }
+      .word-effect:nth-child(5n+5):hover {
+        transform: translateY(-1.5px) scale(1.02) rotate(0.3deg);
+      }
+
       body.combo-mode {
         background-image: radial-gradient(
             circle at 20% 20%,
@@ -668,7 +747,9 @@
         position: fixed;
         bottom: 2.5rem;
         right: 2.5rem;
+        top: 2.5rem;
         width: min(280px, 80vw);
+        max-height: calc(100vh - 5rem);
         background: rgba(10, 16, 24, 0.92);
         border: 1px solid rgba(64, 176, 208, 0.42);
         border-radius: 1rem;
@@ -678,6 +759,8 @@
         color: #e6f0ff;
         z-index: 220;
         display: none;
+        overflow-y: auto;
+        overflow-x: hidden;
       }
       #word-state-panel[data-visible="true"] {
         display: block;
@@ -869,7 +952,7 @@
         border: 1px solid rgba(128, 255, 255, 0.35);
         border-radius: 0.5rem;
         cursor: pointer;
-        display: flex;
+        display: none;
         align-items: center;
         justify-content: center;
         font-size: 1.3rem;
@@ -877,6 +960,9 @@
         z-index: 250;
         backdrop-filter: blur(8px);
         user-select: none;
+      }
+      #ledger-toggle[data-has-achievements="true"] {
+        display: flex;
       }
       #ledger-toggle:hover {
         background: rgba(6, 10, 18, 0.95);
@@ -916,11 +1002,13 @@
         pointer-events: none;
         transition: opacity 0.35s ease, transform 0.35s ease;
         z-index: 240;
+        display: none;
       }
       #achievement-ledger[data-visible="true"] {
         opacity: 1;
         transform: translateY(0);
         pointer-events: auto;
+        display: block;
       }
       #achievement-ledger h4 {
         margin: 0 0 0.65rem 0;
@@ -1363,7 +1451,7 @@
       <strong id="glyph-cache-title">Glyph buffer idle.</strong>
       <p id="glyph-cache-body">Solve sequences or patterns to stream hidden lore.</p>
     </div>
-    <button id="ledger-toggle" aria-label="Toggle Sigil Ledger" data-has-achievements="false">📜</button>
+    <button id="ledger-toggle" aria-label="Toggle Sigil Ledger" data-has-achievements="false">≡</button>
     <div id="achievement-ledger" aria-live="polite" data-visible="false">
       <h4>Sigil Ledger</h4>
       <div class="ledger-stats">
@@ -1406,7 +1494,6 @@
         <a href="/d10-diplodocus/" aria-label="D10 Data System" style="color: var(--accent-gold, #b8860b);"><sub>D</sub>10<sup>∂</sup></a>
       </p>
     </nav>
-    <footer data-egg="brand-signal">© CAR (Clocksmith Anthony Robledo)</footer>
 
     <script type="module">
       const webglCanvasElement = document.getElementById("webglCanvas");
@@ -2896,11 +2983,35 @@
         }
 
         bindWordEvents() {
+          let isDragging = false;
+          let draggedWords = new Set();
+
+          // Track mouse down globally
+          document.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.word-effect')) {
+              isDragging = true;
+              draggedWords.clear();
+            }
+          });
+
+          document.addEventListener('mouseup', () => {
+            isDragging = false;
+            draggedWords.clear();
+          });
+
           this.words.forEach((word) => {
-            word.el.addEventListener("mouseenter", () => {
+            word.el.addEventListener("mouseenter", (e) => {
               this.changeMoisture(word, 8);
               this.handlePattern(word);
               this.startLongHover(word);
+
+              // Drag to activate
+              if (isDragging && !draggedWords.has(word.id)) {
+                draggedWords.add(word.id);
+                word.el.classList.add('clicked');
+                setTimeout(() => word.el.classList.remove('clicked'), 400);
+                this.toggleLocked(word);
+              }
             });
             word.el.addEventListener("mouseleave", () => {
               this.changeMoisture(word, -4, { silent: true });
@@ -2908,6 +3019,11 @@
             });
             word.el.addEventListener("click", (event) => {
               event.preventDefault();
+
+              // Add click ripple effect
+              word.el.classList.add('clicked');
+              setTimeout(() => word.el.classList.remove('clicked'), 400);
+
               this.toggleLocked(word);
             });
             word.el.addEventListener("dblclick", (event) => {
