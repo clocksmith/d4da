@@ -106,6 +106,39 @@
         cursor: pointer;
       }
 
+      nav.sim-links {
+        position: absolute;
+        bottom: 40px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      nav.sim-links p {
+        margin: 0;
+        padding: 0;
+      }
+
+      nav.sim-links a {
+        color: white;
+        text-decoration: underline;
+        text-decoration-color: white;
+        text-underline-offset: 3px;
+        text-decoration-thickness: 1px;
+        font-size: 0.9em;
+        pointer-events: auto;
+        margin: 0 0.5rem;
+        transition: all 0.2s ease;
+        display: inline-block;
+      }
+
+      nav.sim-links a:hover {
+        transform: scale(1.1);
+        text-shadow: 0 0 10px white;
+      }
+
       /* --- Narrative Word Effects & Puzzle UI --- */
       .word-effect {
         --moisture: 0;
@@ -1319,6 +1352,18 @@
       </div>
       <ol id="achievement-list"></ol>
     </div>
+    <nav class="sim-links">
+      <p>
+        <a href="/zqs" aria-label="ZQS Demo"><sub>Z</sub>Q<sup>S</sup></a>
+        <a href="/spd" aria-label="SPD Demo"><sub>S</sub>P<sup>D</sup></a>
+        <a href="/aeh" aria-label="AEH Demo"><sub>A</sub>E<sup>H</sup></a>
+        <a href="/utp" aria-label="UTP Demo"><sub>U</sub>T<sup>P</sup></a>
+        <a href="/sfs" aria-label="SFS Demo"><sub>S</sub>F<sup>S</sup></a>
+        <a href="/ftd" aria-label="FTD Demo"><sub>F</sub>T<sup>D</sup></a>
+        <a href="/cts" aria-label="CTS Demo"><sub>C</sub>T<sup>S</sup></a>
+        <a href="/d10-diplodocus/" aria-label="D10 Diplodocus - Intelligent Data Fabric" style="color: var(--accent-gold, #b8860b);"><sub>D</sub>10<sup>∂</sup></a>
+      </p>
+    </nav>
     <footer data-egg="brand-signal">© CAR (Clocksmith Anthony Robledo)</footer>
 
     <script type="module">
