@@ -1,0 +1,321 @@
+{
+  "series": {
+    "id": "atmospheric-co2",
+    "name": "Atmospheric CO2 Concentration",
+    "tags": [
+      "climate",
+      "co2",
+      "environment"
+    ],
+    "unit": "ppm",
+    "source": "Simulated Data",
+    "points": [
+      {
+        "event_time": "2020-10-25T21:03:56.367Z",
+        "ingestion_time": "2020-10-26T09:03:56.367Z",
+        "value": 420
+      },
+      {
+        "event_time": "2020-11-25T22:03:56.367Z",
+        "ingestion_time": "2020-11-26T10:03:56.367Z",
+        "value": 418.88
+      },
+      {
+        "event_time": "2020-12-25T22:03:56.367Z",
+        "ingestion_time": "2020-12-26T10:03:56.367Z",
+        "value": 418.2
+      },
+      {
+        "event_time": "2021-01-25T22:03:56.367Z",
+        "ingestion_time": "2021-01-26T10:03:56.367Z",
+        "value": 417.39
+      },
+      {
+        "event_time": "2021-02-25T22:03:56.367Z",
+        "ingestion_time": "2021-02-26T10:03:56.367Z",
+        "value": 417.74
+      },
+      {
+        "event_time": "2021-03-25T21:03:56.367Z",
+        "ingestion_time": "2021-03-26T09:03:56.367Z",
+        "value": 419.39
+      },
+      {
+        "event_time": "2021-04-25T21:03:56.367Z",
+        "ingestion_time": "2021-04-26T09:03:56.367Z",
+        "value": 421.43
+      },
+      {
+        "event_time": "2021-05-25T21:03:56.367Z",
+        "ingestion_time": "2021-05-26T09:03:56.367Z",
+        "value": 422.4
+      },
+      {
+        "event_time": "2021-06-25T21:03:56.367Z",
+        "ingestion_time": "2021-06-26T09:03:56.367Z",
+        "value": 424.64
+      },
+      {
+        "event_time": "2021-07-25T21:03:56.367Z",
+        "ingestion_time": "2021-07-26T09:03:56.367Z",
+        "value": 424.93
+      },
+      {
+        "event_time": "2021-08-25T21:03:56.367Z",
+        "ingestion_time": "2021-08-26T09:03:56.367Z",
+        "value": 424.57
+      },
+      {
+        "event_time": "2021-09-25T21:03:56.367Z",
+        "ingestion_time": "2021-09-26T09:03:56.367Z",
+        "value": 423.75
+      },
+      {
+        "event_time": "2021-10-25T21:03:56.367Z",
+        "ingestion_time": "2021-10-26T09:03:56.367Z",
+        "value": 422.82
+      },
+      {
+        "event_time": "2021-11-25T22:03:56.367Z",
+        "ingestion_time": "2021-11-26T10:03:56.367Z",
+        "value": 421.29
+      },
+      {
+        "event_time": "2021-12-25T22:03:56.367Z",
+        "ingestion_time": "2021-12-26T10:03:56.367Z",
+        "value": 419.76
+      },
+      {
+        "event_time": "2022-01-25T22:03:56.367Z",
+        "ingestion_time": "2022-01-26T10:03:56.367Z",
+        "value": 420.02
+      },
+      {
+        "event_time": "2022-02-25T22:03:56.367Z",
+        "ingestion_time": "2022-02-26T10:03:56.367Z",
+        "value": 420.16
+      },
+      {
+        "event_time": "2022-03-25T21:03:56.367Z",
+        "ingestion_time": "2022-03-26T09:03:56.367Z",
+        "value": 421.89
+      },
+      {
+        "event_time": "2022-04-25T21:03:56.367Z",
+        "ingestion_time": "2022-04-26T09:03:56.367Z",
+        "value": 423.44
+      },
+      {
+        "event_time": "2022-05-25T21:03:56.367Z",
+        "ingestion_time": "2022-05-26T09:03:56.367Z",
+        "value": 425.45
+      },
+      {
+        "event_time": "2022-06-25T21:03:56.367Z",
+        "ingestion_time": "2022-06-26T09:03:56.367Z",
+        "value": 427.08
+      },
+      {
+        "event_time": "2022-07-25T21:03:56.367Z",
+        "ingestion_time": "2022-07-26T09:03:56.367Z",
+        "value": 427.12
+      },
+      {
+        "event_time": "2022-08-25T21:03:56.367Z",
+        "ingestion_time": "2022-08-26T09:03:56.367Z",
+        "value": 426.66
+      },
+      {
+        "event_time": "2022-09-25T21:03:56.367Z",
+        "ingestion_time": "2022-09-26T09:03:56.367Z",
+        "value": 426.05
+      },
+      {
+        "event_time": "2022-10-25T21:03:56.367Z",
+        "ingestion_time": "2022-10-26T09:03:56.367Z",
+        "value": 425.03
+      },
+      {
+        "event_time": "2022-11-25T22:03:56.367Z",
+        "ingestion_time": "2022-11-26T10:03:56.367Z",
+        "value": 423.9
+      },
+      {
+        "event_time": "2022-12-25T22:03:56.367Z",
+        "ingestion_time": "2022-12-26T10:03:56.367Z",
+        "value": 422.26
+      },
+      {
+        "event_time": "2023-01-25T22:03:56.367Z",
+        "ingestion_time": "2023-01-26T10:03:56.367Z",
+        "value": 422.62
+      },
+      {
+        "event_time": "2023-02-25T22:03:56.367Z",
+        "ingestion_time": "2023-02-26T10:03:56.367Z",
+        "value": 423.38
+      },
+      {
+        "event_time": "2023-03-25T21:03:56.367Z",
+        "ingestion_time": "2023-03-26T09:03:56.367Z",
+        "value": 424.27
+      },
+      {
+        "event_time": "2023-04-25T21:03:56.367Z",
+        "ingestion_time": "2023-04-26T09:03:56.367Z",
+        "value": 426.2
+      },
+      {
+        "event_time": "2023-05-25T21:03:56.367Z",
+        "ingestion_time": "2023-05-26T09:03:56.367Z",
+        "value": 427.84
+      },
+      {
+        "event_time": "2023-06-25T21:03:56.367Z",
+        "ingestion_time": "2023-06-26T09:03:56.367Z",
+        "value": 428.78
+      },
+      {
+        "event_time": "2023-07-25T21:03:56.367Z",
+        "ingestion_time": "2023-07-26T09:03:56.367Z",
+        "value": 429.48
+      },
+      {
+        "event_time": "2023-08-25T21:03:56.367Z",
+        "ingestion_time": "2023-08-26T09:03:56.367Z",
+        "value": 429.36
+      },
+      {
+        "event_time": "2023-09-25T21:03:56.367Z",
+        "ingestion_time": "2023-09-26T09:03:56.367Z",
+        "value": 429
+      },
+      {
+        "event_time": "2023-10-25T21:03:56.367Z",
+        "ingestion_time": "2023-10-26T09:03:56.367Z",
+        "value": 426.72
+      },
+      {
+        "event_time": "2023-11-25T22:03:56.367Z",
+        "ingestion_time": "2023-11-26T10:03:56.367Z",
+        "value": 426.17
+      },
+      {
+        "event_time": "2023-12-25T22:03:56.367Z",
+        "ingestion_time": "2023-12-26T10:03:56.367Z",
+        "value": 424.95
+      },
+      {
+        "event_time": "2024-01-25T22:03:56.367Z",
+        "ingestion_time": "2024-01-26T10:03:56.367Z",
+        "value": 424.52
+      },
+      {
+        "event_time": "2024-02-25T22:03:56.367Z",
+        "ingestion_time": "2024-02-26T10:03:56.367Z",
+        "value": 425.52
+      },
+      {
+        "event_time": "2024-03-25T21:03:56.367Z",
+        "ingestion_time": "2024-03-26T09:03:56.367Z",
+        "value": 426.91
+      },
+      {
+        "event_time": "2024-04-25T21:03:56.367Z",
+        "ingestion_time": "2024-04-26T09:03:56.367Z",
+        "value": 428.5
+      },
+      {
+        "event_time": "2024-05-25T21:03:56.367Z",
+        "ingestion_time": "2024-05-26T09:03:56.367Z",
+        "value": 430.17
+      },
+      {
+        "event_time": "2024-06-25T21:03:56.367Z",
+        "ingestion_time": "2024-06-26T09:03:56.367Z",
+        "value": 431.32
+      },
+      {
+        "event_time": "2024-07-25T21:03:56.367Z",
+        "ingestion_time": "2024-07-26T09:03:56.367Z",
+        "value": 432.36
+      },
+      {
+        "event_time": "2024-08-25T21:03:56.367Z",
+        "ingestion_time": "2024-08-26T09:03:56.367Z",
+        "value": 431.87
+      },
+      {
+        "event_time": "2024-09-25T21:03:56.367Z",
+        "ingestion_time": "2024-09-26T09:03:56.367Z",
+        "value": 430.7
+      },
+      {
+        "event_time": "2024-10-25T21:03:56.367Z",
+        "ingestion_time": "2024-10-26T09:03:56.367Z",
+        "value": 429.96
+      },
+      {
+        "event_time": "2024-11-25T22:03:56.367Z",
+        "ingestion_time": "2024-11-26T10:03:56.367Z",
+        "value": 428.61
+      },
+      {
+        "event_time": "2024-12-25T22:03:56.367Z",
+        "ingestion_time": "2024-12-26T10:03:56.367Z",
+        "value": 427.34
+      },
+      {
+        "event_time": "2025-01-25T22:03:56.367Z",
+        "ingestion_time": "2025-01-26T10:03:56.367Z",
+        "value": 426.73
+      },
+      {
+        "event_time": "2025-02-25T22:03:56.367Z",
+        "ingestion_time": "2025-02-26T10:03:56.367Z",
+        "value": 428.21
+      },
+      {
+        "event_time": "2025-03-25T21:03:56.367Z",
+        "ingestion_time": "2025-03-26T09:03:56.367Z",
+        "value": 429.46
+      },
+      {
+        "event_time": "2025-04-25T21:03:56.367Z",
+        "ingestion_time": "2025-04-26T09:03:56.367Z",
+        "value": 430.82
+      },
+      {
+        "event_time": "2025-05-25T21:03:56.367Z",
+        "ingestion_time": "2025-05-26T09:03:56.367Z",
+        "value": 432.51
+      },
+      {
+        "event_time": "2025-06-25T21:03:56.367Z",
+        "ingestion_time": "2025-06-26T09:03:56.367Z",
+        "value": 433.94
+      },
+      {
+        "event_time": "2025-07-25T21:03:56.367Z",
+        "ingestion_time": "2025-07-26T09:03:56.367Z",
+        "value": 434.62
+      },
+      {
+        "event_time": "2025-08-25T21:03:56.367Z",
+        "ingestion_time": "2025-08-26T09:03:56.367Z",
+        "value": 434.61
+      },
+      {
+        "event_time": "2025-09-25T21:03:56.367Z",
+        "ingestion_time": "2025-09-26T09:03:56.367Z",
+        "value": 433.73
+      },
+      {
+        "event_time": "2025-10-25T21:03:56.367Z",
+        "ingestion_time": "2025-10-26T09:03:56.367Z",
+        "value": 432.06
+      }
+    ]
+  },
+  "vintages": []
+}
