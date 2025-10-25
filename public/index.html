@@ -942,49 +942,6 @@
         color: rgba(226, 232, 240, 0.85);
       }
 
-      #ledger-toggle {
-        position: fixed;
-        top: 1.5rem;
-        left: 1.5rem;
-        width: 42px;
-        height: 42px;
-        background: rgba(6, 10, 18, 0.85);
-        border: 1px solid rgba(128, 255, 255, 0.35);
-        border-radius: 0.5rem;
-        cursor: pointer;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.3rem;
-        transition: all 0.2s ease;
-        z-index: 250;
-        backdrop-filter: blur(8px);
-        user-select: none;
-      }
-      #ledger-toggle[data-has-achievements="true"] {
-        display: flex;
-      }
-      #ledger-toggle:hover {
-        background: rgba(6, 10, 18, 0.95);
-        border-color: rgba(128, 255, 255, 0.65);
-        transform: scale(1.05);
-        box-shadow: 0 4px 12px rgba(128, 255, 255, 0.2);
-      }
-      #ledger-toggle:active {
-        transform: scale(0.95);
-      }
-      #ledger-toggle[data-has-achievements="true"] {
-        animation: pulse-glow 2s ease-in-out infinite;
-      }
-      @keyframes pulse-glow {
-        0%, 100% {
-          box-shadow: 0 0 8px rgba(128, 255, 255, 0.3);
-        }
-        50% {
-          box-shadow: 0 0 20px rgba(128, 255, 255, 0.6);
-        }
-      }
-
       #achievement-ledger {
         position: fixed;
         top: 1.75rem;
@@ -1451,7 +1408,6 @@
       <strong id="glyph-cache-title">Glyph buffer idle.</strong>
       <p id="glyph-cache-body">Solve sequences or patterns to stream hidden lore.</p>
     </div>
-    <button id="ledger-toggle" aria-label="Toggle Sigil Ledger" data-has-achievements="false">≡</button>
     <div id="achievement-ledger" aria-live="polite" data-visible="false">
       <h4>Sigil Ledger</h4>
       <div class="ledger-stats">
@@ -2508,7 +2464,6 @@
           this.comboBuffer = [];
 
           this.ledger = document.getElementById("achievement-ledger");
-          this.ledgerToggle = document.getElementById("ledger-toggle");
           this.ledgerList = this.ledger?.querySelector("#achievement-list") ?? null;
           this.ledgerStats = {
             sequences: this.ledger?.querySelector('[data-stat="sequences"]') ?? null,
@@ -2519,18 +2474,6 @@
             score: this.ledger?.querySelector('[data-stat="score"]') ?? null,
           };
           this.achievements = new Map();
-          this.ledgerManuallyToggled = false;
-
-          // Setup ledger toggle button
-          if (this.ledgerToggle) {
-            this.ledgerToggle.addEventListener('click', () => {
-              const isVisible = this.ledger?.dataset.visible === 'true';
-              if (this.ledger) {
-                this.ledger.dataset.visible = isVisible ? 'false' : 'true';
-                this.ledgerManuallyToggled = !isVisible;
-              }
-            });
-          }
           this.stats = {
             sequences: 0,
             patterns: 0,
@@ -2726,13 +2669,8 @@
 
           const hasAchievements = this.achievements.size > 0 || this.stats.score > 0;
 
-          // Update toggle button glow
-          if (this.ledgerToggle) {
-            this.ledgerToggle.dataset.hasAchievements = hasAchievements ? "true" : "false";
-          }
-
-          // Auto-show ledger on first achievement (unless user manually closed it)
-          if (this.ledger && hasAchievements && !this.ledgerManuallyToggled) {
+          // Auto-show ledger when game is activated
+          if (this.ledger && hasAchievements) {
             this.ledger.dataset.visible = "true";
           }
         }
