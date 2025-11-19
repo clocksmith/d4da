@@ -1,17 +1,11 @@
 {
   "hosting": {
-    "public": "public",
+    "public": "out",
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**"
-    ],
-    "rewrites": [
-      {
-        "source": "**",
-        "destination": "/404.html"
-      }
-    ],
-    "error_page": "404.html"
+      "**/node_modules/**",
+      "public/**"
+    ]
   }
 }

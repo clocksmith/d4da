@@ -1,0 +1,30 @@
+{
+  "name": "d4da-app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "bench": "vite preview --open /benchmarks/",
+    "type-check": "tsc --noEmit",
+    "deploy": "npm run build && firebase deploy --only hosting",
+    "postinstall": "mkdir -p public/duckdb && cp node_modules/@duckdb/duckdb-wasm/dist/duckdb-*.wasm node_modules/@duckdb/duckdb-wasm/dist/duckdb-browser-*.worker.js public/duckdb/"
+  },
+  "dependencies": {
+    "@duckdb/duckdb-wasm": "^1.29.0",
+    "preact": "^10.27.2"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.2",
+    "@types/node": "^20.0.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "concurrently": "^8.2.0",
+    "ts-proto": "^1.165.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.0.0",
+    "vite": "^7.2.2",
+    "vite-plugin-static-copy": "^3.1.4"
+  }
+}

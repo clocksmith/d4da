@@ -1,0 +1,139 @@
+/**
+ * Zero-copy helpers for moving Arrow table data to the renderer.
+ * Phase 1: Proper Arrow typing for Worker integration.
+ */
+import type { Table } from 'apache-arrow';
+
+/**
+ * Extracts a contiguous Float64Array for a given column.
+ * Handles BigInt64Array (timestamps) by converting to Float64.
+ * If the column is chunked, Arrow's toArray() materializes it.
+ */
+export function extractFloat64Column(
+  table: Table,
+  columnName: string
+): Float64Array {
+  const vector = table?.getChild?.(columnName);
+  if (!vector) return new Float64Array(0);
+
+  let arr: Float64Array | BigInt64Array | Int64Array;
+
+  if (vector.data && vector.data.length === 1) {
+    arr = vector.data[0].values as Float64Array | BigInt64Array;
+  } else {
+    arr = vector.toArray();
+  }
+
+  // Convert BigInt64Array to Float64Array (for BIGINT timestamp columns)
+  if (arr instanceof BigInt64Array) {
+    const float64 = new Float64Array(arr.length);
+    for (let i = 0; i < arr.length; i++) {
+      float64[i] = Number(arr[i]);
+    }
+    return float64;
+  }
+
+  return arr as Float64Array;
+}
+
+export interface TransferablePacket<T> {
+  payload: T;
+  transfer: ArrayBuffer[];
+}
+
+export function packTransferable(
+  data: Float64Array
+): TransferablePacket<Float64Array> {
+  return {
+    payload: data,
+    transfer: [data.buffer],
+  };
+}
+
+export function extractRenderFrame(
+  table: Table,
+  timeCol: string,
+  valueCol: string
+): { t: Float64Array; v: Float64Array } {
+  return {
+    t: extractFloat64Column(table, timeCol),
+    v: extractFloat64Column(table, valueCol),
+  };
+}
+
+/**
+ * Worker ↔ Main thread message protocol for zero-copy data transfer.
+ */
+export interface WorkerMessage {
+  type: 'query_result' | 'error' | 'storage_info';
+  id: string;
+  data?: unknown;
+  error?: string;
+}
+
+export interface QueryResultMessage extends WorkerMessage {
+  type: 'query_result';
+  timestamps: Float64Array;
+  values: Float64Array;
+}
+
+/**
+ * Send data from Worker to Main thread using transferable objects.
+ * The Float64Array buffers are transferred (zero-copy), not cloned.
+ */
+export function sendQueryResult(
+  worker: Worker | DedicatedWorkerGlobalScope,
+  id: string,
+  timestamps: Float64Array,
+  values: Float64Array
+): void {
+  const message: QueryResultMessage = {
+    type: 'query_result',
+    id,
+    timestamps,
+    values,
+  };
+
+  if ('postMessage' in worker) {
+    worker.postMessage(message, [timestamps.buffer, values.buffer]);
+  }
+}
+
+/**
+ * Create a promise-based query handler for Main thread.
+ * Returns a function that sends queries to Worker and waits for responses.
+ */
+export function createWorkerQueryBridge(worker: Worker) {
+  const pending = new Map<string, { resolve: (data: unknown) => void; reject: (err: Error) => void }>();
+
+  worker.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
+    const { id, type, error } = event.data;
+    const handler = pending.get(id);
+    if (!handler) return;
+
+    pending.delete(id);
+
+    if (type === 'error') {
+      handler.reject(new Error(error ?? 'Unknown worker error'));
+    } else {
+      handler.resolve(event.data);
+    }
+  });
+
+  return {
+    query: (seriesId: string): Promise<QueryResultMessage> => {
+      const id = `query_${Date.now()}_${Math.random()}`;
+      return new Promise((resolve, reject) => {
+        pending.set(id, { resolve: resolve as (data: unknown) => void, reject });
+        worker.postMessage({ type: 'query_series', id, seriesId });
+      });
+    },
+    asofJoin: (leftId: string, rightId: string): Promise<QueryResultMessage> => {
+      const id = `join_${Date.now()}_${Math.random()}`;
+      return new Promise((resolve, reject) => {
+        pending.set(id, { resolve: resolve as (data: unknown) => void, reject });
+        worker.postMessage({ type: 'asof_join', id, leftId, rightId });
+      });
+    },
+  };
+}
