@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>D4DA Benchmarks - Phase 0 Exit Gates</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: 'SF Mono', 'Monaco', 'Cascadia Code', monospace;
+        background: #0a0a0a;
+        color: #00ff41;
+        padding: 40px;
+        line-height: 1.6;
+      }
+      h1 {
+        margin-bottom: 10px;
+        font-size: 28px;
+        letter-spacing: -1px;
+      }
+      .subtitle {
+        color: #666;
+        margin-bottom: 30px;
+        font-size: 14px;
+      }
+      #results {
+        background: #0f0f0f;
+        border: 1px solid #222;
+        border-radius: 4px;
+        padding: 20px;
+        min-height: 300px;
+      }
+      #results > div {
+        margin-bottom: 8px;
+        padding: 6px 10px;
+        border-left: 3px solid #333;
+      }
+      .pass {
+        border-left-color: #00ff41 !important;
+        color: #00ff41;
+      }
+      .fail {
+        border-left-color: #ff5555 !important;
+        color: #ff5555;
+      }
+      .info {
+        color: #888;
+      }
+      .legend {
+        margin-top: 30px;
+        padding: 15px;
+        background: #0f0f0f;
+        border: 1px solid #222;
+        border-radius: 4px;
+        font-size: 12px;
+        color: #666;
+      }
+      .legend h3 {
+        color: #00ff41;
+        margin-bottom: 10px;
+        font-size: 14px;
+      }
+      .legend ul {
+        list-style: none;
+        margin-left: 10px;
+      }
+      .legend li {
+        margin-bottom: 5px;
+      }
+      .legend li::before {
+        content: '→';
+        margin-right: 8px;
+        color: #00ff41;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>D4DA Phase 0 Exit Gates</h1>
+    <div class="subtitle">
+      Validation Suite | DuckDB-Wasm + OPFS + Canvas 2D
+    </div>
+
+    <div id="results">
+      <div class="info">Initializing benchmark suite...</div>
+    </div>
+
+    <div class="legend">
+      <h3>Exit Gate Criteria</h3>
+      <ul>
+        <li><strong>OPFS Throughput:</strong> 100k rows written in &lt;500ms, data persists after page reload</li>
+        <li><strong>ASOF JOIN Latency:</strong> 100k-row inequality join completes in &lt;50ms</li>
+        <li><strong>Canvas FPS:</strong> 100k points rendered at 60fps sustained, P99 frame time ≤32ms</li>
+      </ul>
+      <p style="margin-top: 15px; color: #888;">
+        Phase 0 is complete when all three benchmarks show <span style="color: #00ff41;">PASS</span>.
+        Results are exposed via <code>window.__BENCHMARK_SUCCESS__</code> for automation.
+      </p>
+    </div>
+
+    <script type="module" src="/src/benchmarks/harness.ts"></script>
+  </body>
+</html>
