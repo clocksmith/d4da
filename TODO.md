@@ -1,222 +1,85 @@
-# D4DA Engineering Roadmap
+# D4DA Execution Roadmap
 
-This project executes in **phases** (0 → 3). Each phase has strict dependencies and exit criteria. Detailed checklists for each phase are in `docs/checklists/`.
+This roadmap mirrors the updated vision: **launch the browser Playground to prove the physics, then graduate heavy users into the Secure Pro desktop vault.**
 
----
-
-## Phase 0 – Substrate ✅ COMPLETE (2025-11-19)
-
-**Goal**: Prove the substrate physics on Tier A hardware (Chrome 119+)
-
-**Status**: All exit gates passing with significant margins
-
-**Results**:
-- **OPFS Throughput**: 292ms (target: <500ms) - **41% margin**
-- **ASOF JOIN Latency**: 44ms (target: <50ms) - **12% margin**
-- **Canvas FPS**: 120fps @ P99 9.7ms (target: 60fps, P99 ≤32ms) - **2x FPS, 70% margin**
-
-**What This Proves**:
-- Browser-native analytics viable (50ms local queries vs 500ms cloud latency)
-- Offline-first works (zero CDN dependencies)
-- Out-of-core processing works (DuckDB streaming, no 4GB heap limit hit)
-
-**Details**: [docs/checklists/phase-0.md](docs/checklists/phase-0.md)
+Each phase lists the primary user story, minimum features, and completion criteria. Timing assumes sequential execution but many tasks can overlap.
 
 ---
 
-## Phase 0.5 – Sidecar (In Progress)
+## Phase 1 – Playground (Browser Alpha)
+**Goal:** "One‑click curiosity." Ship a zero-install SPA (Vite + DuckDB-Wasm + WebGPU) that anyone can try instantly.
 
-**Goal**: Optional localhost companion that handles CORS-locked sources and filesystem access without reintroducing a central proxy.
+**Scope**
+- **Crisis Alpha Pipeline:** Automated cron jobs to fetch Bitcoin, Gold, Energy, and GSCPI daily, append them to master Parquet files, and push to CDN (R2/S3) for efficient streaming.
+- **Zero-Copy Ingest:** Drag-and-drop GDPR dumps (CSV/JSON) processed entirely in browser memory/OPFS.
+- **Physics Renderer:** WebGPU timeline + scatter shaders with debug overlay (TTIP histogram).
+- **Portable Truth:** Visible watermark + EXIF hash injection when exporting images.
+- **Soft Limits:** UI warnings when datasets >1 GB or >1 M rows; prompt users about the desktop upgrade path.
 
-**Status**: Design finalized in VISION §2.5 / §3.3.
-
-**Sequential Core**:
-- [ ] **Sidecar binary (Rust/Go)**
-  - Cross-platform build (macOS, Windows, Linux) with auto-update hook
-- [ ] **Browser handshake**
-  - WebSocket/ping detection so recipes can declare “requires Sidecar”
-- [ ] **Proxy interface spec**
-  - Standard JSON schema + headers exposed on `http://localhost:PORT`
-- [ ] **Secure filesystem bridge**
-  - APIs for watched folders / batch ingestion, scoped by user consent
-- [ ] **Packaging & signing**
-  - Code-sign binaries; document install/upgrade flow
-
-**Parallel Tracks**:
-- [ ] **Dev ergonomics**
-  - CLI flags, logs, health endpoint
-- [ ] **Docs & recipes**
-  - Update README/VISION with Sidecar usage instructions
+**Exit Criteria**
+- Median "time-to-first-render" <30 s from page load.
+- Crisis Alpha datasets used in ≥60% of sessions.
+- Portable Truth verification loop demonstrated (share → re-import screenshot).
 
 ---
 
-## Phase 1 – Physics (WebGPU & Renderer) [NEXT]
+## Phase 2 – Integrator (Desktop Beta)
+**Goal:** "Mastery & sovereignty." Wrap the same UI in Tauri, swap DuckDB-Wasm for native DuckDB, and unlock Sidecars/MCP.
 
-**Goal**: Scale to 1M+ points @ 60fps with WebGPU renderer
+**Scope**
+- **Tauri Shell:** Auto-update support (Win/macOS/Linux).
+- **Native Engine:** DuckDB-rs bindings with unlimited RAM access + spill-to-disk capability.
+- **State Migration:** Feature to export Browser OPFS workspace to Desktop (via `.d4` bundle) to ensure smooth upsell.
+- **Sidecar Runtime:** Python/Go scripts sandboxed via Job Objects / namespaces; UI "Health Dashboard" for scraper status.
+- **Local Intelligence:** MCP server + local DistilBERT intent classifier (running natively outside browser sandbox).
 
-**Status**: Prerequisites complete ✅ | WebGPU features pending
-
-**Critical Blockers** (all resolved):
-1. ✅ Arrow IPC insertion (`src/lib/db_internal.ts:92-120`) - replaces JSON serialization
-2. ✅ Viewport culling with binary search (`src/lib/renderer.ts:9-18, 42-51`)
-3. ✅ Worker-based queries (`src/workers/db.worker.ts`, `src/lib/db.ts`)
-
-**Features** (pending):
-- WebGPU renderer (1M points @ 60fps)
-- LOD/decimation (dynamic quality adjustment)
-- Pan/zoom interactions (<16ms input latency)
-
-**Exit Criteria**:
-- [x] All 3 prerequisites complete (verified 2025-11-19: 195ms OPFS, 44ms ASOF, 120fps Canvas)
-- [ ] WebGPU benchmark passing (1M points @ 60fps, P99 ≤32ms)
-- [ ] Pan/zoom smooth on Tier S hardware
-- [ ] Graceful degradation to Canvas 2D on Tier B/C
-
-**Details**: [docs/checklists/phase-1.md](docs/checklists/phase-1.md)
+**Exit Criteria**
+- Run 10 M row queries at <300 ms TTIP on reference hardware.
+- At least 5 signed Sidecar recipes (Spotify export helper, Ticketmaster CSV normalizer, etc.).
+- Browser → Desktop conversion rate ≥5% when limits are hit.
 
 ---
 
-## Phase 2 – Intelligence (Commandstream + WebLLM)
+## Phase 3 – Secure Pro (v1.0)
+**Goal:** "Enterprise trust." Harden the desktop app with TPM-backed encryption, HITL governance, and signed recipes.
 
-**Goal**: Natural language query interface with local LLM inference
+**Scope**
+- TPM/Secure Enclave key manager; encrypted Parquet cache with panic wipe.
+- Anti-screen-capture enforcement (SetWindowDisplayAffinity / NSWindowSharingNone).
+- HITL gate for high-risk MCP calls (`export`, `connect`); immutable audit ledger.
+- Signed recipe pipeline + CI to vet community contributions.
 
-**Status**: Pending Phase 1 completion
-
-**Sequential Core**:
-- [ ] Intent parser (regex grammar → AST)
-- [ ] Command palette UI (Cmd+K)
-- [ ] WebLLM integration (Llama-3-8B quantized, Tier S only)
-- [ ] **Query planner (graph reduction)**
-  - Implement `src/lib/planner.ts` to transform AST into optimized execution plan
-  - Add lazy evaluation to prune AST branches outside the viewport `[t_start, t_end]`
-- [ ] **Recipe term graph**
-  - Represent recipes as DAGs so dependencies can be cached/reused
-- [ ] Recipe editor (import/export JSON)
-- [ ] Parquet/CSV export pipeline
-
-**Parallel Tracks**:
-- [ ] Reference proxy template (standard headers/output for BYO proxy flow)
-- [ ] `.d4` bundle export/import (zip recipe.json + Parquet snapshot)
-
-**Exit Criteria**:
-- [ ] Regex parser handles 80% of Query Corpus (VISION.md §5.0)
-- [ ] WebLLM generates valid AST (<2s latency on Tier S)
-- [ ] Recipe system functional (import/export)
-- [ ] No SQL injection vulnerabilities
-
-**Details**: [docs/checklists/phase-2.md](docs/checklists/phase-2.md)
+**Exit Criteria**
+- Keys verified non-exportable (memory dump attempts fail).
+- Anti-capture tests pass on Windows/macOS (screen recordings show black window).
+- First 10 Secure Pro seats onboarded (family office / hedge fund pilot).
 
 ---
 
-## Phase 3 – Swarm (P2P Network)
+## Phase 4 – Ecosystem (v1.5+)
+**Goal:** "Distributed truth." Build the long-tail network effects once Playground + Vault are stable.
 
-**Goal**: Peer-to-peer data cache with cryptographic provenance
+**Scope**
+- Recipe marketplace (curation, payments, telemetry).
+- P2P sync (optional CRDT mesh) for users running multiple devices.
+- `.d4` bundle export/import (zip recipe + Parquet + metadata hash).
+- Optional Swarm experiments (WebRTC sharing with reputation scores).
 
-**Status**: Pending Phase 2 completion
-
-**Features**:
-- Identity substrate (DID/Ed25519 signing)
-- WebRTC P2P transport (32 peer connections)
-- Content addressing (Parquet chunking, deduplication)
-- Reputation ledger (bandwidth proofs, slash logic)
-- Swarm cache integration (check peers before origin API)
-- DPO provenance hashing (record `{input_hash, preserved_keys, output_hash}` for each transformation)
-
-**Exit Criteria**:
-- [ ] Identity + signing functional
-- [ ] WebRTC P2P working (≥10 peers online)
-- [ ] Reputation system prevents bad actors
-- [ ] Legal/compliance issues resolved (ToS, GDPR)
-- [ ] DPO provenance hashes attached to shared Parquet bundles
- 
-**Details**: [docs/checklists/phase-3.md](docs/checklists/phase-3.md)
+**Exit Criteria**
+- Marketplace GMV covers hosting costs.
+- At least two devices syncing the same project with conflict-free merges.
 
 ---
 
-## Cross-Cutting Tasks (Ongoing)
-
-**Evergreen responsibilities**:
-- Automated testing (Playwright benchmarks in CI)
-- Docs sync (README, VISION, checklists)
-- Security audits (dependency scans, threat model updates)
-- Code quality (linting, formatting, profiling)
-- Community management (issues, PRs, releases)
-
-**Details**: [docs/checklists/evergreen.md](docs/checklists/evergreen.md)
+## Cross-Cutting Work (Ongoing)
+- **Acid Test Video Library:** Screen-record the 25 competitive prompts against Claude/Gemini/ChatGPT to create "Physics Wall" marketing assets.
+- **Telemetry & QA:** Maintain TTIP regression suite on M2 Air + RTX 3060. Monitor crash reports, WebGPU compatibility.
+- **Docs & Community:** Keep VISION/README aligned, publish recipe-building guides, respond to user issues.
+- **Security Hygiene:** Dependency scanning, threat modeling (especially around Sidecars + MCP).
 
 ---
 
-## Quick Reference
-
-| Phase | Status | Exit Gate | Target | Actual | Margin |
-|-------|--------|-----------|--------|--------|--------|
-| **Phase 0** | ✅ Complete | OPFS Throughput | <500ms | 292ms | 41% |
-| | | ASOF JOIN | <50ms | 44ms | 12% |
-| | | Canvas FPS | 60fps, P99 ≤32ms | 120fps, P99 9.7ms | 2x FPS |
-| **Phase 1** | [ ] Pending | WebGPU FPS | 60fps, P99 ≤32ms | - | - |
-| | | Culling | <2ms frame time | - | - |
-| | | Worker | Non-blocking | - | - |
-| **Phase 2** | [ ] Pending | Parser | 80% coverage | - | - |
-| | | WebLLM | <2s latency | - | - |
-| **Phase 3** | [ ] Pending | Swarm | ≥10 peers | - | - |
-
----
-
-## Architecture Validation
-
-**Phase 0 proves**:
-- ✅ DuckDB-Wasm can handle 100k-row ASOF JOINs in <50ms
-- ✅ Canvas 2D can render 100k points @ 120fps (Path2D optimization works)
-- ✅ OPFS persistence works (292ms for 100k writes)
-- ✅ Offline-first viable (zero CDN dependencies, local bundles)
-- ✅ "Hot path stays vanilla" pattern works (no framework in critical path)
-
-**Next validation** (Phase 1):
-- Can WebGPU scale to 1M+ points @ 60fps?
-- Can viewport culling reduce frame time from 8ms → <2ms?
-- Can Worker-based queries stay non-blocking during interactions?
-
----
-
-## Dependencies
-
-**Phase 0 → Phase 1**:
-- ✅ Vite + Preact stack
-- ✅ DuckDB-Wasm 1.30
-- ✅ Canvas 2D renderer
-- ✅ PID Governor
-- 🚧 Sidecar (Phase 0.5) – optional helper, but core substrate already validated
-
-**Phase 1 → Phase 2**:
-- Worker-based queries (required for non-blocking LLM)
-- COOP/COEP headers (required for SharedArrayBuffer / WebLLM)
-- Drag-and-drop ingestion (provides test data for recipes)
-- Sidecar adoption (ensures hard-target ingestion path)
-
-**Phase 2 → Phase 3**:
-- Recipe system (defines what data to share)
-- Export pipeline (Parquet files for P2P distribution)
-- Identity substrate (DID + signing for provenance)
-- DPO provenance hashing (ensures chain of custody)
-
----
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for:
-- Dev environment setup
-- How to run tests
-- PR checklist
-
-**Reporting benchmark results**:
-- Hardware: CPU, RAM, GPU, Browser version
-- Tier: S (8GB+ VRAM) / A (4-8GB) / B (2-4GB) / C (<2GB)
-- Results: PASS/FAIL + metrics (OPFS time, ASOF time, FPS, P99)
-
-**File issues or PRs** referencing:
-- Relevant VISION.md section (e.g., §4.3 for zero-copy issues)
-- Relevant checklist item (e.g., `phase-1.md` line 42)
-
----
-
-For full architecture, target users, and limitations matrix, read [VISION.md](VISION.md).
+## Quick Links
+- [VISION.md](VISION.md) – Full strategy & personas.
+- `docs/checklists/` – Per-phase validation lists (update as phases evolve).
+- [CONTRIBUTING.md](CONTRIBUTING.md) – Dev setup, test commands, PR checklist.

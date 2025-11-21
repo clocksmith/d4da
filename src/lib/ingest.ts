@@ -26,10 +26,10 @@ export async function handleFileDrop(
       const start = performance.now();
       await db.ingestFile(file, seriesId);
       const duration = performance.now() - start;
-      onStatus(`✅ Ingested ${file.name} in ${duration.toFixed(0)}ms (series: ${seriesId})`);
+      onStatus(`★ Ingested ${file.name} in ${duration.toFixed(0)}ms (series: ${seriesId})`);
     } catch (err) {
       console.error(`Failed to ingest ${file.name}:`, err);
-      onStatus(`❌ Failed to ingest ${file.name}: ${err instanceof Error ? err.message : String(err)}`);
+      onStatus(`☒ Failed to ingest ${file.name}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 }
