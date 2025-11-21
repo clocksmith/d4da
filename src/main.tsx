@@ -33,7 +33,7 @@ function App() {
       })
       .catch((err) => {
         console.error('Initialization failed:', err);
-        setStatus(`❌ Initialization failed: ${err.message}`);
+        setStatus(`☒ Initialization failed: ${err.message}`);
       });
 
     // Prevent default drag-and-drop behavior globally
@@ -68,7 +68,7 @@ function App() {
       setStatus(`Visualizing ${seriesId}: ${res.timestamps.length.toLocaleString()} points`);
     } catch (err) {
       console.error('Could not query dropped series:', err);
-      setStatus(`❌ Could not visualize ${seriesId}: ${err instanceof Error ? err.message : String(err)}`);
+      setStatus(`☒ Could not visualize ${seriesId}: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
