@@ -4,10 +4,13 @@
  * Enables data discovery through search, filtering, and browsing of the feed catalog.
  * Displays feed cards with metadata preview and verification status.
  */
-import { useState, useEffect, useCallback } from 'preact/hooks';
+import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
 import type { FunctionComponent } from 'preact';
 import type { FeedMetadata, Category, VerificationLevel, CatalogSearchOptions } from '../catalog/types';
 import { DataCatalog } from '../catalog';
+
+// Debounce delay for search (ms)
+const SEARCH_DEBOUNCE_MS = 300;
 
 // =============================================================================
 // Types
@@ -379,6 +382,10 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
   // Catalog instance
   const [catalogInstance, setCatalogInstance] = useState<DataCatalog | null>(null);
 
+  // Refs for debouncing and request cancellation
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Initialize catalog
   useEffect(() => {
     const initCatalog = async () => {
@@ -394,8 +401,8 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
     initCatalog();
   }, [catalog]);
 
-  // Search function
-  const performSearch = useCallback(async () => {
+  // Search function with AbortController support
+  const performSearch = useCallback(async (signal?: AbortSignal) => {
     if (!catalogInstance) return;
 
     setLoading(true);
@@ -418,6 +425,9 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
 
       const result = await catalogInstance.search(searchOptions);
 
+      // Check if request was aborted before updating state
+      if (signal?.aborted) return;
+
       // Filter paid feeds client-side if needed (catalog doesn't have inverse price filter)
       let filteredFeeds = result.feeds;
       if (filters.priceType === 'paid') {
@@ -428,25 +438,64 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
       setTotalCount(result.total);
       setExecutionTime(result.executionTimeMs ?? 0);
     } catch (err) {
+      // Ignore abort errors
+      if (err instanceof Error && err.name === 'AbortError') return;
+      if (signal?.aborted) return;
+
       setError(err instanceof Error ? err.message : 'Search failed');
       setFeeds([]);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }, [catalogInstance, query, filters, page, pageSize]);
 
-  // Trigger search when dependencies change
+  // Debounced search effect
   useEffect(() => {
-    if (catalogInstance) {
-      performSearch();
+    if (!catalogInstance) return;
+
+    // Clear any pending debounce timeout
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
     }
+
+    // Abort any in-flight request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    // Debounce the search
+    searchTimeoutRef.current = setTimeout(() => {
+      abortControllerRef.current = new AbortController();
+      performSearch(abortControllerRef.current.signal);
+    }, SEARCH_DEBOUNCE_MS);
+
+    // Cleanup on unmount or dependency change
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
   }, [catalogInstance, performSearch]);
 
   // Handlers
   const handleSearch = (e: Event) => {
     e.preventDefault();
     setPage(0);
-    performSearch();
+
+    // Cancel debounce and trigger immediate search
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    abortControllerRef.current = new AbortController();
+    performSearch(abortControllerRef.current.signal);
   };
 
   const handleFilterChange = (key: keyof FilterState, value: string) => {

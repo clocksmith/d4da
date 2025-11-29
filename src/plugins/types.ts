@@ -201,10 +201,10 @@ export interface PluginSDK {
     getContext2D(): CanvasRenderingContext2D | null;
     /** Request animation frame */
     requestFrame(callback: FrameCallback): FrameHandle;
-    /** Get current viewport */
-    getViewport(): Viewport;
+    /** Get current viewport (async - fetches from host) */
+    getViewport(): Promise<Viewport>;
     /** Set viewport */
-    setViewport(viewport: Viewport): void;
+    setViewport(viewport: Viewport): Promise<void>;
     /** Get canvas dimensions */
     getDimensions(): { width: number; height: number };
     /** Set canvas dimensions */

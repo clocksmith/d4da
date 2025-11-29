@@ -317,7 +317,15 @@ function formatBytes(bytes: number): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 }
 
+/** Maximum file size for upload (100MB) */
+const MAX_FILE_SIZE = 100 * 1024 * 1024;
+
 async function analyzeFile(file: File): Promise<FileInfo> {
+  // SECURITY: Prevent memory exhaustion from large files
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error(`File too large: ${formatBytes(file.size)}. Maximum size is ${formatBytes(MAX_FILE_SIZE)}.`);
+  }
+
   const buffer = await file.arrayBuffer();
   const hashValue = await sha256(buffer);
 
