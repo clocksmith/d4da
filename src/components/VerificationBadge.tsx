@@ -1,0 +1,507 @@
+/**
+ * Verification Badge UI Component
+ *
+ * Displays the verification status of a feed with visual indicators
+ * and tooltip details about attestations.
+ */
+import { useState } from 'preact/hooks';
+import type { FunctionComponent } from 'preact';
+import type { VerificationLevel, Address, Timestamp } from '../catalog/types';
+
+// =============================================================================
+// Types
+// =============================================================================
+
+interface VerificationBadgeProps {
+  /** Current verification level */
+  level: VerificationLevel;
+  /** Whether source has been verified */
+  sourceVerified?: boolean;
+  /** Number of community attestations */
+  communityAttestations?: number;
+  /** Stake amount (if stake-backed) */
+  stakeAmount?: bigint;
+  /** List of attesters */
+  attesters?: Address[];
+  /** Last verification timestamp */
+  lastVerifiedAt?: Timestamp;
+  /** Size variant */
+  size?: 'small' | 'medium' | 'large';
+  /** Show detailed tooltip on hover */
+  showTooltip?: boolean;
+  /** Click handler for expanding details */
+  onClick?: () => void;
+}
+
+// =============================================================================
+// Constants
+// =============================================================================
+
+const LEVEL_CONFIG: Record<VerificationLevel, {
+  symbol: string;
+  label: string;
+  color: string;
+  bgColor: string;
+  description: string;
+}> = {
+  unverified: {
+    symbol: '○',
+    label: 'Unverified',
+    color: '#666',
+    bgColor: '#1a1a1a',
+    description: 'This feed has not been verified. Data authenticity is unconfirmed.',
+  },
+  source_verified: {
+    symbol: '◐',
+    label: 'Source Verified',
+    color: '#4a9eff',
+    bgColor: 'rgba(74, 158, 255, 0.1)',
+    description: 'Data hash matches the original source. Fetched and verified.',
+  },
+  community_confirmed: {
+    symbol: '◑',
+    label: 'Community Confirmed',
+    color: '#00ff41',
+    bgColor: 'rgba(0, 255, 65, 0.1)',
+    description: 'Multiple independent attesters have confirmed this data.',
+  },
+  stake_backed: {
+    symbol: '●',
+    label: 'Stake Backed',
+    color: '#ffd700',
+    bgColor: 'rgba(255, 215, 0, 0.1)',
+    description: 'Contributor has staked tokens backing data quality.',
+  },
+};
+
+const SIZE_CONFIG: Record<'small' | 'medium' | 'large', {
+  fontSize: string;
+  padding: string;
+  iconSize: string;
+}> = {
+  small: {
+    fontSize: '10px',
+    padding: '2px 6px',
+    iconSize: '12px',
+  },
+  medium: {
+    fontSize: '12px',
+    padding: '4px 10px',
+    iconSize: '16px',
+  },
+  large: {
+    fontSize: '14px',
+    padding: '6px 14px',
+    iconSize: '20px',
+  },
+};
+
+// =============================================================================
+// Styles
+// =============================================================================
+
+const styles = {
+  container: {
+    position: 'relative' as const,
+    display: 'inline-block',
+  },
+  badge: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+    borderRadius: '4px',
+    fontFamily: 'monospace',
+    cursor: 'pointer',
+    transition: 'transform 0.1s, box-shadow 0.1s',
+    border: '1px solid',
+  },
+  badgeHover: {
+    transform: 'scale(1.02)',
+    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)',
+  },
+  tooltip: {
+    position: 'absolute' as const,
+    bottom: 'calc(100% + 8px)',
+    left: '50%',
+    transform: 'translateX(-50%)',
+    background: '#1a1a1a',
+    border: '1px solid #333',
+    borderRadius: '6px',
+    padding: '12px',
+    minWidth: '250px',
+    maxWidth: '320px',
+    zIndex: 1000,
+    boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
+  },
+  tooltipArrow: {
+    position: 'absolute' as const,
+    bottom: '-6px',
+    left: '50%',
+    transform: 'translateX(-50%) rotate(45deg)',
+    width: '10px',
+    height: '10px',
+    background: '#1a1a1a',
+    borderRight: '1px solid #333',
+    borderBottom: '1px solid #333',
+  },
+  tooltipHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    marginBottom: '8px',
+    paddingBottom: '8px',
+    borderBottom: '1px solid #333',
+  },
+  tooltipTitle: {
+    fontSize: '14px',
+    fontWeight: 'bold',
+    color: '#fff',
+    margin: 0,
+  },
+  tooltipDescription: {
+    fontSize: '12px',
+    color: '#888',
+    lineHeight: '1.4',
+    marginBottom: '12px',
+  },
+  tooltipStats: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    gap: '6px',
+  },
+  tooltipStat: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    fontSize: '11px',
+  },
+  tooltipStatLabel: {
+    color: '#666',
+  },
+  tooltipStatValue: {
+    color: '#ccc',
+    fontWeight: 'bold',
+  },
+  progressBar: {
+    display: 'flex',
+    gap: '4px',
+    marginTop: '12px',
+  },
+  progressStep: {
+    flex: 1,
+    height: '4px',
+    borderRadius: '2px',
+    background: '#333',
+  },
+  progressStepActive: {
+    background: '#00ff41',
+  },
+};
+
+// =============================================================================
+// Sub-components
+// =============================================================================
+
+interface TooltipContentProps {
+  level: VerificationLevel;
+  sourceVerified?: boolean;
+  communityAttestations?: number;
+  stakeAmount?: bigint;
+  attesters?: Address[];
+  lastVerifiedAt?: Timestamp;
+}
+
+const TooltipContent: FunctionComponent<TooltipContentProps> = ({
+  level,
+  sourceVerified,
+  communityAttestations = 0,
+  stakeAmount,
+  attesters = [],
+  lastVerifiedAt,
+}) => {
+  const config = LEVEL_CONFIG[level];
+  const levelIndex = ['unverified', 'source_verified', 'community_confirmed', 'stake_backed'].indexOf(level);
+
+  const formatTimestamp = (ts: number) => {
+    return new Date(ts).toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const formatStake = (amount: bigint) => {
+    const num = Number(amount);
+    if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
+    if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
+    return num.toString();
+  };
+
+  return (
+    <>
+      <div style={styles.tooltipArrow} />
+
+      <div style={styles.tooltipHeader}>
+        <span style={{ fontSize: '18px', color: config.color }}>{config.symbol}</span>
+        <h5 style={{ ...styles.tooltipTitle, color: config.color }}>{config.label}</h5>
+      </div>
+
+      <p style={styles.tooltipDescription}>{config.description}</p>
+
+      <div style={styles.tooltipStats}>
+        <div style={styles.tooltipStat}>
+          <span style={styles.tooltipStatLabel}>Source Verified:</span>
+          <span style={styles.tooltipStatValue}>
+            {sourceVerified ? '★ Yes' : '○ No'}
+          </span>
+        </div>
+
+        <div style={styles.tooltipStat}>
+          <span style={styles.tooltipStatLabel}>Community Attestations:</span>
+          <span style={styles.tooltipStatValue}>
+            {communityAttestations} {communityAttestations >= 3 ? '★' : ''}
+          </span>
+        </div>
+
+        {stakeAmount !== undefined && (
+          <div style={styles.tooltipStat}>
+            <span style={styles.tooltipStatLabel}>Stake Amount:</span>
+            <span style={{ ...styles.tooltipStatValue, color: '#ffd700' }}>
+              {formatStake(stakeAmount)} tokens
+            </span>
+          </div>
+        )}
+
+        {attesters.length > 0 && (
+          <div style={styles.tooltipStat}>
+            <span style={styles.tooltipStatLabel}>Attesters:</span>
+            <span style={styles.tooltipStatValue}>
+              {attesters.length} address{attesters.length !== 1 ? 'es' : ''}
+            </span>
+          </div>
+        )}
+
+        {lastVerifiedAt && (
+          <div style={styles.tooltipStat}>
+            <span style={styles.tooltipStatLabel}>Last Verified:</span>
+            <span style={styles.tooltipStatValue}>
+              {formatTimestamp(lastVerifiedAt as number)}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Progress Bar */}
+      <div style={styles.progressBar}>
+        {['unverified', 'source_verified', 'community_confirmed', 'stake_backed'].map((lvl, idx) => (
+          <div
+            key={lvl}
+            style={{
+              ...styles.progressStep,
+              ...(idx <= levelIndex ? styles.progressStepActive : {}),
+              background: idx <= levelIndex ? LEVEL_CONFIG[lvl as VerificationLevel].color : '#333',
+            }}
+          />
+        ))}
+      </div>
+    </>
+  );
+};
+
+// =============================================================================
+// Main Component
+// =============================================================================
+
+export const VerificationBadge: FunctionComponent<VerificationBadgeProps> = ({
+  level,
+  sourceVerified,
+  communityAttestations,
+  stakeAmount,
+  attesters,
+  lastVerifiedAt,
+  size = 'medium',
+  showTooltip = true,
+  onClick,
+}) => {
+  const [isHovered, setHovered] = useState(false);
+  const [showTooltipState, setShowTooltipState] = useState(false);
+
+  const config = LEVEL_CONFIG[level];
+  const sizeConfig = SIZE_CONFIG[size];
+
+  const handleMouseEnter = () => {
+    setHovered(true);
+    if (showTooltip) {
+      setShowTooltipState(true);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setHovered(false);
+    setShowTooltipState(false);
+  };
+
+  const handleClick = () => {
+    onClick?.();
+  };
+
+  return (
+    <div
+      style={styles.container}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
+      <div
+        style={{
+          ...styles.badge,
+          padding: sizeConfig.padding,
+          fontSize: sizeConfig.fontSize,
+          color: config.color,
+          background: config.bgColor,
+          borderColor: config.color,
+          ...(isHovered ? styles.badgeHover : {}),
+        }}
+        onClick={handleClick}
+        role="button"
+        tabIndex={0}
+        aria-label={`Verification status: ${config.label}`}
+      >
+        <span style={{ fontSize: sizeConfig.iconSize }}>{config.symbol}</span>
+        <span>{config.label}</span>
+      </div>
+
+      {/* Tooltip */}
+      {showTooltipState && showTooltip && (
+        <div style={styles.tooltip}>
+          <TooltipContent
+            level={level}
+            sourceVerified={sourceVerified}
+            communityAttestations={communityAttestations}
+            stakeAmount={stakeAmount}
+            attesters={attesters}
+            lastVerifiedAt={lastVerifiedAt}
+          />
+        </div>
+      )}
+    </div>
+  );
+};
+
+// =============================================================================
+// Compact Badge (Icon Only)
+// =============================================================================
+
+interface CompactBadgeProps {
+  level: VerificationLevel;
+  size?: 'small' | 'medium' | 'large';
+  showTooltip?: boolean;
+}
+
+export const VerificationIcon: FunctionComponent<CompactBadgeProps> = ({
+  level,
+  size = 'medium',
+  showTooltip = true,
+}) => {
+  const [showTooltipState, setShowTooltipState] = useState(false);
+
+  const config = LEVEL_CONFIG[level];
+  const sizeConfig = SIZE_CONFIG[size];
+
+  return (
+    <div
+      style={styles.container}
+      onMouseEnter={() => showTooltip && setShowTooltipState(true)}
+      onMouseLeave={() => setShowTooltipState(false)}
+    >
+      <span
+        style={{
+          fontSize: sizeConfig.iconSize,
+          color: config.color,
+          cursor: 'pointer',
+        }}
+        title={config.label}
+        role="img"
+        aria-label={config.label}
+      >
+        {config.symbol}
+      </span>
+
+      {showTooltipState && (
+        <div style={{ ...styles.tooltip, minWidth: '200px' }}>
+          <div style={styles.tooltipArrow} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '16px', color: config.color }}>{config.symbol}</span>
+            <span style={{ color: config.color, fontWeight: 'bold' }}>{config.label}</span>
+          </div>
+          <p style={{ ...styles.tooltipDescription, marginTop: '8px', marginBottom: 0 }}>
+            {config.description}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// =============================================================================
+// Stacked Progress Indicator
+// =============================================================================
+
+interface VerificationProgressProps {
+  level: VerificationLevel;
+  showLabels?: boolean;
+}
+
+export const VerificationProgress: FunctionComponent<VerificationProgressProps> = ({
+  level,
+  showLabels = false,
+}) => {
+  const levels: VerificationLevel[] = ['unverified', 'source_verified', 'community_confirmed', 'stake_backed'];
+  const currentIndex = levels.indexOf(level);
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+      {levels.map((lvl, idx) => {
+        const config = LEVEL_CONFIG[lvl];
+        const isActive = idx <= currentIndex;
+        const isCurrent = idx === currentIndex;
+
+        return (
+          <div
+            key={lvl}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '4px',
+            }}
+          >
+            <span
+              style={{
+                fontSize: isCurrent ? '16px' : '12px',
+                color: isActive ? config.color : '#333',
+                transition: 'color 0.2s, font-size 0.2s',
+              }}
+              title={config.label}
+            >
+              {config.symbol}
+            </span>
+            {showLabels && (
+              <span
+                style={{
+                  fontSize: '9px',
+                  color: isActive ? config.color : '#444',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {config.label.split(' ')[0]}
+              </span>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+export default VerificationBadge;
