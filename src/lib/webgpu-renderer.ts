@@ -124,6 +124,12 @@ class WebGPURenderer implements TimeSeriesRenderer {
   private pointCount = 0;
   private ready = false;
 
+  // Data range tracking for shader uniforms
+  private timeMin = 0;
+  private timeMax = 1;
+  private valueMin = 0;
+  private valueMax = 1;
+
   constructor(canvas: HTMLCanvasElement, config: RendererConfig = {}) {
     this.canvas = canvas;
     this.config = {
@@ -210,13 +216,40 @@ class WebGPURenderer implements TimeSeriesRenderer {
     const count = Math.min(timestamps.length, values.length);
     this.pointCount = count;
 
-    // Convert Float64 to Float32 for GPU
+    if (count === 0) {
+      this.timeMin = 0;
+      this.timeMax = 1;
+      this.valueMin = 0;
+      this.valueMax = 1;
+      return;
+    }
+
+    // Compute data ranges for shader normalization
+    this.timeMin = timestamps[0];
+    this.timeMax = timestamps[0];
+    this.valueMin = values[0];
+    this.valueMax = values[0];
+
+    // Convert Float64 to Float32 for GPU and compute ranges
     const timestamps32 = new Float32Array(count);
     const values32 = new Float32Array(count);
     for (let i = 0; i < count; i++) {
-      timestamps32[i] = timestamps[i];
-      values32[i] = values[i];
+      const t = timestamps[i];
+      const v = values[i];
+
+      timestamps32[i] = t;
+      values32[i] = v;
+
+      // Track min/max for shader uniforms
+      if (t < this.timeMin) this.timeMin = t;
+      if (t > this.timeMax) this.timeMax = t;
+      if (v < this.valueMin) this.valueMin = v;
+      if (v > this.valueMax) this.valueMax = v;
     }
+
+    // Ensure non-zero range to avoid division by zero in shader
+    if (this.timeMax === this.timeMin) this.timeMax = this.timeMin + 1;
+    if (this.valueMax === this.valueMin) this.valueMax = this.valueMin + 1;
 
     // Create/recreate buffers
     this.timestampBuffer?.destroy();
@@ -254,13 +287,13 @@ class WebGPURenderer implements TimeSeriesRenderer {
       return { renderedPoints: 0, renderTimeMs: 0, isWebGPU: false };
     }
 
-    // Update uniforms
+    // Update uniforms with actual data ranges
     const uniforms = new Float32Array([
       viewport.offsetX, viewport.offsetY, viewport.zoom, 0, // viewport
       viewport.width, viewport.height, 0, 0, // size
       ...this.config.lineColor, // color
-      0, 1, 0, 0, // timeRange (placeholder, should be from data)
-      0, 1, 0, 0, // valueRange (placeholder)
+      this.timeMin, this.timeMax, 0, 0, // timeRange (from actual data)
+      this.valueMin, this.valueMax, 0, 0, // valueRange (from actual data)
     ]);
     this.device.queue.writeBuffer(this.uniformBuffer!, 0, uniforms);
 

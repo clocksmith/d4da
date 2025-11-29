@@ -43,12 +43,14 @@ export type Duration = number & { readonly __brand: 'Duration' };
 // Type Guards and Constructors
 // =============================================================================
 
-/** Create a FeedId from a string (validates UUID format). */
+/** Create a FeedId from a string (validates UUID format, normalizes to lowercase). */
 export function feedId(id: string): FeedId {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+  // Normalize to lowercase for consistent comparisons
+  const normalized = id.toLowerCase();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(normalized)) {
     throw new Error(`Invalid FeedId: ${id}`);
   }
-  return id as FeedId;
+  return normalized as FeedId;
 }
 
 /** Create a CID from a string (validates CIDv1 format). */

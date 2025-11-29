@@ -320,17 +320,14 @@ export function createPluginSDK(params: {
         };
       },
 
-      getViewport(): Viewport {
+      async getViewport(): Promise<Viewport> {
         requirePermission('render:canvas');
-        // Synchronous - return cached viewport or request fresh
-        return bridge.request<Viewport>('render.getViewport') as unknown as Viewport;
+        return bridge.request<Viewport>('render.getViewport');
       },
 
-      setViewport(viewport: Viewport): void {
+      async setViewport(viewport: Viewport): Promise<void> {
         requirePermission('render:canvas');
-        bridge.request('render.setViewport', viewport).catch((err) => {
-          console.error('[Plugin SDK] setViewport error:', err);
-        });
+        await bridge.request('render.setViewport', viewport);
       },
 
       getDimensions(): { width: number; height: number } {

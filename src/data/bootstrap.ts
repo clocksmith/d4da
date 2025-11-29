@@ -457,6 +457,310 @@ Includes daily high, low, and average temperatures.
 }
 
 // =============================================================================
+// CoinGecko Crypto Feeds
+// =============================================================================
+
+/**
+ * Cardano (ADA) from CoinGecko.
+ */
+export function createCardanoFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Cardano USD (CoinGecko)',
+    description: `Daily Cardano price data from CoinGecko API.
+
+ADA-USD daily prices with market cap and volume data.
+Third-generation proof-of-stake blockchain platform.
+
+**Source:** CoinGecko API
+**Update:** Daily
+**History:** From 2017 to present`,
+    category: 'crypto',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['cardano', 'ada', 'crypto', 'coingecko', 'price', 'daily', 'pos'],
+    unit: 'USD',
+    coverage: {
+      start: new Date('2017-10-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.coingecko.com/api/v3/coins/cardano/market_chart?vs_currency=usd&days=365',
+      provider: 'CoinGecko',
+      method: 'Public REST API',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * Dogecoin (DOGE) from CoinGecko.
+ */
+export function createDogecoinFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Dogecoin USD (CoinGecko)',
+    description: `Daily Dogecoin price data from CoinGecko API.
+
+DOGE-USD daily prices with market cap and volume data.
+Originally started as a meme coin, now a widely-traded cryptocurrency.
+
+**Source:** CoinGecko API
+**Update:** Daily
+**History:** From 2014 to present`,
+    category: 'crypto',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['dogecoin', 'doge', 'crypto', 'coingecko', 'price', 'daily', 'meme'],
+    unit: 'USD',
+    coverage: {
+      start: new Date('2014-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.coingecko.com/api/v3/coins/dogecoin/market_chart?vs_currency=usd&days=365',
+      provider: 'CoinGecko',
+      method: 'Public REST API',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+// =============================================================================
+// Open-Meteo Weather Feeds
+// =============================================================================
+
+/**
+ * London Temperature from Open-Meteo.
+ */
+export function createLondonWeatherFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'London Daily Temperature (Open-Meteo)',
+    description: `Daily temperature data for London from Open-Meteo.
+
+Historical temperature observations including daily mean, max, and min.
+Completely free API with no key required.
+
+**Source:** Open-Meteo Archive API
+**Location:** London, UK (51.5074°N, 0.1278°W)
+**Update:** Daily`,
+    category: 'weather',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['open-meteo', 'weather', 'temperature', 'london', 'uk', 'daily', 'climate'],
+    unit: 'celsius',
+    coverage: {
+      start: new Date('1940-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'Europe/London',
+    },
+    source: {
+      url: 'https://archive-api.open-meteo.com/v1/archive?latitude=51.5074&longitude=-0.1278&daily=temperature_2m_mean',
+      provider: 'Open-Meteo',
+      method: 'Public REST API (no key required)',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * Tokyo Temperature from Open-Meteo.
+ */
+export function createTokyoWeatherFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Tokyo Daily Temperature (Open-Meteo)',
+    description: `Daily temperature data for Tokyo from Open-Meteo.
+
+Historical temperature observations including daily mean, max, and min.
+Completely free API with no key required.
+
+**Source:** Open-Meteo Archive API
+**Location:** Tokyo, Japan (35.6762°N, 139.6503°E)
+**Update:** Daily`,
+    category: 'weather',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['open-meteo', 'weather', 'temperature', 'tokyo', 'japan', 'daily', 'climate'],
+    unit: 'celsius',
+    coverage: {
+      start: new Date('1940-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'Asia/Tokyo',
+    },
+    source: {
+      url: 'https://archive-api.open-meteo.com/v1/archive?latitude=35.6762&longitude=139.6503&daily=temperature_2m_mean',
+      provider: 'Open-Meteo',
+      method: 'Public REST API (no key required)',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+// =============================================================================
+// Wikipedia Interest Feeds
+// =============================================================================
+
+/**
+ * Bitcoin Wikipedia Page Views.
+ */
+export function createBitcoinInterestFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Bitcoin Interest (Wikipedia)',
+    description: `Daily page views for the Bitcoin Wikipedia article.
+
+Tracks public interest in Bitcoin based on Wikipedia traffic.
+Useful as a sentiment/attention indicator for crypto markets.
+
+**Source:** Wikimedia REST API
+**Article:** Bitcoin (English Wikipedia)
+**Update:** Daily`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['wikipedia', 'pageviews', 'bitcoin', 'interest', 'sentiment', 'daily', 'attention'],
+    unit: 'views',
+    coverage: {
+      start: new Date('2015-07-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/all-agents/Bitcoin/daily',
+      provider: 'Wikimedia',
+      method: 'Public REST API (no key required)',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * Artificial Intelligence Wikipedia Page Views.
+ */
+export function createAIInterestFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'AI Interest (Wikipedia)',
+    description: `Daily page views for the Artificial Intelligence Wikipedia article.
+
+Tracks public interest in AI based on Wikipedia traffic.
+Useful as a proxy for AI hype cycles and public awareness.
+
+**Source:** Wikimedia REST API
+**Article:** Artificial intelligence (English Wikipedia)
+**Update:** Daily`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['wikipedia', 'pageviews', 'ai', 'artificial-intelligence', 'interest', 'sentiment', 'daily'],
+    unit: 'views',
+    coverage: {
+      start: new Date('2015-07-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/all-agents/Artificial_intelligence/daily',
+      provider: 'Wikimedia',
+      method: 'Public REST API (no key required)',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+// =============================================================================
+// GitHub Development Activity Feeds
+// =============================================================================
+
+/**
+ * Bitcoin Core Development Activity.
+ */
+export function createBitcoinDevFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Bitcoin Core Development (GitHub)',
+    description: `Weekly commit activity for the bitcoin/bitcoin repository.
+
+Tracks development activity on Bitcoin Core, the reference implementation.
+Higher activity may indicate protocol upgrades or security fixes.
+
+**Source:** GitHub REST API
+**Repository:** bitcoin/bitcoin
+**Update:** Weekly (52 weeks of data)`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['github', 'commits', 'bitcoin', 'development', 'open-source', 'weekly'],
+    unit: 'commits',
+    coverage: {
+      start: Date.now() - 52 * 7 * 24 * 60 * 60 * 1000,
+      end: Date.now(),
+      frequency: 'weekly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.github.com/repos/bitcoin/bitcoin/stats/commit_activity',
+      provider: 'GitHub',
+      method: 'Public REST API (60 req/hr without auth)',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * Ethereum Development Activity.
+ */
+export function createEthereumDevFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Ethereum Development (GitHub)',
+    description: `Weekly commit activity for the ethereum/go-ethereum repository.
+
+Tracks development activity on go-ethereum (geth), the main Ethereum client.
+Higher activity may indicate protocol upgrades or EIP implementations.
+
+**Source:** GitHub REST API
+**Repository:** ethereum/go-ethereum
+**Update:** Weekly (52 weeks of data)`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['github', 'commits', 'ethereum', 'geth', 'development', 'open-source', 'weekly'],
+    unit: 'commits',
+    coverage: {
+      start: Date.now() - 52 * 7 * 24 * 60 * 60 * 1000,
+      end: Date.now(),
+      frequency: 'weekly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.github.com/repos/ethereum/go-ethereum/stats/commit_activity',
+      provider: 'GitHub',
+      method: 'Public REST API (60 req/hr without auth)',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+// =============================================================================
 // Bootstrap Feed Registry
 // =============================================================================
 
@@ -473,13 +777,25 @@ export function getBootstrapFeeds(): FeedMetadata[] {
     createFedFundsRateFeed(),
     createCPIFeed(),
     createUnemploymentRateFeed(),
-    // Crypto
+    // Crypto (Coinbase)
     createEthereumFeed(),
     createSolanaFeed(),
-    // Weather
+    // Crypto (CoinGecko)
+    createCardanoFeed(),
+    createDogecoinFeed(),
+    // Weather (NOAA)
     createNYCWeatherFeed(),
     createLAWeatherFeed(),
     createChicagoWeatherFeed(),
+    // Weather (Open-Meteo)
+    createLondonWeatherFeed(),
+    createTokyoWeatherFeed(),
+    // Wikipedia Interest
+    createBitcoinInterestFeed(),
+    createAIInterestFeed(),
+    // GitHub Development
+    createBitcoinDevFeed(),
+    createEthereumDevFeed(),
   ];
 }
 

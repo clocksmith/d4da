@@ -13,10 +13,10 @@ This roadmap implements the strategic pivot from "Curiosity Engine" to **P2P Ver
 | 1.1 Data Catalog | ✓ Complete | 4/4 items |
 | 1.2 Attestation Service | ✓ Complete | 4/4 items |
 | 1.3 Plugin SDK | ✓ Complete | 4/4 items |
-| 1.4 Bootstrap Data | ✓ Complete | 4/4 items |
+| 1.4 Bootstrap Data | ✓ Complete | 8/8 items |
 | 1.5 Core Improvements | ✓ Complete | 3/3 items |
 
-**Phase 1 Progress:** 19/19 items complete (100%)
+**Phase 1 Progress:** 23/23 items complete (100%)
 
 ---
 
@@ -123,6 +123,26 @@ This roadmap implements the strategic pivot from "Curiosity Engine" to **P2P Ver
   - NOAA temperature feeds (NYC, LA, Chicago)
   - Station IDs and API endpoints configured
   - FeedMetadata with source provenance
+
+- [x] **[L3] Add CoinGecko crypto data** (`src/data/fetchers/coingecko.ts`) ✓
+  - 10K+ coins supported (BTC, ETH, SOL, ADA, DOGE, etc.)
+  - No API key required (30 req/min rate limit)
+  - Price, market cap, and volume data
+
+- [x] **[L3] Add Open-Meteo weather data** (`src/data/fetchers/openmeteo.ts`) ✓
+  - Global weather data (NYC, London, Tokyo, etc.)
+  - Free API, no key required, unlimited requests
+  - Historical data back to 1940
+
+- [x] **[L3] Add Wikipedia pageviews** (`src/data/fetchers/wikipedia.ts`) ✓
+  - Article page view statistics
+  - No auth required, CORS enabled
+  - Daily/monthly granularity
+
+- [x] **[L3] Add GitHub commit activity** (`src/data/fetchers/github.ts`) ✓
+  - Repository commit statistics (52 weeks)
+  - 60 req/hr without auth, 5K/hr with token
+  - Popular repos: bitcoin, ethereum, react, linux
 
 ### 1.5 Core Improvements (Ongoing)
 

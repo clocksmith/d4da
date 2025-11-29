@@ -10,6 +10,8 @@
 import { sha256 } from '../../catalog/attestation';
 import type { Hash, Timestamp } from '../../catalog/types';
 import { hash, timestamp } from '../../catalog/types';
+import type { Result, ApiError } from '../../lib/result';
+import { ok, err, apiError, ApiErrorCode } from '../../lib/result';
 
 // =============================================================================
 // Types
@@ -65,13 +67,14 @@ export class CoinbaseFetcher {
    * @param granularity - Candle period in seconds (60, 300, 900, 3600, 21600, 86400)
    * @param start - Start time (ISO string or Date)
    * @param end - End time (ISO string or Date)
+   * @returns Result with candle data or API error
    */
   async getCandles(
     productId: string,
     granularity: Granularity = 86400,
     start?: string | Date,
     end?: string | Date
-  ): Promise<CoinbaseCandle[]> {
+  ): Promise<Result<CoinbaseCandle[], ApiError>> {
     let url = `${this.baseUrl}/products/${productId}/candles?granularity=${granularity}`;
 
     if (start) {
@@ -85,25 +88,35 @@ export class CoinbaseFetcher {
 
     try {
       const response = await fetch(url);
+
       if (!response.ok) {
-        console.error(`Coinbase API error: ${response.status}`);
-        return [];
+        const isRateLimit = response.status === 429;
+        const isNotFound = response.status === 404;
+        return err(apiError(
+          isRateLimit ? ApiErrorCode.RATE_LIMITED : isNotFound ? ApiErrorCode.NOT_FOUND : ApiErrorCode.UNKNOWN,
+          `Coinbase API error: ${response.status} ${response.statusText}`,
+          { status: response.status, retryable: isRateLimit || response.status >= 500 }
+        ));
       }
 
       // Coinbase returns array of arrays: [time, low, high, open, close, volume]
       const data = await response.json() as number[][];
 
-      return data.map(([time, low, high, open, close, volume]) => ({
+      return ok(data.map(([time, low, high, open, close, volume]) => ({
         time,
         low,
         high,
         open,
         close,
         volume,
-      }));
-    } catch (err) {
-      console.error('Coinbase fetch error:', err);
-      return [];
+      })));
+    } catch (error) {
+      const isNetworkError = error instanceof TypeError;
+      return err(apiError(
+        isNetworkError ? ApiErrorCode.NETWORK_ERROR : ApiErrorCode.UNKNOWN,
+        error instanceof Error ? error.message : 'Unknown error',
+        { retryable: isNetworkError }
+      ));
     }
   }
 
@@ -111,8 +124,9 @@ export class CoinbaseFetcher {
    * Fetch daily close prices for a product.
    * @param productId - Trading pair (e.g., 'BTC-USD')
    * @param days - Number of days to fetch (max 300 per request)
+   * @returns Result with time series points or API error
    */
-  async getDailyPrices(productId: string, days: number = 365): Promise<TimeSeriesPoint[]> {
+  async getDailyPrices(productId: string, days: number = 365): Promise<Result<TimeSeriesPoint[], ApiError>> {
     const now = Date.now();
     const points: TimeSeriesPoint[] = [];
 
@@ -126,14 +140,19 @@ export class CoinbaseFetcher {
       const batchDays = Math.min(remaining, batchSize);
       const startTime = new Date(endTime.getTime() - batchDays * 24 * 60 * 60 * 1000);
 
-      const candles = await this.getCandles(
+      const candlesResult = await this.getCandles(
         productId,
         86400,
         startTime.toISOString(),
         endTime.toISOString()
       );
 
-      for (const candle of candles) {
+      // Propagate errors
+      if (!candlesResult.ok) {
+        return candlesResult;
+      }
+
+      for (const candle of candlesResult.value) {
         points.push({
           eventTime: timestamp(candle.time * 1000),
           ingestTime: timestamp(now),
@@ -157,17 +176,25 @@ export class CoinbaseFetcher {
     // Sort by time ascending
     points.sort((a, b) => a.eventTime - b.eventTime);
 
-    return points;
+    return ok(points);
   }
 
   /**
    * Fetch and hash a complete series for attestation.
+   * @returns Result with fetch result or API error
    */
-  async fetchSeries(productId: string, days: number = 365): Promise<FetchResult> {
+  async fetchSeries(productId: string, days: number = 365): Promise<Result<FetchResult, ApiError>> {
     const fetchedAt = timestamp(Date.now());
     const sourceUrl = `https://api.pro.coinbase.com/products/${productId}/candles?granularity=86400`;
 
-    const points = await this.getDailyPrices(productId, days);
+    const pointsResult = await this.getDailyPrices(productId, days);
+
+    // Propagate errors
+    if (!pointsResult.ok) {
+      return pointsResult;
+    }
+
+    const points = pointsResult.value;
 
     // Compute hash of the data for attestation
     const dataForHash = JSON.stringify({
@@ -176,13 +203,13 @@ export class CoinbaseFetcher {
     });
     const dataHash = await sha256(dataForHash);
 
-    return {
+    return ok({
       productId,
       points,
       dataHash,
       fetchedAt,
       sourceUrl,
-    };
+    });
   }
 }
 

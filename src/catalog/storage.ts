@@ -343,6 +343,34 @@ export class CatalogStorage {
   }
 
   /**
+   * Get multiple feeds by IDs in a single transaction (batch query).
+   * More efficient than calling getFeed() multiple times.
+   */
+  async getFeedsBatch(ids: FeedId[]): Promise<Map<FeedId, FeedMetadata>> {
+    if (ids.length === 0) {
+      return new Map();
+    }
+
+    const db = await this.ensureInit();
+
+    return withTransaction(db, STORES.FEEDS, 'readonly', async (tx) => {
+      const store = tx.objectStore(STORES.FEEDS);
+      const results = new Map<FeedId, FeedMetadata>();
+
+      // Fetch all in parallel within the same transaction
+      const promises = ids.map(async (id) => {
+        const feed = await promisifyRequest(store.get(id));
+        if (feed) {
+          results.set(id, feed);
+        }
+      });
+
+      await Promise.all(promises);
+      return results;
+    });
+  }
+
+  /**
    * Count total feeds.
    */
   async countFeeds(): Promise<number> {
@@ -413,6 +441,38 @@ export class CatalogStorage {
       const index = store.index('attester');
       const request = index.getAll(address);
       return promisifyRequest(request);
+    });
+  }
+
+  /**
+   * Get attestations for multiple feeds in a single transaction (batch query).
+   * More efficient than calling getAttestationsForFeed() multiple times.
+   */
+  async getAttestationsForFeedsBatch(feedIds: FeedId[]): Promise<Map<FeedId, Attestation[]>> {
+    if (feedIds.length === 0) {
+      return new Map();
+    }
+
+    const db = await this.ensureInit();
+
+    return withTransaction(db, STORES.ATTESTATIONS, 'readonly', async (tx) => {
+      const store = tx.objectStore(STORES.ATTESTATIONS);
+      const index = store.index('feedId');
+      const results = new Map<FeedId, Attestation[]>();
+
+      // Initialize empty arrays for all requested feedIds
+      for (const feedId of feedIds) {
+        results.set(feedId, []);
+      }
+
+      // Fetch all in parallel within the same transaction
+      const promises = feedIds.map(async (feedId) => {
+        const attestations = await promisifyRequest(index.getAll(feedId));
+        results.set(feedId, attestations);
+      });
+
+      await Promise.all(promises);
+      return results;
     });
   }
 

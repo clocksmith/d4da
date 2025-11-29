@@ -11,6 +11,8 @@
 import { sha256 } from '../../catalog/attestation';
 import type { Hash, Timestamp } from '../../catalog/types';
 import { hash, timestamp } from '../../catalog/types';
+import type { Result, ApiError } from '../../lib/result';
+import { ok, err, apiError, ApiErrorCode } from '../../lib/result';
 
 // =============================================================================
 // Types
@@ -98,22 +100,32 @@ export class FREDFetcher {
 
   /**
    * Fetch series metadata.
+   * @returns Result with series info or API error
    */
-  async getSeriesInfo(seriesId: string): Promise<FREDSeries | null> {
+  async getSeriesInfo(seriesId: string): Promise<Result<FREDSeries | null, ApiError>> {
     const url = `${this.baseUrl}/series?series_id=${seriesId}&api_key=${this.apiKey}&file_type=json`;
 
     try {
       const response = await fetch(url);
+
       if (!response.ok) {
-        console.error(`FRED API error: ${response.status}`);
-        return null;
+        const isRateLimit = response.status === 429;
+        return err(apiError(
+          isRateLimit ? ApiErrorCode.RATE_LIMITED : ApiErrorCode.UNKNOWN,
+          `FRED API error: ${response.status} ${response.statusText}`,
+          { status: response.status, retryable: isRateLimit || response.status >= 500 }
+        ));
       }
 
       const data = (await response.json()) as FREDSeriesResponse;
-      return data.seriess[0] ?? null;
-    } catch (err) {
-      console.error('FRED fetch error:', err);
-      return null;
+      return ok(data.seriess[0] ?? null);
+    } catch (error) {
+      const isNetworkError = error instanceof TypeError;
+      return err(apiError(
+        isNetworkError ? ApiErrorCode.NETWORK_ERROR : ApiErrorCode.UNKNOWN,
+        error instanceof Error ? error.message : 'Unknown error',
+        { retryable: isNetworkError }
+      ));
     }
   }
 
@@ -122,12 +134,13 @@ export class FREDFetcher {
    * @param seriesId - FRED series ID (e.g., 'DFF', 'CPIAUCSL')
    * @param startDate - Start date (YYYY-MM-DD)
    * @param endDate - End date (YYYY-MM-DD), defaults to today
+   * @returns Result with observations or API error
    */
   async getObservations(
     seriesId: string,
     startDate?: string,
     endDate?: string
-  ): Promise<FREDObservation[]> {
+  ): Promise<Result<FREDObservation[], ApiError>> {
     let url = `${this.baseUrl}/series/observations?series_id=${seriesId}&api_key=${this.apiKey}&file_type=json`;
 
     if (startDate) url += `&observation_start=${startDate}`;
@@ -135,36 +148,57 @@ export class FREDFetcher {
 
     try {
       const response = await fetch(url);
+
       if (!response.ok) {
-        console.error(`FRED API error: ${response.status}`);
-        return [];
+        const isRateLimit = response.status === 429;
+        return err(apiError(
+          isRateLimit ? ApiErrorCode.RATE_LIMITED : ApiErrorCode.UNKNOWN,
+          `FRED API error: ${response.status} ${response.statusText}`,
+          { status: response.status, retryable: isRateLimit || response.status >= 500 }
+        ));
       }
 
       const data = (await response.json()) as FREDObservationsResponse;
-      return data.observations;
-    } catch (err) {
-      console.error('FRED fetch error:', err);
-      return [];
+      return ok(data.observations);
+    } catch (error) {
+      const isNetworkError = error instanceof TypeError;
+      return err(apiError(
+        isNetworkError ? ApiErrorCode.NETWORK_ERROR : ApiErrorCode.UNKNOWN,
+        error instanceof Error ? error.message : 'Unknown error',
+        { retryable: isNetworkError }
+      ));
     }
   }
 
   /**
    * Fetch and parse a complete series.
    * Returns data points and hash for attestation.
+   * @returns Result with fetch result or API error
    */
   async fetchSeries(
     seriesId: string,
     startDate?: string,
     endDate?: string
-  ): Promise<FetchResult> {
+  ): Promise<Result<FetchResult, ApiError>> {
     const fetchedAt = timestamp(Date.now());
     const sourceUrl = `https://fred.stlouisfed.org/series/${seriesId}`;
 
     // Fetch in parallel
-    const [series, observations] = await Promise.all([
+    const [seriesResult, observationsResult] = await Promise.all([
       this.getSeriesInfo(seriesId),
       this.getObservations(seriesId, startDate, endDate),
     ]);
+
+    // Check for errors
+    if (!seriesResult.ok) {
+      return seriesResult;
+    }
+    if (!observationsResult.ok) {
+      return observationsResult;
+    }
+
+    const series = seriesResult.value;
+    const observations = observationsResult.value;
 
     // Parse observations to time-series points
     const points: TimeSeriesPoint[] = [];
@@ -190,14 +224,14 @@ export class FREDFetcher {
     });
     const dataHash = await sha256(dataForHash);
 
-    return {
+    return ok({
       seriesId,
       series,
       points,
       dataHash,
       fetchedAt,
       sourceUrl,
-    };
+    });
   }
 }
 

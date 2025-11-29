@@ -898,6 +898,17 @@ src/
 │   ├── attestation.ts     # Attestation service
 │   └── reputation.ts      # Reputation engine
 │
+├── data/                  # [NEW] Data fetchers & bootstrap
+│   ├── bootstrap.ts       # Bootstrap feed definitions
+│   └── fetchers/          # API clients for public data
+│       ├── index.ts       # Re-exports all fetchers
+│       ├── fred.ts        # FRED economic data
+│       ├── coinbase.ts    # Coinbase crypto prices
+│       ├── coingecko.ts   # CoinGecko crypto (10K+ coins)
+│       ├── openmeteo.ts   # Open-Meteo weather data
+│       ├── wikipedia.ts   # Wikipedia pageviews
+│       └── github.ts      # GitHub commit activity
+│
 ├── plugins/               # [NEW] Plugin system
 │   ├── host.ts            # Plugin host/sandbox
 │   ├── sdk.ts             # Plugin SDK

@@ -5,6 +5,9 @@
  * Provides SHA-256 hashing, signature verification, and source re-fetch.
  */
 
+import { verifyMessage } from 'viem';
+import type { Hex } from 'viem';
+
 import type {
   Hash,
   Signature,
@@ -25,6 +28,21 @@ import {
 // =============================================================================
 // Hashing Utilities
 // =============================================================================
+
+/**
+ * Constant-time string comparison to prevent timing attacks.
+ * Always compares the full length regardless of where differences occur.
+ */
+export function constantTimeCompare(a: string, b: string): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  let result = 0;
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return result === 0;
+}
 
 /**
  * Compute SHA-256 hash of data.
@@ -154,32 +172,48 @@ export function createSigningMessage(message: AttestationMessage): string {
 }
 
 /**
- * Verify an Ethereum signature.
- * Note: This is a placeholder - in production, use ethers.js or viem.
+ * Verify an Ethereum signature using viem.
+ * Supports both EOA signatures and ERC-1271 contract wallet signatures.
  */
 export async function verifySignature(
   message: string,
   signature: Signature,
   expectedAddress: Address
 ): Promise<boolean> {
-  // In a real implementation, this would use ethers.verifyMessage or similar
-  // For now, we just check that the signature exists and has valid format
-
+  // Validate inputs
   if (!signature || typeof signature !== 'string') {
+    return false;
+  }
+
+  if (!expectedAddress || typeof expectedAddress !== 'string') {
     return false;
   }
 
   // Ethereum signatures are 65 bytes (130 hex chars) + optional 0x prefix
   const sigHex = signature.startsWith('0x') ? signature.slice(2) : signature;
-  if (sigHex.length !== 130) {
+  if (sigHex.length !== 130 || !/^[0-9a-fA-F]+$/.test(sigHex)) {
     return false;
   }
 
-  // In production: return ethers.verifyMessage(message, signature) === expectedAddress;
+  try {
+    // Normalize addresses for comparison
+    const normalizedExpected = expectedAddress.toLowerCase();
+    const signatureHex = (signature.startsWith('0x') ? signature : `0x${signature}`) as Hex;
+    const addressHex = (expectedAddress.startsWith('0x') ? expectedAddress : `0x${expectedAddress}`) as Hex;
 
-  // Placeholder: accept any valid-format signature
-  console.warn('Signature verification not implemented - accepting signature');
-  return true;
+    // Use viem's verifyMessage - supports both EOA and ERC-1271 contract wallets
+    const isValid = await verifyMessage({
+      address: addressHex,
+      message,
+      signature: signatureHex,
+    });
+
+    return isValid;
+  } catch (error) {
+    // Log for debugging but don't expose details
+    console.error('Signature verification failed:', error instanceof Error ? error.message : 'Unknown error');
+    return false;
+  }
 }
 
 /**
@@ -294,7 +328,8 @@ export async function verifySource(options: VerifySourceOptions): Promise<Verify
     const buffer = await response.arrayBuffer();
     const fetchedHash = await sha256(buffer);
 
-    const matches = fetchedHash === options.expectedHash;
+    // Use constant-time comparison to prevent timing attacks
+    const matches = constantTimeCompare(fetchedHash, options.expectedHash);
 
     return {
       success: true,
