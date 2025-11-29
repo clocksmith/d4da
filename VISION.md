@@ -1,385 +1,517 @@
-# D4DA v1.0: Vision & Execution Guide
+# D4DA v2.0: Vision & Execution Guide
 
-**"The Curiosity Engine"**
-**Date:** 2025-11-21
+**"The Permissionless Data Layer for Financial Intelligence"**
+**Date:** 2025-11-28
 
 ---
 
-## 1. The Vision: Bridging the Curiosity Gap
+## 1. The Vision: Building the Data Commons
 
 ### What is D4DA?
-**D4DA** (D4DA 4 Distributed/Direct Alignment) is a **High-Fidelity Curiosity Engine**. It is a local-first reality engine that empowers any individual to harvest, verify, and mathematically align the world's chaotic signals without intermediaries, latency, or censorship.
+
+**D4DA** is a **P2P Verified Time-Series Data Network**—a decentralized platform where contributors earn by collecting, organizing, and verifying time-series data, while consumers get free tools to query and visualize the world's largest community-curated data commons.
+
+**One-liner:** *"Contribute, verify, visualize, earn."*
 
 ### The Problem
-Curiosity is stalled by friction. Millions of people have hunches about how their world connects—specifically how events unfold over time—but lack the tools to prove them.
-*   *"Does the price of Bitcoin drop when it rains in NYC?"*
-*   *"Did my Spotify 'Sad Mix' listening spike during the exact weeks my portfolio crashed?"*
-*   *"Is the subway actually slower on days when local political scandals trend on Twitter?"*
 
-To answer these high-frequency, time-series questions today, you have to hunt down the data manually, fight with messy CSV timestamps, and write custom Python code to align them. **Cloud LLMs (ChatGPT/Claude)** are great at writing the code, but they can't execute it on massive local datasets, and they force you to upload your private life (health, finances) to a server just to see a chart.
+Data is fragmented, unverified, and locked in silos.
+
+**The Alt-Data Explosion:** The alternative data market is $9-12B (2024), growing 50%+ CAGR. Hedge funds spend $1.6M/year on average; 95% plan to increase budgets. Yet:
+- Data is scattered across thousands of sources (FRED, NOAA, exchanges, scrapers)
+- Quality is inconsistent—no provenance, no verification
+- Access is gatekept by expensive vendors (Bloomberg, Refinitiv)
+- Combining sources requires custom ETL pipelines
+
+**The Trust Gap:** When someone shares a chart claiming "BTC correlates with X," how do you verify it? You can't. There's no chain of custody for analytical claims.
 
 ### The Solution
-D4DA replaces the friction of coding with a simple recursive loop: **Retrieve, Align, Render.**
-1.  **Retrieve:** An autonomous "Harvester Swarm" (sidecar scripts or agents) fetches raw data from disparate silos (APIs, logs, disks).
-2.  **Align:** The engine mathematically stitches timelines that don't match (e.g., aligning 1-minute crypto ticks with hourly weather reports) using a Bi-Temporal Fabric.
-3.  **Render:** You explore the result instantly using a Physics-Grade Visualizer, seeing raw data points rather than downsampled averages.
 
-### Why It Hasn't Been Solved
-Existing tools fail to bridge the gap between ease-of-use and fidelity:
-1.  **The Warehouse Trap (Snowflake, Tableau):** These tools are built for aggregation. They downsample data to run in a web browser, smoothing out the micro-crashes and outliers that define modern volatility. They are designed for monthly reports, not second-by-second exploration.
-2.  **The Generative Trap (ChatGPT, Claude):** While LLMs can write Python code, they are brittle for this task. Asking an LLM to "fetch, clean, and plot" 10 million rows involves a long, error-prone loop of code generation and execution. D4DA uses LLMs strictly for intent (understanding what you want), while the heavy lifting—alignment and rendering—is handled by optimized, pre-compiled local code.
-3.  **The Silo Problem:** Your data is fragmented. Health data lives in Oura; finance data in Yahoo; weather data in NOAA. No tool exists to simply "grab and stitch" these sources locally for a quick gut-check without moving the data to a central cloud.
+D4DA replaces fragmented silos with a **unified, verified data commons**:
 
----
+1. **Contribute:** Anyone can add time-series data with cryptographic provenance
+2. **Verify:** Hybrid quality assurance (source attestation + community validation + staking)
+3. **Query:** Free, high-performance local tools (DuckDB + WebGPU visualization)
+4. **Earn:** Contributors receive 85% of access fees; platform takes 15%
 
-## 2. The Audience & Go-To-Market
+### Why Now?
 
-We serve two distinct personas with one unified architecture.
-
-### Persona A: The Vigilant Explorer (Consumer / Browser)
-*   **Who:** Crypto Natives, Bio-hackers, Independent Researchers, "Preppers."
-*   **Job to be Done:** **"I need to be ready."** They don't just want to "see" data; they want to spot the crisis or the alpha before the news reports it. They track volatility in health, wealth, and macro-structure.
-*   **Market Size:** High Volume / Low LTV. Target reach: ~100k active users.
-*   **Key Channels:**
-    *   **Communities:** r/DataIsBeautiful (Visualization), r/QuantifiedSelf (Health), Kaggle Competitions, Obsidian Forums (PKM).
-    *   **Amplification:** Tech YouTubers (Hardware reviews), Crypto Newsletters, "Quantified Self" bloggers.
-*   **The Experience (Standard Mode):**
-    *   **Instant Access (Web-First):** The Explorer experience launches as a browser-based SPA (Vite + DuckDB-Wasm). No installation required. Users can instantly verify a hunch by clicking a link.
-    *   **Zero Setup:** Comes with a **"Crisis Alpha" Starter Pack** (Bitcoin, Gold, Energy Prices, Global Supply Chain Pressure Index) hosted as efficient Parquet streams, so the canvas is never blank.
-    *   **Low Friction:** Uses a built-in offline Command Bar for natural language queries (no API keys required).
-
-### Persona B: The Sovereign Operator (The Professional / Desktop)
-*   **Who:** Hedge Fund Quants, Logistics Planners, Intelligence Analysts, Forensic Accountants.
-*   **Job to be Done:** "I have a mandate." They need mathematical certainty, immutable audit trails, and absolute defense against corporate espionage and OS surveillance.
-*   **Market Size:** Low Volume / High LTV (Enterprise Seats). Target reach: ~2k seats in Year 1.
-*   **Key Channels:**
-    *   **Direct Sales:** Boutique Hedge Funds, Family Offices, Defense Contractors.
-    *   **Partners:** Integration with secure OS vendors or on-premise AI hardware providers.
-*   **The Experience (Secure Pro Mode):**
-    *   **Hardened (Desktop):** When browser limits are hit (~2GB/1M rows), users upgrade to the Desktop App (Rust/Tauri).
-    *   **Privacy:** Hardware-backed encryption (TPM) and enforced anti-screen capture.
-    *   **Verified:** Only runs digitally signed data recipes.
-
-### Strategy: The Trojan Horse
-We do not sell "Another Dashboard." We sell **Capability.**
-1.  **Hook the User:** Use the free **Browser Mode** to let users solve immediate curiosities and share viral charts with zero friction.
-2.  **Embed the Tool:** As they rely on it for faster answers, they hit the "Physics Wall" of the browser (memory limits).
-3.  **Upgrade the User:** An upsell prompt ("Need unlimited data + offline privacy?") guides them to download the **Desktop Vault** (Tauri), moving them into the Sovereign Operator funnel.
-4.  **Viral Loop (The Verified Screenshot):** Every exported chart includes a visual watermark and an invisible metadata hash of the dataset. This makes the image a "Portable Truth"—users share it on social media to prove a point, and others can drag it back into D4DA to verify the source.
+1. **Browser capabilities matured:** DuckDB-Wasm, WebGPU, OPFS enable local-first computation
+2. **Crypto rails exist:** Lightning/L2 enable micropayments without friction
+3. **Trust is scarce:** Misinformation makes verified data more valuable
+4. **AI creates demand:** LLMs need high-quality training data; D4DA provides it
 
 ---
 
-## 3. Critical User Journeys (CUJs)
+## 2. The Pivot: From Tool to Network
 
-These scenarios prove how D4DA solves the "Last Mile" problem that Cloud AI cannot, validating the pipeline from Natural Language to Physics.
+| Original D4DA | New D4DA |
+|---------------|----------|
+| "Curiosity Engine" (tool) | "Data Commons" (network) |
+| Monetize analysis | Monetize data collection/verification |
+| Solo exploration | Community contribution |
+| Local-only | P2P synchronized |
+| Tools are product | Tools are free; data is product |
 
-### CUJ 1: The Pop-Culture Economist (Standard Mode / Browser)
-**Persona:** A culture writer tracking trends.
-**Intent:** *"Did K-Pop tour announcements in the US affect the KRW/USD exchange rate?"*
-*   **The Friction:** Exchange rate data is on Yahoo; Tour dates are in a messy CSV. Aligning them in Excel is a nightmare.
-*   **The D4DA Flow:**
-    1.  **Ingest:** User visits `d4da.app`. The "Starter Pack" (Parquet stream) already has 5 years of Yahoo Finance data. They drag in `Ticketmaster_Dates.csv` (local browser processing).
-    2.  **Prompt:** User types in Command Bar: *"Compare Tour Dates vs KRW/USD."*
-    3.  **Plan (DSL):** The local intent classifier maps this to `align asof` + `render timeline`.
-    4.  **Result:** D4DA instantly aligns the dates and renders a **Lollipop Timeline** in the browser.
-    5.  **Outcome:** The user validates a market trend in seconds without installing software.
+### What Stays the Same
 
-### CUJ 2: The Quantified Self (Standard Mode + Privacy)
-**Persona:** A trader optimizing performance.
-**Intent:** *"Does my sleep quality predict my bad trading days?"*
-*   **The Friction:** They refuse to upload their brokerage statement or biological data to ChatGPT.
-*   **The D4DA Flow:**
-    1.  **Ingest:** User drags in their Oura GDPR export (`sleep.json`) and brokerage CSV. DuckDB-Wasm processes this strictly in browser memory.
-    2.  **Prompt:** User types: *"Overlay Sleep Score with Daily P&L."*
-    3.  **Result:** A split-pane GPU chart appears.
-    4.  **Defense:** The user toggles **Privacy Mode**. Dollar amounts scramble into abstract shapes.
-    5.  **Outcome:** The user discovers their biological edge securely.
+The core technical substrate remains:
+- **Bi-temporal fabric:** `event_time` vs `record_time` for audit trails
+- **Zero-copy rendering:** Arrow IPC → WebGPU for 60fps visualization
+- **Local-first execution:** DuckDB-Wasm in browser, DuckDB-rs on desktop
+- **Portable Truth Protocol:** SHA-256 hashes for verification
 
-### CUJ 3: The Gamer Debugger (High Frequency)
-**Persona:** A PC builder debugging performance.
-**Intent:** *"Did GPU temps jump right before latency shot up?"*
-*   **The Friction:** The log files are 500MB each (10 million rows). Cloud tools choke on the upload; Excel freezes.
-*   **The D4DA Flow:**
-    1.  **Ingest:** User drags in `gpu_temp.log` and `latency.log`.
-    2.  **Prompt:** User types: *"Compare Temp vs Latency."*
-    3.  **Limitation:** The browser warns: *"Dataset exceeds browser memory safety (2GB). Fidelity reduced. Download D4DA Desktop for full resolution."*
-    4.  **Result:** User sees a downsampled, yet still interactive, trend line.
-    5.  **Outcome:** They identify the issue and consider upgrading to Desktop for the next heavy debugging session.
+### What Changes
 
-### CUJ 4: The Citizen Investigator (Standard Mode + Sidecar)
-**Persona:** Local journalist analyzing city services.
-**Intent:** *"Did water pressure drop during the Super Bowl halftime?"*
-*   **The Friction:** Public city data is often hidden behind clunky open-data portals that are hard to visualize.
-*   **The D4DA Flow:**
-    1.  **Ingest:** User fetches a city data CSV export.
-    2.  **Prompt:** User types: *"Overlay water pressure vs. TV viewership."*
-    3.  **Plan (DSL):** `align asof` + `render stacked_area`.
-    4.  **Result:** An interactive chart highlights a massive pressure dip exactly during the 15-minute halftime window.
-    5.  **Viral Action:** User clicks "Snapshot." D4DA generates a watermarked image with the dataset hash. They post it to X (Twitter). A follower drags the image back into `d4da.app`, and the browser validates the source: *"Verified: Local Dataset."*
-
-### CUJ 5: The Sovereign Operator (Secure Pro Mode / Desktop)
-**Persona:** A Supply Chain Manager handling a crisis.
-**Intent:** *"How much longer did ships take when forced around the Cape vs Suez?"*
-*   **The Friction:** This is proprietary route data. It cannot touch a public cloud.
-*   **The D4DA Flow:**
-    1.  **Ingest:** User opens **D4DA Desktop**. They run a **Signed Sidecar script (Python)** to fetch internal logistics logs (feature unavailable in browser).
-    2.  **Prompt:** User asks their Local LLM (via MCP): *"Compare transit time for Cape vs Suez."*
-    3.  **Governance:** The Agent attempts to export the data. The **HITL Gate** intercepts the call and demands user approval via system dialog.
-    4.  **Result:** A side-by-side bar chart renders locally.
-    5.  **Outcome:** Immediate operational insight with zero data leakage.
+- **Network layer:** P2P data sharing via IPFS/libp2p
+- **Economic layer:** Contributor monetization via micropayments
+- **Community layer:** Plugin ecosystem for visualization
+- **Reputation layer:** Track record of data quality
 
 ---
 
-## 4. Technical Architecture
+## 3. The Audience & Go-To-Market
 
-The system is composed of six discrete layers. The architecture is isomorphic: the core logic runs in the browser (via Wasm) for Phase 1 and wraps in Rust/Tauri for Phase 2 (Desktop).
+### Persona A: The Data Contributor
 
-### Layer 1: Ingestion & Policy
-*   **Data Liberation (Primary):** D4DA prioritizes "Bring Your Own Dump" (GDPR exports, CSVs) to avoid scraper fatigue.
-*   **Starter Pack Caching:**
-    *   *Browser:* Fetches hosted Parquet streams (via HTTP Range requests) for the **Crisis Alpha Pack** (Bitcoin, Gold, GSCPI).
-    *   *Desktop:* Caches data to the local filesystem for offline access.
-*   **Sidecar Runtime:**
-    *   *Browser:* **Disabled.** Browser cannot run Python/Go sidecars.
-    *   *Desktop:* Runs community scrapers in isolated child processes with a "Health Dashboard" to flag broken recipes.
+**Who:** Quantitative researchers, data scrapers, API aggregators, personal data enthusiasts.
 
-### Layer 2: Bi-Temporal Storage Fabric
-*   **Persistence:**
-    *   *Browser:* Ephemeral (In-Memory / OPFS). Warns user on tab close.
-    *   *Desktop:* Encrypted Parquet files using keys derived from TPM/Secure Enclave.
-*   **Bi-Temporal Schema:** Every ingested row tracks `event_time` and `record_time`.
-    *   *UI Note:* Users see a simple toggle: *"Show data as it happened"* vs. *"Show data as we knew it."*
+**Job to be Done:** *"I have valuable data—let me monetize it."*
 
-### Layer 3: Execution Kernel
-*   **DuckDB Vector Engine:**
-    *   *Browser:* `duckdb-wasm`. Runs in a Web Worker. Limited to browser memory (~2-4GB).
-    *   *Desktop:* `duckdb-rs`. Runs natively. Access to full system RAM.
-*   **Resource Governor:** Monitors memory usage.
-    *   *Browser Strategy:* Warns at 80% heap limit and suggests downsampling or Desktop upgrade.
+**The Experience:**
+1. Collect data from source (API, scraper, GDPR export)
+2. Package with provenance metadata (source URL, timestamp, hash)
+3. Publish to D4DA network (set price: free or paid)
+4. Earn when others access your data stream
 
-### Layer 4: Semantic Governance & DSL
-*   **Local Intent:** Uses a `rust-bert` model (DistilBERT) compiled to Wasm (via ONNX Runtime Web) to map natural language to SQL directly in the browser.
-*   **Resource Scope Enforcer:** Prevents "Confused Deputy" attacks by strictly limiting the SQL compiler to whitelisted tables in the Manifest.
+**Market Size:** 500+ active contributors by Month 12.
+
+### Persona B: The Data Consumer
+
+**Who:** Traders, analysts, researchers, journalists, hobbyists.
+
+**Job to be Done:** *"I need reliable, organized time-series data—fast."*
+
+**The Experience:**
+1. Browse data catalog (search by topic, source, timeframe)
+2. Query with free D4DA tools (SQL, natural language)
+3. Visualize at 60fps with WebGPU renderer
+4. Pay for premium/proprietary feeds (optional)
+
+**Market Size:** 10K+ active users by Month 12.
+
+### Persona C: The Plugin Builder
+
+**Who:** Visualization developers, domain experts, tool builders.
+
+**Job to be Done:** *"I want to build on top of this platform."*
+
+**The Experience:**
+1. Use Plugin SDK to create custom visualizations
+2. Publish to marketplace (free or paid)
+3. Earn 70% of plugin revenue (platform takes 30%)
+
+**Market Size:** 50+ plugins by Month 12.
+
+### Strategy: The Data Flywheel
+
+```
+Contributors add data
+       ↓
+Data catalog grows
+       ↓
+Consumers find value → pay for premium feeds
+       ↓
+Contributors earn → incentivized to add more data
+       ↓
+Network effects compound
+```
+
+The free visualization tools are the **hook**; the verified data layer is the **moat**.
+
+---
+
+## 4. How It Works
+
+### Data Contribution Flow
+
+```
+1. HARVEST: Contributor collects data from source
+   → Public API (FRED, NOAA, exchanges)
+   → Personal export (Oura, brokerage, GDPR)
+   → Proprietary scraper (unique alt-data)
+
+2. ATTEST: Contributor packages with provenance
+   → source_url or method
+   → collected_at timestamp
+   → data_hash (SHA-256)
+   → Bi-temporal metadata (event_time vs record_time)
+
+3. PUBLISH: Data stream added to network
+   → Indexed in global catalog
+   → Discoverable by topic/source/timeframe
+   → Priced by contributor (free or paid)
+
+4. VERIFY: Quality assurance (hybrid)
+   → Source attestation: hash proves authenticity
+   → Community validation: others confirm same source yields same data
+   → Stake-based: high-value feeds require contributor stake
+
+5. CONSUME: Users query/visualize
+   → Free: D4DA tools for exploration
+   → Paid: Access to premium/proprietary feeds
+   → Revenue split: Contributor 85% / Platform 15%
+```
+
+### Data Types
+
+| Type | Example | Verification Method |
+|------|---------|---------------------|
+| Public APIs | FRED economic data, NOAA weather | Source attestation (URL + timestamp) |
+| Personal exports | Oura health, brokerage statements | GDPR export hash + user signature |
+| Proprietary feeds | Scraped alt-data, satellite imagery | Contributor reputation + stake |
+| Community-derived | Aggregated metrics, indexes | Reproducible methodology + consensus |
+
+---
+
+## 5. Verification: The Hybrid Model
+
+Trust is earned through multiple mechanisms:
+
+### Layer 1: Source Attestation
+
+Every data point includes:
+- `source_url` or `method`: Where did this come from?
+- `collected_at`: When was it fetched?
+- `data_hash`: SHA-256 of raw response
+
+Anyone can re-fetch the source and compare hashes.
+
+### Layer 2: Community Validation
+
+- Multiple contributors can attest to the same source
+- Consensus threshold (e.g., 3+ independent confirmations)
+- Discrepancies are flagged for investigation
+
+### Layer 3: Stake-Based (Optional)
+
+- For high-value proprietary feeds
+- Contributor stakes tokens as collateral
+- If data proven fraudulent → stake is slashed
+- Creates economic incentive for honesty
+
+### Quality Signals
+
+| Signal | Meaning |
+|--------|---------|
+| ✓ Source Verified | Hash matches re-fetch from original source |
+| ✓✓ Community Confirmed | 3+ independent contributors attest |
+| ✓✓✓ Stake Backed | Contributor has economic skin in game |
+
+---
+
+## 6. Monetization Model
+
+### Free Tier (Drives Adoption)
+
+- Full D4DA query/visualization tools
+- Access to public/community-contributed data
+- Export and share capabilities
+- Portable Truth Protocol (hash verification)
+
+### Paid Access (Revenue Engine)
+
+- Premium proprietary feeds
+- High-frequency/real-time data
+- Historical archives (deep backfill)
+- Bulk API access
+
+### Revenue Split
+
+```
+Consumer pays $X for data access:
+  → Contributor: 85%
+  → Platform: 15%
+```
+
+### Platform Revenue Streams
+
+1. **Data access commission:** 15% of all paid data transactions
+2. **Enterprise API:** Bulk access for institutions ($5K-50K/month)
+3. **Verification services:** Automated validation pipelines
+4. **Plugin marketplace:** 30% revenue share on premium plugins
+
+---
+
+## 7. Community & Plugins
+
+### Plugin Ecosystem
+
+**D4DA provides:**
+- Core rendering engine (WebGPU + Canvas 2D fallback)
+- Query interface (DuckDB)
+- Data access layer (P2P network)
+
+**Community builds:**
+- Custom visualizations (candlestick charts, heatmaps, force graphs)
+- Domain-specific dashboards (crypto whale tracker, macro dashboard)
+- Analysis tools (correlation finders, anomaly detectors)
+- Export formats (Excel, PDF reports, embeddable widgets)
+
+### Plugin Monetization
+
+- **Free plugins:** Build reputation, drive adoption
+- **Paid plugins:** Creator earns 70% / Platform 30%
+- **Bundled plugins:** Premium subscription includes curated set
+
+### Community Engagement
+
+- Contributor leaderboards (data volume, quality scores)
+- Plugin showcase and reviews
+- Data bounties (community requests specific feeds)
+- Visualization contests
+
+---
+
+## 8. Critical User Journeys (CUJs)
+
+### CUJ 1: The Alt-Data Contributor
+
+**Persona:** A quantitative researcher with a unique data scraper.
+
+**Intent:** *"I have 5 years of satellite parking lot imagery for Walmart. How do I monetize it?"*
+
+**The D4DA Flow:**
+1. **Package:** User runs D4DA CLI to attest data (hashes + metadata)
+2. **Publish:** Uploads to network with pricing ($0.10/query or $500/month subscription)
+3. **Verify:** Stakes 1000 tokens to signal confidence
+4. **Earn:** Hedge fund discovers feed, subscribes → User earns $425/month
+
+### CUJ 2: The Macro Analyst
+
+**Persona:** A trader building a macro dashboard.
+
+**Intent:** *"I need Fed rates, CPI, and oil prices aligned on one timeline."*
+
+**The D4DA Flow:**
+1. **Browse:** User searches catalog for "FRED" + "CPI" + "Oil"
+2. **Query:** Runs ASOF JOIN to align different frequencies
+3. **Visualize:** WebGPU renders 10 years of data at 60fps
+4. **Export:** Saves dashboard; shares link with team
+
+### CUJ 3: The Plugin Builder
+
+**Persona:** A developer who built a custom candlestick chart.
+
+**Intent:** *"I want to offer this to other D4DA users."*
+
+**The D4DA Flow:**
+1. **Build:** Uses Plugin SDK to create Web Component
+2. **Test:** Runs in D4DA sandbox with sample data
+3. **Publish:** Lists on marketplace at $5/month
+4. **Earn:** 100 users subscribe → $350/month revenue
+
+### CUJ 4: The Verified Claim
+
+**Persona:** A journalist investigating corporate malfeasance.
+
+**Intent:** *"I need to prove this chart is based on real data."*
+
+**The D4DA Flow:**
+1. **Query:** Runs analysis on verified data streams
+2. **Export:** Clicks "Portable Truth"—image embeds dataset hash
+3. **Share:** Posts to social media with verification link
+4. **Verify:** Readers drag image back into D4DA → "Verified: 3 sources attest"
+
+---
+
+## 9. Technical Architecture
+
+The system is composed of six discrete layers, designed to be isomorphic (browser and desktop share core logic).
+
+### Layer 1: Network & Discovery
+
+| Component | Browser | Desktop |
+|-----------|---------|---------|
+| Data Storage | IPFS (remote pinning) | IPFS (local node) + Filecoin |
+| Indexing | Centralized API (V1) | libp2p DHT (V2) |
+| Payments | Lightning / Base L2 | Lightning / Base L2 |
+| Identity | Wallet (WalletConnect) | Wallet (hardware support) |
+
+### Layer 2: Data Catalog & Attestation
+
+- **Catalog Schema:** Standardized metadata for all feeds (source, frequency, coverage, price)
+- **Attestation Service:** Hash generation + timestamp anchoring (L2 or IPFS)
+- **Reputation Engine:** Tracks contributor quality scores
+
+### Layer 3: Bi-Temporal Storage Fabric
+
+| Component | Browser | Desktop |
+|-----------|---------|---------|
+| Engine | DuckDB-Wasm | DuckDB-rs (native) |
+| Persistence | OPFS / In-Memory | Encrypted Parquet files |
+| Schema | `(series_id, t_event, t_ingest, value, metadata)` | Same |
+
+### Layer 4: Execution Kernel
+
+- **Query Engine:** DuckDB with prepared statements (SQL injection safe)
+- **ASOF JOIN:** Temporal alignment for mismatched frequencies
+- **Resource Governor:** PID controller for memory/frame budget
 
 ### Layer 5: High-Performance Transport
-*   **Zero-Copy Bridge:** Bypasses JSON serialization. DuckDB writes directly to Arrow IPC buffers, which are passed to the WebGPU renderer. This works identically in Wasm (shared memory) and Desktop (FFI).
 
-### Layer 6: Hardware Rendering
-*   **WebGPU Engine:** Relies on Compute Shaders to calculate layout physics (e.g., Force Graph repulsion) directly on the GPU.
-*   **Portable Truth Protocol:** When a user snapshots a chart, D4DA calculates a SHA-256 hash of the dataset and query. This hash is written to the PNG's EXIF metadata. Dragging this image back into D4DA verifies the integrity of the chart.
+- **Zero-Copy Bridge:** Arrow IPC buffers bypass JSON serialization
+- **Transferable Buffers:** Float64Arrays passed without copying
+- **Worker Isolation:** DB operations run off main thread
 
----
+### Layer 6: Presentation & Plugins
 
-## 5. Technical Mandates & Instrumentation
-
-### Performance Mandate: <300ms TTIP
-We measure success via **Time to Interactive Photon (TTIP)**: the duration from the user's input to the final pixel render.
-*   **SLA:** <300ms for datasets up to 10 million rows (Desktop) or 1 million rows (Browser).
-*   **Instrumentation:** A user-accessible **Debug Overlay** displays a real-time flame graph breaking down Kernel, Transport, and Render time.
-
-### Privacy Mandate: Zero-Trust Local
-*   **Browser:** "Best Effort" privacy (Client-side processing only).
-*   **Desktop:** "Sovereign" privacy. Keys stored in TPM. Anti-screen capture enforcement.
+| Component | Technology |
+|-----------|------------|
+| Core Renderer | WebGPU (fallback: Canvas 2D) |
+| Plugin Host | Web Components / iframes |
+| UI Framework | Preact + MobX (Observer pattern) |
+| Plugin SDK | TypeScript API for data access + rendering hooks |
 
 ---
 
-## 6. Risks & Mitigation Strategies
+## 10. Phased Rollout
 
-| Risk Area | The Threat | The Mitigation |
-| :--- | :--- | :--- |
-| **Browser Limits** | Users try to load 10GB files in the browser and crash the tab. | **Soft Limits & Upsell:** Detect file size on drag-over. If >1GB, warn user and display "Upgrade to D4DA Desktop for unlimited analysis." |
-| **User Adoption** | "Blank Canvas" problem; users have no data to visualize. | **Crisis Alpha Pack:** Pre-load macro/crypto Parquet streams so the app provides value immediately upon first URL visit. |
-| **Supply Chain** | A malicious Community Recipe (Sidecar) steals data or mines crypto. | **Data Liberation:** Emphasize "Bring Your Own Dump" (GDPR exports) over brittle scrapers. (Sidecars are Desktop-only feature). |
-| **Trust** | "Is this chart fake?" | **Verified Watermark:** Visible branding + Invisible Metadata Hash creates a chain of custody for insights shared on social media. |
+### Phase 1: Seed the Network (Months 0-6)
 
----
+**Goal:** 100 data streams, 1000 users, 10 plugins
 
-## 7. Phased Rollout
+**Scope:**
+- Bootstrap with team-curated public data (FRED, crypto exchanges, NOAA)
+- Include Crisis Alpha datasets (Bitcoin, Gold, GSCPI)
+- Contributor portal (invite-only initially)
+- Plugin SDK + 3 example plugins
+- All data free (no payments yet)
 
-### Phase 1: The Playground (Browser / Alpha)
-*   **Goal:** Virality & Validation.
-*   **Platform:** Web (Vite + DuckDB-Wasm + WebGPU).
-*   **Deliverables:** **Crisis Alpha Pack** (Hosted Parquet), Manual Drag-and-Drop (local processing), Portable Truth (Image Hash).
-*   **Limitation:** Memory limits (~2GB). No Python Sidecars. Best-effort privacy.
+**Exit Criteria:**
+- 100+ data streams published
+- 1000+ monthly active users
+- 10+ community plugins
 
-### Phase 2: The Integrator (Desktop / Beta)
-*   **Goal:** Mastery & Sovereignty.
-*   **Platform:** Desktop (Rust/Tauri).
-*   **Deliverables:** Native DuckDB (Unlimited RAM), Sidecar Runtime (Python scripts), MCP Server support.
-*   **Upsell:** "Download for offline privacy and unlimited datasets."
+### Phase 2: Open & Monetize (Months 6-12)
 
-### Phase 3: The Release (v1.0)
-*   **Goal:** Enterprise Security.
-*   **Deliverables:** Secure Pro Mode (TPM Encryption, Enforced Anti-Capture, Signed Recipes), Audit Ledger, Full Windows WFP network sandboxing.
+**Goal:** 1000 data streams, 10K users, 50 plugins, $10K/month revenue
 
----
+**Scope:**
+- Permissionless contribution
+- Payment rails live (Lightning or Base L2)
+- Staking for high-value feeds
+- Plugin marketplace with revenue share
+- Enterprise API (beta)
 
-## 8. Success Metrics (KPIs)
+**Exit Criteria:**
+- $10K+ monthly platform revenue
+- 5% contributor-to-consumer ratio
+- 80%+ verification rate on paid feeds
 
-1.  **Time-to-First-Insight:** The median time from **page load** (Browser) or install (Desktop) to the first successful `render` command. *Target: < 30 seconds (Browser).*
-2.  **Viral Verification:** Number of times users drag-and-drop a D4DA image back into the app to verify source.
-3.  **Desktop Conversion:** The percentage of Browser users who click "Download Desktop" when hitting a size/feature limit. *Target: 5-10%.*
-4.  **Starter Pack Engagement:** The percentage of sessions that utilize at least one Crisis Alpha dataset.
+### Phase 3: Scale (Months 12-18)
 
----
+**Goal:** 10K data streams, 100K users, $100K/month revenue
 
-## 9. Appendix: Query Bank (Regression Checklist)
+**Scope:**
+- Full decentralization (libp2p discovery)
+- Institutional partnerships
+- Mobile web optimization
+- Desktop app for heavy queries
 
-This checklist covers 16 critical patterns for QA and Engineering, ensuring DSL coverage across all vectors.
-
-**1. Housing vs Lumber (Finance / ASOF Join)**
-*   *Query:* "Show me if Sunbelt housing starts are tracking lumber futures."
-*   *DSL:* `compare homes vs lumber | align asof | reduce correlate window 30d | render overlay`
-*   *Result:* Dual-axis line chart showing correlation coefficient over time.
-
-**2. Wastewater vs Ticketmaster (Public Health / Lead-Lag)**
-*   *Query:* "Did wastewater spikes in Queens lead Ticketmaster sellouts?"
-*   *DSL:* `compare ww vs tickets | align asof tolerance 14d | reduce lead horizon 7d | render dual_line`
-*   *Result:* Line chart with time-shifted viral load overlaid on ticket volume.
-
-**3. Sleep vs P&L (Bio-Quant / Normalize)**
-*   *Query:* "Plot sleep deficit against my intraday P&L."
-*   *DSL:* `compare sleep vs pnl | reduce normalize zscore | render grid_panel`
-*   *Result:* Heatmap (Sleep) stacked above Waterfall Chart (P&L).
-
-**4. Cape Detour vs Suez (Logistics / Delta)**
-*   *Query:* "How much longer did ships take when forced around the Cape?"
-*   *DSL:* `compare suez vs cape | reduce delta percentile 90 | render bar_pair`
-*   *Result:* Bar chart showing the P90 delay in days for Cape route.
-
-**5. Botnet Jitter (Cyber / Time Window)**
-*   *Query:* "Which botnet clusters spiked jitter after the AWS outage?"
-*   *DSL:* `compare c2 vs jitter | align asof tolerance 5m | reduce correlate window 30m | render force_graph`
-*   *Result:* Animated Force-Directed Graph where nodes expand based on jitter correlation.
-
-**6. Wind Farm vs Grid Credits (Energy / Dual Axis)**
-*   *Query:* "Compare wind-farm downtime to grid congestion credits."
-*   *DSL:* `compare downtime vs credits | align asof | render dual_axis`
-*   *Result:* Line chart (Downtime) vs Bar chart (Credits) on shared timeline.
-
-**7. Sneakers vs Containers (Retail / Lag Horizon)**
-*   *Query:* "Did sneaker hype signal container arrival waves from Vietnam?"
-*   *DSL:* `compare hype vs containers | reduce lag horizon 10d | render dual_line`
-*   *Result:* Overlay chart showing social hype peaks 10 days before container volume spikes.
-
-**8. Hurricane Wind vs Insurance (Geospatial / Spatial Join)**
-*   *Query:* "Map hurricane wind field intensity vs. shipping insurance quotes."
-*   *DSL:* `compare wind vs quotes | align spatial geohash | render map_streamlines`
-*   *Result:* Geospatial map with vector wind field overlaying insurance rate heat-tiles.
-
-**9. GPU Temp vs Latency (IT Ops / High Freq)**
-*   *Query:* "Did GPU temps jump right before inference latency shot up?"
-*   *DSL:* `compare temp vs latency | reduce lead horizon 5m | render scatter`
-*   *Result:* High-density scatterplot showing clusters of latency spikes at high temps.
-
-**10. Portfolio T-1 vs T+1 (Bi-Temporal / Audit)**
-*   *Query:* "Reconstruct portfolio value as we knew it on T-1 vs what it settled at."
-*   *DSL:* `compare ledger.valid_time 'T-1' vs ledger.record_time 'T+1' | render waterfall`
-*   *Result:* Waterfall chart highlighting the retroactive adjustments.
-
-**11. Intel vs ASML (Corporate / Graph Compute)**
-*   *Query:* "How did the path length between Intel and ASML shrink after the rumor?"
-*   *DSL:* `compute delta_path corp between 'Intel' and 'ASML' | render chord_compare`
-*   *Result:* Chord diagram showing connection density changes.
-
-**12. Steam vs Crypto (Gaming / Heatmap)**
-*   *Query:* "Which Steam games' concurrency mirrored GPU resale prices?"
-*   *DSL:* `compare steam vs gpu | reduce correlate window 30d | render heatmap matrix`
-*   *Result:* 2D Heatmap Matrix showing correlation strength across top 100 games.
-
-**13. DoD Spend vs Hiring (Civic / Choropleth)**
-*   *Query:* "Compare DoD obligation bursts with cleared job postings in zip codes."
-*   *DSL:* `compare spend vs hiring | align asof tolerance 7d | render choropleth`
-*   *Result:* Map shading zip codes by spending intensity vs hiring volume.
-
-**14. Botnet vs Policy (Network / Spike Line)**
-*   *Query:* "Did botnet chatter pick up before ISPs issued throttling orders?"
-*   *DSL:* `compare bot vs policy | reduce lead horizon 24h | render spike_line`
-*   *Result:* Timeline with "Needle" spikes for chatter events relative to policy flags.
-
-**15. Diesel Theft vs Rail (Anomalies / Scatter Heat)**
-*   *Query:* "Do diesel theft sensor trips correlate with rail congestion?"
-*   *DSL:* `compare theft vs rail | align asof | render scatter_heat`
-*   *Result:* Scatterplot where color intensity indicates rail congestion level during theft events.
-
-**16. Gas Price vs Sentiment (Sentiment / Stacked Area)**
-*   *Query:* "Show if refinery outages lined up with social sentiment on gas prices."
-*   *DSL:* `compare outages vs sentiment | align asof | render stacked_line`
-*   *Result:* Stacked Line chart showing negative sentiment volume overlaid with outage bars.
+**Exit Criteria:**
+- $100K+ monthly platform revenue
+- Enterprise contracts signed
+- P2P network stable without centralized index
 
 ---
 
-## Appendix B: The 25 Acid Tests (Stress Validation)
+## 11. Risk Mitigation
 
-**Recording Protocol:** We will not just run these tests; we will **screen-record** them. These videos constitute our primary marketing argument against Cloud AI. We must capture the Cloud Agent's "Spinning Wheel," the refusal to process privacy data, or the static HTML output to validate the "Physics Wall."
+| Risk | Threat | Mitigation |
+|------|--------|-----------|
+| Cold Start | No data → no users | Seed with public APIs; Crisis Alpha bootstrap |
+| Data Quality | Bad data erodes trust | Hybrid verification; reputation; staking |
+| Legal | Data rights disputes | Clear contributor agreements; public data focus initially |
+| Scaling | Network congestion | IPFS for storage; local query execution reduces load |
+| Competition | Bloomberg, Refinitiv | Focus on long-tail/alt-data; community curation; lower cost |
+| Regulatory | Securities law concerns | Focus on "information" not "advice"; clear disclaimers |
 
-### Tier 1: The "Public Vibe" (Retrieval & Alignment Stress)
-*Targeting the Agent's ability to fetch high-frequency public data and align it with messy event logs.*
+---
 
-1.  **The Swiftie Index:** "Go find the timestamps for every Taylor Swift tweet in the last 5 years. Overlay them with the minute-by-minute price of AMC stock. Did her tweets move the needle?"
-    *   _Example Failure:_ Can fetch tweets, can fetch stock, but crashes trying to align/plot 5 years of minute-data in a browser chart.
-2.  **K-Pop vs. Forex:** "Search for every 'Blackpink' tour announcement date since 2020. Compare that to the KRW/USD exchange rate volatility 24 hours before each announcement."
-    *   _Example Failure:_ Hallucinates the alignment logic (mixing timezones) or provides a low-res static summary.
-3.  **The Gamer's Hedge:** "Fetch the concurrent player counts for 'GTA V' on Steam (hourly) and compare it to Take-Two Interactive's stock price (tick-level). Show me the divergence."
-    *   _Example Failure:_ "Data too large for display" when attempting to render ticks vs. hourly data on one axis.
-4.  **Crypto Weather:** "Get historical rainfall data for New York City (hourly). Overlay it with the price of Bitcoin. Is there a correlation on rainy weekends?"
-    *   _Example Failure:_ Struggles to fetch granular weather history; fails to filter complex "rainy weekend" logic across two massive datasets.
-5.  **The Reddit Recession:** "Scrape the sentiment of the top 100 posts on r/wallstreetbets daily. Correlate it with the VIX volatility index. Show me the lag."
-    *   _Example Failure:_ Can scrape a few posts, but fails to process/store long-term history for meaningful correlation.
+## 12. Success Metrics (KPIs)
 
-### Tier 2: The "Sovereign" Self (Privacy & Local File Stress)
-*Targeting the "Privacy Wall"—asking the Agent to process sensitive local files against public data.*
+| Metric | 6 Months | 12 Months |
+|--------|----------|-----------|
+| Data Streams | 100 | 1,000 |
+| Active Contributors | 50 | 500 |
+| Monthly Active Users | 1,000 | 10,000 |
+| Queries/Month | 10K | 500K |
+| Plugins Published | 10 | 50 |
+| Platform Revenue | $0 | $10K/month |
+| Verification Rate | 50% | 80% |
+| Enterprise Contracts | 0 | 5 |
 
-6.  **Sleep vs. Alpha:** "I'm uploading my Oura Ring export (`sleep.json`). Go fetch the S&P 500 intraday performance. Did I trade better on days I slept >7 hours?"
-    *   _Example Failure:_ **Privacy Violation.** User has to upload bio-data to a corporate server.
-7.  **Glucose vs. Grocery:** "Here is my Continuous Glucose Monitor log (CSV). Compare my spikes to the inflation rate of sugar futures. Am I eating more sugar when it's cheap?"
-    *   _Example Failure:_ Uploading medical data to a chatbot is a non-starter for privacy-conscious users.
-8.  **The "Sad Mix" Indicator:** "Here is my Spotify listening history (GDPR export). Correlate my 'Sad Mix' listening hours with the local weather history in Seattle."
-    *   _Example Failure:_ Spotify exports are massive JSONs; Cloud Interpreters choke on parsing/aligning the timestamps.
-9.  **Productivity vs. Commute:** "Here is my Tesla location history (`trips.csv`). Overlay my commute times with my GitHub commit volume (fetch from my public profile)."
-    *   _Example Failure:_ Geospatial processing of raw location logs hits computation limits in sandboxes.
-10. **Spending vs. Fed Rates:** "Here is my credit card statement (`transactions.csv`). Plot my discretionary spending against the Fed Funds Rate. Did I tighten my belt before or after the hikes?"
-    *   _Example Failure:_ Financial privacy risk + difficulty categorization spending locally.
+---
 
-### Tier 3: The "Heavy" Industry (Volume & Granularity Stress)
-*Targeting the "Physics Wall"—rendering millions of points.*
+## 13. Appendix: Portable Truth Protocol
 
-11. **The Maersk Gap:** "Track the GPS path of the 'Maersk Ohio' (fetch from AIS). Compare its speed to the ocean wave height (NOAA API) along its route."
-    *   _Example Failure:_ Spatial-Temporal join (matching moving ship to grid weather) kills the cloud CPU.
-    *   *D4DA:* WebGPU renders the path instantly.
-12. **Diesel Theft:** "Here is a log of fuel sensor levels for my trucking fleet (10M rows). Overlay this with the spot price of Diesel in the county the truck was driving through."
-    *   _Example Failure:_ Dataset size (10M rows) causes "Analysis Error" or timeout.
-13. **The Uber Surge:** "Fetch Uber surge pricing history for downtown SF. Compare it to the start times of Warriors games."
-    *   _Example Failure:_ Surge data is high-frequency and sparse; identifying overlaps visually requires high-fidelity rendering.
-14. **Inventory vs. Spot Price:** "Here is my factory inventory log (`inventory.csv`). Overlay my copper stock levels with the LME Copper Spot Price. Did I buy the dip?"
-    *   _Example Failure:_ "File too large" to render the overlay interactively.
-15. **Flight Delay vs. Hotel Price:** "Fetch flight delay minutes for JFK. Compare with hotel room rates in Manhattan for the same nights."
-    *   _Example Failure:_ Scraping hotel historical pricing is complex; aligning it with flight logs requires persistent state.
+### How It Works
 
-### Tier 4: The Machine Pulse (Millisecond Precision Stress)
-*Targeting the "Zoom" capability—finding the needle in the haystack.*
+When a user exports a visualization:
 
-16. **The Lag Spike:** "Here is my `gpu_temp.log` and `ping.log`. Did the temperature spike happen *before* the lag spike? I need to see the millisecond timestamp."
-    *   _Example Failure:_ Generates a static PNG. You cannot zoom in to see the millisecond order of events.
-17. **Solar Flare vs. GPS:** "Fetch NOAA Solar Flare index (X-Class). Compare it to my drone's GPS drift logs (`telemetry.csv`)."
-    *   _Example Failure:_ Cannot render the drift scatterplot with enough density to see the correlation.
-18. **High-Frequency Trading (HFT):** "Here is a PCAP file of my network traffic. Overlay the TCP retransmission rate with the volatility of ETH-USD."
-    *   _Example Failure:_ PCAP parsing is resource-heavy; rendering packet density requires GPU.
-19. **The Checkout Bug:** "Here are my Nginx access logs. Compare the error rate (500s) with the latency of the Stripe API status page."
-    *   _Example Failure:_ Parsing raw Nginx logs at scale triggers timeout.
-20. **Server Heat:** "Overlay the CPU temperature of Server A with the request volume from IP range 192.168.x.x."
-    *   _Example Failure:_ Static charts hide the correlation pattern in the noise.
+1. **Hash Calculation:** D4DA computes SHA-256 of:
+   - Dataset content (or content-addressed IPFS CID)
+   - Query/transformation applied
+   - Timestamp of export
 
-### Tier 5: The Citizen Investigator (Messy Public Data)
-*Targeting the "Silo" problem—fetching from obscure public APIs.*
+2. **Metadata Embedding:** Hash is written to:
+   - PNG EXIF metadata (invisible)
+   - Visible watermark (optional)
 
-21. **The Super Bowl Flush:** "Fetch the water pressure data for my city (Open Data API). Overlay it with the timestamp of the Super Bowl halftime show."
-    *   _Example Failure:_ Finding and cleaning the specific city API data is hit-or-miss; rendering the minute-by-minute drop requires precision.
-22. **311 vs. Full Moon:** "Get the 311 noise complaint records for Chicago. Overlay the volume with the lunar cycle. Is it a myth?"
-    *   _Example Failure:_ 311 databases are massive; plotting them against a lunar calendar requires complex custom logic.
-23. **Traffic vs. Fast Food:** "Fetch traffic sensor data for Main St. Compare congestion levels before and after the Chick-fil-A opened on Nov 1st."
-    *   _Example Failure:_ Geospatial traffic data is noisy and hard to aggregate correctly in a simple prompt.
-24. **Air Quality vs. ER:** "Fetch PM2.5 levels for Los Angeles. Compare with a dataset of Asthma ER admissions."
-    *   _Example Failure:_ Joining these disparate datasets (environmental vs. health) often leads to "I can't find that dataset" refusals.
-25. **Crime vs. Streetlights:** "Map the location of broken streetlights (City API). Overlay with the coordinates of car break-ins. Is there a cluster?"
-    *   _Example Failure:_ Geospatial correlation ("Cluster finding") requires visual inspection, not just text summary.
+3. **Verification:** Anyone can:
+   - Drag image back into D4DA
+   - D4DA re-fetches data, re-runs query
+   - Compares hash → "Verified" or "Mismatch"
+
+### Why It Matters
+
+- Creates **chain of custody** for shared insights
+- Enables **viral verification** (share chart → others verify)
+- Builds **trust** in community-generated analysis
+
+---
+
+## 14. Appendix: Technical Constraints
+
+### Browser Limits
+
+- **Memory:** ~2-4GB heap (varies by browser)
+- **Storage:** OPFS quota (typically 10-20% of disk)
+- **Rendering:** WebGPU requires Chrome 119+ / Firefox 141+ / Safari 26+
+
+### Performance Mandates
+
+- **TTIP (Time to Interactive Photon):** <300ms for 1M rows (browser), 10M rows (desktop)
+- **Frame Budget:** 16ms (60fps target); Governor PID adjusts LOD
+- **Query Latency:** <100ms for indexed lookups
+
+### Privacy Guarantees
+
+- **Browser:** Best-effort (client-side only; no server uploads)
+- **Desktop:** Sovereign (TPM encryption; anti-capture available)
+
+---
+
+## 15. Glossary
+
+| Term | Definition |
+|------|------------|
+| **Bi-Temporal** | Tracking both `event_time` (when it happened) and `record_time` (when we knew it) |
+| **ASOF JOIN** | Temporal join that aligns events with the most recent preceding value |
+| **Attestation** | Cryptographic proof of data provenance (hash + source + timestamp) |
+| **Portable Truth** | Image with embedded hash for verification |
+| **LOD** | Level of Detail (decimation for performance) |
+| **Governor** | PID controller managing frame budget and memory |
+| **CID** | Content Identifier (IPFS hash) |
+| **Stake** | Economic collateral backing data quality claims |

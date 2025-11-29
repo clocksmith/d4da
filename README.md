@@ -1,133 +1,165 @@
-# D4DA: The Curiosity Engine
+# D4DA: The Data Commons
 
-**D4DA** (D4DA 4 Distributed/Direct Alignment) is a high-fidelity reality engine for time-series correlation. It follows a simple recursive loop: **Retrieve, Align, Render.**
+**D4DA** is a **P2P Verified Time-Series Data Network**—a platform where contributors earn by collecting and verifying data, while consumers get free tools to query and visualize the world's largest community-curated data commons.
 
-See [AGENTS.md](AGENTS.md) for the active code-writing agent profile.
+**One-liner:** *"Contribute, verify, visualize, earn."*
 
-This repository contains the **Browser-First Substrate (Phase 1)**. It keeps ingest, storage, alignment, and rendering entirely inside the browser using DuckDB-Wasm, OPFS, and zero-copy WebGPU pipelines. There is no cloud backend, no data upload, and no external runtime.
+## The Vision
 
-**Key Capabilities:**
-*   **The Physics Wall:** Renders millions of data points at 60fps (WebGPU), surpassing the static HTML limits of Cloud LLMs.
-*   **The Privacy Wall:** Processes sensitive data (Health, Finance) locally in-memory or via OPFS.
-*   **Crisis Alpha:** Ships with "zero-setup" hosted Parquet streams for Bitcoin, Gold, and Macro-volatility.
+The alternative data market is $9-12B and growing 50%+ annually, yet data remains fragmented, unverified, and locked in expensive silos. D4DA creates a unified, verified data commons where:
+
+- **Contributors** add time-series data with cryptographic provenance and earn 85% of access fees
+- **Consumers** get free, high-performance tools (DuckDB + WebGPU) to query and visualize
+- **Builders** create visualization plugins and earn through the marketplace
+- **Trust** is established through hybrid verification (source attestation + community validation + staking)
+
+See [VISION.md](VISION.md) for full specification.
 
 ## Documentation
-*   [VISION.md](VISION.md): Full specification (Architecture, CUJs, "Browser vs Desktop" strategy).
-*   [TODO.md](TODO.md): Roadmap, phase tasks, and open work.
-*   [docs/checklists/](docs/checklists/): Per-phase validation notes.
 
-## Highlights
+| Document | Description |
+|----------|-------------|
+| [VISION.md](VISION.md) | Strategic vision, personas, monetization, phased rollout |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Layered technical architecture and API surfaces |
+| [TODO.md](TODO.md) | Implementation roadmap and priorities |
+| [AGENTS.md](AGENTS.md) | Code agent profile and development guidelines |
+| [docs/checklists/](docs/checklists/) | Per-phase validation checklists |
 
--   **Bi-temporal Fabric** – `src/lib/db.ts`, `src/workers/db.worker.ts`: DuckDB-Wasm + OPFS persistence. Handles the "Event Time" vs "Knowledge Time" schema to prevent look-ahead bias.
--   **Crisis Alpha Stubs** – hosted Parquet files (Bitcoin, GSCPI) in `public/` demonstrate how HTTP Range streaming will work once the automated pipeline lands.
--   **Renderer Hot Path** – `src/lib/renderer.ts`: Arrow IPC → Float64 arrays → Canvas Path2D with viewport culling. Serves as the staging point for the upcoming WebGPU shaders.
--   **Governor** – `src/platform/governor.ts`: A PID Controller that monitors frame budget (16ms) and browser memory pressure. Warns users to upgrade to **D4DA Desktop** (Rust/Tauri) when heaps exceed ~2GB.
+## Core Capabilities
+
+### Free Query & Visualization Tools
+
+- **DuckDB-Wasm:** SQL queries on time-series data, entirely in-browser
+- **WebGPU Renderer:** 60fps visualization of millions of data points
+- **ASOF JOIN:** Temporal alignment for mismatched frequencies
+- **Portable Truth:** Export charts with embedded verification hashes
+
+### P2P Data Network
+
+- **Data Catalog:** Browse community-contributed data streams
+- **Hybrid Verification:** Source attestation + community validation + staking
+- **Contributor Monetization:** 85% of access fees go to data contributors
+- **Plugin Marketplace:** Community-built visualizations
 
 ## Repository Layout
 
 ```
-benchmarks/                # HTML runner + TypeScript modules for exit gates
-public/                    # Static assets (DuckDB bundles, Crisis Alpha Parquet stubs)
 src/
-  components/              # Preact wrappers (Observer UI only)
-  lib/                     # Substrate core (DuckDB bindings, renderer, types)
-  platform/                # Capability detection, Governor (PID)
-  benchmarks/              # Benchmark modules
-VISION.md                  # Architecture spec
-TODO.md                    # Roadmap tasks
+  catalog/              # [L2] Data discovery & attestation
+    types.ts            # FeedMetadata schema, branded types
+    index.ts            # DataCatalog API (search, publish)
+    storage.ts          # IndexedDB persistence
+    attestation.ts      # SHA-256 hashing, verification
+  plugins/              # [L6] Plugin system
+    types.ts            # Plugin manifest, SDK types
+    sdk.ts              # Plugin SDK implementation
+    host.ts             # Plugin host (iframe sandbox)
+    examples/           # Example plugins (line, candlestick, heatmap)
+  data/                 # [L3] Bootstrap data & fetchers
+    bootstrap.ts        # Seed feed definitions (Crisis Alpha, FRED, Weather)
+    fetchers/           # API clients (FRED, Coinbase)
+  components/           # [L6] Preact UI components
+    Canvas.tsx          # Time-series visualization canvas
+    CatalogBrowser.tsx  # Feed search and discovery UI
+    ContributorPortal.tsx # Data upload and publish UI
+    VerificationBadge.tsx # Verification status indicator
+    PluginMarketplace.tsx # Plugin browse/install UI
+    DebugOverlay.tsx    # Performance metrics overlay
+  lib/                  # Core substrate (DuckDB bindings, renderer, types)
+    interactions.ts     # Pan/zoom interaction controller
+    webgpu-renderer.ts  # WebGPU renderer with Canvas 2D fallback
+  workers/              # Background processing (DuckDB worker)
+  platform/             # Capability detection, Governor PID
+  benchmarks/           # Performance modules
+public/                 # Static assets, Crisis Alpha Parquet stubs
+benchmarks/             # HTML runner for exit gates
+docs/
+  checklists/           # Phase validation lists
 ```
 
-## Ingestion Channels
+## Architecture Layers
 
-D4DA (Browser Mode) relies on **"Data Liberation"** and **Hosted Streams**. (Note: Python Sidecars are restricted to the Desktop/Tauri build).
+D4DA is built on six discrete layers:
 
-| Channel | Use Case | Mechanism | Limit (Browser) |
-| --- | --- | --- | --- |
-| **Crisis Alpha** | Macro/Crypto Volatility | Hosted Parquet stream (HTTP Range) | Streaming (Low RAM) |
-| **Data Liberation** | GDPR Exports (Oura, Spotify) | Drag-and-Drop (File API) | ~2GB Heap Limit |
-| **Direct Feed** | CORS-enabled APIs | Browser `fetch()` | CORS Restricted |
+| Layer | Purpose | Key Technologies |
+|-------|---------|------------------|
+| **1. Network** | P2P data sharing, payments | IPFS, Lightning/L2, WalletConnect |
+| **2. Catalog** | Data discovery, attestation | Metadata schema, hash anchoring |
+| **3. Storage** | Bi-temporal time-series | DuckDB-Wasm/rs, Arrow, Parquet |
+| **4. Execution** | Query processing | ASOF JOIN, prepared statements |
+| **5. Transport** | Zero-copy data transfer | Arrow IPC, transferable buffers |
+| **6. Presentation** | Visualization, plugins | WebGPU, Plugin SDK, Web Components |
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed API surfaces.
+
+## Data Types
+
+| Type | Example | Verification |
+|------|---------|--------------|
+| Public APIs | FRED, NOAA, exchanges | Source attestation (URL + hash) |
+| Personal exports | Oura, brokerage GDPR | Export hash + user signature |
+| Proprietary feeds | Scraped alt-data | Contributor reputation + stake |
+| Community-derived | Aggregated indexes | Reproducible methodology |
 
 ## Prerequisites
 
--   Node.js 20+
--   Chrome/Edge 119+ (Required for full OPFS + WebGPU support)
--   **Tier A Hardware:** Discrete GPU recommended for >1M row rendering.
--   *Note:* Ideally run on a machine with 8GB+ RAM to give the browser heap breathing room.
+- Node.js 20+
+- Chrome 119+ / Firefox 141+ / Safari 26+ (for full WebGPU support)
+- 8GB+ RAM recommended for large datasets
 
 ## Setup & Run
 
-Install dependencies:
 ```bash
+# Install dependencies
 npm install
-```
 
-**Phase 1 (Playground) Dev Server:**
-Serve the repo root and open the app shell:
-```bash
+# Development server
 npm run dev
 # Visit http://localhost:5173
-```
 
-**Benchmarks (Exit Gates):**
-Validate the "Physics Wall" capabilities of your browser:
-```bash
+# Type checking
+npm run type-check
+
+# Production build
+npm run build
+
+# Run benchmarks
 open http://localhost:5173/benchmarks/
 ```
-Console output shows PASS/FAIL for OPFS throughput, ASOF join latency, and Canvas/WebGPU FPS.
 
-## Development Scripts
+## Verification Protocol
 
--   `npm run dev` – Vite dev server (HMR enabled).
--   `npm run build` – Production build (Outputs to `dist/`).
--   `npm run type-check` – TypeScript validation.
+D4DA implements **Portable Truth**—cryptographic verification for shared insights:
 
-**Architecture Note:** The "hot path" (DuckDB → Arrow → Renderer) is framework-agnostic. Preact components are strictly observers; they never drive the physics engine directly.
+1. **Hash Calculation:** SHA-256 of dataset + query + timestamp
+2. **Embedding:** Hash written to PNG EXIF metadata
+3. **Verification:** Drag image back into D4DA to verify integrity
 
-## Style Guide (Monochrome Symbolics)
+This creates a chain of custody for community-generated analysis.
 
-Consistent iconography keeps the UI readable in text-first contexts (logs, terminals, documentation). We map emoji-like concepts to dedicated Unicode characters:
+## Monetization
 
-### Status & System Indicators
+| Revenue Stream | Split |
+|---------------|-------|
+| Data access fees | Contributor 85% / Platform 15% |
+| Plugin sales | Creator 70% / Platform 30% |
+| Enterprise API | Platform 100% |
 
-| Concept | Symbol | Unicode Name |
-| --- | --- | --- |
-| Success / Online | `★` | Black Star |
-| Error / Offline | `☒` | Ballot Box with X |
-| Warning | `☡` | Caution Sign |
-| Info / Note | `☛` | Black Right Pointing Index |
-| Busy / Processing | `☍` | Opposition |
-| Local Env | `☖` | White Shogi Piece |
-| Cloud Env | `☁` | Cloud |
-| Safety Layer | `☨` | Cross of Lorraine |
+## Style Guide
 
-### Files, Data & Assets
+We use monochrome Unicode symbols (no emoji). See the full symbol table in [EMOJI.md](EMOJI.md).
 
-| Concept | Symbol | Unicode Name |
-| --- | --- | --- |
-| Folder / Directory | `☗` | Black Shogi Piece |
-| File (Generic) | `☐` | Ballot Box |
-| Config | `⎈` | Helm Symbol |
-| Source Code | `☰` | Trigram for Heaven |
-| Data Structure | `☷` | Trigram for Earth |
-| Network / Web | `☊` | Ascending Node |
-| Styles / UI | `☲` | Trigram for Fire |
-| Image / Asset | `☻` | Black Smiling Face |
-| Archive / Package | `⛝` | Squared Saltire |
-| Document / PDF | `☙` | Fleuron |
+| Concept | Symbol | | Concept | Symbol |
+|---------|--------|-|---------|--------|
+| Success | `★` | | Error | `☒` |
+| Warning | `☡` | | Info | `☛` |
+| Folder | `☗` | | File | `☐` |
+| Search | `⚲` | | Execute | `☇` |
 
-### Actions & Controls
+## Contributing
 
-| Concept | Symbol | Unicode Name |
-| --- | --- | --- |
-| Search / Query | `⚲` | Neutergender |
-| Edit / Write | `✎` | Lower Right Pencil |
-| Delete / Cut | `✄` | Black Scissors |
-| Create / Add | `☩` | Cross of Jerusalem |
-| Execute / Run | `☇` | Lightning |
-| Sync / Refresh | `♺` | Recycle Symbol |
-| Save / Commit | `⚿` | Squared Key |
-| Rollback / Undo | `☈` | Thunderstorm |
-| Approve | `✓` | Check Mark |
-| Reject | `☩` | Cross of Jerusalem |
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, testing, and PR guidelines.
 
-Reserve the "Future" glyphs (e.g., `☫`, `☋`, `☏`, `⛯`) for upcoming Swarm/Voice/Sandbox features so we maintain consistent semantics.
+## License
+
+[MIT](LICENSE)

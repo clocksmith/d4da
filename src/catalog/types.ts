@@ -1,0 +1,661 @@
+/**
+ * Catalog Layer Types (Layer 2)
+ *
+ * This file defines the core data structures for the D4DA data catalog:
+ * - FeedMetadata: Discovery and access information for data streams
+ * - Attestation: Cryptographic proofs of data provenance
+ * - Verification: Trust signals and quality indicators
+ * - Pricing: Monetization models for data access
+ *
+ * These types are the contract between the catalog, network, and UI layers.
+ * This file intentionally contains zero runtime logic.
+ */
+
+// =============================================================================
+// Branded Types (Type-safe identifiers)
+// =============================================================================
+
+/** Unique identifier for a data feed (UUID v4). */
+export type FeedId = string & { readonly __brand: 'FeedId' };
+
+/** Content identifier (IPFS CID). */
+export type CID = string & { readonly __brand: 'CID' };
+
+/** Ethereum-compatible address (0x prefixed, 40 hex chars). */
+export type Address = string & { readonly __brand: 'Address' };
+
+/** SHA-256 hash (64 hex chars). */
+export type Hash = string & { readonly __brand: 'Hash' };
+
+/** Cryptographic signature. */
+export type Signature = string & { readonly __brand: 'Signature' };
+
+/** Transaction hash (blockchain). */
+export type TxHash = string & { readonly __brand: 'TxHash' };
+
+/** Unix timestamp in milliseconds. */
+export type Timestamp = number & { readonly __brand: 'Timestamp' };
+
+/** Duration in milliseconds. */
+export type Duration = number & { readonly __brand: 'Duration' };
+
+// =============================================================================
+// Type Guards and Constructors
+// =============================================================================
+
+/** Create a FeedId from a string (validates UUID format). */
+export function feedId(id: string): FeedId {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    throw new Error(`Invalid FeedId: ${id}`);
+  }
+  return id as FeedId;
+}
+
+/** Create a CID from a string (validates CIDv1 format). */
+export function cid(value: string): CID {
+  // CIDv1 starts with 'b' (base32) or 'z' (base58btc) or 'Qm' (CIDv0)
+  if (!/^(b[a-z2-7]{58,}|z[1-9A-HJ-NP-Za-km-z]{46,}|Qm[1-9A-HJ-NP-Za-km-z]{44})$/.test(value)) {
+    throw new Error(`Invalid CID: ${value}`);
+  }
+  return value as CID;
+}
+
+/** Create an Address from a string (validates Ethereum format). */
+export function address(value: string): Address {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(value)) {
+    throw new Error(`Invalid Address: ${value}`);
+  }
+  return value.toLowerCase() as Address;
+}
+
+/** Create a Hash from a string (validates SHA-256 format). */
+export function hash(value: string): Hash {
+  if (!/^[0-9a-fA-F]{64}$/.test(value)) {
+    throw new Error(`Invalid Hash: ${value}`);
+  }
+  return value.toLowerCase() as Hash;
+}
+
+/** Create a Timestamp from a number or Date. */
+export function timestamp(value: number | Date): Timestamp {
+  const ts = typeof value === 'number' ? value : value.getTime();
+  if (!Number.isFinite(ts) || ts < 0) {
+    throw new Error(`Invalid Timestamp: ${value}`);
+  }
+  return ts as Timestamp;
+}
+
+/** Create a Duration from a number. */
+export function duration(ms: number): Duration {
+  if (!Number.isFinite(ms) || ms < 0) {
+    throw new Error(`Invalid Duration: ${ms}`);
+  }
+  return ms as Duration;
+}
+
+/** Generate a new random FeedId (UUID v4). */
+export function generateFeedId(): FeedId {
+  const hex = (n: number) => Math.floor(Math.random() * 16).toString(16);
+  const s = (n: number) => Array.from({ length: n }, hex).join('');
+  return feedId(`${s(8)}-${s(4)}-4${s(3)}-${['8', '9', 'a', 'b'][Math.floor(Math.random() * 4)]}${s(3)}-${s(12)}`);
+}
+
+// =============================================================================
+// Enums and Constants
+// =============================================================================
+
+/** Data update frequency categories. */
+export type Frequency =
+  | 'tick'        // Sub-second (trades, quotes)
+  | 'second'      // Per-second
+  | 'minute'      // Per-minute
+  | 'hourly'      // Per-hour
+  | 'daily'       // Per-day
+  | 'weekly'      // Per-week
+  | 'monthly'     // Per-month
+  | 'irregular';  // No fixed schedule
+
+/** Pricing model for data access. */
+export type PricingType =
+  | 'free'         // No payment required
+  | 'per_query'    // Pay per query/download
+  | 'subscription' // Recurring payment
+  | 'one_time';    // Single purchase for lifetime access
+
+/** Currency for payments. */
+export type Currency = 'sats' | 'wei' | 'usd';
+
+/** Verification level (cumulative trust signals). */
+export type VerificationLevel =
+  | 'unverified'           // No verification
+  | 'source_verified'      // Hash matches source re-fetch
+  | 'community_confirmed'  // 3+ independent attestations
+  | 'stake_backed';        // Economic collateral at risk
+
+/** Data category for discovery. */
+export type Category =
+  | 'crypto'
+  | 'equities'
+  | 'forex'
+  | 'commodities'
+  | 'macro'
+  | 'weather'
+  | 'health'
+  | 'social'
+  | 'custom';
+
+// =============================================================================
+// Core Data Structures
+// =============================================================================
+
+/**
+ * Temporal coverage of a data feed.
+ */
+export interface TemporalCoverage {
+  /** Earliest data point (Unix ms). */
+  start: Timestamp;
+  /** Latest data point (Unix ms). */
+  end: Timestamp;
+  /** Typical update frequency. */
+  frequency: Frequency;
+  /** Timezone of the source (IANA format, e.g., "America/New_York"). */
+  timezone?: string;
+}
+
+/**
+ * Source provenance information.
+ */
+export interface SourceInfo {
+  /** Original source URL (for re-verification). */
+  url?: string;
+  /** Collection method description. */
+  method?: string;
+  /** API name or provider. */
+  provider?: string;
+  /** When the attestation was created. */
+  attestedAt: Timestamp;
+  /** Additional source metadata. */
+  metadata?: Record<string, unknown>;
+}
+
+/**
+ * Verification status and trust signals.
+ */
+export interface VerificationStatus {
+  /** Current verification level. */
+  level: VerificationLevel;
+  /** Whether hash matches source re-fetch. */
+  sourceVerified: boolean;
+  /** Number of independent community attestations. */
+  communityAttestations: number;
+  /** Amount of tokens staked (in smallest unit). */
+  stakeAmount?: bigint;
+  /** Last verification timestamp. */
+  lastVerifiedAt?: Timestamp;
+  /** List of attester addresses. */
+  attesters?: Address[];
+}
+
+/**
+ * Pricing configuration for data access.
+ */
+export interface Pricing {
+  /** Pricing model type. */
+  type: PricingType;
+  /** Price amount (in smallest currency unit). */
+  amount?: bigint;
+  /** Currency for payment. */
+  currency?: Currency;
+  /** Subscription period (for subscription type). */
+  period?: Duration;
+  /** Custom pricing metadata. */
+  metadata?: Record<string, unknown>;
+}
+
+/**
+ * Contributor information.
+ */
+export interface Contributor {
+  /** Wallet address. */
+  address: Address;
+  /** Display name (optional). */
+  name?: string;
+  /** Reputation score (0-100). */
+  reputation: number;
+  /** Total feeds contributed. */
+  feedCount: number;
+  /** Account creation timestamp. */
+  createdAt: Timestamp;
+}
+
+/**
+ * Feed usage statistics.
+ */
+export interface FeedStats {
+  /** Total number of data rows. */
+  rowCount: number;
+  /** Size in bytes. */
+  sizeBytes: number;
+  /** Total download/query count. */
+  accessCount: number;
+  /** Unique users who accessed. */
+  uniqueUsers: number;
+  /** Last access timestamp. */
+  lastAccessedAt?: Timestamp;
+  /** Last update timestamp. */
+  lastUpdatedAt: Timestamp;
+}
+
+/**
+ * Complete feed metadata for catalog discovery.
+ * This is the primary data structure for the catalog layer.
+ */
+export interface FeedMetadata {
+  // === Identity ===
+  /** Unique feed identifier. */
+  id: FeedId;
+  /** Content identifier (IPFS CID). */
+  cid: CID;
+
+  // === Contributor ===
+  /** Feed contributor/owner. */
+  contributor: Contributor;
+
+  // === Description ===
+  /** Human-readable name. */
+  name: string;
+  /** Detailed description (markdown supported). */
+  description: string;
+  /** Searchable tags. */
+  tags: string[];
+  /** Primary category. */
+  category: Category;
+  /** Unit of measurement (e.g., "USD", "celsius"). */
+  unit?: string;
+
+  // === Temporal ===
+  /** Temporal coverage information. */
+  coverage: TemporalCoverage;
+
+  // === Provenance ===
+  /** Source information. */
+  source: SourceInfo;
+
+  // === Trust ===
+  /** Verification status. */
+  verification: VerificationStatus;
+
+  // === Access ===
+  /** Pricing configuration. */
+  pricing: Pricing;
+
+  // === Statistics ===
+  /** Usage statistics. */
+  stats: FeedStats;
+
+  // === Metadata ===
+  /** Feed creation timestamp. */
+  createdAt: Timestamp;
+  /** Last metadata update timestamp. */
+  updatedAt: Timestamp;
+  /** Schema version for migrations. */
+  schemaVersion: number;
+}
+
+// =============================================================================
+// Attestation Types
+// =============================================================================
+
+/**
+ * Subject of an attestation.
+ */
+export interface AttestationSubject {
+  /** Type of subject being attested. */
+  type: 'feed' | 'claim' | 'plugin';
+  /** Subject identifier. */
+  id: FeedId | string;
+  /** Content identifier. */
+  cid: CID;
+}
+
+/**
+ * Cryptographic proof for attestation.
+ */
+export interface AttestationProof {
+  /** SHA-256 hash of the attested content. */
+  dataHash: Hash;
+  /** Attester's cryptographic signature. */
+  signature: Signature;
+  /** Optional L2 anchor transaction hash. */
+  anchorTx?: TxHash;
+  /** Signature algorithm used. */
+  algorithm: 'secp256k1' | 'ed25519';
+}
+
+/**
+ * Source verification result (for re-fetch comparison).
+ */
+export interface SourceVerification {
+  /** Original source URL. */
+  url: string;
+  /** When source was fetched. */
+  fetchedAt: Timestamp;
+  /** Hash of the fetched response. */
+  responseHash: Hash;
+  /** Whether hash matches the attestation. */
+  matches: boolean;
+}
+
+/**
+ * Complete attestation record.
+ */
+export interface Attestation {
+  /** Unique attestation identifier. */
+  id: string;
+  /** What is being attested. */
+  subject: AttestationSubject;
+  /** Who is attesting. */
+  attester: Address;
+  /** When attestation was created. */
+  timestamp: Timestamp;
+  /** Cryptographic proof. */
+  proof: AttestationProof;
+  /** Optional source verification. */
+  sourceVerification?: SourceVerification;
+  /** Attestation type. */
+  type: 'source' | 'community' | 'stake';
+  /** Whether attestation is still valid. */
+  valid: boolean;
+  /** Optional revocation reason. */
+  revocationReason?: string;
+}
+
+// =============================================================================
+// Query and Filter Types
+// =============================================================================
+
+/**
+ * Options for searching the catalog.
+ */
+export interface CatalogSearchOptions {
+  /** Text search query (matches name, description). */
+  query?: string;
+  /** Filter by tags (OR logic). */
+  tags?: string[];
+  /** Filter by category. */
+  category?: Category;
+  /** Filter by contributor address. */
+  contributor?: Address;
+  /** Minimum reputation score. */
+  minReputation?: number;
+  /** Minimum verification level. */
+  minVerification?: VerificationLevel;
+  /** Maximum price (0 for free only). */
+  maxPrice?: bigint;
+  /** Price currency filter. */
+  currency?: Currency;
+  /** Temporal range filter (feed must overlap). */
+  temporalRange?: {
+    start: Timestamp;
+    end: Timestamp;
+  };
+  /** Sort field. */
+  sortBy?: 'relevance' | 'created' | 'updated' | 'popularity' | 'reputation';
+  /** Sort direction. */
+  sortOrder?: 'asc' | 'desc';
+  /** Maximum results to return. */
+  limit?: number;
+  /** Offset for pagination. */
+  offset?: number;
+}
+
+/**
+ * Result of a catalog search.
+ */
+export interface CatalogSearchResult {
+  /** Matching feeds. */
+  feeds: FeedMetadata[];
+  /** Total number of matches (for pagination). */
+  total: number;
+  /** Search execution time in ms. */
+  executionTimeMs: number;
+}
+
+// =============================================================================
+// Event Types (for subscriptions)
+// =============================================================================
+
+/** Catalog event types. */
+export type CatalogEventType =
+  | 'feed:created'
+  | 'feed:updated'
+  | 'feed:deleted'
+  | 'attestation:created'
+  | 'attestation:revoked'
+  | 'verification:updated';
+
+/**
+ * Catalog event for subscriptions.
+ */
+export interface CatalogEvent<T = unknown> {
+  /** Event type. */
+  type: CatalogEventType;
+  /** Event timestamp. */
+  timestamp: Timestamp;
+  /** Associated feed ID (if applicable). */
+  feedId?: FeedId;
+  /** Event payload. */
+  payload: T;
+}
+
+// =============================================================================
+// Validation Helpers
+// =============================================================================
+
+/**
+ * Validation result with detailed errors.
+ */
+export interface ValidationResult {
+  /** Whether validation passed. */
+  valid: boolean;
+  /** List of validation errors. */
+  errors: ValidationError[];
+}
+
+/**
+ * Detailed validation error.
+ */
+export interface ValidationError {
+  /** Field path (e.g., "pricing.amount"). */
+  field: string;
+  /** Error message. */
+  message: string;
+  /** Error code for programmatic handling. */
+  code: string;
+}
+
+/**
+ * Validate FeedMetadata structure.
+ */
+export function validateFeedMetadata(feed: Partial<FeedMetadata>): ValidationResult {
+  const errors: ValidationError[] = [];
+
+  // Required fields
+  if (!feed.id) {
+    errors.push({ field: 'id', message: 'Feed ID is required', code: 'REQUIRED' });
+  }
+  if (!feed.cid) {
+    errors.push({ field: 'cid', message: 'CID is required', code: 'REQUIRED' });
+  }
+  if (!feed.name?.trim()) {
+    errors.push({ field: 'name', message: 'Name is required', code: 'REQUIRED' });
+  }
+  if (!feed.description?.trim()) {
+    errors.push({ field: 'description', message: 'Description is required', code: 'REQUIRED' });
+  }
+  if (!feed.contributor?.address) {
+    errors.push({ field: 'contributor.address', message: 'Contributor address is required', code: 'REQUIRED' });
+  }
+
+  // Name length
+  if (feed.name && feed.name.length > 100) {
+    errors.push({ field: 'name', message: 'Name must be 100 characters or less', code: 'MAX_LENGTH' });
+  }
+
+  // Description length
+  if (feed.description && feed.description.length > 5000) {
+    errors.push({ field: 'description', message: 'Description must be 5000 characters or less', code: 'MAX_LENGTH' });
+  }
+
+  // Tags limit
+  if (feed.tags && feed.tags.length > 20) {
+    errors.push({ field: 'tags', message: 'Maximum 20 tags allowed', code: 'MAX_COUNT' });
+  }
+
+  // Temporal coverage validation
+  if (feed.coverage) {
+    if (feed.coverage.start > feed.coverage.end) {
+      errors.push({ field: 'coverage', message: 'Start time must be before end time', code: 'INVALID_RANGE' });
+    }
+  }
+
+  // Pricing validation
+  if (feed.pricing) {
+    if (feed.pricing.type !== 'free' && (feed.pricing.amount === undefined || feed.pricing.amount < 0n)) {
+      errors.push({ field: 'pricing.amount', message: 'Price amount required for paid feeds', code: 'REQUIRED' });
+    }
+    if (feed.pricing.type === 'subscription' && !feed.pricing.period) {
+      errors.push({ field: 'pricing.period', message: 'Subscription period required', code: 'REQUIRED' });
+    }
+  }
+
+  // Reputation bounds
+  if (feed.contributor?.reputation !== undefined) {
+    if (feed.contributor.reputation < 0 || feed.contributor.reputation > 100) {
+      errors.push({ field: 'contributor.reputation', message: 'Reputation must be 0-100', code: 'OUT_OF_RANGE' });
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+  };
+}
+
+// =============================================================================
+// Factory Functions
+// =============================================================================
+
+/** Current schema version for migrations. */
+export const CURRENT_SCHEMA_VERSION = 1;
+
+/**
+ * Create a new FeedMetadata with defaults.
+ * Accepts plain numbers for timestamps and converts them to branded types.
+ */
+export function createFeedMetadata(
+  params: Pick<FeedMetadata, 'name' | 'description' | 'category'> & {
+    cid: CID;
+    contributorAddress: Address;
+    tags?: string[];
+    unit?: string;
+    coverage: {
+      start: number;
+      end: number;
+      frequency: Frequency;
+      timezone?: string;
+    };
+    source: Omit<SourceInfo, 'attestedAt'>;
+    pricing?: {
+      type: PricingType;
+      amount?: bigint;
+      currency?: Currency;
+      period?: number;
+    };
+  }
+): FeedMetadata {
+  const now = timestamp(Date.now());
+
+  return {
+    id: generateFeedId(),
+    cid: params.cid,
+    contributor: {
+      address: params.contributorAddress,
+      reputation: 0,
+      feedCount: 0,
+      createdAt: now,
+    },
+    name: params.name,
+    description: params.description,
+    tags: params.tags ?? [],
+    category: params.category,
+    unit: params.unit,
+    coverage: {
+      ...params.coverage,
+      start: timestamp(params.coverage.start),
+      end: timestamp(params.coverage.end),
+      frequency: params.coverage.frequency,
+    },
+    source: {
+      ...params.source,
+      attestedAt: now,
+    },
+    verification: {
+      level: 'unverified',
+      sourceVerified: false,
+      communityAttestations: 0,
+    },
+    pricing: {
+      type: params.pricing?.type ?? 'free',
+      amount: params.pricing?.amount,
+      currency: params.pricing?.currency,
+      period: params.pricing?.period ? duration(params.pricing.period) : undefined,
+    },
+    stats: {
+      rowCount: 0,
+      sizeBytes: 0,
+      accessCount: 0,
+      uniqueUsers: 0,
+      lastUpdatedAt: now,
+    },
+    createdAt: now,
+    updatedAt: now,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+  };
+}
+
+/**
+ * Create a new Attestation.
+ */
+export function createAttestation(
+  params: Pick<Attestation, 'subject' | 'attester' | 'type'> & {
+    dataHash: Hash;
+    signature: Signature;
+    algorithm?: 'secp256k1' | 'ed25519';
+    sourceUrl?: string;
+  }
+): Attestation {
+  const now = timestamp(Date.now());
+
+  return {
+    id: crypto.randomUUID(),
+    subject: params.subject,
+    attester: params.attester,
+    timestamp: now,
+    proof: {
+      dataHash: params.dataHash,
+      signature: params.signature,
+      algorithm: params.algorithm ?? 'secp256k1',
+    },
+    sourceVerification: params.sourceUrl
+      ? {
+          url: params.sourceUrl,
+          fetchedAt: now,
+          responseHash: params.dataHash,
+          matches: true,
+        }
+      : undefined,
+    type: params.type,
+    valid: true,
+  };
+}
