@@ -1,17 +1,24 @@
 /**
  * WebRTC Signaling Server
  *
- * Minimal WebSocket-based signaling server for D4DA peer-to-peer connections.
+ * WebSocket-based signaling server for D4DA peer-to-peer connections.
  * Handles:
  * - Peer registration and discovery
  * - SDP offer/answer exchange
  * - ICE candidate relay
+ * - Health check endpoint for load balancers
  *
  * Run with: npx tsx server/signaling.ts
  * Or: node --loader ts-node/esm server/signaling.ts
+ *
+ * Environment variables:
+ * - SIGNALING_PORT: WebSocket port (default: 8080)
+ * - HTTP_PORT: HTTP health check port (default: 8081)
+ * - ALLOWED_ORIGINS: Comma-separated list of allowed origins (default: *)
  */
 
 import { WebSocketServer, WebSocket } from 'ws';
+import { createServer, IncomingMessage, ServerResponse } from 'http';
 
 // =============================================================================
 // Types
@@ -48,6 +55,58 @@ const contentProviders = new Map<string, Set<string>>(); // contentHash -> Set<p
 // =============================================================================
 
 const PORT = parseInt(process.env.SIGNALING_PORT || '8080', 10);
+const HTTP_PORT = parseInt(process.env.HTTP_PORT || '8081', 10);
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '*').split(',').map(o => o.trim());
+
+// Create HTTP server for health checks and CORS preflight
+const httpServer = createServer((req: IncomingMessage, res: ServerResponse) => {
+  // CORS headers
+  const origin = req.headers.origin || '*';
+  if (ALLOWED_ORIGINS.includes('*') || ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
+  if (req.url === '/health' || req.url === '/') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      status: 'healthy',
+      peers: peers.size,
+      content: contentProviders.size,
+      uptime: process.uptime(),
+      timestamp: Date.now(),
+    }));
+    return;
+  }
+
+  if (req.url === '/stats') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      peers: peers.size,
+      contentHashes: contentProviders.size,
+      totalConnections: Array.from(peers.values()).reduce((sum, p) => sum + p.contentHashes.size, 0),
+      peerList: Array.from(peers.keys()).map(id => id.slice(0, 8) + '...'),
+    }));
+    return;
+  }
+
+  res.writeHead(404, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ error: 'Not found' }));
+});
+
+httpServer.listen(HTTP_PORT, () => {
+  console.log(`[Signaling] HTTP server listening on http://localhost:${HTTP_PORT}`);
+  console.log(`[Signaling]   - Health: http://localhost:${HTTP_PORT}/health`);
+  console.log(`[Signaling]   - Stats:  http://localhost:${HTTP_PORT}/stats`);
+});
+
 const wss = new WebSocketServer({ port: PORT });
 
 console.log(`[Signaling] Server starting on port ${PORT}...`);
@@ -249,8 +308,20 @@ setInterval(() => {
 process.on('SIGINT', () => {
   console.log('[Signaling] Shutting down...');
   wss.close(() => {
-    console.log('[Signaling] Server closed');
-    process.exit(0);
+    httpServer.close(() => {
+      console.log('[Signaling] Server closed');
+      process.exit(0);
+    });
+  });
+});
+
+process.on('SIGTERM', () => {
+  console.log('[Signaling] Received SIGTERM, shutting down...');
+  wss.close(() => {
+    httpServer.close(() => {
+      console.log('[Signaling] Server closed');
+      process.exit(0);
+    });
   });
 });
 

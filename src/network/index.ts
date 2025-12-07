@@ -48,6 +48,7 @@ export type {
   DataResponse,
   DHTConfig,
   WebRTCConfig,
+  IceTransportPolicy,
   DiscoveryConfig,
   BootstrapNode,
   TransferStats,
@@ -57,6 +58,9 @@ export {
   createDefaultDHTConfig,
   createDefaultWebRTCConfig,
   createDefaultDiscoveryConfig,
+  // STUN/TURN configuration helpers
+  DEFAULT_STUN_SERVERS,
+  createTurnServer,
 } from './types';
 
 // =============================================================================
@@ -124,6 +128,23 @@ export {
 } from './signaling';
 
 // =============================================================================
+// Network Manager (Main Orchestrator)
+// =============================================================================
+
+export type {
+  NetworkConfig,
+  NetworkState,
+  NetworkEventHandlers,
+} from './manager';
+
+export {
+  NetworkManager,
+  createNetworkManager,
+  getNetworkManager,
+  initNetworkManager,
+} from './manager';
+
+// =============================================================================
 // Re-export catalog types used by network layer
 // =============================================================================
 
@@ -145,12 +166,14 @@ export type {
 import { KademliaDHT, createDHT } from './dht';
 import { registerContentAnnouncer } from '../lib/content-store';
 import { SignalingClient, initSignalingClient, getSignalingClient } from './signaling';
-import type { PeerId, Hash, FeedId } from '../catalog/types';
+import { NetworkManager, initNetworkManager, getNetworkManager } from './manager';
+import type { PeerId, Hash, FeedId, Address } from '../catalog/types';
 
 /** Global network state (singleton). */
 let networkDHT: KademliaDHT | null = null;
 let networkPeerId: PeerId | null = null;
 let networkSignaling: SignalingClient | null = null;
+let networkManager: NetworkManager | null = null;
 
 /**
  * Generate a random peer ID.
@@ -171,6 +194,10 @@ function generatePeerId(): PeerId {
 export interface BootstrapOptions {
   /** Signaling server URL (e.g., 'ws://localhost:8080'). */
   signalingUrl?: string;
+  /** Wallet address for P2P identity (enables full P2P with receipts). */
+  walletAddress?: Address;
+  /** Use full NetworkManager (default: true when signalingUrl is provided). */
+  useNetworkManager?: boolean;
 }
 
 /**
@@ -180,21 +207,79 @@ export interface BootstrapOptions {
  * 1. Creates a DHT instance with a generated peer ID
  * 2. Wires ContentStore announcements to DHT.announce()
  * 3. Bootstraps the DHT with known nodes
- * 4. Optionally connects to a signaling server for WebRTC
+ * 4. Connects to signaling server for WebRTC peer discovery
+ * 5. Uses NetworkManager for full P2P functionality when signaling is available
  *
  * Call this once at app startup, after attachContentDatabase().
  *
  * @param options - Bootstrap options
- * @returns The DHT instance, peer ID, and optional signaling client
+ * @returns The DHT instance, peer ID, signaling client, and network manager
  */
 export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<{
   dht: KademliaDHT;
   peerId: PeerId;
   signaling: SignalingClient | null;
+  manager: NetworkManager | null;
 }> {
   if (networkDHT && networkPeerId) {
-    return { dht: networkDHT, peerId: networkPeerId, signaling: networkSignaling };
+    return { dht: networkDHT, peerId: networkPeerId, signaling: networkSignaling, manager: networkManager };
   }
+
+  // Get signaling URL from options or environment
+  const signalingUrl = options.signalingUrl ||
+    (typeof globalThis !== 'undefined' && (globalThis as Record<string, unknown>).__D4DA_SIGNALING_URL__ as string) ||
+    (typeof location !== 'undefined' && location.hostname === 'localhost' ? 'ws://localhost:8080' : null);
+
+  // If we have a signaling URL and wallet address, use full NetworkManager
+  const useManager = options.useNetworkManager !== false && signalingUrl && options.walletAddress;
+
+  if (useManager) {
+    console.log('[Network] Using full NetworkManager with P2P support');
+
+    const managerResult = await initNetworkManager(
+      { signalingUrl },
+      options.walletAddress!,
+      undefined, // wallet manager - optional for signing
+      {
+        onStateChange: (state) => {
+          console.log('[Network] Manager state:', state);
+        },
+        onPeerConnected: (peerId) => {
+          console.log('[Network] Peer connected:', peerId);
+        },
+        onPeerDisconnected: (peerId) => {
+          console.log('[Network] Peer disconnected:', peerId);
+        },
+        onError: (error) => {
+          console.warn('[Network] Manager error:', error);
+        },
+      }
+    );
+
+    if (managerResult.ok) {
+      networkManager = managerResult.value;
+      networkPeerId = networkManager.getPeerId();
+      // NetworkManager has its own DHT, but we expose it for compatibility
+      networkDHT = createDHT(networkPeerId!);
+      await networkDHT.bootstrap();
+
+      // Wire ContentStore to NetworkManager for announcements
+      registerContentAnnouncer(async (hash: Hash, feedId?: FeedId, sizeBytes?: number) => {
+        if (networkManager?.isReady()) {
+          await networkManager.announceContent(hash);
+          console.log('[Network] Announced via NetworkManager:', hash);
+        }
+      });
+
+      console.log('[Network] Full P2P network ready, peer ID:', networkPeerId);
+      return { dht: networkDHT, peerId: networkPeerId!, signaling: null, manager: networkManager };
+    } else {
+      console.warn('[Network] NetworkManager init failed, falling back to DHT-only:', managerResult.error);
+    }
+  }
+
+  // Fallback: DHT-only mode (local operation)
+  console.log('[Network] Using DHT-only mode (no signaling server)');
 
   // Generate peer ID (in production, derive from wallet)
   const peerId = generatePeerId();
@@ -203,9 +288,7 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
   const dht = createDHT(peerId);
 
   // Wire ContentStore announcements to DHT
-  // When content is stored, announce it to the DHT so peers can find it
   registerContentAnnouncer(async (hash: Hash, feedId?: FeedId, sizeBytes?: number) => {
-    // Announce to DHT that this peer has this content
     const result = await dht.announce(hash, peerId, `local:${peerId}`);
     if (!result.ok) {
       console.warn('[Network] Failed to announce content:', hash, result.error);
@@ -219,21 +302,16 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
     }
   });
 
-  // Bootstrap the DHT (connect to known nodes)
+  // Bootstrap the DHT
   const bootstrapResult = await dht.bootstrap();
   if (!bootstrapResult.ok) {
     console.warn('[Network] DHT bootstrap failed:', bootstrapResult.error);
-    // Continue anyway - local operation still works
   }
 
-  // Store for singleton access
   networkDHT = dht;
   networkPeerId = peerId;
 
-  // Connect to signaling server if URL provided
-  const signalingUrl = options.signalingUrl ||
-    (typeof globalThis !== 'undefined' && (globalThis as Record<string, unknown>).__D4DA_SIGNALING_URL__ as string);
-
+  // Try to connect to signaling server even in fallback mode
   if (signalingUrl) {
     console.log('[Network] Connecting to signaling server:', signalingUrl);
     const signalingResult = await initSignalingClient(signalingUrl, {
@@ -250,8 +328,6 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
 
     if (signalingResult.ok) {
       networkSignaling = signalingResult.value;
-
-      // Register with signaling server
       const registerResult = await networkSignaling.register(peerId, []);
       if (registerResult.ok) {
         console.log('[Network] Registered with signaling server');
@@ -263,9 +339,9 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
     }
   }
 
-  console.log('[Network] P2P network bootstrapped, peer ID:', peerId);
+  console.log('[Network] P2P network bootstrapped (DHT-only), peer ID:', peerId);
 
-  return { dht, peerId, signaling: networkSignaling };
+  return { dht, peerId, signaling: networkSignaling, manager: null };
 }
 
 /**
@@ -290,4 +366,12 @@ export function getNetworkPeerId(): PeerId | null {
  */
 export function getNetworkSignaling(): SignalingClient | null {
   return networkSignaling;
+}
+
+/**
+ * Get the current NetworkManager instance.
+ * Returns null if network hasn't been bootstrapped with full P2P support.
+ */
+export function getNetworkManagerInstance(): NetworkManager | null {
+  return networkManager;
 }

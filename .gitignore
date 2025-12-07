@@ -38,3 +38,10 @@ next-env.d.ts
 /src/generated
 /public/data
 /public/duckdb
+
+# foundry
+/contracts/out
+/contracts/cache
+/contracts/lib
+/contracts/.env
+/contracts/broadcast

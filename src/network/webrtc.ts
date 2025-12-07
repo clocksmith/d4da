@@ -100,9 +100,10 @@ export class WebRTCConnection {
     try {
       this.setState('connecting');
 
-      // Create peer connection
+      // Create peer connection with ICE configuration
       this.peerConnection = new RTCPeerConnection({
         iceServers: this.config.iceServers,
+        iceTransportPolicy: this.config.iceTransportPolicy,
       });
 
       // Setup event handlers
@@ -146,9 +147,10 @@ export class WebRTCConnection {
     try {
       this.setState('connecting');
 
-      // Create peer connection
+      // Create peer connection with ICE configuration
       this.peerConnection = new RTCPeerConnection({
         iceServers: this.config.iceServers,
+        iceTransportPolicy: this.config.iceTransportPolicy,
       });
 
       // Setup event handlers

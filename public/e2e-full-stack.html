@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D4DA Full Stack Test - Attestation + Payment</title>
+  <style>
+    body {
+      font-family: monospace;
+      background: #0a0a0a;
+      color: #0f0;
+      padding: 20px;
+    }
+    #log {
+      background: #111;
+      padding: 10px;
+      height: 400px;
+      overflow-y: auto;
+      border: 1px solid #333;
+      font-size: 12px;
+    }
+    .info { color: #0ff; }
+    .success { color: #0f0; }
+    .error { color: #f00; }
+    .attestation { color: #ff0; }
+    .payment { color: #f0f; }
+    h2 { color: #fff; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>D4DA Full Stack Test: Attestation + Payment</h1>
+  <div id="status">Initializing...</div>
+  <div id="peer-id">Peer ID: -</div>
+  <div id="role">Role: -</div>
+  <h2>Activity Log</h2>
+  <div id="log"></div>
+
+  <script type="module">
+    import { SignalingClient } from '/src/network/signaling.ts';
+    import { WebRTCConnection } from '/src/network/webrtc.ts';
+    import { sha256 } from '/src/catalog/attestation.ts';
+    // Real implementations
+    import { ReputationEngine } from '/src/reputation/engine.ts';
+    import { StakingManager } from '/src/staking/manager.ts';
+    import { timestamp } from '/src/catalog/types.ts';
+    // DuckDB for query tests
+    import * as duckdb from '/node_modules/@duckdb/duckdb-wasm/dist/duckdb-browser.mjs';
+
+    // Simple merkle root function
+    async function createMerkleRoot(hashes) {
+      if (hashes.length === 0) return await sha256('');
+      if (hashes.length === 1) return hashes[0];
+
+      const nextLevel = [];
+      for (let i = 0; i < hashes.length; i += 2) {
+        const left = hashes[i];
+        const right = hashes[i + 1] || left;
+        nextLevel.push(await sha256(left + right));
+      }
+      return createMerkleRoot(nextLevel);
+    }
+
+    // DuckDB initialization
+    async function initDuckDB() {
+      const DUCKDB_CONFIG = await duckdb.selectBundle({
+        mvp: {
+          mainModule: '/duckdb/duckdb-mvp.wasm',
+          mainWorker: '/duckdb/duckdb-browser-mvp.worker.js',
+        },
+        eh: {
+          mainModule: '/duckdb/duckdb-eh.wasm',
+          mainWorker: '/duckdb/duckdb-browser-eh.worker.js',
+        },
+      });
+      const logger = new duckdb.ConsoleLogger();
+      const worker = new Worker(DUCKDB_CONFIG.mainWorker);
+      db = new duckdb.AsyncDuckDB(logger, worker);
+      await db.instantiate(DUCKDB_CONFIG.mainModule);
+      return db;
+    }
+
+    const logEl = document.getElementById('log');
+    const statusEl = document.getElementById('status');
+    const peerIdEl = document.getElementById('peer-id');
+    const roleEl = document.getElementById('role');
+
+    function log(msg, type = 'info') {
+      const line = document.createElement('div');
+      line.className = type;
+      line.textContent = `[${new Date().toISOString().split('T')[1].slice(0, 12)}] ${msg}`;
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+      console.log(`[FullStack] ${msg}`);
+    }
+
+    // Get role from URL
+    const params = new URLSearchParams(location.search);
+    const role = params.get('role') || 'peer';
+    roleEl.textContent = `Role: ${role}`;
+    log(`Role: ${role}`);
+
+    // State
+    let peerId = null;
+    let signaling = null;
+    let connections = new Map();
+    let announcedData = new Map(); // hash -> { feedId, data, attestation }
+    let receivedData = new Map();
+    let db = null;
+    let isReady = false;
+
+    // Real implementations
+    const reputationEngine = new ReputationEngine();
+    const stakingManager = new StakingManager();
+
+    // Contributor stats (for reputation)
+    const contributorStats = new Map(); // address -> { verifications, passed, transfers, createdAt }
+
+    // Generate a deterministic "signature" for testing (in production, use real wallet)
+    async function mockSign(data, address) {
+      const message = typeof data === 'string' ? data : JSON.stringify(data);
+      const hash = await sha256(message + address);
+      return `0x${hash.slice(0, 128)}`; // 64 bytes = 128 hex chars
+    }
+
+    // Verify mock signature
+    async function mockVerify(data, signature, address) {
+      const expected = await mockSign(data, address);
+      return signature === expected;
+    }
+
+    // Initialize signaling
+    async function initSignaling() {
+      try {
+        statusEl.textContent = 'Connecting to signaling...';
+
+        signaling = new SignalingClient('ws://localhost:8080', {
+          onOffer: async (from, sdp) => {
+            log(`Offer from ${from.slice(0, 8)}`);
+            await handleOffer(from, sdp);
+          },
+          onAnswer: async (from, sdp) => {
+            log(`Answer from ${from.slice(0, 8)}`);
+            await handleAnswer(from, sdp);
+          },
+          onIceCandidate: async (from, candidate) => {
+            const conn = connections.get(from);
+            if (conn) await conn.handleIceCandidate(candidate);
+          },
+          onProviders: (hash, providers) => {
+            log(`Found ${providers.length} providers for ${hash.slice(0, 12)}...`);
+            window.__lastProviders = providers;
+          },
+          onError: (err) => log(`Signaling error: ${err.message}`, 'error'),
+        });
+
+        const result = await signaling.connect();
+        if (!result.ok) throw new Error(result.error.message);
+
+        // Generate peer ID
+        const array = new Uint8Array(16);
+        crypto.getRandomValues(array);
+        peerId = Array.from(array).map(b => b.toString(16).padStart(2, '0')).join('');
+
+        await signaling.register(peerId, []);
+        peerIdEl.textContent = `Peer ID: ${peerId}`;
+        statusEl.textContent = `Connected as ${role}`;
+        log('Signaling ready', 'success');
+
+      } catch (err) {
+        log(`Signaling error: ${err.message}`, 'error');
+        throw err;
+      }
+    }
+
+    // Initialize DuckDB catalog
+    async function initCatalog() {
+      try {
+        log('Initializing DuckDB...');
+        await initDuckDB();
+        log('DuckDB ready', 'success');
+      } catch (err) {
+        log(`Catalog error: ${err.message}`, 'error');
+        throw err;
+      }
+    }
+
+    // Handle incoming offer
+    async function handleOffer(from, sdp) {
+      const conn = new WebRTCConnection(from, {
+        onStateChange: (state) => log(`Connection ${from.slice(0, 8)}: ${state}`),
+        onData: (data) => handleIncomingData(from, data),
+        onSignal: (msg) => {
+          if (msg.type === 'answer') signaling.sendAnswer(from, msg.sdp);
+          else if (msg.type === 'ice-candidate') signaling.sendIceCandidate(from, msg.candidate);
+        },
+      });
+      connections.set(from, conn);
+      await conn.handleOffer(sdp);
+    }
+
+    async function handleAnswer(from, sdp) {
+      const conn = connections.get(from);
+      if (conn) await conn.handleAnswer(sdp);
+    }
+
+    // Handle incoming data messages
+    function handleIncomingData(from, rawData) {
+      try {
+        const text = new TextDecoder().decode(rawData);
+        const msg = JSON.parse(text);
+
+        if (msg.type === 'request-attestation') {
+          // Peer is requesting attestation metadata
+          const stored = announcedData.get(msg.hash);
+          if (stored) {
+            sendToPeer(from, {
+              type: 'attestation',
+              hash: msg.hash,
+              attestation: stored.attestation,
+            });
+          }
+        } else if (msg.type === 'attestation') {
+          // Received attestation
+          window.__lastAttestation = msg.attestation;
+        } else if (msg.type === 'request-data') {
+          // Peer is requesting data with receipt
+          const stored = announcedData.get(msg.hash);
+          if (stored) {
+            const sizeBytes = JSON.stringify(stored.data).length;
+            const receipt = {
+              id: `receipt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              feedId: stored.feedId,
+              dataHash: msg.hash,
+              from: peerId,
+              to: msg.consumerAddress,
+              sizeBytes,
+              timestamp: Date.now(),
+              settled: false,
+            };
+            sendToPeer(from, {
+              type: 'data-with-receipt',
+              hash: msg.hash,
+              data: stored.data,
+              receipt,
+            });
+          }
+        } else if (msg.type === 'data-with-receipt') {
+          // Received data with receipt
+          receivedData.set(msg.hash, { data: msg.data, receipt: msg.receipt });
+          window.__lastReceived = { data: msg.data, receipt: msg.receipt };
+        } else if (msg.type === 'counter-sign-request') {
+          // Provider counter-signs receipt
+          handleCounterSignRequest(from, msg.receipt);
+        } else if (msg.type === 'counter-signed') {
+          window.__lastCounterSigned = msg.receipt;
+        }
+      } catch (err) {
+        log(`Parse error: ${err.message}`, 'error');
+      }
+    }
+
+    async function handleCounterSignRequest(from, receipt) {
+      const providerSignature = await mockSign(receipt, receipt.from);
+      const signedReceipt = { ...receipt, providerSignature };
+      sendToPeer(from, { type: 'counter-signed', receipt: signedReceipt });
+    }
+
+    async function sendToPeer(targetPeerId, message) {
+      const conn = connections.get(targetPeerId);
+      if (!conn || conn.getState() !== 'connected') {
+        log(`Cannot send to ${targetPeerId.slice(0, 8)}: not connected`, 'error');
+        return;
+      }
+      const encoded = new TextEncoder().encode(JSON.stringify(message));
+      await conn.send(encoded);
+    }
+
+    // Connect to peer
+    async function connectToPeer(targetPeerId) {
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Connection timeout')), 15000);
+
+        const conn = new WebRTCConnection(targetPeerId, {
+          onStateChange: (state) => {
+            log(`Connection to ${targetPeerId.slice(0, 8)}: ${state}`);
+            if (state === 'connected') {
+              clearTimeout(timeout);
+              resolve(conn);
+            } else if (state === 'failed' || state === 'closed') {
+              clearTimeout(timeout);
+              reject(new Error(`Connection ${state}`));
+            }
+          },
+          onData: (data) => handleIncomingData(targetPeerId, data),
+          onSignal: (msg) => {
+            if (msg.type === 'offer') signaling.sendOffer(targetPeerId, msg.sdp);
+            else if (msg.type === 'ice-candidate') signaling.sendIceCandidate(targetPeerId, msg.candidate);
+          },
+          onError: (err) => {
+            clearTimeout(timeout);
+            reject(err);
+          },
+        });
+
+        connections.set(targetPeerId, conn);
+        conn.createOffer();
+      });
+    }
+
+    // Expose Full Stack API for Playwright
+    window.fullStack = {
+      isReady: () => isReady,
+      getPeerId: () => peerId,
+
+      // Create attestation for data
+      createAttestation: async ({ feedId, data, contributorAddress }) => {
+        log(`Creating attestation for ${feedId}`, 'attestation');
+
+        const jsonData = JSON.stringify(data);
+        const contentHash = await sha256(jsonData);
+
+        // Create merkle root from individual rows
+        const rowHashes = await Promise.all(
+          data.map(row => sha256(JSON.stringify(row)))
+        );
+        const merkleRoot = await createMerkleRoot(rowHashes);
+
+        // Sign the attestation
+        const attestationData = { feedId, contentHash, merkleRoot, contributorAddress };
+        const signature = await mockSign(attestationData, contributorAddress);
+
+        const attestation = {
+          feedId,
+          contentHash,
+          merkleRoot,
+          contributorAddress,
+          signature,
+          timestamp: Date.now(),
+          rowCount: data.length,
+        };
+
+        // Store locally
+        announcedData.set(contentHash, { feedId, data, attestation });
+
+        log(`Attestation created: ${contentHash.slice(0, 16)}...`, 'attestation');
+        return attestation;
+      },
+
+      // Verify attestation signature
+      verifyAttestation: async (attestation) => {
+        const attestationData = {
+          feedId: attestation.feedId,
+          contentHash: attestation.contentHash,
+          merkleRoot: attestation.merkleRoot,
+          contributorAddress: attestation.contributorAddress,
+        };
+        return await mockVerify(attestationData, attestation.signature, attestation.contributorAddress);
+      },
+
+      // Announce content hash
+      announce: (hash) => {
+        signaling.announce(hash);
+        log(`Announced: ${hash.slice(0, 16)}...`);
+      },
+
+      // Find providers
+      findProviders: async (hash) => {
+        const result = await signaling.findProviders(hash);
+        return result.ok ? result.value : [];
+      },
+
+      // Fetch attestation from peer
+      fetchAttestation: async (hash, targetPeerId) => {
+        log(`Fetching attestation ${hash.slice(0, 12)} from ${targetPeerId.slice(0, 8)}`, 'attestation');
+
+        // Ensure connected
+        if (!connections.has(targetPeerId) || connections.get(targetPeerId).getState() !== 'connected') {
+          await connectToPeer(targetPeerId);
+        }
+
+        return new Promise((resolve, reject) => {
+          const timeout = setTimeout(() => reject(new Error('Fetch attestation timeout')), 10000);
+
+          const checkResponse = setInterval(() => {
+            if (window.__lastAttestation) {
+              clearInterval(checkResponse);
+              clearTimeout(timeout);
+              const att = window.__lastAttestation;
+              window.__lastAttestation = null;
+              resolve(att);
+            }
+          }, 100);
+
+          sendToPeer(targetPeerId, { type: 'request-attestation', hash });
+        });
+      },
+
+      // Fetch data with transfer receipt
+      fetchDataWithReceipt: async (hash, targetPeerId, consumerAddress) => {
+        log(`Fetching data ${hash.slice(0, 12)} from ${targetPeerId.slice(0, 8)}`, 'payment');
+
+        // Ensure connected
+        if (!connections.has(targetPeerId) || connections.get(targetPeerId).getState() !== 'connected') {
+          await connectToPeer(targetPeerId);
+        }
+
+        return new Promise((resolve, reject) => {
+          const timeout = setTimeout(() => reject(new Error('Fetch data timeout')), 10000);
+
+          const checkResponse = setInterval(() => {
+            if (window.__lastReceived) {
+              clearInterval(checkResponse);
+              clearTimeout(timeout);
+              const result = window.__lastReceived;
+              window.__lastReceived = null;
+              resolve(result);
+            }
+          }, 100);
+
+          sendToPeer(targetPeerId, { type: 'request-data', hash, consumerAddress });
+        });
+      },
+
+      // Consumer signs receipt
+      signReceipt: async (receipt) => {
+        const consumerSignature = await mockSign(receipt, receipt.to);
+        return { ...receipt, consumerSignature };
+      },
+
+      // Provider counter-signs receipt (via P2P in real flow)
+      counterSignReceipt: async (receipt) => {
+        const providerSignature = await mockSign(receipt, receipt.from);
+        return { ...receipt, providerSignature };
+      },
+
+      // Calculate settlement with 50/20/20/10 split
+      calculateSettlement: (receipt, pricing, addresses) => {
+        const sizeKb = receipt.sizeBytes / 1024;
+        const totalAmount = Math.ceil(sizeKb * pricing.pricePerKb);
+
+        const contributorAmount = Math.floor(totalAmount * 0.5);
+        const validatorAmount = Math.floor(totalAmount * 0.2);
+        const dataFundAmount = Math.floor(totalAmount * 0.1);
+        // Protocol gets remainder to ensure total adds up
+        const protocolAmount = totalAmount - contributorAmount - validatorAmount - dataFundAmount;
+
+        log(`Settlement: ${totalAmount} wei (50/20/20/10 split)`, 'payment');
+
+        return {
+          receiptId: receipt.id,
+          totalAmount,
+          contributorAmount,
+          validatorAmount,
+          protocolAmount,
+          dataFundAmount,
+          recipients: [
+            { type: 'contributor', address: addresses.contributor, amount: contributorAmount },
+            { type: 'validator', address: addresses.validator, amount: validatorAmount },
+            { type: 'protocol', address: addresses.protocol, amount: protocolAmount },
+            { type: 'data_fund', address: addresses.dataFund, amount: dataFundAmount },
+          ],
+        };
+      },
+
+      // Calculate batch settlement for multiple receipts
+      calculateBatch: (receipts, pricePerKb, addresses) => {
+        const totalBytes = receipts.reduce((sum, r) => sum + r.sizeBytes, 0);
+        const totalKb = totalBytes / 1024;
+        const totalAmount = Math.ceil(totalKb * pricePerKb);
+
+        const contributorAmount = Math.floor(totalAmount * 0.5);
+        const validatorAmount = Math.floor(totalAmount * 0.2);
+        const dataFundAmount = Math.floor(totalAmount * 0.1);
+        const protocolAmount = totalAmount - contributorAmount - validatorAmount - dataFundAmount;
+
+        return {
+          receiptCount: receipts.length,
+          totalBytes,
+          totalAmount,
+          recipients: [
+            { type: 'contributor', address: addresses.contributor, amount: contributorAmount },
+            { type: 'validator', address: addresses.validator, amount: validatorAmount },
+            { type: 'protocol', address: addresses.protocol, amount: protocolAmount },
+            { type: 'data_fund', address: addresses.dataFund, amount: dataFundAmount },
+          ],
+        };
+      },
+
+      // Verify data integrity against attestation
+      verifyDataIntegrity: async (data, attestation) => {
+        const jsonData = JSON.stringify(data);
+        const computedHash = await sha256(jsonData);
+
+        if (computedHash !== attestation.contentHash) {
+          return { valid: false, reason: 'Content hash mismatch' };
+        }
+
+        // Verify merkle root
+        const rowHashes = await Promise.all(
+          data.map(row => sha256(JSON.stringify(row)))
+        );
+        const computedMerkle = await createMerkleRoot(rowHashes);
+
+        if (computedMerkle !== attestation.merkleRoot) {
+          return { valid: false, reason: 'Merkle root mismatch' };
+        }
+
+        return { valid: true };
+      },
+
+      // Load data into DuckDB
+      loadData: async (tableName, data) => {
+        if (!db) throw new Error('Database not ready');
+
+        log(`Loading ${data.length} rows into ${tableName}`);
+        const conn = await db.connect();
+
+        // Determine schema from first row
+        const sample = data[0];
+        const columns = Object.keys(sample).map(key => {
+          const val = sample[key];
+          if (typeof val === 'number') return `${key} DOUBLE`;
+          if (typeof val === 'string' && val.match(/^\d{4}-\d{2}-\d{2}/)) return `${key} TIMESTAMP`;
+          return `${key} VARCHAR`;
+        });
+
+        await conn.query(`DROP TABLE IF EXISTS ${tableName}`);
+        await conn.query(`CREATE TABLE ${tableName} (${columns.join(', ')})`);
+
+        // Insert rows
+        for (const row of data) {
+          const values = Object.values(row).map(v =>
+            typeof v === 'string' ? `'${v}'` : v
+          );
+          await conn.query(`INSERT INTO ${tableName} VALUES (${values.join(', ')})`);
+        }
+
+        await conn.close();
+        log(`Loaded ${tableName}`, 'success');
+      },
+
+      // Run SQL query
+      query: async (sql) => {
+        if (!db) throw new Error('Database not ready');
+
+        log(`Query: ${sql.slice(0, 50)}...`);
+        const conn = await db.connect();
+        const result = await conn.query(sql);
+        const rows = result.toArray().map(row => row.toJSON());
+        await conn.close();
+        log(`Result: ${rows.length} rows`, 'success');
+        return rows;
+      },
+
+      // =========================================================================
+      // Reputation Engine (Real Implementation)
+      // =========================================================================
+
+      // Calculate reputation for a contributor
+      getReputation: (address) => {
+        const stats = contributorStats.get(address) || {
+          totalVerifications: 0,
+          passedVerifications: 0,
+          totalBytesServed: 0n,
+          totalTransfers: 0,
+          accountCreatedAt: timestamp(Date.now()),
+          stakeAmount: 0n,
+        };
+
+        const record = reputationEngine.calculate(address, stats);
+        log(`Reputation for ${address.slice(0, 10)}: ${record.score} (${reputationEngine.getTier(record.score)})`, 'attestation');
+        return record;
+      },
+
+      // Record a verification attempt (pass or fail)
+      recordVerification: (address, passed) => {
+        let stats = contributorStats.get(address);
+        if (!stats) {
+          stats = {
+            totalVerifications: 0,
+            passedVerifications: 0,
+            totalBytesServed: 0n,
+            totalTransfers: 0,
+            accountCreatedAt: timestamp(Date.now()),
+            stakeAmount: 0n,
+          };
+          contributorStats.set(address, stats);
+        }
+
+        stats.totalVerifications++;
+        if (passed) stats.passedVerifications++;
+
+        log(`Verification ${passed ? 'passed' : 'FAILED'} for ${address.slice(0, 10)} (${stats.passedVerifications}/${stats.totalVerifications})`, passed ? 'success' : 'error');
+        return stats;
+      },
+
+      // Record a successful transfer
+      recordTransfer: (address, sizeBytes) => {
+        let stats = contributorStats.get(address);
+        if (!stats) {
+          stats = {
+            totalVerifications: 0,
+            passedVerifications: 0,
+            totalBytesServed: 0n,
+            totalTransfers: 0,
+            accountCreatedAt: timestamp(Date.now()),
+            stakeAmount: 0n,
+          };
+          contributorStats.set(address, stats);
+        }
+
+        stats.totalTransfers++;
+        stats.totalBytesServed += BigInt(sizeBytes);
+
+        log(`Transfer recorded for ${address.slice(0, 10)} (${stats.totalTransfers} total)`, 'payment');
+        return stats;
+      },
+
+      // Get reputation tier
+      getReputationTier: (score) => {
+        return reputationEngine.getTier(score);
+      },
+
+      // =========================================================================
+      // Staking Manager (Real Implementation)
+      // =========================================================================
+
+      // Create a stake
+      createStake: (stakerAddress, amount, feedIds = []) => {
+        const result = stakingManager.createStake(stakerAddress, BigInt(amount), feedIds);
+        if (result.ok) {
+          log(`Stake created: ${amount} wei by ${stakerAddress.slice(0, 10)}`, 'payment');
+
+          // Update contributor stats
+          let stats = contributorStats.get(stakerAddress);
+          if (stats) {
+            stats.stakeAmount = BigInt(amount);
+          }
+
+          return { ok: true, stake: result.value };
+        } else {
+          log(`Stake failed: ${result.error.message}`, 'error');
+          return { ok: false, error: result.error.message };
+        }
+      },
+
+      // Activate a stake (after on-chain confirmation)
+      activateStake: (stakeId, txHash) => {
+        const result = stakingManager.activateStake(stakeId, txHash);
+        if (result.ok) {
+          log(`Stake activated: ${stakeId.slice(0, 8)}`, 'success');
+          return { ok: true, stake: result.value };
+        }
+        return { ok: false, error: result.error.message };
+      },
+
+      // Get stake by address
+      getStake: (address) => {
+        return stakingManager.getStakeByAddress(address);
+      },
+
+      // Request withdrawal (starts cooldown)
+      requestWithdrawal: (stakeId) => {
+        const result = stakingManager.requestWithdrawal(stakeId);
+        if (result.ok) {
+          log(`Withdrawal requested: ${stakeId.slice(0, 8)} (7-day cooldown)`, 'payment');
+          return { ok: true, stake: result.value };
+        }
+        return { ok: false, error: result.error.message };
+      },
+
+      // Complete withdrawal after cooldown
+      completeWithdrawal: (stakeId) => {
+        const result = stakingManager.completeWithdrawal(stakeId);
+        if (result.ok) {
+          log(`Withdrawal completed: ${stakeId.slice(0, 8)}`, 'success');
+          return { ok: true, stake: result.value };
+        }
+        return { ok: false, error: result.error.message };
+      },
+
+      // Slash a stake (for invalid data or unavailability)
+      slashStake: (stakeId, reason, feedId, evidenceHash) => {
+        const result = stakingManager.slash(stakeId, reason, feedId, evidenceHash);
+        if (result.ok) {
+          log(`SLASHED: ${stakeId.slice(0, 8)} for ${reason} (-${result.value.amount} wei)`, 'error');
+          return { ok: true, event: result.value };
+        }
+        return { ok: false, error: result.error.message };
+      },
+
+      // Get staking stats
+      getStakingStats: () => {
+        return stakingManager.getStats();
+      },
+
+      // Get total stake backing a feed
+      getTotalStakeForFeed: (feedId) => {
+        return stakingManager.getTotalStakeForFeed(feedId);
+      },
+
+      // Get slash events for a stake
+      getSlashEvents: (stakeId) => {
+        return stakingManager.getSlashEvents(stakeId);
+      },
+
+      // Check if withdrawal is locked
+      isWithdrawalLocked: (stakeId) => {
+        const stake = stakingManager.getStake(stakeId);
+        if (!stake || stake.status !== 'withdrawing') return false;
+        return stake.unlockAt && Date.now() < stake.unlockAt;
+      },
+
+      // Get withdrawal unlock time
+      getWithdrawalUnlockTime: (stakeId) => {
+        const stake = stakingManager.getStake(stakeId);
+        return stake?.unlockAt || null;
+      },
+    };
+
+    // Initialize
+    Promise.all([initSignaling(), initCatalog()])
+      .then(() => {
+        isReady = true;
+        log('Full stack ready', 'success');
+      })
+      .catch(err => {
+        log(`Initialization failed: ${err.message}`, 'error');
+      });
+  </script>
+</body>
+</html>

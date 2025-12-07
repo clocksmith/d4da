@@ -11,6 +11,10 @@
     "deploy": "npm run build && firebase deploy --only hosting",
     "signaling": "tsx server/signaling.ts",
     "dev:p2p": "concurrently \"npm run signaling\" \"npm run dev\"",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:debug": "playwright test --debug",
     "postinstall": "mkdir -p public/duckdb && cp node_modules/@duckdb/duckdb-wasm/dist/duckdb-*.wasm node_modules/@duckdb/duckdb-wasm/dist/duckdb-browser-*.worker.js public/duckdb/"
   },
   "dependencies": {
@@ -19,6 +23,7 @@
     "viem": "^2.40.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.57.0",
     "@preact/preset-vite": "^2.10.2",
     "@types/node": "^20.0.0",
     "@types/react": "^18.2.0",
@@ -26,6 +31,7 @@
     "@types/ws": "^8.18.1",
     "@webgpu/types": "^0.1.66",
     "concurrently": "^8.2.0",
+    "playwright": "^1.57.0",
     "ts-proto": "^1.165.0",
     "tsx": "^4.7.0",
     "typescript": "^5.0.0",

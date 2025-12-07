@@ -20,6 +20,7 @@ import type {
   Address,
   Timestamp,
   Hash,
+  FeedId,
 } from '../catalog/types';
 import type {
   SettlementConfig,
@@ -31,6 +32,99 @@ import type {
 } from './types';
 import { timestamp } from '../catalog/types';
 import { DEFAULT_SETTLEMENT_CONFIG, DEFAULT_REWARD_SPLIT } from './types';
+
+// =============================================================================
+// Pricing Configuration
+// =============================================================================
+
+/**
+ * Pricing model for data transfers.
+ */
+export type PricingModel = 'per_kb' | 'per_mb' | 'flat' | 'tiered';
+
+/**
+ * Pricing configuration for settlement calculations.
+ */
+export interface PricingConfig {
+  /** Base rate in wei per unit (depends on model). */
+  baseRate: bigint;
+  /** Pricing model to use. */
+  model: PricingModel;
+  /** Minimum charge per transfer in wei. */
+  minCharge: bigint;
+  /** Maximum charge per transfer in wei (0 = unlimited). */
+  maxCharge: bigint;
+}
+
+/**
+ * Default pricing: 10 wei per KB, minimum 1 wei, no maximum.
+ * At current ETH prices (~$3000), this is essentially free for testing.
+ * Real deployment would use USDC with meaningful rates.
+ */
+export const DEFAULT_PRICING_CONFIG: PricingConfig = {
+  baseRate: 10n, // 10 wei per KB
+  model: 'per_kb',
+  minCharge: 1n,
+  maxCharge: 0n, // No max
+};
+
+/**
+ * Calculate transfer price based on size and pricing config.
+ *
+ * @param sizeBytes - Size of transferred data in bytes
+ * @param config - Pricing configuration
+ * @param feedId - Optional feed ID for feed-specific pricing (future)
+ * @returns Price in wei
+ */
+export function calculateTransferPrice(
+  sizeBytes: number,
+  config: PricingConfig = DEFAULT_PRICING_CONFIG,
+  _feedId?: FeedId
+): bigint {
+  let price: bigint;
+
+  switch (config.model) {
+    case 'per_kb':
+      // Price per kilobyte (round up)
+      price = config.baseRate * BigInt(Math.ceil(sizeBytes / 1024));
+      break;
+
+    case 'per_mb':
+      // Price per megabyte (round up)
+      price = config.baseRate * BigInt(Math.ceil(sizeBytes / (1024 * 1024)));
+      break;
+
+    case 'flat':
+      // Flat rate per transfer
+      price = config.baseRate;
+      break;
+
+    case 'tiered':
+      // Tiered pricing: cheaper per unit as size increases
+      // <1KB: 2x base, 1KB-1MB: 1x base, >1MB: 0.5x base
+      if (sizeBytes < 1024) {
+        price = config.baseRate * 2n;
+      } else if (sizeBytes < 1024 * 1024) {
+        price = config.baseRate * BigInt(Math.ceil(sizeBytes / 1024));
+      } else {
+        price = (config.baseRate * BigInt(Math.ceil(sizeBytes / 1024))) / 2n;
+      }
+      break;
+
+    default:
+      price = config.baseRate;
+  }
+
+  // Apply min/max bounds
+  if (price < config.minCharge) {
+    price = config.minCharge;
+  }
+  if (config.maxCharge > 0n && price > config.maxCharge) {
+    price = config.maxCharge;
+  }
+
+  return price;
+}
 
 // =============================================================================
 // Reward Calculation
@@ -220,15 +314,32 @@ export class BatchManager {
   private config: SettlementConfig;
   private rewardSplit: RewardSplit;
   private protocolAddresses: ProtocolAddresses;
+  private pricingConfig: PricingConfig;
 
   constructor(
     config: Partial<SettlementConfig> = {},
     rewardSplit: RewardSplit = DEFAULT_REWARD_SPLIT,
-    protocolAddresses: ProtocolAddresses = DEFAULT_PROTOCOL_ADDRESSES
+    protocolAddresses: ProtocolAddresses = DEFAULT_PROTOCOL_ADDRESSES,
+    pricingConfig: PricingConfig = DEFAULT_PRICING_CONFIG
   ) {
     this.config = { ...DEFAULT_SETTLEMENT_CONFIG, ...config };
     this.rewardSplit = rewardSplit;
     this.protocolAddresses = protocolAddresses;
+    this.pricingConfig = pricingConfig;
+  }
+
+  /**
+   * Get current pricing configuration.
+   */
+  getPricingConfig(): PricingConfig {
+    return { ...this.pricingConfig };
+  }
+
+  /**
+   * Update pricing configuration.
+   */
+  setPricingConfig(config: Partial<PricingConfig>): void {
+    this.pricingConfig = { ...this.pricingConfig, ...config };
   }
 
   /**
@@ -265,9 +376,12 @@ export class BatchManager {
       const contributorAddress = getFeedContributor(receipt.feedId);
       const validatorAddress = getValidator(receipt);
 
-      // TODO: Replace with actual pricing logic
-      // Placeholder: 1 wei per KB transferred
-      const totalAmount = BigInt(Math.ceil(receipt.sizeBytes / 1024));
+      // Calculate price based on pricing configuration
+      const totalAmount = calculateTransferPrice(
+        receipt.sizeBytes,
+        this.pricingConfig,
+        receipt.feedId
+      );
 
       return calculateRewards(
         receipt,

@@ -16,9 +16,19 @@ import { timestamp } from '../../catalog/types';
 import type { Result, ApiError } from '../../lib/result';
 import { ok, err, apiError, ApiErrorCode } from '../../lib/result';
 import { contentStore } from '../../lib/content-store';
-import { getNetworkDHT, getNetworkPeerId, getNetworkSignaling, createDataTransfer, createPeerDiscovery, type DataTransfer, type PeerDiscovery } from '../../network';
+import {
+  getNetworkDHT,
+  getNetworkPeerId,
+  getNetworkSignaling,
+  getNetworkManagerInstance,
+  createDataTransfer,
+  createPeerDiscovery,
+  type DataTransfer,
+  type PeerDiscovery,
+  type NetworkManager,
+} from '../../network';
 
-// Module-level P2P transfer instance (lazy initialized)
+// Module-level P2P transfer instance (lazy initialized, fallback when no NetworkManager)
 let p2pTransfer: DataTransfer | null = null;
 let p2pDiscovery: PeerDiscovery | null = null;
 
@@ -206,10 +216,25 @@ async function queryDHT(contentHash: Hash, maxPeers: number): Promise<PeerInfo[]
 }
 
 /**
+ * Get the active NetworkManager or null if not initialized.
+ * NetworkManager is preferred over raw P2P transfer for full functionality.
+ */
+function getManager(): NetworkManager | null {
+  const manager = getNetworkManagerInstance();
+  return manager?.isReady() ? manager : null;
+}
+
+/**
  * Initialize P2P transfer infrastructure.
- * Call this after network bootstrap to enable P2P fetching.
+ * Prefers NetworkManager when available, falls back to raw P2P.
  */
 function initP2PTransfer(): boolean {
+  // Prefer NetworkManager for full functionality
+  if (getManager()) {
+    return true;
+  }
+
+  // Fallback to raw DHT/transfer for minimal P2P
   const dht = getNetworkDHT();
   const signaling = getNetworkSignaling();
 
@@ -241,6 +266,9 @@ function initP2PTransfer(): boolean {
 /**
  * Fetch data from a P2P peer via WebRTC DataChannel.
  *
+ * Prefers NetworkManager for full functionality (receipt signing, etc).
+ * Falls back to raw P2P transfer if NetworkManager not available.
+ *
  * Requires:
  * 1. Signaling server running (for WebRTC handshake)
  * 2. Peer to be online and accepting connections
@@ -259,7 +287,25 @@ async function fetchFromPeer(
     ));
   }
 
-  // Check if signaling server is connected
+  // Use NetworkManager if available (preferred path)
+  const manager = getManager();
+  if (manager) {
+    const result = await manager.fetchContent(contentHash, feedId);
+    if (!result.ok) {
+      return err(apiError(
+        ApiErrorCode.NETWORK_ERROR,
+        result.error.message,
+        { retryable: true, details: { peerId: peer.peerId } }
+      ));
+    }
+
+    return ok({
+      data: result.value.data,
+      receipt: result.value.receipt,
+    });
+  }
+
+  // Fallback: raw P2P transfer (requires signaling)
   const signaling = getNetworkSignaling();
   if (!signaling?.isReady()) {
     return err(apiError(
@@ -269,7 +315,7 @@ async function fetchFromPeer(
     ));
   }
 
-  // Get local peer ID and address (use placeholder address for now)
+  // Get local peer ID and address
   const localPeerId = getNetworkPeerId();
   if (!localPeerId) {
     return err(apiError(

@@ -1,0 +1,101 @@
+# Multi-Peer Integration Tests with Docker
+#
+# Runs multiple isolated peer instances to test true P2P behavior.
+# Each peer runs in its own container with separate network stack.
+#
+# Usage:
+#   docker-compose -f tests/docker-compose.test.yml up --build
+#   docker-compose -f tests/docker-compose.test.yml down
+
+version: '3.8'
+
+services:
+  # Signaling server - all peers connect here
+  signaling:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+    environment:
+      - SIGNALING_PORT=8080
+      - HTTP_PORT=8081
+      - ALLOWED_ORIGINS=*
+    networks:
+      - d4da-test
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8081/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Peer 1 - Content provider
+  peer1:
+    build:
+      context: ..
+      dockerfile: tests/Dockerfile.peer
+    environment:
+      - PEER_ID=peer-provider-001
+      - PEER_ROLE=provider
+      - SIGNALING_URL=ws://signaling:8080
+      - CONTENT_HASHES=test-content-hash-1,test-content-hash-2
+    depends_on:
+      signaling:
+        condition: service_healthy
+    networks:
+      - d4da-test
+
+  # Peer 2 - Content consumer
+  peer2:
+    build:
+      context: ..
+      dockerfile: tests/Dockerfile.peer
+    environment:
+      - PEER_ID=peer-consumer-001
+      - PEER_ROLE=consumer
+      - SIGNALING_URL=ws://signaling:8080
+      - FETCH_CONTENT=test-content-hash-1
+    depends_on:
+      signaling:
+        condition: service_healthy
+      peer1:
+        condition: service_started
+    networks:
+      - d4da-test
+
+  # Peer 3 - Another provider (tests multi-provider discovery)
+  peer3:
+    build:
+      context: ..
+      dockerfile: tests/Dockerfile.peer
+    environment:
+      - PEER_ID=peer-provider-002
+      - PEER_ROLE=provider
+      - SIGNALING_URL=ws://signaling:8080
+      - CONTENT_HASHES=test-content-hash-1,test-content-hash-3
+    depends_on:
+      signaling:
+        condition: service_healthy
+    networks:
+      - d4da-test
+
+  # Test runner - verifies peer interactions
+  test-runner:
+    build:
+      context: ..
+      dockerfile: tests/Dockerfile.runner
+    environment:
+      - SIGNALING_URL=ws://signaling:8080
+      - HTTP_HEALTH_URL=http://signaling:8081/health
+      - EXPECTED_PEERS=3
+    depends_on:
+      - peer1
+      - peer2
+      - peer3
+    networks:
+      - d4da-test
+
+networks:
+  d4da-test:
+    driver: bridge

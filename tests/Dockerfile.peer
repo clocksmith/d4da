@@ -1,0 +1,25 @@
+# D4DA Test Peer
+# Simulates a peer node for integration testing
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install dependencies
+RUN npm install -g tsx ws
+
+# Copy source code
+COPY package*.json ./
+RUN npm install --omit=dev
+
+COPY src ./src
+COPY tests/peer.ts ./peer.ts
+
+# Environment defaults
+ENV PEER_ID=""
+ENV PEER_ROLE="provider"
+ENV SIGNALING_URL="ws://localhost:8080"
+ENV CONTENT_HASHES=""
+ENV FETCH_CONTENT=""
+
+CMD ["tsx", "peer.ts"]
