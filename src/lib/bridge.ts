@@ -16,7 +16,7 @@ export function extractFloat64Column(
   const vector = table?.getChild?.(columnName);
   if (!vector) return new Float64Array(0);
 
-  let arr: Float64Array | BigInt64Array | Int64Array;
+  let arr: Float64Array | BigInt64Array;
 
   if (vector.data && vector.data.length === 1) {
     arr = vector.data[0].values as Float64Array | BigInt64Array;
@@ -46,7 +46,7 @@ export function packTransferable(
 ): TransferablePacket<Float64Array> {
   return {
     payload: data,
-    transfer: [data.buffer],
+    transfer: [data.buffer as ArrayBuffer],
   };
 }
 
@@ -82,7 +82,7 @@ export interface QueryResultMessage extends WorkerMessage {
  * The Float64Array buffers are transferred (zero-copy), not cloned.
  */
 export function sendQueryResult(
-  worker: Worker | DedicatedWorkerGlobalScope,
+  worker: Worker | typeof globalThis,
   id: string,
   timestamps: Float64Array,
   values: Float64Array
@@ -95,7 +95,10 @@ export function sendQueryResult(
   };
 
   if ('postMessage' in worker) {
-    worker.postMessage(message, [timestamps.buffer, values.buffer]);
+    (worker as Worker).postMessage(message, [
+      timestamps.buffer as ArrayBuffer,
+      values.buffer as ArrayBuffer,
+    ]);
   }
 }
 

@@ -6,7 +6,7 @@
  */
 import { useState } from 'preact/hooks';
 import type { FunctionComponent } from 'preact';
-import type { VerificationLevel, Address, Timestamp } from '../catalog/types';
+import type { VerificationLevel, Address, Timestamp, DistributionStatus } from '../catalog/types';
 
 // =============================================================================
 // Types
@@ -25,6 +25,8 @@ interface VerificationBadgeProps {
   attesters?: Address[];
   /** Last verification timestamp */
   lastVerifiedAt?: Timestamp;
+  /** P2P distribution status */
+  distribution?: DistributionStatus;
   /** Size variant */
   size?: 'small' | 'medium' | 'large';
   /** Show detailed tooltip on hover */
@@ -73,6 +75,24 @@ const LEVEL_CONFIG: Record<VerificationLevel, {
     description: 'Contributor has staked tokens backing data quality.',
   },
 };
+
+/**
+ * Get distribution badge color based on peer count.
+ */
+function getDistributionColor(peerCount: number): string {
+  if (peerCount === 0) return '#666';     // Gray - not distributed
+  if (peerCount < 3) return '#ffd700';    // Yellow - few peers
+  return '#00ff41';                        // Green - well distributed
+}
+
+/**
+ * Get distribution badge label based on peer count.
+ */
+function getDistributionLabel(peerCount: number): string {
+  if (peerCount === 0) return 'Not Distributed';
+  if (peerCount < 3) return 'Limited Distribution';
+  return 'P2P Distributed';
+}
 
 const SIZE_CONFIG: Record<'small' | 'medium' | 'large', {
   fontSize: string;
@@ -208,6 +228,7 @@ interface TooltipContentProps {
   stakeAmount?: bigint;
   attesters?: Address[];
   lastVerifiedAt?: Timestamp;
+  distribution?: DistributionStatus;
 }
 
 const TooltipContent: FunctionComponent<TooltipContentProps> = ({
@@ -217,6 +238,7 @@ const TooltipContent: FunctionComponent<TooltipContentProps> = ({
   stakeAmount,
   attesters = [],
   lastVerifiedAt,
+  distribution,
 }) => {
   const config = LEVEL_CONFIG[level];
   const levelIndex = ['unverified', 'source_verified', 'community_confirmed', 'stake_backed'].indexOf(level);
@@ -250,6 +272,18 @@ const TooltipContent: FunctionComponent<TooltipContentProps> = ({
       <p style={styles.tooltipDescription}>{config.description}</p>
 
       <div style={styles.tooltipStats}>
+        {distribution && (
+          <div style={styles.tooltipStat}>
+            <span style={styles.tooltipStatLabel}>P2P Distribution:</span>
+            <span style={{
+              ...styles.tooltipStatValue,
+              color: getDistributionColor(distribution.peerCount),
+            }}>
+              {distribution.peerCount > 0 ? `◉ ${distribution.peerCount} peers` : '○ Not distributed'}
+            </span>
+          </div>
+        )}
+
         <div style={styles.tooltipStat}>
           <span style={styles.tooltipStatLabel}>Source Verified:</span>
           <span style={styles.tooltipStatValue}>
@@ -320,6 +354,7 @@ export const VerificationBadge: FunctionComponent<VerificationBadgeProps> = ({
   stakeAmount,
   attesters,
   lastVerifiedAt,
+  distribution,
   size = 'medium',
   showTooltip = true,
   onClick,
@@ -329,6 +364,7 @@ export const VerificationBadge: FunctionComponent<VerificationBadgeProps> = ({
 
   const config = LEVEL_CONFIG[level];
   const sizeConfig = SIZE_CONFIG[size];
+  const peerCount = distribution?.peerCount ?? 0;
 
   const handleMouseEnter = () => {
     setHovered(true);
@@ -381,7 +417,27 @@ export const VerificationBadge: FunctionComponent<VerificationBadgeProps> = ({
             stakeAmount={stakeAmount}
             attesters={attesters}
             lastVerifiedAt={lastVerifiedAt}
+            distribution={distribution}
           />
+        </div>
+      )}
+
+      {/* P2P Distribution Badge (separate indicator) */}
+      {distribution && peerCount > 0 && (
+        <div
+          style={{
+            ...styles.badge,
+            padding: sizeConfig.padding,
+            fontSize: sizeConfig.fontSize,
+            color: getDistributionColor(peerCount),
+            background: `rgba(${peerCount >= 3 ? '0, 255, 65' : peerCount > 0 ? '255, 215, 0' : '102, 102, 102'}, 0.1)`,
+            borderColor: getDistributionColor(peerCount),
+            marginLeft: '6px',
+          }}
+          title={`Hosted by ${peerCount} peers`}
+        >
+          <span style={{ fontSize: sizeConfig.iconSize }}>◉</span>
+          <span>{peerCount}</span>
         </div>
       )}
     </div>

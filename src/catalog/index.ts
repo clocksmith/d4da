@@ -72,11 +72,11 @@ export interface PublishOptions {
     method?: string;
     provider?: string;
   };
-  /** Pricing (defaults to free). */
+  /** Pricing (defaults to free). Base L2 only. */
   pricing?: {
     type: 'free' | 'per_query' | 'subscription' | 'one_time';
     amount?: bigint;
-    currency?: 'sats' | 'wei' | 'usd';
+    currency?: 'wei' | 'usd';  // Base L2 only - no sats
     period?: number;
   };
   /** Row count (for stats). */

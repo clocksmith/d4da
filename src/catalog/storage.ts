@@ -3,6 +3,11 @@
  *
  * IndexedDB-backed persistence for FeedMetadata and Attestations.
  * Provides a clean async API with automatic schema migrations.
+ *
+ * Phase 7: Content-Addressed Storage
+ * - Store data by its SHA-256 hash (immutable)
+ * - Support both browser (IndexedDB) and server (file system) environments
+ * - LRU cleanup for cache management
  */
 
 import type {
@@ -13,20 +18,23 @@ import type {
   Timestamp,
   CatalogEvent,
   CatalogEventType,
+  Hash,
 } from './types';
 import { timestamp, CURRENT_SCHEMA_VERSION } from './types';
+import { ok, err, type Result } from '../lib/result';
 
 // =============================================================================
 // Constants
 // =============================================================================
 
 const DB_NAME = 'd4da-catalog';
-const DB_VERSION = 1;
+const DB_VERSION = 2; // Bumped for Phase 7 content store
 
 const STORES = {
   FEEDS: 'feeds',
   ATTESTATIONS: 'attestations',
   META: 'meta',
+  CONTENT: 'content', // Phase 7: Content-addressed storage
 } as const;
 
 // =============================================================================
@@ -40,6 +48,50 @@ interface StorageMeta {
   key: string;
   value: unknown;
   updatedAt: number;
+}
+
+/**
+ * Content storage record (Phase 7).
+ * Stored in IndexedDB with hash as primary key.
+ */
+interface ContentRecord {
+  /** SHA-256 hash of the content (primary key). */
+  hash: Hash;
+  /** Raw data bytes. */
+  data: Uint8Array;
+  /** Size in bytes. */
+  sizeBytes: number;
+  /** When content was first cached. */
+  cachedAt: Timestamp;
+  /** Last access timestamp (for LRU). */
+  lastAccessedAt: Timestamp;
+  /** Access count (for popularity metrics). */
+  accessCount: number;
+  /** Optional feed ID association. */
+  feedId?: FeedId;
+}
+
+/**
+ * Storage error types for content-addressed storage.
+ */
+export interface StorageError {
+  code: 'NOT_FOUND' | 'QUOTA_EXCEEDED' | 'DB_ERROR' | 'HASH_MISMATCH' | 'INVALID_HASH';
+  message: string;
+  details?: unknown;
+}
+
+/**
+ * Storage statistics.
+ */
+export interface StorageStats {
+  /** Total number of cached items. */
+  totalItems: number;
+  /** Total bytes stored. */
+  totalBytes: number;
+  /** Oldest cached item timestamp. */
+  oldestItem?: Timestamp;
+  /** Most accessed item (for metrics). */
+  mostAccessed?: { hash: Hash; count: number };
 }
 
 // =============================================================================
@@ -86,8 +138,16 @@ function openDatabase(): Promise<IDBDatabase> {
         db.createObjectStore(STORES.META, { keyPath: 'key' });
       }
 
-      // Future migrations would go here:
-      // if (oldVersion < 2) { ... }
+      // Phase 7: Content-addressed storage
+      if (oldVersion < 2) {
+        // Content store with hash as primary key
+        const contentStore = db.createObjectStore(STORES.CONTENT, { keyPath: 'hash' });
+        contentStore.createIndex('cachedAt', 'cachedAt', { unique: false });
+        contentStore.createIndex('lastAccessedAt', 'lastAccessedAt', { unique: false });
+        contentStore.createIndex('accessCount', 'accessCount', { unique: false });
+        contentStore.createIndex('feedId', 'feedId', { unique: false });
+        contentStore.createIndex('sizeBytes', 'sizeBytes', { unique: false });
+      }
     };
   });
 }
@@ -621,6 +681,270 @@ export class CatalogStorage {
   }
 
   // ---------------------------------------------------------------------------
+  // Content-Addressed Storage (Phase 7)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Store data by its SHA-256 hash.
+   * No-op if hash already exists (content-addressed storage is immutable).
+   *
+   * @param hash - SHA-256 hash of the content
+   * @param data - Raw data bytes
+   * @param feedId - Optional feed ID for association
+   * @returns Success or error result
+   */
+  async storeByHash(hash: Hash, data: Uint8Array, feedId?: FeedId): Promise<Result<void, StorageError>> {
+    try {
+      const db = await this.ensureInit();
+
+      // Check if hash already exists (immutable - no need to store again)
+      const exists = await this.hasHash(hash);
+      if (exists) {
+        return ok(undefined);
+      }
+
+      // Verify hash matches data
+      const computedHash = await this.computeHash(data);
+      if (computedHash !== hash) {
+        return err({
+          code: 'HASH_MISMATCH',
+          message: `Hash mismatch: expected ${hash}, got ${computedHash}`,
+        });
+      }
+
+      const now = timestamp(Date.now());
+      const record: ContentRecord = {
+        hash,
+        data,
+        sizeBytes: data.byteLength,
+        cachedAt: now,
+        lastAccessedAt: now,
+        accessCount: 0,
+        feedId,
+      };
+
+      await withTransaction(db, STORES.CONTENT, 'readwrite', async (tx) => {
+        const store = tx.objectStore(STORES.CONTENT);
+        await promisifyRequest(store.put(record));
+      });
+
+      return ok(undefined);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+
+      // Check for quota exceeded error
+      if (message.includes('quota') || message.includes('QuotaExceededError')) {
+        return err({
+          code: 'QUOTA_EXCEEDED',
+          message: 'Storage quota exceeded',
+          details: error,
+        });
+      }
+
+      return err({
+        code: 'DB_ERROR',
+        message: `Failed to store content: ${message}`,
+        details: error,
+      });
+    }
+  }
+
+  /**
+   * Get data by hash.
+   * Updates last accessed timestamp and access count.
+   *
+   * @param hash - SHA-256 hash of the content
+   * @returns Data or null if not found
+   */
+  async getByHash(hash: Hash): Promise<Result<Uint8Array | null, StorageError>> {
+    try {
+      const db = await this.ensureInit();
+
+      return await withTransaction(db, STORES.CONTENT, 'readwrite', async (tx) => {
+        const store = tx.objectStore(STORES.CONTENT);
+        const record = await promisifyRequest(store.get(hash)) as ContentRecord | undefined;
+
+        if (!record) {
+          return ok(null);
+        }
+
+        // Update access metadata (LRU tracking)
+        const updated: ContentRecord = {
+          ...record,
+          lastAccessedAt: timestamp(Date.now()),
+          accessCount: record.accessCount + 1,
+        };
+
+        await promisifyRequest(store.put(updated));
+        return ok(record.data);
+      });
+    } catch (error) {
+      return err({
+        code: 'DB_ERROR',
+        message: error instanceof Error ? error.message : String(error),
+        details: error,
+      });
+    }
+  }
+
+  /**
+   * Check if hash exists in storage.
+   *
+   * @param hash - SHA-256 hash to check
+   * @returns True if exists, false otherwise
+   */
+  async hasHash(hash: Hash): Promise<boolean> {
+    try {
+      const db = await this.ensureInit();
+
+      return await withTransaction(db, STORES.CONTENT, 'readonly', async (tx) => {
+        const store = tx.objectStore(STORES.CONTENT);
+        const count = await promisifyRequest(store.count(hash));
+        return count > 0;
+      });
+    } catch (error) {
+      console.error('Failed to check hash existence:', error);
+      return false;
+    }
+  }
+
+  /**
+   * List all stored hashes.
+   * Useful for DHT announcements and sync operations.
+   *
+   * @returns Array of all hashes in storage
+   */
+  async listHashes(): Promise<Hash[]> {
+    try {
+      const db = await this.ensureInit();
+
+      return await withTransaction(db, STORES.CONTENT, 'readonly', async (tx) => {
+        const store = tx.objectStore(STORES.CONTENT);
+        const records = await promisifyRequest(store.getAllKeys()) as Hash[];
+        return records;
+      });
+    } catch (error) {
+      console.error('Failed to list hashes:', error);
+      return [];
+    }
+  }
+
+  /**
+   * Get storage statistics.
+   *
+   * @returns Storage stats including total items, bytes, and oldest item
+   */
+  async getStorageStats(): Promise<StorageStats> {
+    try {
+      const db = await this.ensureInit();
+
+      return await withTransaction(db, STORES.CONTENT, 'readonly', async (tx) => {
+        const store = tx.objectStore(STORES.CONTENT);
+        const records = await promisifyRequest(store.getAll()) as ContentRecord[];
+
+        let totalBytes = 0;
+        let oldestItem: Timestamp | undefined;
+        let mostAccessed: { hash: Hash; count: number } | undefined;
+
+        for (const record of records) {
+          totalBytes += record.sizeBytes;
+
+          if (!oldestItem || record.cachedAt < oldestItem) {
+            oldestItem = record.cachedAt;
+          }
+
+          if (!mostAccessed || record.accessCount > mostAccessed.count) {
+            mostAccessed = { hash: record.hash, count: record.accessCount };
+          }
+        }
+
+        return {
+          totalItems: records.length,
+          totalBytes,
+          oldestItem,
+          mostAccessed,
+        };
+      });
+    } catch (error) {
+      console.error('Failed to get storage stats:', error);
+      return {
+        totalItems: 0,
+        totalBytes: 0,
+      };
+    }
+  }
+
+  /**
+   * Cleanup old/unused items using LRU strategy.
+   *
+   * @param options - Cleanup options (maxBytes or maxAge)
+   * @returns Number of items removed
+   */
+  async cleanup(options: { maxBytes?: number; maxAge?: number } = {}): Promise<number> {
+    try {
+      const db = await this.ensureInit();
+
+      return await withTransaction(db, STORES.CONTENT, 'readwrite', async (tx) => {
+        const store = tx.objectStore(STORES.CONTENT);
+        const records = await promisifyRequest(store.getAll()) as ContentRecord[];
+
+        const itemsToDelete: Hash[] = [];
+        const now = Date.now();
+
+        // Sort by last accessed (LRU - least recently used first)
+        records.sort((a, b) => a.lastAccessedAt - b.lastAccessedAt);
+
+        let currentBytes = records.reduce((sum, r) => sum + r.sizeBytes, 0);
+
+        for (const record of records) {
+          let shouldDelete = false;
+
+          // Delete if exceeds max age
+          if (options.maxAge && now - record.lastAccessedAt > options.maxAge) {
+            shouldDelete = true;
+          }
+
+          // Delete if exceeds max bytes (remove oldest until under limit)
+          if (options.maxBytes && currentBytes > options.maxBytes) {
+            shouldDelete = true;
+            currentBytes -= record.sizeBytes;
+          }
+
+          if (shouldDelete) {
+            itemsToDelete.push(record.hash);
+          }
+        }
+
+        // Delete items
+        for (const hash of itemsToDelete) {
+          await promisifyRequest(store.delete(hash));
+        }
+
+        return itemsToDelete.length;
+      });
+    } catch (error) {
+      console.error('Failed to cleanup storage:', error);
+      return 0;
+    }
+  }
+
+  /**
+   * Compute SHA-256 hash of data.
+   * Uses Web Crypto API for fast, secure hashing.
+   *
+   * @param data - Data to hash
+   * @returns Hex-encoded SHA-256 hash
+   */
+  private async computeHash(data: Uint8Array): Promise<Hash> {
+    // Create a proper ArrayBuffer for Web Crypto API
+    const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
+    const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    return hashHex as Hash;
+  }
+
+  // ---------------------------------------------------------------------------
   // Event System
   // ---------------------------------------------------------------------------
 
@@ -662,3 +986,70 @@ export class CatalogStorage {
 
 /** Shared storage instance. */
 export const catalogStorage = new CatalogStorage();
+
+// =============================================================================
+// Content-Addressed Storage Convenience Exports (Phase 7)
+// =============================================================================
+
+/**
+ * Store data by its SHA-256 hash (convenience wrapper).
+ * No-op if hash already exists (content-addressed storage is immutable).
+ *
+ * @param hash - SHA-256 hash of the content
+ * @param data - Raw data bytes
+ * @param feedId - Optional feed ID for association
+ * @returns Success or error result
+ */
+export async function storeByHash(hash: Hash, data: Uint8Array, feedId?: FeedId): Promise<Result<void, StorageError>> {
+  return catalogStorage.storeByHash(hash, data, feedId);
+}
+
+/**
+ * Get data by hash (convenience wrapper).
+ * Updates last accessed timestamp and access count.
+ *
+ * @param hash - SHA-256 hash of the content
+ * @returns Data or null if not found
+ */
+export async function getByHash(hash: Hash): Promise<Result<Uint8Array | null, StorageError>> {
+  return catalogStorage.getByHash(hash);
+}
+
+/**
+ * Check if hash exists in storage (convenience wrapper).
+ *
+ * @param hash - SHA-256 hash to check
+ * @returns True if exists, false otherwise
+ */
+export async function hasHash(hash: Hash): Promise<boolean> {
+  return catalogStorage.hasHash(hash);
+}
+
+/**
+ * List all stored hashes (convenience wrapper).
+ * Useful for DHT announcements and sync operations.
+ *
+ * @returns Array of all hashes in storage
+ */
+export async function listHashes(): Promise<Hash[]> {
+  return catalogStorage.listHashes();
+}
+
+/**
+ * Get storage statistics (convenience wrapper).
+ *
+ * @returns Storage stats including total items, bytes, and oldest item
+ */
+export async function getStorageStats(): Promise<StorageStats> {
+  return catalogStorage.getStorageStats();
+}
+
+/**
+ * Cleanup old/unused items using LRU strategy (convenience wrapper).
+ *
+ * @param options - Cleanup options (maxBytes or maxAge)
+ * @returns Number of items removed
+ */
+export async function cleanup(options: { maxBytes?: number; maxAge?: number } = {}): Promise<number> {
+  return catalogStorage.cleanup(options);
+}

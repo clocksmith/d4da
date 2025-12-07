@@ -1,9 +1,30 @@
 /**
- * Data Fetchers
+ * Data Fetchers (Phase 6: P2P-First Architecture)
  *
  * API clients for fetching public data from various sources.
  * All fetchers use Result<T, ApiError> for explicit error handling.
+ *
+ * This module provides both:
+ * 1. Individual API fetchers (Coinbase, FRED, CoinGecko, etc.)
+ * 2. Unified P2P-first fetch interface that prioritizes local cache and peer-to-peer
+ *    before falling back to API sources
  */
+
+import { sha256 } from '../../catalog/attestation';
+import type { FeedId, Hash, Timestamp, TransferReceipt, Address, PeerId } from '../../catalog/types';
+import { timestamp } from '../../catalog/types';
+import type { Result, ApiError } from '../../lib/result';
+import { ok, err, apiError, ApiErrorCode } from '../../lib/result';
+import { contentStore } from '../../lib/content-store';
+import { getNetworkDHT, getNetworkPeerId, getNetworkSignaling, createDataTransfer, createPeerDiscovery, type DataTransfer, type PeerDiscovery } from '../../network';
+
+// Module-level P2P transfer instance (lazy initialized)
+let p2pTransfer: DataTransfer | null = null;
+let p2pDiscovery: PeerDiscovery | null = null;
+
+// =============================================================================
+// Individual API Fetchers (Direct Export)
+// =============================================================================
 
 // FRED - Economic data
 export { FREDFetcher, FRED_SERIES, createDemoFREDData } from './fred';
@@ -32,3 +53,847 @@ export type { CommitActivityPoint, TimeSeriesPoint as GitHubTimeSeriesPoint, Fet
 // Re-export Result types and retry utilities for consumers
 export type { Result, ApiError, Ok, Err, RetryOptions } from '../../lib/result';
 export { ok, err, isOk, isErr, unwrap, unwrapOr, apiError, ApiErrorCode, retry, retryAsync } from '../../lib/result';
+
+// =============================================================================
+// P2P-First Fetch Interface (Phase 6)
+// =============================================================================
+
+/**
+ * Source of fetched data.
+ */
+export type FetchSource = 'cache' | 'p2p' | 'api';
+
+/**
+ * Options for fetching data.
+ */
+export interface FetchOptions {
+  /** Feed identifier to fetch. */
+  feedId: FeedId;
+  /** Preferred source (will still follow P2P-first hierarchy). */
+  preferredSource?: FetchSource;
+  /** Maximum number of peers to query (default: 5). */
+  maxPeers?: number;
+  /** Timeout in milliseconds (default: 30000). */
+  timeout?: number;
+  /** Whether to skip cache check (default: false). */
+  skipCache?: boolean;
+  /** Whether to skip P2P check (default: false). */
+  skipP2P?: boolean;
+}
+
+/**
+ * Result of a data fetch operation.
+ */
+export interface FetchResult {
+  /** Fetched data as raw bytes. */
+  data: Uint8Array;
+  /** Source where data was fetched from. */
+  source: FetchSource;
+  /** SHA-256 hash of the data (content address). */
+  contentHash: Hash;
+  /** Transfer receipt (only present for P2P fetches). */
+  receipt?: TransferReceipt;
+  /** When the fetch completed. */
+  fetchedAt: Timestamp;
+  /** Original feed ID. */
+  feedId: FeedId;
+  /** Size of data in bytes. */
+  sizeBytes: number;
+}
+
+/**
+ * Feed metadata required for fetching.
+ * Minimal subset needed to determine how to fetch.
+ */
+export interface FeedFetchMetadata {
+  /** Feed identifier. */
+  id: FeedId;
+  /** Content hash for P2P lookup. */
+  contentHash?: Hash;
+  /** Feed source type. */
+  source: {
+    provider?: string;
+    url?: string;
+    metadata?: Record<string, unknown>;
+  };
+  /** Feed category (helps determine fetcher). */
+  category: string;
+}
+
+// =============================================================================
+// Cache Layer (Stub - TODO: Phase 7)
+// =============================================================================
+
+/**
+ * Check local cache for data by content hash.
+ *
+ * TODO: Integrate with storage layer (Phase 7)
+ * For now, always returns null (cache miss).
+ */
+async function checkCache(contentHash: Hash): Promise<Uint8Array | null> {
+  try {
+    return await contentStore.get(contentHash);
+  } catch (error) {
+    console.warn('[fetchers] cache lookup failed', error);
+    return null;
+  }
+}
+
+/**
+ * Store data in local cache.
+ *
+ * TODO: Integrate with storage layer (Phase 7)
+ */
+async function cacheData(contentHash: Hash, data: Uint8Array, feedId: FeedId): Promise<void> {
+  try {
+    await contentStore.storeByHash(contentHash, data, feedId);
+  } catch (error) {
+    console.warn('[fetchers] cache store failed', error);
+  }
+}
+
+// =============================================================================
+// P2P Layer (Stub - TODO: Phase 8)
+// =============================================================================
+
+/**
+ * Peer information from DHT query.
+ */
+interface PeerInfo {
+  /** Peer wallet address. */
+  address: Address;
+  /** Peer ID in the DHT. */
+  peerId: string;
+  /** Last seen timestamp. */
+  lastSeen: Timestamp;
+  /** Reported latency (milliseconds). */
+  latency?: number;
+}
+
+/**
+ * Query DHT for peers who have this data.
+ * Wired to KademliaDHT.findProviders() for real peer discovery.
+ */
+async function queryDHT(contentHash: Hash, maxPeers: number): Promise<PeerInfo[]> {
+  const dht = getNetworkDHT();
+  if (!dht) {
+    console.warn('[fetchers] DHT not initialized, cannot query peers');
+    return [];
+  }
+
+  const result = await dht.findProviders(contentHash);
+  if (!result.ok) {
+    console.warn('[fetchers] DHT query failed:', result.error);
+    return [];
+  }
+
+  const peerIds = result.value.slice(0, maxPeers);
+  const peers: PeerInfo[] = [];
+
+  for (const peerId of peerIds) {
+    const provider = dht.getProvider(contentHash, peerId);
+    if (provider) {
+      peers.push({
+        address: provider.peerAddress as Address,
+        peerId: peerId,
+        lastSeen: provider.timestamp,
+        latency: undefined, // Unknown until we connect
+      });
+    }
+  }
+
+  return peers;
+}
+
+/**
+ * Initialize P2P transfer infrastructure.
+ * Call this after network bootstrap to enable P2P fetching.
+ */
+function initP2PTransfer(): boolean {
+  const dht = getNetworkDHT();
+  const signaling = getNetworkSignaling();
+
+  if (!dht) {
+    return false;
+  }
+
+  // Create peer discovery if not already created
+  if (!p2pDiscovery) {
+    p2pDiscovery = createPeerDiscovery(dht);
+  }
+
+  // Create data transfer if not already created
+  if (!p2pTransfer) {
+    p2pTransfer = createDataTransfer(p2pDiscovery);
+
+    // Attach signaling if available
+    if (signaling?.isReady()) {
+      p2pTransfer.attachSignaling(signaling);
+    }
+  } else if (signaling?.isReady() && !p2pTransfer['signaling']) {
+    // Attach signaling to existing transfer instance
+    p2pTransfer.attachSignaling(signaling);
+  }
+
+  return true;
+}
+
+/**
+ * Fetch data from a P2P peer via WebRTC DataChannel.
+ *
+ * Requires:
+ * 1. Signaling server running (for WebRTC handshake)
+ * 2. Peer to be online and accepting connections
+ */
+async function fetchFromPeer(
+  peer: PeerInfo,
+  contentHash: Hash,
+  feedId: FeedId
+): Promise<Result<{ data: Uint8Array; receipt: TransferReceipt }, ApiError>> {
+  // Try to initialize P2P infrastructure
+  if (!initP2PTransfer()) {
+    return err(apiError(
+      ApiErrorCode.NETWORK_ERROR,
+      'P2P network not initialized. Call bootstrapNetwork() first.',
+      { retryable: false, details: { peerId: peer.peerId } }
+    ));
+  }
+
+  // Check if signaling server is connected
+  const signaling = getNetworkSignaling();
+  if (!signaling?.isReady()) {
+    return err(apiError(
+      ApiErrorCode.NETWORK_ERROR,
+      'P2P fetch requires signaling server. Set __D4DA_SIGNALING_URL__ or run npm run dev:p2p.',
+      { retryable: false, details: { peerId: peer.peerId } }
+    ));
+  }
+
+  // Get local peer ID and address (use placeholder address for now)
+  const localPeerId = getNetworkPeerId();
+  if (!localPeerId) {
+    return err(apiError(
+      ApiErrorCode.NETWORK_ERROR,
+      'Local peer ID not available',
+      { retryable: false }
+    ));
+  }
+
+  // Request data via DataTransfer
+  const result = await p2pTransfer!.requestData(contentHash, {
+    feedId,
+    fromAddress: `0x${localPeerId.slice(0, 40)}` as Address, // Use peer ID as temp address
+    timeout: 30000,
+    preferredPeer: peer.peerId,
+  });
+
+  if (!result.ok) {
+    return err(apiError(
+      ApiErrorCode.NETWORK_ERROR,
+      result.error.message,
+      { retryable: true, details: { peerId: peer.peerId } }
+    ));
+  }
+
+  return ok({
+    data: result.value.data,
+    receipt: result.value.receipt,
+  });
+}
+
+// =============================================================================
+// API Fetcher Selection
+// =============================================================================
+
+/**
+ * Determine which API fetcher to use based on feed metadata.
+ */
+function selectFetcher(metadata: FeedFetchMetadata): {
+  fetcher: 'coinbase' | 'fred' | 'coingecko' | 'github' | 'openmeteo' | 'wikipedia' | 'unknown';
+  params: Record<string, unknown>;
+} {
+  const provider = metadata.source.provider?.toLowerCase();
+  const url = metadata.source.url?.toLowerCase();
+  const category = metadata.category?.toLowerCase();
+
+  // Check provider first
+  if (provider?.includes('coinbase')) {
+    return {
+      fetcher: 'coinbase',
+      params: {
+        productId: metadata.source.metadata?.productId ?? 'BTC-USD',
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
+  if (provider?.includes('fred')) {
+    return {
+      fetcher: 'fred',
+      params: {
+        seriesId: metadata.source.metadata?.seriesId ?? 'DFF',
+        apiKey: metadata.source.metadata?.apiKey ?? '',
+      },
+    };
+  }
+
+  if (provider?.includes('coingecko')) {
+    return {
+      fetcher: 'coingecko',
+      params: {
+        coinId: metadata.source.metadata?.coinId ?? 'bitcoin',
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
+  if (provider?.includes('github')) {
+    return {
+      fetcher: 'github',
+      params: {
+        repoPath: metadata.source.metadata?.repoPath ?? 'bitcoin/bitcoin',
+        token: metadata.source.metadata?.token,
+      },
+    };
+  }
+
+  if (provider?.includes('openmeteo') || provider?.includes('open-meteo')) {
+    return {
+      fetcher: 'openmeteo',
+      params: {
+        location: metadata.source.metadata?.location ?? { lat: 40.7128, lon: -74.0060, name: 'New York' },
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
+  if (provider?.includes('wikipedia')) {
+    return {
+      fetcher: 'wikipedia',
+      params: {
+        article: metadata.source.metadata?.article ?? 'Bitcoin',
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
+  // Check URL patterns
+  if (url?.includes('coinbase.com') || url?.includes('pro.coinbase')) {
+    return {
+      fetcher: 'coinbase',
+      params: {
+        productId: metadata.source.metadata?.productId ?? 'BTC-USD',
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
+  if (url?.includes('fred.stlouisfed.org')) {
+    return {
+      fetcher: 'fred',
+      params: {
+        seriesId: metadata.source.metadata?.seriesId ?? 'DFF',
+        apiKey: metadata.source.metadata?.apiKey ?? '',
+      },
+    };
+  }
+
+  if (url?.includes('coingecko.com')) {
+    return {
+      fetcher: 'coingecko',
+      params: {
+        coinId: metadata.source.metadata?.coinId ?? 'bitcoin',
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
+  if (url?.includes('github.com') || url?.includes('api.github.com')) {
+    return {
+      fetcher: 'github',
+      params: {
+        repoPath: metadata.source.metadata?.repoPath ?? 'bitcoin/bitcoin',
+        token: metadata.source.metadata?.token,
+      },
+    };
+  }
+
+  if (url?.includes('open-meteo.com')) {
+    return {
+      fetcher: 'openmeteo',
+      params: {
+        location: metadata.source.metadata?.location ?? { lat: 40.7128, lon: -74.0060, name: 'New York' },
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
+  if (url?.includes('wikipedia.org')) {
+    return {
+      fetcher: 'wikipedia',
+      params: {
+        article: metadata.source.metadata?.article ?? 'Bitcoin',
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
+  // Fallback to category-based detection
+  if (category === 'crypto') {
+    return {
+      fetcher: 'coinbase',
+      params: {
+        productId: metadata.source.metadata?.productId ?? 'BTC-USD',
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
+  if (category === 'macro' || category === 'equities') {
+    return {
+      fetcher: 'fred',
+      params: {
+        seriesId: metadata.source.metadata?.seriesId ?? 'DFF',
+        apiKey: metadata.source.metadata?.apiKey ?? '',
+      },
+    };
+  }
+
+  if (category === 'weather') {
+    return {
+      fetcher: 'openmeteo',
+      params: {
+        location: metadata.source.metadata?.location ?? { lat: 40.7128, lon: -74.0060, name: 'New York' },
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
+  if (category === 'social') {
+    return {
+      fetcher: 'wikipedia',
+      params: {
+        article: metadata.source.metadata?.article ?? 'Bitcoin',
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
+  return {
+    fetcher: 'unknown',
+    params: {},
+  };
+}
+
+/**
+ * Import fetchers dynamically to avoid circular dependencies.
+ */
+import { CoinbaseFetcher } from './coinbase';
+import { FREDFetcher } from './fred';
+import { CoinGeckoFetcher } from './coingecko';
+import { GitHubFetcher } from './github';
+import { OpenMeteoFetcher } from './openmeteo';
+import { WikipediaFetcher } from './wikipedia';
+
+/**
+ * Fetch data from API based on feed metadata.
+ */
+async function fetchFromAPI(metadata: FeedFetchMetadata): Promise<Result<Uint8Array, ApiError>> {
+  const { fetcher, params } = selectFetcher(metadata);
+
+  try {
+    switch (fetcher) {
+      case 'coinbase': {
+        const coinbaseFetcher = new CoinbaseFetcher();
+        const result = await coinbaseFetcher.fetchSeries(
+          params.productId as string,
+          params.days as number
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        // Convert result to JSON bytes
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'fred': {
+        const apiKey = params.apiKey as string;
+        if (!apiKey) {
+          return err(apiError(
+            ApiErrorCode.UNAUTHORIZED,
+            'FRED API key required',
+            { retryable: false }
+          ));
+        }
+
+        const fredFetcher = new FREDFetcher(apiKey);
+        const result = await fredFetcher.fetchSeries(params.seriesId as string);
+
+        if (!result.ok) {
+          return result;
+        }
+
+        // Convert result to JSON bytes
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'coingecko': {
+        const coingeckoFetcher = new CoinGeckoFetcher();
+        const result = await coingeckoFetcher.fetchSeries(
+          params.coinId as string,
+          params.days as number
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        // Convert result to JSON bytes
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'github': {
+        const githubFetcher = new GitHubFetcher(params.token as string | undefined);
+        const result = await githubFetcher.fetchSeries(params.repoPath as string);
+
+        if (!result.ok) {
+          return result;
+        }
+
+        // Convert result to JSON bytes
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'openmeteo': {
+        const openmeteoFetcher = new OpenMeteoFetcher();
+        const result = await openmeteoFetcher.fetchSeries(
+          params.location as { lat: number; lon: number; name: string },
+          params.days as number
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        // Convert result to JSON bytes
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'wikipedia': {
+        const wikipediaFetcher = new WikipediaFetcher();
+        const result = await wikipediaFetcher.fetchSeries(
+          params.article as string,
+          params.days as number
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        // Convert result to JSON bytes
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      default:
+        return err(apiError(
+          ApiErrorCode.UNKNOWN,
+          `Unknown fetcher type for feed ${metadata.id}`,
+          { retryable: false }
+        ));
+    }
+  } catch (error) {
+    return err(apiError(
+      ApiErrorCode.UNKNOWN,
+      error instanceof Error ? error.message : 'Unknown error',
+      { retryable: false }
+    ));
+  }
+}
+
+// =============================================================================
+// Main Fetch Function
+// =============================================================================
+
+/**
+ * Fetch data with P2P-first architecture.
+ *
+ * Fetch order:
+ * 1. Check local cache (by content hash)
+ * 2. Query DHT for peers who have this data
+ * 3. Fetch from P2P peers (generates TransferReceipt)
+ * 4. Fallback to API (last resort)
+ *
+ * After successful fetch, the data is:
+ * - Hashed and verified against expected content hash (if available)
+ * - Cached locally for future requests
+ * - Announced to DHT so other peers can find us
+ *
+ * @param metadata - Feed metadata containing fetch configuration
+ * @param options - Fetch options (timeouts, peer limits, etc.)
+ * @returns Result with fetched data or error
+ *
+ * @example
+ * ```ts
+ * const metadata: FeedFetchMetadata = {
+ *   id: feedId('...'),
+ *   contentHash: hash('...'),
+ *   source: { provider: 'coinbase', metadata: { productId: 'BTC-USD' } },
+ *   category: 'crypto',
+ * };
+ *
+ * const result = await fetchData(metadata);
+ * if (result.ok) {
+ *   console.log('Fetched from:', result.value.source);
+ *   console.log('Data hash:', result.value.contentHash);
+ *   if (result.value.receipt) {
+ *     console.log('P2P receipt:', result.value.receipt.id);
+ *   }
+ * }
+ * ```
+ */
+export async function fetchData(
+  metadata: FeedFetchMetadata,
+  options: Partial<FetchOptions> = {}
+): Promise<Result<FetchResult, ApiError>> {
+  const {
+    maxPeers = 5,
+    timeout = 30000,
+    skipCache = false,
+    skipP2P = false,
+  } = options;
+
+  const startTime = Date.now();
+
+  // Step 1: Check local cache (if we have a content hash)
+  if (!skipCache && metadata.contentHash) {
+    const cachedData = await checkCache(metadata.contentHash);
+    if (cachedData) {
+      // Cache hit!
+      recordFetchStats('cache', Date.now() - startTime);
+      return ok({
+        data: cachedData,
+        source: 'cache',
+        contentHash: metadata.contentHash,
+        fetchedAt: timestamp(Date.now()),
+        feedId: metadata.id,
+        sizeBytes: cachedData.byteLength,
+      });
+    }
+  }
+
+  // Step 2: Query DHT for peers (if we have a content hash)
+  if (!skipP2P && metadata.contentHash) {
+    const peers = await queryDHT(metadata.contentHash, maxPeers);
+
+    // Step 3: Try fetching from P2P peers
+    if (peers.length > 0) {
+      // Try peers in order (sorted by latency if available)
+      const sortedPeers = peers.sort((a, b) => {
+        if (a.latency && b.latency) return a.latency - b.latency;
+        if (a.latency) return -1;
+        if (b.latency) return 1;
+        return 0;
+      });
+
+      for (const peer of sortedPeers) {
+        // Check timeout
+        if (Date.now() - startTime > timeout) {
+          break;
+        }
+
+        const p2pResult = await fetchFromPeer(peer, metadata.contentHash, metadata.id);
+
+        if (p2pResult.ok) {
+          const { data, receipt } = p2pResult.value;
+
+          // Verify hash matches
+          const actualHash = await sha256(data);
+          if (actualHash !== metadata.contentHash) {
+            // Hash mismatch - try next peer
+            continue;
+          }
+
+          // Success! Cache the data (announcements handled by ContentStore)
+          await cacheData(metadata.contentHash, data, metadata.id);
+
+          recordFetchStats('p2p', Date.now() - startTime);
+          return ok({
+            data,
+            source: 'p2p',
+            contentHash: metadata.contentHash,
+            receipt,
+            fetchedAt: timestamp(Date.now()),
+            feedId: metadata.id,
+            sizeBytes: data.byteLength,
+          });
+        }
+      }
+    }
+  }
+
+  // Step 4: Fallback to API
+  const apiResult = await fetchFromAPI(metadata);
+
+  if (!apiResult.ok) {
+    return apiResult;
+  }
+
+  const data = apiResult.value;
+
+  // Hash the data
+  const contentHash = await sha256(data);
+
+  // Verify hash matches expected (if we had one)
+  if (metadata.contentHash && contentHash !== metadata.contentHash) {
+    return err(apiError(
+      ApiErrorCode.INVALID_RESPONSE,
+      `Content hash mismatch: expected ${metadata.contentHash}, got ${contentHash}`,
+      { retryable: false }
+    ));
+  }
+
+  // Cache the data and announce to DHT
+  await cacheData(contentHash, data, metadata.id);
+
+  recordFetchStats('api', Date.now() - startTime);
+  return ok({
+    data,
+    source: 'api',
+    contentHash,
+    fetchedAt: timestamp(Date.now()),
+    feedId: metadata.id,
+    sizeBytes: data.byteLength,
+  });
+}
+
+// =============================================================================
+// Utility Functions
+// =============================================================================
+
+/**
+ * Parse fetched data as JSON.
+ * Convenience wrapper for common use case.
+ */
+export function parseJSON<T = unknown>(fetchResult: FetchResult): Result<T, ApiError> {
+  try {
+    const decoder = new TextDecoder();
+    const jsonString = decoder.decode(fetchResult.data);
+    const parsed = JSON.parse(jsonString) as T;
+    return ok(parsed);
+  } catch (error) {
+    return err(apiError(
+      ApiErrorCode.PARSE_ERROR,
+      error instanceof Error ? error.message : 'Failed to parse JSON',
+      { retryable: false }
+    ));
+  }
+}
+
+/**
+ * Fetch and parse data as JSON in one step.
+ * Convenience wrapper for common use case.
+ */
+export async function fetchJSON<T = unknown>(
+  metadata: FeedFetchMetadata,
+  options?: Partial<FetchOptions>
+): Promise<Result<T, ApiError>> {
+  const fetchResult = await fetchData(metadata, options);
+
+  if (!fetchResult.ok) {
+    return fetchResult;
+  }
+
+  return parseJSON<T>(fetchResult.value);
+}
+
+// =============================================================================
+// Fetch Statistics
+// =============================================================================
+
+/**
+ * Get fetch statistics for monitoring.
+ */
+export interface FetchStats {
+  /** Total fetches. */
+  totalFetches: number;
+  /** Cache hits. */
+  cacheHits: number;
+  /** P2P hits. */
+  p2pHits: number;
+  /** API hits. */
+  apiHits: number;
+  /** Cache hit rate (0-1). */
+  cacheHitRate: number;
+  /** P2P hit rate (0-1). */
+  p2pHitRate: number;
+  /** Average fetch time (milliseconds). */
+  avgFetchTimeMs: number;
+}
+
+// Simple in-memory stats (reset on restart)
+const stats = {
+  totalFetches: 0,
+  cacheHits: 0,
+  p2pHits: 0,
+  apiHits: 0,
+  totalFetchTimeMs: 0,
+};
+
+/**
+ * Record fetch statistics.
+ */
+function recordFetchStats(source: FetchSource, fetchTimeMs: number): void {
+  stats.totalFetches++;
+  stats.totalFetchTimeMs += fetchTimeMs;
+
+  if (source === 'cache') {
+    stats.cacheHits++;
+  } else if (source === 'p2p') {
+    stats.p2pHits++;
+  } else if (source === 'api') {
+    stats.apiHits++;
+  }
+}
+
+/**
+ * Get current fetch statistics.
+ * Useful for monitoring and debugging.
+ */
+export function getFetchStats(): FetchStats {
+  const { totalFetches, cacheHits, p2pHits, apiHits, totalFetchTimeMs } = stats;
+
+  return {
+    totalFetches,
+    cacheHits,
+    p2pHits,
+    apiHits,
+    cacheHitRate: totalFetches > 0 ? cacheHits / totalFetches : 0,
+    p2pHitRate: totalFetches > 0 ? p2pHits / totalFetches : 0,
+    avgFetchTimeMs: totalFetches > 0 ? totalFetchTimeMs / totalFetches : 0,
+  };
+}
+
+/**
+ * Reset fetch statistics.
+ */
+export function resetFetchStats(): void {
+  stats.totalFetches = 0;
+  stats.cacheHits = 0;
+  stats.p2pHits = 0;
+  stats.apiHits = 0;
+  stats.totalFetchTimeMs = 0;
+}

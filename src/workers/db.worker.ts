@@ -69,6 +69,41 @@ self.onmessage = async (e: MessageEvent) => {
         break;
       }
 
+      // Phase 7: Content hash indexing
+      case 'index_content':
+        await db.indexContent(payload.hash, payload.feedId, payload.sizeBytes);
+        reply(id, 'index_content_complete');
+        break;
+
+      case 'get_content_index': {
+        const index = await db.getContentIndex(payload.hash);
+        reply(id, 'get_content_index', { index });
+        break;
+      }
+
+      case 'update_content_access':
+        await db.updateContentAccess(payload.hash);
+        reply(id, 'update_content_access_complete');
+        break;
+
+      case 'get_content_stats': {
+        const stats = await db.getContentStats();
+        reply(id, 'get_content_stats', { stats });
+        break;
+      }
+
+      case 'cleanup_old_content': {
+        const removed = await db.cleanupOldContent(payload.maxAge);
+        reply(id, 'cleanup_old_content', { removed });
+        break;
+      }
+
+      case 'list_content_hashes': {
+        const hashes = await db.listContentHashes();
+        reply(id, 'list_content_hashes', { hashes });
+        break;
+      }
+
       default:
         throw new Error(`Unknown message type: ${type}`);
     }

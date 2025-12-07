@@ -1,8 +1,112 @@
 # D4DA Execution Roadmap
 
-This roadmap implements the strategic pivot from "Curiosity Engine" to **P2P Verified Time-Series Data Network**.
+This roadmap implements the strategic pivot to **Decentralized Historical Archive**—the "IPFS for Time-Series."
 
-**Vision:** Build the world's largest, community-verified time-series data commons where contributors earn, consumers get free tools, and the community builds plugins.
+**Vision:** Build a permanent, censorship-resistant cache for public time-series data with cross-category alignment and verified provenance.
+
+**Positioning:** We are a logistics network for historical data, not a real-time trading feed. We solve the "API Apocalypse" by caching immutable data in a P2P swarm.
+
+---
+
+## Immediate Priorities (This Week)
+
+**P0 — Fix Build (Blocks Everything)** ✓ COMPLETE
+
+| Task | File(s) | Status |
+|------|---------|--------|
+| Remove `.ts` extensions from imports | `src/network/*.ts` | ✓ |
+| Fix ArrayBuffer type issues | `src/lib/bridge.ts`, `src/network/transfer.ts` | ✓ |
+| Fix/delete broken scripts | `scripts/generate-static-data.ts` | ✓ |
+| Run `npm run type-check` clean | All | ✓ |
+
+**P1 — Wire ContentStore** ✓ COMPLETE
+
+| Task | File(s) | Status |
+|------|---------|--------|
+| Call `registerContentAnnouncer()` in network bootstrap | `src/network/index.ts` | ✓ |
+| Pipe hashes to `KademliaDHT.announce()` | `src/network/index.ts:177` | ✓ |
+| Unify hash APIs via ContentStore facade | `src/lib/db.ts:190` | ✓ |
+| Route all storage through `contentStore.storeData()` | `src/data/fetchers/index.ts` | ✓ |
+
+**Note:** IndexedDB stores raw bytes, DuckDB stores queryable metadata. Both stay consistent via ContentStore facade—`db.listContentHashes()` now delegates to `contentStore.listHashes()`.
+
+**P2 — Complete Fetch Pipeline** ✓ COMPLETE
+
+| Task | File(s) | Status |
+|------|---------|--------|
+| Wire `queryDHT()` to `KademliaDHT.findProviders()` | `src/data/fetchers/index.ts:173` | ✓ |
+| Wire `fetchFromPeer()` with signaling check | `src/data/fetchers/index.ts:213` | ✓ |
+| Persistence-backed cache via ContentStore | `src/data/fetchers/index.ts:128,144` | ✓ |
+| Create WebRTC signaling server | `server/signaling.ts` | ✓ |
+
+**Usage:**
+- `npm run signaling` — Start signaling server on port 8080
+- `npm run dev:p2p` — Run both signaling server and Vite dev server
+- Set `__D4DA_SIGNALING_URL__` to connect peers
+
+**P3 — Wire P2P DataTransfer to Signaling** ✓ COMPLETE
+
+| Task | File(s) | Status |
+|------|---------|--------|
+| Create SignalingClient for WebSocket | `src/network/signaling.ts` | ✓ |
+| Wire SignalingClient to network bootstrap | `src/network/index.ts:237-264` | ✓ |
+| Wire SignalingClient to DataTransfer | `src/network/transfer.ts:124-141` | ✓ |
+| Wire DataTransfer to fetchFromPeer | `src/data/fetchers/index.ts:208-302` | ✓ |
+
+**P2P Flow Now Operational:**
+1. `bootstrapNetwork()` connects to signaling server (if URL provided)
+2. `fetchFromPeer()` initializes `DataTransfer` with signaling
+3. `DataTransfer.createConnection()` uses signaling for WebRTC handshake
+4. SDP offers/answers and ICE candidates routed through signaling server
+
+**P4 — 50/20/20/10 Reward Split** ✓ COMPLETE
+
+| Task | File(s) | Status |
+|------|---------|--------|
+| Add `RewardSplit` and `ProtocolAddresses` types | `src/settlement/types.ts` | ✓ |
+| Update `calculateRewards()` to new split | `src/settlement/batch.ts:55` | ✓ |
+| Add `BatchRecipientType` for new recipients | `src/catalog/types.ts:479` | ✓ |
+
+**Reward Distribution:**
+- 50% Contributor (data provider) - reduced from 70% to limit wash trading
+- 20% Validator (verifies data integrity) - increased from 5% to raise bribery costs
+- 20% Protocol (development treasury)
+- 10% Data Fund (public goods subsidy)
+
+**P5 — Base L2 Wallet & Payments** ✓ SCAFFOLDED
+
+| Task | File(s) | Status |
+|------|---------|--------|
+| Create wallet integration module | `src/identity/wallet.ts` | ✓ |
+| Update contract for new types | `src/settlement/contract.ts:48,212` | ✓ |
+| Update settlement exports | `src/settlement/index.ts` | ✓ |
+
+**Wallet Features:**
+- Browser wallet connection (MetaMask, Coinbase Wallet)
+- Base mainnet/Sepolia network switching
+- Message signing for receipts
+- EIP-712 typed data signing
+- Global singleton via `getWallet()`
+
+**P6 — Staking & Reputation** ✓ COMPLETE
+
+| Task | File(s) | Status |
+|------|---------|--------|
+| Create reputation engine | `src/reputation/engine.ts` | ✓ |
+| Create staking manager | `src/staking/manager.ts` | ✓ |
+| Update RewardsPanel | `src/components/RewardsPanel.tsx` | ✓ |
+
+**Reputation Components (100% total):**
+- Quality (40%): Verification pass rate
+- Stake (25%): USDC staked (log scale)
+- History (15%): Account age
+- Volume (20%): Total transfers served
+
+**Staking Features:**
+- Min stake: 100 USDC, max: 1M USDC
+- 7-day withdrawal cooldown
+- Slashing: 10% for invalid data, 5% for unavailability
+- Per-feed stake backing
 
 ---
 
@@ -15,8 +119,19 @@ This roadmap implements the strategic pivot from "Curiosity Engine" to **P2P Ver
 | 1.3 Plugin SDK | ✓ Complete | 4/4 items |
 | 1.4 Bootstrap Data | ✓ Complete | 8/8 items |
 | 1.5 Core Improvements | ✓ Complete | 3/3 items |
+| **P0 — Fix Build** | ✓ Complete | 4/4 items |
+| **P1 — Wire ContentStore** | ✓ Complete | 4/4 items |
+| **P2 — Fetch Pipeline** | ✓ Complete | 4/4 items |
+| **P3 — DataTransfer + Signaling** | ✓ Complete | 4/4 items |
+| **P4 — 50/20/20/10 Reward Split** | ✓ Complete | 3/3 items |
+| **P5 — Wallet & Payments** | ✓ Scaffolded | 3/3 items |
+| **P6 — Staking & Reputation** | ✓ Complete | 3/3 items |
 
 **Phase 1 Progress:** 23/23 items complete (100%)
+**Phase 1.5 (Wiring):** 16/16 items complete (100%)
+**Phase 2.2 (Rewards):** 3/3 items complete (100%)
+**Phase 2.3 (Payments):** 3/3 items scaffolded
+**Phase 2.4 (Staking):** 3/3 items complete (100%)
 
 ---
 
@@ -173,53 +288,111 @@ This roadmap implements the strategic pivot from "Curiosity Engine" to **P2P Ver
 
 ---
 
-## Phase 2 – Open & Monetize (Months 6-12)
+## Phase 2 – P2P Network & Payments (Months 6-12)
 
-**Goal:** 1,000 data streams, 10K users, 50 plugins, $10K/month revenue
+**Goal:** True P2P distribution, Base L2 payments, 100+ active relay nodes
 
-### 2.1 Payment Rails
+**Strategic Focus:** Historical archive, not real-time. Optimize for completeness and permanence.
 
-- [ ] **[L1] Integrate WalletConnect** (`src/network/identity.ts`)
-  - Connect/disconnect flow
-  - Address display in header
-  - Sign message for attestations
+### 2.1 P2P Data Network (WIRED — OPERATIONAL)
 
-- [ ] **[L1] Implement Lightning payments** (`src/network/payments.ts`)
-  - WebLN integration for browser
-  - Invoice generation
-  - Payment confirmation
+- [x] **[L1] Implement DHT discovery** (`src/network/dht.ts`) ✓ Complete
+  - Kademlia DHT for peer/content discovery
+  - Bootstrap nodes configuration
+  - Periodic refresh and maintenance
+  - Wired to ContentStore announcer (P1)
 
-- [ ] **[L1] Alternative: Base L2 payments**
-  - wagmi/viem integration
-  - USDC transfers
-  - Gas estimation
+- [x] **[L1] Implement WebRTC data channels** (`src/network/webrtc.ts`) ✓ Complete
+  - Peer connection establishment
+  - DataChannel for binary transfer
+  - NAT traversal (STUN/TURN)
+  - Signaling server created (`server/signaling.ts`)
 
-- [ ] **[L2] Implement revenue split**
-  - 85% to contributor address
-  - 15% to platform address
-  - Transaction history
+- [x] **[L1] Content-addressed storage** (`src/network/transfer.ts`) ✓ Complete
+  - Store by SHA-256 hash (hash = address)
+  - Auto-cache immutable historical data
+  - Announce to DHT after caching
+  - Integrated with ContentStore and SignalingClient
 
-### 2.2 Staking & Reputation
+- [x] **[L1] P2P-first fetch pipeline** ✓ Complete
+  - Check local cache first (ContentStore)
+  - Query DHT for peers with data
+  - Fetch from peers via WebRTC DataChannel
+  - Fallback to origin API (last resort)
+  - Full flow in `src/data/fetchers/index.ts`
 
-- [ ] **[L2] Implement staking mechanism**
-  - Stake tokens on feed publication
-  - Slash conditions (failed verification, disputes)
-  - Unstake after cool-down
+- [ ] **[L1] GossipSub for mutable data** (FUTURE)
+  - Required for any live/streaming data
+  - Not priority for archival use case
+  - Consider after historical archive is stable
 
-- [ ] **[L2] Implement reputation engine** (`src/catalog/reputation.ts`)
-  - Score calculation (0-100)
-  - Factor weights (verification rate, downloads, age)
-  - Leaderboard
+### 2.2 Transfer Receipts & Rewards (50/20/20/10 IMPLEMENTED)
 
-- [ ] **[L6] Add reputation UI**
-  - Contributor profile page
-  - Score breakdown
-  - Badge display
+- [x] **[L1] Implement transfer receipts** (`src/network/receipts.ts`) ✓ Complete
+  - Generate signed receipt on data transfer
+  - Receiver signs to acknowledge receipt
+  - Store pending receipts locally
 
-### 2.3 Plugin Marketplace
+- [x] **[L1] Implement reward calculation** (`src/settlement/batch.ts`) ✓ Complete
+  - ~~70% to contributor, 5% to relay, 15% platform~~ **REMOVED**
+  - **50/20/20/10 split implemented:**
+    - 50% Contributor (data provider)
+    - 20% Validator (verifies data integrity)
+    - 20% Protocol (development treasury)
+    - 10% Data Fund (public goods subsidy)
+  - Configurable via `RewardSplit` type
+  - Protocol addresses configurable via `ProtocolAddresses`
+
+- [x] **[L1] Implement batch settlement** (`src/settlement/batch.ts`) ✓ Complete
+  - Aggregate receipts over 7-day window
+  - Calculate net balances using 50/20/20/10 split
+  - Prepare settlement transaction
+  - Added `BatchRecipientType` for validator/protocol/data_fund
+
+### 2.3 Base L2 Payments (SCAFFOLDED)
+
+- [x] **[L1] Integrate wallet connection** (`src/identity/wallet.ts`) ✓ Complete
+  - Browser wallet support (MetaMask, Coinbase Wallet)
+  - Base mainnet and Sepolia testnet support
+  - Sign messages for receipts/attestations
+  - Network switching and chain detection
+
+- [x] **[L1] Implement Base L2 settlement** (`src/settlement/contract.ts`) ✓ Scaffolded
+  - viem integration for contract calls
+  - Support for 50/20/20/10 recipient types
+  - Gas estimation and batching
+  - **TODO:** Deploy actual settlement contract
+
+- [x] **[L1] Weekly settlement scheduler** (`src/settlement/scheduler.ts`) ✓ Scaffolded
+  - Automatic weekly batch submission
+  - Retry on failure with exponential backoff
+  - Settlement history tracking
+  - Updated for `getValidator` API
+
+### 2.4 Staking & Reputation (COMPLETE)
+
+- [x] **[L2] Implement staking mechanism** (`src/staking/`) ✓ Complete
+  - Stake USDC on Base for high-value feeds
+  - Slashing conditions (10% invalid data, 5% unavailable)
+  - Withdrawal cooldown period (7 days)
+  - Types: `Stake`, `SlashEvent`, `StakingConfig`
+
+- [x] **[L2] Implement reputation engine** (`src/reputation/`) ✓ Complete
+  - Score calculation (0-100 range)
+  - Component weights: quality 40%, stake 25%, history 15%, volume 20%
+  - Tiers: unverified, newcomer, established, trusted, elite
+  - Caching with configurable TTL
+
+- [x] **[L6] Add rewards UI** (`src/components/RewardsPanel.tsx`) ✓ Updated
+  - Contributor rewards (50% split)
+  - Validator rewards (20% split)
+  - Pending settlement countdown
+  - Settlement history with type badges
+
+### 2.5 Plugin Marketplace
 
 - [ ] **[L6] Enable paid plugins**
-  - Price setting by creator
+  - Price in wei (Base L2)
   - 70/30 revenue split
   - Subscription management
 
@@ -228,52 +401,41 @@ This roadmap implements the strategic pivot from "Curiosity Engine" to **P2P Ver
   - Text reviews
   - Review verification (purchased only)
 
-### 2.4 Enterprise API
-
-- [ ] **[L1] Build REST API**
-  - Catalog search endpoint
-  - Data download endpoint
-  - Rate limiting
-
-- [ ] **[L1] API key management**
-  - Key generation
-  - Usage tracking
-  - Billing tiers
-
 **Exit Criteria:**
+- [ ] 100+ active relay nodes
+- [ ] P2P-first fetch working (>50% of requests from peers)
+- [ ] Weekly batch settlement operational
 - [ ] $10K+ monthly platform revenue
-- [ ] 5% contributor-to-consumer ratio
-- [ ] 80%+ verification rate on paid feeds
 
 ---
 
-## Phase 3 – Scale (Months 12-18)
+## Phase 3 – Scale & Enterprise (Months 12-18)
 
-**Goal:** 10K data streams, 100K users, $100K/month revenue
+**Goal:** 10K data streams, 100K users, 1000+ relay nodes, $100K/month revenue
 
-### 3.1 Decentralization
+### 3.1 P2P Network Scaling
 
-- [ ] **[L1] Integrate IPFS** (`src/network/storage.ts`)
-  - Local pinning for desktop
-  - Remote pinning for browser
-  - CID generation and retrieval
+- [ ] **[L1] P2P catalog replication**
+  - Replicate feed metadata across peers
+  - Gossip protocol for updates
+  - Conflict resolution (CRDT)
 
-- [ ] **[L1] Implement libp2p discovery**
-  - DHT for feed metadata
-  - Gossip for updates
-  - NAT traversal
+- [ ] **[L1] Relay node incentives**
+  - Bonus rewards for high-uptime nodes
+  - Geographic distribution incentives
+  - Storage capacity tiers
 
-- [ ] **[L2] Migrate catalog to P2P**
-  - Replicate metadata across nodes
-  - Consensus for updates
-  - Conflict resolution
+- [ ] **[L1] Network health monitoring**
+  - Peer count dashboard
+  - Data availability metrics
+  - Settlement success rate
 
 ### 3.2 Desktop App
 
 - [ ] **[L3] Tauri wrapper**
   - DuckDB-rs for native performance
   - Unlimited RAM access
-  - Local IPFS node
+  - Persistent relay node option
 
 - [ ] **[L3] State migration**
   - Export browser OPFS to desktop
@@ -290,9 +452,14 @@ This roadmap implements the strategic pivot from "Curiosity Engine" to **P2P Ver
 - [ ] **[L6] Performance tuning**
   - Aggressive LOD on mobile
   - Reduced memory footprint
-  - Offline mode
+  - Offline mode with cached data
 
 ### 3.4 Enterprise Features
+
+- [ ] **[L1] Enterprise API**
+  - REST API for bulk access
+  - API key management
+  - Rate limiting and billing tiers
 
 - [ ] **[L1] SSO integration**
   - SAML/OIDC
@@ -306,8 +473,9 @@ This roadmap implements the strategic pivot from "Curiosity Engine" to **P2P Ver
 
 **Exit Criteria:**
 - [ ] $100K+ monthly platform revenue
+- [ ] 1000+ active relay nodes
 - [ ] Enterprise contracts signed (5+)
-- [ ] P2P network stable without centralized index
+- [ ] P2P network >90% self-sufficient (minimal API fallback)
 
 ---
 
@@ -342,15 +510,36 @@ This roadmap implements the strategic pivot from "Curiosity Engine" to **P2P Ver
 ## Quick Reference
 
 ### Layers
-- **L1** = Network (IPFS, payments, identity)
-- **L2** = Catalog (discovery, attestation, reputation)
-- **L3** = Storage (DuckDB, persistence)
-- **L4** = Execution (query, Governor)
+- **L1** = Network (P2P/DHT, Base L2 payments, transfer receipts, identity)
+- **L2** = Catalog (discovery, attestation, reputation, rewards)
+- **L3** = Storage (DuckDB, content-addressed cache, ContentStore)
+- **L4** = Execution (query, Governor, ASOF JOIN)
 - **L5** = Transport (Arrow IPC)
 - **L6** = Presentation (renderer, UI, plugins)
+
+### Architecture Principles
+1. **Decentralized Historical Archive** - Not a real-time oracle; solve "API Apocalypse"
+2. **Base L2 Only** - No Lightning, no multi-chain
+3. **P2P-First** - Check cache → DHT peers → API fallback (last resort)
+4. **Content-Addressed** - Hash = address, immutable historical data
+5. **Proof-of-Utility** - Rewards based on actual queries, not just transfers
+6. **Hardened Economics** - 50/20/20/10 split to prevent wash trading
+
+### Reward Split (NEW)
+| Role | Share | Rationale |
+|------|-------|-----------|
+| Contributor | 50% | Reduced from 70% to limit wash trading |
+| Validator | 20% | Increased from 5% to raise bribery cost |
+| Protocol | 20% | Development treasury |
+| Data Fund | 10% | Subsidize public goods data |
 
 ### Key Documents
 - [VISION.md](VISION.md) – Strategic direction
 - [ARCHITECTURE.md](ARCHITECTURE.md) – Technical specification
+- [SUMMARY.md](SUMMARY.md) – Technical assessment and risks
 - [AGENTS.md](AGENTS.md) – Development guidelines
 - [docs/checklists/](docs/checklists/) – Phase validation
+
+### Known Issues (December 2025)
+- Plugin `handleDataQuery` ignores `start/end/limit` options
+- Signaling server not deployed to production (runs locally with `npm run signaling`)

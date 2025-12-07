@@ -1,17 +1,27 @@
 # D4DA v2.0: Vision & Execution Guide
 
-**"The Permissionless Data Layer for Financial Intelligence"**
+**"Accurate. Fast. Decentralized. Verified."**
 **Date:** 2025-11-28
 
 ---
 
-## 1. The Vision: Building the Data Commons
+## 1. The Vision: The World's Time-Series Layer
 
 ### What is D4DA?
 
-**D4DA** is a **P2P Verified Time-Series Data Network**—a decentralized platform where contributors earn by collecting, organizing, and verifying time-series data, while consumers get free tools to query and visualize the world's largest community-curated data commons.
+**D4DA** is a **P2P Verified Time-Series Data Network**—a decentralized platform for accurate, reliable time-series data that can be aggregated, aligned, compared, and visualized across any category.
 
-**One-liner:** *"Contribute, verify, visualize, earn."*
+**Core Capabilities:**
+1. **Accurate** — Cryptographically verified provenance; every data point traceable to source
+2. **Fast** — Local-first DuckDB execution; sub-100ms queries on millions of rows
+3. **Reliable** — P2P distribution with content-addressed caching; no single point of failure
+4. **Decentralized** — No API gatekeepers; data persists even when sources disappear
+5. **Visualizable** — 60fps WebGPU rendering; plugin ecosystem for custom views
+6. **Comparable** — ASOF JOIN alignment across mismatched frequencies and categories
+
+**The Key Insight:** Real value comes from *comparing* data across categories—weather vs. retail sales, interest rates vs. crypto prices, GitHub commits vs. token performance. D4DA makes cross-domain temporal alignment trivial.
+
+**One-liner:** *"Compare anything. Trust everything."*
 
 ### The Problem
 
@@ -32,12 +42,40 @@ D4DA replaces fragmented silos with a **unified, verified data commons**:
 1. **Contribute:** Anyone can add time-series data with cryptographic provenance
 2. **Verify:** Hybrid quality assurance (source attestation + community validation + staking)
 3. **Query:** Free, high-performance local tools (DuckDB + WebGPU visualization)
-4. **Earn:** Contributors receive 85% of access fees; platform takes 15%
+4. **Align:** ASOF JOIN to compare any series regardless of frequency or category
+5. **Earn:** Proof-of-Utility payouts route 50% of actual queries to contributors, 20% to staked validators (slashable), 20% to protocol treasury, and 10% to the Data Fund
+
+### Mandatory Data Policy
+
+To keep the network legally durable, D4DA only ingests:
+
+- **Public domain / government datasets** (FRED, NOAA, World Bank, Eurostat, etc.)
+- **Open-licensed feeds** (CC0, CC-BY, MIT) where redistribution is granted
+- **User-attested exports** where the contributor owns redistribution rights
+
+Explicitly **out of scope**: proprietary exchange feeds, commercial APIs with “no-redistribution” clauses, or any data that violates supplier ToS without a license.
+
+### The Power of Cross-Category Comparison
+
+Most data tools silo information by domain. D4DA's core value is **temporal alignment across categories**:
+
+| Question | Data Sources | D4DA Capability |
+|----------|--------------|-----------------|
+| "Does weather affect retail sales?" | NOAA + company earnings | ASOF JOIN by date |
+| "Do GitHub commits predict token price?" | GitHub API + crypto exchanges | Align weekly commits to daily prices |
+| "How do Fed rates correlate with housing?" | FRED + Zillow | Normalize frequencies, compare trends |
+| "Did the earthquake impact supply chains?" | USGS + shipping data | Event-time alignment |
+
+**Traditional approach:** Export CSVs, write custom Python scripts, manually align timestamps, hope frequencies match.
+
+**D4DA approach:** `SELECT * FROM fed_rates ASOF JOIN btc_price ON fed_rates.date >= btc_price.date` — instant, verified, reproducible.
+
+This is the **reduction layer**: raw data from dozens of sources, aligned and comparable in milliseconds.
 
 ### Why Now?
 
 1. **Browser capabilities matured:** DuckDB-Wasm, WebGPU, OPFS enable local-first computation
-2. **Crypto rails exist:** Lightning/L2 enable micropayments without friction
+2. **Crypto rails exist:** Base L2 enables micropayments without friction (~$0.001/tx)
 3. **Trust is scarce:** Misinformation makes verified data more valuable
 4. **AI creates demand:** LLMs need high-quality training data; D4DA provides it
 
@@ -63,10 +101,11 @@ The core technical substrate remains:
 
 ### What Changes
 
-- **Network layer:** P2P data sharing via IPFS/libp2p
-- **Economic layer:** Contributor monetization via micropayments
+- **Network layer:** True P2P data distribution via WebRTC/libp2p DHT (content-addressed, immutable caching)
+- **Economic layer:** Contributor monetization via Base L2 micropayments with proof-of-transfer receipts
 - **Community layer:** Plugin ecosystem for visualization
 - **Reputation layer:** Track record of data quality
+- **Reward chain:** 50/20/20/10 split (Contributor/Validator/Protocol/DataFund), batched weekly settlement
 
 ---
 
@@ -88,9 +127,9 @@ The core technical substrate remains:
 
 ### Persona B: The Data Consumer
 
-**Who:** Traders, analysts, researchers, journalists, hobbyists.
+**Who:** Data scientists, AI researchers, investigative journalists, long-horizon quant analysts.
 
-**Job to be Done:** *"I need reliable, organized time-series data—fast."*
+**Job to be Done:** *"I need complete, verified historical datasets—fast, reproducibly, and without API politics."*
 
 **The Experience:**
 1. Browse data catalog (search by topic, source, timeframe)
@@ -147,21 +186,42 @@ The free visualization tools are the **hook**; the verified data layer is the **
    → data_hash (SHA-256)
    → Bi-temporal metadata (event_time vs record_time)
 
-3. PUBLISH: Data stream added to network
-   → Indexed in global catalog
-   → Discoverable by topic/source/timeframe
+3. PUBLISH: Data distributed to P2P network
+   → Content-addressed storage (hash = address)
+   → Announced to DHT (peers can discover and cache)
+   → Immutable: historical data never changes (time travel impossible)
    → Priced by contributor (free or paid)
 
 4. VERIFY: Quality assurance (hybrid)
    → Source attestation: hash proves authenticity
    → Community validation: others confirm same source yields same data
    → Stake-based: high-value feeds require contributor stake
+   → Proof-of-transfer + Proof-of-Utility: every data access generates a signed receipt tied to actual consumer queries; validators stake and can be slashed for fraudulent approvals
 
 5. CONSUME: Users query/visualize
+   → P2P-first: check local cache → query DHT peers → fallback to API
    → Free: D4DA tools for exploration
    → Paid: Access to premium/proprietary feeds
-   → Revenue split: Contributor 85% / Platform 15%
+   → Reward chain: Proof-of-Utility payouts – Contributor 50% / Validator 20% / Protocol 20% / Data Fund 10%
+
+6. COMPARE: Cross-category alignment
+   → ASOF JOIN: Align mismatched frequencies (daily vs weekly vs monthly)
+   → Aggregate: Combine series into composites (indexes, weighted averages)
+   → Reduce: Transform raw data into actionable insights
+   → Visualize: Overlay multiple series on single timeline
 ```
+
+### The Alignment Pipeline
+
+Raw data rarely matches. D4DA's query engine handles:
+
+| Challenge | Solution |
+|-----------|----------|
+| Different frequencies | ASOF JOIN interpolates to common timeline |
+| Missing values | Forward-fill, backward-fill, or null-aware |
+| Different timezones | Normalize to UTC, display in local |
+| Different units | Metadata-driven normalization |
+| Different scales | Z-score or min-max normalization for comparison |
 
 ### Data Types
 
@@ -196,17 +256,27 @@ Anyone can re-fetch the source and compare hashes.
 ### Layer 3: Stake-Based (Optional)
 
 - For high-value proprietary feeds
-- Contributor stakes tokens as collateral
+- Contributor stakes tokens (USDC on Base L2) as collateral
 - If data proven fraudulent → stake is slashed
 - Creates economic incentive for honesty
+
+### Layer 4: Proof-of-Transfer Receipts
+
+Every data access generates a cryptographic receipt:
+- `dataHash`: SHA-256 of transferred data
+- `from`: Address of serving peer
+- `to`: Address of receiving peer
+- `signature`: Receiver signs to acknowledge receipt
+- Receipts are batched and settled weekly on Base L2
 
 ### Quality Signals
 
 | Signal | Meaning |
 |--------|---------|
-| ✓ Source Verified | Hash matches re-fetch from original source |
-| ✓✓ Community Confirmed | 3+ independent contributors attest |
-| ✓✓✓ Stake Backed | Contributor has economic skin in game |
+| ○ Unverified | No attestations yet |
+| ◐ Source Verified | Hash matches re-fetch from original source |
+| ◑ Community Confirmed | 3+ independent contributors attest |
+| ● Stake Backed | Contributor has economic skin in game |
 
 ---
 
@@ -226,20 +296,41 @@ Anyone can re-fetch the source and compare hashes.
 - Historical archives (deep backfill)
 - Bulk API access
 
-### Revenue Split
+### Revenue Split (Hardened Economics)
 
+**OLD (Vulnerable to Wash Trading):**
+```
+70% Contributor / 5% Relay / 15% Platform
+```
+
+**NEW (50/20/20/10 Split):**
 ```
 Consumer pays $X for data access:
-  → Contributor: 85%
-  → Platform: 15%
+  → Contributor: 50% (reduced to limit wash-trading incentive)
+  → Validator: 20% (increased to raise bribery cost; staking required)
+  → Protocol: 20% (development treasury)
+  → Data Fund: 10% (subsidize public goods: climate, health, government)
+
+Example:
+  $1.00 payment → Contributor: $0.50, Validator: $0.20, Protocol: $0.20, Fund: $0.10
+
+Proof-of-Utility: Rewards based on actual queries, not just transfers.
+Settlement: Receipts batched weekly, settled on Base L2.
 ```
+
+**Why This Split?**
+- **50% Contributor:** Still attractive, but not so high that self-dealing is profitable
+- **20% Validator:** Validators must stake; slashable for approving bad data
+- **20% Protocol:** Funds development, infrastructure, legal defense
+- **10% Data Fund:** Programmatic subsidies for data without commercial buyers
 
 ### Platform Revenue Streams
 
-1. **Data access commission:** 15% of all paid data transactions
+1. **Protocol share:** 20% of all paid data transactions
 2. **Enterprise API:** Bulk access for institutions ($5K-50K/month)
 3. **Verification services:** Automated validation pipelines
 4. **Plugin marketplace:** 30% revenue share on premium plugins
+5. **Data Fund management:** 10% allocated to public goods subsidies
 
 ---
 
@@ -333,10 +424,15 @@ The system is composed of six discrete layers, designed to be isomorphic (browse
 
 | Component | Browser | Desktop |
 |-----------|---------|---------|
-| Data Storage | IPFS (remote pinning) | IPFS (local node) + Filecoin |
-| Indexing | Centralized API (V1) | libp2p DHT (V2) |
-| Payments | Lightning / Base L2 | Lightning / Base L2 |
+| Data Storage | WebRTC P2P + IndexedDB cache | WebRTC P2P + local files |
+| Discovery | libp2p DHT (Kademlia) | libp2p DHT (Kademlia) |
+| Payments | Base L2 (USDC/ETH) | Base L2 (USDC/ETH) |
 | Identity | Wallet (WalletConnect) | Wallet (hardware support) |
+| Receipts | Proof-of-transfer (batched) | Proof-of-transfer (batched) |
+
+**Key Principle:** P2P-first. Check local cache → query DHT peers → fallback to origin API (last resort).
+
+**Infrastructure Requirements:** Live/mutable data requires (a) a deployed WebRTC signaling server (for offer/answer exchange) and (b) a GossipSub-style pub/sub layer to broadcast updates; both are Phase 2 priorities before any “real-time” experience ships.
 
 ### Layer 2: Data Catalog & Attestation
 
@@ -399,7 +495,9 @@ The system is composed of six discrete layers, designed to be isomorphic (browse
 
 **Scope:**
 - Permissionless contribution
-- Payment rails live (Lightning or Base L2)
+- Payment rails live (Base L2 - USDC/ETH)
+- Proof-of-transfer receipts with weekly batch settlement
+- Reward chain: 50/20/20/10 (Contributor/Validator/Protocol/DataFund)
 - Staking for high-value feeds
 - Plugin marketplace with revenue share
 - Enterprise API (beta)
@@ -408,6 +506,7 @@ The system is composed of six discrete layers, designed to be isomorphic (browse
 - $10K+ monthly platform revenue
 - 5% contributor-to-consumer ratio
 - 80%+ verification rate on paid feeds
+- 100+ active relay nodes
 
 ### Phase 3: Scale (Months 12-18)
 
@@ -507,11 +606,25 @@ When a user exports a visualization:
 
 | Term | Definition |
 |------|------------|
-| **Bi-Temporal** | Tracking both `event_time` (when it happened) and `record_time` (when we knew it) |
+| **Accurate** | Every data point cryptographically traceable to its original source |
+| **Aggregation** | Combining multiple time-series into composite metrics (sum, avg, weighted) |
+| **Alignment** | Temporal synchronization of series with different frequencies/timestamps |
 | **ASOF JOIN** | Temporal join that aligns events with the most recent preceding value |
 | **Attestation** | Cryptographic proof of data provenance (hash + source + timestamp) |
-| **Portable Truth** | Image with embedded hash for verification |
-| **LOD** | Level of Detail (decimation for performance) |
+| **Base L2** | Ethereum Layer 2 (Coinbase's Optimism chain) for payments and settlement |
+| **Bi-Temporal** | Tracking both `event_time` (when it happened) and `record_time` (when we knew it) |
+| **Content Hash** | SHA-256 of data; serves as address in P2P network |
+| **Cross-Category** | Comparing data from different domains (weather vs. stocks, rates vs. crypto) |
+| **Decentralized** | No central server; data distributed across P2P network |
+| **DHT** | Distributed Hash Table (Kademlia) for peer/content discovery |
+| **Fast** | Sub-100ms query latency via local DuckDB execution |
 | **Governor** | PID controller managing frame budget and memory |
-| **CID** | Content Identifier (IPFS hash) |
-| **Stake** | Economic collateral backing data quality claims |
+| **LOD** | Level of Detail (decimation for performance) |
+| **Portable Truth** | Image with embedded hash for verification |
+| **Proof-of-Transfer** | Signed receipt proving data was transferred between peers |
+| **Reduction** | Transforming raw multi-source data into aligned, comparable series |
+| **Relay Node** | Peer that caches and serves data to other peers, earning rewards |
+| **Reliable** | Content-addressed caching ensures data survives source outages |
+| **Reward Chain** | Revenue distribution: 50% contributor, 20% validator, 20% protocol, 10% data fund |
+| **Stake** | Economic collateral (USDC on Base) backing data quality claims |
+| **Visualizable** | 60fps WebGPU rendering with plugin extensibility |

@@ -7,9 +7,19 @@ import { useState, useEffect } from 'preact/hooks';
 import { TimeSeriesCanvas } from './components/Canvas';
 import { DatabaseService } from './lib/db';
 import { preventDefaults, handleFileDrop, generateDemoData } from './lib/ingest';
+import { attachContentDatabase } from './lib/content-store';
+import { pluginHost } from './plugins/host';
+import { bootstrapNetwork } from './network';
 
 // Singleton DB instance for the app
 const db = new DatabaseService();
+attachContentDatabase(db);
+pluginHost.setDatabase(db);
+
+// Bootstrap P2P network (wires ContentStore → DHT announcements)
+bootstrapNetwork().catch((err) => {
+  console.warn('[Main] Network bootstrap failed (offline mode):', err);
+});
 
 function App() {
   const [data, setData] = useState<{ t: Float64Array; v: Float64Array } | null>(null);

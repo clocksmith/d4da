@@ -246,7 +246,7 @@ export class GitHubFetcher {
 // Well-Known Repositories
 // =============================================================================
 
-/** Popular GitHub repositories. */
+/** Popular GitHub repositories (data feeds - any project). */
 export const GITHUB_REPOS = {
   // Crypto
   BITCOIN: 'bitcoin/bitcoin',
