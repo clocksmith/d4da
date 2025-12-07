@@ -11,7 +11,7 @@
  * Integrates with WebRTC for transport and PeerDiscovery for peer selection.
  */
 
-import type { Hash, FeedId, Address, TransferReceipt, PeerId } from '../catalog/types';
+import type { Hash, FeedId, Address, TransferReceipt, PeerId, Signature } from '../catalog/types';
 import { timestamp } from '../catalog/types';
 import type { PeerDiscovery } from './discovery';
 import type { WebRTCConnection } from './webrtc';
@@ -20,6 +20,62 @@ import type { SignalingClient } from './signaling';
 import type { DataRequest, DataResponse } from './types';
 import type { Result } from '../lib/result';
 import { ok, err, apiError, ApiErrorCode } from '../lib/result';
+import type { WalletManager } from '../identity/wallet';
+
+// =============================================================================
+// Receipt Signing
+// =============================================================================
+
+/**
+ * Create the canonical message to sign for a transfer receipt.
+ * This format is used for both signing and verification.
+ */
+export function createReceiptMessage(receipt: Omit<TransferReceipt, 'signature'>): string {
+  return [
+    'D4DA Transfer Receipt v1',
+    `id:${receipt.id}`,
+    `feed:${receipt.feedId}`,
+    `hash:${receipt.dataHash}`,
+    `from:${receipt.from}`,
+    `to:${receipt.to}`,
+    `size:${receipt.sizeBytes}`,
+    `time:${receipt.timestamp}`,
+  ].join('\n');
+}
+
+/**
+ * Sign a transfer receipt using a wallet.
+ * Returns the receipt with signature attached.
+ */
+export async function signTransferReceipt(
+  receipt: Omit<TransferReceipt, 'signature'>,
+  wallet: WalletManager
+): Promise<Result<TransferReceipt, Error>> {
+  if (!wallet.isConnected()) {
+    // Return unsigned receipt if no wallet
+    return ok({
+      ...receipt,
+      signature: '' as Signature,
+    });
+  }
+
+  const message = createReceiptMessage(receipt);
+  const signResult = await wallet.signMessage(message);
+
+  if (!signResult.ok) {
+    // Return unsigned receipt on sign failure (non-fatal)
+    console.warn('[Transfer] Receipt signing failed:', signResult.error);
+    return ok({
+      ...receipt,
+      signature: '' as Signature,
+    });
+  }
+
+  return ok({
+    ...receipt,
+    signature: signResult.value,
+  });
+}
 
 // =============================================================================
 // Types
@@ -96,6 +152,7 @@ export class DataTransfer {
   private discovery: PeerDiscovery;
   private config: TransferConfig;
   private signaling: SignalingClient | null = null;
+  private wallet: WalletManager | null = null;
   private pendingRequests: Map<string, DataRequest> = new Map();
   private activeConnections: Map<string, WebRTCConnection> = new Map();
   private pendingOffers: Map<string, WebRTCConnection> = new Map(); // peerId -> connection waiting for answer
@@ -138,6 +195,14 @@ export class DataTransfer {
         conn.handleIceCandidate(candidate);
       }
     };
+  }
+
+  /**
+   * Attach a wallet for signing transfer receipts.
+   * If not attached, receipts will be unsigned.
+   */
+  attachWallet(wallet: WalletManager): void {
+    this.wallet = wallet;
   }
 
   /**
@@ -270,7 +335,7 @@ export class DataTransfer {
     const request: DataRequest = {
       requestId,
       contentHash,
-      fromPeer: peerId as any, // TODO: Fix type casting
+      fromPeer: peerId as PeerId,
       timestamp: now,
       timeout: options.timeout || this.config.requestTimeout,
     };
@@ -313,14 +378,14 @@ export class DataTransfer {
       }
 
       // Get peer info for receipt
-      const peerInfo = this.discovery.getPeer(peerId as any);
+      const peerInfo = this.discovery.getPeer(peerId as PeerId);
 
       if (!peerInfo) {
         return err(new Error('Peer info not found'));
       }
 
-      // Generate receipt
-      const receipt: TransferReceipt = {
+      // Generate unsigned receipt data
+      const unsignedReceipt = {
         id: crypto.randomUUID(),
         dataHash: contentHash,
         feedId: options.feedId,
@@ -328,9 +393,23 @@ export class DataTransfer {
         to: options.fromAddress,
         sizeBytes: data.byteLength,
         timestamp: timestamp(Date.now()),
-        signature: '' as any, // TODO: Sign with wallet
         settled: false,
       };
+
+      // Sign receipt if wallet is attached
+      let receipt: TransferReceipt;
+      if (this.wallet) {
+        const signResult = await signTransferReceipt(unsignedReceipt, this.wallet);
+        if (!signResult.ok) {
+          return err(signResult.error);
+        }
+        receipt = signResult.value;
+      } else {
+        receipt = {
+          ...unsignedReceipt,
+          signature: '' as Signature,
+        };
+      }
 
       return ok({
         data,

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D4DA E2E Test Peer</title>
+  <style>
+    body {
+      font-family: monospace;
+      background: #0a0a0a;
+      color: #0f0;
+      padding: 20px;
+    }
+    #log {
+      background: #111;
+      padding: 10px;
+      height: 300px;
+      overflow-y: auto;
+      border: 1px solid #333;
+    }
+    .info { color: #0ff; }
+    .success { color: #0f0; }
+    .error { color: #f00; }
+    .data { color: #ff0; }
+  </style>
+</head>
+<body>
+  <h1>D4DA E2E Test Peer</h1>
+  <div id="status">Initializing...</div>
+  <div id="peer-id">Peer ID: -</div>
+  <div id="log"></div>
+
+  <script type="module">
+    import { bootstrapNetwork, getNetworkManagerInstance } from '/src/network/index.ts';
+    import { SignalingClient } from '/src/network/signaling.ts';
+    import { WebRTCConnection } from '/src/network/webrtc.ts';
+    import { sha256 } from '/src/catalog/attestation.ts';
+
+    const logEl = document.getElementById('log');
+    const statusEl = document.getElementById('status');
+    const peerIdEl = document.getElementById('peer-id');
+
+    function log(msg, type = 'info') {
+      const line = document.createElement('div');
+      line.className = type;
+      line.textContent = `[${new Date().toISOString().split('T')[1].slice(0, 8)}] ${msg}`;
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+      console.log(`[E2E-Peer] ${msg}`);
+    }
+
+    // Get peer role from URL
+    const params = new URLSearchParams(location.search);
+    const role = params.get('role') || 'peer';
+    const testId = params.get('testId') || 'default';
+
+    log(`Role: ${role}, Test ID: ${testId}`);
+
+    // State
+    let peerId = null;
+    let signaling = null;
+    let connections = new Map(); // peerId -> WebRTCConnection
+    let receivedData = new Map(); // contentHash -> data
+    let announcedContent = new Set();
+
+    // Initialize signaling
+    async function init() {
+      try {
+        statusEl.textContent = 'Connecting to signaling server...';
+
+        signaling = new SignalingClient('ws://localhost:8080', {
+          onRegistered: (id) => {
+            log(`Registered with ID: ${id}`, 'success');
+          },
+          onOffer: async (from, sdp) => {
+            log(`Received offer from ${from.slice(0, 8)}...`);
+            await handleOffer(from, sdp);
+          },
+          onAnswer: async (from, sdp) => {
+            log(`Received answer from ${from.slice(0, 8)}...`);
+            await handleAnswer(from, sdp);
+          },
+          onIceCandidate: async (from, candidate) => {
+            const conn = connections.get(from);
+            if (conn) {
+              await conn.handleIceCandidate(candidate);
+            }
+          },
+          onProviders: (hash, providers) => {
+            log(`Found ${providers.length} providers for ${hash.slice(0, 16)}...`);
+            window.__lastProviders = providers;
+          },
+          onPeerDisconnected: (id) => {
+            log(`Peer disconnected: ${id.slice(0, 8)}...`);
+            connections.delete(id);
+          },
+          onError: (err) => {
+            log(`Signaling error: ${err.message}`, 'error');
+          },
+        });
+
+        const connectResult = await signaling.connect();
+        if (!connectResult.ok) {
+          throw new Error(`Connect failed: ${connectResult.error.message}`);
+        }
+
+        // Generate peer ID
+        const array = new Uint8Array(16);
+        crypto.getRandomValues(array);
+        peerId = Array.from(array).map(b => b.toString(16).padStart(2, '0')).join('');
+
+        const registerResult = await signaling.register(peerId, []);
+        if (!registerResult.ok) {
+          throw new Error(`Register failed: ${registerResult.error.message}`);
+        }
+
+        peerIdEl.textContent = `Peer ID: ${peerId}`;
+        statusEl.textContent = `Connected as ${role}`;
+        log('Ready!', 'success');
+
+        window.__peerReady = true;
+
+      } catch (err) {
+        statusEl.textContent = `Error: ${err.message}`;
+        log(`Init error: ${err.message}`, 'error');
+        window.__peerError = err.message;
+      }
+    }
+
+    // Handle incoming offer
+    async function handleOffer(from, sdp) {
+      const conn = new WebRTCConnection(from, {
+        onStateChange: (state) => log(`Connection to ${from.slice(0, 8)}: ${state}`),
+        onData: (data) => handleIncomingData(from, data),
+        onSignal: (msg) => {
+          if (msg.type === 'answer') {
+            signaling.sendAnswer(from, msg.sdp);
+          } else if (msg.type === 'ice-candidate') {
+            signaling.sendIceCandidate(from, msg.candidate);
+          }
+        },
+        onError: (err) => log(`Connection error: ${err.message}`, 'error'),
+      });
+
+      connections.set(from, conn);
+      await conn.handleOffer(sdp);
+    }
+
+    // Handle incoming answer
+    async function handleAnswer(from, sdp) {
+      const conn = connections.get(from);
+      if (conn) {
+        await conn.handleAnswer(sdp);
+      }
+    }
+
+    // Handle incoming data
+    function handleIncomingData(from, data) {
+      const text = new TextDecoder().decode(data);
+      log(`Received data from ${from.slice(0, 8)}: ${text.slice(0, 50)}...`, 'data');
+
+      // Parse as JSON if possible
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed.type === 'content' && parsed.hash) {
+          receivedData.set(parsed.hash, parsed.data);
+          log(`Stored content: ${parsed.hash}`, 'success');
+          window.__lastReceivedHash = parsed.hash;
+          window.__lastReceivedData = parsed.data;
+        }
+      } catch {
+        // Not JSON, store raw
+        const hash = 'raw-' + Date.now();
+        receivedData.set(hash, text);
+      }
+    }
+
+    // Connect to a peer and send data
+    async function connectAndSend(targetPeerId, data) {
+      return new Promise((resolve, reject) => {
+        const conn = new WebRTCConnection(targetPeerId, {
+          onStateChange: (state) => {
+            log(`Connection to ${targetPeerId.slice(0, 8)}: ${state}`);
+            if (state === 'connected') {
+              // Send data once connected
+              setTimeout(async () => {
+                const result = await conn.send(new TextEncoder().encode(JSON.stringify(data)));
+                if (result.ok) {
+                  log(`Sent data to ${targetPeerId.slice(0, 8)}`, 'success');
+                  resolve(true);
+                } else {
+                  reject(new Error(result.error.message));
+                }
+              }, 100);
+            } else if (state === 'failed') {
+              reject(new Error('Connection failed'));
+            }
+          },
+          onSignal: (msg) => {
+            if (msg.type === 'offer') {
+              signaling.sendOffer(targetPeerId, msg.sdp);
+            } else if (msg.type === 'ice-candidate') {
+              signaling.sendIceCandidate(targetPeerId, msg.candidate);
+            }
+          },
+          onError: (err) => reject(err),
+        });
+
+        connections.set(targetPeerId, conn);
+        conn.createOffer();
+
+        // Timeout
+        setTimeout(() => reject(new Error('Connection timeout')), 15000);
+      });
+    }
+
+    // Expose functions for Playwright
+    window.d4da = {
+      getPeerId: () => peerId,
+      isReady: () => window.__peerReady === true,
+      getError: () => window.__peerError,
+
+      // Announce content
+      announceContent: async (content) => {
+        const hash = await sha256(content);
+        signaling.announce(hash);
+        announcedContent.add(hash);
+        log(`Announced content: ${hash.slice(0, 16)}...`);
+        return hash;
+      },
+
+      // Find providers for content
+      findProviders: async (hash) => {
+        window.__lastProviders = null;
+        const result = await signaling.findProviders(hash);
+        if (result.ok) {
+          return result.value;
+        }
+        return [];
+      },
+
+      // Connect to peer and send content
+      sendContent: async (targetPeerId, content) => {
+        const hash = await sha256(content);
+        await connectAndSend(targetPeerId, {
+          type: 'content',
+          hash,
+          data: content,
+        });
+        return hash;
+      },
+
+      // Get received content
+      getReceivedContent: (hash) => {
+        return receivedData.get(hash);
+      },
+
+      // Get all received content hashes
+      getReceivedHashes: () => {
+        return Array.from(receivedData.keys());
+      },
+
+      // Wait for data to be received
+      waitForData: (hash, timeoutMs = 10000) => {
+        return new Promise((resolve, reject) => {
+          const start = Date.now();
+          const check = () => {
+            if (receivedData.has(hash)) {
+              resolve(receivedData.get(hash));
+            } else if (Date.now() - start > timeoutMs) {
+              reject(new Error(`Timeout waiting for ${hash}`));
+            } else {
+              setTimeout(check, 100);
+            }
+          };
+          check();
+        });
+      },
+
+      // Get connection count
+      getConnectionCount: () => connections.size,
+
+      // Get announced content
+      getAnnouncedContent: () => Array.from(announcedContent),
+    };
+
+    // Initialize on load
+    init();
+  </script>
+</body>
+</html>

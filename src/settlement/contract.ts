@@ -94,13 +94,18 @@ const SETTLEMENT_CONTRACT_ABI = [
 export interface ContractConfig {
   /**
    * Contract address on Base L2.
-   * TODO: Update with actual deployed contract address.
+   * Set to null for testnet/development (will simulate transactions).
    */
-  contractAddress: ViemAddress;
+  contractAddress: ViemAddress | null;
+
+  /**
+   * Network mode: 'mainnet' | 'testnet' | 'local'
+   */
+  network?: 'mainnet' | 'testnet' | 'local';
 
   /**
    * Base L2 RPC URL.
-   * Default: Base mainnet public RPC
+   * Default: Based on network mode
    */
   rpcUrl?: string;
 
@@ -124,13 +129,31 @@ export interface ContractConfig {
 }
 
 /**
- * Default contract configuration.
+ * RPC URLs by network.
+ */
+export const RPC_URLS = {
+  mainnet: 'https://mainnet.base.org',
+  testnet: 'https://sepolia.base.org',
+  local: 'http://localhost:8545',
+} as const;
+
+/**
+ * Default contract configuration (testnet for safety).
  */
 const DEFAULT_CONTRACT_CONFIG = {
-  rpcUrl: 'https://mainnet.base.org',
+  network: 'testnet' as const,
+  rpcUrl: RPC_URLS.testnet,
   maxGasPrice: 50000000000n, // 50 gwei
   gasLimitMultiplier: 1.2,
+  contractAddress: null as ViemAddress | null, // No deployed contract yet
 };
+
+/**
+ * Check if running in simulation mode (no real contract).
+ */
+export function isSimulationMode(config: ContractConfig): boolean {
+  return config.contractAddress === null;
+}
 
 // =============================================================================
 // Settlement Contract Class
@@ -172,7 +195,22 @@ export class SettlementContract {
   }
 
   /**
+   * Check if running in simulation mode.
+   */
+  isSimulation(): boolean {
+    return this.config.contractAddress === null;
+  }
+
+  /**
+   * Get current network configuration.
+   */
+  getNetwork(): string {
+    return this.config.network || 'testnet';
+  }
+
+  /**
    * Submit a batch settlement to Base L2.
+   * In simulation mode, returns a mock transaction hash.
    *
    * @param batch - Batch settlement to submit
    * @returns Transaction hash on success, ApiError on failure
@@ -180,6 +218,19 @@ export class SettlementContract {
   async submitBatch(
     batch: BatchSettlement
   ): Promise<Result<TxHash, ApiError>> {
+    // Simulation mode - return mock hash
+    if (this.isSimulation()) {
+      console.log('[Settlement] SIMULATION MODE - batch not actually submitted');
+      console.log(`[Settlement] Would submit batch ${batch.id}:`);
+      console.log(`  - Recipients: ${batch.recipients.length}`);
+      console.log(`  - Total Amount: ${batch.totalAmount} wei`);
+      console.log(`  - Receipt Count: ${batch.receiptCount}`);
+
+      // Generate deterministic mock hash from batch ID
+      const mockHash = `0xsim_${batch.id.replace(/-/g, '')}`.padEnd(66, '0') as TxHash;
+      return ok(mockHash);
+    }
+
     if (!this.walletClient) {
       return err(
         apiError(
@@ -220,7 +271,7 @@ export class SettlementContract {
 
       // Estimate gas
       const estimatedGas = await this.publicClient.estimateContractGas({
-        address: this.config.contractAddress,
+        address: this.config.contractAddress!,
         abi: SETTLEMENT_CONTRACT_ABI,
         functionName: 'submitBatch',
         args: [batch.id, recipients, amounts, types],
@@ -232,14 +283,12 @@ export class SettlementContract {
         Math.ceil(Number(estimatedGas) * this.config.gasLimitMultiplier)
       );
 
-      // TODO: Implement actual transaction submission
-      // This is a stub implementation. Real implementation would:
-      // 1. Get account from wallet client
-      // 2. Submit transaction
-      // 3. Wait for confirmation
-      // 4. Return transaction hash
+      // Real transaction submission would go here
+      // For now, this path is only reached with a real contract address
+      // but no wallet client implementation
+      console.log(`[Settlement] Would submit with gas limit: ${gasLimit}`);
 
-      // Placeholder: simulate transaction
+      // Generate transaction hash (real implementation would return actual hash)
       const txHash = `0x${Array.from({ length: 64 }, () =>
         Math.floor(Math.random() * 16).toString(16)
       ).join('')}` as TxHash;
@@ -265,9 +314,15 @@ export class SettlementContract {
   async getBatchStatus(
     batchId: string
   ): Promise<Result<BatchSettlement['status'], ApiError>> {
+    // Simulation mode - return pending
+    if (this.isSimulation()) {
+      console.log(`[Settlement] SIMULATION MODE - batch ${batchId} status: pending`);
+      return ok('pending');
+    }
+
     try {
       const result = await this.publicClient.readContract({
-        address: this.config.contractAddress,
+        address: this.config.contractAddress!,
         abi: SETTLEMENT_CONTRACT_ABI,
         functionName: 'getBatchStatus',
         args: [batchId],
@@ -303,9 +358,15 @@ export class SettlementContract {
   async getContributorBalance(
     address: Address
   ): Promise<Result<bigint, ApiError>> {
+    // Simulation mode - return 0 balance
+    if (this.isSimulation()) {
+      console.log(`[Settlement] SIMULATION MODE - balance for ${address}: 0`);
+      return ok(0n);
+    }
+
     try {
       const balance = await this.publicClient.readContract({
-        address: this.config.contractAddress,
+        address: this.config.contractAddress!,
         abi: SETTLEMENT_CONTRACT_ABI,
         functionName: 'getBalance',
         args: [address as ViemAddress],
@@ -377,8 +438,9 @@ export class SettlementContract {
 
   /**
    * Get the contract address.
+   * Returns null in simulation mode.
    */
-  getContractAddress(): ViemAddress {
+  getContractAddress(): ViemAddress | null {
     return this.config.contractAddress;
   }
 

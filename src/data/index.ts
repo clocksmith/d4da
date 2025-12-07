@@ -12,6 +12,8 @@
 export {
   BOOTSTRAP_ADDRESS,
   PLACEHOLDER_CID,
+  ORIGIN_ONLY_CID,
+  isOriginOnly,
   getBootstrapFeeds,
   getBootstrapFeedByName,
   getBootstrapFeedsByCategory,

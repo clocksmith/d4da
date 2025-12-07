@@ -149,11 +149,20 @@ export interface DHTConfig {
 // =============================================================================
 
 /**
+ * ICE transport policy.
+ * - 'all': Use all available ICE candidates (STUN + TURN)
+ * - 'relay': Only use TURN relay candidates (hides real IP, slower)
+ */
+export type IceTransportPolicy = 'all' | 'relay';
+
+/**
  * WebRTC connection configuration.
  */
 export interface WebRTCConfig {
   /** ICE servers for NAT traversal. */
   iceServers: RTCIceServer[];
+  /** ICE transport policy (default: 'all'). */
+  iceTransportPolicy: IceTransportPolicy;
   /** Maximum message size in bytes (default: 65536 = 64KB). */
   maxMessageSize: number;
   /** Connection timeout in milliseconds (default: 30000). */
@@ -225,18 +234,101 @@ export function createDefaultDHTConfig(bootstrapNodes: BootstrapNode[] = []): DH
 }
 
 /**
- * Create default WebRTC configuration.
+ * Default public STUN servers.
+ * Multiple servers for redundancy and geographic distribution.
  */
-export function createDefaultWebRTCConfig(): WebRTCConfig {
+export const DEFAULT_STUN_SERVERS: RTCIceServer[] = [
+  // Google STUN (most reliable)
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun2.l.google.com:19302' },
+  { urls: 'stun:stun3.l.google.com:19302' },
+  { urls: 'stun:stun4.l.google.com:19302' },
+
+  // Cloudflare STUN
+  { urls: 'stun:stun.cloudflare.com:3478' },
+
+  // Twilio STUN (free tier)
+  { urls: 'stun:global.stun.twilio.com:3478' },
+
+  // Open Relay Project (community)
+  { urls: 'stun:stun.relay.metered.ca:80' },
+];
+
+/**
+ * Create a TURN server configuration.
+ *
+ * @param urls - TURN server URLs (e.g., 'turn:turn.example.com:3478')
+ * @param username - TURN username (often time-limited)
+ * @param credential - TURN credential/password
+ * @returns RTCIceServer configuration for TURN
+ *
+ * @example
+ * ```ts
+ * // Metered TURN (has free tier)
+ * const turn = createTurnServer(
+ *   'turn:global.relay.metered.ca:443?transport=tcp',
+ *   'your-username',
+ *   'your-credential'
+ * );
+ *
+ * // Self-hosted coturn
+ * const coturn = createTurnServer(
+ *   'turn:turn.yourserver.com:3478',
+ *   'user',
+ *   'password'
+ * );
+ * ```
+ */
+export function createTurnServer(
+  urls: string | string[],
+  username: string,
+  credential: string
+): RTCIceServer {
   return {
-    iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-    ],
+    urls: Array.isArray(urls) ? urls : [urls],
+    username,
+    credential,
+  };
+}
+
+/**
+ * Create default WebRTC configuration.
+ *
+ * Uses public STUN servers by default. For symmetric NAT traversal,
+ * add TURN servers using createTurnServer().
+ *
+ * @example
+ * ```ts
+ * // Default config (STUN only)
+ * const config = createDefaultWebRTCConfig();
+ *
+ * // With TURN for symmetric NAT
+ * const config = createDefaultWebRTCConfig({
+ *   iceServers: [
+ *     ...DEFAULT_STUN_SERVERS,
+ *     createTurnServer('turn:relay.example.com:3478', 'user', 'pass'),
+ *   ],
+ * });
+ *
+ * // Relay-only mode (hides IP)
+ * const config = createDefaultWebRTCConfig({
+ *   iceTransportPolicy: 'relay',
+ *   iceServers: [createTurnServer('turn:relay.example.com:3478', 'user', 'pass')],
+ * });
+ * ```
+ */
+export function createDefaultWebRTCConfig(
+  overrides?: Partial<WebRTCConfig>
+): WebRTCConfig {
+  return {
+    iceServers: DEFAULT_STUN_SERVERS,
+    iceTransportPolicy: 'all',
     maxMessageSize: 65536, // 64KB
     connectionTimeout: 30000, // 30 seconds
     ordered: false, // Unordered for performance
     maxRetransmits: 0, // Unreliable for performance
+    ...overrides,
   };
 }
 

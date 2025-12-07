@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D4DA CUJ Test - ASOF JOIN</title>
+  <style>
+    body {
+      font-family: monospace;
+      background: #0a0a0a;
+      color: #0f0;
+      padding: 20px;
+    }
+    #log {
+      background: #111;
+      padding: 10px;
+      height: 400px;
+      overflow-y: auto;
+      border: 1px solid #333;
+      font-size: 12px;
+    }
+    .info { color: #0ff; }
+    .success { color: #0f0; }
+    .error { color: #f00; }
+    .data { color: #ff0; }
+    .query { color: #f0f; }
+    h2 { color: #fff; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>D4DA CUJ Test: Cross-Source ASOF JOIN</h1>
+  <div id="status">Initializing...</div>
+  <div id="peer-id">Peer ID: -</div>
+  <div id="catalog-status">Catalog: -</div>
+  <h2>Activity Log</h2>
+  <div id="log"></div>
+
+  <script type="module">
+    import { SignalingClient } from '/src/network/signaling.ts';
+    import { WebRTCConnection } from '/src/network/webrtc.ts';
+    import { sha256 } from '/src/catalog/attestation.ts';
+    import { initDatabase, getDatabase } from '/src/lib/db.ts';
+
+    const logEl = document.getElementById('log');
+    const statusEl = document.getElementById('status');
+    const peerIdEl = document.getElementById('peer-id');
+    const catalogStatusEl = document.getElementById('catalog-status');
+
+    function log(msg, type = 'info') {
+      const line = document.createElement('div');
+      line.className = type;
+      line.textContent = `[${new Date().toISOString().split('T')[1].slice(0, 12)}] ${msg}`;
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+      console.log(`[CUJ] ${msg}`);
+    }
+
+    // Get role from URL
+    const params = new URLSearchParams(location.search);
+    const role = params.get('role') || 'peer';
+    log(`Role: ${role}`);
+
+    // State
+    let peerId = null;
+    let signaling = null;
+    let connections = new Map();
+    let announcedData = new Map(); // hash -> { feedId, data }
+    let receivedData = new Map(); // hash -> data
+    let db = null;
+    let catalogReady = false;
+
+    // Initialize signaling
+    async function initSignaling() {
+      try {
+        statusEl.textContent = 'Connecting to signaling...';
+
+        signaling = new SignalingClient('ws://localhost:8080', {
+          onOffer: async (from, sdp) => {
+            log(`Offer from ${from.slice(0, 8)}`);
+            await handleOffer(from, sdp);
+          },
+          onAnswer: async (from, sdp) => {
+            log(`Answer from ${from.slice(0, 8)}`);
+            await handleAnswer(from, sdp);
+          },
+          onIceCandidate: async (from, candidate) => {
+            const conn = connections.get(from);
+            if (conn) await conn.handleIceCandidate(candidate);
+          },
+          onProviders: (hash, providers) => {
+            log(`Found ${providers.length} providers for ${hash.slice(0, 12)}...`);
+            window.__lastProviders = providers;
+          },
+          onError: (err) => log(`Signaling error: ${err.message}`, 'error'),
+        });
+
+        const result = await signaling.connect();
+        if (!result.ok) throw new Error(result.error.message);
+
+        // Generate peer ID
+        const array = new Uint8Array(16);
+        crypto.getRandomValues(array);
+        peerId = Array.from(array).map(b => b.toString(16).padStart(2, '0')).join('');
+
+        await signaling.register(peerId, []);
+        peerIdEl.textContent = `Peer ID: ${peerId}`;
+        statusEl.textContent = `Connected as ${role}`;
+        log('Signaling ready', 'success');
+
+        window.__peerReady = true;
+      } catch (err) {
+        log(`Signaling error: ${err.message}`, 'error');
+        window.__peerError = err.message;
+      }
+    }
+
+    // Initialize DuckDB catalog
+    async function initCatalog() {
+      try {
+        catalogStatusEl.textContent = 'Catalog: Initializing DuckDB...';
+        log('Initializing DuckDB...');
+
+        await initDatabase();
+        db = await getDatabase();
+
+        catalogStatusEl.textContent = 'Catalog: Ready';
+        catalogReady = true;
+        window.__catalogReady = true;
+        log('DuckDB ready', 'success');
+      } catch (err) {
+        log(`Catalog error: ${err.message}`, 'error');
+        catalogStatusEl.textContent = `Catalog: Error - ${err.message}`;
+      }
+    }
+
+    // Handle incoming offer
+    async function handleOffer(from, sdp) {
+      const conn = new WebRTCConnection(from, {
+        onStateChange: (state) => log(`Connection ${from.slice(0, 8)}: ${state}`),
+        onData: (data) => handleIncomingData(from, data),
+        onSignal: (msg) => {
+          if (msg.type === 'answer') signaling.sendAnswer(from, msg.sdp);
+          else if (msg.type === 'ice-candidate') signaling.sendIceCandidate(from, msg.candidate);
+        },
+      });
+      connections.set(from, conn);
+      await conn.handleOffer(sdp);
+    }
+
+    async function handleAnswer(from, sdp) {
+      const conn = connections.get(from);
+      if (conn) await conn.handleAnswer(sdp);
+    }
+
+    // Handle incoming data
+    function handleIncomingData(from, rawData) {
+      try {
+        const text = new TextDecoder().decode(rawData);
+        const msg = JSON.parse(text);
+
+        if (msg.type === 'request') {
+          // Peer is requesting data
+          log(`Data request from ${from.slice(0, 8)} for ${msg.hash.slice(0, 12)}`, 'data');
+          const stored = announcedData.get(msg.hash);
+          if (stored) {
+            sendDataToPeer(from, msg.hash, stored.data);
+          }
+        } else if (msg.type === 'data') {
+          // Received data response
+          log(`Received data: ${msg.hash.slice(0, 12)} (${msg.data.length} rows)`, 'success');
+          receivedData.set(msg.hash, msg.data);
+          window.__lastReceivedHash = msg.hash;
+        }
+      } catch (err) {
+        log(`Parse error: ${err.message}`, 'error');
+      }
+    }
+
+    // Send data to peer
+    async function sendDataToPeer(peerId, hash, data) {
+      const conn = connections.get(peerId);
+      if (!conn || conn.getState() !== 'connected') {
+        log(`Cannot send to ${peerId.slice(0, 8)}: not connected`, 'error');
+        return;
+      }
+
+      const msg = JSON.stringify({ type: 'data', hash, data });
+      const result = await conn.send(new TextEncoder().encode(msg));
+      if (result.ok) {
+        log(`Sent data to ${peerId.slice(0, 8)}`, 'success');
+      }
+    }
+
+    // Connect to peer and request data
+    async function fetchFromPeer(hash, targetPeerId) {
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Fetch timeout')), 15000);
+
+        // Check if already received
+        if (receivedData.has(hash)) {
+          clearTimeout(timeout);
+          resolve(receivedData.get(hash));
+          return;
+        }
+
+        const conn = new WebRTCConnection(targetPeerId, {
+          onStateChange: async (state) => {
+            if (state === 'connected') {
+              // Request the data
+              const request = JSON.stringify({ type: 'request', hash });
+              await conn.send(new TextEncoder().encode(request));
+              log(`Requested ${hash.slice(0, 12)} from ${targetPeerId.slice(0, 8)}`);
+            }
+          },
+          onData: (rawData) => {
+            try {
+              const msg = JSON.parse(new TextDecoder().decode(rawData));
+              if (msg.type === 'data' && msg.hash === hash) {
+                clearTimeout(timeout);
+                receivedData.set(hash, msg.data);
+                resolve(msg.data);
+              }
+            } catch {}
+          },
+          onSignal: (msg) => {
+            if (msg.type === 'offer') signaling.sendOffer(targetPeerId, msg.sdp);
+            else if (msg.type === 'ice-candidate') signaling.sendIceCandidate(targetPeerId, msg.candidate);
+          },
+          onError: (err) => {
+            clearTimeout(timeout);
+            reject(err);
+          },
+        });
+
+        connections.set(targetPeerId, conn);
+        conn.createOffer();
+      });
+    }
+
+    // Compute hash for data
+    async function computeHash(data) {
+      const json = JSON.stringify(data);
+      return await sha256(json);
+    }
+
+    // Expose API for Playwright
+    window.d4da = {
+      getPeerId: () => peerId,
+      isReady: () => window.__peerReady === true,
+
+      // Announce data feed
+      announceData: async (feedId, data) => {
+        const hash = await computeHash(data);
+        announcedData.set(hash, { feedId, data });
+        signaling.announce(hash);
+        log(`Announced ${feedId}: ${hash.slice(0, 16)}...`);
+        return hash;
+      },
+
+      // Find providers
+      findProviders: async (hash) => {
+        const result = await signaling.findProviders(hash);
+        return result.ok ? result.value : [];
+      },
+
+      // Fetch data from peer
+      fetchData: async (hash, peerId) => {
+        log(`Fetching ${hash.slice(0, 12)} from ${peerId.slice(0, 8)}...`);
+        return await fetchFromPeer(hash, peerId);
+      },
+
+      // Compute hash
+      computeHash,
+    };
+
+    // Catalog API
+    window.catalog = {
+      isReady: () => catalogReady,
+
+      // Load feed data into DuckDB
+      loadFeed: async (tableName, data) => {
+        if (!db) throw new Error('Database not ready');
+
+        log(`Loading ${data.length} rows into ${tableName}`, 'query');
+
+        // Create table and insert data
+        const conn = await db.connect();
+
+        // Determine schema from first row
+        const sample = data[0];
+        const columns = Object.keys(sample).map(key => {
+          const val = sample[key];
+          if (typeof val === 'number') return `${key} DOUBLE`;
+          if (typeof val === 'string' && val.match(/^\d{4}-\d{2}-\d{2}/)) return `${key} TIMESTAMP`;
+          return `${key} VARCHAR`;
+        });
+
+        await conn.query(`DROP TABLE IF EXISTS ${tableName}`);
+        await conn.query(`CREATE TABLE ${tableName} (${columns.join(', ')})`);
+
+        // Insert rows
+        for (const row of data) {
+          const values = Object.values(row).map(v =>
+            typeof v === 'string' ? `'${v}'` : v
+          );
+          await conn.query(`INSERT INTO ${tableName} VALUES (${values.join(', ')})`);
+        }
+
+        await conn.close();
+        log(`Loaded ${tableName}`, 'success');
+      },
+
+      // Run SQL query
+      query: async (sql) => {
+        if (!db) throw new Error('Database not ready');
+
+        log(`Query: ${sql.slice(0, 60)}...`, 'query');
+        const conn = await db.connect();
+        const result = await conn.query(sql);
+        const rows = result.toArray().map(row => row.toJSON());
+        await conn.close();
+        log(`Result: ${rows.length} rows`, 'success');
+        return rows;
+      },
+    };
+
+    // Initialize
+    Promise.all([initSignaling(), initCatalog()]).then(() => {
+      log('Peer fully initialized', 'success');
+    });
+  </script>
+</body>
+</html>

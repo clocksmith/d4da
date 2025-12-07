@@ -507,6 +507,89 @@ This roadmap implements the strategic pivot to **Decentralized Historical Archiv
 
 ---
 
+## Vision Items — Not Yet Implemented
+
+These items from the vision document require implementation:
+
+### On-Chain Settlement (Priority: High)
+
+- [ ] **[L1] Deploy settlement contract to Base Sepolia**
+  - Contract: `contracts/src/D4DASettlement.sol`
+  - Handles 50/20/20/10 batch payouts
+  - Test: `contracts/test/D4DASettlement.t.sol`
+  - Deploy script: `contracts/script/Deploy.s.sol`
+  - **Blocker:** Needs funded deployer wallet
+
+- [ ] **[L1] Implement slashable validator stakes on-chain**
+  - Types exist: `src/staking/types.ts`
+  - Add `ValidatorRegistry` contract
+  - Slash 10% for invalid data, 5% for unavailability
+  - 7-day withdrawal cooldown
+
+- [ ] **[L1] Data Fund wallet and disbursement**
+  - 10% of fees to public goods subsidy
+  - Governance for fund allocation
+  - Target: climate, health, government data
+
+### Network Enhancements (Priority: Medium)
+
+- [ ] **[L1] GossipSub for live/mutable data**
+  - Required for streaming updates
+  - Not priority for archival use case
+  - Implement after historical archive stable
+
+- [ ] **[L1] TURN server deployment**
+  - STUN servers configured: `src/network/types.ts`
+  - Need TURN for symmetric NAT traversal
+  - Options: Twilio, Xirsys, self-hosted coturn
+
+- [ ] **[L1] P2P catalog replication**
+  - CRDT for distributed feed metadata
+  - Gossip protocol for updates
+  - Conflict resolution
+
+### Portable Truth Protocol (Priority: Medium)
+
+- [ ] **[L2] PNG EXIF hash embedding**
+  - Embed dataset + query + timestamp hash
+  - Use `piexifjs` or similar library
+  - Verification: drag image back to D4DA
+
+- [ ] **[L6] Verification UI for imported images**
+  - Drop zone for image verification
+  - Re-fetch data, re-run query, compare hash
+  - Display "Verified" or "Mismatch"
+
+### Plugin Marketplace Payments (Priority: Low)
+
+- [ ] **[L6] Enable paid plugins**
+  - Price in wei (Base L2)
+  - 70/30 creator/platform split
+  - Subscription management
+
+- [ ] **[L6] Plugin purchase flow**
+  - Connect wallet → approve → access granted
+  - Store purchases in IndexedDB + on-chain record
+
+### Desktop & Enterprise (Priority: Low)
+
+- [ ] **[L3] Tauri desktop app**
+  - DuckDB-rs for native performance
+  - Handle 10M+ rows (browser limit ~2-4GB)
+  - Persistent relay node option
+
+- [ ] **[L1] Enterprise REST API**
+  - Bulk data access endpoints
+  - API key management
+  - Rate limiting and billing tiers
+
+- [ ] **[L2] Private encrypted feeds**
+  - Access control lists (ACL)
+  - End-to-end encryption
+  - Audit logging
+
+---
+
 ## Quick Reference
 
 ### Layers

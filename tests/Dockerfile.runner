@@ -1,0 +1,16 @@
+# D4DA Test Runner
+# Verifies multi-peer integration
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+RUN npm install -g tsx
+
+COPY tests/runner.ts ./runner.ts
+
+ENV SIGNALING_URL="ws://signaling:8080"
+ENV HTTP_HEALTH_URL="http://signaling:8081/health"
+ENV EXPECTED_PEERS=3
+
+CMD ["tsx", "runner.ts"]

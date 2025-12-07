@@ -22,8 +22,22 @@ import { createFeedMetadata, address, cid, timestamp } from '../catalog/types';
 /** Platform address for bootstrap feeds (deterministic). */
 export const BOOTSTRAP_ADDRESS = address('0x0000000000000000000000000000000000000001');
 
-/** Placeholder CID for data not yet stored on IPFS. */
-export const PLACEHOLDER_CID = 'bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi' as CID;
+/**
+ * Placeholder CID for feeds that should be fetched from origin API.
+ * Feeds with this CID will bypass P2P lookup and fetch directly from source.
+ * Once data is fetched, a real content hash is computed and cached.
+ */
+export const ORIGIN_ONLY_CID = 'origin:fetch-from-source' as CID;
+
+/** @deprecated Use ORIGIN_ONLY_CID instead */
+export const PLACEHOLDER_CID = ORIGIN_ONLY_CID;
+
+/**
+ * Check if a CID indicates origin-only fetch (not available on P2P).
+ */
+export function isOriginOnly(feedCid: CID | string): boolean {
+  return feedCid === ORIGIN_ONLY_CID || feedCid.startsWith('origin:');
+}
 
 // =============================================================================
 // Crisis Alpha Feeds
