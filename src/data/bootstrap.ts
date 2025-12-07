@@ -298,6 +298,7 @@ Used for DeFi analysis, L2 gas estimation, and cross-asset correlation.
 
 /**
  * Solana (SOL-USD) from public APIs.
+ * NOTE: This is a data feed. D4DA infrastructure uses Base L2, but we can track any asset.
  */
 export function createSolanaFeed(): FeedMetadata {
   return createFeedMetadata({

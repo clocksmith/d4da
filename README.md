@@ -1,17 +1,35 @@
-# D4DA: The Data Commons
+# D4DA: The Decentralized Historical Archive
 
-**D4DA** is a **P2P Verified Time-Series Data Network**—a platform where contributors earn by collecting and verifying data, while consumers get free tools to query and visualize the world's largest community-curated data commons.
+**D4DA** is a **P2P Verified Time-Series Data Network**—the "IPFS for Time-Series." A decentralized platform for accurate, reliable historical data that can be aggregated, aligned, compared, and visualized across any category.
 
-**One-liner:** *"Contribute, verify, visualize, earn."*
+**Tagline:** *"Accurate. Fast. Decentralized. Verified."*
+
+**One-liner:** *"Compare anything. Trust everything."*
+
+## Strategic Positioning
+
+D4DA is a **Decentralized Historical Archive**, not a real-time oracle. We solve the "API Apocalypse"—the trend of platforms restricting data access via rate limits and paywalls—by caching immutable historical data in a censorship-resistant P2P network.
+
+**What D4DA Is:**
+- A permanent cache for public time-series data (government stats, weather, crypto history)
+- A cross-category alignment engine (ASOF JOIN weather vs. retail, rates vs. crypto)
+- A bandwidth arbitrage network (scrape once, serve forever from the swarm)
+- An AI training data layer (verified provenance for ML datasets)
+
+**What D4DA Is NOT:**
+- A real-time trading feed (cannot compete with Pyth/Chainlink on latency)
+- A Bloomberg replacement (different market, different use case)
+- A multi-chain platform (Base L2 only for simplicity)
 
 ## The Vision
 
-The alternative data market is $9-12B and growing 50%+ annually, yet data remains fragmented, unverified, and locked in expensive silos. D4DA creates a unified, verified data commons where:
+Data is fragmented, unverified, and locked in silos. D4DA creates a unified, verified data commons where:
 
-- **Contributors** add time-series data with cryptographic provenance and earn 85% of access fees
+- **Contributors** add time-series data with cryptographic provenance and earn 50% of access fees
+- **Validators** verify data quality and earn 20% (staking required, slashable)
+- **Relay Nodes** cache and serve data to peers, earning from the relay pool
 - **Consumers** get free, high-performance tools (DuckDB + WebGPU) to query and visualize
-- **Builders** create visualization plugins and earn through the marketplace
-- **Trust** is established through hybrid verification (source attestation + community validation + staking)
+- **Data Fund** subsidizes public goods data (climate, health) at 10%
 
 See [VISION.md](VISION.md) for full specification.
 
@@ -38,7 +56,7 @@ See [VISION.md](VISION.md) for full specification.
 
 - **Data Catalog:** Browse community-contributed data streams
 - **Hybrid Verification:** Source attestation + community validation + staking
-- **Contributor Monetization:** 85% of access fees go to data contributors
+- **Contributor Monetization:** 50% of access fees to contributors (50/20/20/10 split)
 - **Plugin Marketplace:** Community-built visualizations
 
 ## Repository Layout
@@ -83,12 +101,18 @@ D4DA is built on six discrete layers:
 
 | Layer | Purpose | Key Technologies |
 |-------|---------|------------------|
-| **1. Network** | P2P data sharing, payments | IPFS, Lightning/L2, WalletConnect |
+| **1. Network** | P2P data, payments, receipts | WebRTC/DHT, Base L2, Transfer Receipts |
 | **2. Catalog** | Data discovery, attestation | Metadata schema, hash anchoring |
-| **3. Storage** | Bi-temporal time-series | DuckDB-Wasm/rs, Arrow, Parquet |
+| **3. Storage** | Bi-temporal + content-addressed | DuckDB-Wasm/rs, SHA-256 cache |
 | **4. Execution** | Query processing | ASOF JOIN, prepared statements |
 | **5. Transport** | Zero-copy data transfer | Arrow IPC, transferable buffers |
 | **6. Presentation** | Visualization, plugins | WebGPU, Plugin SDK, Web Components |
+
+**Key Principles:**
+- **P2P-First:** Check local cache → query DHT peers → API fallback (last resort)
+- **Base L2 Only:** All payments/settlements on Base (Coinbase's Optimism L2)
+- **Content-Addressed:** Data stored by SHA-256 hash (immutable historical data)
+- **Proof-of-Transfer:** Signed receipts for every data transfer, batched weekly
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed API surfaces.
 
@@ -137,13 +161,35 @@ D4DA implements **Portable Truth**—cryptographic verification for shared insig
 
 This creates a chain of custody for community-generated analysis.
 
-## Monetization
+## Monetization (Reward Chain)
 
 | Revenue Stream | Split |
 |---------------|-------|
-| Data access fees | Contributor 85% / Platform 15% |
+| Data access fees | Contributor 50% / Validator 20% / Protocol 20% / Data Fund 10% |
 | Plugin sales | Creator 70% / Platform 30% |
 | Enterprise API | Platform 100% |
+
+**Why 50/20/20/10?**
+- **50% Contributor:** Reduced from 70% to limit wash-trading incentive
+- **20% Validator:** Increased from 5% to raise bribery cost (staking required)
+- **20% Protocol:** Development treasury
+- **10% Data Fund:** Subsidize public goods data (climate, health) without commercial buyers
+
+Settlement: Transfer receipts with Proof-of-Utility (actual query counts), batched weekly, settled on Base L2.
+
+## Current State (December 2025)
+
+| Component | Status |
+|-----------|--------|
+| Phase 1 (Catalog, Attestation, Plugins, Bootstrap) | ✓ Complete (23/23) |
+| ContentStore (unified hash storage) | ✓ Implemented |
+| Network Layer (DHT, WebRTC, Receipts) | ⚠ Scaffolded, not wired |
+| Settlement Layer (Batch, Contract, Scheduler) | ⚠ Scaffolded, not deployed |
+| Type Errors | ✗ 20+ errors (`.ts` imports, ArrayBuffer) |
+| P2P Fetch Integration | ✗ Stubbed with TODOs |
+| Signaling Server | ✗ Not deployed |
+
+**Next Steps:** See [TODO.md](TODO.md) for prioritized roadmap.
 
 ## Style Guide
 

@@ -1,0 +1,121 @@
+/**
+ * Settlement Layer (Layer 5)
+ *
+ * The Settlement Layer handles batching of transfer receipts and
+ * submission to Base L2 for final settlement.
+ *
+ * Key responsibilities:
+ * - Aggregate transfer receipts into batches
+ * - Calculate reward distributions using 50/20/20/10 split:
+ *   - 50% Contributor (data provider)
+ *   - 20% Validator (verifies data integrity)
+ *   - 20% Protocol (development treasury)
+ *   - 10% Data Fund (public goods subsidy)
+ * - Submit batches to Base L2 settlement contract
+ * - Schedule automatic weekly settlements
+ * - Track settlement status and statistics
+ *
+ * Architecture:
+ * - types.ts: Settlement-specific types and configuration
+ * - batch.ts: Receipt batching and reward calculation logic
+ * - contract.ts: Base L2 contract interface using viem
+ * - scheduler.ts: Automatic settlement scheduling
+ *
+ * @module settlement
+ */
+
+// =============================================================================
+// Type Exports
+// =============================================================================
+
+export type {
+  SettlementConfig,
+  RewardCalculation,
+  RecipientRewards,
+  RecipientType,
+  RewardSplit,
+  ProtocolAddresses,
+  SettlementEventType,
+  SettlementEvent,
+  SettlementStats,
+} from './types';
+
+export { DEFAULT_SETTLEMENT_CONFIG, DEFAULT_REWARD_SPLIT } from './types';
+
+// =============================================================================
+// Class Exports
+// =============================================================================
+
+export { BatchManager, calculateRewards } from './batch';
+export { SettlementContract } from './contract';
+export type { ContractConfig } from './contract';
+export { SettlementScheduler } from './scheduler';
+
+// =============================================================================
+// Re-export Catalog Types Used by Settlement
+// =============================================================================
+
+export type {
+  TransferReceipt,
+  BatchSettlement,
+  ContributorRewards,
+  RelayRewards,
+  Address,
+  TxHash,
+  Timestamp,
+} from '../catalog/types';
+
+// =============================================================================
+// Usage Example
+// =============================================================================
+
+/**
+ * Example usage of the Settlement Layer:
+ *
+ * ```typescript
+ * import {
+ *   SettlementContract,
+ *   SettlementScheduler,
+ *   BatchManager,
+ *   DEFAULT_SETTLEMENT_CONFIG,
+ *   DEFAULT_REWARD_SPLIT,
+ * } from './settlement';
+ *
+ * // 1. Create settlement contract interface
+ * const contract = new SettlementContract({
+ *   contractAddress: '0x...', // TODO: Add deployed contract address
+ *   privateKey: '0x...', // Private key for signing transactions
+ * });
+ *
+ * // 2. Create scheduler with custom config
+ * const scheduler = new SettlementScheduler(contract, {
+ *   ...DEFAULT_SETTLEMENT_CONFIG,
+ *   batchPeriod: 604800000, // 7 days
+ *   minBatchAmount: 1000000000000000n, // 0.001 ETH
+ * });
+ *
+ * // 3. Listen for settlement events
+ * scheduler.onEvent((event) => {
+ *   console.log(`Settlement event: ${event.type}`, event);
+ * });
+ *
+ * // 4. Start automatic settlement
+ * scheduler.start();
+ *
+ * // 5. Process receipts using 50/20/20/10 split
+ * const batch = await scheduler.processReceipts(
+ *   receipts,
+ *   (feedId) => getFeedContributor(feedId),  // 50% to contributor
+ *   (receipt) => getValidator(receipt)        // 20% to validator
+ * );
+ * // Protocol treasury (20%) and Data Fund (10%) are set via ProtocolAddresses
+ *
+ * // 6. Monitor settlement status
+ * const stats = scheduler.getStats();
+ * console.log('Settlement stats:', stats);
+ *
+ * // 7. Get settlement history
+ * const history = scheduler.getHistory(10);
+ * console.log('Recent settlements:', history);
+ * ```
+ */

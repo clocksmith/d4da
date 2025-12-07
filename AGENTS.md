@@ -1,6 +1,8 @@
 # Code Agent Profile
 
-**Prime Directive:** Build the P2P Verified Time-Series Data Network—a platform where contributors earn by collecting data, consumers get free query/visualization tools, and the community builds plugins.
+**Prime Directive:** Build the **Decentralized Historical Archive**—the "IPFS for Time-Series." A permanent, censorship-resistant cache for public time-series data with cross-category alignment and verified provenance.
+
+**Strategic Positioning:** We are a logistics network for historical data, NOT a real-time trading feed. We solve the "API Apocalypse" by caching immutable data in a P2P swarm.
 
 ## Before Starting
 
@@ -17,12 +19,21 @@ D4DA has six layers. Know which layer you're working in:
 
 | Layer | Purpose | Key Files |
 |-------|---------|-----------|
-| 1. Network | P2P, payments, identity | `src/network/` |
+| 1. Network | P2P/DHT, Base L2, receipts | `src/network/`, `src/settlement/` |
 | 2. Catalog | Data discovery, attestation | `src/catalog/` |
-| 3. Storage | Bi-temporal DuckDB | `src/lib/db.ts`, `src/workers/` |
+| 3. Storage | Bi-temporal + content-addressed | `src/lib/db.ts`, `src/workers/` |
 | 4. Execution | Query processing, Governor | `src/platform/governor.ts` |
 | 5. Transport | Arrow IPC, zero-copy | `src/lib/bridge.ts` |
 | 6. Presentation | Renderer, plugins, UI | `src/lib/renderer.ts`, `src/plugins/` |
+
+### Architecture Principles (MUST FOLLOW)
+
+1. **Decentralized Historical Archive:** Optimize for completeness and permanence, NOT real-time latency
+2. **Base L2 Only:** All payments/settlements on Base. NO Lightning, NO multi-chain.
+3. **P2P-First:** Check local cache → query DHT peers → API fallback (last resort only)
+4. **Content-Addressed:** Data stored by SHA-256 hash. Hash = address. Immutable.
+5. **Proof-of-Utility:** Rewards based on actual queries, not just transfers.
+6. **Hardened Economics:** 50/20/20/10 split (Contributor/Validator/Protocol/DataFund)
 
 ## Key Paths
 
@@ -32,9 +43,11 @@ src/
 ├── workers/       # DuckDB Web Worker
 ├── platform/      # Capability detection, Governor PID
 ├── components/    # Preact UI (Observer pattern only)
-├── network/       # [NEW] P2P data sharing
-├── catalog/       # [NEW] Data catalog, attestation
-├── plugins/       # [NEW] Plugin SDK and host
+├── network/       # P2P layer (DHT, WebRTC, transfer receipts)
+├── settlement/    # Base L2 batch settlement and rewards
+├── identity/      # WalletConnect (Base L2)
+├── catalog/       # Data catalog, attestation
+├── plugins/       # Plugin SDK and host
 └── benchmarks/    # Performance modules
 
 public/            # Static assets, DuckDB bundles
@@ -57,22 +70,48 @@ docs/checklists/   # Phase validation lists
 
 ### Security
 - **Prepared statements:** All SQL must use parameterized queries (no string concatenation)
-- **Browser sandbox:** No data uploads except explicit IPFS publishing
+- **Browser sandbox:** No data uploads except explicit P2P publishing
 - **Plugin isolation:** Plugins run in sandboxed iframes with declared permissions
+- **Receipt signing:** All transfer receipts must be cryptographically signed
 
 ### Architecture
 - **Worker isolation:** DuckDB runs in Web Worker; main thread handles UI only
 - **Isomorphic design:** Core logic must work in both browser (Wasm) and desktop (native)
 - **Layer boundaries:** Don't skip layers; Layer 6 shouldn't directly call Layer 3
 
+### Blockchain (CRITICAL)
+- **Base L2 ONLY:** Never add Lightning, Solana, or other chain support
+- **Currency:** Use `'wei'` or `'usd'` only. Remove any `'sats'` references
+- **viem/wagmi:** Use existing viem library. Do not add ethers.js
+- **Batching:** Never settle individual transactions. Always batch receipts (weekly)
+
 ## Implementation Priorities
 
-Current focus (Phase 1: Seed the Network):
+Phase 1 (Seed the Network) is COMPLETE. Current focus is **fixing build and wiring scaffolding**.
 
-1. **Data Catalog Schema** - Define `FeedMetadata` structure
-2. **Contributor Portal** - UI for uploading/managing data streams
-3. **Attestation Service** - Hash generation and timestamp anchoring
-4. **Plugin SDK v0.1** - Basic API for community visualizations
+### Immediate Priorities (P0-P2)
+
+**P0 — Fix Build (Blocks Everything):**
+- Remove `.ts` extensions from `src/network/*.ts` imports
+- Fix ArrayBuffer type issues in `bridge.ts`, `transfer.ts`
+- Fix/delete broken `scripts/generate-static-data.ts`
+- Run `npm run type-check` clean
+
+**P1 — Wire ContentStore:**
+- Call `registerContentAnnouncer()` in network bootstrap
+- Pipe hashes to `KademliaDHT.announce()`
+- Remove duplicate tracking in `db_internal.ts`
+
+**P2 — Complete Fetch Pipeline:**
+- Connect `fetchData()` stubs to ContentStore + DHT
+- Deploy signaling server for WebRTC
+
+### Phase 2: P2P Network & Payments (SCAFFOLDED — NEEDS WIRING)
+
+1. **P2P Data Network** - DHT, WebRTC, transfer (scaffolded, not wired)
+2. **Transfer Receipts** - Signed receipts (scaffolded)
+3. **Base L2 Settlement** - Weekly batch settlement (scaffolded, contract not deployed)
+4. **Reward Calculation** - NEW: 50/20/20/10 split (not yet implemented)
 
 ## Common Tasks
 

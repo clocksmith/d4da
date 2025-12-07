@@ -124,8 +124,8 @@ export type PricingType =
   | 'subscription' // Recurring payment
   | 'one_time';    // Single purchase for lifetime access
 
-/** Currency for payments. */
-export type Currency = 'sats' | 'wei' | 'usd';
+/** Currency for payments (Base L2 only). */
+export type Currency = 'wei' | 'usd';
 
 /** Verification level (cumulative trust signals). */
 export type VerificationLevel =
@@ -287,6 +287,10 @@ export interface FeedMetadata {
   /** Verification status. */
   verification: VerificationStatus;
 
+  // === P2P Distribution ===
+  /** P2P distribution status (content hash, peer count). */
+  distribution?: DistributionStatus;
+
   // === Access ===
   /** Pricing configuration. */
   pricing: Pricing;
@@ -370,6 +374,145 @@ export interface Attestation {
   valid: boolean;
   /** Optional revocation reason. */
   revocationReason?: string;
+}
+
+// =============================================================================
+// P2P Distribution Types
+// =============================================================================
+
+/** Peer identifier in the P2P network. */
+export type PeerId = string & { readonly __brand: 'PeerId' };
+
+/**
+ * P2P distribution status for a feed.
+ */
+export interface DistributionStatus {
+  /** SHA-256 hash of the data (content address). */
+  contentHash: Hash;
+  /** Number of peers hosting this data. */
+  peerCount: number;
+  /** Last DHT announcement timestamp. */
+  lastAnnounce?: Timestamp;
+  /** Known peer IDs with this data. */
+  knownPeers?: PeerId[];
+}
+
+/**
+ * Proof-of-transfer receipt for P2P data transfer.
+ * Generated when data is served from one peer to another.
+ */
+export interface TransferReceipt {
+  /** Unique receipt identifier. */
+  id: string;
+  /** SHA-256 hash of transferred data. */
+  dataHash: Hash;
+  /** Associated feed ID. */
+  feedId: FeedId;
+  /** Peer who served the data. */
+  from: Address;
+  /** Peer who received the data. */
+  to: Address;
+  /** Size of transferred data in bytes. */
+  sizeBytes: number;
+  /** When transfer occurred. */
+  timestamp: Timestamp;
+  /** Receiver's signature acknowledging receipt. */
+  signature: Signature;
+  /** Whether receipt has been settled on Base L2. */
+  settled: boolean;
+  /** Settlement transaction hash (if settled). */
+  settlementTx?: TxHash;
+}
+
+// =============================================================================
+// Reward Types (Base L2)
+// =============================================================================
+
+/**
+ * Contributor reward tracking.
+ * Contributors earn 70% of data access fees.
+ */
+export interface ContributorRewards {
+  /** Contributor wallet address. */
+  address: Address;
+  /** Total wei earned (all time). */
+  totalEarned: bigint;
+  /** Wei pending next settlement. */
+  pendingSettlement: bigint;
+  /** Last settlement transaction hash. */
+  lastSettlementTx?: TxHash;
+  /** Last settlement timestamp. */
+  lastSettlementAt?: Timestamp;
+  /** Number of feeds contributing to rewards. */
+  feedCount: number;
+}
+
+/**
+ * Relay node reward tracking.
+ * Relay nodes earn 5% of remaining per hop for serving cached data.
+ */
+export interface RelayRewards {
+  /** Relay node wallet address. */
+  address: Address;
+  /** Total transfers served. */
+  transfersServed: number;
+  /** Total bytes served. */
+  bytesServed: bigint;
+  /** Total wei earned (all time). */
+  totalEarned: bigint;
+  /** Wei pending next settlement. */
+  pendingSettlement: bigint;
+  /** Last settlement transaction hash. */
+  lastSettlementTx?: TxHash;
+  /** Last settlement timestamp. */
+  lastSettlementAt?: Timestamp;
+}
+
+/**
+ * Batch settlement recipient type.
+ * - contributor: Data provider (50%)
+ * - validator: Verifies data integrity (20%)
+ * - protocol: Development treasury (20%)
+ * - data_fund: Public goods subsidy (10%)
+ * - relay: Legacy relay rewards (deprecated)
+ */
+export type BatchRecipientType = 'contributor' | 'validator' | 'protocol' | 'data_fund' | 'relay';
+
+/**
+ * Batch settlement record for Base L2.
+ * Receipts are batched weekly and settled in a single transaction.
+ *
+ * Uses 50/20/20/10 reward split:
+ * - 50% to contributor
+ * - 20% to validator
+ * - 20% to protocol treasury
+ * - 10% to data fund
+ */
+export interface BatchSettlement {
+  /** Unique settlement batch ID. */
+  id: string;
+  /** Settlement period start. */
+  periodStart: Timestamp;
+  /** Settlement period end. */
+  periodEnd: Timestamp;
+  /** Recipient payouts. */
+  recipients: Array<{
+    address: Address;
+    amount: bigint;
+    type: BatchRecipientType;
+  }>;
+  /** Total wei distributed. */
+  totalAmount: bigint;
+  /** Number of receipts in batch. */
+  receiptCount: number;
+  /** Settlement transaction hash. */
+  transactionHash?: TxHash;
+  /** Settlement timestamp. */
+  settledAt?: Timestamp;
+  /** Settlement status. */
+  status: 'pending' | 'submitted' | 'confirmed' | 'failed';
+  /** Error message if failed. */
+  error?: string;
 }
 
 // =============================================================================

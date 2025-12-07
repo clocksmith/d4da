@@ -24,6 +24,7 @@ import type {
 } from './types';
 import type { FeedId, FeedMetadata } from '../catalog/types';
 import { catalog, DataCatalog } from '../catalog';
+import type { DatabaseService } from '../lib/db';
 
 // =============================================================================
 // Constants
@@ -124,6 +125,7 @@ export class PluginHost {
   private catalog: DataCatalog;
   private callbacks: HostCallbacks;
   private viewport: Viewport = { xMin: 0, xMax: 1000, yMin: 0, yMax: 100 };
+  private database?: DatabaseService;
 
   constructor(options: {
     catalog?: DataCatalog;
@@ -131,6 +133,10 @@ export class PluginHost {
   } = {}) {
     this.catalog = options.catalog ?? catalog;
     this.callbacks = options.callbacks ?? {};
+  }
+
+  setDatabase(service: DatabaseService): void {
+    this.database = service;
   }
 
   // ---------------------------------------------------------------------------
@@ -823,28 +829,43 @@ send('ready', { pluginId: initData.pluginId });
       throw new Error(`Feed not found: ${feedId}`);
     }
 
-    // Calculate data range from feed coverage and query options
+    if (this.database) {
+      const queryResult = await this.database.querySeries(feedId);
+      const timestamps = queryResult.timestamps;
+      const values = queryResult.values;
+
+      return {
+        columns: ['timestamp', 'value'],
+        types: ['timestamp', 'float64'],
+        rowCount: timestamps.length,
+        data: {
+          timestamp: timestamps,
+          value: values,
+        },
+        getFloat64: (col) => {
+          if (col === 'timestamp') return timestamps;
+          if (col === 'value') return values;
+          return null;
+        },
+        getStrings: () => null,
+      };
+    }
+
+    // Fallback: deterministic synthetic data if DB not attached
     const startTime = options?.start ?? feed.coverage.start;
     const endTime = options?.end ?? feed.coverage.end;
-    const limit = Math.min(options?.limit ?? 1000, 10000); // Cap at 10k rows
-
-    // Calculate row count based on frequency
+    const limit = Math.min(options?.limit ?? 1000, 10000);
     const frequencyMs = this.frequencyToMs(feed.coverage.frequency);
     const totalMs = (endTime as number) - (startTime as number);
     const rowCount = Math.min(Math.floor(totalMs / frequencyMs) + 1, limit);
-
-    // Generate timestamps and values based on feed metadata
     const timestamps = new Float64Array(rowCount);
     const values = new Float64Array(rowCount);
     const startTs = startTime as number;
-
-    // Use a deterministic seed based on feedId for reproducible data
     const seed = this.hashString(feedId);
     let rng = seed;
 
     for (let i = 0; i < rowCount; i++) {
       timestamps[i] = startTs + i * frequencyMs;
-      // Generate value with deterministic pseudo-random walk
       rng = (rng * 1103515245 + 12345) & 0x7fffffff;
       const noise = (rng / 0x7fffffff - 0.5) * 10;
       values[i] = 100 + Math.sin(i / 20) * 20 + noise;
@@ -858,7 +879,7 @@ send('ready', { pluginId: initData.pluginId });
         timestamp: timestamps,
         value: values,
       },
-      getFloat64: (col) => col === 'value' ? values : col === 'timestamp' ? timestamps : null,
+      getFloat64: (col) => (col === 'value' ? values : col === 'timestamp' ? timestamps : null),
       getStrings: () => null,
     };
   }

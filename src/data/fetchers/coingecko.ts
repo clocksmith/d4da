@@ -170,7 +170,7 @@ export class CoinGeckoFetcher {
 // Well-Known Coins
 // =============================================================================
 
-/** Common CoinGecko coin IDs. */
+/** Common CoinGecko coin IDs (data feeds - any chain). */
 export const COINGECKO_COINS = {
   BITCOIN: 'bitcoin',
   ETHEREUM: 'ethereum',

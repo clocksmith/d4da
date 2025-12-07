@@ -2,6 +2,38 @@
 
 This document describes the six-layer architecture of D4DA, including component responsibilities, API surfaces, and data flows.
 
+**Strategic Positioning:** D4DA is a **Decentralized Historical Archive**—the "IPFS for Time-Series." We optimize for completeness and permanence, not real-time latency.
+
+---
+
+## Current Implementation State (December 2025)
+
+| Component | Status | Notes |
+|-----------|--------|-------|
+| Layer 6: Presentation | ✓ Complete | WebGPU, plugins, UI components |
+| Layer 5: Transport | ✓ Complete | Arrow IPC, zero-copy transfer |
+| Layer 4: Execution | ✓ Complete | DuckDB queries, ASOF JOIN |
+| Layer 3: Storage | ✓ Complete | Bi-temporal + content-addressed |
+| Layer 2: Catalog | ✓ Complete | Metadata, attestation, search |
+| Layer 1: Network | ⚠ Scaffolded | DHT, WebRTC, receipts need wiring |
+| ContentStore | ✓ Implemented | `src/lib/content-store.ts` |
+| Settlement | ⚠ Scaffolded | Contract not deployed |
+
+### Known Issues
+
+- **Type errors:** 20+ errors in `src/network/` (`.ts` extensions in imports)
+- **ContentStore not wired:** `onAnnounce` hook exists but never registered
+- **Duplicate hash tracking:** DuckDB `content_index` + IndexedDB `CONTENT` both track hashes
+- **fetchData() stubbed:** P2P integration has TODO markers
+- **Signaling server:** Not deployed (required for WebRTC)
+
+### Immediate Priorities
+
+1. Fix type errors (blocks CI)
+2. Wire ContentStore to DHT announcer
+3. Complete fetchData() pipeline
+4. Deploy signaling server
+
 ---
 
 ## Overview
@@ -40,10 +72,10 @@ D4DA follows an **isomorphic architecture**—the same core logic runs in browse
 │  └─────────────┘  └─────────────┘  └─────────────────────────┘ │
 ├─────────────────────────────────────────────────────────────────┤
 │                    Layer 1: Network & Discovery                 │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────────┐ │
-│  │ IPFS /      │  │ Payment     │  │ Identity                │ │
-│  │ libp2p      │  │ Rails       │  │ (WalletConnect)         │ │
-│  └─────────────┘  └─────────────┘  └─────────────────────────┘ │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌────────┐ │
+│  │ P2P/DHT     │  │ Payment     │  │ Transfer    │  │Identity│ │
+│  │ (WebRTC)    │  │ (Base L2)   │  │ Receipts    │  │(Wallet)│ │
+│  └─────────────┘  └─────────────┘  └─────────────┘  └────────┘ │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -51,88 +83,158 @@ D4DA follows an **isomorphic architecture**—the same core logic runs in browse
 
 ## Layer 1: Network & Discovery
 
-**Purpose:** P2P data sharing, content-addressed storage, payments, and identity.
+**Purpose:** True P2P data distribution, content-addressed storage, Base L2 payments, and identity.
+
+**Key Principle:** P2P-first. Check local cache → query DHT peers → fallback to origin API (last resort).
 
 ### Components
 
-#### 1.1 Data Storage (IPFS/libp2p)
+#### 1.1 P2P Data Network (WebRTC/libp2p)
 
 | Platform | Implementation |
 |----------|---------------|
-| Browser | Remote pinning via HTTP gateway |
-| Desktop | Local IPFS node + Filecoin archival |
+| Browser | WebRTC DataChannels + libp2p DHT |
+| Desktop | WebRTC DataChannels + libp2p DHT |
 
 **Responsibilities:**
-- Content-addressed storage for data streams
-- CID (Content Identifier) generation
-- Data retrieval by CID
-- Optional pinning for persistence
+- Content-addressed storage (hash = address)
+- DHT (Kademlia) for peer/content discovery
+- Data transfer between peers via WebRTC
+- Auto-cache immutable historical data
+- Announce available data to network
 
 **API Surface:**
 
 ```typescript
-interface DataStorage {
-  // Store data and return CID
-  store(data: Uint8Array): Promise<CID>;
+interface P2PNetwork {
+  // Store data locally and announce to DHT
+  store(data: Uint8Array): Promise<Hash>;
 
-  // Retrieve data by CID
-  retrieve(cid: CID): Promise<Uint8Array>;
+  // Find peers with data and fetch
+  fetch(hash: Hash): Promise<{
+    data: Uint8Array;
+    source: 'cache' | 'p2p' | 'api';
+    receipt?: TransferReceipt;
+  }>;
 
-  // Pin data for persistence
-  pin(cid: CID): Promise<void>;
+  // Announce that we have data
+  announce(hash: Hash): Promise<void>;
 
-  // Unpin data
-  unpin(cid: CID): Promise<void>;
+  // Find peers with specific data
+  findProviders(hash: Hash): Promise<PeerId[]>;
 
-  // Check if CID is available
-  isAvailable(cid: CID): Promise<boolean>;
+  // Check if data is available locally
+  hasLocal(hash: Hash): Promise<boolean>;
+
+  // List all locally cached data
+  listLocal(): Promise<Hash[]>;
+
+  // Get peer count for data
+  getPeerCount(hash: Hash): Promise<number>;
 }
 ```
 
-#### 1.2 Payment Rails
+#### 1.2 Payment Rails (Base L2 Only)
 
 | Platform | Implementation |
 |----------|---------------|
-| Browser | Lightning (WebLN) or Base L2 (wagmi) |
-| Desktop | Lightning (LND) or Base L2 (ethers) |
+| Browser | Base L2 via wagmi/viem |
+| Desktop | Base L2 via viem |
 
 **Responsibilities:**
-- Micropayment processing
-- Subscription management
-- Revenue split calculation (85% contributor / 15% platform)
+- Micropayment processing (USDC/ETH on Base)
+- Batch settlement of transfer receipts (weekly)
+- Reward distribution (50/20/20/10 split)
 - Transaction history
+
+**Reward Split (Hardened Economics):**
+
+| Role | Share | Notes |
+|------|-------|-------|
+| Contributor | 50% | Reduced to limit wash trading |
+| Validator | 20% | Staking required, slashable |
+| Protocol | 20% | Development treasury |
+| Data Fund | 10% | Public goods subsidies |
 
 **API Surface:**
 
 ```typescript
 interface PaymentRails {
-  // Pay for data access
-  pay(params: {
-    recipientAddress: Address;
-    amount: BigInt;
-    currency: 'sats' | 'wei';
-    memo?: string;
+  // Settle batch of transfer receipts
+  settleBatch(params: {
+    receipts: TransferReceipt[];
+    period: { start: Timestamp; end: Timestamp };
   }): Promise<TxHash>;
 
-  // Check balance
-  getBalance(): Promise<BigInt>;
+  // Calculate rewards from receipts (NEW: 50/20/20/10)
+  calculateRewards(receipts: TransferReceipt[]): {
+    contributors: Map<Address, bigint>;  // 50% each
+    validators: Map<Address, bigint>;    // 20% pool
+    protocol: bigint;                    // 20%
+    dataFund: bigint;                    // 10%
+  };
 
-  // Get transaction history
-  getHistory(params: {
+  // Check balance
+  getBalance(): Promise<bigint>;
+
+  // Get pending settlement amount
+  getPendingSettlement(address: Address): Promise<bigint>;
+
+  // Get settlement history
+  getSettlementHistory(params: {
+    address?: Address;
     limit?: number;
     offset?: number;
-  }): Promise<Transaction[]>;
-
-  // Subscribe to payment events
-  onPayment(callback: (tx: Transaction) => void): Unsubscribe;
+  }): Promise<Settlement[]>;
 }
 ```
 
-#### 1.3 Identity (WalletConnect)
+#### 1.3 Transfer Receipts
 
 **Responsibilities:**
-- Wallet connection
-- Message signing for attestations
+- Generate signed receipts for every data transfer
+- Batch receipts for weekly settlement
+- Verify receipt signatures
+
+**API Surface:**
+
+```typescript
+interface TransferReceipt {
+  id: string;
+  dataHash: Hash;
+  feedId: FeedId;
+  from: Address;        // who served
+  to: Address;          // who received
+  sizeBytes: number;
+  timestamp: Timestamp;
+  signature: Signature; // signed by receiver
+}
+
+interface ReceiptService {
+  // Generate receipt for received data
+  createReceipt(params: {
+    dataHash: Hash;
+    feedId: FeedId;
+    from: Address;
+    sizeBytes: number;
+  }): Promise<TransferReceipt>;
+
+  // Verify receipt signature
+  verifyReceipt(receipt: TransferReceipt): Promise<boolean>;
+
+  // Get pending receipts (not yet settled)
+  getPendingReceipts(): Promise<TransferReceipt[]>;
+
+  // Mark receipts as settled
+  markSettled(receiptIds: string[], txHash: TxHash): Promise<void>;
+}
+```
+
+#### 1.4 Identity (WalletConnect)
+
+**Responsibilities:**
+- Wallet connection (Base L2 network)
+- Message signing for attestations and receipts
 - Address-based identity
 
 **API Surface:**
@@ -148,7 +250,7 @@ interface Identity {
   // Get connected address
   getAddress(): Address | null;
 
-  // Sign message (for attestations)
+  // Sign message (for attestations and receipts)
   signMessage(message: string): Promise<Signature>;
 
   // Verify signature
@@ -215,14 +317,21 @@ interface FeedMetadata {
   verification: {
     sourceVerified: boolean;     // Hash matches re-fetch
     communityConfirmed: number;  // Number of attestations
-    stakeAmount?: BigInt;        // Collateral staked
+    stakeAmount?: bigint;        // Collateral staked (USDC on Base)
+  };
+
+  // P2P distribution
+  distribution: {
+    contentHash: Hash;           // SHA-256 of data (address in P2P network)
+    peerCount: number;           // How many peers have this data
+    lastAnnounce?: Timestamp;    // Last DHT announcement
   };
 
   // Access control
   pricing: {
     type: 'free' | 'per_query' | 'subscription';
-    amount?: BigInt;             // Price in sats/wei
-    currency?: 'sats' | 'wei';
+    amount?: bigint;             // Price in wei (Base L2)
+    currency?: 'wei' | 'usd';    // Base L2 only
   };
 
   // Statistics
@@ -230,6 +339,13 @@ interface FeedMetadata {
     rowCount: number;
     downloadCount: number;
     lastUpdated: Timestamp;
+  };
+
+  // Reward tracking
+  rewards: {
+    totalEarned: bigint;         // Total wei earned
+    pendingSettlement: bigint;   // Awaiting next batch
+    lastSettlement?: TxHash;
   };
 }
 ```
@@ -510,6 +626,55 @@ interface Database {
 |----------|---------|-------|
 | Browser | OPFS (Origin Private File System) | ~10-20% of disk |
 | Desktop | Encrypted Parquet files | Unlimited |
+
+#### 3.4 ContentStore (Unified Hash Storage)
+
+**Location:** `src/lib/content-store.ts`
+
+**Purpose:** Single facade for content-addressed storage, bridging IndexedDB (raw bytes) and DuckDB (queryable indexes). Eliminates duplicate hash tracking.
+
+**Status:** ✓ Implemented, ⚠ Not fully wired
+
+**API Surface:**
+
+```typescript
+class ContentStore {
+  // Attach DuckDB for index updates
+  attachDatabase(service: DatabaseService): void;
+
+  // Register DHT announcer (CURRENTLY NOT CALLED)
+  onAnnounce(fn: (hash, feedId?, sizeBytes?) => Promise<void>): void;
+
+  // Check if hash exists locally
+  has(hash: Hash): Promise<boolean>;
+
+  // Get data by hash (updates LRU tracking)
+  get(hash: Hash): Promise<Uint8Array | null>;
+
+  // Store data, compute hash, announce to DHT
+  storeData(data: Uint8Array, feedId?: FeedId): Promise<Hash>;
+
+  // Store with known hash (verifies match)
+  storeByHash(hash: Hash, data: Uint8Array, feedId?: FeedId): Promise<void>;
+
+  // List all cached hashes (for DHT announcements)
+  listHashes(): Promise<Hash[]>;
+}
+
+// Singleton instance
+export const contentStore: ContentStore;
+
+// Dependency injection helpers
+export function attachContentDatabase(service: DatabaseService): void;
+export function registerContentAnnouncer(fn: AnnounceFn): void;
+```
+
+**Wiring TODO:**
+
+1. Call `registerContentAnnouncer()` in network bootstrap
+2. Pipe announcements to `KademliaDHT.announce()`
+3. Route all storage through `contentStore.storeData()`
+4. Remove duplicate `content_index` tracking in `db_internal.ts`
 
 ---
 
@@ -792,8 +957,8 @@ interface PluginSDK {
   "permissions": ["data:read", "render:canvas"],
   "pricing": {
     "type": "subscription",
-    "amount": 500,
-    "currency": "sats"
+    "amount": 1000000000000000,
+    "currency": "wei"
   }
 }
 ```
@@ -888,10 +1053,25 @@ src/
 ├── components/
 │   └── Canvas.tsx         # Preact canvas wrapper
 │
-├── network/               # [NEW] P2P layer
-│   ├── storage.ts         # IPFS data storage
-│   ├── payments.ts        # Lightning/L2 payments
-│   └── identity.ts        # WalletConnect integration
+├── network/               # P2P layer
+│   ├── index.ts           # Public API
+│   ├── types.ts           # P2P types (PeerId, PeerInfo, etc.)
+│   ├── dht.ts             # Kademlia DHT for discovery
+│   ├── webrtc.ts          # WebRTC DataChannel wrapper
+│   ├── discovery.ts       # Bootstrap nodes, peer discovery
+│   ├── transfer.ts        # Data transfer with receipts
+│   └── receipts.ts        # Transfer receipt generation/verification
+│
+├── settlement/            # Base L2 settlement layer
+│   ├── index.ts           # Public API
+│   ├── types.ts           # Settlement types
+│   ├── batch.ts           # Receipt batching logic
+│   ├── contract.ts        # Base L2 contract interface
+│   ├── scheduler.ts       # Weekly settlement scheduler
+│   └── rewards.ts         # Reward calculation (70/5/15 split)
+│
+├── identity/              # Wallet integration
+│   └── wallet.ts          # WalletConnect (Base L2)
 │
 ├── catalog/               # [NEW] Data catalog
 │   ├── index.ts           # Catalog API
@@ -968,12 +1148,25 @@ src/
 - `src/workers/db.worker.ts` - Worker unchanged
 
 **What's added:**
-- `src/network/` - P2P data sharing
+- `src/network/` - True P2P data distribution (WebRTC/DHT)
+- `src/settlement/` - Base L2 batch settlement and rewards
 - `src/catalog/` - Data discovery and attestation
 - `src/plugins/` - Community extensions
 
 **What's removed:**
 - Crisis Alpha as sole data source (now one feed among many)
 - Hardcoded "Trojan Horse" upsell (replaced by data marketplace)
+- Lightning Network support (Base L2 only)
+- Multi-chain payment options (Base L2 only)
+- Centralized API indexing (P2P-first)
 
-The existing code provides the **query and visualization foundation**. The new layers add **network, marketplace, and community** capabilities on top.
+### v2.1 Architecture Shift (Current)
+
+**Critical Changes:**
+1. **Base L2 Only:** All payments/settlements on Base (Coinbase's Optimism L2). No Lightning, no multi-chain.
+2. **P2P-First:** Data distribution via WebRTC/libp2p DHT. API fallback is last resort, not primary.
+3. **Content-Addressed:** Data stored by SHA-256 hash. Hash = address. Immutable historical data cached forever.
+4. **Proof-of-Transfer:** Every data transfer generates signed receipt for reward tracking.
+5. **Reward Chain:** 50/20/20/10 split (Contributor/Validator/Protocol/DataFund). Weekly batch settlement.
+
+The existing code provides the **query and visualization foundation**. The new layers add **true P2P distribution, cryptographic receipts, and economic incentives** on top.

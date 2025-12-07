@@ -49,11 +49,11 @@ export type PluginPermission =
   | 'storage:local'    // Access local storage
   | 'network:fetch';   // Make network requests
 
-/** Plugin pricing model */
+/** Plugin pricing model (Base L2 only) */
 export interface PluginPricing {
   type: 'free' | 'one_time' | 'subscription';
   amount?: number;
-  currency?: 'sats' | 'wei' | 'usd';
+  currency?: 'wei' | 'usd';  // Base L2 only - no sats
   period?: 'monthly' | 'yearly';
 }
 

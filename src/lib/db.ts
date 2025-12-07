@@ -1,8 +1,11 @@
 /**
  * DatabaseService - Main thread proxy for Worker-based DuckDB
  * Phase 1 Critical #3: Non-blocking queries via Worker
+ * Phase 7: Content hash indexing for caching
  */
 import { BiTemporalPoint } from './types';
+import type { Hash } from '../catalog/types';
+import { contentStore } from './content-store';
 
 interface QueryResultMessage {
   timestamps: Float64Array;
@@ -17,6 +20,29 @@ interface AsofResultMessage {
 
 interface StorageInfoMessage {
   info: { used: number; quota: number; percentUsed: number } | null;
+}
+
+/**
+ * Content index record (Phase 7).
+ * Tracks cached content hashes for DHT announcements and cleanup.
+ */
+export interface ContentIndex {
+  hash: Hash;
+  feedId?: string;
+  sizeBytes: number;
+  cachedAt: number; // Unix timestamp ms
+  lastAccessed: number; // Unix timestamp ms
+  accessCount: number;
+}
+
+/**
+ * Content statistics for monitoring.
+ */
+export interface ContentStats {
+  totalItems: number;
+  totalBytes: number;
+  oldestItemAge?: number; // milliseconds
+  averageAccessCount: number;
 }
 
 export class DatabaseService {
@@ -96,5 +122,74 @@ export class DatabaseService {
   async isStorageNearLimit(): Promise<boolean> {
     const info = await this.getStorageInfo();
     return info ? info.percentUsed > 80 : false;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Content Hash Indexing (Phase 7)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Index content by hash for DHT announcements.
+   *
+   * @param hash - SHA-256 hash of the content
+   * @param feedId - Optional associated feed ID
+   * @param sizeBytes - Size of the content in bytes
+   */
+  async indexContent(hash: Hash, feedId: string | undefined, sizeBytes: number): Promise<void> {
+    return this.send<void>('index_content', { hash, feedId, sizeBytes });
+  }
+
+  /**
+   * Get content index record by hash.
+   *
+   * @param hash - SHA-256 hash to look up
+   * @returns Content index record or null if not found
+   */
+  async getContentIndex(hash: Hash): Promise<ContentIndex | null> {
+    const res = await this.send<{ index: ContentIndex | null }>('get_content_index', { hash });
+    return res.index;
+  }
+
+  /**
+   * Update content access metadata (for LRU tracking).
+   *
+   * @param hash - SHA-256 hash of accessed content
+   */
+  async updateContentAccess(hash: Hash): Promise<void> {
+    return this.send<void>('update_content_access', { hash });
+  }
+
+  /**
+   * Get content statistics.
+   *
+   * @returns Statistics about cached content
+   */
+  async getContentStats(): Promise<ContentStats> {
+    const res = await this.send<{ stats: ContentStats }>('get_content_stats');
+    return res.stats;
+  }
+
+  /**
+   * Cleanup old content from index.
+   *
+   * @param maxAge - Maximum age in milliseconds
+   * @returns Number of items removed
+   */
+  async cleanupOldContent(maxAge: number): Promise<number> {
+    const res = await this.send<{ removed: number }>('cleanup_old_content', { maxAge });
+    return res.removed;
+  }
+
+  /**
+   * List all indexed content hashes.
+   * Delegates to ContentStore (single source of truth for hash listing).
+   * Useful for DHT announcements.
+   *
+   * @returns Array of all indexed hashes
+   */
+  async listContentHashes(): Promise<Hash[]> {
+    // Delegate to ContentStore (IndexedDB) as single source of truth
+    // This ensures consistency between storage and announcements
+    return contentStore.listHashes();
   }
 }

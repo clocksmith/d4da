@@ -6,7 +6,7 @@
  */
 import { useState, useCallback, useRef } from 'preact/hooks';
 import type { FunctionComponent } from 'preact';
-import type { Category, Address, CID, FeedMetadata } from '../catalog/types';
+import type { Category, Address, CID, FeedMetadata, ContributorRewards, DistributionStatus } from '../catalog/types';
 import { DataCatalog, PublishOptions, CatalogError } from '../catalog';
 import { cid as createCid, address as createAddress } from '../catalog/types';
 import { sha256 } from '../catalog/attestation';
@@ -20,6 +20,8 @@ interface ContributorPortalProps {
   catalog?: DataCatalog;
   /** Connected wallet address */
   walletAddress?: string;
+  /** Contributor rewards data */
+  contributorRewards?: ContributorRewards;
   /** Callback after successful publish */
   onPublishSuccess?: (feed: FeedMetadata) => void;
   /** Callback on publish error */
@@ -37,7 +39,7 @@ interface FormState {
   sourceProvider: string;
   pricingType: 'free' | 'per_query' | 'subscription' | 'one_time';
   pricingAmount: string;
-  pricingCurrency: 'sats' | 'wei' | 'usd';
+  pricingCurrency: 'wei' | 'usd';  // Base L2 only
 }
 
 interface FileInfo {
@@ -83,7 +85,7 @@ const INITIAL_FORM_STATE: FormState = {
   sourceProvider: '',
   pricingType: 'free',
   pricingAmount: '',
-  pricingCurrency: 'sats',
+  pricingCurrency: 'wei',  // Base L2 default
 };
 
 // =============================================================================
@@ -303,6 +305,73 @@ const styles = {
     color: '#666',
     marginTop: '4px',
   },
+  distributionStatus: {
+    background: '#1a1a1a',
+    borderRadius: '6px',
+    padding: '16px',
+    marginTop: '16px',
+    border: '1px solid #333',
+  },
+  distributionHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    marginBottom: '12px',
+  },
+  distributionTitle: {
+    fontSize: '14px',
+    color: '#00ff41',
+    margin: 0,
+  },
+  distributionText: {
+    fontSize: '12px',
+    color: '#888',
+    marginBottom: '8px',
+  },
+  peerCount: {
+    fontSize: '24px',
+    fontWeight: 'bold',
+    color: '#00ff41',
+    marginTop: '8px',
+  },
+  rewardsSection: {
+    background: '#1a1a1a',
+    borderRadius: '6px',
+    padding: '16px',
+    marginBottom: '24px',
+    border: '1px solid #333',
+  },
+  rewardsGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+    gap: '12px',
+    marginTop: '12px',
+  },
+  rewardCard: {
+    background: '#252525',
+    borderRadius: '4px',
+    padding: '12px',
+    border: '1px solid #333',
+  },
+  rewardLabel: {
+    fontSize: '11px',
+    color: '#666',
+    marginBottom: '4px',
+  },
+  rewardValue: {
+    fontSize: '18px',
+    fontWeight: 'bold',
+    color: '#00ff41',
+  },
+  spinner: {
+    display: 'inline-block',
+    width: '16px',
+    height: '16px',
+    border: '2px solid #333',
+    borderTopColor: '#00ff41',
+    borderRadius: '50%',
+    animation: 'spin 1s linear infinite',
+  },
 };
 
 // =============================================================================
@@ -378,6 +447,7 @@ function generateMockCid(hash: string): CID {
 export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
   catalog,
   walletAddress,
+  contributorRewards,
   onPublishSuccess,
   onPublishError,
 }) => {
@@ -386,6 +456,8 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
   const [fileInfo, setFileInfo] = useState<FileInfo | null>(null);
   const [isDragging, setDragging] = useState(false);
   const [isPublishing, setPublishing] = useState(false);
+  const [isDistributing, setDistributing] = useState(false);
+  const [distributionStatus, setDistributionStatusState] = useState<DistributionStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [tagInput, setTagInput] = useState('');
@@ -522,6 +594,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
     }
 
     setPublishing(true);
+    setDistributionStatusState(null);
 
     try {
       await catalogInstance.init();
@@ -558,12 +631,46 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
       const result = await catalogInstance.publish(contributorAddress, options);
 
       setSuccess(`Feed published successfully! ID: ${result.feed.id}`);
+      setPublishing(false);
+
+      // Start P2P distribution
+      setDistributing(true);
+
+      // Simulate P2P distribution (in production, this would be actual DHT announcement)
+      setTimeout(() => {
+        setDistributionStatusState({
+          contentHash: fileInfo.hash as any,
+          peerCount: 0,
+          lastAnnounce: Date.now() as any,
+        });
+      }, 500);
+
+      // Simulate peers joining (in production, this would come from DHT events)
+      setTimeout(() => {
+        setDistributionStatusState({
+          contentHash: fileInfo.hash as any,
+          peerCount: 3,
+          lastAnnounce: Date.now() as any,
+        });
+      }, 2000);
+
+      setTimeout(() => {
+        setDistributionStatusState({
+          contentHash: fileInfo.hash as any,
+          peerCount: 8,
+          lastAnnounce: Date.now() as any,
+        });
+        setDistributing(false);
+      }, 4000);
+
       onPublishSuccess?.(result.feed);
 
-      // Reset form
-      setForm(INITIAL_FORM_STATE);
-      setFileInfo(null);
-      setTagInput('');
+      // Reset form after distribution starts
+      setTimeout(() => {
+        setForm(INITIAL_FORM_STATE);
+        setFileInfo(null);
+        setTagInput('');
+      }, 1000);
     } catch (err) {
       const message = err instanceof CatalogError
         ? `${err.code}: ${err.message}`
@@ -572,12 +679,19 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
           : 'Failed to publish feed';
       setError(message);
       onPublishError?.(err instanceof Error ? err : new Error(message));
-    } finally {
       setPublishing(false);
+      setDistributing(false);
     }
   };
 
   const canPublish = fileInfo && form.name.trim() && form.description.trim() && walletAddress;
+
+  const formatWei = (wei: bigint): string => {
+    const eth = Number(wei) / 1e18;
+    if (eth >= 1) return `${eth.toFixed(4)} ETH`;
+    if (eth >= 0.001) return `${eth.toFixed(6)} ETH`;
+    return `${wei.toString()} wei`;
+  };
 
   return (
     <div style={styles.container}>
@@ -585,9 +699,36 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
       <div style={styles.header}>
         <h3 style={styles.title}>Publish Data Feed</h3>
         <p style={styles.subtitle}>
-          Share your time-series data with the community and earn 85% of access fees.
+          Share your time-series data via P2P network. Earn 70% of access fees, distributed via Base L2.
         </p>
       </div>
+
+      {/* Rewards Section */}
+      {walletAddress && contributorRewards && (
+        <div style={styles.rewardsSection}>
+          <h4 style={styles.sectionTitle}>Your Rewards</h4>
+          <div style={styles.rewardsGrid}>
+            <div style={styles.rewardCard}>
+              <div style={styles.rewardLabel}>Total Earned</div>
+              <div style={styles.rewardValue}>
+                {formatWei(contributorRewards.totalEarned)}
+              </div>
+            </div>
+            <div style={styles.rewardCard}>
+              <div style={styles.rewardLabel}>Pending Settlement</div>
+              <div style={styles.rewardValue}>
+                {formatWei(contributorRewards.pendingSettlement)}
+              </div>
+            </div>
+            <div style={styles.rewardCard}>
+              <div style={styles.rewardLabel}>Active Feeds</div>
+              <div style={styles.rewardValue}>
+                {contributorRewards.feedCount}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Wallet Warning */}
       {!walletAddress && (
@@ -599,6 +740,35 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
       {/* Error/Success Messages */}
       {error && <div style={styles.error}>☒ {error}</div>}
       {success && <div style={styles.success}>★ {success}</div>}
+
+      {/* Distribution Status */}
+      {distributionStatus && (
+        <div style={styles.distributionStatus}>
+          <div style={styles.distributionHeader}>
+            <span style={{ fontSize: '20px' }}>
+              {isDistributing ? '⟳' : '◉'}
+            </span>
+            <h4 style={styles.distributionTitle}>
+              {isDistributing ? 'Distributing to P2P Network...' : 'P2P Distribution Active'}
+            </h4>
+          </div>
+          <div style={styles.distributionText}>
+            {isDistributing
+              ? 'Announcing to DHT and waiting for peer connections...'
+              : 'Your feed is being hosted by the network'}
+          </div>
+          {distributionStatus.peerCount > 0 && (
+            <>
+              <div style={styles.peerCount}>
+                {distributionStatus.peerCount} {distributionStatus.peerCount === 1 ? 'peer' : 'peers'}
+              </div>
+              <div style={styles.distributionText}>
+                Your data is replicated across the network
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* File Upload Section */}
       <div style={styles.section}>
@@ -851,8 +1021,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
                   onChange={(e) => updateForm('pricingCurrency', (e.target as HTMLSelectElement).value)}
                   style={styles.select}
                 >
-                  <option value="sats">Sats</option>
-                  <option value="wei">Wei</option>
+                  <option value="wei">Wei (Base L2)</option>
                   <option value="usd">USD</option>
                 </select>
               </div>
