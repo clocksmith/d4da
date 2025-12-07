@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [],
+    "PostToolUse": [
+      {
+        "matcher": "Write|edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '✅ Code changed. Run npm test before pushing.'",
+            "timeout": 2
+          }
+        ]
+      }
+    ]
+  }
+}
