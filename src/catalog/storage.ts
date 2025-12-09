@@ -28,7 +28,7 @@ import { ok, err, type Result } from '../lib/result';
 // =============================================================================
 
 const DB_NAME = 'd4da-catalog';
-const DB_VERSION = 2; // Bumped for Phase 7 content store
+const DB_VERSION = 3; // Bumped for license metadata additions
 
 const STORES = {
   FEEDS: 'feeds',
@@ -147,6 +147,13 @@ function openDatabase(): Promise<IDBDatabase> {
         contentStore.createIndex('accessCount', 'accessCount', { unique: false });
         contentStore.createIndex('feedId', 'feedId', { unique: false });
         contentStore.createIndex('sizeBytes', 'sizeBytes', { unique: false });
+      }
+
+      // Phase 8: License metadata indexing
+      if (oldVersion < 3) {
+        const feedsStore = request.transaction?.objectStore(STORES.FEEDS);
+        feedsStore?.createIndex('licenseType', 'license.type', { unique: false });
+        feedsStore?.createIndex('redistributionAllowed', 'license.redistributionAllowed', { unique: false });
       }
     };
   });

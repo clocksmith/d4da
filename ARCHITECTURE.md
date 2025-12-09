@@ -1068,7 +1068,7 @@ src/
 │   ├── batch.ts           # Receipt batching logic
 │   ├── contract.ts        # Base L2 contract interface
 │   ├── scheduler.ts       # Weekly settlement scheduler
-│   └── rewards.ts         # Reward calculation (70/5/15 split)
+│   └── rewards.ts         # Reward calculation (50/20/20/10 split)
 │
 ├── identity/              # Wallet integration
 │   └── wallet.ts          # WalletConnect (Base L2)

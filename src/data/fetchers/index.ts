@@ -120,6 +120,12 @@ export interface FeedFetchMetadata {
   id: FeedId;
   /** Content hash for P2P lookup. */
   contentHash?: Hash;
+  /** License metadata for redistribution checks. */
+  license: {
+    type: 'public_domain' | 'cc0' | 'cc_by' | 'cc_by_sa' | 'api_tos' | 'unknown';
+    redistributionAllowed: boolean;
+    url?: string;
+  };
   /** Feed source type. */
   source: {
     provider?: string;
@@ -131,14 +137,12 @@ export interface FeedFetchMetadata {
 }
 
 // =============================================================================
-// Cache Layer (Stub - TODO: Phase 7)
+// Cache Layer (Integrated via ContentStore)
 // =============================================================================
 
 /**
  * Check local cache for data by content hash.
- *
- * TODO: Integrate with storage layer (Phase 7)
- * For now, always returns null (cache miss).
+ * Uses ContentStore for unified hash-based storage.
  */
 async function checkCache(contentHash: Hash): Promise<Uint8Array | null> {
   try {
@@ -151,8 +155,7 @@ async function checkCache(contentHash: Hash): Promise<Uint8Array | null> {
 
 /**
  * Store data in local cache.
- *
- * TODO: Integrate with storage layer (Phase 7)
+ * Uses ContentStore which handles both IndexedDB and DHT announcement.
  */
 async function cacheData(contentHash: Hash, data: Uint8Array, feedId: FeedId): Promise<void> {
   try {
@@ -163,7 +166,7 @@ async function cacheData(contentHash: Hash, data: Uint8Array, feedId: FeedId): P
 }
 
 // =============================================================================
-// P2P Layer (Stub - TODO: Phase 8)
+// P2P Layer (Wired to DHT and DataTransfer)
 // =============================================================================
 
 /**
@@ -723,6 +726,26 @@ export async function fetchData(
   } = options;
 
   const startTime = Date.now();
+
+  // License gate: block explicit non-redistributable licenses; warn on unknowns.
+  if (!metadata.license) {
+    return err(apiError(
+      ApiErrorCode.UNAUTHORIZED,
+      'Missing license metadata for this feed',
+      { retryable: false }
+    ));
+  }
+  if (metadata.license.redistributionAllowed !== true) {
+    if (metadata.license.type === 'unknown') {
+      console.warn('[fetchers] license unknown; proceeding but redistribution may be restricted');
+    } else {
+      return err(apiError(
+        ApiErrorCode.UNAUTHORIZED,
+        `Redistribution not allowed for license type ${metadata.license.type}`,
+        { retryable: false }
+      ));
+    }
+  }
 
   // Step 1: Check local cache (if we have a content hash)
   if (!skipCache && metadata.contentHash) {

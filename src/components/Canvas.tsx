@@ -1,7 +1,7 @@
 import { useRef, useEffect, useCallback } from 'preact/hooks';
 import type { FunctionComponent } from 'preact';
 import { Governor } from '../platform/governor';
-import { drawSeriesPath2D } from '../lib/renderer';
+import { drawSeriesPath2D, type TransitionState } from '../lib/renderer';
 import { InteractionController, type Viewport, type ViewportChangeEvent } from '../lib/interactions';
 
 interface Props {
@@ -14,6 +14,8 @@ interface Props {
   onViewportChange?: (viewport: Viewport) => void;
   /** Initial viewport state. */
   initialViewport?: Partial<Viewport>;
+  /** Transition animation state for drop/rise effect. */
+  transition?: TransitionState;
 }
 
 export const TimeSeriesCanvas: FunctionComponent<Props> = ({
@@ -24,6 +26,7 @@ export const TimeSeriesCanvas: FunctionComponent<Props> = ({
   color = '#00ff41',
   onViewportChange,
   initialViewport,
+  transition,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const governorRef = useRef(new Governor());
@@ -95,13 +98,15 @@ export const TimeSeriesCanvas: FunctionComponent<Props> = ({
         effectiveScrollX,
         undefined,
         undefined,
-        Math.max(1, Math.floor(lod / viewport.zoom))
+        Math.max(1, Math.floor(lod / viewport.zoom)),
+        transition
       );
 
       // Draw HUD overlay
       ctx.fillStyle = '#ffffff';
       ctx.font = '10px monospace';
-      ctx.fillText(`LOD: ${lod} | Zoom: ${viewport.zoom.toFixed(2)}x`, 10, 16);
+      const transitionInfo = transition ? ` | ${transition.phase} ${(transition.progress * 100).toFixed(0)}%` : '';
+      ctx.fillText(`LOD: ${lod} | Zoom: ${viewport.zoom.toFixed(2)}x${transitionInfo}`, 10, 16);
 
       // Draw zoom indicator bar
       const zoomBarWidth = 60;
@@ -120,7 +125,7 @@ export const TimeSeriesCanvas: FunctionComponent<Props> = ({
 
     const stop = governor.run(render);
     return () => stop();
-  }, [width, height, timestamps, values, color]);
+  }, [width, height, timestamps, values, color, transition]);
 
   return (
     <canvas

@@ -1,7 +1,7 @@
 # D4DA: A Technical Summary
 
 **Version:** December 2025
-**Status:** Phase 1 Complete, Phase 2 In Progress
+**Status:** Phase 1 Complete, Phase 2 In Progress (build/network wiring and signaling deployment outstanding)
 
 ---
 
@@ -18,7 +18,7 @@ The system operates on six architectural layers:
 5. **Transport** — Arrow IPC for zero-copy data transfer between workers and main thread
 6. **Presentation** — WebGPU/Canvas rendering at 60fps with plugin extensibility
 
-The implementation consists of approximately 15,000 lines of TypeScript across the catalog, network, settlement, data fetchers, and UI components.
+The implementation consists of approximately 27,000 lines of TypeScript across the catalog, network, settlement, data fetchers, and UI components.
 
 ---
 
@@ -123,18 +123,26 @@ This aligns monthly Federal Reserve data with daily Bitcoin prices by matching e
 - Catalog supports search, publish, attestation workflows
 - SHA-256 hashing and signature verification via viem
 - Plugin host sandboxes third-party visualizations
-- Network layer scaffolding (DHT, WebRTC, receipts) is implemented
-- Settlement layer (batching, reward calculation, contract interface) is implemented
+- Network layer is scaffolded (DHT, WebRTC, receipts) but needs wiring/validation
+- Settlement layer logic exists (batching, reward calc, contract interface) but deployment is pending
 - UI components for catalog browsing, contribution, and rewards display exist
 
 ### What Is Stubbed
 
-- WebRTC signaling server (required for peer connection establishment)
 - DHT bootstrap nodes (currently uses placeholder configuration)
-- P2P-first fetch integration (fetchData() has TODO markers for cache/DHT integration)
 - Actual Base L2 contract deployment (ABI defined, address TBD)
 - Plugin access to real DuckDB data (currently generates mock sine waves)
 - Content synchronization between IndexedDB and DuckDB indexes
+- Production deployment of signaling server (implemented locally)
+- End-to-end P2P fetch/announce wiring (registering announcer, DHT lookups, signaling validation)
+
+### What Was Recently Completed
+
+- WebRTC signaling server (`server/signaling.ts`) - implemented, runs with `npm run signaling`
+- P2P-first fetch integration - wired in `src/data/fetchers/index.ts`
+- ContentStore unified hash facade - operational
+- 50/20/20/10 reward split calculation
+- Reputation engine and staking manager
 
 ---
 

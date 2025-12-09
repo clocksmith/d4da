@@ -68,6 +68,15 @@ const VERIFICATION_LABELS: Record<VerificationLevel, string> = {
   stake_backed: 'Stake Backed',
 };
 
+const LICENSE_LABELS: Record<string, string> = {
+  public_domain: 'Public Domain',
+  cc0: 'CC0',
+  cc_by: 'CC BY',
+  cc_by_sa: 'CC BY-SA',
+  api_tos: 'API ToS',
+  unknown: 'Unknown',
+};
+
 // =============================================================================
 // Styles
 // =============================================================================
@@ -205,6 +214,12 @@ const styles = {
     alignItems: 'center',
     gap: '4px',
   },
+  licenseBadge: {
+    padding: '4px 6px',
+    borderRadius: '4px',
+    fontSize: '11px',
+    fontWeight: 'bold',
+  },
   feedTags: {
     display: 'flex',
     flexWrap: 'wrap' as const,
@@ -295,6 +310,26 @@ const FeedCard: FunctionComponent<FeedCardProps> = ({ feed, onClick }) => {
     );
   };
 
+  const renderLicense = () => {
+    const type = feed.license?.type ?? 'unknown';
+    const label = LICENSE_LABELS[type] ?? 'Unknown';
+    const allowed = feed.license?.redistributionAllowed === true;
+    return (
+      <div style={styles.feedMeta}>
+        <span
+          style={{
+            ...styles.licenseBadge,
+            background: allowed ? '#0f2f0f' : '#2f0f0f',
+            color: allowed ? '#00ff41' : '#ff6666',
+          }}
+          title={feed.license?.url ?? 'License information'}
+        >
+          {label} · {allowed ? 'Redistribution OK' : 'Redistribution Blocked'}
+        </span>
+      </div>
+    );
+  };
+
   return (
     <div
       style={{
@@ -334,6 +369,8 @@ const FeedCard: FunctionComponent<FeedCardProps> = ({ feed, onClick }) => {
           {formatDate(feed.coverage.start as number)} - {formatDate(feed.coverage.end as number)}
         </span>
       </div>
+
+      {renderLicense()}
 
       {feed.tags.length > 0 && (
         <div style={styles.feedTags}>

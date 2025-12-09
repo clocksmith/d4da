@@ -89,6 +89,8 @@ docs/checklists/   # Phase validation lists
 
 Phase 1 (Seed the Network) is COMPLETE. Current focus is **fixing build and wiring scaffolding**.
 
+**Documentation hygiene:** Keep `README.md`, `TODO.md`, and `ARCHITECTURE.md` status sections aligned with actual build/network state. Do not claim payments, real-time/HFT, or deployed contracts until verified by `npm run type-check` and integration tests.
+
 ### Immediate Priorities (P0-P2)
 
 **P0 — Fix Build (Blocks Everything):**

@@ -41,6 +41,7 @@ See [VISION.md](VISION.md) for full specification.
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Layered technical architecture and API surfaces |
 | [TODO.md](TODO.md) | Implementation roadmap and priorities |
 | [AGENTS.md](AGENTS.md) | Code agent profile and development guidelines |
+| [docs/PITCH.md](docs/PITCH.md) | Elevator pitches for different audiences |
 | [docs/checklists/](docs/checklists/) | Per-phase validation checklists |
 
 ## Core Capabilities
@@ -183,11 +184,11 @@ Settlement: Transfer receipts with Proof-of-Utility (actual query counts), batch
 |-----------|--------|
 | Phase 1 (Catalog, Attestation, Plugins, Bootstrap) | ✓ Complete (23/23) |
 | ContentStore (unified hash storage) | ✓ Implemented |
-| Network Layer (DHT, WebRTC, Receipts) | ⚠ Scaffolded, not wired |
-| Settlement Layer (Batch, Contract, Scheduler) | ⚠ Scaffolded, not deployed |
-| Type Errors | ✗ 20+ errors (`.ts` imports, ArrayBuffer) |
-| P2P Fetch Integration | ✗ Stubbed with TODOs |
-| Signaling Server | ✗ Not deployed |
+| Network Layer (DHT, WebRTC, Receipts) | ⚠ Scaffolded — wiring/announce still in progress |
+| Settlement Layer (Batch, Contract, Scheduler) | ⚠ Scaffolded — contract not deployed |
+| Type Errors | ⚠ Pending — network imports/ArrayBuffer issues remain |
+| P2P Fetch Integration | ⚠ In progress — stubs still being wired to DHT + signaling |
+| Signaling Server | ✓ Implemented (not deployed to production) |
 
 **Next Steps:** See [TODO.md](TODO.md) for prioritized roadmap.
 
@@ -204,7 +205,7 @@ We use monochrome Unicode symbols (no emoji). See the full symbol table in [EMOJ
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, testing, and PR guidelines.
+For development setup, run `npm install` and `npm run dev`. Run `npm run type-check` before submitting changes.
 
 ## License
 

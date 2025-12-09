@@ -2,6 +2,7 @@
 
 **"Accurate. Fast. Decentralized. Verified."**
 **Date:** 2025-11-28
+**Current Phase:** Wiring and build stabilization — P2P network scaffolding (DHT, WebRTC, signaling) and Base L2 batch settlement are not production-ready yet. Focus remains on the **historical archive**, not real-time feeds.
 
 ---
 

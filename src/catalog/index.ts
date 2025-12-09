@@ -72,6 +72,13 @@ export interface PublishOptions {
     method?: string;
     provider?: string;
   };
+  /** License metadata and redistribution rules. */
+  license?: {
+    type: 'public_domain' | 'cc0' | 'cc_by' | 'cc_by_sa' | 'api_tos' | 'unknown';
+    url?: string;
+    redistributionAllowed: boolean;
+    notes?: string;
+  };
   /** Pricing (defaults to free). Base L2 only. */
   pricing?: {
     type: 'free' | 'per_query' | 'subscription' | 'one_time';
@@ -477,8 +484,16 @@ export class DataCatalog {
         timezone: options.coverage.timezone,
       },
       source: options.source,
+      license: options.license,
       pricing: options.pricing,
     });
+
+    if (!feed.license.redistributionAllowed) {
+      throw new CatalogError(
+        'LICENSE_BLOCKED',
+        'Redistribution is not allowed for this license. Update license or permissions before publishing.',
+      );
+    }
 
     // Update stats if provided
     if (options.rowCount !== undefined) {

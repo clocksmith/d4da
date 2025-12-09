@@ -17,6 +17,79 @@ function lowerBound(arr: Float64Array, target: number): number {
   return l;
 }
 
+/**
+ * Animation state for drop-resurrect transitions
+ */
+export interface TransitionState {
+  /** 0 = start, 1 = complete */
+  progress: number;
+  /** 'drop' = falling to baseline, 'rise' = rising to new values */
+  phase: 'drop' | 'rise';
+  /** Per-point delay factors (0-1), determines stagger timing */
+  delays: Float64Array;
+  /** Previous values (for drop phase) */
+  fromValues: Float64Array;
+  /** Target values (for rise phase) */
+  toValues: Float64Array;
+}
+
+/**
+ * Generate staggered delay factors for animation
+ * Creates a wave-like effect from left to right with some randomness
+ */
+export function generateTransitionDelays(count: number): Float64Array {
+  const delays = new Float64Array(count);
+  for (let i = 0; i < count; i++) {
+    // Base delay based on position (left to right wave)
+    const positionDelay = i / count;
+    // Add randomness for organic feel
+    const randomDelay = Math.random() * 0.3;
+    // Combine: mostly position-based with some chaos
+    delays[i] = positionDelay * 0.7 + randomDelay;
+  }
+  return delays;
+}
+
+/**
+ * Easing function - ease out cubic for smooth deceleration
+ */
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+/**
+ * Easing function - ease in cubic for acceleration
+ */
+function easeInCubic(t: number): number {
+  return t * t * t;
+}
+
+/**
+ * Calculate interpolated value for a point during transition
+ */
+function getTransitionValue(
+  index: number,
+  transition: TransitionState,
+  baselineValue: number
+): number {
+  const delay = transition.delays[index] || 0;
+  // Adjust progress based on per-point delay
+  // Points with higher delay start later
+  const adjustedProgress = Math.max(0, Math.min(1, (transition.progress - delay * 0.5) / (1 - delay * 0.5)));
+
+  if (transition.phase === 'drop') {
+    // Dropping from original value to baseline
+    const from = transition.fromValues[index] || baselineValue;
+    const easedProgress = easeInCubic(adjustedProgress);
+    return from + (baselineValue - from) * easedProgress;
+  } else {
+    // Rising from baseline to new value
+    const to = transition.toValues[index] || baselineValue;
+    const easedProgress = easeOutCubic(adjustedProgress);
+    return baselineValue + (to - baselineValue) * easedProgress;
+  }
+}
+
 export function drawSeriesPath2D(
   ctx: CanvasRenderingContext2D,
   timestamps: Float64Array,
@@ -26,7 +99,8 @@ export function drawSeriesPath2D(
   scrollOffsetPx: number,
   vMin?: number,
   vMax?: number,
-  lod = 1
+  lod = 1,
+  transition?: TransitionState
 ) {
   // 1. Background
   ctx.fillStyle = '#050505';
@@ -54,6 +128,7 @@ export function drawSeriesPath2D(
 
   // 4. Calculate Y-Extents
   // If vMin/vMax not provided, calculate from visible range
+  // During transitions, use the full range from both from/to values
   if (vMin === undefined || vMax === undefined) {
     let calcMin = Infinity;
     let calcMax = -Infinity;
@@ -61,12 +136,31 @@ export function drawSeriesPath2D(
       const v = values[i];
       if (v < calcMin) calcMin = v;
       if (v > calcMax) calcMax = v;
+      // Also consider transition values for stable scaling
+      if (transition) {
+        const fromV = transition.fromValues[i];
+        const toV = transition.toValues[i];
+        if (fromV !== undefined) {
+          if (fromV < calcMin) calcMin = fromV;
+          if (fromV > calcMax) calcMax = fromV;
+        }
+        if (toV !== undefined) {
+          if (toV < calcMin) calcMin = toV;
+          if (toV > calcMax) calcMax = toV;
+        }
+      }
     }
     vMin = calcMin === Infinity ? 0 : calcMin;
     vMax = calcMax === -Infinity ? 100 : calcMax;
   }
 
-  const yScale = height / Math.max(1e-6, vMax - vMin);
+  // Add padding for animation (baseline needs to be visible)
+  const range = vMax - vMin;
+  const paddedMin = vMin - range * 0.1;
+  const paddedMax = vMax + range * 0.1;
+  const baselineValue = paddedMin; // Bottom of chart
+
+  const yScale = height / Math.max(1e-6, paddedMax - paddedMin);
 
   // 5. Draw Path (LOD-aware stride within visible range)
   const stride = Math.max(1, Math.floor(lod));
@@ -76,7 +170,14 @@ export function drawSeriesPath2D(
 
   for (let i = startIdx; i < endIdx; i += stride) {
     const x = (timestamps[i] - tMin) * xScale - scrollOffsetPx;
-    const y = height - (values[i] - vMin) * yScale;
+
+    // Get value - either animated or static
+    let value = values[i];
+    if (transition && transition.delays.length > i) {
+      value = getTransitionValue(i, transition, baselineValue);
+    }
+
+    const y = height - (value - paddedMin) * yScale;
 
     if (!started) {
       path.moveTo(x, y);
@@ -95,4 +196,15 @@ export function drawSeriesPath2D(
   ctx.strokeStyle = '#00ff41';
   ctx.lineWidth = 1.5;
   ctx.stroke(path);
+
+  // Draw baseline during transition for visual reference
+  if (transition && transition.progress < 1) {
+    const baselineY = height - (baselineValue - paddedMin) * yScale;
+    ctx.strokeStyle = 'rgba(218, 249, 2, 0.2)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, baselineY);
+    ctx.lineTo(width, baselineY);
+    ctx.stroke();
+  }
 }
