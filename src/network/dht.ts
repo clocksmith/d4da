@@ -217,6 +217,72 @@ export class KademliaDHT {
   }
 
   /**
+   * Generic key-value storage for DHT (used by decentralized signaling)
+   */
+  private kvStore: Map<Hash, { value: string; timestamp: number; ttl: number }> = new Map();
+
+  /**
+   * Store arbitrary data in the DHT with a key
+   *
+   * @param key - Storage key (hash)
+   * @param value - Data to store (will be stringified)
+   * @param ttl - Time-to-live in milliseconds (default: 60s)
+   */
+  async put(key: Hash, value: string, ttl: number = 60000): Promise<Result<void, Error>> {
+    try {
+      this.kvStore.set(key, {
+        value,
+        timestamp: Date.now(),
+        ttl,
+      });
+      return ok(undefined);
+    } catch (error) {
+      return err(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+
+  /**
+   * Retrieve data from the DHT by key
+   *
+   * @param key - Storage key (hash)
+   */
+  async get(key: Hash): Promise<Result<string | null, Error>> {
+    try {
+      const entry = this.kvStore.get(key);
+      if (!entry) {
+        return ok(null);
+      }
+
+      const now = Date.now();
+      const age = now - entry.timestamp;
+
+      // Check if expired
+      if (age > entry.ttl) {
+        this.kvStore.delete(key);
+        return ok(null);
+      }
+
+      return ok(entry.value);
+    } catch (error) {
+      return err(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+
+  /**
+   * Delete data from the DHT by key
+   *
+   * @param key - Storage key (hash)
+   */
+  async delete(key: Hash): Promise<Result<void, Error>> {
+    try {
+      this.kvStore.delete(key);
+      return ok(undefined);
+    } catch (error) {
+      return err(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+
+  /**
    * Get statistics about the DHT.
    */
   getStats() {
@@ -235,6 +301,7 @@ export class KademliaDHT {
         (sum, providers) => sum + providers.length,
         0
       ),
+      kvStoreSize: this.kvStore.size,
     };
   }
 

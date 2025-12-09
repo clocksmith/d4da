@@ -201,6 +201,7 @@ import { registerContentAnnouncer } from '../lib/content-store';
 import { SignalingClient, initSignalingClient, getSignalingClient } from './signaling';
 import { NetworkManager, initNetworkManager, getNetworkManager } from './manager';
 import { PeerRelaySignaling, initPeerRelaySignaling, getPeerRelaySignaling } from './peer-relay-signaling';
+import { WebRTCConnector, createWebRTCConnector } from './webrtc-connector';
 import type { PeerId, Hash, FeedId, Address } from '../catalog/types';
 
 /** Global network state (singleton). */
@@ -209,6 +210,7 @@ let networkPeerId: PeerId | null = null;
 let networkSignaling: SignalingClient | null = null;
 let networkManager: NetworkManager | null = null;
 let networkPeerRelay: PeerRelaySignaling | null = null;
+let networkWebRTC: WebRTCConnector | null = null;
 
 /**
  * Generate a random peer ID.
@@ -366,44 +368,8 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
   networkDHT = dht;
   networkPeerId = peerId;
 
-  // Initialize decentralized peer relay signaling (default: enabled)
-  const useDecentralized = options.useDecentralizedSignaling !== false;
-  if (useDecentralized) {
-    console.log('[Network] Initializing peer relay signaling (every tab is a relay)');
-    const relayResult = await initPeerRelaySignaling(dht, peerId, {
-      onPeerConnected: (connectedPeerId) => {
-        console.log('[PeerRelay] Peer connected:', connectedPeerId.slice(0, 8));
-      },
-      onPeerDisconnected: (disconnectedPeerId) => {
-        console.log('[PeerRelay] Peer disconnected:', disconnectedPeerId.slice(0, 8));
-      },
-      onOffer: (from, sdp) => {
-        console.log('[PeerRelay] Received offer from:', from.slice(0, 8));
-        // TODO: Handle WebRTC offer
-      },
-      onAnswer: (from, sdp) => {
-        console.log('[PeerRelay] Received answer from:', from.slice(0, 8));
-        // TODO: Handle WebRTC answer
-      },
-      onIceCandidate: (from, candidate) => {
-        console.log('[PeerRelay] Received ICE candidate from:', from.slice(0, 8));
-        // TODO: Handle ICE candidate
-      },
-      onError: (error) => {
-        console.warn('[PeerRelay] Error:', error);
-      },
-    });
-
-    if (relayResult.ok) {
-      networkPeerRelay = relayResult.value;
-      console.log('[Network] Peer relay signaling active - this tab can relay for others!');
-    } else {
-      console.warn('[Network] Peer relay init failed:', relayResult.error);
-    }
-  }
-
-  // Try to connect to signaling server even in fallback mode (fallback for legacy)
-  if (signalingUrl && !useDecentralized) {
+  // Connect to signaling server for bootstrap (even with peer relay enabled)
+  if (signalingUrl) {
     console.log('[Network] Connecting to signaling server:', signalingUrl);
     const signalingResult = await initSignalingClient(signalingUrl, {
       onConnectionChange: (connected) => {
@@ -422,6 +388,82 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
       const registerResult = await networkSignaling.register(peerId, []);
       if (registerResult.ok) {
         console.log('[Network] Registered with signaling server');
+
+        // Initialize WebRTC connector first
+        networkWebRTC = createWebRTCConnector(peerId, {
+          onDataChannelOpen: (remotePeerId, channel) => {
+            console.log('[WebRTC] Connected to:', remotePeerId.slice(0, 8));
+          },
+          onDataChannelClose: (remotePeerId) => {
+            console.log('[WebRTC] Disconnected from:', remotePeerId.slice(0, 8));
+          },
+          onMessage: (remotePeerId, data) => {
+            console.log('[WebRTC] Message from:', remotePeerId.slice(0, 8));
+          },
+          onError: (remotePeerId, error) => {
+            console.warn('[WebRTC] Error with:', remotePeerId.slice(0, 8), error);
+          },
+        });
+
+        // Initialize peer relay signaling AFTER connecting to signaling server
+        const useDecentralized = options.useDecentralizedSignaling !== false;
+        if (useDecentralized) {
+          console.log('[Network] Initializing peer relay signaling (every tab is a relay)');
+          const relayResult = await initPeerRelaySignaling(dht, peerId, {
+            onPeerConnected: (connectedPeerId) => {
+              console.log('[PeerRelay] Peer connected:', connectedPeerId.slice(0, 8));
+              // Attempt to establish WebRTC connection
+              if (networkWebRTC) {
+                networkWebRTC.createOffer(connectedPeerId).then(offerResult => {
+                  if (offerResult.ok && networkPeerRelay) {
+                    console.log('[WebRTC] Created offer for:', connectedPeerId.slice(0, 8));
+                    // Send offer via peer relay
+                    networkPeerRelay.sendOffer(connectedPeerId, offerResult.value);
+                  }
+                });
+              }
+            },
+            onPeerDisconnected: (disconnectedPeerId) => {
+              console.log('[PeerRelay] Peer disconnected:', disconnectedPeerId.slice(0, 8));
+              // Close WebRTC connection
+              if (networkWebRTC) {
+                networkWebRTC.closeConnection(disconnectedPeerId);
+              }
+            },
+            onOffer: async (from, sdp) => {
+              console.log('[PeerRelay] Received offer from:', from.slice(0, 8));
+              if (networkWebRTC && networkPeerRelay) {
+                const answerResult = await networkWebRTC.handleOffer(from, sdp);
+                if (answerResult.ok) {
+                  console.log('[WebRTC] Created answer for:', from.slice(0, 8));
+                  networkPeerRelay.sendAnswer(from, answerResult.value);
+                }
+              }
+            },
+            onAnswer: async (from, sdp) => {
+              console.log('[PeerRelay] Received answer from:', from.slice(0, 8));
+              if (networkWebRTC) {
+                await networkWebRTC.handleAnswer(from, sdp);
+              }
+            },
+            onIceCandidate: async (from, candidate) => {
+              console.log('[PeerRelay] Received ICE candidate from:', from.slice(0, 8));
+              if (networkWebRTC) {
+                await networkWebRTC.handleIceCandidate(from, candidate);
+              }
+            },
+            onError: (error) => {
+              console.warn('[PeerRelay] Error:', error);
+            },
+          });
+
+          if (relayResult.ok) {
+            networkPeerRelay = relayResult.value;
+            console.log('[Network] Peer relay signaling active - this tab can relay for others!');
+          } else {
+            console.warn('[Network] Peer relay init failed:', relayResult.error);
+          }
+        }
       } else {
         console.warn('[Network] Signaling registration failed:', registerResult.error);
       }
@@ -430,7 +472,7 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
     }
   }
 
-  console.log('[Network] P2P network bootstrapped (DHT-only), peer ID:', peerId);
+  console.log('[Network] P2P network bootstrapped, peer ID:', peerId);
 
   return {
     dht,
@@ -479,4 +521,12 @@ export function getNetworkManagerInstance(): NetworkManager | null {
  */
 export function getNetworkPeerRelay(): PeerRelaySignaling | null {
   return networkPeerRelay;
+}
+
+/**
+ * Get the current WebRTCConnector instance.
+ * Returns null if WebRTC hasn't been initialized.
+ */
+export function getNetworkWebRTC(): WebRTCConnector | null {
+  return networkWebRTC;
 }
