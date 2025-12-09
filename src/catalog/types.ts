@@ -134,6 +134,27 @@ export type VerificationLevel =
   | 'community_confirmed'  // 3+ independent attestations
   | 'stake_backed';        // Economic collateral at risk
 
+/** License/redistribution classification. */
+export type LicenseType =
+  | 'public_domain'  // Explicitly public domain
+  | 'cc0'            // Creative Commons Zero
+  | 'cc_by'          // Creative Commons Attribution
+  | 'cc_by_sa'       // Creative Commons Attribution-ShareAlike
+  | 'api_tos'        // Subject to API Terms of Service
+  | 'unknown';       // License not declared
+
+/** License metadata for a feed. */
+export interface LicenseInfo {
+  /** License classification. */
+  type: LicenseType;
+  /** Source or license URL for reference. */
+  url?: string;
+  /** Whether redistribution is allowed under this license. */
+  redistributionAllowed: boolean;
+  /** Optional notes for human context. */
+  notes?: string;
+}
+
 /** Data category for discovery. */
 export type Category =
   | 'crypto'
@@ -282,6 +303,8 @@ export interface FeedMetadata {
   // === Provenance ===
   /** Source information. */
   source: SourceInfo;
+  /** License metadata and redistribution rules. */
+  license: LicenseInfo;
 
   // === Trust ===
   /** Verification status. */
@@ -681,6 +704,15 @@ export function validateFeedMetadata(feed: Partial<FeedMetadata>): ValidationRes
     }
   }
 
+  // License validation
+  if (!feed.license) {
+    errors.push({ field: 'license', message: 'License is required', code: 'REQUIRED' });
+  } else {
+    if (typeof feed.license.redistributionAllowed !== 'boolean') {
+      errors.push({ field: 'license.redistributionAllowed', message: 'Redistribution flag must be boolean', code: 'REQUIRED' });
+    }
+  }
+
   return {
     valid: errors.length === 0,
     errors,
@@ -711,6 +743,7 @@ export function createFeedMetadata(
       timezone?: string;
     };
     source: Omit<SourceInfo, 'attestedAt'>;
+    license?: LicenseInfo;
     pricing?: {
       type: PricingType;
       amount?: bigint;
@@ -744,6 +777,10 @@ export function createFeedMetadata(
     source: {
       ...params.source,
       attestedAt: now,
+    },
+    license: params.license ?? {
+      type: 'unknown',
+      redistributionAllowed: false,
     },
     verification: {
       level: 'unverified',

@@ -8,58 +8,58 @@ This roadmap implements the strategic pivot to **Decentralized Historical Archiv
 
 ---
 
-## Immediate Priorities (This Week)
+## Immediate Priorities (Open)
 
-**P0 — Fix Build (Blocks Everything)** ✓ COMPLETE
-
-| Task | File(s) | Status |
-|------|---------|--------|
-| Remove `.ts` extensions from imports | `src/network/*.ts` | ✓ |
-| Fix ArrayBuffer type issues | `src/lib/bridge.ts`, `src/network/transfer.ts` | ✓ |
-| Fix/delete broken scripts | `scripts/generate-static-data.ts` | ✓ |
-| Run `npm run type-check` clean | All | ✓ |
-
-**P1 — Wire ContentStore** ✓ COMPLETE
+**P0 — Fix Build (Blocks Everything)** ⚠ OPEN
 
 | Task | File(s) | Status |
 |------|---------|--------|
-| Call `registerContentAnnouncer()` in network bootstrap | `src/network/index.ts` | ✓ |
-| Pipe hashes to `KademliaDHT.announce()` | `src/network/index.ts:177` | ✓ |
-| Unify hash APIs via ContentStore facade | `src/lib/db.ts:190` | ✓ |
-| Route all storage through `contentStore.storeData()` | `src/data/fetchers/index.ts` | ✓ |
+| Remove `.ts` extensions from imports | `src/network/*.ts` | Pending |
+| Fix ArrayBuffer type issues | `src/lib/bridge.ts`, `src/network/transfer.ts` | Pending |
+| Fix/delete broken scripts | `scripts/generate-static-data.ts` | Pending |
+| Run `npm run type-check` clean | All | Pending |
+
+**P1 — Wire ContentStore** ⚠ IN PROGRESS
+
+| Task | File(s) | Status |
+|------|---------|--------|
+| Call `registerContentAnnouncer()` in network bootstrap | `src/network/index.ts` | Pending |
+| Pipe hashes to `KademliaDHT.announce()` | `src/network/index.ts:177` | Pending |
+| Unify hash APIs via ContentStore facade | `src/lib/db.ts:190` | In progress |
+| Route all storage through `contentStore.storeData()` | `src/data/fetchers/index.ts` | In progress |
 
 **Note:** IndexedDB stores raw bytes, DuckDB stores queryable metadata. Both stay consistent via ContentStore facade—`db.listContentHashes()` now delegates to `contentStore.listHashes()`.
 
-**P2 — Complete Fetch Pipeline** ✓ COMPLETE
+**P2 — Complete Fetch Pipeline** ⚠ IN PROGRESS
 
 | Task | File(s) | Status |
 |------|---------|--------|
-| Wire `queryDHT()` to `KademliaDHT.findProviders()` | `src/data/fetchers/index.ts:173` | ✓ |
-| Wire `fetchFromPeer()` with signaling check | `src/data/fetchers/index.ts:213` | ✓ |
-| Persistence-backed cache via ContentStore | `src/data/fetchers/index.ts:128,144` | ✓ |
-| Create WebRTC signaling server | `server/signaling.ts` | ✓ |
+| Wire `queryDHT()` to `KademliaDHT.findProviders()` | `src/data/fetchers/index.ts:173` | Pending |
+| Wire `fetchFromPeer()` with signaling check | `src/data/fetchers/index.ts:213` | Pending |
+| Persistence-backed cache via ContentStore | `src/data/fetchers/index.ts:128,144` | In progress |
+| Create WebRTC signaling server | `server/signaling.ts` | Implemented locally (needs deployment/validation) |
 
 **Usage:**
 - `npm run signaling` — Start signaling server on port 8080
 - `npm run dev:p2p` — Run both signaling server and Vite dev server
 - Set `__D4DA_SIGNALING_URL__` to connect peers
 
-**P3 — Wire P2P DataTransfer to Signaling** ✓ COMPLETE
+**P3 — Wire P2P DataTransfer to Signaling** ⚠ IN PROGRESS
 
 | Task | File(s) | Status |
 |------|---------|--------|
-| Create SignalingClient for WebSocket | `src/network/signaling.ts` | ✓ |
-| Wire SignalingClient to network bootstrap | `src/network/index.ts:237-264` | ✓ |
-| Wire SignalingClient to DataTransfer | `src/network/transfer.ts:124-141` | ✓ |
-| Wire DataTransfer to fetchFromPeer | `src/data/fetchers/index.ts:208-302` | ✓ |
+| Create SignalingClient for WebSocket | `src/network/signaling.ts` | Implemented (needs prod deployment) |
+| Wire SignalingClient to network bootstrap | `src/network/index.ts:237-264` | Pending verification |
+| Wire SignalingClient to DataTransfer | `src/network/transfer.ts:124-141` | Pending verification |
+| Wire DataTransfer to fetchFromPeer | `src/data/fetchers/index.ts:208-302` | Pending verification |
 
-**P2P Flow Now Operational:**
+**Intended P2P Flow (pending validation):**
 1. `bootstrapNetwork()` connects to signaling server (if URL provided)
 2. `fetchFromPeer()` initializes `DataTransfer` with signaling
 3. `DataTransfer.createConnection()` uses signaling for WebRTC handshake
 4. SDP offers/answers and ICE candidates routed through signaling server
 
-**P4 — 50/20/20/10 Reward Split** ✓ COMPLETE
+**P4 — 50/20/20/10 Reward Split** ✓ IMPLEMENTED (needs validation)
 
 | Task | File(s) | Status |
 |------|---------|--------|
@@ -73,7 +73,7 @@ This roadmap implements the strategic pivot to **Decentralized Historical Archiv
 - 20% Protocol (development treasury)
 - 10% Data Fund (public goods subsidy)
 
-**P5 — Base L2 Wallet & Payments** ✓ SCAFFOLDED
+**P5 — Base L2 Wallet & Payments** ⚠ SCAFFOLDED (contract not deployed)
 
 | Task | File(s) | Status |
 |------|---------|--------|
@@ -294,7 +294,9 @@ This roadmap implements the strategic pivot to **Decentralized Historical Archiv
 
 **Strategic Focus:** Historical archive, not real-time. Optimize for completeness and permanence.
 
-### 2.1 P2P Data Network (WIRED — OPERATIONAL)
+### 2.1 P2P Data Network (SCAFFOLDED — NEEDS WIRING)
+
+> Status note: Items below are scaffolded in code but require end-to-end validation once P0–P3 are resolved. Do not treat as production-ready.
 
 - [x] **[L1] Implement DHT discovery** (`src/network/dht.ts`) ✓ Complete
   - Kademlia DHT for peer/content discovery
@@ -326,7 +328,7 @@ This roadmap implements the strategic pivot to **Decentralized Historical Archiv
   - Not priority for archival use case
   - Consider after historical archive is stable
 
-### 2.2 Transfer Receipts & Rewards (50/20/20/10 IMPLEMENTED)
+### 2.2 Transfer Receipts & Rewards (50/20/20/10 IMPLEMENTED — NEEDS VALIDATION)
 
 - [x] **[L1] Implement transfer receipts** (`src/network/receipts.ts`) ✓ Complete
   - Generate signed receipt on data transfer

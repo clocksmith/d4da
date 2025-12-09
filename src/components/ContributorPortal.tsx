@@ -6,7 +6,7 @@
  */
 import { useState, useCallback, useRef } from 'preact/hooks';
 import type { FunctionComponent } from 'preact';
-import type { Category, Address, CID, FeedMetadata, ContributorRewards, DistributionStatus } from '../catalog/types';
+import type { Category, Address, CID, FeedMetadata, ContributorRewards, DistributionStatus, LicenseType } from '../catalog/types';
 import { DataCatalog, PublishOptions, CatalogError } from '../catalog';
 import { cid as createCid, address as createAddress } from '../catalog/types';
 import { sha256 } from '../catalog/attestation';
@@ -40,6 +40,9 @@ interface FormState {
   pricingType: 'free' | 'per_query' | 'subscription' | 'one_time';
   pricingAmount: string;
   pricingCurrency: 'wei' | 'usd';  // Base L2 only
+  licenseType: 'public_domain' | 'cc0' | 'cc_by' | 'cc_by_sa' | 'api_tos' | 'unknown';
+  licenseUrl: string;
+  redistributionAllowed: boolean;
 }
 
 interface FileInfo {
@@ -74,6 +77,15 @@ const FREQUENCIES = [
   { value: 'irregular', label: 'Irregular' },
 ] as const;
 
+const LICENSE_OPTIONS = [
+  { value: 'public_domain', label: 'Public Domain', note: 'Unrestricted reuse' },
+  { value: 'cc0', label: 'CC0', note: 'Unrestricted reuse with attribution recommended' },
+  { value: 'cc_by', label: 'CC BY', note: 'Attribution required' },
+  { value: 'cc_by_sa', label: 'CC BY-SA', note: 'Attribution + share-alike' },
+  { value: 'api_tos', label: 'API Terms', note: 'Subject to source ToS; redistribution may be limited' },
+  { value: 'unknown', label: 'Unknown', note: 'License not declared (cannot redistribute)' },
+] as const;
+
 const INITIAL_FORM_STATE: FormState = {
   name: '',
   description: '',
@@ -86,6 +98,9 @@ const INITIAL_FORM_STATE: FormState = {
   pricingType: 'free',
   pricingAmount: '',
   pricingCurrency: 'wei',  // Base L2 default
+  licenseType: 'unknown',
+  licenseUrl: '',
+  redistributionAllowed: false,
 };
 
 // =============================================================================
@@ -526,7 +541,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
   }, [form.name]);
 
   // Form handling
-  const updateForm = (field: keyof FormState, value: string) => {
+  const updateForm = <K extends keyof FormState>(field: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     setValidationErrors((prev) => ({ ...prev, [field]: '' }));
   };
@@ -568,6 +583,12 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
       if (isNaN(amount) || amount <= 0) {
         errors.pricingAmount = 'Please enter a valid price';
       }
+    }
+    if (form.licenseType === 'unknown') {
+      errors.licenseType = 'Select a license that permits redistribution';
+    }
+    if (!form.redistributionAllowed) {
+      errors.license = 'Redistribution permission is required to publish';
     }
 
     setValidationErrors(errors);
@@ -618,6 +639,11 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
         source: {
           url: form.sourceUrl || undefined,
           provider: form.sourceProvider || undefined,
+        },
+        license: {
+          type: form.licenseType,
+          url: form.licenseUrl || undefined,
+          redistributionAllowed: form.redistributionAllowed,
         },
         pricing: form.pricingType === 'free' ? undefined : {
           type: form.pricingType,
@@ -684,7 +710,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
     }
   };
 
-  const canPublish = fileInfo && form.name.trim() && form.description.trim() && walletAddress;
+  const canPublish = fileInfo && form.name.trim() && form.description.trim() && walletAddress && form.redistributionAllowed;
 
   const formatWei = (wei: bigint): string => {
     const eth = Number(wei) / 1e18;
@@ -699,7 +725,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
       <div style={styles.header}>
         <h3 style={styles.title}>Publish Data Feed</h3>
         <p style={styles.subtitle}>
-          Share your time-series data via P2P network. Earn 70% of access fees, distributed via Base L2.
+          Share your time-series data via P2P network. Contributor rewards follow the 50/20/20/10 split on Base L2 (weekly batches).
         </p>
       </div>
 
@@ -864,7 +890,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
               <label style={styles.label}>Category</label>
               <select
                 value={form.category}
-                onChange={(e) => updateForm('category', (e.target as HTMLSelectElement).value)}
+                onChange={(e) => updateForm('category', (e.target as HTMLSelectElement).value as Category)}
                 style={styles.select}
               >
                 {CATEGORIES.map((cat) => (
@@ -924,7 +950,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
               <label style={styles.label}>Update Frequency</label>
               <select
                 value={form.frequency}
-                onChange={(e) => updateForm('frequency', (e.target as HTMLSelectElement).value)}
+                onChange={(e) => updateForm('frequency', (e.target as HTMLSelectElement).value as FormState['frequency'])}
                 style={styles.select}
               >
                 {FREQUENCIES.map((freq) => (
@@ -974,6 +1000,54 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
               />
             </div>
           </div>
+
+          {/* License */}
+          <div style={{ ...styles.formGroup, ...styles.formGroupFull }}>
+            <label style={styles.label}>
+              License & Redistribution <span style={styles.required}>*</span>
+            </label>
+            <div style={styles.formRow}>
+              <div style={styles.formGroup}>
+                <select
+                  value={form.licenseType}
+                  onChange={(e) => updateForm('licenseType', (e.target as HTMLSelectElement).value as LicenseType)}
+                  style={styles.select}
+                >
+                  {LICENSE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label} — {opt.note}
+                    </option>
+                  ))}
+                </select>
+                <div style={styles.hint}>
+                  Choose the license that governs redistribution. Unknown/API ToS may restrict sharing.
+                </div>
+                {validationErrors.licenseType && (
+                  <span style={{ color: '#ff4444', fontSize: '11px' }}>{validationErrors.licenseType}</span>
+                )}
+              </div>
+              <div style={styles.formGroup}>
+                <input
+                  type="text"
+                  value={form.licenseUrl}
+                  onInput={(e) => updateForm('licenseUrl', (e.target as HTMLInputElement).value)}
+                  placeholder="Link to license or source terms"
+                  style={styles.input}
+                />
+              </div>
+            </div>
+              <label style={{ ...styles.label, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <input
+                  type="checkbox"
+                  checked={form.redistributionAllowed}
+                  onChange={(e) => updateForm('redistributionAllowed', (e.target as HTMLInputElement).checked)}
+                />
+                I confirm redistribution is allowed under this license/ToS.
+              </label>
+            {validationErrors.license && (
+              <span style={{ color: '#ff4444', fontSize: '11px' }}>{validationErrors.license}</span>
+            )}
+          </div>
         </div>
       </div>
 
@@ -986,7 +1060,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
             <label style={styles.label}>Access Type</label>
             <select
               value={form.pricingType}
-              onChange={(e) => updateForm('pricingType', (e.target as HTMLSelectElement).value)}
+              onChange={(e) => updateForm('pricingType', (e.target as HTMLSelectElement).value as FormState['pricingType'])}
               style={styles.select}
             >
               <option value="free">Free</option>
@@ -1018,7 +1092,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
                 <label style={styles.label}>Currency</label>
                 <select
                   value={form.pricingCurrency}
-                  onChange={(e) => updateForm('pricingCurrency', (e.target as HTMLSelectElement).value)}
+                  onChange={(e) => updateForm('pricingCurrency', (e.target as HTMLSelectElement).value as FormState['pricingCurrency'])}
                   style={styles.select}
                 >
                   <option value="wei">Wei (Base L2)</option>
@@ -1031,7 +1105,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
 
         {form.pricingType !== 'free' && (
           <div style={styles.hint}>
-            You will receive 85% of the access fees. Platform retains 15%.
+            Contributor share is 50% of access fees (validator 20%, protocol 20%, data fund 10%).
           </div>
         )}
       </div>

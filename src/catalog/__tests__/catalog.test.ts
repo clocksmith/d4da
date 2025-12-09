@@ -372,6 +372,10 @@ async function runCatalogTests(): Promise<void> {
         url: 'https://api.coinbase.com/v2/prices/BTC-USD/spot',
         provider: 'Coinbase',
       },
+      license: {
+        type: 'public_domain',
+        redistributionAllowed: true,
+      },
       rowCount: 30,
     });
 

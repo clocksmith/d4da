@@ -83,6 +83,10 @@ export interface FetchResult {
 // FRED Fetcher
 // =============================================================================
 
+// FRED's demo API key (rate limited but works for testing)
+// For production use, get a free key at https://fred.stlouisfed.org/docs/api/api_key.html
+const FRED_DEMO_API_KEY = 'DEMO_KEY';
+
 /**
  * FRED API client for fetching economic data.
  */
@@ -92,9 +96,9 @@ export class FREDFetcher {
 
   /**
    * Create a FRED fetcher.
-   * @param apiKey - FRED API key (get one at https://fred.stlouisfed.org/docs/api/api_key.html)
+   * @param apiKey - FRED API key (defaults to DEMO_KEY which is rate-limited)
    */
-  constructor(apiKey: string) {
+  constructor(apiKey: string = FRED_DEMO_API_KEY) {
     this.apiKey = apiKey;
   }
 

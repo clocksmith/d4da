@@ -52,3 +52,6 @@ export {
   type FeedFetchMetadata,
   type FetchStats,
 } from './fetchers';
+
+// License-aware enforcement helpers
+export type { LicenseInfo, LicenseType } from '../catalog/types';

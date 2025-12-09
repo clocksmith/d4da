@@ -6,7 +6,7 @@
  */
 import { useState } from 'preact/hooks';
 import type { FunctionComponent } from 'preact';
-import type { VerificationLevel, Address, Timestamp, DistributionStatus } from '../catalog/types';
+import type { VerificationLevel, Address, Timestamp, DistributionStatus, LicenseInfo } from '../catalog/types';
 
 // =============================================================================
 // Types
@@ -27,6 +27,8 @@ interface VerificationBadgeProps {
   lastVerifiedAt?: Timestamp;
   /** P2P distribution status */
   distribution?: DistributionStatus;
+  /** License metadata for redistribution context */
+  license?: LicenseInfo;
   /** Size variant */
   size?: 'small' | 'medium' | 'large';
   /** Show detailed tooltip on hover */
@@ -201,6 +203,13 @@ const styles = {
     color: '#ccc',
     fontWeight: 'bold',
   },
+  licenseBadge: {
+    padding: '4px 6px',
+    borderRadius: '4px',
+    fontSize: '11px',
+    fontWeight: 'bold',
+    display: 'inline-block',
+  },
   progressBar: {
     display: 'flex',
     gap: '4px',
@@ -229,6 +238,7 @@ interface TooltipContentProps {
   attesters?: Address[];
   lastVerifiedAt?: Timestamp;
   distribution?: DistributionStatus;
+  license?: LicenseInfo;
 }
 
 const TooltipContent: FunctionComponent<TooltipContentProps> = ({
@@ -239,6 +249,7 @@ const TooltipContent: FunctionComponent<TooltipContentProps> = ({
   attesters = [],
   lastVerifiedAt,
   distribution,
+  license,
 }) => {
   const config = LEVEL_CONFIG[level];
   const levelIndex = ['unverified', 'source_verified', 'community_confirmed', 'stake_backed'].indexOf(level);
@@ -312,6 +323,23 @@ const TooltipContent: FunctionComponent<TooltipContentProps> = ({
             <span style={styles.tooltipStatLabel}>Attesters:</span>
             <span style={styles.tooltipStatValue}>
               {attesters.length} address{attesters.length !== 1 ? 'es' : ''}
+            </span>
+          </div>
+        )}
+
+        {license && (
+          <div style={styles.tooltipStat}>
+            <span style={styles.tooltipStatLabel}>License:</span>
+            <span
+              style={{
+                ...styles.tooltipStatValue,
+                ...styles.licenseBadge,
+                background: license.redistributionAllowed ? 'rgba(0, 255, 65, 0.1)' : 'rgba(255, 68, 68, 0.1)',
+                color: license.redistributionAllowed ? '#00ff41' : '#ff4444',
+              }}
+              title={license.url ?? 'License information'}
+            >
+              {license.type} · {license.redistributionAllowed ? 'Redistribution OK' : 'Blocked'}
             </span>
           </div>
         )}
