@@ -646,7 +646,7 @@ function App() {
       let networkPeers = 0;
       let networkPeerList: string[] = [];
       try {
-        const res = await fetch('http://localhost:3002/stats');
+        const res = await fetch('http://localhost:8081/stats');
         if (res.ok) {
           const data = await res.json();
           networkPeers = data.peers || 0;

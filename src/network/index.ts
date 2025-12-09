@@ -228,7 +228,7 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
   // Get signaling URL from options or environment
   const signalingUrl = options.signalingUrl ||
     (typeof globalThis !== 'undefined' && (globalThis as Record<string, unknown>).__D4DA_SIGNALING_URL__ as string) ||
-    (typeof location !== 'undefined' && location.hostname === 'localhost' ? 'ws://localhost:3001' : null);
+    (typeof location !== 'undefined' && location.hostname === 'localhost' ? 'ws://localhost:8080' : null);
 
   // If we have a signaling URL and wallet address, use full NetworkManager
   const useManager = options.useNetworkManager !== false && signalingUrl && options.walletAddress;
