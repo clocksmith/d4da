@@ -1339,12 +1339,19 @@ function drawShapeEffectsGL() {
     
     window.gl.bindBuffer(window.gl.ARRAY_BUFFER, window.shapeBuffer);
     window.gl.bufferData(window.gl.ARRAY_BUFFER, vertices, window.gl.DYNAMIC_DRAW);
-    
+
     const posLoc = window.gl.getAttribLocation(window.basicShapeShaderProgram, 'a_position');
     window.gl.enableVertexAttribArray(posLoc);
     window.gl.vertexAttribPointer(posLoc, 2, window.gl.FLOAT, false, 0, 0);
-    
-    window.gl.drawArrays(window.gl.LINE_STRIP, 0, vertices.length / 2);
+
+    // Use LINE_LOOP for closed shapes, LINE_STRIP for open shapes
+    const closedShapes = ['squareWave', 'triangleSpin', 'plusSign', 'starBurst', 'dotExpand',
+                          'tinyCircle', 'brainShape', 'cuspShape', 'orbitalShape',
+                          'orbitalShapeS', 'orbitalShapeP', 'orbitalShapeD', 'orbitalShapeF',
+                          'orbitalShape64', 'eyeShape', 'tesseractShape', 'grid', 'blob',
+                          'thoughtBubble', 'diamond', 'lightbulb'];
+    const drawMode = closedShapes.includes(shape.type) ? window.gl.LINE_LOOP : window.gl.LINE_STRIP;
+    window.gl.drawArrays(drawMode, 0, vertices.length / 2);
   });
   
   // Draw SPDF shapes
