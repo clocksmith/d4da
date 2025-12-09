@@ -128,6 +128,39 @@ export {
 } from './signaling';
 
 // =============================================================================
+// Decentralized Signaling (DHT-based)
+// =============================================================================
+
+export type {
+  DHTSignalMessage,
+  DecentralizedSignalingHandlers,
+} from './decentralized-signaling';
+
+export {
+  DecentralizedSignaling,
+  createDecentralizedSignaling,
+  getDecentralizedSignaling,
+  initDecentralizedSignaling,
+} from './decentralized-signaling';
+
+// =============================================================================
+// Peer Relay Signaling (Every tab is a relay)
+// =============================================================================
+
+export type {
+  RelayMessage,
+  PeerConnectionInfo,
+  PeerRelayHandlers,
+} from './peer-relay-signaling';
+
+export {
+  PeerRelaySignaling,
+  createPeerRelaySignaling,
+  getPeerRelaySignaling,
+  initPeerRelaySignaling,
+} from './peer-relay-signaling';
+
+// =============================================================================
 // Network Manager (Main Orchestrator)
 // =============================================================================
 
@@ -167,6 +200,7 @@ import { KademliaDHT, createDHT } from './dht';
 import { registerContentAnnouncer } from '../lib/content-store';
 import { SignalingClient, initSignalingClient, getSignalingClient } from './signaling';
 import { NetworkManager, initNetworkManager, getNetworkManager } from './manager';
+import { PeerRelaySignaling, initPeerRelaySignaling, getPeerRelaySignaling } from './peer-relay-signaling';
 import type { PeerId, Hash, FeedId, Address } from '../catalog/types';
 
 /** Global network state (singleton). */
@@ -174,6 +208,7 @@ let networkDHT: KademliaDHT | null = null;
 let networkPeerId: PeerId | null = null;
 let networkSignaling: SignalingClient | null = null;
 let networkManager: NetworkManager | null = null;
+let networkPeerRelay: PeerRelaySignaling | null = null;
 
 /**
  * Generate a random peer ID.
@@ -198,6 +233,13 @@ export interface BootstrapOptions {
   walletAddress?: Address;
   /** Use full NetworkManager (default: true when signalingUrl is provided). */
   useNetworkManager?: boolean;
+  /**
+   * Use decentralized signaling (peer-relay network).
+   * When true, every D4DA tab becomes a signaling relay.
+   * Eliminates need for centralized signaling server.
+   * Default: true (recommended for production)
+   */
+  useDecentralizedSignaling?: boolean;
 }
 
 /**
@@ -220,9 +262,16 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
   peerId: PeerId;
   signaling: SignalingClient | null;
   manager: NetworkManager | null;
+  peerRelay: PeerRelaySignaling | null;
 }> {
   if (networkDHT && networkPeerId) {
-    return { dht: networkDHT, peerId: networkPeerId, signaling: networkSignaling, manager: networkManager };
+    return {
+      dht: networkDHT,
+      peerId: networkPeerId,
+      signaling: networkSignaling,
+      manager: networkManager,
+      peerRelay: networkPeerRelay,
+    };
   }
 
   // Get signaling URL from options or environment
@@ -272,7 +321,13 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
       });
 
       console.log('[Network] Full P2P network ready, peer ID:', networkPeerId);
-      return { dht: networkDHT, peerId: networkPeerId!, signaling: null, manager: networkManager };
+      return {
+        dht: networkDHT,
+        peerId: networkPeerId!,
+        signaling: null,
+        manager: networkManager,
+        peerRelay: null, // NetworkManager handles its own signaling
+      };
     } else {
       console.warn('[Network] NetworkManager init failed, falling back to DHT-only:', managerResult.error);
     }
@@ -311,8 +366,44 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
   networkDHT = dht;
   networkPeerId = peerId;
 
-  // Try to connect to signaling server even in fallback mode
-  if (signalingUrl) {
+  // Initialize decentralized peer relay signaling (default: enabled)
+  const useDecentralized = options.useDecentralizedSignaling !== false;
+  if (useDecentralized) {
+    console.log('[Network] Initializing peer relay signaling (every tab is a relay)');
+    const relayResult = await initPeerRelaySignaling(dht, peerId, {
+      onPeerConnected: (connectedPeerId) => {
+        console.log('[PeerRelay] Peer connected:', connectedPeerId.slice(0, 8));
+      },
+      onPeerDisconnected: (disconnectedPeerId) => {
+        console.log('[PeerRelay] Peer disconnected:', disconnectedPeerId.slice(0, 8));
+      },
+      onOffer: (from, sdp) => {
+        console.log('[PeerRelay] Received offer from:', from.slice(0, 8));
+        // TODO: Handle WebRTC offer
+      },
+      onAnswer: (from, sdp) => {
+        console.log('[PeerRelay] Received answer from:', from.slice(0, 8));
+        // TODO: Handle WebRTC answer
+      },
+      onIceCandidate: (from, candidate) => {
+        console.log('[PeerRelay] Received ICE candidate from:', from.slice(0, 8));
+        // TODO: Handle ICE candidate
+      },
+      onError: (error) => {
+        console.warn('[PeerRelay] Error:', error);
+      },
+    });
+
+    if (relayResult.ok) {
+      networkPeerRelay = relayResult.value;
+      console.log('[Network] Peer relay signaling active - this tab can relay for others!');
+    } else {
+      console.warn('[Network] Peer relay init failed:', relayResult.error);
+    }
+  }
+
+  // Try to connect to signaling server even in fallback mode (fallback for legacy)
+  if (signalingUrl && !useDecentralized) {
     console.log('[Network] Connecting to signaling server:', signalingUrl);
     const signalingResult = await initSignalingClient(signalingUrl, {
       onConnectionChange: (connected) => {
@@ -341,7 +432,13 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
 
   console.log('[Network] P2P network bootstrapped (DHT-only), peer ID:', peerId);
 
-  return { dht, peerId, signaling: networkSignaling, manager: null };
+  return {
+    dht,
+    peerId,
+    signaling: networkSignaling,
+    manager: null,
+    peerRelay: networkPeerRelay,
+  };
 }
 
 /**
@@ -374,4 +471,12 @@ export function getNetworkSignaling(): SignalingClient | null {
  */
 export function getNetworkManagerInstance(): NetworkManager | null {
   return networkManager;
+}
+
+/**
+ * Get the current PeerRelaySignaling instance.
+ * Returns null if decentralized signaling hasn't been initialized.
+ */
+export function getNetworkPeerRelay(): PeerRelaySignaling | null {
+  return networkPeerRelay;
 }
