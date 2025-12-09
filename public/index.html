@@ -4281,7 +4281,7 @@ void main() {
       // --- VERTEX CREATION FUNCTIONS ---
       function createCircleVertices(radius, segments = 30) {
         const vertices = [];
-        for (let i = 0; i <= segments; i++) {
+        for (let i = 0; i < segments; i++) {
           const angle = (i / segments) * Math.PI * 2;
           vertices.push(Math.cos(angle) * radius, Math.sin(angle) * radius);
         }
@@ -4289,7 +4289,7 @@ void main() {
       }
       function createOvalVertices(radiusX, radiusY, segments = 30) {
         const vertices = [];
-        for (let i = 0; i <= segments; i++) {
+        for (let i = 0; i < segments; i++) {
           const angle = (i / segments) * Math.PI * 2;
           vertices.push(Math.cos(angle) * radiusX, Math.sin(angle) * radiusY);
         }
@@ -4429,41 +4429,41 @@ void main() {
         const segments = 40;
         if (type === 's' || type === 'orbitalShapeS') {
           // S orbital - sphere
-          for (let i = 0; i <= segments; i++) {
+          for (let i = 0; i < segments; i++) {
             const angle = (i / segments) * Math.PI * 2;
             vertices.push(Math.cos(angle) * size, Math.sin(angle) * size);
           }
         } else if (type === 'p' || type === 'orbitalShapeP') {
           // P orbital - dumbbell shape
-          for (let i = 0; i <= segments; i++) {
+          for (let i = 0; i < segments; i++) {
             const t = (i / segments) * Math.PI * 2;
             const r = size * Math.abs(Math.cos(t));
             vertices.push(r * Math.cos(t), r * Math.sin(t));
           }
         } else if (type === 'd' || type === 'orbitalShapeD') {
           // D orbital - cloverleaf
-          for (let i = 0; i <= segments; i++) {
+          for (let i = 0; i < segments; i++) {
             const t = (i / segments) * Math.PI * 2;
             const r = size * Math.abs(Math.sin(2 * t));
             vertices.push(r * Math.cos(t), r * Math.sin(t));
           }
         } else if (type === 'f' || type === 'orbitalShapeF') {
           // F orbital - complex shape
-          for (let i = 0; i <= segments; i++) {
+          for (let i = 0; i < segments; i++) {
             const t = (i / segments) * Math.PI * 2;
             const r = size * (0.5 + 0.5 * Math.abs(Math.sin(3 * t)));
             vertices.push(r * Math.cos(t), r * Math.sin(t));
           }
         } else if (type === 'orbitalShape64') {
           // 64-orbital special shape
-          for (let i = 0; i <= segments * 2; i++) {
+          for (let i = 0; i < segments * 2; i++) {
             const t = (i / (segments * 2)) * Math.PI * 4;
             const r = size * (1 + 0.3 * Math.sin(64 * t / 16));
             vertices.push(r * Math.cos(t), r * Math.sin(t));
           }
         } else {
           // Default circular orbital
-          for (let i = 0; i <= segments; i++) {
+          for (let i = 0; i < segments; i++) {
             const angle = (i / segments) * Math.PI * 2;
             vertices.push(Math.cos(angle) * size, Math.sin(angle) * size);
           }
