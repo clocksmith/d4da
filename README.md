@@ -59,6 +59,9 @@ See [VISION.md](VISION.md) for full specification.
 - **Hybrid Verification:** Source attestation + community validation + staking
 - **Contributor Monetization:** 50% of access fees to contributors (50/20/20/10 split)
 - **Plugin Marketplace:** Community-built visualizations
+- **Decentralized Signaling:** Every browser tab acts as a relay node (after initial bootstrap)
+- **Peer-Assisted Discovery:** Mesh network gossip protocol for WebRTC connection establishment
+- **Hybrid Bootstrap:** Uses signaling server for initial peer discovery, then transitions to pure P2P
 
 ## Repository Layout
 
@@ -186,9 +189,10 @@ Settlement: Transfer receipts with Proof-of-Utility (actual query counts), batch
 | ContentStore (unified hash storage) | ✓ Implemented |
 | Network Layer (DHT, WebRTC, Receipts) | ⚠ Scaffolded — wiring/announce still in progress |
 | Settlement Layer (Batch, Contract, Scheduler) | ⚠ Scaffolded — contract not deployed |
-| Type Errors | ⚠ Pending — network imports/ArrayBuffer issues remain |
+| Type Errors | ✓ Fixed — viem dependency resolved |
 | P2P Fetch Integration | ⚠ In progress — stubs still being wired to DHT + signaling |
-| Signaling Server | ✓ Implemented (not deployed to production) |
+| **Decentralized Signaling** | ✓ **Implemented — Every tab is a relay!** |
+| Signaling Server (Legacy) | ✓ Implemented (optional fallback) |
 
 **Next Steps:** See [TODO.md](TODO.md) for prioritized roadmap.
 
