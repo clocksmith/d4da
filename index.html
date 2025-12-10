@@ -55,6 +55,14 @@
         0%, 100% { opacity: 1; }
         50% { opacity: 0; }
       }
+      /* Subtle pulse for "connecting" state */
+      @keyframes meshPulse {
+        0%, 100% { opacity: 1; box-shadow: 0 0 4px currentColor; }
+        50% { opacity: 0.5; box-shadow: 0 0 8px currentColor; }
+      }
+      .mesh-connecting {
+        animation: meshPulse 2s ease-in-out infinite;
+      }
       /* Hacker-style glitch out animation */
       .glitch-out {
         animation: glitchOut 0.3s ease-out forwards;

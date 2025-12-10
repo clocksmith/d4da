@@ -51,7 +51,11 @@ export type MeshMessage =
   | { type: 'mesh-found'; peerId: PeerId; via: PeerId; msgId: string }
   // Heartbeat
   | { type: 'mesh-ping'; from: PeerId; timestamp: number }
-  | { type: 'mesh-pong'; from: PeerId; timestamp: number };
+  | { type: 'mesh-pong'; from: PeerId; timestamp: number }
+  // Data sharing
+  | { type: 'data-request'; from: PeerId; seriesId: string; msgId: string }
+  | { type: 'data-response'; from: PeerId; to: PeerId; seriesId: string; msgId: string; data: { timestamps: number[]; values: number[] } | null }
+  | { type: 'data-have'; from: PeerId; seriesIds: string[] }; // Announce what data we have
 
 export interface MeshSignalingHandlers {
   onPeerConnected?: (peerId: PeerId) => void;
@@ -59,6 +63,9 @@ export interface MeshSignalingHandlers {
   onMessage?: (from: PeerId, data: ArrayBuffer | string) => void;
   onError?: (error: Error) => void;
   onNetworkStats?: (stats: MeshNetworkStats) => void;
+  // Data sharing handlers
+  onDataRequest?: (from: PeerId, seriesId: string, msgId: string) => void;
+  onDataResponse?: (from: PeerId, seriesId: string, data: { timestamps: number[]; values: number[] } | null) => void;
 }
 
 export interface MeshNetworkStats {
@@ -263,6 +270,53 @@ export class MeshSignaling {
   }
 
   /**
+   * Request data from all connected peers
+   * Returns immediately - responses come via onDataResponse handler
+   */
+  requestData(seriesId: string): string {
+    const msgId = this.generateMsgId();
+    const request: MeshMessage = {
+      type: 'data-request',
+      from: this.peerId,
+      seriesId,
+      msgId,
+    };
+    this.broadcast(JSON.stringify(request));
+    console.log(`[MeshSignaling] Requested data for ${seriesId} from ${this.peers.size} peers`);
+    return msgId;
+  }
+
+  /**
+   * Send data response to a specific peer
+   */
+  sendDataResponse(to: PeerId, seriesId: string, msgId: string, data: { timestamps: number[]; values: number[] } | null): void {
+    const response: MeshMessage = {
+      type: 'data-response',
+      from: this.peerId,
+      to,
+      seriesId,
+      msgId,
+      data,
+    };
+    this.sendToPeer(to, JSON.stringify(response));
+    if (data) {
+      console.log(`[MeshSignaling] Sent ${data.timestamps.length} points for ${seriesId} to ${to.slice(0, 8)}`);
+    }
+  }
+
+  /**
+   * Announce what series we have to all peers
+   */
+  announceData(seriesIds: string[]): void {
+    const msg: MeshMessage = {
+      type: 'data-have',
+      from: this.peerId,
+      seriesIds,
+    };
+    this.broadcast(JSON.stringify(msg));
+  }
+
+  /**
    * Get network stats
    */
   getStats(): MeshNetworkStats {
@@ -427,6 +481,24 @@ export class MeshSignaling {
         // Found the peer we were looking for
         console.log(`[MeshSignaling] Found peer ${message.peerId.slice(0, 8)} via ${message.via.slice(0, 8)}`);
         this.connectToPeer(message.peerId);
+        break;
+
+      case 'data-request':
+        // Someone is asking for data - let the app handle it
+        this.handlers.onDataRequest?.(message.from, message.seriesId, message.msgId);
+        break;
+
+      case 'data-response':
+        if (message.to === this.peerId) {
+          // Data response for us
+          this.handlers.onDataResponse?.(message.from, message.seriesId, message.data);
+        }
+        break;
+
+      case 'data-have':
+        // Peer is announcing what data they have - could be used for smarter routing
+        // For now just log it
+        console.log(`[MeshSignaling] Peer ${message.from.slice(0, 8)} has ${message.seriesIds.length} series`);
         break;
     }
   }

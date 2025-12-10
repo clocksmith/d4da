@@ -13,7 +13,7 @@ import { generateTransitionDelays, type TransitionState } from './lib/renderer';
 import { precomputeCPUVectors, computeAnimationFrameCPUOptimized, type CPUAnimationVectors } from './lib/gpu-animation';
 import { attachContentDatabase } from './lib/content-store';
 import { pluginHost } from './plugins/host';
-import { bootstrapNetwork, getNetworkPeerId, getNetworkSignaling, getNetworkManagerInstance, getNetworkMesh } from './network';
+import { bootstrapNetwork, getNetworkPeerId, getNetworkSignaling, getNetworkManagerInstance, getNetworkMesh, type PeerId } from './network';
 import { getWallet, type WalletState, type WalletInfo } from './identity/wallet';
 import {
   CoinGeckoFetcher,
@@ -63,6 +63,46 @@ function formatDate(ts: number): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
+// P2P Data sharing: pending requests waiting for responses
+const pendingP2PRequests = new Map<string, {
+  seriesId: string;
+  resolve: (data: { timestamps: number[]; values: number[]; peerId: string } | null) => void;
+  timeout: ReturnType<typeof setTimeout>;
+}>();
+
+// Try to get data from P2P mesh first, with timeout
+async function tryP2PFetch(seriesId: string, timeoutMs = 2000): Promise<{ timestamps: number[]; values: number[]; peerId: string } | null> {
+  const mesh = getNetworkMesh();
+  if (!mesh || mesh.getStats().directPeers === 0) {
+    return null; // No peers to ask
+  }
+
+  return new Promise((resolve) => {
+    const msgId = mesh.requestData(seriesId);
+
+    const timeout = setTimeout(() => {
+      pendingP2PRequests.delete(msgId);
+      resolve(null); // Timeout - no peer had the data
+    }, timeoutMs);
+
+    pendingP2PRequests.set(msgId, { seriesId, resolve, timeout });
+  });
+}
+
+// Handle incoming P2P data response
+function handleP2PDataResponse(from: string, seriesId: string, data: { timestamps: number[]; values: number[] } | null) {
+  // Find the pending request for this series
+  for (const [msgId, req] of pendingP2PRequests) {
+    if (req.seriesId === seriesId && data) {
+      clearTimeout(req.timeout);
+      pendingP2PRequests.delete(msgId);
+      req.resolve({ ...data, peerId: from });
+      console.log(`[P2P] Received ${data.timestamps.length} points for ${seriesId} from peer ${from.slice(0, 8)}`);
+      return;
+    }
+  }
+}
+
 // Example QUESTIONS that show D4DA's value (cross-category correlation queries)
 const EXAMPLE_QUESTIONS = [
   {
@@ -99,21 +139,28 @@ const EXAMPLE_QUESTIONS = [
   },
 ];
 
-// Individual data sources for custom queries
+// Individual data sources for custom queries (4 of each type = 16 total)
 const DATA_SOURCES = [
+  // Crypto (4)
   { id: 'bitcoin', label: 'Bitcoin', provider: 'coingecko', params: { coinId: 'bitcoin', days: 90 } },
   { id: 'ethereum', label: 'Ethereum', provider: 'coingecko', params: { coinId: 'ethereum', days: 90 } },
+  { id: 'solana', label: 'Solana', provider: 'coingecko', params: { coinId: 'solana', days: 90 } },
+  { id: 'dogecoin', label: 'Dogecoin', provider: 'coingecko', params: { coinId: 'dogecoin', days: 90 } },
+  // Weather (4)
   { id: 'nyc_weather', label: 'NYC Weather', provider: 'openmeteo', params: { location: { lat: 40.7128, lon: -74.0060, name: 'NYC' }, days: 90 } },
   { id: 'london_weather', label: 'London Weather', provider: 'openmeteo', params: { location: { lat: 51.5074, lon: -0.1278, name: 'London' }, days: 90 } },
   { id: 'tokyo_weather', label: 'Tokyo Weather', provider: 'openmeteo', params: { location: { lat: 35.6762, lon: 139.6503, name: 'Tokyo' }, days: 90 } },
+  { id: 'sydney_weather', label: 'Sydney Weather', provider: 'openmeteo', params: { location: { lat: -33.8688, lon: 151.2093, name: 'Sydney' }, days: 90 } },
+  // Wikipedia (4)
   { id: 'wiki_bitcoin', label: 'BTC Wikipedia', provider: 'wikipedia', params: { article: 'Bitcoin', days: 90 } },
   { id: 'wiki_ai', label: 'AI Wikipedia', provider: 'wikipedia', params: { article: 'Artificial_intelligence', days: 90 } },
   { id: 'wiki_nvidia', label: 'NVIDIA Wikipedia', provider: 'wikipedia', params: { article: 'Nvidia', days: 90 } },
   { id: 'wiki_elon', label: 'Elon Musk Wikipedia', provider: 'wikipedia', params: { article: 'Elon_Musk', days: 90 } },
-  { id: 'solana', label: 'Solana', provider: 'coingecko', params: { coinId: 'solana', days: 90 } },
+  // GitHub (4)
   { id: 'github_bitcoin', label: 'BTC GitHub', provider: 'github', params: { repoPath: 'bitcoin/bitcoin' } },
-  { id: 'github_linux', label: 'Linux GitHub', provider: 'github', params: { repoPath: 'torvalds/linux' } },
+  { id: 'github_ethereum', label: 'ETH GitHub', provider: 'github', params: { repoPath: 'ethereum/go-ethereum' } },
   { id: 'github_react', label: 'React GitHub', provider: 'github', params: { repoPath: 'facebook/react' } },
+  { id: 'github_tensorflow', label: 'TensorFlow GitHub', provider: 'github', params: { repoPath: 'tensorflow/tensorflow' } },
 ];
 
 // Easing functions for animation
@@ -500,8 +547,18 @@ interface SeriesData {
   pointCount: number;
 }
 
-// D4DA Brand Colors: Primary (#daf902), Secondary (#7fff7f), Tertiary (#00eeee)
-const SERIES_COLORS = ['#daf902', '#7fff7f', '#00eeee'];
+// D4DA Brand Colors: 8 neon colors for series visualization
+// Primary: yellow-green, green, cyan | Extended: pink, purple, orange, blue, magenta
+const SERIES_COLORS = [
+  '#daf902', // Neon yellow-green (primary)
+  '#7fff7f', // Neon green (secondary)
+  '#00eeee', // Neon cyan (tertiary)
+  '#ff6ec7', // Neon pink
+  '#bf5fff', // Neon purple
+  '#ff9f1c', // Neon orange
+  '#00bfff', // Neon blue
+  '#ff1493', // Neon magenta/deep pink
+];
 
 // Peer status info
 interface PeerStatus {
@@ -636,6 +693,70 @@ function App() {
     networkPeers: 0,
     networkPeerList: [],
   });
+
+  // Ref to store current series for P2P data handler
+  const seriesRef = useRef<SeriesData[]>([]);
+  useEffect(() => {
+    seriesRef.current = series;
+  }, [series]);
+
+  // Set up P2P data request/response handlers
+  useEffect(() => {
+    // Check periodically for mesh and set up handlers
+    const setupP2PHandlers = () => {
+      const mesh = getNetworkMesh();
+      if (!mesh) return;
+
+      // When another peer requests data, check if we have it
+      mesh['handlers'].onDataRequest = async (from: string, seriesId: string, msgId: string) => {
+        console.log(`[P2P] Peer ${from.slice(0, 8)} requested ${seriesId}`);
+
+        // Check if we have this series
+        const localSeries = seriesRef.current.find(s => s.id === seriesId);
+        if (localSeries) {
+          // Send our data
+          const data = {
+            timestamps: Array.from(localSeries.timestamps),
+            values: Array.from(localSeries.values),
+          };
+          mesh.sendDataResponse(from as PeerId, seriesId, msgId, data);
+          console.log(`[P2P] Sent ${data.timestamps.length} points for ${seriesId} to ${from.slice(0, 8)}`);
+        } else {
+          // Check DuckDB cache
+          try {
+            const cached = await db.querySeries(seriesId);
+            if (cached.timestamps.length > 0) {
+              const data = {
+                timestamps: Array.from(cached.timestamps),
+                values: Array.from(cached.values),
+              };
+              mesh.sendDataResponse(from as PeerId, seriesId, msgId, data);
+              console.log(`[P2P] Sent ${data.timestamps.length} cached points for ${seriesId} to ${from.slice(0, 8)}`);
+            }
+          } catch {
+            // Don't have it
+          }
+        }
+      };
+
+      // When we receive data from a peer
+      mesh['handlers'].onDataResponse = (from: string, seriesId: string, data: { timestamps: number[]; values: number[] } | null) => {
+        handleP2PDataResponse(from, seriesId, data);
+      };
+    };
+
+    // Try immediately and then periodically until mesh is ready
+    setupP2PHandlers();
+    const interval = setInterval(setupP2PHandlers, 1000);
+
+    // Stop checking after 30 seconds
+    const timeout = setTimeout(() => clearInterval(interval), 30000);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
+  }, []);
 
   // Update peer status periodically
   useEffect(() => {
@@ -930,7 +1051,49 @@ function App() {
     setLoading(true);
     setCurrentQuery(query.id);
     setIsDemo(false); // Stop demo cycling when user loads real data
-    setStatus(`Fetching ${query.label}...`);
+
+    // Try P2P first
+    let p2pResult: { timestamps: number[]; values: number[]; peerId: string } | null = null;
+    const mesh = getNetworkMesh();
+    if (mesh && mesh.getStats().directPeers > 0) {
+      setStatus(`Asking ${mesh.getStats().directPeers} peers for ${query.label}...`);
+      p2pResult = await tryP2PFetch(query.id, 2000);
+    }
+
+    if (p2pResult) {
+      // Got data from P2P!
+      console.log(`[P2P] Got ${query.label} from peer ${p2pResult.peerId.slice(0, 8)}`);
+      setStatus(`★ ${query.label} (from peer ${p2pResult.peerId.slice(0, 8)})`);
+
+      // Insert into local DB
+      const dbPoints = p2pResult.timestamps.map((ts, i) => ({
+        seriesId: query.id,
+        eventTime: ts,
+        ingestTime: Date.now(),
+        value: p2pResult!.values[i],
+      }));
+      await db.insertPoints(dbPoints, query.id);
+
+      const license = PROVIDER_LICENSES[query.provider] || { type: 'unknown' as const, shareable: false };
+      const newSeries: SeriesData = {
+        id: query.id,
+        label: query.label,
+        timestamps: new Float64Array(p2pResult.timestamps),
+        values: new Float64Array(p2pResult.values),
+        color: SERIES_COLORS[(colorIndex ?? series.length) % SERIES_COLORS.length],
+        source: 'p2p',
+        peerId: p2pResult.peerId,
+        provider: query.provider,
+        license,
+        pointCount: p2pResult.timestamps.length,
+      };
+      setSeries((prev) => [...prev.filter((s) => s.id !== query.id), newSeries]);
+      setLoading(false);
+      return;
+    }
+
+    // Fallback to API
+    setStatus(`Fetching ${query.label} from API...`);
 
     try {
       let points: { timestamp: number; value: number }[] = [];
@@ -1142,16 +1305,23 @@ function App() {
           fontFamily: 'monospace',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{
-              width: '8px',
-              height: '8px',
-              borderRadius: '50%',
-              background: peerStatus.meshPeers > 0 ? '#7fff7f' : peerStatus.meshConnected ? '#daf902' : peerStatus.dhtReady ? '#00eeee' : '#666',
-              display: 'inline-block',
-              boxShadow: peerStatus.meshPeers > 0 ? '0 0 6px #7fff7f' : peerStatus.meshConnected ? '0 0 6px #daf902' : 'none',
-            }} />
+            <span
+              className={peerStatus.dhtReady && !peerStatus.meshPeers ? 'mesh-connecting' : ''}
+              style={{
+                width: '8px',
+                height: '8px',
+                borderRadius: '50%',
+                background: peerStatus.meshPeers > 0 ? '#7fff7f' : peerStatus.meshConnected ? '#daf902' : peerStatus.dhtReady ? '#00eeee' : '#666',
+                display: 'inline-block',
+                boxShadow: peerStatus.meshPeers > 0 ? '0 0 6px #7fff7f' : peerStatus.meshConnected ? '0 0 6px #daf902' : 'none',
+                color: peerStatus.dhtReady && !peerStatus.meshPeers ? '#00eeee' : 'inherit',
+              }}
+            />
             <span style={{ color: peerStatus.meshPeers > 0 ? '#7fff7f' : peerStatus.meshConnected ? '#daf902' : peerStatus.dhtReady ? '#00eeee' : '#666' }}>
               {peerStatus.meshPeers > 0 ? `Mesh (${peerStatus.meshPeers})` : peerStatus.meshConnected ? 'Mesh' : peerStatus.dhtReady ? 'Local' : 'Offline'}
+              {peerStatus.dhtReady && !peerStatus.meshPeers && (
+                <span style={{ color: '#666', fontSize: '9px', marginLeft: '4px' }}>connecting...</span>
+              )}
             </span>
           </div>
           <span style={{ color: '#888' }}>
@@ -1456,7 +1626,14 @@ function App() {
                         color: s.source === 'p2p' ? '#7fff7f' : s.source === 'api' ? '#00eeee' : '#888',
                         textTransform: 'uppercase',
                         letterSpacing: '0.5px',
-                      }}>{s.source}</span>
+                      }}>
+                        {s.source}
+                        {s.source === 'p2p' && s.peerId && (
+                          <span style={{ color: '#666', marginLeft: '4px', fontSize: '10px' }}>
+                            ({s.peerId.slice(0, 8)})
+                          </span>
+                        )}
+                      </span>
                     </div>
                     {/* License row */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px' }}>
