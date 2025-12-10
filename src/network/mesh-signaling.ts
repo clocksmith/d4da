@@ -1,0 +1,756 @@
+/**
+ * Mesh Signaling Network
+ *
+ * Browsers can't host WebSocket servers, but they CAN relay messages
+ * through WebRTC data channels. This creates a mesh where every connected
+ * peer acts as a signaling relay for others.
+ *
+ * Architecture:
+ * 1. Bootstrap: Use public WebTorrent trackers to find first peer
+ * 2. Mesh: Once connected, peers relay signaling through WebRTC data channels
+ * 3. Gossip: Signaling messages flood through the mesh to reach targets
+ * 4. Self-healing: If a relay dies, messages route through other paths
+ *
+ * Message flow for new peer joining:
+ * 1. NewPeer → Tracker → ExistingPeer (via tracker signaling)
+ * 2. NewPeer ← → ExistingPeer (WebRTC established)
+ * 3. NewPeer discovers OtherPeer via mesh gossip
+ * 4. NewPeer → ExistingPeer → OtherPeer (signaling relayed via mesh)
+ * 5. NewPeer ← → OtherPeer (direct WebRTC, no more relay needed)
+ *
+ * Every peer maintains:
+ * - Direct WebRTC connections to N peers
+ * - Can relay signaling messages for any peer in the mesh
+ * - Shares peer list with newly connected peers
+ */
+
+import type { PeerId } from '../catalog/types';
+import { TrackerSignaling, initTrackerSignaling } from './tracker-signaling';
+import { initBroadcastDiscovery, BroadcastDiscovery } from './broadcast-discovery';
+
+// =============================================================================
+// Types
+// =============================================================================
+
+export interface MeshPeer {
+  peerId: PeerId;
+  connection: RTCPeerConnection;
+  dataChannel: RTCDataChannel;
+  lastSeen: number;
+  isRelay: boolean; // Can this peer relay for us?
+}
+
+export type MeshMessage =
+  // Signaling messages (relayed through mesh)
+  | { type: 'mesh-offer'; from: PeerId; to: PeerId; sdp: string; msgId: string; hops: number }
+  | { type: 'mesh-answer'; from: PeerId; to: PeerId; sdp: string; msgId: string; hops: number }
+  | { type: 'mesh-ice'; from: PeerId; to: PeerId; candidate: RTCIceCandidateInit; msgId: string; hops: number }
+  // Discovery messages
+  | { type: 'mesh-announce'; peerId: PeerId; peers: PeerId[] }
+  | { type: 'mesh-query'; from: PeerId; seeking: PeerId; msgId: string; hops: number }
+  | { type: 'mesh-found'; peerId: PeerId; via: PeerId; msgId: string }
+  // Heartbeat
+  | { type: 'mesh-ping'; from: PeerId; timestamp: number }
+  | { type: 'mesh-pong'; from: PeerId; timestamp: number };
+
+export interface MeshSignalingHandlers {
+  onPeerConnected?: (peerId: PeerId) => void;
+  onPeerDisconnected?: (peerId: PeerId) => void;
+  onMessage?: (from: PeerId, data: ArrayBuffer | string) => void;
+  onError?: (error: Error) => void;
+  onNetworkStats?: (stats: MeshNetworkStats) => void;
+}
+
+export interface MeshNetworkStats {
+  directPeers: number;
+  knownPeers: number;
+  messagesRelayed: number;
+  isBootstrapped: boolean;
+}
+
+// =============================================================================
+// Constants
+// =============================================================================
+
+const MAX_HOPS = 6; // Max relay hops
+const MAX_DIRECT_PEERS = 8; // Target number of direct connections
+const MIN_DIRECT_PEERS = 3; // Minimum to stay healthy
+const HEARTBEAT_INTERVAL = 10000;
+const PEER_TIMEOUT = 30000;
+const MESSAGE_TTL = 30000; // Don't relay messages older than 30s
+
+// =============================================================================
+// MeshSignaling Class
+// =============================================================================
+
+export class MeshSignaling {
+  private peerId: PeerId;
+  private handlers: MeshSignalingHandlers;
+
+  // Direct WebRTC connections
+  private peers = new Map<PeerId, MeshPeer>();
+
+  // Known peers in the mesh (may not have direct connection)
+  private knownPeers = new Set<PeerId>();
+
+  // Pending connections (waiting for signaling to complete)
+  private pendingConnections = new Map<PeerId, RTCPeerConnection>();
+
+  // Message dedup (prevent relay loops)
+  private seenMessages = new Set<string>();
+
+  // Bootstrap mechanisms
+  private trackerSignaling: TrackerSignaling | null = null;
+  private broadcastDiscovery: BroadcastDiscovery | null = null;
+
+  // Stats
+  private messagesRelayed = 0;
+
+  // Timers
+  private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  private maintenanceTimer: ReturnType<typeof setInterval> | null = null;
+
+  private running = false;
+
+  constructor(peerId: PeerId, handlers: MeshSignalingHandlers = {}) {
+    this.peerId = peerId;
+    this.handlers = handlers;
+  }
+
+  /**
+   * Start the mesh signaling network
+   */
+  async start(): Promise<boolean> {
+    if (this.running) return true;
+
+    console.log('[MeshSignaling] Starting mesh network, peerId:', this.peerId.slice(0, 8));
+
+    // 1. Start BroadcastChannel for same-origin discovery
+    this.broadcastDiscovery = initBroadcastDiscovery(this.peerId, {
+      onPeerDiscovered: (peerId) => this.handleBroadcastPeerDiscovered(peerId),
+      onOffer: (from, sdp) => this.handleIncomingOffer(from, sdp),
+      onAnswer: (from, sdp) => this.handleIncomingAnswer(from, sdp),
+      onIceCandidate: (from, candidate) => this.handleIncomingIce(from, candidate),
+    });
+
+    // 2. Start WebTorrent tracker signaling for cross-network bootstrap
+    this.trackerSignaling = await initTrackerSignaling(this.peerId, {
+      onPeerConnected: (peerId, channel) => this.handleTrackerPeerConnected(peerId, channel),
+      onPeerDisconnected: (peerId) => this.handlePeerDisconnected(peerId),
+      onMessage: (from, data) => this.handleMeshMessage(from, data),
+      onError: (err) => this.handlers.onError?.(err),
+    });
+
+    // Start heartbeat
+    this.heartbeatTimer = setInterval(() => {
+      this.sendHeartbeats();
+      this.cleanupStalePeers();
+    }, HEARTBEAT_INTERVAL);
+
+    // Start mesh maintenance (ensure healthy connections)
+    this.maintenanceTimer = setInterval(() => {
+      this.maintainMesh();
+    }, HEARTBEAT_INTERVAL * 3);
+
+    this.running = true;
+    console.log('[MeshSignaling] Mesh network started');
+
+    return true;
+  }
+
+  /**
+   * Stop the mesh network
+   */
+  stop(): void {
+    if (!this.running) return;
+
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
+
+    if (this.maintenanceTimer) {
+      clearInterval(this.maintenanceTimer);
+      this.maintenanceTimer = null;
+    }
+
+    // Close all peer connections
+    for (const [_, peer] of this.peers) {
+      peer.connection.close();
+    }
+    this.peers.clear();
+
+    // Close pending connections
+    for (const [_, pc] of this.pendingConnections) {
+      pc.close();
+    }
+    this.pendingConnections.clear();
+
+    // Stop bootstrap mechanisms
+    this.trackerSignaling?.stop();
+    this.broadcastDiscovery?.stop();
+
+    this.running = false;
+    console.log('[MeshSignaling] Stopped');
+  }
+
+  /**
+   * Connect to a specific peer (via mesh relay if needed)
+   */
+  async connectToPeer(targetPeerId: PeerId): Promise<boolean> {
+    if (this.peers.has(targetPeerId)) return true; // Already connected
+    if (this.pendingConnections.has(targetPeerId)) return true; // Already connecting
+
+    console.log(`[MeshSignaling] Initiating connection to ${targetPeerId.slice(0, 8)}`);
+
+    // Create offer
+    const pc = this.createPeerConnection(targetPeerId);
+    const dc = pc.createDataChannel('d4da-mesh', { ordered: true });
+    this.setupDataChannel(dc, targetPeerId);
+
+    this.pendingConnections.set(targetPeerId, pc);
+
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await this.waitForIceGathering(pc);
+
+      // Send offer through mesh (it will relay through connected peers)
+      this.sendMeshMessage({
+        type: 'mesh-offer',
+        from: this.peerId,
+        to: targetPeerId,
+        sdp: JSON.stringify(pc.localDescription),
+        msgId: this.generateMsgId(),
+        hops: 0,
+      });
+
+      return true;
+    } catch (err) {
+      pc.close();
+      this.pendingConnections.delete(targetPeerId);
+      console.error('[MeshSignaling] Failed to create offer:', err);
+      return false;
+    }
+  }
+
+  /**
+   * Send data to a specific peer
+   */
+  sendToPeer(peerId: PeerId, data: string | ArrayBuffer): boolean {
+    const peer = this.peers.get(peerId);
+    if (!peer || peer.dataChannel.readyState !== 'open') {
+      return false;
+    }
+
+    try {
+      peer.dataChannel.send(data as string);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  /**
+   * Broadcast data to all connected peers
+   */
+  broadcast(data: string | ArrayBuffer): number {
+    let sent = 0;
+    for (const peerId of this.peers.keys()) {
+      if (this.sendToPeer(peerId, data)) sent++;
+    }
+    return sent;
+  }
+
+  /**
+   * Get network stats
+   */
+  getStats(): MeshNetworkStats {
+    return {
+      directPeers: this.peers.size,
+      knownPeers: this.knownPeers.size,
+      messagesRelayed: this.messagesRelayed,
+      isBootstrapped: this.peers.size >= MIN_DIRECT_PEERS,
+    };
+  }
+
+  /**
+   * Get list of directly connected peers
+   */
+  getConnectedPeers(): PeerId[] {
+    return Array.from(this.peers.keys());
+  }
+
+  /**
+   * Check if running
+   */
+  isRunning(): boolean {
+    return this.running;
+  }
+
+  /**
+   * Check if ready (has enough peers)
+   */
+  isReady(): boolean {
+    return this.peers.size > 0;
+  }
+
+  // ===========================================================================
+  // Private - Bootstrap Handlers
+  // ===========================================================================
+
+  private handleBroadcastPeerDiscovered(peerId: PeerId): void {
+    if (peerId === this.peerId) return;
+    this.knownPeers.add(peerId);
+
+    // Initiate connection via BroadcastChannel
+    if (!this.peers.has(peerId) && !this.pendingConnections.has(peerId)) {
+      this.connectViaBroadcast(peerId);
+    }
+  }
+
+  private async connectViaBroadcast(targetPeerId: PeerId): Promise<void> {
+    const pc = this.createPeerConnection(targetPeerId);
+    const dc = pc.createDataChannel('d4da-mesh', { ordered: true });
+    this.setupDataChannel(dc, targetPeerId);
+    this.pendingConnections.set(targetPeerId, pc);
+
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await this.waitForIceGathering(pc);
+
+      this.broadcastDiscovery?.sendOffer(targetPeerId, JSON.stringify(pc.localDescription));
+    } catch (err) {
+      pc.close();
+      this.pendingConnections.delete(targetPeerId);
+    }
+  }
+
+  private handleTrackerPeerConnected(peerId: PeerId, channel: RTCDataChannel): void {
+    // Tracker gave us a connection - upgrade it to mesh peer
+    const pc = (channel as unknown as { _pc?: RTCPeerConnection })._pc;
+
+    this.registerPeer(peerId, pc || this.createPeerConnection(peerId), channel);
+
+    // Share our peer list with the new peer
+    this.sendPeerAnnouncement(peerId);
+  }
+
+  // ===========================================================================
+  // Private - Mesh Message Handling
+  // ===========================================================================
+
+  private handleMeshMessage(from: PeerId, data: ArrayBuffer | string): void {
+    try {
+      const strData = typeof data === 'string' ? data : new TextDecoder().decode(data);
+      const message: MeshMessage = JSON.parse(strData);
+
+      this.routeMeshMessage(message, from);
+    } catch (err) {
+      // Not a mesh message - pass to handler
+      this.handlers.onMessage?.(from, data);
+    }
+  }
+
+  private routeMeshMessage(message: MeshMessage, receivedFrom: PeerId): void {
+    // Check for message loops
+    if ('msgId' in message) {
+      if (this.seenMessages.has(message.msgId)) return;
+      this.seenMessages.add(message.msgId);
+
+      // Cleanup old message IDs
+      if (this.seenMessages.size > 1000) {
+        const arr = Array.from(this.seenMessages);
+        this.seenMessages = new Set(arr.slice(-500));
+      }
+    }
+
+    switch (message.type) {
+      case 'mesh-offer':
+        if (message.to === this.peerId) {
+          this.handleIncomingOffer(message.from, message.sdp);
+        } else if (message.hops < MAX_HOPS) {
+          this.relayMessage({ ...message, hops: message.hops + 1 }, receivedFrom);
+        }
+        break;
+
+      case 'mesh-answer':
+        if (message.to === this.peerId) {
+          this.handleIncomingAnswer(message.from, message.sdp);
+        } else if (message.hops < MAX_HOPS) {
+          this.relayMessage({ ...message, hops: message.hops + 1 }, receivedFrom);
+        }
+        break;
+
+      case 'mesh-ice':
+        if (message.to === this.peerId) {
+          this.handleIncomingIce(message.from, message.candidate);
+        } else if (message.hops < MAX_HOPS) {
+          this.relayMessage({ ...message, hops: message.hops + 1 }, receivedFrom);
+        }
+        break;
+
+      case 'mesh-announce':
+        this.handlePeerAnnouncement(message);
+        break;
+
+      case 'mesh-ping':
+        this.sendToPeer(receivedFrom, JSON.stringify({
+          type: 'mesh-pong',
+          from: this.peerId,
+          timestamp: message.timestamp,
+        }));
+        break;
+
+      case 'mesh-pong':
+        // Update last seen
+        const peer = this.peers.get(message.from);
+        if (peer) peer.lastSeen = Date.now();
+        break;
+
+      case 'mesh-query':
+        if (message.seeking === this.peerId) {
+          // They're looking for us - send response
+          this.sendMeshMessage({
+            type: 'mesh-found',
+            peerId: this.peerId,
+            via: receivedFrom,
+            msgId: message.msgId,
+          });
+        } else if (message.hops < MAX_HOPS) {
+          this.relayMessage({ ...message, hops: message.hops + 1 }, receivedFrom);
+        }
+        break;
+
+      case 'mesh-found':
+        // Found the peer we were looking for
+        console.log(`[MeshSignaling] Found peer ${message.peerId.slice(0, 8)} via ${message.via.slice(0, 8)}`);
+        this.connectToPeer(message.peerId);
+        break;
+    }
+  }
+
+  private relayMessage(message: MeshMessage, excludePeer: PeerId): void {
+    const data = JSON.stringify(message);
+    let relayed = 0;
+
+    for (const [peerId, peer] of this.peers) {
+      if (peerId === excludePeer) continue;
+      if (peer.dataChannel.readyState === 'open') {
+        try {
+          peer.dataChannel.send(data);
+          relayed++;
+        } catch (err) {
+          // Ignore send errors
+        }
+      }
+    }
+
+    if (relayed > 0) {
+      this.messagesRelayed++;
+    }
+  }
+
+  private sendMeshMessage(message: MeshMessage): void {
+    // Send to all connected peers (they will relay if needed)
+    const data = JSON.stringify(message);
+    for (const [_, peer] of this.peers) {
+      if (peer.dataChannel.readyState === 'open') {
+        peer.dataChannel.send(data);
+      }
+    }
+
+    // Also try broadcast channel for same-origin
+    if ('to' in message && this.broadcastDiscovery) {
+      if (message.type === 'mesh-offer') {
+        this.broadcastDiscovery.sendOffer(message.to, message.sdp);
+      } else if (message.type === 'mesh-answer') {
+        this.broadcastDiscovery.sendAnswer(message.to, message.sdp);
+      } else if (message.type === 'mesh-ice') {
+        this.broadcastDiscovery.sendIceCandidate(message.to, message.candidate);
+      }
+    }
+  }
+
+  // ===========================================================================
+  // Private - Signaling Handlers
+  // ===========================================================================
+
+  private async handleIncomingOffer(from: PeerId, sdpJson: string): Promise<void> {
+    if (this.peers.has(from)) return; // Already connected
+
+    console.log(`[MeshSignaling] Received offer from ${from.slice(0, 8)}`);
+
+    const pc = this.createPeerConnection(from);
+
+    pc.ondatachannel = (event) => {
+      this.setupDataChannel(event.channel, from);
+      this.registerPeer(from, pc, event.channel);
+    };
+
+    try {
+      const sdp = JSON.parse(sdpJson);
+      await pc.setRemoteDescription(sdp);
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await this.waitForIceGathering(pc);
+
+      // Send answer through mesh
+      this.sendMeshMessage({
+        type: 'mesh-answer',
+        from: this.peerId,
+        to: from,
+        sdp: JSON.stringify(pc.localDescription),
+        msgId: this.generateMsgId(),
+        hops: 0,
+      });
+    } catch (err) {
+      pc.close();
+      console.error('[MeshSignaling] Failed to handle offer:', err);
+    }
+  }
+
+  private async handleIncomingAnswer(from: PeerId, sdpJson: string): Promise<void> {
+    const pc = this.pendingConnections.get(from);
+    if (!pc) {
+      console.warn('[MeshSignaling] Received answer for unknown connection:', from.slice(0, 8));
+      return;
+    }
+
+    console.log(`[MeshSignaling] Received answer from ${from.slice(0, 8)}`);
+
+    try {
+      const sdp = JSON.parse(sdpJson);
+      await pc.setRemoteDescription(sdp);
+    } catch (err) {
+      pc.close();
+      this.pendingConnections.delete(from);
+      console.error('[MeshSignaling] Failed to handle answer:', err);
+    }
+  }
+
+  private async handleIncomingIce(from: PeerId, candidate: RTCIceCandidateInit): Promise<void> {
+    const pc = this.pendingConnections.get(from) || this.peers.get(from)?.connection;
+    if (!pc) return;
+
+    try {
+      await pc.addIceCandidate(candidate);
+    } catch (err) {
+      // Ignore ICE errors
+    }
+  }
+
+  // ===========================================================================
+  // Private - Peer Management
+  // ===========================================================================
+
+  private registerPeer(peerId: PeerId, pc: RTCPeerConnection, dc: RTCDataChannel): void {
+    this.pendingConnections.delete(peerId);
+    this.knownPeers.add(peerId);
+
+    const peer: MeshPeer = {
+      peerId,
+      connection: pc,
+      dataChannel: dc,
+      lastSeen: Date.now(),
+      isRelay: true,
+    };
+
+    this.peers.set(peerId, peer);
+    console.log(`[MeshSignaling] Connected to peer: ${peerId.slice(0, 8)} (total: ${this.peers.size})`);
+    this.handlers.onPeerConnected?.(peerId);
+    this.updateStats();
+  }
+
+  private handlePeerDisconnected(peerId: PeerId): void {
+    const peer = this.peers.get(peerId);
+    if (peer) {
+      peer.connection.close();
+      this.peers.delete(peerId);
+      console.log(`[MeshSignaling] Disconnected from peer: ${peerId.slice(0, 8)}`);
+      this.handlers.onPeerDisconnected?.(peerId);
+      this.updateStats();
+    }
+
+    this.pendingConnections.delete(peerId);
+  }
+
+  private handlePeerAnnouncement(message: { peerId: PeerId; peers: PeerId[] }): void {
+    // Add announced peers to known list
+    for (const peerId of message.peers) {
+      if (peerId !== this.peerId) {
+        this.knownPeers.add(peerId);
+      }
+    }
+
+    // If we need more peers, try to connect to some
+    if (this.peers.size < MIN_DIRECT_PEERS) {
+      for (const peerId of message.peers) {
+        if (peerId !== this.peerId && !this.peers.has(peerId) && !this.pendingConnections.has(peerId)) {
+          this.connectToPeer(peerId);
+          if (this.pendingConnections.size >= MAX_DIRECT_PEERS) break;
+        }
+      }
+    }
+  }
+
+  private sendPeerAnnouncement(toPeerId: PeerId): void {
+    const announcement: MeshMessage = {
+      type: 'mesh-announce',
+      peerId: this.peerId,
+      peers: Array.from(this.knownPeers).slice(0, 20), // Share up to 20 known peers
+    };
+
+    this.sendToPeer(toPeerId, JSON.stringify(announcement));
+  }
+
+  // ===========================================================================
+  // Private - Connection Setup
+  // ===========================================================================
+
+  private createPeerConnection(targetPeerId: PeerId): RTCPeerConnection {
+    const pc = new RTCPeerConnection({
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' },
+      ],
+    });
+
+    pc.onicecandidate = (event) => {
+      if (event.candidate) {
+        this.sendMeshMessage({
+          type: 'mesh-ice',
+          from: this.peerId,
+          to: targetPeerId,
+          candidate: event.candidate.toJSON(),
+          msgId: this.generateMsgId(),
+          hops: 0,
+        });
+      }
+    };
+
+    pc.oniceconnectionstatechange = () => {
+      if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') {
+        this.handlePeerDisconnected(targetPeerId);
+      }
+    };
+
+    return pc;
+  }
+
+  private setupDataChannel(dc: RTCDataChannel, peerId: PeerId): void {
+    dc.onopen = () => {
+      const pc = this.pendingConnections.get(peerId);
+      if (pc) {
+        this.registerPeer(peerId, pc, dc);
+        this.sendPeerAnnouncement(peerId);
+      }
+    };
+
+    dc.onclose = () => {
+      this.handlePeerDisconnected(peerId);
+    };
+
+    dc.onmessage = (event) => {
+      this.handleMeshMessage(peerId, event.data);
+    };
+  }
+
+  private waitForIceGathering(pc: RTCPeerConnection, timeout = 3000): Promise<void> {
+    return new Promise((resolve) => {
+      if (pc.iceGatheringState === 'complete') {
+        resolve();
+        return;
+      }
+
+      const timer = setTimeout(resolve, timeout);
+
+      pc.onicegatheringstatechange = () => {
+        if (pc.iceGatheringState === 'complete') {
+          clearTimeout(timer);
+          resolve();
+        }
+      };
+    });
+  }
+
+  // ===========================================================================
+  // Private - Maintenance
+  // ===========================================================================
+
+  private sendHeartbeats(): void {
+    const ping: MeshMessage = {
+      type: 'mesh-ping',
+      from: this.peerId,
+      timestamp: Date.now(),
+    };
+    const data = JSON.stringify(ping);
+
+    for (const [_, peer] of this.peers) {
+      if (peer.dataChannel.readyState === 'open') {
+        peer.dataChannel.send(data);
+      }
+    }
+  }
+
+  private cleanupStalePeers(): void {
+    const now = Date.now();
+    for (const [peerId, peer] of this.peers) {
+      if (now - peer.lastSeen > PEER_TIMEOUT) {
+        console.log(`[MeshSignaling] Removing stale peer: ${peerId.slice(0, 8)}`);
+        this.handlePeerDisconnected(peerId);
+      }
+    }
+  }
+
+  private maintainMesh(): void {
+    // If we don't have enough peers, try to connect to more known peers
+    if (this.peers.size < MIN_DIRECT_PEERS && this.knownPeers.size > this.peers.size) {
+      for (const peerId of this.knownPeers) {
+        if (!this.peers.has(peerId) && !this.pendingConnections.has(peerId)) {
+          this.connectToPeer(peerId);
+          if (this.pendingConnections.size >= MAX_DIRECT_PEERS) break;
+        }
+      }
+    }
+  }
+
+  private updateStats(): void {
+    this.handlers.onNetworkStats?.(this.getStats());
+  }
+
+  private generateMsgId(): string {
+    return `${this.peerId.slice(0, 8)}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+}
+
+// =============================================================================
+// Module Singleton
+// =============================================================================
+
+let globalMeshSignaling: MeshSignaling | null = null;
+
+export function getMeshSignaling(): MeshSignaling | null {
+  return globalMeshSignaling;
+}
+
+export async function initMeshSignaling(
+  peerId: PeerId,
+  handlers?: MeshSignalingHandlers
+): Promise<MeshSignaling | null> {
+  if (globalMeshSignaling) {
+    globalMeshSignaling.stop();
+  }
+
+  globalMeshSignaling = new MeshSignaling(peerId, handlers);
+  const started = await globalMeshSignaling.start();
+
+  if (!started) {
+    globalMeshSignaling = null;
+    return null;
+  }
+
+  return globalMeshSignaling;
+}

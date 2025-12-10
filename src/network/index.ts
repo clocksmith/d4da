@@ -161,6 +161,54 @@ export {
 } from './peer-relay-signaling';
 
 // =============================================================================
+// Tracker Signaling (WebTorrent trackers - serverless cross-network)
+// =============================================================================
+
+export type {
+  TrackerPeer,
+  TrackerSignalingHandlers,
+} from './tracker-signaling';
+
+export {
+  TrackerSignaling,
+  getTrackerSignaling,
+  initTrackerSignaling,
+} from './tracker-signaling';
+
+// =============================================================================
+// Broadcast Discovery (Same-origin tabs)
+// =============================================================================
+
+export type {
+  BroadcastPeer,
+  BroadcastMessage,
+  BroadcastDiscoveryHandlers,
+} from './broadcast-discovery';
+
+export {
+  BroadcastDiscovery,
+  getBroadcastDiscovery,
+  initBroadcastDiscovery,
+} from './broadcast-discovery';
+
+// =============================================================================
+// Mesh Signaling (Serverless P2P - browsers relay for each other)
+// =============================================================================
+
+export type {
+  MeshPeer,
+  MeshMessage,
+  MeshSignalingHandlers,
+  MeshNetworkStats,
+} from './mesh-signaling';
+
+export {
+  MeshSignaling,
+  getMeshSignaling,
+  initMeshSignaling,
+} from './mesh-signaling';
+
+// =============================================================================
 // Network Manager (Main Orchestrator)
 // =============================================================================
 
@@ -202,6 +250,7 @@ import { SignalingClient, initSignalingClient, getSignalingClient } from './sign
 import { NetworkManager, initNetworkManager, getNetworkManager } from './manager';
 import { PeerRelaySignaling, initPeerRelaySignaling, getPeerRelaySignaling } from './peer-relay-signaling';
 import { WebRTCConnector, createWebRTCConnector } from './webrtc-connector';
+import { MeshSignaling, initMeshSignaling, getMeshSignaling } from './mesh-signaling';
 import type { PeerId, Hash, FeedId, Address } from '../catalog/types';
 
 /** Global network state (singleton). */
@@ -211,6 +260,7 @@ let networkSignaling: SignalingClient | null = null;
 let networkManager: NetworkManager | null = null;
 let networkPeerRelay: PeerRelaySignaling | null = null;
 let networkWebRTC: WebRTCConnector | null = null;
+let networkMesh: MeshSignaling | null = null;
 
 /**
  * Generate a random peer ID.
@@ -242,6 +292,12 @@ export interface BootstrapOptions {
    * Default: true (recommended for production)
    */
   useDecentralizedSignaling?: boolean;
+  /**
+   * Use mesh signaling (serverless P2P via WebTorrent trackers + WebRTC relay).
+   * This enables cross-network P2P without any centralized server.
+   * Default: true
+   */
+  useMeshSignaling?: boolean;
 }
 
 /**
@@ -257,7 +313,7 @@ export interface BootstrapOptions {
  * Call this once at app startup, after attachContentDatabase().
  *
  * @param options - Bootstrap options
- * @returns The DHT instance, peer ID, signaling client, and network manager
+ * @returns The DHT instance, peer ID, signaling client, network manager, and mesh
  */
 export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<{
   dht: KademliaDHT;
@@ -265,6 +321,7 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
   signaling: SignalingClient | null;
   manager: NetworkManager | null;
   peerRelay: PeerRelaySignaling | null;
+  mesh: MeshSignaling | null;
 }> {
   if (networkDHT && networkPeerId) {
     return {
@@ -273,6 +330,7 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
       signaling: networkSignaling,
       manager: networkManager,
       peerRelay: networkPeerRelay,
+      mesh: networkMesh,
     };
   }
 
@@ -333,14 +391,15 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
         signaling: null,
         manager: networkManager,
         peerRelay: null, // NetworkManager handles its own signaling
+        mesh: null,
       };
     } else {
       console.warn('[Network] NetworkManager init failed, falling back to DHT-only:', managerResult.error);
     }
   }
 
-  // Fallback: DHT-only mode (local operation)
-  console.log('[Network] Using DHT-only mode (no signaling server)');
+  // Fallback: DHT-only mode with mesh signaling (production default)
+  console.log('[Network] Using mesh signaling mode (serverless P2P)');
 
   // Generate peer ID (in production, derive from wallet)
   const peerId = generatePeerId();
@@ -480,6 +539,36 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
     }
   }
 
+  // Initialize mesh signaling for serverless P2P (production mode)
+  const useMesh = options.useMeshSignaling !== false;
+  if (useMesh && !networkSignaling) {
+    console.log('[Network] Initializing mesh signaling (serverless P2P via WebTorrent trackers)');
+    const mesh = await initMeshSignaling(peerId, {
+      onPeerConnected: (connectedPeerId) => {
+        console.log('[Mesh] Peer connected:', connectedPeerId.slice(0, 8));
+      },
+      onPeerDisconnected: (disconnectedPeerId) => {
+        console.log('[Mesh] Peer disconnected:', disconnectedPeerId.slice(0, 8));
+      },
+      onMessage: (from, data) => {
+        console.log('[Mesh] Message from:', from.slice(0, 8));
+      },
+      onNetworkStats: (stats) => {
+        if (stats.directPeers > 0) {
+          console.log(`[Mesh] Network: ${stats.directPeers} direct peers, ${stats.knownPeers} known`);
+        }
+      },
+      onError: (error) => {
+        console.warn('[Mesh] Error:', error.message);
+      },
+    });
+
+    if (mesh) {
+      networkMesh = mesh;
+      console.log('[Network] Mesh signaling active - connecting to global P2P network');
+    }
+  }
+
   console.log('[Network] P2P network bootstrapped, peer ID:', peerId);
 
   return {
@@ -488,6 +577,7 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
     signaling: networkSignaling,
     manager: null,
     peerRelay: networkPeerRelay,
+    mesh: networkMesh,
   };
 }
 
@@ -537,4 +627,12 @@ export function getNetworkPeerRelay(): PeerRelaySignaling | null {
  */
 export function getNetworkWebRTC(): WebRTCConnector | null {
   return networkWebRTC;
+}
+
+/**
+ * Get the current MeshSignaling instance.
+ * Returns null if mesh signaling hasn't been initialized.
+ */
+export function getNetworkMesh(): MeshSignaling | null {
+  return networkMesh;
 }
