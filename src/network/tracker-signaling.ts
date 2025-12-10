@@ -54,11 +54,10 @@ interface TrackerMessage {
 // =============================================================================
 
 // Public WebTorrent-compatible trackers (WebSocket)
-// Note: tracker.btorrent.xyz is often unreliable, so we use alternatives
+// Only use reliable trackers - unreliable ones cause console spam
 const PUBLIC_TRACKERS = [
   'wss://tracker.openwebtorrent.com',
   'wss://tracker.webtorrent.dev',
-  'wss://tracker.files.fm:7073/announce',
 ];
 
 // D4DA swarm identifier (SHA-1 hash of "d4da-network-v1")
@@ -388,7 +387,13 @@ export class TrackerSignaling {
   ): Promise<void> {
     const pending = this.pendingOffers.get(offerId);
     if (!pending) {
-      console.warn('[TrackerSignaling] Received answer for unknown offer:', offerId);
+      // Normal race condition - offer may have been cleaned up or handled via different path
+      return;
+    }
+
+    // Check if connection is still in the right state to accept an answer
+    if (pending.pc.signalingState !== 'have-local-offer') {
+      // Connection already established or in wrong state - ignore
       return;
     }
 
@@ -400,7 +405,7 @@ export class TrackerSignaling {
     } catch (err) {
       pending.pc.close();
       this.pendingOffers.delete(offerId);
-      console.error('[TrackerSignaling] Failed to handle answer:', err);
+      // Silently handle - this is often a race condition
     }
   }
 

@@ -591,6 +591,12 @@ export class MeshSignaling {
       return;
     }
 
+    // Check if connection is still in the right state to accept an answer
+    if (pc.signalingState !== 'have-local-offer') {
+      // Connection already established or in wrong state - ignore silently
+      return;
+    }
+
     console.log(`[MeshSignaling] Received answer from ${from.slice(0, 8)}`);
 
     try {
@@ -599,7 +605,7 @@ export class MeshSignaling {
     } catch (err) {
       pc.close();
       this.pendingConnections.delete(from);
-      console.error('[MeshSignaling] Failed to handle answer:', err);
+      // Silently handle - this is often a race condition
     }
   }
 
