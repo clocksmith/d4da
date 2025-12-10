@@ -327,6 +327,7 @@ export class TrackerSignaling {
         await this.handleOffer(message.peer_id, message.offer_id, message.offer, trackerUrl);
       } else if (message.answer && message.offer_id) {
         // Received an answer to our offer
+        console.log(`[TrackerSignaling] Received answer from ${message.peer_id?.slice(0, 8)} for offer ${message.offer_id?.slice(-8)}`);
         await this.handleAnswer(message.peer_id, message.offer_id, message.answer);
       }
     } catch (err) {
@@ -351,6 +352,7 @@ export class TrackerSignaling {
     const pc = this.createPeerConnection(offerId, remotePeerId);
 
     pc.ondatachannel = (event) => {
+      console.log(`[TrackerSignaling] Data channel received from ${remotePeerId.slice(0, 8)}`);
       this.setupDataChannel(event.channel, offerId, remotePeerId);
     };
 
