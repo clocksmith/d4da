@@ -131,6 +131,7 @@ export class MeshSignaling {
     if (this.running) return true;
 
     console.log('[MeshSignaling] Starting mesh network, peerId:', this.peerId.slice(0, 8));
+    console.log('[MeshSignaling] User agent:', navigator.userAgent);
 
     // 1. Start BroadcastChannel for same-origin discovery
     this.broadcastDiscovery = initBroadcastDiscovery(this.peerId, {
