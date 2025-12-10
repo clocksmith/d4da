@@ -55,11 +55,9 @@ interface TrackerMessage {
 
 // Public WebTorrent-compatible trackers (WebSocket)
 // Only use reliable trackers - unreliable ones cause console spam
-// Note: Some mobile networks may block certain trackers
 const PUBLIC_TRACKERS = [
   'wss://tracker.openwebtorrent.com',
   'wss://tracker.webtorrent.dev',
-  'wss://tracker.btorrent.xyz', // Added as fallback for mobile
 ];
 
 // D4DA swarm identifier (SHA-1 hash of "d4da-network-v1")

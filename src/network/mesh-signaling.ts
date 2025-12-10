@@ -84,8 +84,8 @@ export interface MeshNetworkStats {
 const MAX_HOPS = 6; // Max relay hops
 const MAX_DIRECT_PEERS = 8; // Target number of direct connections
 const MIN_DIRECT_PEERS = 3; // Minimum to stay healthy
-const HEARTBEAT_INTERVAL = 10000;
-const PEER_TIMEOUT = 30000;
+const HEARTBEAT_INTERVAL = 15000; // Send heartbeat every 15s
+const PEER_TIMEOUT = 60000; // Consider peer stale after 60s without messages
 const MESSAGE_TTL = 30000; // Don't relay messages older than 30s
 
 // =============================================================================
