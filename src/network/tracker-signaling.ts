@@ -286,7 +286,7 @@ export class TrackerSignaling {
         await this.waitForIceGathering(pc);
 
         this.pendingOffers.set(offerId, { pc });
-        console.log(`[TrackerSignaling] Created offer with ID: ${offerId}`);
+        console.log(`[TrackerSignaling] Created offer with full ID: "${offerId}"`);
         offers.push({
           offer_id: offerId,
           offer: pc.localDescription!,
@@ -329,8 +329,12 @@ export class TrackerSignaling {
       } else if (message.answer && message.offer_id) {
         // Received an answer to our offer
         console.log(`[TrackerSignaling] Received answer from ${message.peer_id?.slice(0, 8)} for offer ID: ${message.offer_id}`);
-        console.log(`[TrackerSignaling] Pending offers:`, Array.from(this.pendingOffers.keys()));
+        console.log(`[TrackerSignaling] Our pending offer IDs:`, Array.from(this.pendingOffers.keys()));
+        console.log(`[TrackerSignaling] Full answer message:`, JSON.stringify(message).slice(0, 200));
         await this.handleAnswer(message.peer_id, message.offer_id, message.answer);
+      } else {
+        // Log what type of message we got
+        console.log(`[TrackerSignaling] Got message type: action=${message.action}, has offer=${!!message.offer}, has answer=${!!message.answer}`);
       }
     } catch (err) {
       // Ignore parse errors - tracker may send non-JSON
