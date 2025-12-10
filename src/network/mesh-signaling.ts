@@ -27,6 +27,7 @@
 import type { PeerId } from '../catalog/types';
 import { TrackerSignaling, initTrackerSignaling } from './tracker-signaling';
 import { initBroadcastDiscovery, BroadcastDiscovery } from './broadcast-discovery';
+import type { VerifiedDataPacket } from './verified-data';
 
 // =============================================================================
 // Types
@@ -53,9 +54,9 @@ export type MeshMessage =
   | { type: 'mesh-ping'; from: PeerId; timestamp: number }
   | { type: 'mesh-pong'; from: PeerId; timestamp: number }
   // Data sharing
-  | { type: 'data-request'; from: PeerId; seriesId: string; msgId: string }
-  | { type: 'data-response'; from: PeerId; to: PeerId; seriesId: string; msgId: string; data: { timestamps: number[]; values: number[] } | null }
-  | { type: 'data-have'; from: PeerId; seriesIds: string[] }; // Announce what data we have
+  | { type: 'data-request'; from: PeerId; seriesId: string; msgId: string; byHash?: boolean }
+  | { type: 'data-response'; from: PeerId; to: PeerId; seriesId: string; msgId: string; data: { timestamps: number[]; values: number[] } | null; verified?: VerifiedDataPacket }
+  | { type: 'data-have'; from: PeerId; seriesIds: string[]; hashes?: string[] }; // Announce what data we have
 
 export interface MeshSignalingHandlers {
   onPeerConnected?: (peerId: PeerId) => void;
@@ -65,7 +66,8 @@ export interface MeshSignalingHandlers {
   onNetworkStats?: (stats: MeshNetworkStats) => void;
   // Data sharing handlers
   onDataRequest?: (from: PeerId, seriesId: string, msgId: string) => void;
-  onDataResponse?: (from: PeerId, seriesId: string, data: { timestamps: number[]; values: number[] } | null) => void;
+  onDataResponse?: (from: PeerId, seriesId: string, data: { timestamps: number[]; values: number[] } | null, verified?: VerifiedDataPacket) => void;
+  onDataHave?: (from: PeerId, seriesIds: string[]) => void;
 }
 
 export interface MeshNetworkStats {
@@ -290,7 +292,13 @@ export class MeshSignaling {
   /**
    * Send data response to a specific peer
    */
-  sendDataResponse(to: PeerId, seriesId: string, msgId: string, data: { timestamps: number[]; values: number[] } | null): void {
+  sendDataResponse(
+    to: PeerId,
+    seriesId: string,
+    msgId: string,
+    data: { timestamps: number[]; values: number[] } | null,
+    verified?: VerifiedDataPacket
+  ): void {
     const response: MeshMessage = {
       type: 'data-response',
       from: this.peerId,
@@ -298,10 +306,12 @@ export class MeshSignaling {
       seriesId,
       msgId,
       data,
+      verified,
     };
     this.sendToPeer(to, JSON.stringify(response));
     if (data) {
-      console.log(`[MeshSignaling] Sent ${data.timestamps.length} points for ${seriesId} to ${to.slice(0, 8)}`);
+      const verifiedTag = verified ? ' [VERIFIED]' : '';
+      console.log(`[MeshSignaling] Sent ${data.timestamps.length} points for ${seriesId} to ${to.slice(0, 8)}${verifiedTag}`);
     }
   }
 
@@ -497,15 +507,15 @@ export class MeshSignaling {
 
       case 'data-response':
         if (message.to === this.peerId) {
-          // Data response for us
-          this.handlers.onDataResponse?.(message.from, message.seriesId, message.data);
+          // Data response for us - pass along verified packet if present
+          this.handlers.onDataResponse?.(message.from, message.seriesId, message.data, message.verified);
         }
         break;
 
       case 'data-have':
-        // Peer is announcing what data they have - could be used for smarter routing
-        // For now just log it
-        console.log(`[MeshSignaling] Peer ${message.from.slice(0, 8)} has ${message.seriesIds.length} series`);
+        // Peer is announcing what data they have
+        console.log(`[MeshSignaling] Peer ${message.from.slice(0, 8)} has: [${message.seriesIds.join(', ')}]`);
+        this.handlers.onDataHave?.(message.from, message.seriesIds);
         break;
     }
   }

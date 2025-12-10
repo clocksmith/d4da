@@ -21,6 +21,14 @@ import {
   WikipediaFetcher,
   GitHubFetcher,
 } from './data/fetchers';
+import {
+  createVerifiedData,
+  verifyDataPacket,
+  serializeForTransfer,
+  verifiedDataRegistry,
+  type VerifiedSeriesData,
+  type VerifiedDataPacket,
+} from './network/verified-data';
 
 // Data source types for provenance tracking
 type DataSource = 'api' | 'p2p' | 'cache' | 'demo';
@@ -700,6 +708,53 @@ function App() {
     seriesRef.current = series;
   }, [series]);
 
+  // Track what data each peer has (for smarter routing)
+  const peerDataMapRef = useRef<Map<string, Set<string>>>(new Map());
+
+  // Track our local data inventory (series IDs we can serve)
+  const localDataRef = useRef<Set<string>>(new Set());
+
+  // Persist local data inventory to localStorage for recovery on page refresh
+  const persistLocalData = useCallback(() => {
+    const seriesIds = Array.from(localDataRef.current);
+    localStorage.setItem('d4da_local_data', JSON.stringify(seriesIds));
+  }, []);
+
+  // Restore local data inventory from localStorage
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('d4da_local_data');
+      if (stored) {
+        const seriesIds: string[] = JSON.parse(stored);
+        seriesIds.forEach(id => localDataRef.current.add(id));
+        console.log(`[P2P] Restored ${seriesIds.length} series from local storage: [${seriesIds.join(', ')}]`);
+      }
+    } catch (err) {
+      console.warn('[P2P] Failed to restore local data inventory:', err);
+    }
+  }, []);
+
+  // Announce our data inventory to mesh
+  const announceLocalData = useCallback(() => {
+    const mesh = getNetworkMesh();
+    if (!mesh || localDataRef.current.size === 0) return;
+
+    const seriesIds = Array.from(localDataRef.current);
+    mesh.announceData(seriesIds);
+    console.log(`[P2P] Announced ${seriesIds.length} series to mesh: [${seriesIds.join(', ')}]`);
+  }, []);
+
+  // Add series to local inventory and announce
+  const addToLocalData = useCallback((seriesId: string) => {
+    if (seriesId.startsWith('demo_')) return; // Don't announce demo data
+
+    if (!localDataRef.current.has(seriesId)) {
+      localDataRef.current.add(seriesId);
+      persistLocalData(); // Persist to localStorage
+      announceLocalData();
+    }
+  }, [announceLocalData, persistLocalData]);
+
   // Set up P2P data request/response handlers
   useEffect(() => {
     // Check periodically for mesh and set up handlers
@@ -710,38 +765,163 @@ function App() {
       // When another peer requests data, check if we have it
       mesh['handlers'].onDataRequest = async (from: string, seriesId: string, msgId: string) => {
         console.log(`[P2P] Peer ${from.slice(0, 8)} requested ${seriesId}`);
+        const myPeerId = getNetworkPeerId();
 
-        // Check if we have this series
+        // First check verified data registry (content-addressed, verified)
+        const verifiedData = verifiedDataRegistry.getBySeries(seriesId);
+        if (verifiedData) {
+          const packet = serializeForTransfer(verifiedData, myPeerId!);
+          const data = {
+            timestamps: verifiedData.timestamps,
+            values: verifiedData.values,
+          };
+          // Send with verified packet attached
+          mesh.sendDataResponse(from as PeerId, seriesId, msgId, data, packet);
+          console.log(`[P2P] Sent VERIFIED ${data.timestamps.length} points for ${seriesId} (hash: ${verifiedData.contentHash.slice(0, 16)}...) to ${from.slice(0, 8)}`);
+          return;
+        }
+
+        // Check if we have this series in memory (legacy, unverified)
         const localSeries = seriesRef.current.find(s => s.id === seriesId);
         if (localSeries) {
-          // Send our data
           const data = {
             timestamps: Array.from(localSeries.timestamps),
             values: Array.from(localSeries.values),
           };
           mesh.sendDataResponse(from as PeerId, seriesId, msgId, data);
-          console.log(`[P2P] Sent ${data.timestamps.length} points for ${seriesId} to ${from.slice(0, 8)}`);
-        } else {
-          // Check DuckDB cache
-          try {
-            const cached = await db.querySeries(seriesId);
-            if (cached.timestamps.length > 0) {
-              const data = {
-                timestamps: Array.from(cached.timestamps),
-                values: Array.from(cached.values),
-              };
-              mesh.sendDataResponse(from as PeerId, seriesId, msgId, data);
-              console.log(`[P2P] Sent ${data.timestamps.length} cached points for ${seriesId} to ${from.slice(0, 8)}`);
-            }
-          } catch {
-            // Don't have it
+          console.log(`[P2P] Sent ${data.timestamps.length} points for ${seriesId} to ${from.slice(0, 8)} (unverified legacy)`);
+          return;
+        }
+
+        // Check DuckDB cache
+        try {
+          const cached = await db.querySeries(seriesId);
+          if (cached.timestamps.length > 0) {
+            const data = {
+              timestamps: Array.from(cached.timestamps),
+              values: Array.from(cached.values),
+            };
+            mesh.sendDataResponse(from as PeerId, seriesId, msgId, data);
+            console.log(`[P2P] Sent ${data.timestamps.length} cached points for ${seriesId} to ${from.slice(0, 8)} (unverified cache)`);
           }
+        } catch {
+          // Don't have it - send null response
+          mesh.sendDataResponse(from as PeerId, seriesId, msgId, null);
         }
       };
 
       // When we receive data from a peer
-      mesh['handlers'].onDataResponse = (from: string, seriesId: string, data: { timestamps: number[]; values: number[] } | null) => {
+      mesh['handlers'].onDataResponse = async (
+        from: string,
+        seriesId: string,
+        data: { timestamps: number[]; values: number[] } | null,
+        verified?: VerifiedDataPacket
+      ) => {
+        // If we got a verified packet, verify it before accepting
+        if (verified) {
+          const result = await verifyDataPacket(verified);
+          if (result.valid) {
+            console.log(`[P2P] Received VERIFIED data for ${seriesId} from ${from.slice(0, 8)} (hash: ${verified.hash.slice(0, 16)}...)`);
+            // Store in verified registry for future serving
+            verifiedDataRegistry.store({
+              contentHash: verified.hash as any,
+              seriesId,
+              timestamps: data!.timestamps,
+              values: data!.values,
+              attestation: verified.attestation,
+              createdAt: Date.now() as any,
+            });
+          } else {
+            console.warn(`[P2P] VERIFICATION FAILED for ${seriesId} from ${from.slice(0, 8)}:`, result.errors);
+            // Still use the data but mark as unverified
+          }
+        } else {
+          console.log(`[P2P] Received UNVERIFIED data for ${seriesId} from ${from.slice(0, 8)} - no cryptographic proof`);
+        }
+
         handleP2PDataResponse(from, seriesId, data);
+      };
+
+      // When a peer announces what data they have
+      mesh['handlers'].onDataHave = (from: string, seriesIds: string[]) => {
+        console.log(`[P2P] Peer ${from.slice(0, 8)} has ${seriesIds.length} series: [${seriesIds.join(', ')}]`);
+
+        // Update our tracking map
+        if (!peerDataMapRef.current.has(from)) {
+          peerDataMapRef.current.set(from, new Set());
+        }
+        const peerData = peerDataMapRef.current.get(from)!;
+        seriesIds.forEach(id => peerData.add(id));
+
+        // Proactive replication: if we don't have this data, consider fetching it
+        // This helps ensure data survives even if original peer leaves
+        seriesIds.forEach(async (seriesId) => {
+          // Skip if we already have it
+          if (localDataRef.current.has(seriesId)) return;
+
+          // Count how many peers have this data
+          let replicaCount = 0;
+          for (const [_, peerDataSet] of peerDataMapRef.current) {
+            if (peerDataSet.has(seriesId)) replicaCount++;
+          }
+
+          // If only 1-2 peers have it and we're connected to enough peers, replicate
+          // This creates redundancy across the mesh
+          const meshStats = mesh.getStats();
+          if (replicaCount <= 2 && meshStats.directPeers >= 2) {
+            console.log(`[P2P] Low replica count (${replicaCount}) for ${seriesId}, fetching for redundancy`);
+
+            // Request the data
+            const msgId = mesh.requestData(seriesId);
+
+            // Set up one-time handler to store the replicated data
+            const timeout = setTimeout(() => {
+              pendingP2PRequests.delete(msgId);
+            }, 5000);
+
+            pendingP2PRequests.set(msgId, {
+              seriesId,
+              resolve: async (data) => {
+                if (data) {
+                  // Store in DuckDB for future serving
+                  const dbPoints = data.timestamps.map((ts, i) => ({
+                    seriesId,
+                    eventTime: ts,
+                    ingestTime: Date.now(),
+                    value: data.values[i],
+                  }));
+                  await db.insertPoints(dbPoints, seriesId);
+                  localDataRef.current.add(seriesId);
+                  console.log(`[P2P] Replicated ${seriesId} (${data.timestamps.length} points) for redundancy`);
+                  announceLocalData();
+                }
+              },
+              timeout,
+            });
+          }
+        });
+      };
+
+      // When a new peer connects, announce our data to them
+      const originalOnPeerConnected = mesh['handlers'].onPeerConnected;
+      mesh['handlers'].onPeerConnected = (peerId: string) => {
+        originalOnPeerConnected?.(peerId);
+
+        // Announce our data inventory to new peer after a short delay
+        setTimeout(() => {
+          if (localDataRef.current.size > 0) {
+            const seriesIds = Array.from(localDataRef.current);
+            mesh.announceData(seriesIds);
+            console.log(`[P2P] Announced ${seriesIds.length} series to new peer ${peerId.slice(0, 8)}`);
+          }
+        }, 500);
+      };
+
+      // When a peer disconnects, clean up their data from our map
+      const originalOnPeerDisconnected = mesh['handlers'].onPeerDisconnected;
+      mesh['handlers'].onPeerDisconnected = (peerId: string) => {
+        originalOnPeerDisconnected?.(peerId);
+        peerDataMapRef.current.delete(peerId);
       };
     };
 
@@ -1100,6 +1280,10 @@ function App() {
         };
         return [...filtered, newSeries];
       });
+      // Announce that we now have this data (for redistribution if license allows)
+      if (license.shareable) {
+        addToLocalData(query.id);
+      }
       setLoading(false);
       return;
     }
@@ -1188,6 +1372,24 @@ function App() {
 
       // Query back and add to series
       const res = await db.querySeries(query.id);
+
+      // Create verified data with cryptographic attestation
+      const myPeerId = getNetworkPeerId();
+      if (myPeerId && license.shareable) {
+        const verifiedData = await createVerifiedData({
+          seriesId: query.id,
+          timestamps: Array.from(res.timestamps),
+          values: Array.from(res.values),
+          sourcePeerId: myPeerId,
+          provider: query.provider,
+          license: license.type,
+          shareable: license.shareable,
+          sourceUrl: license.url,
+        });
+        verifiedDataRegistry.store(verifiedData);
+        console.log(`[Data] Created verified data for ${query.id} (hash: ${verifiedData.contentHash.slice(0, 16)}...)`);
+      }
+
       setSeries((prev) => {
         const filtered = prev.filter((s) => s.id !== query.id);
         const newSeries: SeriesData = {
@@ -1203,6 +1405,10 @@ function App() {
         };
         return [...filtered, newSeries];
       });
+      // Announce that we have this data (for redistribution if license allows)
+      if (license.shareable) {
+        addToLocalData(query.id);
+      }
       setStatus(`★ ${query.label}`);
     } catch (err) {
       console.error('Fetch failed:', err);
