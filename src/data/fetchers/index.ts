@@ -60,6 +60,10 @@ export type { TimeSeriesPoint as WikipediaTimeSeriesPoint, FetchResult as Wikipe
 export { GitHubFetcher, GITHUB_REPOS, createDemoGitHubData } from './github';
 export type { CommitActivityPoint, TimeSeriesPoint as GitHubTimeSeriesPoint, FetchResult as GitHubFetchResult } from './github';
 
+// Internal Stats - Network stats as data source
+export { InternalStatsFetcher, STATS_METRICS, getInternalStatsFetcher } from './internal-stats';
+export type { StatsTimeSeriesPoint, StatsFetchResult, StatsMetric } from './internal-stats';
+
 // Re-export Result types and retry utilities for consumers
 export type { Result, ApiError, Ok, Err, RetryOptions } from '../../lib/result';
 export { ok, err, isOk, isErr, unwrap, unwrapOr, apiError, ApiErrorCode, retry, retryAsync } from '../../lib/result';

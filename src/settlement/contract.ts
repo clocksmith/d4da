@@ -29,14 +29,7 @@ import { ok, err, apiError, ApiErrorCode, type ApiError } from '../lib/result';
 // =============================================================================
 
 /**
- * Settlement contract ABI (stub for now).
- *
- * TODO: Update this ABI when the settlement contract is deployed.
- * The contract should support:
- * - submitBatch(recipients[], amounts[], types[]) - Submit a batch for settlement
- * - getBatchStatus(batchId) - Get status of a batch
- * - getBalance(address) - Get pending balance for an address
- * - withdraw() - Withdraw pending balance
+ * D4DASettlement contract ABI - compiled from contracts/src/D4DASettlement.sol
  *
  * Recipient types (50/20/20/10 split):
  * - 0 = contributor (50%)
@@ -44,43 +37,215 @@ import { ok, err, apiError, ApiErrorCode, type ApiError } from '../lib/result';
  * - 2 = protocol (20%)
  * - 3 = data_fund (10%)
  * - 4 = relay (legacy, deprecated)
+ *
+ * Batch status:
+ * - 0 = pending
+ * - 1 = confirmed
+ * - 2 = failed
  */
 const SETTLEMENT_CONTRACT_ABI = [
   {
-    name: 'submitBatch',
-    type: 'function',
-    stateMutability: 'payable',
+    type: 'constructor',
     inputs: [
-      { name: 'batchId', type: 'string' },
-      { name: 'recipients', type: 'address[]' },
-      { name: 'amounts', type: 'uint256[]' },
-      { name: 'types', type: 'uint8[]' }, // 0=contributor, 1=validator, 2=protocol, 3=data_fund, 4=relay
+      { name: '_protocolTreasury', type: 'address', internalType: 'address' },
+      { name: '_dataFund', type: 'address', internalType: 'address' },
     ],
-    outputs: [{ name: 'success', type: 'bool' }],
-  },
-  {
-    name: 'getBatchStatus',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'batchId', type: 'string' }],
-    outputs: [
-      { name: 'status', type: 'uint8' }, // 0 = pending, 1 = confirmed, 2 = failed
-      { name: 'timestamp', type: 'uint256' },
-    ],
-  },
-  {
-    name: 'getBalance',
-    type: 'function',
-    stateMutability: 'view',
-    inputs: [{ name: 'account', type: 'address' }],
-    outputs: [{ name: 'balance', type: 'uint256' }],
-  },
-  {
-    name: 'withdraw',
-    type: 'function',
     stateMutability: 'nonpayable',
+  },
+  {
+    type: 'receive',
+    stateMutability: 'payable',
+  },
+  {
+    type: 'function',
+    name: 'balances',
+    inputs: [{ name: '', type: 'address', internalType: 'address' }],
+    outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'batchCount',
     inputs: [],
-    outputs: [{ name: 'amount', type: 'uint256' }],
+    outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'batches',
+    inputs: [{ name: '', type: 'string', internalType: 'string' }],
+    outputs: [
+      { name: 'status', type: 'uint8', internalType: 'enum D4DASettlement.BatchStatus' },
+      { name: 'timestamp', type: 'uint256', internalType: 'uint256' },
+      { name: 'totalAmount', type: 'uint256', internalType: 'uint256' },
+      { name: 'recipientCount', type: 'uint256', internalType: 'uint256' },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'dataFund',
+    inputs: [],
+    outputs: [{ name: '', type: 'address', internalType: 'address' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'getBalance',
+    inputs: [{ name: 'account', type: 'address', internalType: 'address' }],
+    outputs: [{ name: 'balance', type: 'uint256', internalType: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'getBatch',
+    inputs: [{ name: 'batchId', type: 'string', internalType: 'string' }],
+    outputs: [
+      { name: 'status', type: 'uint8', internalType: 'uint8' },
+      { name: 'timestamp', type: 'uint256', internalType: 'uint256' },
+      { name: 'totalAmount', type: 'uint256', internalType: 'uint256' },
+      { name: 'recipientCount', type: 'uint256', internalType: 'uint256' },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'getBatchStatus',
+    inputs: [{ name: 'batchId', type: 'string', internalType: 'string' }],
+    outputs: [
+      { name: 'status', type: 'uint8', internalType: 'uint8' },
+      { name: 'timestamp', type: 'uint256', internalType: 'uint256' },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'getStats',
+    inputs: [],
+    outputs: [
+      { name: '_totalVolume', type: 'uint256', internalType: 'uint256' },
+      { name: '_batchCount', type: 'uint256', internalType: 'uint256' },
+      { name: '_contractBalance', type: 'uint256', internalType: 'uint256' },
+    ],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'owner',
+    inputs: [],
+    outputs: [{ name: '', type: 'address', internalType: 'address' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'protocolTreasury',
+    inputs: [],
+    outputs: [{ name: '', type: 'address', internalType: 'address' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'setProtocolAddresses',
+    inputs: [
+      { name: '_protocolTreasury', type: 'address', internalType: 'address' },
+      { name: '_dataFund', type: 'address', internalType: 'address' },
+    ],
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    name: 'submitBatch',
+    inputs: [
+      { name: 'batchId', type: 'string', internalType: 'string' },
+      { name: 'recipients', type: 'address[]', internalType: 'address[]' },
+      { name: 'amounts', type: 'uint256[]', internalType: 'uint256[]' },
+      { name: 'types', type: 'uint8[]', internalType: 'uint8[]' },
+    ],
+    outputs: [{ name: 'success', type: 'bool', internalType: 'bool' }],
+    stateMutability: 'payable',
+  },
+  {
+    type: 'function',
+    name: 'totalVolume',
+    inputs: [],
+    outputs: [{ name: '', type: 'uint256', internalType: 'uint256' }],
+    stateMutability: 'view',
+  },
+  {
+    type: 'function',
+    name: 'transferOwnership',
+    inputs: [{ name: 'newOwner', type: 'address', internalType: 'address' }],
+    outputs: [],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    name: 'withdraw',
+    inputs: [],
+    outputs: [{ name: 'amount', type: 'uint256', internalType: 'uint256' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'function',
+    name: 'withdrawTo',
+    inputs: [{ name: 'to', type: 'address', internalType: 'address' }],
+    outputs: [{ name: 'amount', type: 'uint256', internalType: 'uint256' }],
+    stateMutability: 'nonpayable',
+  },
+  {
+    type: 'event',
+    name: 'BatchConfirmed',
+    inputs: [{ name: 'batchId', type: 'string', indexed: true, internalType: 'string' }],
+    anonymous: false,
+  },
+  {
+    type: 'event',
+    name: 'BatchFailed',
+    inputs: [
+      { name: 'batchId', type: 'string', indexed: true, internalType: 'string' },
+      { name: 'reason', type: 'string', indexed: false, internalType: 'string' },
+    ],
+    anonymous: false,
+  },
+  {
+    type: 'event',
+    name: 'BatchSubmitted',
+    inputs: [
+      { name: 'batchId', type: 'string', indexed: true, internalType: 'string' },
+      { name: 'totalAmount', type: 'uint256', indexed: false, internalType: 'uint256' },
+      { name: 'recipientCount', type: 'uint256', indexed: false, internalType: 'uint256' },
+    ],
+    anonymous: false,
+  },
+  {
+    type: 'event',
+    name: 'PaymentReceived',
+    inputs: [
+      { name: 'recipient', type: 'address', indexed: true, internalType: 'address' },
+      { name: 'amount', type: 'uint256', indexed: false, internalType: 'uint256' },
+      { name: 'recipientType', type: 'uint8', indexed: false, internalType: 'enum D4DASettlement.RecipientType' },
+      { name: 'batchId', type: 'string', indexed: false, internalType: 'string' },
+    ],
+    anonymous: false,
+  },
+  {
+    type: 'event',
+    name: 'ProtocolAddressesUpdated',
+    inputs: [
+      { name: 'treasury', type: 'address', indexed: false, internalType: 'address' },
+      { name: 'dataFund', type: 'address', indexed: false, internalType: 'address' },
+    ],
+    anonymous: false,
+  },
+  {
+    type: 'event',
+    name: 'Withdrawal',
+    inputs: [
+      { name: 'account', type: 'address', indexed: true, internalType: 'address' },
+      { name: 'amount', type: 'uint256', indexed: false, internalType: 'uint256' },
+    ],
+    anonymous: false,
   },
 ] as const;
 
@@ -138,6 +303,37 @@ export const RPC_URLS = {
 } as const;
 
 /**
+ * Deployed contract addresses by network.
+ * TODO: Update these after deployment
+ */
+export const CONTRACT_ADDRESSES: Record<string, ViemAddress | null> = {
+  // Base Sepolia testnet - TODO: deploy and update
+  testnet: null,
+  // Base mainnet - TODO: deploy and update
+  mainnet: null,
+  // Local anvil
+  local: null,
+};
+
+/**
+ * BaseScan URLs for transaction verification.
+ */
+export const EXPLORER_URLS = {
+  mainnet: 'https://basescan.org',
+  testnet: 'https://sepolia.basescan.org',
+  local: null,
+} as const;
+
+/**
+ * Get explorer URL for a transaction hash.
+ */
+export function getExplorerTxUrl(txHash: string, network: 'mainnet' | 'testnet' | 'local'): string | null {
+  const baseUrl = EXPLORER_URLS[network];
+  if (!baseUrl) return null;
+  return `${baseUrl}/tx/${txHash}`;
+}
+
+/**
  * Default contract configuration (testnet for safety).
  */
 const DEFAULT_CONTRACT_CONFIG = {
@@ -145,7 +341,7 @@ const DEFAULT_CONTRACT_CONFIG = {
   rpcUrl: RPC_URLS.testnet,
   maxGasPrice: 50000000000n, // 50 gwei
   gasLimitMultiplier: 1.2,
-  contractAddress: null as ViemAddress | null, // No deployed contract yet
+  contractAddress: CONTRACT_ADDRESSES.testnet,
 };
 
 /**
@@ -437,6 +633,87 @@ export class SettlementContract {
   }
 
   /**
+   * Get contract-level statistics.
+   *
+   * @returns Total volume, batch count, and contract balance
+   */
+  async getContractStats(): Promise<Result<{ totalVolume: bigint; batchCount: bigint; contractBalance: bigint }, ApiError>> {
+    // Simulation mode - return zeros
+    if (this.isSimulation()) {
+      return ok({ totalVolume: 0n, batchCount: 0n, contractBalance: 0n });
+    }
+
+    try {
+      const result = await this.publicClient.readContract({
+        address: this.config.contractAddress!,
+        abi: SETTLEMENT_CONTRACT_ABI,
+        functionName: 'getStats',
+        args: [],
+      });
+
+      const [totalVolume, batchCount, contractBalance] = result as [bigint, bigint, bigint];
+      return ok({ totalVolume, batchCount, contractBalance });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return err(
+        apiError(
+          ApiErrorCode.UNKNOWN,
+          `Failed to get contract stats: ${message}`,
+          { retryable: true, details: { error: message } }
+        )
+      );
+    }
+  }
+
+  /**
+   * Get full batch details.
+   *
+   * @param batchId - Batch ID to query
+   * @returns Batch status, timestamp, total amount, recipient count
+   */
+  async getBatch(
+    batchId: string
+  ): Promise<Result<{ status: BatchSettlement['status']; timestamp: bigint; totalAmount: bigint; recipientCount: bigint }, ApiError>> {
+    // Simulation mode
+    if (this.isSimulation()) {
+      return ok({ status: 'pending', timestamp: 0n, totalAmount: 0n, recipientCount: 0n });
+    }
+
+    try {
+      const result = await this.publicClient.readContract({
+        address: this.config.contractAddress!,
+        abi: SETTLEMENT_CONTRACT_ABI,
+        functionName: 'getBatch',
+        args: [batchId],
+      });
+
+      const [statusCode, timestamp, totalAmount, recipientCount] = result as [number, bigint, bigint, bigint];
+
+      const statusMap: Record<number, BatchSettlement['status']> = {
+        0: 'pending',
+        1: 'confirmed',
+        2: 'failed',
+      };
+
+      return ok({
+        status: statusMap[statusCode] || 'pending',
+        timestamp,
+        totalAmount,
+        recipientCount,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return err(
+        apiError(
+          ApiErrorCode.UNKNOWN,
+          `Failed to get batch: ${message}`,
+          { retryable: true, details: { batchId, error: message } }
+        )
+      );
+    }
+  }
+
+  /**
    * Get the contract address.
    * Returns null in simulation mode.
    */
@@ -449,5 +726,12 @@ export class SettlementContract {
    */
   canWrite(): boolean {
     return this.walletClient !== undefined;
+  }
+
+  /**
+   * Get explorer URL for a transaction.
+   */
+  getExplorerTxUrl(txHash: string): string | null {
+    return getExplorerTxUrl(txHash, this.config.network);
   }
 }

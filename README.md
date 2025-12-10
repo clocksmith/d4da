@@ -89,11 +89,14 @@ src/
     webgpu-renderer.ts  # WebGPU renderer with Canvas 2D fallback
   workers/              # Background processing (DuckDB worker)
   platform/             # Capability detection, Governor PID
+  dashboard/            # Network monitoring dashboard
   benchmarks/           # Performance modules
-public/                 # Static assets, Crisis Alpha Parquet stubs
-benchmarks/             # HTML runner for exit gates
-docs/
-  checklists/           # Phase validation lists
+apps/                   # HTML entry points
+  main/                 # Main application
+  dashboard/            # Network monitor (/dashboard/)
+  benchmarks/           # Performance benchmarks (/benchmarks/)
+public/                 # Static assets, DuckDB WASM bundles
+docs/                   # Documentation
 ```
 
 ## Architecture Layers
