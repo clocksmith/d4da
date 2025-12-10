@@ -514,7 +514,8 @@ export class MeshSignaling {
   private async handleIncomingAnswer(from: PeerId, sdpJson: string): Promise<void> {
     const pc = this.pendingConnections.get(from);
     if (!pc) {
-      console.warn('[MeshSignaling] Received answer for unknown connection:', from.slice(0, 8));
+      // This is normal - can happen when we connected via a different path (e.g., BroadcastChannel)
+      // or if the answer arrives after we already established the connection
       return;
     }
 
