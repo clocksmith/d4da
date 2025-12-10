@@ -54,10 +54,11 @@ interface TrackerMessage {
 // =============================================================================
 
 // Public WebTorrent-compatible trackers (WebSocket)
+// Note: tracker.btorrent.xyz is often unreliable, so we use alternatives
 const PUBLIC_TRACKERS = [
   'wss://tracker.openwebtorrent.com',
-  'wss://tracker.btorrent.xyz',
   'wss://tracker.webtorrent.dev',
+  'wss://tracker.files.fm:7073/announce',
 ];
 
 // D4DA swarm identifier (SHA-1 hash of "d4da-network-v1")
@@ -75,10 +76,13 @@ const MAX_OFFERS = 10; // Max outstanding offers
 /**
  * WebTorrent tracker-based peer discovery and signaling
  */
+const MAX_RECONNECT_ATTEMPTS = 3;
+
 export class TrackerSignaling {
   private peerId: PeerId;
   private handlers: TrackerSignalingHandlers;
   private trackers = new Map<string, WebSocket>();
+  private trackerRetries = new Map<string, number>(); // Track reconnection attempts
   private peers = new Map<PeerId, TrackerPeer>();
   private pendingOffers = new Map<string, { pc: RTCPeerConnection; peerId?: PeerId }>();
   private announceTimer: ReturnType<typeof setInterval> | null = null;
@@ -212,7 +216,14 @@ export class TrackerSignaling {
   // Private Methods
   // ===========================================================================
 
-  private async connectToTracker(url: string): Promise<boolean> {
+  private async connectToTracker(url: string, isReconnect = false): Promise<boolean> {
+    // Check retry limit
+    const retries = this.trackerRetries.get(url) || 0;
+    if (isReconnect && retries >= MAX_RECONNECT_ATTEMPTS) {
+      // Silently give up after max retries
+      return false;
+    }
+
     return new Promise((resolve) => {
       try {
         const ws = new WebSocket(url);
@@ -225,6 +236,7 @@ export class TrackerSignaling {
         ws.onopen = () => {
           clearTimeout(timeout);
           this.trackers.set(url, ws);
+          this.trackerRetries.set(url, 0); // Reset retries on success
           console.log(`[TrackerSignaling] Connected to ${url}`);
           resolve(true);
         };
@@ -232,9 +244,14 @@ export class TrackerSignaling {
         ws.onclose = () => {
           clearTimeout(timeout);
           this.trackers.delete(url);
-          // Try to reconnect after delay
+          // Try to reconnect after delay (with backoff)
           if (this.running) {
-            setTimeout(() => this.connectToTracker(url), 5000);
+            const currentRetries = this.trackerRetries.get(url) || 0;
+            if (currentRetries < MAX_RECONNECT_ATTEMPTS) {
+              this.trackerRetries.set(url, currentRetries + 1);
+              const delay = 5000 * (currentRetries + 1); // Exponential backoff
+              setTimeout(() => this.connectToTracker(url, true), delay);
+            }
           }
         };
 
