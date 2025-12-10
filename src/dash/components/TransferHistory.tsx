@@ -27,121 +27,6 @@ export interface TransferRecord {
 type StatusFilter = 'all' | 'success' | 'failed';
 
 // =============================================================================
-// Styles
-// =============================================================================
-
-const styles = {
-  container: {
-    width: '100%',
-  },
-  controls: {
-    display: 'flex',
-    gap: '12px',
-    marginBottom: '16px',
-    alignItems: 'center',
-  },
-  search: {
-    flex: 1,
-    padding: '8px 12px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '4px',
-    color: '#ccc',
-    fontSize: '13px',
-    outline: 'none',
-  },
-  filter: {
-    padding: '8px 12px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '4px',
-    color: '#ccc',
-    fontSize: '13px',
-    cursor: 'pointer',
-  },
-  table: {
-    width: '100%',
-    borderCollapse: 'collapse' as const,
-    fontSize: '13px',
-  },
-  th: {
-    textAlign: 'left' as const,
-    padding: '12px 8px',
-    borderBottom: '1px solid #333',
-    color: '#888',
-    fontWeight: 500,
-  },
-  td: {
-    padding: '12px 8px',
-    borderBottom: '1px solid #222',
-    color: '#ccc',
-  },
-  hash: {
-    fontFamily: 'monospace',
-    color: '#00eeee',
-  },
-  peer: {
-    fontFamily: 'monospace',
-    color: '#daf902',
-  },
-  success: {
-    color: '#7fff7f',
-  },
-  failed: {
-    color: '#ff4444',
-  },
-  empty: {
-    textAlign: 'center' as const,
-    color: '#666',
-    padding: '40px 20px',
-  },
-  pagination: {
-    display: 'flex',
-    justifyContent: 'center',
-    gap: '8px',
-    marginTop: '16px',
-  },
-  pageButton: {
-    padding: '6px 12px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '4px',
-    color: '#ccc',
-    cursor: 'pointer',
-    fontSize: '12px',
-  },
-  pageButtonActive: {
-    background: '#daf902',
-    color: '#000',
-    border: '1px solid #daf902',
-  },
-  pageButtonDisabled: {
-    opacity: 0.5,
-    cursor: 'not-allowed',
-  },
-  stats: {
-    display: 'flex',
-    gap: '24px',
-    marginBottom: '16px',
-    padding: '12px 16px',
-    background: '#1a1a1a',
-    borderRadius: '8px',
-    fontSize: '13px',
-  },
-  statItem: {
-    display: 'flex',
-    gap: '8px',
-  },
-  statLabel: {
-    color: '#666',
-  },
-  statValue: {
-    color: '#ccc',
-    fontFamily: 'monospace',
-  },
-};
-
-// =============================================================================
 // Helpers
 // =============================================================================
 
@@ -237,10 +122,10 @@ export function TransferHistory({ refreshKey }: Props) {
 
   if (transfers.length === 0) {
     return (
-      <div style={styles.container}>
-        <div style={styles.empty}>
-          <p>No transfers recorded yet</p>
-          <p style={{ marginTop: '8px', fontSize: '12px' }}>
+      <div>
+        <div className="d4-empty">
+          <p className="d4-empty__title">No transfers recorded yet</p>
+          <p className="d4-empty__description">
             Transfer history will appear here as data is exchanged on the network
           </p>
         </div>
@@ -249,37 +134,37 @@ export function TransferHistory({ refreshKey }: Props) {
   }
 
   return (
-    <div style={styles.container}>
+    <div>
       {/* Stats Summary */}
-      <div style={styles.stats}>
-        <div style={styles.statItem}>
-          <span style={styles.statLabel}>Total:</span>
-          <span style={styles.statValue}>{stats.total}</span>
+      <div className="d4-flex d4-gap-8" style={{ marginBottom: 'var(--d4-space-8)', padding: 'var(--d4-space-6) var(--d4-space-8)', background: 'var(--d4-bg-elevated)', borderRadius: 'var(--d4-radius-xl)' }}>
+        <div className="d4-flex d4-gap-4">
+          <span className="d4-text-dim">Total:</span>
+          <span className="d4-mono">{stats.total}</span>
         </div>
-        <div style={styles.statItem}>
-          <span style={styles.statLabel}>Successful:</span>
-          <span style={{ ...styles.statValue, color: '#7fff7f' }}>{stats.successful}</span>
+        <div className="d4-flex d4-gap-4">
+          <span className="d4-text-dim">Successful:</span>
+          <span className="d4-mono d4-text-success">{stats.successful}</span>
         </div>
-        <div style={styles.statItem}>
-          <span style={styles.statLabel}>Failed:</span>
-          <span style={{ ...styles.statValue, color: '#ff4444' }}>{stats.failed}</span>
+        <div className="d4-flex d4-gap-4">
+          <span className="d4-text-dim">Failed:</span>
+          <span className="d4-mono d4-text-error">{stats.failed}</span>
         </div>
-        <div style={styles.statItem}>
-          <span style={styles.statLabel}>Volume:</span>
-          <span style={styles.statValue}>{formatBytes(stats.totalBytes)}</span>
+        <div className="d4-flex d4-gap-4">
+          <span className="d4-text-dim">Volume:</span>
+          <span className="d4-mono">{formatBytes(stats.totalBytes)}</span>
         </div>
-        <div style={styles.statItem}>
-          <span style={styles.statLabel}>Avg Duration:</span>
-          <span style={styles.statValue}>{stats.avgDuration.toFixed(0)}ms</span>
+        <div className="d4-flex d4-gap-4">
+          <span className="d4-text-dim">Avg Duration:</span>
+          <span className="d4-mono">{stats.avgDuration.toFixed(0)}ms</span>
         </div>
       </div>
 
       {/* Controls */}
-      <div style={styles.controls}>
+      <div className="d4-table-controls">
         <input
           type="text"
           placeholder="Search by hash or peer..."
-          style={styles.search}
+          className="d4-input"
           value={search}
           onInput={(e) => {
             setSearch((e.target as HTMLInputElement).value);
@@ -287,7 +172,7 @@ export function TransferHistory({ refreshKey }: Props) {
           }}
         />
         <select
-          style={styles.filter}
+          className="d4-select"
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter((e.target as HTMLSelectElement).value as StatusFilter);
@@ -301,33 +186,33 @@ export function TransferHistory({ refreshKey }: Props) {
       </div>
 
       {/* Table */}
-      <table style={styles.table}>
+      <table className="d4-table">
         <thead>
           <tr>
-            <th style={styles.th}>Time</th>
-            <th style={styles.th}>Content Hash</th>
-            <th style={styles.th}>From</th>
-            <th style={styles.th}>To</th>
-            <th style={styles.th}>Size</th>
-            <th style={styles.th}>Duration</th>
-            <th style={styles.th}>Status</th>
+            <th>Time</th>
+            <th>Content Hash</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Size</th>
+            <th>Duration</th>
+            <th>Status</th>
           </tr>
         </thead>
         <tbody>
           {paginatedTransfers.map((transfer) => (
             <tr key={transfer.id}>
-              <td style={styles.td}>
+              <td>
                 <div>{formatTime(transfer.timestamp)}</div>
-                <div style={{ fontSize: '11px', color: '#666' }}>
+                <div className="d4-text-dim" style={{ fontSize: 'var(--d4-text-sm)' }}>
                   {formatDate(transfer.timestamp)}
                 </div>
               </td>
-              <td style={{ ...styles.td, ...styles.hash }}>{truncateHash(transfer.contentHash)}</td>
-              <td style={{ ...styles.td, ...styles.peer }}>{truncateHash(transfer.fromPeer)}</td>
-              <td style={{ ...styles.td, ...styles.peer }}>{truncateHash(transfer.toPeer)}</td>
-              <td style={styles.td}>{formatBytes(transfer.sizeBytes)}</td>
-              <td style={styles.td}>{transfer.durationMs}ms</td>
-              <td style={{ ...styles.td, ...(transfer.success ? styles.success : styles.failed) }}>
+              <td className="d4-td--hash">{truncateHash(transfer.contentHash)}</td>
+              <td className="d4-td--peer">{truncateHash(transfer.fromPeer)}</td>
+              <td className="d4-td--peer">{truncateHash(transfer.toPeer)}</td>
+              <td>{formatBytes(transfer.sizeBytes)}</td>
+              <td>{transfer.durationMs}ms</td>
+              <td className={transfer.success ? 'd4-text-success' : 'd4-text-error'}>
                 {transfer.success ? 'Success' : 'Failed'}
               </td>
             </tr>
@@ -337,25 +222,19 @@ export function TransferHistory({ refreshKey }: Props) {
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div style={styles.pagination}>
+        <div className="d4-pagination">
           <button
-            style={{
-              ...styles.pageButton,
-              ...(page === 0 ? styles.pageButtonDisabled : {}),
-            }}
+            className="d4-btn d4-btn--sm"
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             disabled={page === 0}
           >
             Previous
           </button>
-          <span style={{ color: '#666', alignSelf: 'center' }}>
+          <span className="d4-text-dim" style={{ alignSelf: 'center' }}>
             Page {page + 1} of {totalPages}
           </span>
           <button
-            style={{
-              ...styles.pageButton,
-              ...(page >= totalPages - 1 ? styles.pageButtonDisabled : {}),
-            }}
+            className="d4-btn d4-btn--sm"
             onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
             disabled={page >= totalPages - 1}
           >

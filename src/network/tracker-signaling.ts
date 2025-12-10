@@ -508,14 +508,25 @@ export class TrackerSignaling {
         return;
       }
 
-      const timer = setTimeout(resolve, timeout);
+      let resolved = false;
+      const timer = setTimeout(() => {
+        if (!resolved) {
+          resolved = true;
+          pc.removeEventListener('icegatheringstatechange', handler);
+          resolve();
+        }
+      }, timeout);
 
-      pc.onicegatheringstatechange = () => {
-        if (pc.iceGatheringState === 'complete') {
+      const handler = () => {
+        if (pc.iceGatheringState === 'complete' && !resolved) {
+          resolved = true;
           clearTimeout(timer);
+          pc.removeEventListener('icegatheringstatechange', handler);
           resolve();
         }
       };
+
+      pc.addEventListener('icegatheringstatechange', handler);
     });
   }
 

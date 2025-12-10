@@ -1,0 +1,192 @@
+/**
+ * D4DA Input Components
+ */
+
+/* ==========================================================================
+   Base Input
+   ========================================================================== */
+
+.d4-input {
+  display: block;
+  width: 100%;
+  padding: var(--d4-space-4) var(--d4-space-6);
+  font-family: var(--d4-font-mono);
+  font-size: var(--d4-text-md);
+  line-height: var(--d4-leading-normal);
+  color: var(--d4-text-secondary);
+  background: var(--d4-bg-elevated);
+  border: 1px solid var(--d4-border-default);
+  border-radius: var(--d4-radius-md);
+  outline: none;
+  transition: border-color var(--d4-transition-base), box-shadow var(--d4-transition-base);
+}
+
+.d4-input:hover {
+  border-color: var(--d4-border-strong);
+}
+
+.d4-input:focus {
+  border-color: var(--d4-color-lime);
+  box-shadow: 0 0 0 1px var(--d4-color-lime-glow);
+}
+
+.d4-input::placeholder {
+  color: var(--d4-text-muted);
+}
+
+.d4-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Input Sizes
+   ========================================================================== */
+
+.d4-input--sm {
+  padding: var(--d4-space-2) var(--d4-space-4);
+  font-size: var(--d4-text-base);
+}
+
+.d4-input--lg {
+  padding: var(--d4-space-5) var(--d4-space-8);
+  font-size: var(--d4-text-lg);
+}
+
+/* ==========================================================================
+   Select
+   ========================================================================== */
+
+.d4-select {
+  display: block;
+  padding: var(--d4-space-4) var(--d4-space-6);
+  padding-right: var(--d4-space-16);
+  font-family: var(--d4-font-mono);
+  font-size: var(--d4-text-md);
+  line-height: var(--d4-leading-normal);
+  color: var(--d4-text-secondary);
+  background: var(--d4-bg-elevated);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23888'%3E%3Cpath d='M6 8L2 4h8z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  border: 1px solid var(--d4-border-default);
+  border-radius: var(--d4-radius-md);
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  transition: border-color var(--d4-transition-base);
+}
+
+.d4-select:hover {
+  border-color: var(--d4-border-strong);
+}
+
+.d4-select:focus {
+  border-color: var(--d4-color-lime);
+}
+
+.d4-select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   Textarea
+   ========================================================================== */
+
+.d4-textarea {
+  display: block;
+  width: 100%;
+  min-height: 100px;
+  padding: var(--d4-space-4) var(--d4-space-6);
+  font-family: var(--d4-font-mono);
+  font-size: var(--d4-text-md);
+  line-height: var(--d4-leading-relaxed);
+  color: var(--d4-text-secondary);
+  background: var(--d4-bg-elevated);
+  border: 1px solid var(--d4-border-default);
+  border-radius: var(--d4-radius-md);
+  outline: none;
+  resize: vertical;
+  transition: border-color var(--d4-transition-base);
+}
+
+.d4-textarea:focus {
+  border-color: var(--d4-color-lime);
+}
+
+/* ==========================================================================
+   Checkbox / Radio
+   ========================================================================== */
+
+.d4-checkbox,
+.d4-radio {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--d4-color-lime);
+}
+
+/* ==========================================================================
+   Input Group
+   ========================================================================== */
+
+.d4-input-group {
+  display: flex;
+  gap: var(--d4-space-4);
+  align-items: center;
+}
+
+.d4-input-group .d4-input {
+  flex: 1;
+}
+
+/* ==========================================================================
+   Form Field
+   ========================================================================== */
+
+.d4-field {
+  margin-bottom: var(--d4-space-8);
+}
+
+.d4-field__label {
+  display: block;
+  font-size: var(--d4-text-sm);
+  color: var(--d4-text-muted);
+  margin-bottom: var(--d4-space-2);
+  text-transform: uppercase;
+  letter-spacing: var(--d4-tracking-wide);
+}
+
+.d4-field__hint {
+  font-size: var(--d4-text-sm);
+  color: var(--d4-text-dim);
+  margin-top: var(--d4-space-2);
+}
+
+.d4-field__error {
+  font-size: var(--d4-text-sm);
+  color: var(--d4-color-error);
+  margin-top: var(--d4-space-2);
+}
+
+/* ==========================================================================
+   Search Input
+   ========================================================================== */
+
+.d4-search {
+  position: relative;
+}
+
+.d4-search .d4-input {
+  padding-left: var(--d4-space-16);
+}
+
+.d4-search__icon {
+  position: absolute;
+  left: var(--d4-space-6);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--d4-text-muted);
+  pointer-events: none;
+}

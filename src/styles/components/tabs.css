@@ -1,0 +1,182 @@
+/**
+ * D4DA Tab Components
+ */
+
+/* ==========================================================================
+   Tabs Container
+   ========================================================================== */
+
+.d4-tabs {
+  display: flex;
+  gap: var(--d4-space-2);
+  padding-bottom: var(--d4-space-6);
+  border-bottom: 1px solid var(--d4-border-subtle);
+  margin-bottom: var(--d4-space-10);
+}
+
+.d4-tabs--compact {
+  gap: 0;
+  margin-bottom: var(--d4-space-8);
+}
+
+/* ==========================================================================
+   Individual Tab
+   ========================================================================== */
+
+.d4-tab {
+  padding: var(--d4-space-4) var(--d4-space-8);
+  background: transparent;
+  border: none;
+  border-radius: var(--d4-radius-md) var(--d4-radius-md) 0 0;
+  color: var(--d4-text-muted);
+  cursor: pointer;
+  font-family: var(--d4-font-mono);
+  font-size: var(--d4-text-md);
+  font-weight: var(--d4-font-normal);
+  transition: all var(--d4-transition-base);
+  position: relative;
+}
+
+.d4-tab:hover {
+  color: var(--d4-text-secondary);
+  background: var(--d4-bg-elevated);
+}
+
+.d4-tab--active {
+  color: var(--d4-color-lime);
+  background: var(--d4-bg-elevated);
+}
+
+.d4-tab--active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--d4-color-lime);
+}
+
+/* ==========================================================================
+   Tab with Count
+   ========================================================================== */
+
+.d4-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--d4-space-2);
+  margin-left: var(--d4-space-3);
+  font-size: var(--d4-text-xs);
+  font-weight: var(--d4-font-semibold);
+  background: var(--d4-bg-hover);
+  color: var(--d4-text-muted);
+  border-radius: var(--d4-radius-full);
+}
+
+.d4-tab--active .d4-tab__count {
+  background: var(--d4-color-lime);
+  color: var(--d4-bg-base);
+}
+
+/* ==========================================================================
+   Pill Tabs (alternative style)
+   ========================================================================== */
+
+.d4-tabs--pills {
+  border-bottom: none;
+  gap: var(--d4-space-2);
+  padding: var(--d4-space-2);
+  background: var(--d4-bg-surface);
+  border-radius: var(--d4-radius-lg);
+}
+
+.d4-tabs--pills .d4-tab {
+  border-radius: var(--d4-radius-md);
+  padding: var(--d4-space-3) var(--d4-space-6);
+}
+
+.d4-tabs--pills .d4-tab--active {
+  background: var(--d4-color-lime);
+  color: var(--d4-bg-base);
+}
+
+.d4-tabs--pills .d4-tab--active::after {
+  display: none;
+}
+
+/* ==========================================================================
+   Vertical Tabs
+   ========================================================================== */
+
+.d4-tabs--vertical {
+  flex-direction: column;
+  border-bottom: none;
+  border-right: 1px solid var(--d4-border-subtle);
+  padding-bottom: 0;
+  padding-right: var(--d4-space-6);
+  margin-bottom: 0;
+  margin-right: var(--d4-space-10);
+}
+
+.d4-tabs--vertical .d4-tab {
+  border-radius: var(--d4-radius-md) 0 0 var(--d4-radius-md);
+  text-align: left;
+}
+
+.d4-tabs--vertical .d4-tab--active::after {
+  bottom: 0;
+  left: auto;
+  right: -1px;
+  top: 0;
+  width: 2px;
+  height: auto;
+}
+
+/* ==========================================================================
+   Tab Panel
+   ========================================================================== */
+
+.d4-tab-panel {
+  display: none;
+}
+
+.d4-tab-panel--active {
+  display: block;
+}
+
+/* ==========================================================================
+   Metric Buttons (like tabs but for chart metrics)
+   ========================================================================== */
+
+.d4-metric-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--d4-space-2);
+  margin-bottom: var(--d4-space-8);
+}
+
+.d4-metric-btn {
+  padding: var(--d4-space-2) var(--d4-space-4);
+  background: var(--d4-bg-elevated);
+  border: 1px solid var(--d4-border-default);
+  border-radius: var(--d4-radius-md);
+  color: var(--d4-text-muted);
+  cursor: pointer;
+  font-family: var(--d4-font-mono);
+  font-size: var(--d4-text-sm);
+  transition: all var(--d4-transition-base);
+}
+
+.d4-metric-btn:hover {
+  border-color: var(--d4-border-strong);
+  color: var(--d4-text-secondary);
+}
+
+.d4-metric-btn--active {
+  border-color: var(--d4-color-lime);
+  color: var(--d4-color-lime);
+  background: var(--d4-color-lime-glow);
+}

@@ -20,116 +20,8 @@ type SortField = 'id' | 'state' | 'reputation' | 'transferCount' | 'lastSeen' | 
 type SortDirection = 'asc' | 'desc';
 
 // =============================================================================
-// Styles
+// Styles - Using CSS classes from design system
 // =============================================================================
-
-const styles = {
-  container: {
-    width: '100%',
-  },
-  controls: {
-    display: 'flex',
-    gap: '12px',
-    marginBottom: '16px',
-    alignItems: 'center',
-  },
-  search: {
-    flex: 1,
-    padding: '8px 12px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '4px',
-    color: '#ccc',
-    fontSize: '13px',
-    outline: 'none',
-  },
-  filter: {
-    padding: '8px 12px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '4px',
-    color: '#ccc',
-    fontSize: '13px',
-    cursor: 'pointer',
-  },
-  table: {
-    width: '100%',
-    borderCollapse: 'collapse' as const,
-    fontSize: '13px',
-  },
-  th: {
-    textAlign: 'left' as const,
-    padding: '12px 8px',
-    borderBottom: '1px solid #333',
-    color: '#888',
-    fontWeight: 500,
-    cursor: 'pointer',
-    userSelect: 'none' as const,
-  },
-  thActive: {
-    color: '#daf902',
-  },
-  td: {
-    padding: '12px 8px',
-    borderBottom: '1px solid #222',
-    color: '#ccc',
-  },
-  row: {
-    cursor: 'pointer',
-    transition: 'background 0.2s',
-  },
-  rowHover: {
-    background: '#1a1a1a',
-  },
-  peerId: {
-    fontFamily: 'monospace',
-    color: '#00eeee',
-  },
-  stateConnected: {
-    color: '#7fff7f',
-  },
-  stateConnecting: {
-    color: '#daf902',
-  },
-  stateDisconnected: {
-    color: '#666',
-  },
-  stateFailed: {
-    color: '#ff4444',
-  },
-  reputation: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-  },
-  reputationBar: {
-    width: '60px',
-    height: '6px',
-    background: '#333',
-    borderRadius: '3px',
-    overflow: 'hidden',
-  },
-  reputationFill: {
-    height: '100%',
-    borderRadius: '3px',
-    transition: 'width 0.3s',
-  },
-  empty: {
-    textAlign: 'center' as const,
-    color: '#666',
-    padding: '40px 20px',
-  },
-  relayBadge: {
-    display: 'inline-block',
-    padding: '2px 6px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '3px',
-    fontSize: '10px',
-    color: '#888',
-    marginLeft: '8px',
-  },
-};
 
 // =============================================================================
 // Helpers
@@ -140,24 +32,24 @@ function truncatePeerId(peerId: string): string {
   return `${peerId.slice(0, 8)}...${peerId.slice(-6)}`;
 }
 
-function getStateStyle(state: PeerConnectionState) {
+function getStateClass(state: PeerConnectionState): string {
   switch (state) {
     case 'connected':
-      return styles.stateConnected;
+      return 'd4-state--connected';
     case 'connecting':
-      return styles.stateConnecting;
+      return 'd4-state--connecting';
     case 'failed':
-      return styles.stateFailed;
+      return 'd4-state--failed';
     default:
-      return styles.stateDisconnected;
+      return 'd4-state--disconnected';
   }
 }
 
 function getReputationColor(reputation: number): string {
-  if (reputation >= 80) return '#7fff7f';
-  if (reputation >= 50) return '#daf902';
-  if (reputation >= 20) return '#ffcc00';
-  return '#ff4444';
+  if (reputation >= 80) return 'var(--d4-color-success)';
+  if (reputation >= 50) return 'var(--d4-color-lime)';
+  if (reputation >= 20) return 'var(--d4-color-warning)';
+  return 'var(--d4-color-error)';
 }
 
 function formatLastSeen(timestamp: number): string {
@@ -275,10 +167,10 @@ export function PeerList({ stats, onSelectPeer, refreshKey }: Props) {
 
   if (peers.length === 0) {
     return (
-      <div style={styles.container}>
-        <div style={styles.empty}>
-          <p>No peers discovered yet</p>
-          <p style={{ marginTop: '8px', fontSize: '12px' }}>
+      <div>
+        <div className="d4-empty">
+          <p className="d4-empty__title">No peers discovered yet</p>
+          <p className="d4-empty__description">
             Peers will appear here once the network connects
           </p>
         </div>
@@ -287,18 +179,18 @@ export function PeerList({ stats, onSelectPeer, refreshKey }: Props) {
   }
 
   return (
-    <div style={styles.container}>
+    <div>
       {/* Controls */}
-      <div style={styles.controls}>
+      <div className="d4-table-controls">
         <input
           type="text"
           placeholder="Search by peer ID or address..."
-          style={styles.search}
+          className="d4-input"
           value={search}
           onInput={(e) => setSearch((e.target as HTMLInputElement).value)}
         />
         <select
-          style={styles.filter}
+          className="d4-select"
           value={stateFilter}
           onChange={(e) =>
             setStateFilter((e.target as HTMLSelectElement).value as PeerConnectionState | 'all')
@@ -313,41 +205,41 @@ export function PeerList({ stats, onSelectPeer, refreshKey }: Props) {
       </div>
 
       {/* Table */}
-      <table style={styles.table}>
+      <table className="d4-table">
         <thead>
           <tr>
             <th
-              style={{ ...styles.th, ...(sortField === 'id' ? styles.thActive : {}) }}
+              className={`d4-th--sortable ${sortField === 'id' ? 'd4-th--active' : ''}`}
               onClick={() => handleSort('id')}
             >
               Peer ID{renderSortIndicator('id')}
             </th>
             <th
-              style={{ ...styles.th, ...(sortField === 'state' ? styles.thActive : {}) }}
+              className={`d4-th--sortable ${sortField === 'state' ? 'd4-th--active' : ''}`}
               onClick={() => handleSort('state')}
             >
               State{renderSortIndicator('state')}
             </th>
             <th
-              style={{ ...styles.th, ...(sortField === 'reputation' ? styles.thActive : {}) }}
+              className={`d4-th--sortable ${sortField === 'reputation' ? 'd4-th--active' : ''}`}
               onClick={() => handleSort('reputation')}
             >
               Reputation{renderSortIndicator('reputation')}
             </th>
             <th
-              style={{ ...styles.th, ...(sortField === 'transferCount' ? styles.thActive : {}) }}
+              className={`d4-th--sortable ${sortField === 'transferCount' ? 'd4-th--active' : ''}`}
               onClick={() => handleSort('transferCount')}
             >
               Transfers{renderSortIndicator('transferCount')}
             </th>
             <th
-              style={{ ...styles.th, ...(sortField === 'lastSeen' ? styles.thActive : {}) }}
+              className={`d4-th--sortable ${sortField === 'lastSeen' ? 'd4-th--active' : ''}`}
               onClick={() => handleSort('lastSeen')}
             >
               Last Seen{renderSortIndicator('lastSeen')}
             </th>
             <th
-              style={{ ...styles.th, ...(sortField === 'rtt' ? styles.thActive : {}) }}
+              className={`d4-th--sortable ${sortField === 'rtt' ? 'd4-th--active' : ''}`}
               onClick={() => handleSort('rtt')}
             >
               RTT{renderSortIndicator('rtt')}
@@ -358,40 +250,35 @@ export function PeerList({ stats, onSelectPeer, refreshKey }: Props) {
           {filteredPeers.map((peer) => (
             <tr
               key={peer.id}
-              style={{
-                ...styles.row,
-                ...(hoveredRow === peer.id ? styles.rowHover : {}),
-              }}
+              className="d4-tr--interactive"
               onClick={() => onSelectPeer(peer)}
-              onMouseEnter={() => setHoveredRow(peer.id)}
-              onMouseLeave={() => setHoveredRow(null)}
             >
-              <td style={{ ...styles.td, ...styles.peerId }}>{truncatePeerId(peer.id)}</td>
-              <td style={{ ...styles.td, ...getStateStyle(peer.state) }}>{peer.state}</td>
-              <td style={styles.td}>
-                <div style={styles.reputation}>
-                  <div style={styles.reputationBar}>
+              <td className="d4-td--hash">{truncatePeerId(peer.id)}</td>
+              <td className={getStateClass(peer.state)}>{peer.state}</td>
+              <td>
+                <div className="d4-progress">
+                  <div className="d4-progress__bar">
                     <div
+                      className="d4-progress__fill"
                       style={{
-                        ...styles.reputationFill,
                         width: `${peer.reputation}%`,
                         background: getReputationColor(peer.reputation),
                       }}
                     />
                   </div>
-                  <span>{peer.reputation}</span>
+                  <span className="d4-progress__value">{peer.reputation}</span>
                 </div>
               </td>
-              <td style={styles.td}>{peer.transferCount}</td>
-              <td style={styles.td}>{formatLastSeen(peer.lastSeen)}</td>
-              <td style={styles.td}>{peer.rtt ? `${peer.rtt}ms` : '-'}</td>
+              <td>{peer.transferCount}</td>
+              <td className="d4-td--muted">{formatLastSeen(peer.lastSeen)}</td>
+              <td>{peer.rtt ? `${peer.rtt}ms` : '-'}</td>
             </tr>
           ))}
         </tbody>
       </table>
 
       {filteredPeers.length === 0 && peers.length > 0 && (
-        <div style={{ ...styles.empty, padding: '20px' }}>No peers match your filters</div>
+        <div className="d4-empty" style={{ padding: 'var(--d4-space-10)' }}>No peers match your filters</div>
       )}
     </div>
   );

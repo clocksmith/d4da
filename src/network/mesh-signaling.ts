@@ -66,7 +66,7 @@ export interface MeshSignalingHandlers {
   onNetworkStats?: (stats: MeshNetworkStats) => void;
   // Data sharing handlers
   onDataRequest?: (from: PeerId, seriesId: string, msgId: string) => void;
-  onDataResponse?: (from: PeerId, seriesId: string, data: { timestamps: number[]; values: number[] } | null, verified?: VerifiedDataPacket) => void;
+  onDataResponse?: (from: PeerId, seriesId: string, data: { timestamps: number[]; values: number[] } | null, msgId: string, verified?: VerifiedDataPacket) => void;
   onDataHave?: (from: PeerId, seriesIds: string[]) => void;
 }
 
@@ -106,7 +106,7 @@ export class MeshSignaling {
   private pendingConnections = new Map<PeerId, RTCPeerConnection>();
 
   // Message dedup (prevent relay loops)
-  private seenMessages = new Set<string>();
+  private seenMessages = new Map<string, number>(); // msgId -> timestamp
 
   // Bootstrap mechanisms
   private trackerSignaling: TrackerSignaling | null = null;
@@ -347,6 +347,14 @@ export class MeshSignaling {
   }
 
   /**
+   * Get peer info including lastSeen
+   */
+  getPeerInfo(peerId: PeerId): { lastSeen: number } | null {
+    const peer = this.peers.get(peerId);
+    return peer ? { lastSeen: peer.lastSeen } : null;
+  }
+
+  /**
    * Check if running
    */
   isRunning(): boolean {
@@ -425,15 +433,20 @@ export class MeshSignaling {
   }
 
   private routeMeshMessage(message: MeshMessage, receivedFrom: PeerId): void {
+    const now = Date.now();
+
     // Check for message loops
     if ('msgId' in message) {
       if (this.seenMessages.has(message.msgId)) return;
-      this.seenMessages.add(message.msgId);
+      this.seenMessages.set(message.msgId, now);
 
-      // Cleanup old message IDs
-      if (this.seenMessages.size > 1000) {
-        const arr = Array.from(this.seenMessages);
-        this.seenMessages = new Set(arr.slice(-500));
+      // TTL-based cleanup - remove messages older than MESSAGE_TTL (30s)
+      if (this.seenMessages.size > 500) {
+        for (const [msgId, timestamp] of this.seenMessages) {
+          if (now - timestamp > MESSAGE_TTL) {
+            this.seenMessages.delete(msgId);
+          }
+        }
       }
     }
 
@@ -508,7 +521,7 @@ export class MeshSignaling {
       case 'data-response':
         if (message.to === this.peerId) {
           // Data response for us - pass along verified packet if present
-          this.handlers.onDataResponse?.(message.from, message.seriesId, message.data, message.verified);
+          this.handlers.onDataResponse?.(message.from, message.seriesId, message.data, message.msgId, message.verified);
         }
         break;
 
@@ -645,6 +658,20 @@ export class MeshSignaling {
     this.pendingConnections.delete(peerId);
     this.knownPeers.add(peerId);
 
+    // Check if we already have a working connection to this peer
+    const existingPeer = this.peers.get(peerId);
+    if (existingPeer && existingPeer.dataChannel.readyState === 'open') {
+      // Already have a working connection - close the new one
+      console.log(`[MeshSignaling] Already connected to ${peerId.slice(0, 8)}, ignoring duplicate`);
+      pc.close();
+      return;
+    }
+
+    // Close old connection if it exists but isn't working
+    if (existingPeer) {
+      existingPeer.connection.close();
+    }
+
     const peer: MeshPeer = {
       peerId,
       connection: pc,
@@ -653,9 +680,14 @@ export class MeshSignaling {
       isRelay: true,
     };
 
+    const isNew = !this.peers.has(peerId);
     this.peers.set(peerId, peer);
     console.log(`[MeshSignaling] Connected to peer: ${peerId.slice(0, 8)} (total: ${this.peers.size})`);
-    this.handlers.onPeerConnected?.(peerId);
+
+    // Only notify if this is a genuinely new peer
+    if (isNew) {
+      this.handlers.onPeerConnected?.(peerId);
+    }
     this.updateStats();
   }
 
@@ -761,14 +793,25 @@ export class MeshSignaling {
         return;
       }
 
-      const timer = setTimeout(resolve, timeout);
+      let resolved = false;
+      const timer = setTimeout(() => {
+        if (!resolved) {
+          resolved = true;
+          pc.removeEventListener('icegatheringstatechange', handler);
+          resolve();
+        }
+      }, timeout);
 
-      pc.onicegatheringstatechange = () => {
-        if (pc.iceGatheringState === 'complete') {
+      const handler = () => {
+        if (pc.iceGatheringState === 'complete' && !resolved) {
+          resolved = true;
           clearTimeout(timer);
+          pc.removeEventListener('icegatheringstatechange', handler);
           resolve();
         }
       };
+
+      pc.addEventListener('icegatheringstatechange', handler);
     });
   }
 

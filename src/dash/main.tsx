@@ -23,12 +23,6 @@ import { bootstrapNetwork, exposeNetworkForDashboard } from '../network';
 import type { PeerInfo } from '../network/types';
 
 // Bootstrap network if not already available (standalone dashboard mode)
-declare global {
-  interface Window {
-    __D4DA_NETWORK__?: unknown;
-  }
-}
-
 if (!window.__D4DA_NETWORK__) {
   console.log('[Dashboard] No network found, bootstrapping standalone...');
   bootstrapNetwork()
@@ -50,109 +44,22 @@ if (!window.__D4DA_NETWORK__) {
 type Tab = 'peers' | 'transfers' | 'content' | 'receipts' | 'charts' | 'storage';
 
 // =============================================================================
-// Styles
+// Styles - Using CSS classes from design system
 // =============================================================================
 
-const styles = {
-  container: {
-    minHeight: '100vh',
-  },
-  header: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: '24px',
-    paddingBottom: '16px',
-    borderBottom: '1px solid #222',
-  },
-  title: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '12px',
-  },
-  h1: {
-    fontSize: '24px',
-    fontWeight: 600,
-    color: '#daf902',
-    letterSpacing: '-0.5px',
-  },
-  backLink: {
-    color: '#666',
-    textDecoration: 'none',
-    fontSize: '13px',
-    padding: '6px 12px',
-    border: '1px solid #333',
-    borderRadius: '4px',
-    transition: 'all 0.2s',
-  },
-  actions: {
-    display: 'flex',
-    gap: '8px',
-  },
-  button: {
-    padding: '8px 16px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '4px',
-    color: '#ccc',
-    cursor: 'pointer',
-    fontSize: '13px',
-    transition: 'all 0.2s',
-  },
-  buttonPrimary: {
-    background: '#daf902',
-    color: '#000',
-    border: '1px solid #daf902',
-    fontWeight: 600,
-  },
-  tabs: {
-    display: 'flex',
-    gap: '4px',
-    marginBottom: '20px',
-    borderBottom: '1px solid #222',
-    paddingBottom: '12px',
-  },
-  tab: {
-    padding: '8px 16px',
-    background: 'transparent',
-    border: 'none',
-    borderRadius: '4px 4px 0 0',
-    color: '#888',
-    cursor: 'pointer',
-    fontSize: '13px',
-    transition: 'all 0.2s',
-  },
-  tabActive: {
-    background: '#1a1a1a',
-    color: '#daf902',
-    borderBottom: '2px solid #daf902',
-  },
-  content: {
-    background: '#0f0f0f',
-    border: '1px solid #222',
-    borderRadius: '8px',
-    padding: '20px',
-    minHeight: '400px',
-  },
-  status: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    fontSize: '12px',
-    color: '#666',
-  },
-  statusDot: {
-    width: '8px',
-    height: '8px',
-    borderRadius: '50%',
-  },
-  loading: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    height: '200px',
-    color: '#666',
-  },
+// Dynamic color helper for status dot
+const getStatusDotClass = (state: string | undefined) => {
+  if (!state) return 'd4-status-dot d4-status-dot--disconnected';
+  switch (state) {
+    case 'connected':
+      return 'd4-status-dot d4-status-dot--connected';
+    case 'connecting':
+      return 'd4-status-dot d4-status-dot--connecting';
+    case 'error':
+      return 'd4-status-dot d4-status-dot--error';
+    default:
+      return 'd4-status-dot d4-status-dot--disconnected';
+  }
 };
 
 // =============================================================================
@@ -162,14 +69,11 @@ const styles = {
 function NetworkDashboard() {
   const [activeTab, setActiveTab] = useState<Tab>('peers');
   const [selectedPeer, setSelectedPeer] = useState<PeerInfo | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
 
-  const { stats, isLoading, error, refresh } = useNetworkStats(2000); // 2s polling
+  const { stats, isLoading, error } = useNetworkStats(2000); // 2s polling
 
-  const handleRefresh = useCallback(() => {
-    refresh();
-    setRefreshKey((k) => k + 1);
-  }, [refresh]);
+  // Child components use stats.timestamp as refresh trigger (auto-increments every 2s)
+  const refreshKey = stats?.timestamp ?? 0;
 
   const handleExport = useCallback(() => {
     if (!stats) return;
@@ -190,18 +94,11 @@ function NetworkDashboard() {
     URL.revokeObjectURL(url);
   }, [stats]);
 
-  const getStatusColor = () => {
-    if (!stats) return '#666';
-    if (stats.state === 'connected') return '#7fff7f';
-    if (stats.state === 'connecting') return '#daf902';
-    if (stats.state === 'error') return '#ff4444';
-    return '#666';
-  };
-
   const getStatusText = () => {
     if (!stats) return 'Loading...';
-    if (stats.state === 'connected') {
-      const peerCount = stats.discovery?.connectedPeers ?? 0;
+    // Use mesh peers as primary peer count (discovery is legacy)
+    const peerCount = stats.mesh?.directPeers ?? 0;
+    if (stats.state === 'connected' || peerCount > 0) {
       return `Connected (${peerCount} peer${peerCount !== 1 ? 's' : ''})`;
     }
     if (stats.state === 'connecting') return 'Connecting...';
@@ -219,30 +116,21 @@ function NetworkDashboard() {
   ];
 
   return (
-    <div style={styles.container}>
+    <div className="d4-page">
       {/* Header */}
-      <header style={styles.header}>
-        <div style={styles.title}>
-          <h1 style={styles.h1}>D4DA Network Monitor</h1>
-          <a href="/" style={styles.backLink}>
+      <header className="d4-flex d4-items-center d4-justify-between" style={{ marginBottom: 'var(--d4-space-12)', paddingBottom: 'var(--d4-space-8)', borderBottom: '1px solid var(--d4-border-subtle)' }}>
+        <div className="d4-flex d4-items-center d4-gap-6">
+          <h1 className="d4-title">D4DA Network Monitor</h1>
+          <a href="/" className="d4-btn d4-btn--ghost d4-btn--sm">
             Back to App
           </a>
         </div>
-        <div style={styles.actions}>
-          <div style={styles.status}>
-            <div
-              style={{
-                ...styles.statusDot,
-                background: getStatusColor(),
-                boxShadow: `0 0 8px ${getStatusColor()}`,
-              }}
-            />
+        <div className="d4-flex d4-items-center d4-gap-4">
+          <div className="d4-status">
+            <div className={getStatusDotClass(stats?.state)} />
             <span>{getStatusText()}</span>
           </div>
-          <button style={styles.button} onClick={handleRefresh}>
-            Refresh
-          </button>
-          <button style={{ ...styles.button, ...styles.buttonPrimary }} onClick={handleExport}>
+          <button className="d4-btn d4-btn--primary" onClick={handleExport}>
             Export
           </button>
         </div>
@@ -252,14 +140,11 @@ function NetworkDashboard() {
       <NetworkOverview stats={stats} isLoading={isLoading} />
 
       {/* Tabs */}
-      <div style={styles.tabs}>
+      <div className="d4-tabs">
         {tabs.map((tab) => (
           <button
             key={tab.id}
-            style={{
-              ...styles.tab,
-              ...(activeTab === tab.id ? styles.tabActive : {}),
-            }}
+            className={`d4-tab ${activeTab === tab.id ? 'd4-tab--active' : ''}`}
             onClick={() => setActiveTab(tab.id)}
           >
             {tab.label}
@@ -268,9 +153,9 @@ function NetworkDashboard() {
       </div>
 
       {/* Tab Content */}
-      <div style={styles.content}>
+      <div className="d4-panel">
         {error && (
-          <div style={{ color: '#ff4444', marginBottom: '16px' }}>Error: {error.message}</div>
+          <div className="d4-text-error" style={{ marginBottom: 'var(--d4-space-8)' }}>Error: {error.message}</div>
         )}
 
         {activeTab === 'peers' && (

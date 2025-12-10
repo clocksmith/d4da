@@ -16,140 +16,6 @@ interface Props {
 type SettlementFilter = 'all' | 'settled' | 'unsettled';
 
 // =============================================================================
-// Styles
-// =============================================================================
-
-const styles = {
-  container: {
-    width: '100%',
-  },
-  controls: {
-    display: 'flex',
-    gap: '12px',
-    marginBottom: '16px',
-    alignItems: 'center',
-  },
-  search: {
-    flex: 1,
-    padding: '8px 12px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '4px',
-    color: '#ccc',
-    fontSize: '13px',
-    outline: 'none',
-  },
-  filter: {
-    padding: '8px 12px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '4px',
-    color: '#ccc',
-    fontSize: '13px',
-    cursor: 'pointer',
-  },
-  button: {
-    padding: '8px 16px',
-    background: '#daf902',
-    border: 'none',
-    borderRadius: '4px',
-    color: '#000',
-    cursor: 'pointer',
-    fontSize: '13px',
-    fontWeight: 600,
-  },
-  buttonDisabled: {
-    background: '#333',
-    color: '#666',
-    cursor: 'not-allowed',
-  },
-  table: {
-    width: '100%',
-    borderCollapse: 'collapse' as const,
-    fontSize: '13px',
-  },
-  th: {
-    textAlign: 'left' as const,
-    padding: '12px 8px',
-    borderBottom: '1px solid #333',
-    color: '#888',
-    fontWeight: 500,
-  },
-  td: {
-    padding: '12px 8px',
-    borderBottom: '1px solid #222',
-    color: '#ccc',
-  },
-  hash: {
-    fontFamily: 'monospace',
-    color: '#00eeee',
-  },
-  address: {
-    fontFamily: 'monospace',
-    color: '#daf902',
-  },
-  settled: {
-    color: '#7fff7f',
-  },
-  unsettled: {
-    color: '#ffcc00',
-  },
-  txLink: {
-    color: '#00eeee',
-    textDecoration: 'none',
-  },
-  empty: {
-    textAlign: 'center' as const,
-    color: '#666',
-    padding: '40px 20px',
-  },
-  stats: {
-    display: 'flex',
-    gap: '24px',
-    marginBottom: '16px',
-    padding: '12px 16px',
-    background: '#1a1a1a',
-    borderRadius: '8px',
-    fontSize: '13px',
-  },
-  statItem: {
-    display: 'flex',
-    gap: '8px',
-  },
-  statLabel: {
-    color: '#666',
-  },
-  statValue: {
-    color: '#ccc',
-    fontFamily: 'monospace',
-  },
-  checkbox: {
-    width: '16px',
-    height: '16px',
-    cursor: 'pointer',
-  },
-  pagination: {
-    display: 'flex',
-    justifyContent: 'center',
-    gap: '8px',
-    marginTop: '16px',
-  },
-  pageButton: {
-    padding: '6px 12px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '4px',
-    color: '#ccc',
-    cursor: 'pointer',
-    fontSize: '12px',
-  },
-  pageButtonDisabled: {
-    opacity: 0.5,
-    cursor: 'not-allowed',
-  },
-};
-
-// =============================================================================
 // Helpers
 // =============================================================================
 
@@ -285,10 +151,10 @@ export function ReceiptManager({ refreshKey }: Props) {
 
   if (receipts.length === 0) {
     return (
-      <div style={styles.container}>
-        <div style={styles.empty}>
-          <p>No receipts recorded yet</p>
-          <p style={{ marginTop: '8px', fontSize: '12px' }}>
+      <div>
+        <div className="d4-empty">
+          <p className="d4-empty__title">No receipts recorded yet</p>
+          <p className="d4-empty__description">
             Transfer receipts will appear here as data is exchanged on the network
           </p>
         </div>
@@ -297,33 +163,33 @@ export function ReceiptManager({ refreshKey }: Props) {
   }
 
   return (
-    <div style={styles.container}>
+    <div>
       {/* Stats Summary */}
-      <div style={styles.stats}>
-        <div style={styles.statItem}>
-          <span style={styles.statLabel}>Total:</span>
-          <span style={styles.statValue}>{stats.total}</span>
+      <div className="d4-flex d4-gap-8" style={{ marginBottom: 'var(--d4-space-8)', padding: 'var(--d4-space-6) var(--d4-space-8)', background: 'var(--d4-bg-elevated)', borderRadius: 'var(--d4-radius-xl)' }}>
+        <div className="d4-flex d4-gap-4">
+          <span className="d4-text-dim">Total:</span>
+          <span className="d4-mono">{stats.total}</span>
         </div>
-        <div style={styles.statItem}>
-          <span style={styles.statLabel}>Settled:</span>
-          <span style={{ ...styles.statValue, color: '#7fff7f' }}>{stats.settled}</span>
+        <div className="d4-flex d4-gap-4">
+          <span className="d4-text-dim">Settled:</span>
+          <span className="d4-mono d4-text-success">{stats.settled}</span>
         </div>
-        <div style={styles.statItem}>
-          <span style={styles.statLabel}>Unsettled:</span>
-          <span style={{ ...styles.statValue, color: '#ffcc00' }}>{stats.unsettled}</span>
+        <div className="d4-flex d4-gap-4">
+          <span className="d4-text-dim">Unsettled:</span>
+          <span className="d4-mono d4-text-warning">{stats.unsettled}</span>
         </div>
-        <div style={styles.statItem}>
-          <span style={styles.statLabel}>Total Volume:</span>
-          <span style={styles.statValue}>{formatBytes(stats.totalBytes)}</span>
+        <div className="d4-flex d4-gap-4">
+          <span className="d4-text-dim">Total Volume:</span>
+          <span className="d4-mono">{formatBytes(stats.totalBytes)}</span>
         </div>
       </div>
 
       {/* Controls */}
-      <div style={styles.controls}>
+      <div className="d4-table-controls">
         <input
           type="text"
           placeholder="Search by hash, feed, or address..."
-          style={styles.search}
+          className="d4-input"
           value={search}
           onInput={(e) => {
             setSearch((e.target as HTMLInputElement).value);
@@ -331,7 +197,7 @@ export function ReceiptManager({ refreshKey }: Props) {
           }}
         />
         <select
-          style={styles.filter}
+          className="d4-select"
           value={settlementFilter}
           onChange={(e) => {
             setSettlementFilter((e.target as HTMLSelectElement).value as SettlementFilter);
@@ -343,66 +209,60 @@ export function ReceiptManager({ refreshKey }: Props) {
           <option value="unsettled">Unsettled</option>
         </select>
         <button
-          style={{
-            ...styles.button,
-            ...(unsettledSelected.length === 0 ? styles.buttonDisabled : {}),
-          }}
+          className="d4-btn d4-btn--primary"
           onClick={handleSettleBatch}
           disabled={unsettledSelected.length === 0}
         >
           Settle ({unsettledSelected.length})
         </button>
-        <button
-          style={{ ...styles.button, background: '#1a1a1a', color: '#ccc', border: '1px solid #333' }}
-          onClick={handleExport}
-        >
+        <button className="d4-btn" onClick={handleExport}>
           Export
         </button>
       </div>
 
       {/* Table */}
-      <table style={styles.table}>
+      <table className="d4-table">
         <thead>
           <tr>
-            <th style={styles.th}>
+            <th>
               <input
                 type="checkbox"
-                style={styles.checkbox}
+                className="d4-checkbox"
                 checked={selectedIds.size === paginatedReceipts.length && paginatedReceipts.length > 0}
                 onChange={handleSelectAll}
               />
             </th>
-            <th style={styles.th}>Time</th>
-            <th style={styles.th}>Data Hash</th>
-            <th style={styles.th}>From</th>
-            <th style={styles.th}>To</th>
-            <th style={styles.th}>Size</th>
-            <th style={styles.th}>Status</th>
+            <th>Time</th>
+            <th>Data Hash</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Size</th>
+            <th>Status</th>
           </tr>
         </thead>
         <tbody>
           {paginatedReceipts.map((receipt) => (
             <tr key={receipt.id}>
-              <td style={styles.td}>
+              <td>
                 <input
                   type="checkbox"
-                  style={styles.checkbox}
+                  className="d4-checkbox"
                   checked={selectedIds.has(receipt.id)}
                   onChange={() => handleSelect(receipt.id)}
                 />
               </td>
-              <td style={styles.td}>{formatTime(receipt.timestamp)}</td>
-              <td style={{ ...styles.td, ...styles.hash }}>{truncateHash(receipt.dataHash)}</td>
-              <td style={{ ...styles.td, ...styles.address }}>{truncateHash(receipt.from)}</td>
-              <td style={{ ...styles.td, ...styles.address }}>{truncateHash(receipt.to)}</td>
-              <td style={styles.td}>{formatBytes(receipt.sizeBytes)}</td>
-              <td style={{ ...styles.td, ...(receipt.settled ? styles.settled : styles.unsettled) }}>
+              <td>{formatTime(receipt.timestamp)}</td>
+              <td className="d4-td--hash">{truncateHash(receipt.dataHash)}</td>
+              <td className="d4-td--peer">{truncateHash(receipt.from)}</td>
+              <td className="d4-td--peer">{truncateHash(receipt.to)}</td>
+              <td>{formatBytes(receipt.sizeBytes)}</td>
+              <td className={receipt.settled ? 'd4-text-success' : 'd4-text-warning'}>
                 {receipt.settled ? (
                   <a
                     href={`https://basescan.org/tx/${receipt.settlementTx}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={styles.txLink}
+                    className="d4-text-cyan"
                   >
                     Settled
                   </a>
@@ -417,25 +277,19 @@ export function ReceiptManager({ refreshKey }: Props) {
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div style={styles.pagination}>
+        <div className="d4-pagination">
           <button
-            style={{
-              ...styles.pageButton,
-              ...(page === 0 ? styles.pageButtonDisabled : {}),
-            }}
+            className="d4-btn d4-btn--sm"
             onClick={() => setPage((p) => Math.max(0, p - 1))}
             disabled={page === 0}
           >
             Previous
           </button>
-          <span style={{ color: '#666', alignSelf: 'center' }}>
+          <span className="d4-text-dim" style={{ alignSelf: 'center' }}>
             Page {page + 1} of {totalPages}
           </span>
           <button
-            style={{
-              ...styles.pageButton,
-              ...(page >= totalPages - 1 ? styles.pageButtonDisabled : {}),
-            }}
+            className="d4-btn d4-btn--sm"
             onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
             disabled={page >= totalPages - 1}
           >

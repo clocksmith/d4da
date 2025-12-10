@@ -22,57 +22,24 @@ interface StatCardProps {
 }
 
 // =============================================================================
-// Styles
+// Styles - Using CSS classes from design system
 // =============================================================================
-
-const styles = {
-  container: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-    gap: '12px',
-    marginBottom: '24px',
-  },
-  card: {
-    background: '#0f0f0f',
-    border: '1px solid #222',
-    borderRadius: '8px',
-    padding: '16px',
-    textAlign: 'center' as const,
-  },
-  cardLabel: {
-    fontSize: '11px',
-    color: '#666',
-    textTransform: 'uppercase' as const,
-    letterSpacing: '0.5px',
-    marginBottom: '8px',
-  },
-  cardValue: {
-    fontSize: '28px',
-    fontWeight: 600,
-    lineHeight: 1,
-    marginBottom: '4px',
-  },
-  cardSubValue: {
-    fontSize: '11px',
-    color: '#666',
-  },
-  loading: {
-    color: '#444',
-  },
-};
 
 // =============================================================================
 // Components
 // =============================================================================
 
-function StatCard({ label, value, subValue, color = '#daf902', isLoading }: StatCardProps) {
+function StatCard({ label, value, subValue, color = 'var(--d4-color-lime)', isLoading }: StatCardProps) {
   return (
-    <div style={styles.card}>
-      <div style={styles.cardLabel}>{label}</div>
-      <div style={{ ...styles.cardValue, color: isLoading ? '#444' : color }}>
+    <div className="d4-stat-card">
+      <div className="d4-stat-card__label">{label}</div>
+      <div
+        className="d4-stat-card__value"
+        style={{ color: isLoading ? 'var(--d4-border-strong)' : color }}
+      >
         {isLoading ? '-' : value}
       </div>
-      {subValue && <div style={styles.cardSubValue}>{subValue}</div>}
+      {subValue && <div className="d4-stat-card__sub">{subValue}</div>}
     </div>
   );
 }
@@ -94,12 +61,11 @@ function formatPercent(value: number): string {
 // =============================================================================
 
 export function NetworkOverview({ stats, isLoading }: Props) {
-  const peers = stats?.discovery?.connectedPeers ?? 0;
-  const totalPeers = stats?.discovery?.totalPeers ?? 0;
-  const dhtContent = stats?.dht?.contentHashes ?? 0;
-  const dhtProviders = stats?.dht?.totalProviders ?? 0;
+  // Use mesh peers as the primary peer count (discovery is legacy)
   const meshPeers = stats?.mesh?.directPeers ?? 0;
   const meshKnown = stats?.mesh?.knownPeers ?? 0;
+  const dhtContent = stats?.dht?.contentHashes ?? 0;
+  const dhtProviders = stats?.dht?.totalProviders ?? 0;
   const successRate = stats?.transfer?.successRate ?? 0;
   const totalRequests = stats?.transfer?.totalRequests ?? 0;
   const storageItems = stats?.storage?.totalItems ?? 0;
@@ -107,48 +73,48 @@ export function NetworkOverview({ stats, isLoading }: Props) {
   const receiptsTotal = stats?.receipts?.total ?? 0;
   const receiptsSettled = stats?.receipts?.settled ?? 0;
 
+  // Dynamic color for transfer success rate
+  const getTransferColor = () => {
+    if (successRate >= 0.9) return 'var(--d4-color-success)';
+    if (successRate >= 0.5) return 'var(--d4-color-lime)';
+    return 'var(--d4-color-error)';
+  };
+
   return (
-    <div style={styles.container}>
+    <div className="d4-stat-grid">
       <StatCard
-        label="Peers"
-        value={peers}
-        subValue={`${totalPeers} known`}
-        color="#7fff7f"
+        label="Connected"
+        value={meshPeers}
+        subValue={`${meshKnown} known`}
+        color="var(--d4-color-success)"
         isLoading={isLoading}
       />
       <StatCard
         label="DHT"
         value={dhtContent}
         subValue={`${dhtProviders} providers`}
-        color="#00eeee"
-        isLoading={isLoading}
-      />
-      <StatCard
-        label="Mesh"
-        value={meshPeers}
-        subValue={`${meshKnown} known`}
-        color="#daf902"
+        color="var(--d4-color-cyan)"
         isLoading={isLoading}
       />
       <StatCard
         label="Transfers"
         value={formatPercent(successRate)}
         subValue={`${totalRequests} total`}
-        color={successRate >= 0.9 ? '#7fff7f' : successRate >= 0.5 ? '#daf902' : '#ff4444'}
+        color={getTransferColor()}
         isLoading={isLoading}
       />
       <StatCard
         label="Storage"
         value={formatBytes(storageBytes)}
         subValue={`${storageItems} items`}
-        color="#ccc"
+        color="var(--d4-text-secondary)"
         isLoading={isLoading}
       />
       <StatCard
         label="Receipts"
         value={receiptsTotal}
         subValue={`${receiptsSettled} settled`}
-        color="#daf902"
+        color="var(--d4-color-lime)"
         isLoading={isLoading}
       />
     </div>

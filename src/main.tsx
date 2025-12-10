@@ -84,7 +84,7 @@ const pendingP2PRequests = new Map<string, {
 }>();
 
 // Try to get data from P2P mesh first, with timeout
-async function tryP2PFetch(seriesId: string, timeoutMs = 2000): Promise<{ timestamps: number[]; values: number[]; peerId: string } | null> {
+async function tryP2PFetch(seriesId: string, timeoutMs = 5000): Promise<{ timestamps: number[]; values: number[]; peerId: string } | null> {
   const mesh = getNetworkMesh();
   if (!mesh || mesh.getStats().directPeers === 0) {
     return null; // No peers to ask
@@ -102,17 +102,14 @@ async function tryP2PFetch(seriesId: string, timeoutMs = 2000): Promise<{ timest
   });
 }
 
-// Handle incoming P2P data response
-function handleP2PDataResponse(from: string, seriesId: string, data: { timestamps: number[]; values: number[] } | null) {
-  // Find the pending request for this series
-  for (const [msgId, req] of pendingP2PRequests) {
-    if (req.seriesId === seriesId && data) {
-      clearTimeout(req.timeout);
-      pendingP2PRequests.delete(msgId);
-      req.resolve({ ...data, peerId: from });
-      console.log(`[P2P] Received ${data.timestamps.length} points for ${seriesId} from peer ${from.slice(0, 8)}`);
-      return;
-    }
+// Handle incoming P2P data response - match by msgId for correctness
+function handleP2PDataResponse(from: string, seriesId: string, data: { timestamps: number[]; values: number[] } | null, msgId: string) {
+  const req = pendingP2PRequests.get(msgId);
+  if (req && data) {
+    clearTimeout(req.timeout);
+    pendingP2PRequests.delete(msgId);
+    req.resolve({ ...data, peerId: from });
+    console.log(`[P2P] Received ${data.timestamps.length} points for ${seriesId} from peer ${from.slice(0, 8)}`);
   }
 }
 
@@ -323,8 +320,8 @@ function MultiSeriesCanvas({
             value = fromVal + (min - fromVal) * easedProgress;
           } else {
             // Rising from baseline to new value
-            // Use the ACTUAL target value (vals[i]) so end state matches rendered state
-            const toVal = vals[i];
+            // Use downsampled toValues to match fromValues resolution (fixes peak artifacts)
+            const toVal = vectors.toValues[clampedAnimIdx];
             value = min + (toVal - min) * easedProgress;
           }
         }
@@ -762,10 +759,14 @@ function App() {
 
   // Set up P2P data request/response handlers
   useEffect(() => {
+    let handlersSetUp = false;
+
     // Check periodically for mesh and set up handlers
     const setupP2PHandlers = () => {
+      if (handlersSetUp) return; // Only set up once
       const mesh = getNetworkMesh();
       if (!mesh) return;
+      handlersSetUp = true; // Mark as set up
 
       // When another peer requests data, check if we have it
       mesh['handlers'].onDataRequest = async (from: string, seriesId: string, msgId: string) => {
@@ -820,6 +821,7 @@ function App() {
         from: string,
         seriesId: string,
         data: { timestamps: number[]; values: number[] } | null,
+        msgId: string,
         verified?: VerifiedDataPacket
       ) => {
         // If we got a verified packet, verify it before accepting
@@ -844,7 +846,7 @@ function App() {
           console.log(`[P2P] Received UNVERIFIED data for ${seriesId} from ${from.slice(0, 8)} - no cryptographic proof`);
         }
 
-        handleP2PDataResponse(from, seriesId, data);
+        handleP2PDataResponse(from, seriesId, data, msgId);
       };
 
       // When a peer announces what data they have
@@ -909,7 +911,7 @@ function App() {
 
       // When a new peer connects, announce our data to them
       const originalOnPeerConnected = mesh['handlers'].onPeerConnected;
-      mesh['handlers'].onPeerConnected = (peerId: string) => {
+      mesh['handlers'].onPeerConnected = (peerId: PeerId) => {
         originalOnPeerConnected?.(peerId);
 
         // Announce our data inventory to new peer after a short delay
@@ -924,21 +926,35 @@ function App() {
 
       // When a peer disconnects, clean up their data from our map
       const originalOnPeerDisconnected = mesh['handlers'].onPeerDisconnected;
-      mesh['handlers'].onPeerDisconnected = (peerId: string) => {
+      mesh['handlers'].onPeerDisconnected = (peerId: PeerId) => {
         originalOnPeerDisconnected?.(peerId);
         peerDataMapRef.current.delete(peerId);
       };
     };
 
-    // Try immediately and then periodically until mesh is ready
+    // Try immediately with aggressive retry until handlers are set up
     setupP2PHandlers();
-    const interval = setInterval(setupP2PHandlers, 1000);
 
-    // Stop checking after 30 seconds
-    const timeout = setTimeout(() => clearInterval(interval), 30000);
+    // Fast initial polling (100ms) for the first 2 seconds, then slow down
+    let attempts = 0;
+    const fastInterval = setInterval(() => {
+      if (attempts++ < 20) {
+        setupP2PHandlers(); // Fast polling for 2 seconds
+      }
+    }, 100);
+
+    // Fallback slower polling if fast polling didn't catch it
+    const slowInterval = setInterval(setupP2PHandlers, 1000);
+
+    // Stop all checking after 30 seconds
+    const timeout = setTimeout(() => {
+      clearInterval(fastInterval);
+      clearInterval(slowInterval);
+    }, 30000);
 
     return () => {
-      clearInterval(interval);
+      clearInterval(fastInterval);
+      clearInterval(slowInterval);
       clearTimeout(timeout);
     };
   }, []);
@@ -960,21 +976,9 @@ function App() {
       const meshPeers = meshStats?.directPeers || 0;
       const meshConnected = mesh?.isReady?.() || false;
 
-      // Fetch network-wide stats from signaling server (only in dev mode)
-      let networkPeers = meshPeers; // Default to mesh peers
-      let networkPeerList: string[] = mesh?.getConnectedPeers?.() || [];
-      if (typeof location !== 'undefined' && location.hostname === 'localhost') {
-        try {
-          const res = await fetch('http://localhost:8081/stats');
-          if (res.ok) {
-            const data = await res.json();
-            networkPeers = data.peers || meshPeers;
-            networkPeerList = data.peerList || networkPeerList;
-          }
-        } catch {
-          // Signaling server not available - use mesh stats
-        }
-      }
+      // Use mesh stats directly - no need for external stats server
+      const networkPeers = meshPeers;
+      const networkPeerList: string[] = mesh?.getConnectedPeers?.() || [];
 
       setPeerStatus({
         peerId: peerId || 'Not connected',
@@ -1251,7 +1255,7 @@ function App() {
     const mesh = getNetworkMesh();
     if (mesh && mesh.getStats().directPeers > 0) {
       setStatus(`Asking ${mesh.getStats().directPeers} peers for ${query.label}...`);
-      p2pResult = await tryP2PFetch(query.id, 2000);
+      p2pResult = await tryP2PFetch(query.id, 5000);
     }
 
     if (p2pResult) {
@@ -1626,7 +1630,7 @@ function App() {
           </div>
           {/* Network Monitor Link */}
           <a
-            href="/dashboard/"
+            href="/dash/"
             style={{
               color: '#666',
               textDecoration: 'none',
@@ -1786,21 +1790,23 @@ function App() {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           {DATA_SOURCES.map((src) => {
             const isActive = series.some((s) => s.id === src.id);
+            const isLoading = loading && currentQuery === src.id;
             return (
               <button
                 key={src.id}
                 onClick={() => fetchExample(src)}
                 disabled={loading}
+                className={isLoading ? 'd4-chip--loading' : ''}
                 style={{
                   padding: '8px 14px',
-                  background: isActive ? '#1a2a1a' : 'transparent',
-                  color: isActive ? '#7fff7f' : '#666',
-                  border: `1px solid ${isActive ? '#7fff7f33' : '#333'}`,
+                  background: isActive ? '#1a2a1a' : isLoading ? 'rgba(218, 249, 2, 0.08)' : 'transparent',
+                  color: isLoading ? '#daf902' : isActive ? '#7fff7f' : '#666',
+                  border: `1px solid ${isLoading ? '#daf902' : isActive ? '#7fff7f33' : '#333'}`,
                   borderRadius: '4px',
-                  cursor: loading ? 'wait' : 'pointer',
+                  cursor: loading ? 'not-allowed' : 'pointer',
                   fontSize: '12px',
                   fontFamily: 'monospace',
-                  opacity: loading ? 0.6 : 1,
+                  opacity: loading && !isLoading ? 0.4 : 1,
                   transition: 'all 0.15s ease',
                 }}
                 onMouseEnter={(e) => {
@@ -1810,7 +1816,7 @@ function App() {
                   }
                 }}
                 onMouseLeave={(e) => {
-                  if (!isActive) {
+                  if (!isActive && !isLoading) {
                     e.currentTarget.style.borderColor = '#333';
                     e.currentTarget.style.color = '#666';
                   }
@@ -1831,6 +1837,40 @@ function App() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px', flexWrap: 'wrap', gap: '12px', padding: '0 70px' }}>
               {/* Legend with Full Provenance Info */}
               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'stretch' }}>
+                {/* Loading placeholder for series being fetched */}
+                {loading && currentQuery && !series.some(s => s.id === currentQuery) && (() => {
+                  const loadingSrc = DATA_SOURCES.find(s => s.id === currentQuery);
+                  if (!loadingSrc) return null;
+                  const nextColor = SERIES_COLORS[series.length % SERIES_COLORS.length];
+                  return (
+                    <div
+                      key={`loading-${currentQuery}`}
+                      className="d4-chip--loading"
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px',
+                        padding: '12px 16px',
+                        background: 'linear-gradient(180deg, #0d0d0d 0%, #0a0a0a 100%)',
+                        borderRadius: '6px',
+                        fontFamily: 'monospace',
+                        minWidth: '160px',
+                        border: `1px solid ${nextColor}22`,
+                        borderLeft: `3px solid ${nextColor}`,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <span style={{ color: nextColor, fontWeight: 600, fontSize: '14px', letterSpacing: '-0.3px' }}>{loadingSrc.label}</span>
+                      </div>
+                      <div style={{ display: 'flex', gap: '12px', color: '#666', fontSize: '12px' }}>
+                        <span>Loading...</span>
+                        <span style={{ color: '#daf902', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                          {loadingSrc.provider}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
                 {series.map((s) => (
                   <div
                     key={s.id}
@@ -2095,6 +2135,30 @@ function App() {
               <DataTable series={series} />
             )}
           </>
+        ) : loading && currentQuery ? (
+          /* Show loading state with pulsing placeholder when fetching first source */
+          (() => {
+            const loadingSrc = DATA_SOURCES.find(s => s.id === currentQuery);
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px', padding: '60px 20px' }}>
+                <LoadingFour label={`Fetching ${loadingSrc?.label ?? 'data'}...`} size={2} />
+                <div
+                  className="d4-chip--loading"
+                  style={{
+                    padding: '16px 24px',
+                    background: '#0d0d0d',
+                    borderRadius: '8px',
+                    border: '1px solid var(--d4-color-lime)',
+                    fontFamily: 'monospace',
+                    fontSize: '13px',
+                    color: 'var(--d4-color-lime)',
+                  }}
+                >
+                  {loadingSrc?.label ?? currentQuery}
+                </div>
+              </div>
+            );
+          })()
         ) : (
           <LoadingFour label="Click a query above to fetch data" size={2} />
         )}
@@ -2117,9 +2181,9 @@ function App() {
       }}>
         Click any query above to fetch real data, or drag-and-drop a <code style={{ color: '#daf902' }}>.csv</code> / <code style={{ color: '#daf902' }}>.parquet</code> file.
         <span style={{ margin: '0 12px', color: '#444' }}>|</span>
-        Check <a href="/benchmarks/" style={{ color: '#7fff7f', textDecoration: 'none' }}>benchmarks</a> for performance validation
+        Check <a href="/bench/" style={{ color: '#7fff7f', textDecoration: 'none' }}>benchmarks</a> for performance validation
         <span style={{ margin: '0 12px', color: '#444' }}>|</span>
-        <a href="/dashboard/" style={{ color: '#00eeee', textDecoration: 'none' }}>network monitor</a> for P2P stats.
+        <a href="/dash/" style={{ color: '#00eeee', textDecoration: 'none' }}>network monitor</a> for P2P stats.
       </div>
     </div>
   );

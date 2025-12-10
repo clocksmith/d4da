@@ -11,10 +11,10 @@ function devRewrites(): Plugin {
       server.middlewares.use((req, _res, next) => {
         const rewrites: Record<string, string> = {
           '/': '/apps/main/index.html',
-          '/dashboard': '/apps/dashboard/index.html',
-          '/dashboard/': '/apps/dashboard/index.html',
-          '/benchmarks': '/apps/benchmarks/index.html',
-          '/benchmarks/': '/apps/benchmarks/index.html',
+          '/dash': '/apps/dash/index.html',
+          '/dash/': '/apps/dash/index.html',
+          '/bench': '/apps/bench/index.html',
+          '/bench/': '/apps/bench/index.html',
         };
         if (req.url && rewrites[req.url]) {
           req.url = rewrites[req.url];
@@ -50,8 +50,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'apps/main/index.html'),
-        dashboard: resolve(__dirname, 'apps/dashboard/index.html'),
-        benchmarks: resolve(__dirname, 'apps/benchmarks/index.html'),
+        dash: resolve(__dirname, 'apps/dash/index.html'),
+        bench: resolve(__dirname, 'apps/bench/index.html'),
       },
     },
   },

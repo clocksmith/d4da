@@ -66,6 +66,7 @@ export class BroadcastDiscovery {
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private cleanupTimer: ReturnType<typeof setInterval> | null = null;
   private running = false;
+  private lastPongTime = 0; // Throttle pong responses
 
   constructor(peerId: PeerId, handlers: BroadcastDiscoveryHandlers = {}) {
     this.peerId = peerId;
@@ -175,6 +176,23 @@ export class BroadcastDiscovery {
   }
 
   /**
+   * Send pong response with throttling to reduce churn
+   */
+  private sendThrottledPong(): void {
+    const now = Date.now();
+    // Throttle pong responses to max once per 500ms
+    if (now - this.lastPongTime < 500) return;
+    this.lastPongTime = now;
+
+    this.broadcast({
+      type: 'pong',
+      from: this.peerId,
+      tabId: this.tabId,
+      peers: this.getPeers(),
+    });
+  }
+
+  /**
    * Check if running
    */
   isRunning(): boolean {
@@ -200,24 +218,14 @@ export class BroadcastDiscovery {
     switch (message.type) {
       case 'announce':
         this.handleAnnounce(message.peerId, message.tabId);
-        // Respond with pong so they know about us
-        this.broadcast({
-          type: 'pong',
-          from: this.peerId,
-          tabId: this.tabId,
-          peers: this.getPeers(),
-        });
+        // Respond with throttled pong so they know about us (max once per 500ms)
+        this.sendThrottledPong();
         break;
 
       case 'ping':
         this.updatePeer(message.from, message.tabId);
-        // Respond with pong
-        this.broadcast({
-          type: 'pong',
-          from: this.peerId,
-          tabId: this.tabId,
-          peers: this.getPeers(),
-        });
+        // Respond with throttled pong
+        this.sendThrottledPong();
         break;
 
       case 'pong':

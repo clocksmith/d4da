@@ -1,0 +1,158 @@
+/**
+ * D4DA Button Components
+ */
+
+/* ==========================================================================
+   Base Button
+   ========================================================================== */
+
+.d4-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--d4-space-4);
+  padding: var(--d4-space-4) var(--d4-space-8);
+  font-family: var(--d4-font-mono);
+  font-size: var(--d4-text-md);
+  font-weight: var(--d4-font-normal);
+  line-height: var(--d4-leading-tight);
+  color: var(--d4-text-secondary);
+  background: var(--d4-bg-elevated);
+  border: 1px solid var(--d4-border-default);
+  border-radius: var(--d4-radius-md);
+  cursor: pointer;
+  transition: all var(--d4-transition-base);
+  user-select: none;
+  white-space: nowrap;
+}
+
+.d4-btn:hover {
+  background: var(--d4-bg-hover);
+  border-color: var(--d4-border-strong);
+  color: var(--d4-text-primary);
+}
+
+.d4-btn:active {
+  background: var(--d4-bg-active);
+}
+
+.d4-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Button Variants
+   ========================================================================== */
+
+/* Primary - Lime accent */
+.d4-btn--primary {
+  background: var(--d4-color-lime);
+  color: var(--d4-bg-base);
+  border-color: var(--d4-color-lime);
+  font-weight: var(--d4-font-semibold);
+}
+
+.d4-btn--primary:hover {
+  background: var(--d4-color-lime-dim);
+  border-color: var(--d4-color-lime-dim);
+  color: var(--d4-bg-base);
+}
+
+/* Danger - Error color */
+.d4-btn--danger {
+  background: var(--d4-color-error-bg);
+  color: var(--d4-color-error);
+  border-color: var(--d4-color-error);
+}
+
+.d4-btn--danger:hover {
+  background: var(--d4-color-error);
+  color: var(--d4-text-primary);
+}
+
+/* Ghost - No background */
+.d4-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--d4-text-muted);
+}
+
+.d4-btn--ghost:hover {
+  background: var(--d4-bg-elevated);
+  border-color: var(--d4-border-subtle);
+  color: var(--d4-text-secondary);
+}
+
+/* Link - Text style */
+.d4-btn--link {
+  background: transparent;
+  border-color: transparent;
+  color: var(--d4-color-cyan);
+  padding: 0;
+}
+
+.d4-btn--link:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--d4-color-cyan-dim);
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   Button Sizes
+   ========================================================================== */
+
+.d4-btn--sm {
+  padding: var(--d4-space-2) var(--d4-space-4);
+  font-size: var(--d4-text-base);
+  gap: var(--d4-space-2);
+}
+
+.d4-btn--lg {
+  padding: var(--d4-space-5) var(--d4-space-10);
+  font-size: var(--d4-text-lg);
+}
+
+/* ==========================================================================
+   Button Groups
+   ========================================================================== */
+
+.d4-btn-group {
+  display: flex;
+  gap: var(--d4-space-4);
+}
+
+.d4-btn-group--compact {
+  gap: 0;
+}
+
+.d4-btn-group--compact .d4-btn {
+  border-radius: 0;
+}
+
+.d4-btn-group--compact .d4-btn:first-child {
+  border-radius: var(--d4-radius-md) 0 0 var(--d4-radius-md);
+}
+
+.d4-btn-group--compact .d4-btn:last-child {
+  border-radius: 0 var(--d4-radius-md) var(--d4-radius-md) 0;
+}
+
+.d4-btn-group--compact .d4-btn:not(:last-child) {
+  border-right: none;
+}
+
+/* ==========================================================================
+   Icon Button
+   ========================================================================== */
+
+.d4-btn--icon {
+  padding: var(--d4-space-4);
+  aspect-ratio: 1;
+}
+
+.d4-btn--icon.d4-btn--sm {
+  padding: var(--d4-space-2);
+}

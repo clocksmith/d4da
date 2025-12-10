@@ -22,105 +22,6 @@ interface DataPoint {
 }
 
 // =============================================================================
-// Styles
-// =============================================================================
-
-const styles = {
-  container: {
-    width: '100%',
-  },
-  controls: {
-    display: 'flex',
-    gap: '8px',
-    marginBottom: '16px',
-    alignItems: 'center',
-    flexWrap: 'wrap' as const,
-  },
-  metricButton: {
-    padding: '6px 12px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '4px',
-    color: '#888',
-    cursor: 'pointer',
-    fontSize: '12px',
-    transition: 'all 0.2s',
-  },
-  metricButtonActive: {
-    background: '#daf902',
-    color: '#000',
-    border: '1px solid #daf902',
-    fontWeight: 600,
-  },
-  timeRange: {
-    marginLeft: 'auto',
-    padding: '6px 10px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
-    borderRadius: '4px',
-    color: '#ccc',
-    fontSize: '12px',
-    cursor: 'pointer',
-  },
-  chartContainer: {
-    background: '#1a1a1a',
-    borderRadius: '8px',
-    padding: '20px',
-    position: 'relative' as const,
-  },
-  canvas: {
-    width: '100%',
-    height: '300px',
-  },
-  empty: {
-    textAlign: 'center' as const,
-    color: '#666',
-    padding: '40px 20px',
-  },
-  stats: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(4, 1fr)',
-    gap: '16px',
-    marginTop: '16px',
-  },
-  statCard: {
-    background: '#0f0f0f',
-    border: '1px solid #222',
-    borderRadius: '8px',
-    padding: '12px',
-    textAlign: 'center' as const,
-  },
-  statLabel: {
-    fontSize: '11px',
-    color: '#666',
-    marginBottom: '4px',
-  },
-  statValue: {
-    fontSize: '20px',
-    fontWeight: 600,
-  },
-  loading: {
-    textAlign: 'center' as const,
-    color: '#888',
-    padding: '40px 20px',
-  },
-  error: {
-    textAlign: 'center' as const,
-    color: '#ff4444',
-    padding: '20px',
-    background: '#1a0a0a',
-    borderRadius: '8px',
-    border: '1px solid #441111',
-  },
-  dataInfo: {
-    fontSize: '11px',
-    color: '#666',
-    textAlign: 'right' as const,
-    marginTop: '8px',
-  },
-};
-
-// =============================================================================
 // Metric Groups for UI
 // =============================================================================
 
@@ -147,7 +48,7 @@ function formatValue(value: number, metricId: MetricId): string {
 
 function getMetricColor(metricId: MetricId): string {
   const metric = AVAILABLE_METRICS.find(m => m.id === metricId);
-  return metric?.color ?? '#daf902';
+  return metric?.color ?? 'var(--d4-color-lime)';
 }
 
 // =============================================================================
@@ -269,9 +170,11 @@ export function StatsChart({ refreshKey, db }: Props) {
     }
 
     const color = getMetricColor(selectedMetric);
+    // Convert CSS variable to actual color for canvas
+    const computedColor = color.startsWith('var(') ? '#daf902' : color;
 
     // Draw line
-    ctx.strokeStyle = color;
+    ctx.strokeStyle = computedColor;
     ctx.lineWidth = 2;
     ctx.beginPath();
 
@@ -288,7 +191,7 @@ export function StatsChart({ refreshKey, db }: Props) {
     ctx.stroke();
 
     // Draw area fill
-    ctx.fillStyle = color + '22';
+    ctx.fillStyle = computedColor + '22';
     ctx.beginPath();
     chartData.forEach((point, i) => {
       const x = padding.left + ((point.timestamp - minTime) / timeRangeMs) * chartWidth;
@@ -307,7 +210,7 @@ export function StatsChart({ refreshKey, db }: Props) {
 
     // Draw data points (only if not too many)
     if (chartData.length <= 100) {
-      ctx.fillStyle = color;
+      ctx.fillStyle = computedColor;
       chartData.forEach((point) => {
         const x = padding.left + ((point.timestamp - minTime) / timeRangeMs) * chartWidth;
         const y = padding.top + ((paddedMax - point.value) / paddedRange) * chartHeight;
@@ -332,10 +235,10 @@ export function StatsChart({ refreshKey, db }: Props) {
   // If no db provided, show message
   if (!db) {
     return (
-      <div style={styles.container}>
-        <div style={styles.empty}>
-          <p>Database not available</p>
-          <p style={{ marginTop: '8px', fontSize: '12px' }}>
+      <div>
+        <div className="d4-empty">
+          <p className="d4-empty__title">Database not available</p>
+          <p className="d4-empty__description">
             Historical stats require database initialization
           </p>
         </div>
@@ -344,23 +247,21 @@ export function StatsChart({ refreshKey, db }: Props) {
   }
 
   return (
-    <div style={styles.container}>
+    <div>
       {/* Metric Selection */}
-      <div style={styles.controls}>
+      <div className="d4-metric-group">
         {METRIC_GROUPS.map((m) => (
           <button
             key={m.id}
-            style={{
-              ...styles.metricButton,
-              ...(selectedMetric === m.id ? styles.metricButtonActive : {}),
-            }}
+            className={`d4-metric-btn ${selectedMetric === m.id ? 'd4-metric-btn--active' : ''}`}
             onClick={() => setSelectedMetric(m.id)}
           >
             {m.label}
           </button>
         ))}
         <select
-          style={styles.timeRange}
+          className="d4-select"
+          style={{ marginLeft: 'auto' }}
           value={timeRange}
           onChange={(e) => handleTimeRangeChange((e.target as HTMLSelectElement).value as TimeRange)}
         >
@@ -375,33 +276,33 @@ export function StatsChart({ refreshKey, db }: Props) {
 
       {/* Loading State */}
       {historicalStats?.loading && (
-        <div style={styles.loading}>Loading historical data...</div>
+        <div className="d4-empty">Loading historical data...</div>
       )}
 
       {/* Error State */}
       {historicalStats?.error && (
-        <div style={styles.error}>
-          Error: {historicalStats.error}
+        <div className="d4-card" style={{ background: 'var(--d4-color-error-bg)', borderColor: 'var(--d4-color-error)' }}>
+          <p className="d4-text-error">Error: {historicalStats.error}</p>
         </div>
       )}
 
       {/* Chart */}
-      <div style={styles.chartContainer}>
+      <div className="d4-card d4-card--elevated" style={{ padding: 'var(--d4-space-10)' }}>
         {chartData.length === 0 && !historicalStats?.loading ? (
-          <div style={styles.empty}>
-            <p>No historical data available yet</p>
-            <p style={{ marginTop: '8px', fontSize: '12px' }}>
+          <div className="d4-empty">
+            <p className="d4-empty__title">No historical data available yet</p>
+            <p className="d4-empty__description">
               Stats will be recorded as the network runs (every 30s)
             </p>
           </div>
         ) : (
-          <canvas ref={canvasRef} style={styles.canvas} />
+          <canvas ref={canvasRef} style={{ width: '100%', height: '300px' }} />
         )}
       </div>
 
       {/* Data Info */}
       {chartData.length > 0 && (
-        <div style={styles.dataInfo}>
+        <div className="d4-text-dim" style={{ textAlign: 'right', marginTop: 'var(--d4-space-4)', fontSize: 'var(--d4-text-sm)' }}>
           {chartData.length} data points
           {historicalStats?.counts && ` • ${historicalStats.counts.networkStats} total snapshots`}
         </div>
@@ -409,28 +310,28 @@ export function StatsChart({ refreshKey, db }: Props) {
 
       {/* Summary Stats */}
       {chartData.length > 0 && (
-        <div style={styles.stats}>
-          <div style={styles.statCard}>
-            <div style={styles.statLabel}>Current</div>
-            <div style={{ ...styles.statValue, color }}>
+        <div className="d4-stat-grid" style={{ marginTop: 'var(--d4-space-8)', gridTemplateColumns: 'repeat(4, 1fr)' }}>
+          <div className="d4-stat-card">
+            <div className="d4-stat-card__label">Current</div>
+            <div className="d4-stat-card__value" style={{ color, fontSize: 'var(--d4-text-3xl)' }}>
               {formatValue(summaryStats.current, selectedMetric)}
             </div>
           </div>
-          <div style={styles.statCard}>
-            <div style={styles.statLabel}>Minimum</div>
-            <div style={{ ...styles.statValue, color: '#888' }}>
+          <div className="d4-stat-card">
+            <div className="d4-stat-card__label">Minimum</div>
+            <div className="d4-stat-card__value" style={{ color: 'var(--d4-text-muted)', fontSize: 'var(--d4-text-3xl)' }}>
               {formatValue(summaryStats.min, selectedMetric)}
             </div>
           </div>
-          <div style={styles.statCard}>
-            <div style={styles.statLabel}>Maximum</div>
-            <div style={{ ...styles.statValue, color: '#888' }}>
+          <div className="d4-stat-card">
+            <div className="d4-stat-card__label">Maximum</div>
+            <div className="d4-stat-card__value" style={{ color: 'var(--d4-text-muted)', fontSize: 'var(--d4-text-3xl)' }}>
               {formatValue(summaryStats.max, selectedMetric)}
             </div>
           </div>
-          <div style={styles.statCard}>
-            <div style={styles.statLabel}>Average</div>
-            <div style={{ ...styles.statValue, color: '#888' }}>
+          <div className="d4-stat-card">
+            <div className="d4-stat-card__label">Average</div>
+            <div className="d4-stat-card__value" style={{ color: 'var(--d4-text-muted)', fontSize: 'var(--d4-text-3xl)' }}>
               {formatValue(summaryStats.avg, selectedMetric)}
             </div>
           </div>

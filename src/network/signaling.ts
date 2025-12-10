@@ -89,6 +89,7 @@ export class SignalingClient {
   private reconnectAttempts = 0;
   private maxReconnectAttempts = 5;
   private reconnectDelay = 1000;
+  private reconnectStopped = false;
   private pendingProviderRequests = new Map<string, (providers: PeerId[]) => void>();
 
   constructor(url: string, handlers: SignalingEventHandlers = {}) {
@@ -119,7 +120,9 @@ export class SignalingClient {
         this.ws.onclose = () => {
           this.state = 'disconnected';
           this.handlers.onConnectionChange?.(false);
-          this.attemptReconnect();
+          if (!this.reconnectStopped) {
+            this.attemptReconnect();
+          }
         };
 
         this.ws.onerror = (event) => {
@@ -372,9 +375,19 @@ export class SignalingClient {
   }
 
   /**
+   * Stop reconnection attempts (e.g., when mesh signaling is active).
+   */
+  stopReconnecting(): void {
+    this.reconnectStopped = true;
+  }
+
+  /**
    * Attempt to reconnect after disconnection.
    */
   private attemptReconnect(): void {
+    if (this.reconnectStopped) {
+      return; // Mesh signaling is active, no need to reconnect
+    }
     if (this.reconnectAttempts >= this.maxReconnectAttempts) {
       console.warn('[Signaling] Max reconnect attempts reached');
       return;
@@ -386,6 +399,7 @@ export class SignalingClient {
     console.log(`[Signaling] Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts})`);
 
     setTimeout(async () => {
+      if (this.reconnectStopped) return;
       const result = await this.connect();
       if (result.ok && this.peerId) {
         // Re-register after reconnect
@@ -437,6 +451,7 @@ export async function initSignalingClient(
   const result = await globalSignalingClient.connect();
 
   if (!result.ok) {
+    globalSignalingClient.stopReconnecting(); // Prevent orphan reconnect attempts
     globalSignalingClient = null;
     return err(result.error);
   }

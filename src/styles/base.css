@@ -1,0 +1,215 @@
+/**
+ * D4DA Base Styles
+ * Reset, body defaults, scrollbars, and focus states
+ */
+
+/* ==========================================================================
+   Reset
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Document
+   ========================================================================== */
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--d4-font-mono);
+  font-size: var(--d4-text-md);
+  line-height: var(--d4-leading-relaxed);
+  background: var(--d4-bg-base);
+  color: var(--d4-text-secondary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ==========================================================================
+   Scrollbars
+   ========================================================================== */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--d4-bg-elevated);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--d4-border-default);
+  border-radius: var(--d4-radius-md);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--d4-border-strong);
+}
+
+/* Firefox scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--d4-border-default) var(--d4-bg-elevated);
+}
+
+/* ==========================================================================
+   Focus States
+   ========================================================================== */
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--d4-color-lime);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Links
+   ========================================================================== */
+
+a {
+  color: var(--d4-color-cyan);
+  text-decoration: none;
+  transition: color var(--d4-transition-base);
+}
+
+a:hover {
+  color: var(--d4-color-cyan-dim);
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   Selection
+   ========================================================================== */
+
+::selection {
+  background: var(--d4-color-lime);
+  color: var(--d4-bg-base);
+}
+
+/* ==========================================================================
+   Layout Containers
+   ========================================================================== */
+
+.d4-container {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: var(--d4-space-10) var(--d4-space-12);
+}
+
+.d4-page {
+  min-height: 100vh;
+}
+
+/* ==========================================================================
+   Typography Utilities
+   ========================================================================== */
+
+.d4-title {
+  font-size: var(--d4-text-4xl);
+  font-weight: var(--d4-font-semibold);
+  color: var(--d4-color-lime);
+  letter-spacing: var(--d4-tracking-tight);
+  line-height: var(--d4-leading-tight);
+}
+
+.d4-section-title {
+  font-size: var(--d4-text-sm);
+  font-weight: var(--d4-font-medium);
+  color: var(--d4-text-dim);
+  text-transform: uppercase;
+  letter-spacing: var(--d4-tracking-wide);
+  margin-bottom: var(--d4-space-4);
+}
+
+.d4-mono {
+  font-family: var(--d4-font-mono);
+}
+
+/* ==========================================================================
+   Color Utilities
+   ========================================================================== */
+
+.d4-text-lime { color: var(--d4-color-lime); }
+.d4-text-cyan { color: var(--d4-color-cyan); }
+.d4-text-success { color: var(--d4-color-success); }
+.d4-text-error { color: var(--d4-color-error); }
+.d4-text-warning { color: var(--d4-color-warning); }
+.d4-text-muted { color: var(--d4-text-muted); }
+.d4-text-dim { color: var(--d4-text-dim); }
+
+/* ==========================================================================
+   Flex Utilities
+   ========================================================================== */
+
+.d4-flex { display: flex; }
+.d4-flex-col { flex-direction: column; }
+.d4-items-center { align-items: center; }
+.d4-justify-between { justify-content: space-between; }
+.d4-gap-2 { gap: var(--d4-space-2); }
+.d4-gap-4 { gap: var(--d4-space-4); }
+.d4-gap-6 { gap: var(--d4-space-6); }
+.d4-gap-8 { gap: var(--d4-space-8); }
+
+/* ==========================================================================
+   Animations
+   ========================================================================== */
+
+@keyframes d4-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes d4-glow-pulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 4px currentColor;
+  }
+  50% {
+    opacity: 0.6;
+    box-shadow: 0 0 12px currentColor;
+  }
+}
+
+@keyframes d4-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.d4-animate-pulse {
+  animation: d4-pulse 2s ease-in-out infinite;
+}
+
+.d4-animate-glow {
+  animation: d4-glow-pulse 2s ease-in-out infinite;
+}
+
+/* Loading chip animation - pulsing background */
+@keyframes d4-loading-bg {
+  0%, 100% {
+    background-color: rgba(218, 249, 2, 0.08);
+  }
+  50% {
+    background-color: rgba(218, 249, 2, 0.18);
+  }
+}
+
+.d4-chip--loading {
+  animation: d4-loading-bg 1.2s ease-in-out infinite;
+  border-color: var(--d4-color-lime) !important;
+  color: var(--d4-color-lime) !important;
+  pointer-events: none;
+}

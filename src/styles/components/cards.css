@@ -1,0 +1,172 @@
+/**
+ * D4DA Card Components
+ */
+
+/* ==========================================================================
+   Base Card
+   ========================================================================== */
+
+.d4-card {
+  background: var(--d4-bg-surface);
+  border: 1px solid var(--d4-border-subtle);
+  border-radius: var(--d4-radius-xl);
+  padding: var(--d4-space-8);
+}
+
+.d4-card--elevated {
+  background: var(--d4-bg-elevated);
+}
+
+.d4-card--bordered {
+  border-color: var(--d4-border-default);
+}
+
+/* Interactive Card */
+.d4-card--interactive {
+  cursor: pointer;
+  transition: border-color var(--d4-transition-base), transform var(--d4-transition-fast);
+}
+
+.d4-card--interactive:hover {
+  border-color: var(--d4-color-lime);
+  transform: translateY(-2px);
+}
+
+/* ==========================================================================
+   Stat Card
+   ========================================================================== */
+
+.d4-stat-card {
+  background: var(--d4-bg-surface);
+  border: 1px solid var(--d4-border-subtle);
+  border-radius: var(--d4-radius-xl);
+  padding: var(--d4-space-8);
+  text-align: center;
+}
+
+.d4-stat-card__label {
+  font-size: var(--d4-text-sm);
+  color: var(--d4-text-dim);
+  text-transform: uppercase;
+  letter-spacing: var(--d4-tracking-wide);
+  margin-bottom: var(--d4-space-4);
+}
+
+.d4-stat-card__value {
+  font-size: var(--d4-text-5xl);
+  font-weight: var(--d4-font-semibold);
+  line-height: var(--d4-leading-tight);
+  color: var(--d4-color-lime);
+  margin-bottom: var(--d4-space-2);
+}
+
+.d4-stat-card__sub {
+  font-size: var(--d4-text-sm);
+  color: var(--d4-text-dim);
+}
+
+/* Stat Grid */
+.d4-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--d4-space-6);
+  margin-bottom: var(--d4-space-12);
+}
+
+/* ==========================================================================
+   Panel
+   ========================================================================== */
+
+.d4-panel {
+  background: var(--d4-bg-surface);
+  border: 1px solid var(--d4-border-subtle);
+  border-radius: var(--d4-radius-xl);
+  padding: var(--d4-space-10);
+  min-height: 400px;
+}
+
+.d4-panel--compact {
+  padding: var(--d4-space-8);
+  min-height: auto;
+}
+
+/* ==========================================================================
+   Card Header
+   ========================================================================== */
+
+.d4-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--d4-space-8);
+  padding-bottom: var(--d4-space-8);
+  border-bottom: 1px solid var(--d4-border-subtle);
+}
+
+.d4-card__title {
+  font-size: var(--d4-text-xl);
+  font-weight: var(--d4-font-semibold);
+  color: var(--d4-color-lime);
+}
+
+.d4-card__actions {
+  display: flex;
+  gap: var(--d4-space-4);
+}
+
+/* ==========================================================================
+   Content Grid
+   ========================================================================== */
+
+.d4-content-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--d4-space-8);
+}
+
+/* ==========================================================================
+   Info Row
+   ========================================================================== */
+
+.d4-info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--d4-space-4) 0;
+  border-bottom: 1px solid var(--d4-border-subtle);
+}
+
+.d4-info-row:last-child {
+  border-bottom: none;
+}
+
+.d4-info-row__label {
+  font-size: var(--d4-text-sm);
+  color: var(--d4-text-muted);
+}
+
+.d4-info-row__value {
+  font-size: var(--d4-text-md);
+  color: var(--d4-text-secondary);
+  font-family: var(--d4-font-mono);
+}
+
+/* ==========================================================================
+   Empty State
+   ========================================================================== */
+
+.d4-empty {
+  text-align: center;
+  padding: var(--d4-space-20) var(--d4-space-10);
+  color: var(--d4-text-dim);
+}
+
+.d4-empty__title {
+  font-size: var(--d4-text-lg);
+  color: var(--d4-text-muted);
+  margin-bottom: var(--d4-space-4);
+}
+
+.d4-empty__description {
+  font-size: var(--d4-text-base);
+}
