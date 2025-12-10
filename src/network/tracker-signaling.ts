@@ -298,10 +298,12 @@ export class TrackerSignaling {
     }
 
     // Send announce to all trackers
-    const message: TrackerMessage = {
+    // WebTorrent tracker protocol requires numwant to request peer offers
+    const message: TrackerMessage & { numwant?: number } = {
       action: 'announce',
       info_hash: D4DA_INFO_HASH,
       peer_id: this.peerId,
+      numwant: 10, // Request offers from up to 10 peers
       offers: offers.length > 0 ? offers : undefined,
     };
 
@@ -319,6 +321,9 @@ export class TrackerSignaling {
   private async handleTrackerMessage(trackerUrl: string, data: string): Promise<void> {
     try {
       const message = JSON.parse(data);
+
+      // Debug: log all incoming messages (truncated)
+      console.log(`[TrackerSignaling] Raw message from ${trackerUrl.split('/')[2]}:`, JSON.stringify(message).slice(0, 150));
 
       // Skip messages from ourselves
       if (message.peer_id === this.peerId) return;
