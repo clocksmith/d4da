@@ -636,3 +636,65 @@ export function getNetworkWebRTC(): WebRTCConnector | null {
 export function getNetworkMesh(): MeshSignaling | null {
   return networkMesh;
 }
+
+/**
+ * Expose network stats globally for the network dashboard.
+ * Call this after bootstrapNetwork() to enable the /network/ dashboard.
+ */
+export function exposeNetworkForDashboard(): void {
+  (window as unknown as Record<string, unknown>).__D4DA_NETWORK__ = {
+    getStats: () => {
+      if (networkManager) {
+        return networkManager.getStats();
+      }
+      // Fallback for DHT-only mode
+      return {
+        state: networkMesh ? 'connected' : 'disconnected',
+        peerId: networkPeerId,
+        dht: networkDHT?.getStats(),
+        servedContent: 0,
+      };
+    },
+    getMeshStats: () => networkMesh?.getStats(),
+    getReceiptStats: () => {
+      // TODO: Return receipt storage stats when available
+      return { total: 0, settled: 0, unsettled: 0, totalSizeBytes: 0 };
+    },
+    getStorageStats: async () => {
+      // TODO: Return content store stats
+      return { totalItems: 0, totalBytes: 0 };
+    },
+    getPeers: () => {
+      // Collect peers from mesh
+      const peers: Array<{
+        id: string;
+        address: string;
+        state: string;
+        reputation: number;
+        transferCount: number;
+        lastSeen: number;
+        rtt?: number;
+      }> = [];
+
+      // Get mesh peers
+      if (networkMesh) {
+        const meshStats = networkMesh.getStats();
+        // MeshSignaling doesn't expose peer details directly,
+        // but we can indicate we have peers
+        // For now, return what we can from the DHT/discovery
+      }
+
+      // Get peers from NetworkManager if available
+      if (networkManager) {
+        const stats = networkManager.getStats();
+        if (stats.discovery) {
+          // Discovery tracks peers but doesn't expose the list directly
+          // This would need to be added to the discovery module
+        }
+      }
+
+      return peers;
+    },
+  };
+  console.log('[Network] Dashboard API exposed on window.__D4DA_NETWORK__');
+}

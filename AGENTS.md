@@ -48,11 +48,16 @@ src/
 ├── identity/      # WalletConnect (Base L2)
 ├── catalog/       # Data catalog, attestation
 ├── plugins/       # Plugin SDK and host
+├── dashboard/     # Network monitoring dashboard
 └── benchmarks/    # Performance modules
 
+apps/              # HTML entry points
+├── main/          # Main application
+├── dashboard/     # Network monitor (/dashboard/)
+└── benchmarks/    # Performance benchmarks (/benchmarks/)
+
 public/            # Static assets, DuckDB bundles
-benchmarks/        # HTML runner for exit gates
-docs/checklists/   # Phase validation lists
+docs/              # Documentation
 ```
 
 ## Development Guardrails

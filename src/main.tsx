@@ -13,7 +13,7 @@ import { generateTransitionDelays, type TransitionState } from './lib/renderer';
 import { precomputeCPUVectors, computeAnimationFrameCPUOptimized, type CPUAnimationVectors } from './lib/gpu-animation';
 import { attachContentDatabase } from './lib/content-store';
 import { pluginHost } from './plugins/host';
-import { bootstrapNetwork, getNetworkPeerId, getNetworkSignaling, getNetworkManagerInstance, getNetworkMesh, type PeerId } from './network';
+import { bootstrapNetwork, getNetworkPeerId, getNetworkSignaling, getNetworkManagerInstance, getNetworkMesh, exposeNetworkForDashboard, type PeerId } from './network';
 import { getWallet, type WalletState, type WalletInfo } from './identity/wallet';
 import {
   CoinGeckoFetcher,
@@ -54,9 +54,14 @@ attachContentDatabase(db);
 pluginHost.setDatabase(db);
 
 // Bootstrap P2P network (wires ContentStore → DHT announcements)
-bootstrapNetwork().catch((err) => {
-  console.warn('[Main] Network bootstrap failed (offline mode):', err);
-});
+bootstrapNetwork()
+  .then(() => {
+    // Expose network stats for the /network/ dashboard
+    exposeNetworkForDashboard();
+  })
+  .catch((err) => {
+    console.warn('[Main] Network bootstrap failed (offline mode):', err);
+  });
 
 // Helper functions for formatting
 function formatValue(val: number): string {
@@ -1619,6 +1624,29 @@ function App() {
               </div>
             )}
           </div>
+          {/* Network Monitor Link */}
+          <a
+            href="/dashboard/"
+            style={{
+              color: '#666',
+              textDecoration: 'none',
+              fontSize: '11px',
+              padding: '4px 8px',
+              border: '1px solid #333',
+              borderRadius: '4px',
+              transition: 'all 0.2s',
+            }}
+            onMouseEnter={(e) => {
+              (e.target as HTMLElement).style.color = '#daf902';
+              (e.target as HTMLElement).style.borderColor = '#daf902';
+            }}
+            onMouseLeave={(e) => {
+              (e.target as HTMLElement).style.color = '#666';
+              (e.target as HTMLElement).style.borderColor = '#333';
+            }}
+          >
+            Monitor
+          </a>
         </div>
 
         {/* Right: Wallet Connect Button */}
@@ -2089,7 +2117,9 @@ function App() {
       }}>
         Click any query above to fetch real data, or drag-and-drop a <code style={{ color: '#daf902' }}>.csv</code> / <code style={{ color: '#daf902' }}>.parquet</code> file.
         <span style={{ margin: '0 12px', color: '#444' }}>|</span>
-        Check <a href="/benchmarks/" style={{ color: '#7fff7f', textDecoration: 'none' }}>benchmarks</a> for performance validation.
+        Check <a href="/benchmarks/" style={{ color: '#7fff7f', textDecoration: 'none' }}>benchmarks</a> for performance validation
+        <span style={{ margin: '0 12px', color: '#444' }}>|</span>
+        <a href="/dashboard/" style={{ color: '#00eeee', textDecoration: 'none' }}>network monitor</a> for P2P stats.
       </div>
     </div>
   );

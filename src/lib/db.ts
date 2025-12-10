@@ -6,6 +6,7 @@
 import { BiTemporalPoint } from './types';
 import type { Hash } from '../catalog/types';
 import { contentStore } from './content-store';
+import type { NetworkStatsSnapshot, PeerHistoryRecord, TransferLogRecord } from './db_internal';
 
 interface QueryResultMessage {
   timestamps: Float64Array;
@@ -205,4 +206,89 @@ export class DatabaseService {
     // This ensures consistency between storage and announcements
     return contentStore.listHashes();
   }
+
+  // ---------------------------------------------------------------------------
+  // Network Stats Persistence (Dashboard)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Insert a network stats snapshot.
+   */
+  async insertNetworkStats(stats: NetworkStatsSnapshot): Promise<void> {
+    await this.ready();
+    return this.send<void>('insert_network_stats', { stats });
+  }
+
+  /**
+   * Query network stats history.
+   */
+  async queryNetworkStats(fromTime: number, toTime: number, limit = 1000): Promise<NetworkStatsSnapshot[]> {
+    await this.ready();
+    const res = await this.send<{ stats: NetworkStatsSnapshot[] }>('query_network_stats', { fromTime, toTime, limit });
+    return res.stats;
+  }
+
+  /**
+   * Get latest network stats snapshot.
+   */
+  async getLatestNetworkStats(): Promise<NetworkStatsSnapshot | null> {
+    await this.ready();
+    const res = await this.send<{ stats: NetworkStatsSnapshot | null }>('get_latest_network_stats');
+    return res.stats;
+  }
+
+  /**
+   * Insert peer history records.
+   */
+  async insertPeerHistory(peers: PeerHistoryRecord[]): Promise<void> {
+    await this.ready();
+    return this.send<void>('insert_peer_history', { peers });
+  }
+
+  /**
+   * Query peer history.
+   */
+  async queryPeerHistory(peerId: string, fromTime: number, toTime: number): Promise<PeerHistoryRecord[]> {
+    await this.ready();
+    const res = await this.send<{ history: PeerHistoryRecord[] }>('query_peer_history', { peerId, fromTime, toTime });
+    return res.history;
+  }
+
+  /**
+   * Insert transfer log entry.
+   */
+  async insertTransferLog(transfer: TransferLogRecord): Promise<void> {
+    await this.ready();
+    return this.send<void>('insert_transfer_log', { transfer });
+  }
+
+  /**
+   * Query transfer log.
+   */
+  async queryTransferLog(fromTime: number, toTime: number, limit = 100): Promise<TransferLogRecord[]> {
+    await this.ready();
+    const res = await this.send<{ transfers: TransferLogRecord[] }>('query_transfer_log', { fromTime, toTime, limit });
+    return res.transfers;
+  }
+
+  /**
+   * Prune old stats data.
+   */
+  async pruneNetworkStats(olderThan: number): Promise<number> {
+    await this.ready();
+    const res = await this.send<{ pruned: number }>('prune_network_stats', { olderThan });
+    return res.pruned;
+  }
+
+  /**
+   * Get stats count for storage management.
+   */
+  async getStatsCount(): Promise<{ networkStats: number; peerHistory: number; transferLog: number }> {
+    await this.ready();
+    const res = await this.send<{ counts: { networkStats: number; peerHistory: number; transferLog: number } }>('get_stats_count');
+    return res.counts;
+  }
 }
+
+// Re-export types
+export type { NetworkStatsSnapshot, PeerHistoryRecord, TransferLogRecord };

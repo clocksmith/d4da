@@ -9,8 +9,16 @@
     ],
     "rewrites": [
       {
+        "source": "/dashboard/**",
+        "destination": "/apps/dashboard/index.html"
+      },
+      {
+        "source": "/benchmarks/**",
+        "destination": "/apps/benchmarks/index.html"
+      },
+      {
         "source": "**",
-        "destination": "/index.html"
+        "destination": "/apps/main/index.html"
       }
     ]
   }

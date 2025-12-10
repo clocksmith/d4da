@@ -6,8 +6,6 @@
  * - Finding peers that have specific content
  * - Bootstrap node discovery
  * - Periodic refresh to maintain routing table
- *
- * This is a foundational implementation with TODOs for full P2P integration.
  */
 
 import type { PeerId, Hash, Timestamp } from '../catalog/types';
@@ -16,6 +14,42 @@ import type { DHTConfig, DataAnnouncement, BootstrapNode } from './types';
 import { createDefaultDHTConfig } from './types';
 import type { Result } from '../lib/result';
 import { ok, err, apiError, ApiErrorCode } from '../lib/result';
+
+// =============================================================================
+// DHT Message Types
+// =============================================================================
+
+export type DHTMessageType =
+  | 'FIND_NODE'       // Find k closest nodes to a target
+  | 'FIND_NODE_RESP'  // Response with closest nodes
+  | 'FIND_VALUE'      // Find providers for content
+  | 'FIND_VALUE_RESP' // Response with providers
+  | 'STORE'           // Store provider announcement
+  | 'STORE_ACK'       // Acknowledge storage
+  | 'PING'            // Liveness check
+  | 'PONG';           // Ping response
+
+export interface DHTMessage {
+  type: DHTMessageType;
+  requestId: string;
+  from: PeerId;
+  target?: Hash | PeerId;
+  nodes?: Array<{ peerId: PeerId; multiaddr: string }>;
+  providers?: Array<{ peerId: PeerId; peerAddress: string }>;
+  contentHash?: Hash;
+  peerAddress?: string;
+  timestamp: number;
+}
+
+/**
+ * Callback type for sending messages to peers.
+ */
+export type SendMessageFn = (peerId: PeerId, message: DHTMessage) => Promise<boolean>;
+
+/**
+ * Callback for peer connection status.
+ */
+export type IsPeerConnectedFn = (peerId: PeerId) => boolean;
 
 // =============================================================================
 // Types
@@ -68,6 +102,20 @@ export class KademliaDHT {
   private bootstrapped: boolean = false;
   private refreshTimer?: number;
 
+  // Callbacks for network communication
+  private sendMessage?: SendMessageFn;
+  private isPeerConnected?: IsPeerConnectedFn;
+
+  // Pending requests for async responses
+  private pendingRequests: Map<string, {
+    resolve: (msg: DHTMessage) => void;
+    reject: (err: Error) => void;
+    timeout: ReturnType<typeof setTimeout>;
+  }> = new Map();
+
+  // Our own announced content for re-announcement
+  private ownAnnouncements: Map<Hash, { peerAddress: string; ttl: number }> = new Map();
+
   constructor(nodeId: PeerId, config?: Partial<DHTConfig>) {
     this.nodeId = nodeId;
     this.config = config
@@ -75,6 +123,175 @@ export class KademliaDHT {
       : createDefaultDHTConfig();
     this.routingTable = new Map();
     this.contentProviders = new Map();
+  }
+
+  /**
+   * Set the message sending callback.
+   * Must be called before bootstrap for full P2P functionality.
+   */
+  setSendMessage(fn: SendMessageFn): void {
+    this.sendMessage = fn;
+  }
+
+  /**
+   * Set the peer connection check callback.
+   */
+  setIsPeerConnected(fn: IsPeerConnectedFn): void {
+    this.isPeerConnected = fn;
+  }
+
+  /**
+   * Handle incoming DHT message from a peer.
+   */
+  async handleMessage(message: DHTMessage): Promise<DHTMessage | null> {
+    // Update routing table with sender
+    const distance = this.calculateDistance(this.nodeId, message.from);
+    const bucketId = this.getBucketId(distance);
+    this.addToRoutingTable(bucketId, {
+      peerId: message.from,
+      multiaddr: '', // Will be updated if FIND_NODE response
+      lastSeen: timestamp(Date.now()),
+      distance,
+    });
+
+    switch (message.type) {
+      case 'PING':
+        return this.createMessage('PONG', message.requestId);
+
+      case 'PONG':
+      case 'FIND_NODE_RESP':
+      case 'FIND_VALUE_RESP':
+      case 'STORE_ACK':
+        // Handle as response to pending request
+        this.handleResponse(message);
+        return null;
+
+      case 'FIND_NODE':
+        return this.handleFindNode(message);
+
+      case 'FIND_VALUE':
+        return this.handleFindValue(message);
+
+      case 'STORE':
+        return this.handleStore(message);
+
+      default:
+        return null;
+    }
+  }
+
+  private handleFindNode(message: DHTMessage): DHTMessage {
+    const target = message.target as PeerId;
+    const closest = this.findClosestNodes(target, this.config.bucketSize);
+
+    return this.createMessage('FIND_NODE_RESP', message.requestId, {
+      nodes: closest.map(e => ({ peerId: e.peerId, multiaddr: e.multiaddr })),
+    });
+  }
+
+  private handleFindValue(message: DHTMessage): DHTMessage {
+    const contentHash = message.contentHash as Hash;
+    const providers = this.contentProviders.get(contentHash) || [];
+    const now = Date.now();
+
+    // Filter active providers
+    const active = providers.filter(p => {
+      const age = now - (p.timestamp as number);
+      return age < p.ttl;
+    });
+
+    if (active.length > 0) {
+      return this.createMessage('FIND_VALUE_RESP', message.requestId, {
+        providers: active.map(p => ({ peerId: p.peerId, peerAddress: p.peerAddress })),
+        contentHash,
+      });
+    }
+
+    // No providers, return closest nodes instead
+    const closest = this.findClosestNodes(contentHash as unknown as PeerId, this.config.bucketSize);
+    return this.createMessage('FIND_VALUE_RESP', message.requestId, {
+      nodes: closest.map(e => ({ peerId: e.peerId, multiaddr: e.multiaddr })),
+      contentHash,
+    });
+  }
+
+  private handleStore(message: DHTMessage): DHTMessage {
+    const { contentHash, from, peerAddress } = message;
+    if (contentHash && peerAddress) {
+      const providers = this.contentProviders.get(contentHash) || [];
+      const filtered = providers.filter(p => p.peerId !== from);
+      filtered.push({
+        peerId: from,
+        peerAddress,
+        timestamp: timestamp(Date.now()),
+        ttl: this.config.announceTTL,
+      });
+      this.contentProviders.set(contentHash, filtered);
+    }
+
+    return this.createMessage('STORE_ACK', message.requestId);
+  }
+
+  private handleResponse(message: DHTMessage): void {
+    const pending = this.pendingRequests.get(message.requestId);
+    if (pending) {
+      clearTimeout(pending.timeout);
+      this.pendingRequests.delete(message.requestId);
+      pending.resolve(message);
+    }
+  }
+
+  private createMessage(type: DHTMessageType, requestId?: string, extra?: Partial<DHTMessage>): DHTMessage {
+    return {
+      type,
+      requestId: requestId || crypto.randomUUID(),
+      from: this.nodeId,
+      timestamp: Date.now(),
+      ...extra,
+    };
+  }
+
+  private async sendRequest(peerId: PeerId, message: DHTMessage, timeoutMs = 10000): Promise<DHTMessage | null> {
+    if (!this.sendMessage) return null;
+
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        this.pendingRequests.delete(message.requestId);
+        resolve(null); // Timeout returns null, not error
+      }, timeoutMs);
+
+      this.pendingRequests.set(message.requestId, { resolve, reject, timeout });
+
+      this.sendMessage!(peerId, message).then(sent => {
+        if (!sent) {
+          clearTimeout(timeout);
+          this.pendingRequests.delete(message.requestId);
+          resolve(null);
+        }
+      }).catch(() => {
+        clearTimeout(timeout);
+        this.pendingRequests.delete(message.requestId);
+        resolve(null);
+      });
+    });
+  }
+
+  /**
+   * Find k closest nodes to a target.
+   */
+  private findClosestNodes(target: PeerId, k: number): RoutingEntry[] {
+    const allNodes: RoutingEntry[] = [];
+
+    for (const entries of this.routingTable.values()) {
+      for (const entry of entries) {
+        const dist = this.calculateDistance(target, entry.peerId);
+        allNodes.push({ ...entry, distance: dist });
+      }
+    }
+
+    // Sort by distance and return top k
+    allNodes.sort((a, b) => (a.distance < b.distance ? -1 : a.distance > b.distance ? 1 : 0));
+    return allNodes.slice(0, k);
   }
 
   /**
@@ -87,8 +304,7 @@ export class KademliaDHT {
     }
 
     try {
-      // TODO: Implement actual network connection to bootstrap nodes
-      // For now, just add them to the routing table
+      // Add bootstrap nodes to routing table
       for (const node of this.config.bootstrapNodes) {
         const distance = this.calculateDistance(this.nodeId, node.peerId);
         const bucketId = this.getBucketId(distance);
@@ -101,6 +317,12 @@ export class KademliaDHT {
         });
       }
 
+      // If we have send capability, do a FIND_NODE lookup on ourselves
+      // to populate routing table with nearby peers
+      if (this.sendMessage) {
+        await this.iterativeFindNode(this.nodeId);
+      }
+
       this.bootstrapped = true;
 
       // Start periodic refresh
@@ -110,6 +332,52 @@ export class KademliaDHT {
     } catch (error) {
       return err(error instanceof Error ? error : new Error(String(error)));
     }
+  }
+
+  /**
+   * Iterative FIND_NODE lookup.
+   * Queries progressively closer nodes to find the k closest to target.
+   */
+  private async iterativeFindNode(target: PeerId): Promise<RoutingEntry[]> {
+    const queried = new Set<PeerId>();
+    let closest = this.findClosestNodes(target, this.config.bucketSize);
+
+    for (let round = 0; round < 3; round++) { // Max 3 rounds
+      const toQuery = closest
+        .filter(e => !queried.has(e.peerId))
+        .slice(0, this.config.alpha);
+
+      if (toQuery.length === 0) break;
+
+      const responses = await Promise.all(
+        toQuery.map(async entry => {
+          queried.add(entry.peerId);
+          const msg = this.createMessage('FIND_NODE', undefined, { target });
+          return this.sendRequest(entry.peerId, msg);
+        })
+      );
+
+      // Collect new nodes from responses
+      for (const resp of responses) {
+        if (resp?.nodes) {
+          for (const node of resp.nodes) {
+            const distance = this.calculateDistance(this.nodeId, node.peerId);
+            const bucketId = this.getBucketId(distance);
+            this.addToRoutingTable(bucketId, {
+              peerId: node.peerId,
+              multiaddr: node.multiaddr,
+              lastSeen: timestamp(Date.now()),
+              distance,
+            });
+          }
+        }
+      }
+
+      // Update closest list
+      closest = this.findClosestNodes(target, this.config.bucketSize);
+    }
+
+    return closest;
   }
 
   /**
@@ -142,8 +410,26 @@ export class KademliaDHT {
 
       this.contentProviders.set(contentHash, filtered);
 
-      // TODO: Propagate announcement to closest nodes in DHT
-      // For now, just store locally
+      // Track our own announcements for re-announcement
+      if (peerId === this.nodeId) {
+        this.ownAnnouncements.set(contentHash, { peerAddress, ttl: this.config.announceTTL });
+      }
+
+      // Propagate announcement to closest nodes in DHT
+      if (this.sendMessage) {
+        const closest = this.findClosestNodes(contentHash as unknown as PeerId, this.config.bucketSize);
+        const msg = this.createMessage('STORE', undefined, {
+          contentHash,
+          peerAddress,
+        });
+
+        // Send to alpha closest nodes in parallel
+        await Promise.all(
+          closest.slice(0, this.config.alpha).map(entry =>
+            this.sendRequest(entry.peerId, msg, 5000).catch(() => null)
+          )
+        );
+      }
 
       return ok(undefined);
     } catch (error) {
@@ -159,11 +445,11 @@ export class KademliaDHT {
    */
   async findProviders(contentHash: Hash): Promise<Result<PeerId[], Error>> {
     try {
-      const providers = this.contentProviders.get(contentHash) || [];
+      let providers = this.contentProviders.get(contentHash) || [];
       const now = Date.now();
 
       // Filter out expired announcements
-      const active = providers.filter((p) => {
+      let active = providers.filter((p) => {
         const age = now - (p.timestamp as number);
         return age < p.ttl;
       });
@@ -175,8 +461,27 @@ export class KademliaDHT {
         this.contentProviders.delete(contentHash);
       }
 
-      // TODO: Query other DHT nodes if we don't have enough local providers
-      // For now, return what we have locally
+      // Query other DHT nodes if we don't have enough local providers
+      if (active.length < this.config.maxProviders && this.sendMessage) {
+        const remoteProviders = await this.iterativeFindValue(contentHash);
+
+        // Merge remote providers with local
+        for (const rp of remoteProviders) {
+          if (!active.some(p => p.peerId === rp.peerId)) {
+            active.push({
+              peerId: rp.peerId,
+              peerAddress: rp.peerAddress,
+              timestamp: timestamp(now),
+              ttl: this.config.announceTTL,
+            });
+          }
+        }
+
+        // Update cache with merged providers
+        if (active.length > 0) {
+          this.contentProviders.set(contentHash, active);
+        }
+      }
 
       const peerIds = active
         .slice(0, this.config.maxProviders)
@@ -186,6 +491,64 @@ export class KademliaDHT {
     } catch (error) {
       return err(error instanceof Error ? error : new Error(String(error)));
     }
+  }
+
+  /**
+   * Iterative FIND_VALUE lookup.
+   * Queries progressively closer nodes to find providers.
+   */
+  private async iterativeFindValue(contentHash: Hash): Promise<Array<{ peerId: PeerId; peerAddress: string }>> {
+    const queried = new Set<PeerId>();
+    const foundProviders: Array<{ peerId: PeerId; peerAddress: string }> = [];
+    let closest = this.findClosestNodes(contentHash as unknown as PeerId, this.config.bucketSize);
+
+    for (let round = 0; round < 3 && foundProviders.length < this.config.maxProviders; round++) {
+      const toQuery = closest
+        .filter(e => !queried.has(e.peerId))
+        .slice(0, this.config.alpha);
+
+      if (toQuery.length === 0) break;
+
+      const responses = await Promise.all(
+        toQuery.map(async entry => {
+          queried.add(entry.peerId);
+          const msg = this.createMessage('FIND_VALUE', undefined, { contentHash });
+          return this.sendRequest(entry.peerId, msg);
+        })
+      );
+
+      for (const resp of responses) {
+        if (!resp) continue;
+
+        // If we got providers, add them
+        if (resp.providers && resp.providers.length > 0) {
+          for (const p of resp.providers) {
+            if (!foundProviders.some(fp => fp.peerId === p.peerId)) {
+              foundProviders.push(p);
+            }
+          }
+        }
+
+        // If we got closer nodes, add them
+        if (resp.nodes) {
+          for (const node of resp.nodes) {
+            const distance = this.calculateDistance(this.nodeId, node.peerId);
+            const bucketId = this.getBucketId(distance);
+            this.addToRoutingTable(bucketId, {
+              peerId: node.peerId,
+              multiaddr: node.multiaddr,
+              lastSeen: timestamp(Date.now()),
+              distance,
+            });
+          }
+        }
+      }
+
+      // Update closest list for next round
+      closest = this.findClosestNodes(contentHash as unknown as PeerId, this.config.bucketSize);
+    }
+
+    return foundProviders;
   }
 
   /**
@@ -397,7 +760,7 @@ export class KademliaDHT {
 
   /**
    * Perform DHT refresh.
-   * Removes expired provider records.
+   * Removes expired provider records, pings stale peers, re-announces content.
    */
   private refresh(): void {
     const now = Date.now();
@@ -416,8 +779,97 @@ export class KademliaDHT {
       }
     }
 
-    // TODO: Refresh routing table by pinging peers
-    // TODO: Re-announce our content to the network
+    // Clean up expired KV store entries
+    for (const [key, entry] of this.kvStore.entries()) {
+      const age = now - entry.timestamp;
+      if (age > entry.ttl) {
+        this.kvStore.delete(key);
+      }
+    }
+
+    // Refresh routing table by pinging stale peers
+    if (this.sendMessage) {
+      this.refreshRoutingTable().catch(console.error);
+    }
+
+    // Re-announce our content to the network
+    if (this.sendMessage && this.ownAnnouncements.size > 0) {
+      this.reannounceContent().catch(console.error);
+    }
+  }
+
+  /**
+   * Ping stale peers in the routing table to verify liveness.
+   * Removes peers that don't respond.
+   */
+  private async refreshRoutingTable(): Promise<void> {
+    const now = Date.now();
+    const staleThreshold = this.config.refreshInterval / 2; // Ping if not seen in half refresh interval
+
+    for (const [bucketId, entries] of this.routingTable.entries()) {
+      const toRemove: PeerId[] = [];
+
+      for (const entry of entries) {
+        const age = now - (entry.lastSeen as number);
+
+        // Skip recently seen peers
+        if (age < staleThreshold) continue;
+
+        // Check if peer is connected (use callback if available)
+        if (this.isPeerConnected && this.isPeerConnected(entry.peerId)) {
+          // Update last seen
+          entry.lastSeen = timestamp(now);
+          continue;
+        }
+
+        // Ping the peer
+        const msg = this.createMessage('PING');
+        const response = await this.sendRequest(entry.peerId, msg, 5000);
+
+        if (response?.type === 'PONG') {
+          entry.lastSeen = timestamp(now);
+        } else {
+          toRemove.push(entry.peerId);
+        }
+      }
+
+      // Remove unresponsive peers
+      if (toRemove.length > 0) {
+        const filtered = entries.filter(e => !toRemove.includes(e.peerId));
+        if (filtered.length > 0) {
+          this.routingTable.set(bucketId, filtered);
+        } else {
+          this.routingTable.delete(bucketId);
+        }
+      }
+    }
+  }
+
+  /**
+   * Re-announce our content to the network.
+   */
+  private async reannounceContent(): Promise<void> {
+    for (const [contentHash, info] of this.ownAnnouncements.entries()) {
+      // Re-announce to closest nodes
+      const closest = this.findClosestNodes(contentHash as unknown as PeerId, this.config.bucketSize);
+      const msg = this.createMessage('STORE', undefined, {
+        contentHash,
+        peerAddress: info.peerAddress,
+      });
+
+      await Promise.all(
+        closest.slice(0, this.config.alpha).map(entry =>
+          this.sendRequest(entry.peerId, msg, 5000).catch(() => null)
+        )
+      );
+    }
+  }
+
+  /**
+   * Manually trigger a routing table refresh.
+   */
+  async manualRefresh(): Promise<void> {
+    this.refresh();
   }
 }
 

@@ -88,6 +88,76 @@ export class DatabaseInternal {
       CREATE INDEX IF NOT EXISTS idx_content_accessed
       ON content_index(last_accessed);
     `);
+
+    // Network stats tables for dashboard persistence
+    await this.conn.query(`
+      CREATE TABLE IF NOT EXISTS network_stats (
+        timestamp BIGINT PRIMARY KEY,
+        peers_total INTEGER,
+        peers_active INTEGER,
+        peers_connected INTEGER,
+        dht_routing_size INTEGER,
+        dht_content_hashes INTEGER,
+        dht_providers INTEGER,
+        mesh_direct INTEGER,
+        mesh_known INTEGER,
+        mesh_relayed INTEGER,
+        transfer_requests INTEGER,
+        transfer_success INTEGER,
+        transfer_failed INTEGER,
+        transfer_bytes BIGINT,
+        storage_items INTEGER,
+        storage_bytes BIGINT,
+        receipts_total INTEGER,
+        receipts_settled INTEGER
+      );
+    `);
+
+    await this.conn.query(`
+      CREATE INDEX IF NOT EXISTS idx_network_stats_time
+      ON network_stats(timestamp);
+    `);
+
+    await this.conn.query(`
+      CREATE TABLE IF NOT EXISTS peer_history (
+        timestamp BIGINT,
+        peer_id VARCHAR,
+        state VARCHAR,
+        reputation INTEGER,
+        transfer_count INTEGER,
+        rtt_ms INTEGER,
+        PRIMARY KEY (timestamp, peer_id)
+      );
+    `);
+
+    await this.conn.query(`
+      CREATE INDEX IF NOT EXISTS idx_peer_history_time
+      ON peer_history(timestamp);
+    `);
+
+    await this.conn.query(`
+      CREATE INDEX IF NOT EXISTS idx_peer_history_peer
+      ON peer_history(peer_id);
+    `);
+
+    await this.conn.query(`
+      CREATE TABLE IF NOT EXISTS transfer_log (
+        id VARCHAR PRIMARY KEY,
+        timestamp BIGINT,
+        content_hash VARCHAR,
+        from_peer VARCHAR,
+        to_peer VARCHAR,
+        size_bytes INTEGER,
+        duration_ms INTEGER,
+        success BOOLEAN,
+        receipt_id VARCHAR
+      );
+    `);
+
+    await this.conn.query(`
+      CREATE INDEX IF NOT EXISTS idx_transfer_log_time
+      ON transfer_log(timestamp);
+    `);
   }
 
   private async prepareStatements(): Promise<void> {
@@ -385,4 +455,302 @@ export class DatabaseInternal {
     const rows = result.toArray();
     return rows.map(row => row.hash as Hash);
   }
+
+  // ---------------------------------------------------------------------------
+  // Network Stats Persistence (Dashboard)
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Insert a network stats snapshot.
+   */
+  async insertNetworkStats(stats: NetworkStatsSnapshot): Promise<void> {
+    if (!this.conn) throw new Error('DB not connected');
+
+    const stmt = await this.conn.prepare(`
+      INSERT OR REPLACE INTO network_stats (
+        timestamp, peers_total, peers_active, peers_connected,
+        dht_routing_size, dht_content_hashes, dht_providers,
+        mesh_direct, mesh_known, mesh_relayed,
+        transfer_requests, transfer_success, transfer_failed, transfer_bytes,
+        storage_items, storage_bytes, receipts_total, receipts_settled
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+    `);
+
+    await stmt.query(
+      stats.timestamp,
+      stats.peers.total,
+      stats.peers.active,
+      stats.peers.connected,
+      stats.dht.routingSize,
+      stats.dht.contentHashes,
+      stats.dht.providers,
+      stats.mesh.direct,
+      stats.mesh.known,
+      stats.mesh.relayed,
+      stats.transfer.requests,
+      stats.transfer.success,
+      stats.transfer.failed,
+      stats.transfer.bytes,
+      stats.storage.items,
+      stats.storage.bytes,
+      stats.receipts.total,
+      stats.receipts.settled
+    );
+  }
+
+  /**
+   * Query network stats history.
+   */
+  async queryNetworkStats(fromTime: number, toTime: number, limit = 1000): Promise<NetworkStatsSnapshot[]> {
+    if (!this.conn) throw new Error('DB not connected');
+
+    const stmt = await this.conn.prepare(`
+      SELECT * FROM network_stats
+      WHERE timestamp >= ? AND timestamp <= ?
+      ORDER BY timestamp ASC
+      LIMIT ?;
+    `);
+
+    const result = await stmt.query(fromTime, toTime, limit);
+    const rows = result.toArray();
+
+    return rows.map(row => ({
+      timestamp: Number(row.timestamp),
+      peers: {
+        total: Number(row.peers_total),
+        active: Number(row.peers_active),
+        connected: Number(row.peers_connected),
+      },
+      dht: {
+        routingSize: Number(row.dht_routing_size),
+        contentHashes: Number(row.dht_content_hashes),
+        providers: Number(row.dht_providers),
+      },
+      mesh: {
+        direct: Number(row.mesh_direct),
+        known: Number(row.mesh_known),
+        relayed: Number(row.mesh_relayed),
+      },
+      transfer: {
+        requests: Number(row.transfer_requests),
+        success: Number(row.transfer_success),
+        failed: Number(row.transfer_failed),
+        bytes: Number(row.transfer_bytes),
+      },
+      storage: {
+        items: Number(row.storage_items),
+        bytes: Number(row.storage_bytes),
+      },
+      receipts: {
+        total: Number(row.receipts_total),
+        settled: Number(row.receipts_settled),
+      },
+    }));
+  }
+
+  /**
+   * Insert peer history snapshot.
+   */
+  async insertPeerHistory(peers: PeerHistoryRecord[]): Promise<void> {
+    if (!this.conn) throw new Error('DB not connected');
+
+    for (const peer of peers) {
+      const stmt = await this.conn.prepare(`
+        INSERT OR REPLACE INTO peer_history (timestamp, peer_id, state, reputation, transfer_count, rtt_ms)
+        VALUES (?, ?, ?, ?, ?, ?);
+      `);
+      await stmt.query(peer.timestamp, peer.peerId, peer.state, peer.reputation, peer.transferCount, peer.rttMs ?? null);
+    }
+  }
+
+  /**
+   * Query peer history.
+   */
+  async queryPeerHistory(peerId: string, fromTime: number, toTime: number): Promise<PeerHistoryRecord[]> {
+    if (!this.conn) throw new Error('DB not connected');
+
+    const stmt = await this.conn.prepare(`
+      SELECT * FROM peer_history
+      WHERE peer_id = ? AND timestamp >= ? AND timestamp <= ?
+      ORDER BY timestamp ASC;
+    `);
+
+    const result = await stmt.query(peerId, fromTime, toTime);
+    const rows = result.toArray();
+
+    return rows.map(row => ({
+      timestamp: Number(row.timestamp),
+      peerId: String(row.peer_id),
+      state: String(row.state),
+      reputation: Number(row.reputation),
+      transferCount: Number(row.transfer_count),
+      rttMs: row.rtt_ms != null ? Number(row.rtt_ms) : undefined,
+    }));
+  }
+
+  /**
+   * Insert transfer log entry.
+   */
+  async insertTransferLog(transfer: TransferLogRecord): Promise<void> {
+    if (!this.conn) throw new Error('DB not connected');
+
+    const stmt = await this.conn.prepare(`
+      INSERT OR REPLACE INTO transfer_log (id, timestamp, content_hash, from_peer, to_peer, size_bytes, duration_ms, success, receipt_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+    `);
+
+    await stmt.query(
+      transfer.id,
+      transfer.timestamp,
+      transfer.contentHash,
+      transfer.fromPeer,
+      transfer.toPeer,
+      transfer.sizeBytes,
+      transfer.durationMs,
+      transfer.success,
+      transfer.receiptId ?? null
+    );
+  }
+
+  /**
+   * Query transfer log.
+   */
+  async queryTransferLog(fromTime: number, toTime: number, limit = 100): Promise<TransferLogRecord[]> {
+    if (!this.conn) throw new Error('DB not connected');
+
+    const stmt = await this.conn.prepare(`
+      SELECT * FROM transfer_log
+      WHERE timestamp >= ? AND timestamp <= ?
+      ORDER BY timestamp DESC
+      LIMIT ?;
+    `);
+
+    const result = await stmt.query(fromTime, toTime, limit);
+    const rows = result.toArray();
+
+    return rows.map(row => ({
+      id: String(row.id),
+      timestamp: Number(row.timestamp),
+      contentHash: String(row.content_hash),
+      fromPeer: String(row.from_peer),
+      toPeer: String(row.to_peer),
+      sizeBytes: Number(row.size_bytes),
+      durationMs: Number(row.duration_ms),
+      success: Boolean(row.success),
+      receiptId: row.receipt_id != null ? String(row.receipt_id) : undefined,
+    }));
+  }
+
+  /**
+   * Get latest network stats snapshot.
+   */
+  async getLatestNetworkStats(): Promise<NetworkStatsSnapshot | null> {
+    if (!this.conn) throw new Error('DB not connected');
+
+    const result = await this.conn.query(`
+      SELECT * FROM network_stats ORDER BY timestamp DESC LIMIT 1;
+    `);
+
+    const rows = result.toArray();
+    if (rows.length === 0) return null;
+
+    const row = rows[0];
+    return {
+      timestamp: Number(row.timestamp),
+      peers: {
+        total: Number(row.peers_total),
+        active: Number(row.peers_active),
+        connected: Number(row.peers_connected),
+      },
+      dht: {
+        routingSize: Number(row.dht_routing_size),
+        contentHashes: Number(row.dht_content_hashes),
+        providers: Number(row.dht_providers),
+      },
+      mesh: {
+        direct: Number(row.mesh_direct),
+        known: Number(row.mesh_known),
+        relayed: Number(row.mesh_relayed),
+      },
+      transfer: {
+        requests: Number(row.transfer_requests),
+        success: Number(row.transfer_success),
+        failed: Number(row.transfer_failed),
+        bytes: Number(row.transfer_bytes),
+      },
+      storage: {
+        items: Number(row.storage_items),
+        bytes: Number(row.storage_bytes),
+      },
+      receipts: {
+        total: Number(row.receipts_total),
+        settled: Number(row.receipts_settled),
+      },
+    };
+  }
+
+  /**
+   * Prune old stats data.
+   */
+  async pruneNetworkStats(olderThan: number): Promise<number> {
+    if (!this.conn) throw new Error('DB not connected');
+
+    await this.conn.query(`DELETE FROM network_stats WHERE timestamp < ${olderThan};`);
+    await this.conn.query(`DELETE FROM peer_history WHERE timestamp < ${olderThan};`);
+    await this.conn.query(`DELETE FROM transfer_log WHERE timestamp < ${olderThan};`);
+
+    return 0; // DuckDB doesn't easily return affected rows
+  }
+
+  /**
+   * Get stats count for storage management.
+   */
+  async getStatsCount(): Promise<{ networkStats: number; peerHistory: number; transferLog: number }> {
+    if (!this.conn) throw new Error('DB not connected');
+
+    const ns = await this.conn.query(`SELECT COUNT(*) as cnt FROM network_stats;`);
+    const ph = await this.conn.query(`SELECT COUNT(*) as cnt FROM peer_history;`);
+    const tl = await this.conn.query(`SELECT COUNT(*) as cnt FROM transfer_log;`);
+
+    return {
+      networkStats: Number(ns.toArray()[0].cnt),
+      peerHistory: Number(ph.toArray()[0].cnt),
+      transferLog: Number(tl.toArray()[0].cnt),
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Types for Network Stats
+// ---------------------------------------------------------------------------
+
+export interface NetworkStatsSnapshot {
+  timestamp: number;
+  peers: { total: number; active: number; connected: number };
+  dht: { routingSize: number; contentHashes: number; providers: number };
+  mesh: { direct: number; known: number; relayed: number };
+  transfer: { requests: number; success: number; failed: number; bytes: number };
+  storage: { items: number; bytes: number };
+  receipts: { total: number; settled: number };
+}
+
+export interface PeerHistoryRecord {
+  timestamp: number;
+  peerId: string;
+  state: string;
+  reputation: number;
+  transferCount: number;
+  rttMs?: number;
+}
+
+export interface TransferLogRecord {
+  id: string;
+  timestamp: number;
+  contentHash: string;
+  fromPeer: string;
+  toPeer: string;
+  sizeBytes: number;
+  durationMs: number;
+  success: boolean;
+  receiptId?: string;
 }

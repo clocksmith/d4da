@@ -104,6 +104,58 @@ self.onmessage = async (e: MessageEvent) => {
         break;
       }
 
+      // Network stats persistence
+      case 'insert_network_stats':
+        await db.insertNetworkStats(payload.stats);
+        reply(id, 'insert_network_stats_complete');
+        break;
+
+      case 'query_network_stats': {
+        const stats = await db.queryNetworkStats(payload.fromTime, payload.toTime, payload.limit);
+        reply(id, 'query_network_stats', { stats });
+        break;
+      }
+
+      case 'get_latest_network_stats': {
+        const latest = await db.getLatestNetworkStats();
+        reply(id, 'get_latest_network_stats', { stats: latest });
+        break;
+      }
+
+      case 'insert_peer_history':
+        await db.insertPeerHistory(payload.peers);
+        reply(id, 'insert_peer_history_complete');
+        break;
+
+      case 'query_peer_history': {
+        const history = await db.queryPeerHistory(payload.peerId, payload.fromTime, payload.toTime);
+        reply(id, 'query_peer_history', { history });
+        break;
+      }
+
+      case 'insert_transfer_log':
+        await db.insertTransferLog(payload.transfer);
+        reply(id, 'insert_transfer_log_complete');
+        break;
+
+      case 'query_transfer_log': {
+        const transfers = await db.queryTransferLog(payload.fromTime, payload.toTime, payload.limit);
+        reply(id, 'query_transfer_log', { transfers });
+        break;
+      }
+
+      case 'prune_network_stats': {
+        const pruned = await db.pruneNetworkStats(payload.olderThan);
+        reply(id, 'prune_network_stats', { pruned });
+        break;
+      }
+
+      case 'get_stats_count': {
+        const counts = await db.getStatsCount();
+        reply(id, 'get_stats_count', { counts });
+        break;
+      }
+
       default:
         throw new Error(`Unknown message type: ${type}`);
     }
