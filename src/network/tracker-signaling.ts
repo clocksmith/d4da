@@ -286,6 +286,7 @@ export class TrackerSignaling {
         await this.waitForIceGathering(pc);
 
         this.pendingOffers.set(offerId, { pc });
+        console.log(`[TrackerSignaling] Created offer with ID: ${offerId}`);
         offers.push({
           offer_id: offerId,
           offer: pc.localDescription!,
@@ -327,7 +328,8 @@ export class TrackerSignaling {
         await this.handleOffer(message.peer_id, message.offer_id, message.offer, trackerUrl);
       } else if (message.answer && message.offer_id) {
         // Received an answer to our offer
-        console.log(`[TrackerSignaling] Received answer from ${message.peer_id?.slice(0, 8)} for offer ${message.offer_id?.slice(-8)}`);
+        console.log(`[TrackerSignaling] Received answer from ${message.peer_id?.slice(0, 8)} for offer ID: ${message.offer_id}`);
+        console.log(`[TrackerSignaling] Pending offers:`, Array.from(this.pendingOffers.keys()));
         await this.handleAnswer(message.peer_id, message.offer_id, message.answer);
       }
     } catch (err) {
