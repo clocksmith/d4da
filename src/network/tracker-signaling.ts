@@ -286,7 +286,6 @@ export class TrackerSignaling {
         await this.waitForIceGathering(pc);
 
         this.pendingOffers.set(offerId, { pc });
-        console.log(`[TrackerSignaling] Created offer with full ID: "${offerId}"`);
         offers.push({
           offer_id: offerId,
           offer: pc.localDescription!,
@@ -322,24 +321,22 @@ export class TrackerSignaling {
     try {
       const message = JSON.parse(data);
 
-      // Debug: log all incoming messages (truncated)
-      console.log(`[TrackerSignaling] Raw message from ${trackerUrl.split('/')[2]}:`, JSON.stringify(message).slice(0, 150));
-
       // Skip messages from ourselves
       if (message.peer_id === this.peerId) return;
+
+      // Handle failure messages
+      if (message['failure reason']) {
+        // Some trackers are stricter - silently ignore
+        return;
+      }
 
       if (message.offer && message.offer_id) {
         // Received an offer - create answer
         await this.handleOffer(message.peer_id, message.offer_id, message.offer, trackerUrl);
       } else if (message.answer && message.offer_id) {
         // Received an answer to our offer
-        console.log(`[TrackerSignaling] Received answer from ${message.peer_id?.slice(0, 8)} for offer ID: ${message.offer_id}`);
-        console.log(`[TrackerSignaling] Our pending offer IDs:`, Array.from(this.pendingOffers.keys()));
-        console.log(`[TrackerSignaling] Full answer message:`, JSON.stringify(message).slice(0, 200));
+        console.log(`[TrackerSignaling] Received answer from ${message.peer_id?.slice(0, 8)}`);
         await this.handleAnswer(message.peer_id, message.offer_id, message.answer);
-      } else {
-        // Log what type of message we got
-        console.log(`[TrackerSignaling] Got message type: action=${message.action}, has offer=${!!message.offer}, has answer=${!!message.answer}`);
       }
     } catch (err) {
       // Ignore parse errors - tracker may send non-JSON
@@ -363,7 +360,6 @@ export class TrackerSignaling {
     const pc = this.createPeerConnection(offerId, remotePeerId);
 
     pc.ondatachannel = (event) => {
-      console.log(`[TrackerSignaling] Data channel received from ${remotePeerId.slice(0, 8)}`);
       this.setupDataChannel(event.channel, offerId, remotePeerId);
     };
 
@@ -378,7 +374,6 @@ export class TrackerSignaling {
       // Send answer back through tracker
       const ws = this.trackers.get(trackerUrl);
       if (ws?.readyState === WebSocket.OPEN) {
-        console.log(`[TrackerSignaling] Sending answer to ${remotePeerId.slice(0, 8)} via ${trackerUrl}`);
         ws.send(JSON.stringify({
           action: 'announce',
           info_hash: D4DA_INFO_HASH,
@@ -387,12 +382,9 @@ export class TrackerSignaling {
           offer_id: offerId,
           answer: pc.localDescription,
         }));
-      } else {
-        console.warn(`[TrackerSignaling] Tracker ${trackerUrl} not ready to send answer`);
       }
     } catch (err) {
       pc.close();
-      console.error('[TrackerSignaling] Failed to handle offer:', err);
     }
   }
 
@@ -413,14 +405,10 @@ export class TrackerSignaling {
       return;
     }
 
-    console.log(`[TrackerSignaling] Processing answer from ${remotePeerId.slice(0, 8)}, signalingState: ${pending.pc.signalingState}`);
-
     try {
       pending.peerId = remotePeerId;
       await pending.pc.setRemoteDescription(answer);
-      console.log(`[TrackerSignaling] Set remote description for ${remotePeerId.slice(0, 8)}, new signalingState: ${pending.pc.signalingState}, iceState: ${pending.pc.iceConnectionState}`);
     } catch (err) {
-      console.error(`[TrackerSignaling] Failed to set remote description:`, err);
       pending.pc.close();
       this.pendingOffers.delete(offerId);
     }
@@ -436,8 +424,6 @@ export class TrackerSignaling {
     });
 
     pc.oniceconnectionstatechange = () => {
-      const targetPeer = remotePeerId || this.pendingOffers.get(offerId)?.peerId;
-      console.log(`[TrackerSignaling] ICE state for ${targetPeer?.slice(0, 8) || 'unknown'}: ${pc.iceConnectionState}`);
       if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') {
         const pending = this.pendingOffers.get(offerId);
         if (pending?.peerId) {
@@ -456,13 +442,9 @@ export class TrackerSignaling {
     offerId: string,
     remotePeerId?: PeerId
   ): void {
-    console.log(`[TrackerSignaling] Setting up data channel for offer ${offerId.slice(-8)}, remotePeer: ${remotePeerId?.slice(0, 8) || 'unknown'}, readyState: ${dc.readyState}`);
-
     dc.onopen = () => {
       const pending = this.pendingOffers.get(offerId);
       const peerId = remotePeerId || pending?.peerId;
-
-      console.log(`[TrackerSignaling] Data channel OPENED for ${peerId?.slice(0, 8) || 'unknown'}`);
 
       if (!peerId) {
         console.warn('[TrackerSignaling] Data channel opened but no peer ID');
