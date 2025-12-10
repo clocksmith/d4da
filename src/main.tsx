@@ -1031,12 +1031,13 @@ function App() {
     setLoading(true);
     setStatus(`Loading: ${question.question}`);
     setSeries([]); // Clear existing series for new question
+    setIsDemo(false); // Stop demo cycling
 
     try {
       for (let i = 0; i < question.datasets.length; i++) {
         const dataset = question.datasets[i];
         setStatus(`Fetching ${i + 1}/${question.datasets.length}: ${dataset.label}...`);
-        await fetchExample(dataset, i);
+        await fetchExample(dataset, i, false); // Don't clear demo again, we already cleared
       }
       setStatus(`★ ${question.question}`);
     } catch (err) {
@@ -1047,10 +1048,15 @@ function App() {
   };
 
   // Fetch data from a single data source
-  const fetchExample = async (query: typeof DATA_SOURCES[0], colorIndex?: number) => {
+  const fetchExample = async (query: typeof DATA_SOURCES[0], colorIndex?: number, clearDemo = true) => {
     setLoading(true);
     setCurrentQuery(query.id);
     setIsDemo(false); // Stop demo cycling when user loads real data
+
+    // Clear demo data when loading real data
+    if (clearDemo) {
+      setSeries((prev) => prev.filter((s) => s.source !== 'demo'));
+    }
 
     // Try P2P first
     let p2pResult: { timestamps: number[]; values: number[]; peerId: string } | null = null;
