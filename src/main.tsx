@@ -1007,18 +1007,21 @@ function App() {
 
     try {
       const res = await db.querySeries(seriesId);
-      const newSeries: SeriesData = {
-        id: seriesId,
-        label: lastFile.name,
-        timestamps: res.timestamps,
-        values: res.values,
-        color: SERIES_COLORS[series.length % SERIES_COLORS.length],
-        source: 'cache',
-        provider: 'file_upload',
-        license: { type: 'unknown', shareable: false },
-        pointCount: res.timestamps.length,
-      };
-      setSeries((prev) => [...prev.filter((s) => s.id !== seriesId), newSeries]);
+      setSeries((prev) => {
+        const filtered = prev.filter((s) => s.id !== seriesId);
+        const newSeries: SeriesData = {
+          id: seriesId,
+          label: lastFile.name,
+          timestamps: res.timestamps,
+          values: res.values,
+          color: SERIES_COLORS[filtered.length % SERIES_COLORS.length],
+          source: 'cache',
+          provider: 'file_upload',
+          license: { type: 'unknown', shareable: false },
+          pointCount: res.timestamps.length,
+        };
+        return [...filtered, newSeries];
+      });
       setStatus(`Loaded ${res.timestamps.length.toLocaleString()} points`);
     } catch (err) {
       console.error('Could not query dropped series:', err);
@@ -1081,19 +1084,22 @@ function App() {
       await db.insertPoints(dbPoints, query.id);
 
       const license = PROVIDER_LICENSES[query.provider] || { type: 'unknown' as const, shareable: false };
-      const newSeries: SeriesData = {
-        id: query.id,
-        label: query.label,
-        timestamps: new Float64Array(p2pResult.timestamps),
-        values: new Float64Array(p2pResult.values),
-        color: SERIES_COLORS[(colorIndex ?? series.length) % SERIES_COLORS.length],
-        source: 'p2p',
-        peerId: p2pResult.peerId,
-        provider: query.provider,
-        license,
-        pointCount: p2pResult.timestamps.length,
-      };
-      setSeries((prev) => [...prev.filter((s) => s.id !== query.id), newSeries]);
+      setSeries((prev) => {
+        const filtered = prev.filter((s) => s.id !== query.id);
+        const newSeries: SeriesData = {
+          id: query.id,
+          label: query.label,
+          timestamps: new Float64Array(p2pResult.timestamps),
+          values: new Float64Array(p2pResult.values),
+          color: SERIES_COLORS[(colorIndex ?? filtered.length) % SERIES_COLORS.length],
+          source: 'p2p',
+          peerId: p2pResult.peerId,
+          provider: query.provider,
+          license,
+          pointCount: p2pResult.timestamps.length,
+        };
+        return [...filtered, newSeries];
+      });
       setLoading(false);
       return;
     }
@@ -1182,18 +1188,21 @@ function App() {
 
       // Query back and add to series
       const res = await db.querySeries(query.id);
-      const newSeries: SeriesData = {
-        id: query.id,
-        label: query.label,
-        timestamps: res.timestamps,
-        values: res.values,
-        color: SERIES_COLORS[(colorIndex ?? series.length) % SERIES_COLORS.length],
-        source,
-        provider: query.provider,
-        license,
-        pointCount: res.timestamps.length,
-      };
-      setSeries((prev) => [...prev.filter((s) => s.id !== query.id), newSeries]);
+      setSeries((prev) => {
+        const filtered = prev.filter((s) => s.id !== query.id);
+        const newSeries: SeriesData = {
+          id: query.id,
+          label: query.label,
+          timestamps: res.timestamps,
+          values: res.values,
+          color: SERIES_COLORS[(colorIndex ?? filtered.length) % SERIES_COLORS.length],
+          source,
+          provider: query.provider,
+          license,
+          pointCount: res.timestamps.length,
+        };
+        return [...filtered, newSeries];
+      });
       setStatus(`★ ${query.label}`);
     } catch (err) {
       console.error('Fetch failed:', err);
