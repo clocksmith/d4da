@@ -402,15 +402,16 @@ export class TrackerSignaling {
       return;
     }
 
-    console.log(`[TrackerSignaling] Received answer from ${remotePeerId.slice(0, 8)}`);
+    console.log(`[TrackerSignaling] Processing answer from ${remotePeerId.slice(0, 8)}, signalingState: ${pending.pc.signalingState}`);
 
     try {
       pending.peerId = remotePeerId;
       await pending.pc.setRemoteDescription(answer);
+      console.log(`[TrackerSignaling] Set remote description for ${remotePeerId.slice(0, 8)}, new signalingState: ${pending.pc.signalingState}, iceState: ${pending.pc.iceConnectionState}`);
     } catch (err) {
+      console.error(`[TrackerSignaling] Failed to set remote description:`, err);
       pending.pc.close();
       this.pendingOffers.delete(offerId);
-      // Silently handle - this is often a race condition
     }
   }
 
@@ -444,9 +445,13 @@ export class TrackerSignaling {
     offerId: string,
     remotePeerId?: PeerId
   ): void {
+    console.log(`[TrackerSignaling] Setting up data channel for offer ${offerId.slice(-8)}, remotePeer: ${remotePeerId?.slice(0, 8) || 'unknown'}, readyState: ${dc.readyState}`);
+
     dc.onopen = () => {
       const pending = this.pendingOffers.get(offerId);
       const peerId = remotePeerId || pending?.peerId;
+
+      console.log(`[TrackerSignaling] Data channel OPENED for ${peerId?.slice(0, 8) || 'unknown'}`);
 
       if (!peerId) {
         console.warn('[TrackerSignaling] Data channel opened but no peer ID');
