@@ -113,7 +113,7 @@ Phase 1 (Seed the Network) is COMPLETE. Current focus is **fixing build and wiri
 1. **P2P Data Network** - DHT, WebRTC, transfer (scaffolded, not wired)
 2. **Transfer Receipts** - Signed receipts (scaffolded)
 3. **Base L2 Settlement** - Weekly batch settlement (scaffolded, contract not deployed)
-4. **Reward Calculation** - NEW: 50/20/20/10 split (not yet implemented)
+4. **Reward Calculation** - 50/20/20/10 split implemented (contract undeployed)
 
 ## Common Tasks
 

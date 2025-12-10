@@ -10,29 +10,31 @@ This document describes the six-layer architecture of D4DA, including component 
 
 | Component | Status | Notes |
 |-----------|--------|-------|
-| Layer 6: Presentation | ✓ Complete | WebGPU, plugins, UI components |
+| Layer 6: Presentation | ✓ Complete | WebGPU, plugins, UI components (plugins use mock data) |
 | Layer 5: Transport | ✓ Complete | Arrow IPC, zero-copy transfer |
 | Layer 4: Execution | ✓ Complete | DuckDB queries, ASOF JOIN |
 | Layer 3: Storage | ✓ Complete | Bi-temporal + content-addressed |
 | Layer 2: Catalog | ✓ Complete | Metadata, attestation, search |
-| Layer 1: Network | ⚠ Scaffolded | DHT, WebRTC, receipts need wiring |
-| ContentStore | ✓ Implemented | `src/lib/content-store.ts` |
-| Settlement | ⚠ Scaffolded | Contract not deployed |
+| Layer 1: Network | ⚠ Scaffolded | DHT/WebRTC scaffolded; placeholder bootstrap nodes; signaling/TURN undeployed |
+| ContentStore | ✓ Implemented | `src/lib/content-store.ts` (license-gated announce) |
+| Settlement | ⚠ Scaffolded | Contract not deployed; 50/20/20/10 logic implemented |
 
 ### Known Issues
 
-- **Type errors:** 20+ errors in `src/network/` (`.ts` extensions in imports)
-- **ContentStore not wired:** `onAnnounce` hook exists but never registered
-- **Duplicate hash tracking:** DuckDB `content_index` + IndexedDB `CONTENT` both track hashes
-- **fetchData() stubbed:** P2P integration has TODO markers
-- **Signaling server:** Not deployed (required for WebRTC)
+- Network wiring: DHT bootstrap nodes are placeholders; announce/propagation limited to local; signaling/TURN not deployed
+- ContentStore announce: license-gated, but full announce wiring to DHT/NetworkManager needs validation
+- fetchData(): P2P integration still gated on signaling/real peers; API fallback remains primary in practice
+- Plugins: Example plugins use mock data; real DuckDB feeds not yet exposed to plugins
+- Signaling server: Implemented locally, not deployed to production
+- Settlement: Base L2 contract undeployed; weekly batch not live
 
 ### Immediate Priorities
 
-1. Fix type errors (blocks CI)
-2. Wire ContentStore to DHT announcer
-3. Complete fetchData() pipeline
-4. Deploy signaling server
+1. Fix network type/import issues and validate DHT/announce wiring
+2. Deploy signaling server + TURN; configure real bootstrap nodes
+3. Complete fetchData() P2P path (announce/find/fetch via peers)
+4. Deploy Base L2 contract and settle receipts weekly
+5. Wire real DuckDB data into plugins; implement Portable Truth UI/verification
 
 ---
 

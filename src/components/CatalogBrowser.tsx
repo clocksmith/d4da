@@ -8,6 +8,7 @@ import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
 import type { FunctionComponent } from 'preact';
 import type { FeedMetadata, Category, VerificationLevel, CatalogSearchOptions } from '../catalog/types';
 import { DataCatalog } from '../catalog';
+import VerificationBadge from './VerificationBadge';
 
 // Debounce delay for search (ms)
 const SEARCH_DEBOUNCE_MS = 300;
@@ -32,6 +33,7 @@ interface FilterState {
   tags: string[];
   minVerification: VerificationLevel | '';
   priceType: 'all' | 'free' | 'paid';
+  redistributionOnly: boolean;
 }
 
 // =============================================================================
@@ -300,7 +302,7 @@ const FeedCard: FunctionComponent<FeedCardProps> = ({ feed, onClick }) => {
       return <span style={{ ...styles.feedPrice, ...styles.freePrice }}>Free</span>;
     }
     const amount = feed.pricing.amount?.toString() ?? '0';
-    const currency = feed.pricing.currency ?? 'sats';
+    const currency = feed.pricing.currency ?? 'wei';
     return (
       <span style={{ ...styles.feedPrice, ...styles.paidPrice }}>
         {amount} {currency}
@@ -342,12 +344,20 @@ const FeedCard: FunctionComponent<FeedCardProps> = ({ feed, onClick }) => {
     >
       <div style={styles.feedHeader}>
         <h4 style={styles.feedName}>{feed.name}</h4>
-        <span
-          style={styles.feedBadge}
-          title={VERIFICATION_LABELS[feed.verification.level]}
-        >
-          {VERIFICATION_BADGES[feed.verification.level]}
-        </span>
+        {feed.license && (
+          <VerificationBadge
+            level={feed.verification.level}
+            sourceVerified={feed.verification.sourceVerified}
+            communityAttestations={feed.verification.communityAttestations}
+            stakeAmount={feed.verification.stakeAmount}
+            attesters={feed.verification.attesters}
+            lastVerifiedAt={feed.verification.lastVerifiedAt}
+            distribution={feed.distribution}
+            license={feed.license}
+            size="small"
+            showTooltip
+          />
+        )}
       </div>
 
       <p style={styles.feedDescription}>{feed.description}</p>
@@ -356,6 +366,11 @@ const FeedCard: FunctionComponent<FeedCardProps> = ({ feed, onClick }) => {
         <span style={styles.feedMetaItem}>
           <span>☗</span> {feed.category}
         </span>
+        {feed.source?.provider && (
+          <span style={styles.feedMetaItem}>
+            <span>⚲</span> {feed.source.provider}
+          </span>
+        )}
         <span style={styles.feedMetaItem}>
           <span>☰</span> {feed.stats.rowCount.toLocaleString()} rows
         </span>
@@ -413,6 +428,7 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
     tags: [],
     minVerification: '',
     priceType: 'all',
+    redistributionOnly: false,
   });
   const [tagInput, setTagInput] = useState('');
 
@@ -470,9 +486,12 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
       if (filters.priceType === 'paid') {
         filteredFeeds = result.feeds.filter((f) => f.pricing.type !== 'free');
       }
+      if (filters.redistributionOnly) {
+        filteredFeeds = filteredFeeds.filter((f) => f.license?.redistributionAllowed === true);
+      }
 
       setFeeds(filteredFeeds);
-      setTotalCount(result.total);
+      setTotalCount(filteredFeeds.length);
       setExecutionTime(result.executionTimeMs ?? 0);
     } catch (err) {
       // Ignore abort errors
@@ -535,7 +554,7 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
     performSearch(abortControllerRef.current.signal);
   };
 
-  const handleFilterChange = (key: keyof FilterState, value: string) => {
+  const handleFilterChange = (key: keyof FilterState, value: string | boolean) => {
     setPage(0);
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
@@ -634,6 +653,17 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
               <option value="free">Free</option>
               <option value="paid">Paid</option>
             </select>
+          </div>
+
+          <div style={styles.filterGroup}>
+            <label style={{ ...styles.filterLabel, display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <input
+                type="checkbox"
+                checked={filters.redistributionOnly}
+                onChange={(e) => handleFilterChange('redistributionOnly', (e.target as HTMLInputElement).checked)}
+              />
+              Redistribution allowed only
+            </label>
           </div>
 
           <div style={styles.filterGroup}>

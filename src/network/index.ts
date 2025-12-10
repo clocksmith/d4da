@@ -315,7 +315,11 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
       await networkDHT.bootstrap();
 
       // Wire ContentStore to NetworkManager for announcements
-      registerContentAnnouncer(async (hash: Hash, feedId?: FeedId, sizeBytes?: number) => {
+      registerContentAnnouncer(async (hash: Hash, options) => {
+        if (options.licenseAllowed !== true) {
+          console.warn('[Network] Skipping DHT announce for non-redistributable or unknown license:', hash, options?.feedId);
+          return;
+        }
         if (networkManager?.isReady()) {
           await networkManager.announceContent(hash);
           console.log('[Network] Announced via NetworkManager:', hash);
@@ -345,12 +349,16 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
   const dht = createDHT(peerId);
 
   // Wire ContentStore announcements to DHT
-  registerContentAnnouncer(async (hash: Hash, feedId?: FeedId, sizeBytes?: number) => {
+  registerContentAnnouncer(async (hash: Hash, options) => {
+    if (options.licenseAllowed !== true) {
+      console.warn('[Network] Skipping DHT announce for non-redistributable or unknown license:', hash, options?.feedId);
+      return;
+    }
     const result = await dht.announce(hash, peerId, `local:${peerId}`);
     if (!result.ok) {
       console.warn('[Network] Failed to announce content:', hash, result.error);
     } else {
-      console.log('[Network] Announced content to DHT:', hash, feedId, sizeBytes);
+      console.log('[Network] Announced content to DHT:', hash, options?.feedId, options?.sizeBytes);
     }
 
     // Also announce to signaling server if connected

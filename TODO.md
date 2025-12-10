@@ -27,6 +27,7 @@ This roadmap implements the strategic pivot to **Decentralized Historical Archiv
 | Pipe hashes to `KademliaDHT.announce()` | `src/network/index.ts:177` | Pending |
 | Unify hash APIs via ContentStore facade | `src/lib/db.ts:190` | In progress |
 | Route all storage through `contentStore.storeData()` | `src/data/fetchers/index.ts` | In progress |
+| Announce only redistributable content | `src/lib/content-store.ts`, `src/network/index.ts` | In progress |
 
 **Note:** IndexedDB stores raw bytes, DuckDB stores queryable metadata. Both stay consistent via ContentStore facade—`db.listContentHashes()` now delegates to `contentStore.listHashes()`.
 
@@ -37,7 +38,7 @@ This roadmap implements the strategic pivot to **Decentralized Historical Archiv
 | Wire `queryDHT()` to `KademliaDHT.findProviders()` | `src/data/fetchers/index.ts:173` | Pending |
 | Wire `fetchFromPeer()` with signaling check | `src/data/fetchers/index.ts:213` | Pending |
 | Persistence-backed cache via ContentStore | `src/data/fetchers/index.ts:128,144` | In progress |
-| Create WebRTC signaling server | `server/signaling.ts` | Implemented locally (needs deployment/validation) |
+| Create WebRTC signaling server | `server/signaling.ts` | Implemented locally (needs deployment/validation + TURN) |
 
 **Usage:**
 - `npm run signaling` — Start signaling server on port 8080
@@ -119,18 +120,18 @@ This roadmap implements the strategic pivot to **Decentralized Historical Archiv
 | 1.3 Plugin SDK | ✓ Complete | 4/4 items |
 | 1.4 Bootstrap Data | ✓ Complete | 8/8 items |
 | 1.5 Core Improvements | ✓ Complete | 3/3 items |
-| **P0 — Fix Build** | ✓ Complete | 4/4 items |
-| **P1 — Wire ContentStore** | ✓ Complete | 4/4 items |
-| **P2 — Fetch Pipeline** | ✓ Complete | 4/4 items |
-| **P3 — DataTransfer + Signaling** | ✓ Complete | 4/4 items |
-| **P4 — 50/20/20/10 Reward Split** | ✓ Complete | 3/3 items |
-| **P5 — Wallet & Payments** | ✓ Scaffolded | 3/3 items |
+| **P0 — Fix Build** | ⚠ Open | 0/4 items |
+| **P1 — Wire ContentStore** | ⚠ In Progress | 0/4 items |
+| **P2 — Fetch Pipeline** | ⚠ In Progress | 0/4 items |
+| **P3 — DataTransfer + Signaling** | ⚠ In Progress | 0/4 items |
+| **P4 — 50/20/20/10 Reward Split** | ✓ Complete | 3/3 items (contract undeployed) |
+| **P5 — Wallet & Payments** | ⚠ Scaffolded | 3/3 items (contract not deployed) |
 | **P6 — Staking & Reputation** | ✓ Complete | 3/3 items |
 
 **Phase 1 Progress:** 23/23 items complete (100%)
-**Phase 1.5 (Wiring):** 16/16 items complete (100%)
-**Phase 2.2 (Rewards):** 3/3 items complete (100%)
-**Phase 2.3 (Payments):** 3/3 items scaffolded
+**Phase 1.5 (Wiring):** In progress (ContentStore announce, DHT wiring, signaling/TURN deployment outstanding)
+**Phase 2.2 (Rewards):** Logic implemented (contract undeployed)
+**Phase 2.3 (Payments):** Scaffolded (Base L2 contract not deployed)
 **Phase 2.4 (Staking):** 3/3 items complete (100%)
 
 ---
@@ -294,7 +295,7 @@ This roadmap implements the strategic pivot to **Decentralized Historical Archiv
 
 **Strategic Focus:** Historical archive, not real-time. Optimize for completeness and permanence.
 
-### 2.1 P2P Data Network (SCAFFOLDED — NEEDS WIRING)
+### 2.1 P2P Data Network (SCAFFOLDED — NEEDS WIRING/DEPLOYMENT)
 
 > Status note: Items below are scaffolded in code but require end-to-end validation once P0–P3 are resolved. Do not treat as production-ready.
 
@@ -307,13 +308,13 @@ This roadmap implements the strategic pivot to **Decentralized Historical Archiv
 - [x] **[L1] Implement WebRTC data channels** (`src/network/webrtc.ts`) ✓ Complete
   - Peer connection establishment
   - DataChannel for binary transfer
-  - NAT traversal (STUN/TURN)
-  - Signaling server created (`server/signaling.ts`)
+  - NAT traversal (STUN/TURN) — TURN not yet deployed
+  - Signaling server created (`server/signaling.ts`) — needs cloud deployment
 
 - [x] **[L1] Content-addressed storage** (`src/network/transfer.ts`) ✓ Complete
   - Store by SHA-256 hash (hash = address)
   - Auto-cache immutable historical data
-  - Announce to DHT after caching
+  - Announce to DHT after caching (license-gated; requires wiring)
   - Integrated with ContentStore and SignalingClient
 
 - [x] **[L1] P2P-first fetch pipeline** ✓ Complete
@@ -327,6 +328,15 @@ This roadmap implements the strategic pivot to **Decentralized Historical Archiv
   - Required for any live/streaming data
   - Not priority for archival use case
   - Consider after historical archive is stable
+
+- [ ] **[L1] Production bootstrap + propagation**
+  - Deploy stable DHT bootstrap nodes (non-placeholder)
+  - Propagate announcements to closest nodes; refresh routing tables
+  - Health checks for provider discovery
+
+- [ ] **[L1] Signaling/TURN deployment**
+  - Deploy signaling server to cloud; add TURN for symmetric NAT
+  - Default configs in `src/network/types.ts`; e2e test for handshake/fetch
 
 ### 2.2 Transfer Receipts & Rewards (50/20/20/10 IMPLEMENTED — NEEDS VALIDATION)
 
@@ -371,6 +381,11 @@ This roadmap implements the strategic pivot to **Decentralized Historical Archiv
   - Settlement history tracking
   - Updated for `getValidator` API
 
+- [ ] **[L1] Deploy settlement contract**
+  - Deploy to Base mainnet/Sepolia; record address/ABI
+  - Integration tests for receipt batching and payouts
+  - Add ValidatorRegistry/slashing on-chain
+
 ### 2.4 Staking & Reputation (COMPLETE)
 
 - [x] **[L2] Implement staking mechanism** (`src/staking/`) ✓ Complete
@@ -402,6 +417,15 @@ This roadmap implements the strategic pivot to **Decentralized Historical Archiv
   - Star ratings
   - Text reviews
   - Review verification (purchased only)
+
+- [ ] **[L6] Wire real data into plugins**
+  - Replace mock sine waves with DuckDB-backed feed data via PluginSDK
+  - Add sample plugins consuming live catalog feeds
+  - Enforce sandboxed data access with license/redistribution visibility
+
+- [ ] **[L6] License/redistribution surfacing**
+  - Show license badges in plugin marketplace/detail views
+  - Block plugin installs/access when redistribution is not allowed
 
 **Exit Criteria:**
 - [ ] 100+ active relay nodes
@@ -561,6 +585,10 @@ These items from the vision document require implementation:
   - Drop zone for image verification
   - Re-fetch data, re-run query, compare hash
   - Display "Verified" or "Mismatch"
+
+- [ ] **[L6] Integrate verification badges with license**
+  - Surface license status alongside verification result in UI
+  - Block verification success if redistribution is prohibited
 
 ### Plugin Marketplace Payments (Priority: Low)
 

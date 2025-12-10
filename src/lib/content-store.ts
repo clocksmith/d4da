@@ -17,7 +17,13 @@ import {
 import type { Result } from './result';
 import type { DatabaseService } from './db';
 
-type AnnounceFn = (hash: Hash, feedId?: FeedId, sizeBytes?: number) => Promise<void>;
+interface AnnounceOptions {
+  feedId?: FeedId;
+  sizeBytes?: number;
+  licenseAllowed: boolean;
+}
+
+type AnnounceFn = (hash: Hash, options: AnnounceOptions) => Promise<void>;
 
 function assertOk<T>(result: Result<T, StorageError>): T {
   if (!result.ok) {
@@ -55,13 +61,21 @@ export class ContentStore {
     return result.value;
   }
 
-  async storeData(data: Uint8Array, feedId?: FeedId): Promise<Hash> {
+  async storeData(
+    data: Uint8Array,
+    options: Omit<AnnounceOptions, 'sizeBytes'>
+  ): Promise<Hash> {
     const computedHash = await sha256(data);
-    await this.storeByHash(computedHash, data, feedId);
+    await this.storeByHash(computedHash, data, options.feedId, options);
     return computedHash;
   }
 
-  async storeByHash(hashValue: Hash, data: Uint8Array, feedId?: FeedId): Promise<void> {
+  async storeByHash(
+    hashValue: Hash,
+    data: Uint8Array,
+    feedId: FeedId | undefined,
+    options: Omit<AnnounceOptions, 'feedId' | 'sizeBytes'>
+  ): Promise<void> {
     assertOk(await storageStoreByHash(hashValue, data, feedId));
 
     if (this.db) {
@@ -69,7 +83,15 @@ export class ContentStore {
     }
 
     if (this.announceFn) {
-      await this.announceFn(hashValue, feedId, data.byteLength);
+      const licenseAllowed = options.licenseAllowed === true;
+      if (!licenseAllowed) {
+        throw new Error('[ContentStore] Announce blocked: license not permitted or missing');
+      }
+      await this.announceFn(hashValue, {
+        feedId,
+        sizeBytes: data.byteLength,
+        licenseAllowed,
+      });
     }
   }
 
