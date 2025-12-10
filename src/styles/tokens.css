@@ -1,0 +1,158 @@
+/**
+ * D4DA Design Tokens
+ * CSS custom properties for colors, typography, spacing, and effects
+ */
+
+:root {
+  /* ==========================================================================
+     Colors - Primary
+     ========================================================================== */
+  --d4-color-lime: #daf902;
+  --d4-color-lime-dim: #b5cf02;
+  --d4-color-lime-glow: rgba(218, 249, 2, 0.15);
+
+  /* ==========================================================================
+     Colors - Semantic
+     ========================================================================== */
+  --d4-color-success: #7fff7f;
+  --d4-color-success-dim: #5ccc5c;
+  --d4-color-success-bg: rgba(127, 255, 127, 0.1);
+
+  --d4-color-cyan: #00eeee;
+  --d4-color-cyan-dim: #00bbbb;
+  --d4-color-cyan-bg: rgba(0, 238, 238, 0.1);
+
+  --d4-color-error: #ff4444;
+  --d4-color-error-dim: #cc3333;
+  --d4-color-error-bg: rgba(255, 68, 68, 0.1);
+
+  --d4-color-warning: #ffcc00;
+  --d4-color-warning-dim: #ccaa00;
+  --d4-color-warning-bg: rgba(255, 204, 0, 0.1);
+
+  --d4-color-info: #4a9eff;
+  --d4-color-gold: #ffd700;
+
+  /* ==========================================================================
+     Colors - Background
+     ========================================================================== */
+  --d4-bg-base: #0a0a0a;
+  --d4-bg-surface: #0f0f0f;
+  --d4-bg-elevated: #1a1a1a;
+  --d4-bg-hover: #252525;
+  --d4-bg-active: #2a2a2a;
+  --d4-bg-overlay: rgba(0, 0, 0, 0.8);
+
+  /* ==========================================================================
+     Colors - Border (subtle grays)
+     ========================================================================== */
+  --d4-border-subtle: #222;
+  --d4-border-default: #333;
+  --d4-border-strong: #444;
+
+  /* ==========================================================================
+     Colors - Text (high contrast)
+     ========================================================================== */
+  --d4-text-primary: #fff;
+  --d4-text-secondary: #ccc;
+  --d4-text-muted: #888;
+  --d4-text-dim: #666;
+
+  /* ==========================================================================
+     Typography - Font Families
+     ========================================================================== */
+  --d4-font-mono: 'SF Mono', 'Monaco', 'Cascadia Code', 'Consolas', monospace;
+  --d4-font-system: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* ==========================================================================
+     Typography - Font Sizes
+     ========================================================================== */
+  --d4-text-xs: 10px;
+  --d4-text-sm: 11px;
+  --d4-text-base: 12px;
+  --d4-text-md: 13px;
+  --d4-text-lg: 14px;
+  --d4-text-xl: 16px;
+  --d4-text-2xl: 18px;
+  --d4-text-3xl: 20px;
+  --d4-text-4xl: 24px;
+  --d4-text-5xl: 28px;
+  --d4-text-6xl: 32px;
+
+  /* ==========================================================================
+     Typography - Font Weights
+     ========================================================================== */
+  --d4-font-normal: 400;
+  --d4-font-medium: 500;
+  --d4-font-semibold: 600;
+  --d4-font-bold: 700;
+
+  /* ==========================================================================
+     Typography - Line Heights
+     ========================================================================== */
+  --d4-leading-tight: 1;
+  --d4-leading-snug: 1.25;
+  --d4-leading-normal: 1.4;
+  --d4-leading-relaxed: 1.6;
+
+  /* ==========================================================================
+     Typography - Letter Spacing
+     ========================================================================== */
+  --d4-tracking-tight: -0.5px;
+  --d4-tracking-normal: 0;
+  --d4-tracking-wide: 0.5px;
+
+  /* ==========================================================================
+     Spacing
+     ========================================================================== */
+  --d4-space-0: 0;
+  --d4-space-1: 2px;
+  --d4-space-2: 4px;
+  --d4-space-3: 6px;
+  --d4-space-4: 8px;
+  --d4-space-5: 10px;
+  --d4-space-6: 12px;
+  --d4-space-7: 14px;
+  --d4-space-8: 16px;
+  --d4-space-10: 20px;
+  --d4-space-12: 24px;
+  --d4-space-16: 32px;
+  --d4-space-20: 40px;
+  --d4-space-24: 48px;
+
+  /* ==========================================================================
+     Border Radius
+     ========================================================================== */
+  --d4-radius-sm: 3px;
+  --d4-radius-md: 4px;
+  --d4-radius-lg: 6px;
+  --d4-radius-xl: 8px;
+  --d4-radius-2xl: 12px;
+  --d4-radius-full: 50%;
+
+  /* ==========================================================================
+     Shadows
+     ========================================================================== */
+  --d4-shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.2);
+  --d4-shadow-md: 0 4px 8px rgba(0, 0, 0, 0.3);
+  --d4-shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --d4-shadow-glow-lime: 0 0 8px var(--d4-color-lime);
+  --d4-shadow-glow-success: 0 0 8px var(--d4-color-success);
+  --d4-shadow-glow-cyan: 0 0 8px var(--d4-color-cyan);
+  --d4-shadow-glow-error: 0 0 8px var(--d4-color-error);
+
+  /* ==========================================================================
+     Transitions
+     ========================================================================== */
+  --d4-transition-fast: 0.1s ease;
+  --d4-transition-base: 0.2s ease;
+  --d4-transition-slow: 0.3s ease;
+
+  /* ==========================================================================
+     Z-Index
+     ========================================================================== */
+  --d4-z-dropdown: 100;
+  --d4-z-sticky: 200;
+  --d4-z-tooltip: 500;
+  --d4-z-modal: 1000;
+}

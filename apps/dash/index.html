@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>D4DA Network Monitor</title>
+    <link rel="stylesheet" href="/src/styles/index.css" />
+    <style>
+      /* Dashboard-specific layout */
+      body {
+        padding: var(--d4-space-10) var(--d4-space-12);
+      }
+      #app {
+        width: 100%;
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/dash/main.tsx"></script>
+  </body>
+</html>

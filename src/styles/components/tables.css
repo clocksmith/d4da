@@ -1,0 +1,197 @@
+/**
+ * D4DA Table Components
+ */
+
+/* ==========================================================================
+   Base Table
+   ========================================================================== */
+
+.d4-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--d4-text-md);
+}
+
+/* ==========================================================================
+   Table Header
+   ========================================================================== */
+
+.d4-table th {
+  text-align: left;
+  padding: var(--d4-space-6) var(--d4-space-4);
+  border-bottom: 1px solid var(--d4-border-default);
+  color: var(--d4-text-muted);
+  font-weight: var(--d4-font-medium);
+  font-size: var(--d4-text-base);
+  user-select: none;
+}
+
+.d4-table th.d4-th--sortable {
+  cursor: pointer;
+  transition: color var(--d4-transition-base);
+}
+
+.d4-table th.d4-th--sortable:hover {
+  color: var(--d4-text-secondary);
+}
+
+.d4-table th.d4-th--active {
+  color: var(--d4-color-lime);
+}
+
+.d4-table th.d4-th--right {
+  text-align: right;
+}
+
+.d4-table th.d4-th--center {
+  text-align: center;
+}
+
+/* ==========================================================================
+   Table Cells
+   ========================================================================== */
+
+.d4-table td {
+  padding: var(--d4-space-6) var(--d4-space-4);
+  border-bottom: 1px solid var(--d4-border-subtle);
+  color: var(--d4-text-secondary);
+  vertical-align: middle;
+}
+
+.d4-table td.d4-td--right {
+  text-align: right;
+}
+
+.d4-table td.d4-td--center {
+  text-align: center;
+}
+
+.d4-table td.d4-td--mono {
+  font-family: var(--d4-font-mono);
+}
+
+/* Cell color variants */
+.d4-table td.d4-td--hash {
+  color: var(--d4-color-cyan);
+  font-family: var(--d4-font-mono);
+}
+
+.d4-table td.d4-td--peer {
+  color: var(--d4-color-lime);
+  font-family: var(--d4-font-mono);
+}
+
+.d4-table td.d4-td--success {
+  color: var(--d4-color-success);
+}
+
+.d4-table td.d4-td--error {
+  color: var(--d4-color-error);
+}
+
+.d4-table td.d4-td--warning {
+  color: var(--d4-color-warning);
+}
+
+.d4-table td.d4-td--muted {
+  color: var(--d4-text-muted);
+}
+
+/* ==========================================================================
+   Table Rows
+   ========================================================================== */
+
+.d4-table tr.d4-tr--interactive {
+  cursor: pointer;
+  transition: background var(--d4-transition-base);
+}
+
+.d4-table tr.d4-tr--interactive:hover {
+  background: var(--d4-bg-elevated);
+}
+
+.d4-table tr.d4-tr--selected {
+  background: var(--d4-bg-hover);
+}
+
+/* Striped rows */
+.d4-table--striped tbody tr:nth-child(even) {
+  background: var(--d4-bg-surface);
+}
+
+/* ==========================================================================
+   Table Controls
+   ========================================================================== */
+
+.d4-table-controls {
+  display: flex;
+  gap: var(--d4-space-6);
+  align-items: center;
+  margin-bottom: var(--d4-space-8);
+}
+
+.d4-table-controls .d4-input {
+  flex: 1;
+}
+
+/* ==========================================================================
+   Pagination
+   ========================================================================== */
+
+.d4-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--d4-space-8);
+  padding-top: var(--d4-space-8);
+  border-top: 1px solid var(--d4-border-subtle);
+}
+
+.d4-pagination__info {
+  font-size: var(--d4-text-sm);
+  color: var(--d4-text-muted);
+}
+
+.d4-pagination__buttons {
+  display: flex;
+  gap: var(--d4-space-2);
+}
+
+/* ==========================================================================
+   Progress Bar (for table cells)
+   ========================================================================== */
+
+.d4-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--d4-space-4);
+}
+
+.d4-progress__bar {
+  width: 60px;
+  height: 6px;
+  background: var(--d4-border-default);
+  border-radius: var(--d4-radius-sm);
+  overflow: hidden;
+}
+
+.d4-progress__fill {
+  height: 100%;
+  border-radius: var(--d4-radius-sm);
+  transition: width var(--d4-transition-slow);
+}
+
+.d4-progress__value {
+  font-size: var(--d4-text-sm);
+  color: var(--d4-text-secondary);
+  min-width: 24px;
+}
+
+/* ==========================================================================
+   Table Container (for horizontal scroll)
+   ========================================================================== */
+
+.d4-table-container {
+  width: 100%;
+  overflow-x: auto;
+}

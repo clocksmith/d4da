@@ -1,0 +1,211 @@
+/**
+ * D4DA Badge Components
+ */
+
+/* ==========================================================================
+   Base Badge
+   ========================================================================== */
+
+.d4-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d4-space-2);
+  padding: var(--d4-space-1) var(--d4-space-3);
+  font-family: var(--d4-font-mono);
+  font-size: var(--d4-text-xs);
+  font-weight: var(--d4-font-semibold);
+  line-height: var(--d4-leading-snug);
+  border-radius: var(--d4-radius-sm);
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Badge Variants
+   ========================================================================== */
+
+.d4-badge--lime {
+  color: var(--d4-color-lime);
+  background: var(--d4-color-lime-glow);
+}
+
+.d4-badge--success {
+  color: var(--d4-color-success);
+  background: var(--d4-color-success-bg);
+}
+
+.d4-badge--error {
+  color: var(--d4-color-error);
+  background: var(--d4-color-error-bg);
+}
+
+.d4-badge--warning {
+  color: var(--d4-color-warning);
+  background: var(--d4-color-warning-bg);
+}
+
+.d4-badge--cyan {
+  color: var(--d4-color-cyan);
+  background: var(--d4-color-cyan-bg);
+}
+
+.d4-badge--neutral {
+  color: var(--d4-text-muted);
+  background: var(--d4-bg-elevated);
+  border-color: var(--d4-border-default);
+}
+
+/* ==========================================================================
+   Chip (smaller, neutral tag)
+   ========================================================================== */
+
+.d4-chip {
+  display: inline-block;
+  padding: var(--d4-space-1) var(--d4-space-3);
+  font-family: var(--d4-font-mono);
+  font-size: var(--d4-text-xs);
+  background: var(--d4-bg-elevated);
+  border: 1px solid var(--d4-border-default);
+  border-radius: var(--d4-radius-sm);
+  color: var(--d4-text-muted);
+}
+
+.d4-chip--interactive {
+  cursor: pointer;
+  transition: all var(--d4-transition-base);
+}
+
+.d4-chip--interactive:hover {
+  border-color: var(--d4-color-lime);
+  color: var(--d4-text-secondary);
+}
+
+/* ==========================================================================
+   Status Dot
+   ========================================================================== */
+
+.d4-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--d4-radius-full);
+  flex-shrink: 0;
+}
+
+.d4-status-dot--connected {
+  background: var(--d4-color-success);
+  box-shadow: var(--d4-shadow-glow-success);
+}
+
+.d4-status-dot--connecting {
+  background: var(--d4-color-lime);
+  box-shadow: var(--d4-shadow-glow-lime);
+  animation: d4-glow-pulse 2s ease-in-out infinite;
+}
+
+.d4-status-dot--error {
+  background: var(--d4-color-error);
+  box-shadow: var(--d4-shadow-glow-error);
+}
+
+.d4-status-dot--disconnected {
+  background: var(--d4-text-dim);
+}
+
+.d4-status-dot--warning {
+  background: var(--d4-color-warning);
+}
+
+/* ==========================================================================
+   Status Indicator (dot + text)
+   ========================================================================== */
+
+.d4-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d4-space-4);
+  font-size: var(--d4-text-base);
+  color: var(--d4-text-dim);
+}
+
+/* ==========================================================================
+   State Text Colors
+   ========================================================================== */
+
+.d4-state--connected {
+  color: var(--d4-color-success);
+}
+
+.d4-state--connecting {
+  color: var(--d4-color-lime);
+}
+
+.d4-state--disconnected {
+  color: var(--d4-text-dim);
+}
+
+.d4-state--failed,
+.d4-state--error {
+  color: var(--d4-color-error);
+}
+
+/* ==========================================================================
+   Verification Badge
+   ========================================================================== */
+
+.d4-verification {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--d4-space-2);
+  padding: var(--d4-space-1) var(--d4-space-3);
+  font-size: var(--d4-text-xs);
+  font-weight: var(--d4-font-semibold);
+  border-radius: var(--d4-radius-sm);
+  border: 1px solid;
+}
+
+.d4-verification--chain {
+  color: var(--d4-color-lime);
+  background: var(--d4-color-lime-glow);
+  border-color: var(--d4-color-lime);
+}
+
+.d4-verification--source {
+  color: var(--d4-color-info);
+  background: rgba(74, 158, 255, 0.1);
+  border-color: var(--d4-color-info);
+}
+
+.d4-verification--community {
+  color: var(--d4-color-gold);
+  background: rgba(255, 215, 0, 0.1);
+  border-color: var(--d4-color-gold);
+}
+
+.d4-verification--none {
+  color: var(--d4-text-dim);
+  background: var(--d4-bg-elevated);
+  border-color: var(--d4-border-default);
+}
+
+/* ==========================================================================
+   Count Badge (numbers)
+   ========================================================================== */
+
+.d4-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--d4-space-2);
+  font-size: var(--d4-text-xs);
+  font-weight: var(--d4-font-semibold);
+  background: var(--d4-color-lime);
+  color: var(--d4-bg-base);
+  border-radius: var(--d4-radius-full);
+}
+
+.d4-count--muted {
+  background: var(--d4-bg-hover);
+  color: var(--d4-text-muted);
+}

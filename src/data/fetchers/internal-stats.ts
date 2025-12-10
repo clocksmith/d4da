@@ -158,7 +158,7 @@ export class InternalStatsFetcher {
 
     const exportData = {
       exportedAt: new Date().toISOString(),
-      nodeId: getNetworkManagerInstance()?.getLocalPeerId() ?? 'unknown',
+      nodeId: getNetworkManagerInstance()?.getPeerId() ?? 'unknown',
       periodDays: days,
       sampleCount: result.value.length,
       snapshots: result.value,

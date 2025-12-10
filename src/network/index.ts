@@ -263,15 +263,37 @@ let networkWebRTC: WebRTCConnector | null = null;
 let networkMesh: MeshSignaling | null = null;
 
 /**
- * Generate a random peer ID.
+ * Generate or retrieve a peer ID.
+ * Persists in sessionStorage to survive HMR reloads during development.
  * In production, this should be derived from a wallet or persistent key.
  */
 function generatePeerId(): PeerId {
+  const STORAGE_KEY = 'd4da_peer_id';
+
+  // Try to retrieve existing peer ID from session storage
+  try {
+    const stored = sessionStorage.getItem(STORAGE_KEY);
+    if (stored && stored.length === 32) {
+      return stored as PeerId;
+    }
+  } catch {
+    // sessionStorage not available (private browsing, etc.)
+  }
+
+  // Generate new peer ID
   const array = new Uint8Array(16);
   crypto.getRandomValues(array);
   const hex = Array.from(array)
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
+
+  // Persist for session
+  try {
+    sessionStorage.setItem(STORAGE_KEY, hex);
+  } catch {
+    // Ignore storage errors
+  }
+
   return hex as PeerId;
 }
 
@@ -665,7 +687,6 @@ export function exposeNetworkForDashboard(): void {
       return { totalItems: 0, totalBytes: 0 };
     },
     getPeers: () => {
-      // Collect peers from mesh
       const peers: Array<{
         id: string;
         address: string;
@@ -678,18 +699,17 @@ export function exposeNetworkForDashboard(): void {
 
       // Get mesh peers
       if (networkMesh) {
-        const meshStats = networkMesh.getStats();
-        // MeshSignaling doesn't expose peer details directly,
-        // but we can indicate we have peers
-        // For now, return what we can from the DHT/discovery
-      }
-
-      // Get peers from NetworkManager if available
-      if (networkManager) {
-        const stats = networkManager.getStats();
-        if (stats.discovery) {
-          // Discovery tracks peers but doesn't expose the list directly
-          // This would need to be added to the discovery module
+        const connectedPeerIds = networkMesh.getConnectedPeers();
+        for (const peerId of connectedPeerIds) {
+          const peerInfo = networkMesh.getPeerInfo(peerId);
+          peers.push({
+            id: peerId,
+            address: 'mesh',
+            state: 'connected',
+            reputation: 100, // Mesh peers start with full reputation
+            transferCount: 0,
+            lastSeen: peerInfo?.lastSeen ?? Date.now(),
+          });
         }
       }
 

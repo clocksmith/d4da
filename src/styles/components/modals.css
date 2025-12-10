@@ -1,0 +1,209 @@
+/**
+ * D4DA Modal Components
+ */
+
+/* ==========================================================================
+   Modal Overlay
+   ========================================================================== */
+
+.d4-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--d4-bg-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--d4-z-modal);
+  padding: var(--d4-space-10);
+}
+
+/* ==========================================================================
+   Modal Container
+   ========================================================================== */
+
+.d4-modal {
+  background: var(--d4-bg-surface);
+  border: 1px solid var(--d4-border-default);
+  border-radius: var(--d4-radius-2xl);
+  width: 100%;
+  max-width: 600px;
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.d4-modal--sm {
+  max-width: 400px;
+}
+
+.d4-modal--lg {
+  max-width: 800px;
+}
+
+.d4-modal--xl {
+  max-width: 1000px;
+}
+
+/* ==========================================================================
+   Modal Header
+   ========================================================================== */
+
+.d4-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--d4-space-10) var(--d4-space-12);
+  border-bottom: 1px solid var(--d4-border-subtle);
+  flex-shrink: 0;
+}
+
+.d4-modal__title {
+  font-size: var(--d4-text-2xl);
+  font-weight: var(--d4-font-semibold);
+  color: var(--d4-color-lime);
+}
+
+.d4-modal__subtitle {
+  font-size: var(--d4-text-md);
+  color: var(--d4-text-muted);
+  margin-top: var(--d4-space-2);
+}
+
+.d4-modal__close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: transparent;
+  border: none;
+  color: var(--d4-text-dim);
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  border-radius: var(--d4-radius-md);
+  transition: all var(--d4-transition-base);
+}
+
+.d4-modal__close:hover {
+  background: var(--d4-bg-elevated);
+  color: var(--d4-text-secondary);
+}
+
+/* ==========================================================================
+   Modal Body
+   ========================================================================== */
+
+.d4-modal__body {
+  padding: var(--d4-space-12);
+  overflow-y: auto;
+  flex: 1;
+}
+
+.d4-modal__body--compact {
+  padding: var(--d4-space-8);
+}
+
+/* ==========================================================================
+   Modal Footer
+   ========================================================================== */
+
+.d4-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--d4-space-4);
+  padding: var(--d4-space-8) var(--d4-space-12);
+  border-top: 1px solid var(--d4-border-subtle);
+  flex-shrink: 0;
+}
+
+.d4-modal__footer--between {
+  justify-content: space-between;
+}
+
+/* ==========================================================================
+   Modal Sections
+   ========================================================================== */
+
+.d4-modal__section {
+  margin-bottom: var(--d4-space-10);
+}
+
+.d4-modal__section:last-child {
+  margin-bottom: 0;
+}
+
+.d4-modal__section-title {
+  font-size: var(--d4-text-sm);
+  font-weight: var(--d4-font-medium);
+  color: var(--d4-text-dim);
+  text-transform: uppercase;
+  letter-spacing: var(--d4-tracking-wide);
+  margin-bottom: var(--d4-space-6);
+}
+
+/* ==========================================================================
+   Dropdown Menu
+   ========================================================================== */
+
+.d4-dropdown {
+  position: absolute;
+  background: var(--d4-bg-surface);
+  border: 1px solid var(--d4-border-default);
+  border-radius: var(--d4-radius-lg);
+  padding: var(--d4-space-2);
+  min-width: 160px;
+  z-index: var(--d4-z-dropdown);
+  box-shadow: var(--d4-shadow-lg);
+}
+
+.d4-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: var(--d4-space-4);
+  padding: var(--d4-space-4) var(--d4-space-6);
+  font-size: var(--d4-text-md);
+  color: var(--d4-text-secondary);
+  border-radius: var(--d4-radius-md);
+  cursor: pointer;
+  transition: all var(--d4-transition-base);
+}
+
+.d4-dropdown__item:hover {
+  background: var(--d4-bg-elevated);
+  color: var(--d4-text-primary);
+}
+
+.d4-dropdown__item--danger {
+  color: var(--d4-color-error);
+}
+
+.d4-dropdown__item--danger:hover {
+  background: var(--d4-color-error-bg);
+}
+
+.d4-dropdown__divider {
+  height: 1px;
+  background: var(--d4-border-subtle);
+  margin: var(--d4-space-2) 0;
+}
+
+/* ==========================================================================
+   Tooltip
+   ========================================================================== */
+
+.d4-tooltip {
+  position: absolute;
+  background: var(--d4-bg-elevated);
+  border: 1px solid var(--d4-border-default);
+  border-radius: var(--d4-radius-md);
+  padding: var(--d4-space-3) var(--d4-space-4);
+  font-size: var(--d4-text-sm);
+  color: var(--d4-text-secondary);
+  z-index: var(--d4-z-tooltip);
+  white-space: nowrap;
+  pointer-events: none;
+}

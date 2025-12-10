@@ -9,12 +9,12 @@
     ],
     "rewrites": [
       {
-        "source": "/dashboard/**",
-        "destination": "/apps/dashboard/index.html"
+        "source": "/dash/**",
+        "destination": "/apps/dash/index.html"
       },
       {
-        "source": "/benchmarks/**",
-        "destination": "/apps/benchmarks/index.html"
+        "source": "/bench/**",
+        "destination": "/apps/bench/index.html"
       },
       {
         "source": "**",
