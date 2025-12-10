@@ -66,7 +66,7 @@ const D4DA_INFO_HASH = '6434646131636f6d6d756e697479763130303031'; // hex of "d4
 
 const ANNOUNCE_INTERVAL = 30000; // Re-announce every 30s
 const PEER_TIMEOUT = 90000; // Consider peer gone after 90s
-const MAX_OFFERS = 10; // Max outstanding offers
+const MAX_OFFERS = 3; // Max outstanding offers (keep low to reduce churn)
 
 // =============================================================================
 // TrackerSignaling Class
@@ -365,6 +365,7 @@ export class TrackerSignaling {
       // Send answer back through tracker
       const ws = this.trackers.get(trackerUrl);
       if (ws?.readyState === WebSocket.OPEN) {
+        console.log(`[TrackerSignaling] Sending answer to ${remotePeerId.slice(0, 8)} via ${trackerUrl}`);
         ws.send(JSON.stringify({
           action: 'announce',
           info_hash: D4DA_INFO_HASH,
@@ -373,6 +374,8 @@ export class TrackerSignaling {
           offer_id: offerId,
           answer: pc.localDescription,
         }));
+      } else {
+        console.warn(`[TrackerSignaling] Tracker ${trackerUrl} not ready to send answer`);
       }
     } catch (err) {
       pc.close();
@@ -419,6 +422,8 @@ export class TrackerSignaling {
     });
 
     pc.oniceconnectionstatechange = () => {
+      const targetPeer = remotePeerId || this.pendingOffers.get(offerId)?.peerId;
+      console.log(`[TrackerSignaling] ICE state for ${targetPeer?.slice(0, 8) || 'unknown'}: ${pc.iceConnectionState}`);
       if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') {
         const pending = this.pendingOffers.get(offerId);
         if (pending?.peerId) {
