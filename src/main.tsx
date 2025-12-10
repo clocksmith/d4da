@@ -13,7 +13,7 @@ import { generateTransitionDelays, type TransitionState } from './lib/renderer';
 import { precomputeCPUVectors, computeAnimationFrameCPUOptimized, type CPUAnimationVectors } from './lib/gpu-animation';
 import { attachContentDatabase } from './lib/content-store';
 import { pluginHost } from './plugins/host';
-import { bootstrapNetwork, getNetworkPeerId, getNetworkSignaling, getNetworkManagerInstance } from './network';
+import { bootstrapNetwork, getNetworkPeerId, getNetworkSignaling, getNetworkManagerInstance, getNetworkMesh } from './network';
 import { getWallet, type WalletState, type WalletInfo } from './identity/wallet';
 import {
   CoinGeckoFetcher,
@@ -508,6 +508,9 @@ interface PeerStatus {
   peerId: string;
   connectedPeers: string[];
   signalingConnected: boolean;
+  dhtReady: boolean; // DHT mode active (works without signaling)
+  meshConnected: boolean; // Mesh network active (serverless P2P)
+  meshPeers: number; // Direct peers in mesh
   announcedContent: string[];
   networkPeers: number; // Total peers on signaling server
   networkPeerList: string[]; // List of peer IDs on network
@@ -626,6 +629,9 @@ function App() {
     peerId: '',
     connectedPeers: [],
     signalingConnected: false,
+    dhtReady: false,
+    meshConnected: false,
+    meshPeers: 0,
     announcedContent: [],
     networkPeers: 0,
     networkPeerList: [],
@@ -637,29 +643,40 @@ function App() {
       const peerId = getNetworkPeerId();
       const signaling = getNetworkSignaling();
       const manager = getNetworkManagerInstance();
+      const mesh = getNetworkMesh();
 
       // Get stats from manager if available
       const stats = manager?.getStats?.();
       const connectedCount = stats?.discovery?.connectedPeers || 0;
 
-      // Fetch network-wide stats from signaling server
-      let networkPeers = 0;
-      let networkPeerList: string[] = [];
-      try {
-        const res = await fetch('http://localhost:8081/stats');
-        if (res.ok) {
-          const data = await res.json();
-          networkPeers = data.peers || 0;
-          networkPeerList = data.peerList || [];
+      // Get mesh stats
+      const meshStats = mesh?.getStats?.();
+      const meshPeers = meshStats?.directPeers || 0;
+      const meshConnected = mesh?.isReady?.() || false;
+
+      // Fetch network-wide stats from signaling server (only in dev mode)
+      let networkPeers = meshPeers; // Default to mesh peers
+      let networkPeerList: string[] = mesh?.getConnectedPeers?.() || [];
+      if (typeof location !== 'undefined' && location.hostname === 'localhost') {
+        try {
+          const res = await fetch('http://localhost:8081/stats');
+          if (res.ok) {
+            const data = await res.json();
+            networkPeers = data.peers || meshPeers;
+            networkPeerList = data.peerList || networkPeerList;
+          }
+        } catch {
+          // Signaling server not available - use mesh stats
         }
-      } catch {
-        // Signaling server not available
       }
 
       setPeerStatus({
         peerId: peerId || 'Not connected',
-        connectedPeers: [],
+        connectedPeers: mesh?.getConnectedPeers?.() || [],
         signalingConnected: signaling?.isReady?.() || false,
+        dhtReady: !!peerId, // DHT is ready if we have a peer ID
+        meshConnected,
+        meshPeers,
         announcedContent: [],
         networkPeers,
         networkPeerList,
@@ -1129,12 +1146,12 @@ function App() {
               width: '8px',
               height: '8px',
               borderRadius: '50%',
-              background: peerStatus.signalingConnected ? '#7fff7f' : '#666',
+              background: peerStatus.meshPeers > 0 ? '#7fff7f' : peerStatus.meshConnected ? '#daf902' : peerStatus.dhtReady ? '#00eeee' : '#666',
               display: 'inline-block',
-              boxShadow: peerStatus.signalingConnected ? '0 0 6px #7fff7f' : 'none',
+              boxShadow: peerStatus.meshPeers > 0 ? '0 0 6px #7fff7f' : peerStatus.meshConnected ? '0 0 6px #daf902' : 'none',
             }} />
-            <span style={{ color: peerStatus.signalingConnected ? '#7fff7f' : '#666' }}>
-              {peerStatus.signalingConnected ? 'Online' : 'Offline'}
+            <span style={{ color: peerStatus.meshPeers > 0 ? '#7fff7f' : peerStatus.meshConnected ? '#daf902' : peerStatus.dhtReady ? '#00eeee' : '#666' }}>
+              {peerStatus.meshPeers > 0 ? `Mesh (${peerStatus.meshPeers})` : peerStatus.meshConnected ? 'Mesh' : peerStatus.dhtReady ? 'Local' : 'Offline'}
             </span>
           </div>
           <span style={{ color: '#888' }}>
