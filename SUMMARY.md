@@ -1,7 +1,7 @@
 # D4DA: A Technical Summary
 
 **Version:** December 2025
-**Status:** Phase 1 Complete, Phase 2 In Progress (build/network wiring and signaling deployment outstanding)
+**Status:** Phase 1 Complete, Phase 2 In Progress (network wiring/signaling/contract deployment outstanding)
 
 ---
 
@@ -122,19 +122,20 @@ This aligns monthly Federal Reserve data with daily Bitcoin prices by matching e
 - IndexedDB stores feed metadata and content-addressed data
 - Catalog supports search, publish, attestation workflows
 - SHA-256 hashing and signature verification via viem
-- Plugin host sandboxes third-party visualizations
-- Network layer is scaffolded (DHT, WebRTC, receipts) but needs wiring/validation
-- Settlement layer logic exists (batching, reward calc, contract interface) but deployment is pending
+- Plugin host sandboxes third-party visualizations (currently using mock data)
+- Network layer scaffolded (DHT, WebRTC, receipts); wiring pending
+- Settlement layer logic exists (batching, reward calc, contract interface); deployment pending
 - UI components for catalog browsing, contribution, and rewards display exist
 
 ### What Is Stubbed
 
-- DHT bootstrap nodes (currently uses placeholder configuration)
+- DHT bootstrap nodes (placeholder configuration)
 - Actual Base L2 contract deployment (ABI defined, address TBD)
 - Plugin access to real DuckDB data (currently generates mock sine waves)
 - Content synchronization between IndexedDB and DuckDB indexes
-- Production deployment of signaling server (implemented locally)
+- Production deployment of signaling/TURN (implemented locally)
 - End-to-end P2P fetch/announce wiring (registering announcer, DHT lookups, signaling validation)
+- Portable Truth UI/image embedding not built
 
 ### What Was Recently Completed
 

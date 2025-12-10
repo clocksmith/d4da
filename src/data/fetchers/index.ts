@@ -157,9 +157,9 @@ async function checkCache(contentHash: Hash): Promise<Uint8Array | null> {
  * Store data in local cache.
  * Uses ContentStore which handles both IndexedDB and DHT announcement.
  */
-async function cacheData(contentHash: Hash, data: Uint8Array, feedId: FeedId): Promise<void> {
+async function cacheData(contentHash: Hash, data: Uint8Array, feedId: FeedId, licenseAllowed: boolean): Promise<void> {
   try {
-    await contentStore.storeByHash(contentHash, data, feedId);
+    await contentStore.storeByHash(contentHash, data, feedId, { licenseAllowed });
   } catch (error) {
     console.warn('[fetchers] cache store failed', error);
   }
@@ -735,16 +735,19 @@ export async function fetchData(
       { retryable: false }
     ));
   }
+  if (metadata.license.type === 'unknown') {
+    return err(apiError(
+      ApiErrorCode.UNAUTHORIZED,
+      'License is unknown; redistribution not permitted',
+      { retryable: false }
+    ));
+  }
   if (metadata.license.redistributionAllowed !== true) {
-    if (metadata.license.type === 'unknown') {
-      console.warn('[fetchers] license unknown; proceeding but redistribution may be restricted');
-    } else {
-      return err(apiError(
-        ApiErrorCode.UNAUTHORIZED,
-        `Redistribution not allowed for license type ${metadata.license.type}`,
-        { retryable: false }
-      ));
-    }
+    return err(apiError(
+      ApiErrorCode.UNAUTHORIZED,
+      `Redistribution not allowed for license type ${metadata.license.type}`,
+      { retryable: false }
+    ));
   }
 
   // Step 1: Check local cache (if we have a content hash)
@@ -797,7 +800,7 @@ export async function fetchData(
           }
 
           // Success! Cache the data (announcements handled by ContentStore)
-          await cacheData(metadata.contentHash, data, metadata.id);
+          await cacheData(metadata.contentHash, data, metadata.id, metadata.license.redistributionAllowed);
 
           recordFetchStats('p2p', Date.now() - startTime);
           return ok({
@@ -836,7 +839,7 @@ export async function fetchData(
   }
 
   // Cache the data and announce to DHT
-  await cacheData(contentHash, data, metadata.id);
+  await cacheData(contentHash, data, metadata.id, metadata.license.redistributionAllowed);
 
   recordFetchStats('api', Date.now() - startTime);
   return ok({

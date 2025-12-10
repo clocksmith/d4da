@@ -28,7 +28,7 @@ interface VerificationBadgeProps {
   /** P2P distribution status */
   distribution?: DistributionStatus;
   /** License metadata for redistribution context */
-  license?: LicenseInfo;
+  license: LicenseInfo;
   /** Size variant */
   size?: 'small' | 'medium' | 'large';
   /** Show detailed tooltip on hover */
