@@ -48,6 +48,7 @@ export interface ContentStats {
 export class DatabaseService {
   private worker: Worker;
   private pending = new Map<string, { resolve: Function; reject: Function }>();
+  private initPromise: Promise<void> | null = null;
 
   constructor() {
     this.worker = new Worker(new URL('../workers/db.worker.ts', import.meta.url), {
@@ -81,10 +82,21 @@ export class DatabaseService {
   }
 
   async init(): Promise<void> {
-    return this.send<void>('init');
+    if (!this.initPromise) {
+      this.initPromise = this.send<void>('init');
+    }
+    return this.initPromise;
+  }
+
+  /** Wait for DB to be ready */
+  async ready(): Promise<void> {
+    if (this.initPromise) {
+      await this.initPromise;
+    }
   }
 
   async insertPoints(points: BiTemporalPoint[], seriesId: string): Promise<void> {
+    await this.ready(); // Ensure DB is initialized
     return this.send<void>('insert_points', { points, seriesId });
   }
 
@@ -98,6 +110,7 @@ export class DatabaseService {
   }
 
   async querySeries(seriesId: string): Promise<{ timestamps: Float64Array; values: Float64Array }> {
+    await this.ready(); // Ensure DB is initialized
     const res = await this.send<QueryResultMessage>('query_series', { seriesId });
     return { timestamps: res.timestamps, values: res.values };
   }

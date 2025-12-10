@@ -396,6 +396,12 @@ export class MeshSignaling {
   // ===========================================================================
 
   private handleMeshMessage(from: PeerId, data: ArrayBuffer | string): void {
+    // Update lastSeen for ANY message from this peer (keeps peer alive)
+    const peer = this.peers.get(from);
+    if (peer) {
+      peer.lastSeen = Date.now();
+    }
+
     try {
       const strData = typeof data === 'string' ? data : new TextDecoder().decode(data);
       const message: MeshMessage = JSON.parse(strData);
