@@ -531,7 +531,8 @@ export class TrackerSignaling {
   }
 
   private generateOfferId(): string {
-    return `${this.peerId.slice(0, 8)}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    // Keep offer IDs short - trackers truncate long IDs (~20 char limit)
+    return `${this.peerId.slice(0, 4)}-${Math.random().toString(36).slice(2, 10)}`;
   }
 }
 
