@@ -74,6 +74,12 @@ Data is sourced from the official Coinbase Pro public API endpoint.
       provider: 'Coinbase Pro',
       method: 'Public REST API',
     },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://www.coinbase.com/legal/user_agreement',
+      notes: 'Public market data from Coinbase Pro API',
+    },
     pricing: {
       type: 'free',
     },
@@ -110,6 +116,12 @@ commonly used as a safe-haven asset benchmark and inflation hedge indicator.
       url: 'https://query1.finance.yahoo.com/v7/finance/download/GC=F',
       provider: 'Yahoo Finance',
       method: 'Public download endpoint',
+    },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html',
+      notes: 'Public market data from Yahoo Finance',
     },
     pricing: {
       type: 'free',
@@ -149,6 +161,12 @@ Higher values indicate more supply chain pressure.
       url: 'https://www.newyorkfed.org/research/gscpi.html',
       provider: 'Federal Reserve Bank of New York',
       method: 'Official data download',
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.newyorkfed.org/research/gscpi.html',
+      notes: 'US Government public domain data',
     },
     pricing: {
       type: 'free',
@@ -191,6 +209,12 @@ This is the primary policy rate for the Federal Reserve.
       provider: 'Federal Reserve Economic Data (FRED)',
       method: 'FRED API',
     },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://fred.stlouisfed.org/legal/',
+      notes: 'US Government public domain data from Federal Reserve',
+    },
     pricing: {
       type: 'free',
     },
@@ -228,6 +252,12 @@ measure used by the Federal Reserve.
       provider: 'Federal Reserve Economic Data (FRED)',
       method: 'FRED API',
     },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://fred.stlouisfed.org/legal/',
+      notes: 'US Government public domain data from Federal Reserve',
+    },
     pricing: {
       type: 'free',
     },
@@ -263,6 +293,12 @@ of the labor force. This is a key indicator of labor market health.
       url: 'https://fred.stlouisfed.org/series/UNRATE',
       provider: 'Federal Reserve Economic Data (FRED)',
       method: 'FRED API',
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://fred.stlouisfed.org/legal/',
+      notes: 'US Government public domain data from Federal Reserve',
     },
     pricing: {
       type: 'free',
@@ -304,6 +340,12 @@ Used for DeFi analysis, L2 gas estimation, and cross-asset correlation.
       provider: 'Coinbase Pro',
       method: 'Public REST API',
     },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://www.coinbase.com/legal/user_agreement',
+      notes: 'Public market data from Coinbase Pro API',
+    },
     pricing: {
       type: 'free',
     },
@@ -340,6 +382,12 @@ Used for DeFi analysis and cross-chain correlation studies.
       url: 'https://api.pro.coinbase.com/products/SOL-USD/candles?granularity=86400',
       provider: 'Coinbase Pro',
       method: 'Public REST API',
+    },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://www.coinbase.com/legal/user_agreement',
+      notes: 'Public market data from Coinbase Pro API',
     },
     pricing: {
       type: 'free',
@@ -385,6 +433,12 @@ Includes daily high, low, and average temperatures.
         datasetId: 'GHCND',
       },
     },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.ncdc.noaa.gov/cdo-web/webservices/v2',
+      notes: 'US Government public domain data from NOAA',
+    },
     pricing: {
       type: 'free',
     },
@@ -424,6 +478,12 @@ Includes daily high, low, and average temperatures.
         stationId: 'USW00023174',
         datasetId: 'GHCND',
       },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.ncdc.noaa.gov/cdo-web/webservices/v2',
+      notes: 'US Government public domain data from NOAA',
     },
     pricing: {
       type: 'free',
@@ -465,6 +525,12 @@ Includes daily high, low, and average temperatures.
         datasetId: 'GHCND',
       },
     },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.ncdc.noaa.gov/cdo-web/webservices/v2',
+      notes: 'US Government public domain data from NOAA',
+    },
     pricing: {
       type: 'free',
     },
@@ -505,6 +571,12 @@ Third-generation proof-of-stake blockchain platform.
       provider: 'CoinGecko',
       method: 'Public REST API',
     },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://www.coingecko.com/en/api_terms',
+      notes: 'Public market data from CoinGecko API',
+    },
     pricing: {
       type: 'free',
     },
@@ -540,6 +612,12 @@ Originally started as a meme coin, now a widely-traded cryptocurrency.
       url: 'https://api.coingecko.com/api/v3/coins/dogecoin/market_chart?vs_currency=usd&days=365',
       provider: 'CoinGecko',
       method: 'Public REST API',
+    },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://www.coingecko.com/en/api_terms',
+      notes: 'Public market data from CoinGecko API',
     },
     pricing: {
       type: 'free',
@@ -581,6 +659,12 @@ Completely free API with no key required.
       provider: 'Open-Meteo',
       method: 'Public REST API (no key required)',
     },
+    license: {
+      type: 'cc_by',
+      redistributionAllowed: true,
+      url: 'https://open-meteo.com/en/terms',
+      notes: 'CC-BY 4.0 license for Open-Meteo data',
+    },
     pricing: {
       type: 'free',
     },
@@ -616,6 +700,12 @@ Completely free API with no key required.
       url: 'https://archive-api.open-meteo.com/v1/archive?latitude=35.6762&longitude=139.6503&daily=temperature_2m_mean',
       provider: 'Open-Meteo',
       method: 'Public REST API (no key required)',
+    },
+    license: {
+      type: 'cc_by',
+      redistributionAllowed: true,
+      url: 'https://open-meteo.com/en/terms',
+      notes: 'CC-BY 4.0 license for Open-Meteo data',
     },
     pricing: {
       type: 'free',
@@ -657,6 +747,12 @@ Useful as a sentiment/attention indicator for crypto markets.
       provider: 'Wikimedia',
       method: 'Public REST API (no key required)',
     },
+    license: {
+      type: 'cc0',
+      redistributionAllowed: true,
+      url: 'https://dumps.wikimedia.org/legal.html',
+      notes: 'Wikimedia pageview data is CC0 public domain',
+    },
     pricing: {
       type: 'free',
     },
@@ -692,6 +788,12 @@ Useful as a proxy for AI hype cycles and public awareness.
       url: 'https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/all-agents/Artificial_intelligence/daily',
       provider: 'Wikimedia',
       method: 'Public REST API (no key required)',
+    },
+    license: {
+      type: 'cc0',
+      redistributionAllowed: true,
+      url: 'https://dumps.wikimedia.org/legal.html',
+      notes: 'Wikimedia pageview data is CC0 public domain',
     },
     pricing: {
       type: 'free',
@@ -733,6 +835,12 @@ Higher activity may indicate protocol upgrades or security fixes.
       provider: 'GitHub',
       method: 'Public REST API (60 req/hr without auth)',
     },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://docs.github.com/en/site-policy/github-terms/github-terms-of-service',
+      notes: 'Public repository activity from GitHub API',
+    },
     pricing: {
       type: 'free',
     },
@@ -768,6 +876,12 @@ Higher activity may indicate protocol upgrades or EIP implementations.
       url: 'https://api.github.com/repos/ethereum/go-ethereum/stats/commit_activity',
       provider: 'GitHub',
       method: 'Public REST API (60 req/hr without auth)',
+    },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://docs.github.com/en/site-policy/github-terms/github-terms-of-service',
+      notes: 'Public repository activity from GitHub API',
     },
     pricing: {
       type: 'free',

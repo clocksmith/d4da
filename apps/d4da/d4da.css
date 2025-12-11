@@ -1,0 +1,686 @@
+/**
+ * D4DA Easter Egg Page Styles
+ * Twilight Zone-inspired WebGL experience
+ */
+
+body {
+  background-color: black;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  color: white;
+  font-family: monospace;
+}
+
+#webglCanvas {
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  width: 100vw;
+  height: 100vh;
+  max-width: 100vw;
+  max-height: 100vh;
+  background-color: black;
+  cursor: default;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+}
+
+#textOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1;
+  overflow: hidden;
+}
+
+#textBlockContainer {
+  text-align: center;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  filter: none;
+  will-change: transform, filter;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+.text-line {
+  white-space: pre;
+}
+
+.text-word {
+  display: inline-block;
+  transition: filter 0.4s ease-out, transform 0.2s ease-out;
+  filter: blur(var(--word-blur, 4px));
+  will-change: filter, transform, color;
+}
+
+.text-word:hover {
+  filter: blur(0px);
+  transform: scale(1.05);
+  transition: filter 0.2s ease-out, transform 0.15s ease-out;
+}
+
+.text-word:active {
+  transform: scale(0.98);
+  transition: transform 0.05s ease-out;
+}
+
+.text-word.unblurred-perm {
+  filter: blur(0px) !important;
+}
+
+/* 4-second reveal animation when all words clicked */
+.text-word.revealing {
+  filter: blur(0px) !important;
+  animation: revealGlow 4s ease-in-out forwards;
+}
+
+@keyframes revealGlow {
+  0% {
+    filter: blur(0px);
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+    transform: scale(1.1);
+  }
+  25% {
+    text-shadow: 0 0 20px rgba(255, 200, 255, 1), 0 0 40px rgba(200, 150, 255, 0.6);
+    transform: scale(1.15);
+  }
+  50% {
+    text-shadow: 0 0 30px rgba(150, 255, 255, 1), 0 0 60px rgba(100, 200, 255, 0.8);
+    transform: scale(1.1);
+  }
+  75% {
+    text-shadow: 0 0 25px rgba(255, 255, 200, 1), 0 0 50px rgba(255, 200, 100, 0.6);
+    transform: scale(1.05);
+  }
+  100% {
+    filter: blur(0px);
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.4);
+    transform: scale(1);
+  }
+}
+
+.text-character {
+  display: inline-block;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.2s ease-out, text-shadow 0.2s ease-out, transform 0.15s ease-out;
+  will-change: color, text-shadow, transform;
+}
+
+.text-character:hover {
+  transform: translateY(-1px);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+}
+
+.text-character.highlight {
+  text-shadow: 0 0 8px white, 0 0 12px white;
+  color: white;
+  animation: charHighlight 0.6s ease-out;
+}
+
+.text-word.highlight > .text-character {
+  text-shadow: 0 0 8px #88f, 0 0 12px #88f;
+  color: #ccf;
+}
+
+@keyframes charHighlight {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+footer {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 0.8em;
+  z-index: 2;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* --- Narrative Word Effects & Puzzle UI --- */
+.word-effect {
+  --moisture: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.32em;
+  margin: 0 0.04em;
+  border-radius: 0.55em;
+  cursor: pointer;
+  background: rgba(14, 34, 52, 0.48);
+  box-shadow: inset 0 0 0 1px rgba(64, 176, 208, 0.45);
+  transition: transform 0.25s ease, box-shadow 0.35s ease, background 0.35s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+.word-effect::before,
+.word-effect::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: calc(0.14 + var(--moisture) / 200);
+  transition: opacity 0.3s ease;
+}
+
+.word-effect::before {
+  background: linear-gradient(135deg, rgba(72, 152, 168, 0.2) 0%, rgba(26, 52, 78, 0.12) 45%, rgba(52, 128, 164, 0.2) 100%);
+}
+
+.word-effect::after {
+  inset: auto 18%;
+  bottom: 4px;
+  height: 3px;
+  background: radial-gradient(60% 80% at 50% 50%, rgba(128, 255, 255, 0.45) 0%, rgba(128, 255, 255, 0) 100%);
+  opacity: calc(0.08 + var(--moisture) / 180);
+}
+
+.word-effect:hover {
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: inset 0 0 0 1px rgba(96, 220, 255, 0.45), 0 0 16px rgba(96, 220, 255, 0.25), 0 4px 12px rgba(0, 0, 0, 0.3);
+  transition: all 0.2s ease-out;
+}
+
+.word-effect:active {
+  transform: scale(0.98) translateY(0);
+  box-shadow: inset 0 0 0 1px rgba(96, 220, 255, 0.3), 0 0 8px rgba(96, 220, 255, 0.15);
+  transition: all 0.05s ease-out;
+}
+
+.word-effect[data-state="dry"] {
+  opacity: 0.62;
+  box-shadow: inset 0 0 0 1px rgba(32, 64, 96, 0.5);
+}
+
+.word-effect.is-active {
+  background: rgba(20, 58, 76, 0.8);
+  box-shadow: 0 0 0 1px rgba(120, 255, 255, 0.55), 0 0 20px rgba(80, 220, 255, 0.4);
+}
+
+/* Word effect variants */
+.word-effect[data-effect="echo-tide"]::before {
+  background: radial-gradient(120% 120% at 40% 50%, rgba(96, 180, 255, 0.35) 0%, rgba(16, 40, 80, 0.3) 45%, rgba(0, 0, 0, 0) 100%);
+  animation: echoTidePulse 9s ease-in-out infinite;
+}
+
+.word-effect[data-effect="warp-trace"]::before {
+  background: linear-gradient(100deg, rgba(128, 255, 255, 0.32) 0%, rgba(64, 96, 224, 0.2) 45%, rgba(0, 0, 0, 0) 90%);
+  background-size: 220% 220%;
+  animation: warpTraceShift 6s ease-in-out infinite;
+}
+
+.word-effect[data-effect="portal-slit"]::before {
+  background-image: repeating-linear-gradient(90deg, rgba(220, 180, 255, 0.28) 0, rgba(220, 180, 255, 0.28) 8px, transparent 8px, transparent 16px),
+    repeating-linear-gradient(0deg, rgba(64, 200, 255, 0.28) 0, rgba(64, 200, 255, 0.28) 1px, transparent 1px, transparent 12px);
+  animation: portalSlitBlink 1.8s steps(3, end) infinite;
+}
+
+.word-effect[data-effect="twin-gate"]::before {
+  background: radial-gradient(60% 120% at 30% 50%, rgba(255, 120, 220, 0.25) 0%, rgba(0, 0, 0, 0) 80%),
+    radial-gradient(60% 120% at 70% 50%, rgba(120, 220, 255, 0.25) 0%, rgba(0, 0, 0, 0) 80%);
+  animation: twinGatePulse 7s ease-in-out infinite;
+}
+
+.word-effect[data-effect="dimension-fold"]::before {
+  background-image: linear-gradient(135deg, rgba(64, 200, 255, 0.25) 0%, rgba(0, 0, 0, 0) 60%),
+    linear-gradient(-135deg, rgba(212, 164, 77, 0.3) 0%, rgba(0, 0, 0, 0) 60%);
+  background-size: 200% 200%;
+  animation: foldDrift 8s ease-in-out infinite;
+}
+
+.word-effect[data-effect="approach-radiance"]::before {
+  background: radial-gradient(110% 110% at 50% 60%, rgba(255, 180, 90, 0.3) 0%, rgba(0, 0, 0, 0) 85%);
+  animation: approachRadiance 4.5s ease-in-out infinite;
+}
+
+.word-effect[data-effect="singularity-mote"]::before {
+  background: radial-gradient(70% 70% at 50% 50%, rgba(255, 255, 255, 0.45) 0%, rgba(64, 200, 255, 0.25) 40%, rgba(0, 0, 0, 0.1) 75%, rgba(0, 0, 0, 0) 100%);
+  animation: singularityBlink 2.1s ease-in-out infinite;
+}
+
+.word-effect[data-effect="cusp-flare"]::before {
+  background-image: linear-gradient(90deg, rgba(255, 120, 180, 0.3) 0%, rgba(0, 0, 0, 0) 40%),
+    linear-gradient(-90deg, rgba(255, 255, 140, 0.25) 0%, rgba(0, 0, 0, 0) 40%);
+  animation: cuspFlare 3s ease-in-out infinite;
+}
+
+.word-effect[data-effect="edge-knife"]::before {
+  background: linear-gradient(0deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 55%);
+  animation: edgeKnifePulse 2.5s ease-in-out infinite;
+}
+
+.word-effect[data-effect="principal-thread"]::before {
+  background: linear-gradient(90deg, rgba(128, 255, 255, 0.35) 0%, rgba(0, 0, 0, 0) 65%);
+  background-size: 260% 260%;
+  animation: principalThread 5.6s ease-in-out infinite;
+}
+
+.word-effect[data-effect="quantum-shear"]::before {
+  background: repeating-linear-gradient(0deg, rgba(255, 128, 220, 0.3) 0px, rgba(255, 128, 220, 0.3) 2px, transparent 2px, transparent 8px);
+  animation: quantumShear 1.8s steps(4, end) infinite;
+}
+
+.word-effect[data-effect="edict-fracture"]::before {
+  background-image: linear-gradient(45deg, rgba(96, 200, 255, 0.28) 0%, rgba(0, 0, 0, 0) 60%),
+    linear-gradient(-45deg, rgba(255, 180, 128, 0.32) 0%, rgba(0, 0, 0, 0) 60%);
+  animation: edictFracture 4.2s ease-in-out infinite;
+}
+
+.word-effect[data-effect="vanish-cinder"]::before {
+  background: radial-gradient(100% 100% at 50% 30%, rgba(255, 180, 128, 0.35) 0%, rgba(0, 0, 0, 0) 80%);
+  animation: vanishCinder 3.6s ease-in-out infinite;
+}
+
+.word-effect[data-effect="orbital-grid"]::before {
+  background-image: linear-gradient(90deg, rgba(64, 200, 255, 0.35) 0, rgba(64, 200, 255, 0.35) 1px, transparent 1px, transparent 12px),
+    linear-gradient(0deg, rgba(128, 255, 255, 0.25) 0, rgba(128, 255, 255, 0.25) 1px, transparent 1px, transparent 12px);
+  background-size: 12px 12px;
+  animation: orbitalGrid 5s linear infinite;
+}
+
+.word-effect[data-effect="atom-halo"]::before {
+  background: radial-gradient(90% 90% at 50% 50%, rgba(255, 255, 180, 0.4) 0%, rgba(64, 120, 255, 0.28) 50%, rgba(0, 0, 0, 0) 100%);
+  animation: atomHalo 6.5s ease-in-out infinite;
+}
+
+.word-effect[data-effect="resonance-flux"]::before {
+  background: linear-gradient(90deg, rgba(64, 200, 255, 0.25) 0%, rgba(0, 0, 0, 0) 60%),
+    radial-gradient(120% 120% at 60% 40%, rgba(255, 180, 255, 0.25) 0%, rgba(0, 0, 0, 0) 80%);
+  animation: resonanceFlux 6.2s ease-in-out infinite;
+}
+
+.word-effect[data-effect="gossamer-drift"]::before {
+  background: radial-gradient(120% 160% at 50% 40%, rgba(200, 255, 255, 0.2) 0%, rgba(160, 120, 255, 0.2) 45%, rgba(0, 0, 0, 0) 100%);
+  animation: gossamerDrift 9s ease-in-out infinite;
+}
+
+.word-effect[data-effect="umbra-vein"]::before {
+  background: linear-gradient(0deg, rgba(32, 12, 64, 0.6) 0%, rgba(64, 20, 120, 0.18) 60%, rgba(0, 0, 0, 0) 100%);
+  animation: umbraVein 7.5s ease-in-out infinite;
+}
+
+.word-effect[data-effect="bridge-link"]::before {
+  background-image: linear-gradient(90deg, rgba(96, 210, 255, 0.2) 0%, rgba(0, 0, 0, 0) 50%),
+    linear-gradient(0deg, rgba(255, 200, 120, 0.2) 0%, rgba(0, 0, 0, 0) 50%);
+  background-size: 180% 180%;
+  animation: bridgeLink 5s ease-in-out infinite;
+}
+
+.word-effect[data-effect="substrate-core"]::before {
+  background: radial-gradient(90% 90% at 50% 50%, rgba(120, 255, 200, 0.35) 0%, rgba(20, 80, 40, 0.35) 60%, rgba(0, 0, 0, 0) 100%);
+  animation: substrateCore 8s ease-in-out infinite;
+}
+
+.word-effect[data-effect="conspiracy-eye"]::before {
+  background: radial-gradient(70% 70% at 50% 50%, rgba(255, 80, 160, 0.35) 0%, rgba(20, 20, 40, 0.45) 55%, rgba(0, 0, 0, 0) 100%);
+  animation: conspiracyEye 3.8s ease-in-out infinite;
+}
+
+.word-effect[data-effect="liaison-pulse"]::before {
+  background: radial-gradient(120% 80% at 50% 50%, rgba(120, 220, 255, 0.28) 0%, rgba(0, 0, 0, 0) 100%);
+  animation: liaisonPulse 4.4s ease-in-out infinite;
+}
+
+.word-effect[data-effect="diffuse-haze"]::before {
+  background: radial-gradient(120% 140% at 50% 50%, rgba(120, 200, 255, 0.25) 0%, rgba(80, 120, 200, 0.25) 40%, rgba(0, 0, 0, 0) 100%);
+  filter: blur(1px);
+  animation: diffuseHaze 10s ease-in-out infinite;
+}
+
+.word-effect[data-effect="thought-spool"]::before {
+  background: conic-gradient(from 90deg, rgba(255, 220, 128, 0.3) 0deg, rgba(128, 210, 255, 0.25) 120deg, rgba(0, 0, 0, 0) 240deg);
+  animation: thoughtSpool 6.8s linear infinite;
+}
+
+.word-effect[data-effect="channel-thread"]::before {
+  background: repeating-linear-gradient(0deg, rgba(128, 255, 200, 0.22) 0, rgba(128, 255, 200, 0.22) 3px, transparent 3px, transparent 9px);
+  animation: channelThread 4s linear infinite;
+}
+
+.word-effect[data-effect="mind-grid"]::before {
+  background-image: linear-gradient(90deg, rgba(96, 160, 255, 0.35) 0, rgba(0, 0, 0, 0) 40%),
+    linear-gradient(0deg, rgba(96, 255, 224, 0.25) 0, rgba(0, 0, 0, 0) 40%);
+  background-size: 170% 170%;
+  animation: mindGrid 7s ease-in-out infinite;
+}
+
+.word-effect[data-effect="loop-residue"]::before {
+  background: radial-gradient(100% 100% at 50% 50%, rgba(255, 200, 120, 0.25) 0%, rgba(0, 0, 0, 0) 70%);
+  animation: loopResidue 6s ease-in-out infinite;
+}
+
+.word-effect[data-effect="lucid-gleam"]::before {
+  background: radial-gradient(110% 110% at 50% 50%, rgba(200, 180, 255, 0.35) 0%, rgba(0, 0, 0, 0) 100%);
+  animation: lucidGleam 5s ease-in-out infinite;
+}
+
+.word-effect[data-effect="dream-swirl"]::before {
+  background: conic-gradient(from 45deg, rgba(120, 200, 255, 0.25), rgba(255, 160, 240, 0.25), rgba(0, 0, 0, 0));
+  animation: dreamSwirl 8s linear infinite;
+}
+
+.word-effect[data-effect="axiom-ember"]::before {
+  background: radial-gradient(95% 95% at 50% 50%, rgba(255, 160, 80, 0.35) 0%, rgba(120, 40, 20, 0.3) 55%, rgba(0, 0, 0, 0) 100%);
+  animation: axiomEmber 3.5s ease-in-out infinite;
+}
+
+.word-effect[data-effect="strata-core"]::before {
+  background-image: linear-gradient(0deg, rgba(80, 80, 120, 0.35) 0%, rgba(0, 0, 0, 0) 45%),
+    linear-gradient(0deg, rgba(200, 180, 120, 0.25) 45%, rgba(0, 0, 0, 0) 75%);
+  animation: strataCore 7s ease-in-out infinite;
+}
+
+.word-effect[data-effect="reason-vector"]::before {
+  background: linear-gradient(90deg, rgba(120, 255, 200, 0.28) 0%, rgba(0, 0, 0, 0) 55%);
+  animation: reasonVector 4.8s ease-in-out infinite;
+}
+
+.word-effect[data-effect="hollow-aperture"]::before {
+  background: radial-gradient(85% 85% at 50% 50%, rgba(128, 160, 255, 0.28) 0%, rgba(0, 0, 0, 0) 60%);
+  animation: hollowAperture 5.8s ease-in-out infinite;
+}
+
+.word-effect[data-effect="fractal-idea"]::before {
+  background: conic-gradient(from 120deg, rgba(255, 220, 120, 0.25) 0deg, rgba(120, 220, 255, 0.25) 200deg, rgba(200, 160, 255, 0.25) 320deg);
+  animation: fractalIdea 9s linear infinite;
+}
+
+.word-effect.pattern-progress {
+  box-shadow: 0 0 0 1px rgba(128, 255, 255, 0.45), 0 0 22px rgba(128, 255, 255, 0.28);
+}
+
+.word-effect.pattern-complete {
+  box-shadow: 0 0 0 1px rgba(212, 164, 77, 0.6), 0 0 26px rgba(128, 255, 255, 0.45);
+}
+
+.word-effect.long-hovered {
+  text-shadow: 0 0 12px rgba(128, 255, 255, 0.65);
+}
+
+/* Click ripple effect */
+.word-effect.clicked {
+  animation: wordClickPulse 0.4s ease-out;
+}
+
+@keyframes wordClickPulse {
+  0% { box-shadow: 0 0 0 0 rgba(96, 220, 255, 0.7), inset 0 0 0 1px rgba(96, 220, 255, 0.3); }
+  50% { box-shadow: 0 0 0 8px rgba(96, 220, 255, 0), inset 0 0 0 1px rgba(96, 220, 255, 0.5); }
+  100% { box-shadow: 0 0 0 16px rgba(96, 220, 255, 0), inset 0 0 0 1px rgba(96, 220, 255, 0.3); }
+}
+
+/* Unique stagger for each word effect type */
+.word-effect:nth-child(3n+1)::before { animation-delay: -0.3s; }
+.word-effect:nth-child(3n+2)::before { animation-delay: -1.5s; }
+.word-effect:nth-child(3n+3)::before { animation-delay: -2.7s; }
+
+/* Unique hover variations for organic feel */
+.word-effect:nth-child(5n+1):hover { transform: translateY(-1px) scale(1.02) rotate(0.5deg); }
+.word-effect:nth-child(5n+2):hover { transform: translateY(-1px) scale(1.02) rotate(-0.5deg); }
+.word-effect:nth-child(5n+3):hover { transform: translateY(-2px) scale(1.025); }
+.word-effect:nth-child(5n+4):hover { transform: translateY(-1px) scale(1.03) rotate(-0.3deg); }
+.word-effect:nth-child(5n+5):hover { transform: translateY(-1.5px) scale(1.02) rotate(0.3deg); }
+
+/* Body mode states */
+body.combo-mode {
+  background-image: radial-gradient(circle at 20% 20%, rgba(64, 200, 255, 0.2), transparent 55%),
+    radial-gradient(circle at 75% 35%, rgba(212, 164, 77, 0.16), transparent 60%), black;
+  transition: background-image 0.6s ease;
+}
+
+body.combo-mode::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(64, 200, 255, 0.05) 0px, rgba(64, 200, 255, 0.05) 1px, transparent 1px, transparent 4px);
+  animation: comboGrid 6s linear infinite;
+}
+
+body.combo-mode .word-effect {
+  box-shadow: 0 0 0 1px rgba(128, 255, 255, 0.45), 0 0 24px rgba(128, 255, 255, 0.35);
+}
+
+body.nebula-mode {
+  background-image: radial-gradient(circle at 15% 20%, rgba(96, 220, 255, 0.22), transparent 55%),
+    radial-gradient(circle at 80% 70%, rgba(180, 80, 255, 0.18), transparent 60%), black;
+  transition: background-image 0.8s ease;
+}
+
+body.nebula-mode::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 120% at 40% 40%, rgba(128, 255, 255, 0.18) 0%, transparent 70%);
+  mix-blend-mode: screen;
+  animation: nebulaSweep 12s ease-in-out infinite;
+}
+
+body.nebula-mode .word-effect {
+  text-shadow: 0 0 10px rgba(128, 255, 255, 0.45);
+}
+
+body.aether-mode .word-effect[data-pattern="aether"] {
+  box-shadow: 0 0 0 1px rgba(128, 255, 255, 0.35), 0 0 24px rgba(128, 255, 255, 0.45);
+}
+
+body.brand-glow {
+  background-image: radial-gradient(circle at 50% 12%, rgba(212, 164, 77, 0.18), transparent 58%), black;
+}
+
+body.brand-glow::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(95% 95% at 50% 20%, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+  animation: brandPulse 8s ease-in-out infinite;
+}
+
+#webglCanvas[data-egg] {
+  pointer-events: auto;
+}
+
+#webglCanvas.diagram-flare-active {
+  box-shadow: 0 0 40px rgba(128, 255, 255, 0.35) inset, 0 0 60px rgba(96, 220, 255, 0.35);
+}
+
+/* UI Panels */
+#word-state-panel {
+  position: fixed;
+  bottom: 2.5rem;
+  right: 2.5rem;
+  top: 2.5rem;
+  width: min(280px, 80vw);
+  max-height: calc(100vh - 5rem);
+  background: rgba(10, 16, 24, 0.92);
+  border: 1px solid rgba(64, 176, 208, 0.42);
+  border-radius: 1rem;
+  padding: 1.4rem;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(16px);
+  color: #e6f0ff;
+  z-index: 220;
+  display: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+#word-state-panel[data-visible="true"] { display: block; }
+#word-state-panel h3 { margin: 0 0 0.75rem 0; font-size: 0.95rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(128, 255, 255, 0.8); }
+
+.word-state-row { margin-bottom: 0.75rem; }
+.word-state-row:last-child { margin-bottom: 0; }
+.word-state-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: rgba(226, 232, 240, 0.72); }
+.word-state-bar { margin-top: 0.35rem; height: 5px; border-radius: 999px; background: rgba(96, 120, 168, 0.32); overflow: hidden; }
+.word-state-fill { height: 100%; width: 0%; background: linear-gradient(90deg, rgba(128, 255, 255, 0.9) 0%, rgba(212, 164, 77, 0.9) 100%); transition: width 0.4s ease; }
+.word-state-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.word-state-actions button { flex: 1 1 auto; border: none; border-radius: 999px; padding: 0.35rem 0.75rem; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; background: rgba(32, 64, 96, 0.6); color: rgba(226, 240, 255, 0.85); transition: background 0.2s ease, transform 0.2s ease; }
+.word-state-actions button[data-action="dry"] { background: rgba(96, 120, 168, 0.4); }
+.word-state-actions button:hover { transform: translateY(-1px); background: rgba(128, 255, 255, 0.3); }
+
+#puzzle-toast {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  padding: 1rem 1.5rem;
+  border-radius: 0.9rem;
+  background: rgba(10, 16, 26, 0.95);
+  border: 1px solid rgba(64, 176, 208, 0.45);
+  color: #f0f7ff;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+  transform: translateY(-20px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  z-index: 230;
+}
+
+#puzzle-toast[data-visible="true"] { opacity: 1; transform: translateY(0); }
+#puzzle-toast strong { display: block; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.35rem; color: rgba(128, 255, 255, 0.85); }
+
+#puzzle-console {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: radial-gradient(circle at 20% 20%, rgba(64, 200, 255, 0.12), transparent 45%), rgba(0, 0, 0, 0.88);
+  color: #f1f6ff;
+  z-index: 260;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+#puzzle-console[data-visible="true"] { display: flex; }
+#puzzle-console h3 { font-size: 1.5rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 1rem; }
+#puzzle-console p { max-width: 520px; line-height: 1.6; margin-bottom: 2rem; }
+#puzzle-console button { background: rgba(64, 200, 255, 0.85); color: black; border: none; border-radius: 999px; padding: 0.75rem 2.25rem; font-weight: 600; letter-spacing: 0.05em; cursor: pointer; box-shadow: 0 12px 24px rgba(64, 200, 255, 0.35); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+#puzzle-console button:hover { transform: translateY(-2px); box-shadow: 0 18px 30px rgba(64, 200, 255, 0.45); }
+
+#glyph-cache {
+  position: fixed;
+  bottom: 2rem;
+  left: 2rem;
+  width: min(320px, 80vw);
+  background: rgba(8, 10, 16, 0.9);
+  border: 1px solid rgba(128, 255, 255, 0.4);
+  border-radius: 1rem;
+  padding: 1.1rem 1.35rem;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(18px);
+  color: #e6f0ff;
+  opacity: 0;
+  transform: translateY(18px);
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  z-index: 225;
+}
+
+#glyph-cache[data-visible="true"] { opacity: 1; transform: translateY(0); }
+#glyph-cache strong { display: block; margin-bottom: 0.35rem; font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(128, 255, 255, 0.85); }
+#glyph-cache p { margin: 0; font-size: 0.82rem; line-height: 1.45; color: rgba(226, 232, 240, 0.85); }
+
+#achievement-ledger {
+  position: fixed;
+  top: 1.75rem;
+  left: 1.75rem;
+  width: min(320px, 38vw);
+  background: rgba(6, 10, 18, 0.9);
+  border: 1px solid rgba(128, 255, 255, 0.35);
+  border-radius: 1rem;
+  padding: 1.1rem 1.3rem;
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(18px);
+  color: #e8f4ff;
+  opacity: 0;
+  transform: translateY(-14px);
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  z-index: 240;
+  display: none;
+}
+
+#achievement-ledger[data-visible="true"] { opacity: 1; transform: translateY(0); pointer-events: auto; display: block; }
+#achievement-ledger h4 { margin: 0 0 0.65rem 0; letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.82rem; color: rgba(128, 255, 255, 0.85); }
+
+.ledger-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem 0.65rem; margin-bottom: 0.75rem; }
+.ledger-stat { display: flex; flex-direction: column; background: rgba(20, 28, 40, 0.65); border-radius: 0.6rem; padding: 0.4rem 0.55rem; text-align: center; }
+.ledger-stat-total { grid-column: span 3; background: rgba(26, 60, 88, 0.65); }
+.ledger-stat-label { font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(198, 224, 255, 0.7); }
+.ledger-stat-value { font-size: 0.95rem; font-weight: 600; color: rgba(128, 255, 255, 0.9); }
+
+#achievement-list { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow-y: auto; }
+#achievement-list li { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.55rem 0.35rem; border-bottom: 1px solid rgba(128, 255, 255, 0.1); }
+#achievement-list li:last-child { border-bottom: none; }
+.ledger-entry-title { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(128, 255, 255, 0.85); }
+.ledger-entry-body { font-size: 0.72rem; color: rgba(214, 228, 255, 0.78); }
+
+/* Keyframe Animations */
+@keyframes echoTidePulse { 0%, 100% { transform: scale(0.94); opacity: 0.28; } 45% { transform: scale(1.08); opacity: 0.55; } }
+@keyframes warpTraceShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+@keyframes portalSlitBlink { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.9; } }
+@keyframes twinGatePulse { 0%, 100% { transform: scale(0.96); } 50% { transform: scale(1.05); } }
+@keyframes foldDrift { 0% { background-position: 0% 0%; } 50% { background-position: 100% 100%; } 100% { background-position: 0% 0%; } }
+@keyframes approachRadiance { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.65; } }
+@keyframes singularityBlink { 0%, 100% { transform: scale(0.9); opacity: 0.35; } 50% { transform: scale(1.08); opacity: 0.7; } }
+@keyframes cuspFlare { 0%, 100% { opacity: 0.35; } 20% { opacity: 0.9; } 60% { opacity: 0.45; } }
+@keyframes edgeKnifePulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.6; } }
+@keyframes principalThread { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+@keyframes quantumShear { 0% { transform: translateX(0); } 50% { transform: translateX(6px); } 100% { transform: translateX(0); } }
+@keyframes edictFracture { 0% { background-position: 0% 0%; } 50% { background-position: 40% 40%; } 100% { background-position: 0% 0%; } }
+@keyframes vanishCinder { 0%, 100% { opacity: 0.3; } 40% { opacity: 0.7; } }
+@keyframes orbitalGrid { 0% { background-position: 0 0, 0 0; } 100% { background-position: 12px 12px, 12px 12px; } }
+@keyframes atomHalo { 0%, 100% { transform: scale(0.95); opacity: 0.4; } 50% { transform: scale(1.05); opacity: 0.7; } }
+@keyframes resonanceFlux { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+@keyframes gossamerDrift { 0% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(4%, -2%, 0); } 100% { transform: translate3d(0, 0, 0); } }
+@keyframes umbraVein { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.7; } }
+@keyframes bridgeLink { 0% { background-position: 0% 0%; } 100% { background-position: 100% 100%; } }
+@keyframes substrateCore { 0%, 100% { transform: scale(0.94); } 50% { transform: scale(1.06); } }
+@keyframes conspiracyEye { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+@keyframes liaisonPulse { 0%, 100% { opacity: 0.28; } 50% { opacity: 0.65; } }
+@keyframes diffuseHaze { 0%, 100% { transform: scale(0.96); opacity: 0.4; } 50% { transform: scale(1.08); opacity: 0.65; } }
+@keyframes thoughtSpool { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+@keyframes channelThread { 0% { background-position: 0 0; } 100% { background-position: 0 40px; } }
+@keyframes mindGrid { 0% { background-position: 0% 0%; } 100% { background-position: 100% 100%; } }
+@keyframes loopResidue { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.6; } }
+@keyframes lucidGleam { 0%, 100% { transform: scale(0.92); opacity: 0.4; } 45% { transform: scale(1.08); opacity: 0.75; } }
+@keyframes dreamSwirl { 0% { transform: rotate(0deg); } 100% { transform: rotate(-360deg); } }
+@keyframes axiomEmber { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.8; } }
+@keyframes strataCore { 0%, 100% { background-position: 0% 0%; } 100% { background-position: 0% 100%; } }
+@keyframes reasonVector { 0% { transform: translateX(0); } 50% { transform: translateX(6px); } 100% { transform: translateX(0); } }
+@keyframes hollowAperture { 0%, 100% { transform: scale(0.92); opacity: 0.35; } 50% { transform: scale(1.06); opacity: 0.6; } }
+@keyframes fractalIdea { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+@keyframes comboGrid { to { transform: translateX(-120px); } }
+@keyframes nebulaSweep { 0% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(4%, -2%, 0); } 100% { transform: translate3d(0, 0, 0); } }
+@keyframes brandPulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.55; } }

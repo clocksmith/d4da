@@ -15,6 +15,8 @@ function devRewrites(): Plugin {
           '/dash/': '/apps/dash/index.html',
           '/bench': '/apps/bench/index.html',
           '/bench/': '/apps/bench/index.html',
+          '/d4da': '/apps/d4da/index.html',
+          '/d4da/': '/apps/d4da/index.html',
         };
         if (req.url && rewrites[req.url]) {
           req.url = rewrites[req.url];
@@ -52,6 +54,7 @@ export default defineConfig({
         main: resolve(__dirname, 'apps/main/index.html'),
         dash: resolve(__dirname, 'apps/dash/index.html'),
         bench: resolve(__dirname, 'apps/bench/index.html'),
+        d4da: resolve(__dirname, 'apps/d4da/index.html'),
       },
     },
   },
