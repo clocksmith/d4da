@@ -678,6 +678,19 @@ function App() {
   const [isStyledTagline, setIsStyledTagline] = useState(D4DA_TAGLINES[0].styled);
   const [fourAnimKey, setFourAnimKey] = useState(0); // Key to restart CSS animation
 
+  // Easter egg: 4 clicks within 4 seconds navigates to /d4da
+  const easterEggClicks = useRef<number[]>([]);
+  const handleLogoClick = () => {
+    const now = Date.now();
+    // Keep only clicks within last 4 seconds
+    easterEggClicks.current = easterEggClicks.current.filter(t => now - t < 4000);
+    easterEggClicks.current.push(now);
+    if (easterEggClicks.current.length >= 4) {
+      easterEggClicks.current = [];
+      window.location.href = '/d4da';
+    }
+  };
+
   // Demo waveform cycling state (syncs with tagline)
   const [waveformIndex, setWaveformIndex] = useState(0);
   const [isDemo, setIsDemo] = useState(true); // Track if we're showing demo data
@@ -1460,16 +1473,21 @@ function App() {
           gap: '16px',
           flexWrap: 'wrap',
         }}>
-          {/* D4DA Logo */}
-          <h1 style={{
-            margin: 0,
-            fontFamily: '"SF Pro Display", "Helvetica Neue", Arial, sans-serif',
-            fontWeight: 200,
-            fontSize: '32px',
-            letterSpacing: '2px',
-            display: 'flex',
-            alignItems: 'center',
-          }}>
+          {/* D4DA Logo - tap 4 times in 4 seconds for easter egg */}
+          <h1
+            onClick={handleLogoClick}
+            style={{
+              margin: 0,
+              fontFamily: '"SF Pro Display", "Helvetica Neue", Arial, sans-serif',
+              fontWeight: 200,
+              fontSize: '32px',
+              letterSpacing: '2px',
+              display: 'flex',
+              alignItems: 'center',
+              cursor: 'pointer',
+              userSelect: 'none',
+            }}
+          >
             D<RotatingFour size={1} animKey={fourAnimKey} />DA
           </h1>
 

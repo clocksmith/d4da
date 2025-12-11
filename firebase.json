@@ -17,6 +17,10 @@
         "destination": "/apps/bench/index.html"
       },
       {
+        "source": "/d4da/**",
+        "destination": "/apps/d4da/index.html"
+      },
+      {
         "source": "**",
         "destination": "/apps/main/index.html"
       }

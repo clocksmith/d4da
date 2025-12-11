@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>d4da</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/apps/d4da/d4da.css" />
+  </head>
+  <body>
+    <canvas id="webglCanvas" data-egg="diagram-flare"></canvas>
+    <div id="textOverlay">
+      <div id="textBlockContainer"></div>
+    </div>
+    <!-- Puzzle UI elements hidden - keeping experience simple -->
+    <div id="word-state-panel" aria-live="polite" hidden></div>
+    <div id="puzzle-toast" role="status" aria-live="polite" hidden></div>
+    <div id="puzzle-console" aria-hidden="true" hidden></div>
+    <div id="glyph-cache" aria-hidden="true" hidden></div>
+    <div id="achievement-ledger" aria-live="polite" data-visible="false" hidden></div>
+
+    <script type="module" src="/apps/d4da/d4da-main.js"></script>
+    <script type="module" src="/apps/d4da/d4da-effects.js"></script>
+  </body>
+</html>
