@@ -1,48 +1,80 @@
-# D4DA TODO
+# D4DA TODO / Roadmap (December 2025)
 
-## Contract Deployment (Testnet)
+This file tracks concrete remaining work to reach a real Phase 2 release.
 
-The settlement contract is ready but needs deployment to Base Sepolia.
+Status markers:
+- [x] complete
+- [ ] not complete / in progress
 
-1. **Get testnet ETH** - https://www.alchemy.com/faucets/base-sepolia
-2. **Deploy contract** - See [contracts/README.md](../contracts/README.md#deploy)
-3. **Update address** - Set `testnet` in `src/settlement/contract.ts:310`
+## Phase 1 (Substrate) — Complete
 
-```bash
-cd contracts
-cp .env.example .env
-# Edit .env with your PRIVATE_KEY
+- [x] Layer 2 Catalog + attestation
+- [x] Layer 3 Storage (bi-temporal DuckDB + content-addressed ContentStore)
+- [x] Layer 4 Execution (ASOF JOIN, prepared statements)
+- [x] Layer 5 Transport (Arrow IPC, zero-copy worker bridge)
+- [x] Layer 6 Presentation (renderer + core UI + plugin host; plugins still mock data)
+- [x] Bench app wired at `/bench/`
 
-forge script script/Deploy.s.sol:DeployD4DA \
-  --rpc-url https://sepolia.base.org \
-  --broadcast
-```
+## Phase 2 (Network + Payments) — In Progress
 
----
+### P0 Build / Type Safety (blocks shipping)
 
-## Infrastructure
+- [x] Remove `.ts` extensions from `src/network/*` imports
+- [x] Remove broken static-data generator script
+- [x] Fix remaining TypeScript errors (network/ArrayBuffer paths); verify `npm run type-check` passes clean
+- [ ] Add minimal lint/format guard to prevent regressions
 
-- [ ] Deploy to Base mainnet (requires real ETH)
-- [ ] Set up multisig for protocol treasury and data fund addresses
+### P1 ContentStore announce wiring
 
----
+- [x] `registerContentAnnouncer()` wired in network bootstrap
+- [x] Hashes announced to DHT with license gating
+- [ ] Validate announce/propagation across real peers (not just local)
+- [ ] Remove any remaining duplicate hash tracking in `db_internal.ts` (if present)
+
+### P2 P2P fetch pipeline
+
+- [x] Signaling server implemented (`npm run signaling`)
+- [x] `fetchData()` implements P2P-first hierarchy with license gate
+- [ ] Deploy signaling + TURN and configure real bootstrap nodes
+- [ ] Validate fetch order: local cache → DHT providers → P2P transfer → API fallback
+- [ ] Implement DHT prefix/topic queries (see `src/network/decentralized-signaling.ts`)
+- [ ] Generate, persist, and surface transfer receipts for P2P fetches
+
+### Settlement / staking (Base L2 only)
+
+- [x] Reward split calculation (50/20/20/10) implemented in batcher
+- [ ] Deploy settlement contract to Base Sepolia and update address in `src/settlement/contract.ts`
+- [ ] Deploy to Base mainnet and configure treasury/data-fund multisig
+- [ ] Wire weekly batch scheduler and end-to-end settlement path
+- [ ] Implement staking and validator slashing hooks
+
+### Plugins + Portable Truth
+
+- [ ] Expose real DuckDB feeds to plugins (remove mock sine waves)
+- [ ] Implement Portable Truth UI (hash embed + verify workflow)
+- [ ] Add contributor license UX and redistributable gating
+
+### Dashboard (`/dash/`)
+
+- [ ] Backfill dashboard panels with real DuckDB tables (transfer_log, receipts, storage stats, content map)
+- [ ] Add prune/export actions once stats are live
+
+## Bench / Performance Exit Gates
+
+- [x] OPFS throughput benchmark
+- [x] ASOF JOIN latency benchmark
+- [x] Canvas FPS benchmark
+- [ ] Add persistence check to OPFS gate (reload + verify rows)
+- [ ] Add CI automation for `/bench/` via Playwright
 
 ## Testing & CI
 
-- [ ] Set up Playwright for E2E/benchmark automation
-- [ ] Add unit tests for core modules (renderer, db, network)
-- [ ] CI pipeline with benchmark regression detection
-
----
-
-## Code Quality
-
-- [ ] Set up ESLint + Prettier
-- [ ] Run `npm audit` and fix vulnerabilities
-
----
+- [ ] Add unit tests for core modules (renderer, db, network, settlement)
+- [ ] Enable Playwright E2E runs in CI
+- [ ] Add benchmark regression detection to CI
 
 ## Documentation
 
+- [ ] Keep this TODO aligned with README/ARCHITECTURE status
 - [ ] Create SECURITY.md (vulnerability reporting)
 - [ ] Create CONTRIBUTING.md (dev setup, PR checklist)
