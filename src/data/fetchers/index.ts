@@ -60,6 +60,14 @@ export type { TimeSeriesPoint as WikipediaTimeSeriesPoint, FetchResult as Wikipe
 export { GitHubFetcher, GITHUB_REPOS, createDemoGitHubData } from './github';
 export type { CommitActivityPoint, TimeSeriesPoint as GitHubTimeSeriesPoint, FetchResult as GitHubFetchResult } from './github';
 
+// Manifold Markets - Prediction markets (free, no auth required)
+export { ManifoldFetcher, MANIFOLD_TOPICS, MANIFOLD_MARKETS, createDemoManifoldData } from './manifold';
+export type { ManifoldMarket, ManifoldBet, TimeSeriesPoint as ManifoldTimeSeriesPoint, FetchResult as ManifoldFetchResult } from './manifold';
+
+// Polymarket - Prediction markets (free tier, 1000 req/hr)
+export { PolymarketFetcher, POLYMARKET_CATEGORIES, POLYMARKET_MARKETS, createDemoPolymarketData } from './polymarket';
+export type { PolymarketMarket, PolymarketToken, TimeSeriesPoint as PolymarketTimeSeriesPoint, FetchResult as PolymarketFetchResult } from './polymarket';
+
 // Internal Stats - Network stats as data source
 export { InternalStatsFetcher, STATS_METRICS, getInternalStatsFetcher } from './internal-stats';
 export type { StatsTimeSeriesPoint, StatsFetchResult, StatsMetric } from './internal-stats';
@@ -362,7 +370,7 @@ async function fetchFromPeer(
  * Determine which API fetcher to use based on feed metadata.
  */
 function selectFetcher(metadata: FeedFetchMetadata): {
-  fetcher: 'coinbase' | 'fred' | 'coingecko' | 'github' | 'openmeteo' | 'wikipedia' | 'unknown';
+  fetcher: 'coinbase' | 'fred' | 'coingecko' | 'github' | 'openmeteo' | 'wikipedia' | 'manifold' | 'polymarket' | 'unknown';
   params: Record<string, unknown>;
 } {
   const provider = metadata.source.provider?.toLowerCase();
@@ -430,6 +438,27 @@ function selectFetcher(metadata: FeedFetchMetadata): {
     };
   }
 
+  if (provider?.includes('manifold')) {
+    return {
+      fetcher: 'manifold',
+      params: {
+        marketId: metadata.source.metadata?.marketId,
+        topicSlug: metadata.source.metadata?.topicSlug,
+      },
+    };
+  }
+
+  if (provider?.includes('polymarket')) {
+    return {
+      fetcher: 'polymarket',
+      params: {
+        marketSlug: metadata.source.metadata?.marketSlug,
+        outcome: metadata.source.metadata?.outcome ?? 'Yes',
+        category: metadata.source.metadata?.category,
+      },
+    };
+  }
+
   // Check URL patterns
   if (url?.includes('coinbase.com') || url?.includes('pro.coinbase')) {
     return {
@@ -491,6 +520,27 @@ function selectFetcher(metadata: FeedFetchMetadata): {
     };
   }
 
+  if (url?.includes('manifold.markets') || url?.includes('api.manifold')) {
+    return {
+      fetcher: 'manifold',
+      params: {
+        marketId: metadata.source.metadata?.marketId,
+        topicSlug: metadata.source.metadata?.topicSlug,
+      },
+    };
+  }
+
+  if (url?.includes('polymarket.com') || url?.includes('clob.polymarket') || url?.includes('gamma-api.polymarket')) {
+    return {
+      fetcher: 'polymarket',
+      params: {
+        marketSlug: metadata.source.metadata?.marketSlug,
+        outcome: metadata.source.metadata?.outcome ?? 'Yes',
+        category: metadata.source.metadata?.category,
+      },
+    };
+  }
+
   // Fallback to category-based detection
   if (category === 'crypto') {
     return {
@@ -547,6 +597,8 @@ import { CoinGeckoFetcher } from './coingecko';
 import { GitHubFetcher } from './github';
 import { OpenMeteoFetcher } from './openmeteo';
 import { WikipediaFetcher } from './wikipedia';
+import { ManifoldFetcher } from './manifold';
+import { PolymarketFetcher } from './polymarket';
 
 /**
  * Fetch data from API based on feed metadata.
@@ -656,6 +708,71 @@ async function fetchFromAPI(metadata: FeedFetchMetadata): Promise<Result<Uint8Ar
         }
 
         // Convert result to JSON bytes
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'manifold': {
+        const manifoldFetcher = new ManifoldFetcher();
+
+        // If we have a specific market ID, fetch that market's series
+        if (params.marketId) {
+          const result = await manifoldFetcher.fetchSeries(params.marketId as string);
+
+          if (!result.ok) {
+            return result;
+          }
+
+          const jsonData = JSON.stringify(result.value);
+          const encoder = new TextEncoder();
+          return ok(encoder.encode(jsonData));
+        }
+
+        // Otherwise, fetch markets by topic
+        const result = await manifoldFetcher.fetchMarketsByTopic(
+          (params.topicSlug as string) ?? 'us-politics',
+          { limit: 100 }
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'polymarket': {
+        const polymarketFetcher = new PolymarketFetcher();
+
+        // If we have a specific market slug, fetch that market's series
+        if (params.marketSlug) {
+          const result = await polymarketFetcher.fetchSeries(
+            params.marketSlug as string,
+            (params.outcome as string) ?? 'Yes'
+          );
+
+          if (!result.ok) {
+            return result;
+          }
+
+          const jsonData = JSON.stringify(result.value);
+          const encoder = new TextEncoder();
+          return ok(encoder.encode(jsonData));
+        }
+
+        // Otherwise, fetch markets by category
+        const result = await polymarketFetcher.fetchMarketsByCategory(
+          (params.category as string) ?? 'Politics',
+          { limit: 100, activeOnly: true }
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
         const jsonData = JSON.stringify(result.value);
         const encoder = new TextEncoder();
         return ok(encoder.encode(jsonData));

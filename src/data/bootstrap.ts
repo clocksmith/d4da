@@ -802,6 +802,289 @@ Useful as a proxy for AI hype cycles and public awareness.
 }
 
 // =============================================================================
+// Prediction Market Feeds (Manifold + Polymarket)
+// =============================================================================
+
+/**
+ * Manifold Markets: Fed Rate Decisions
+ * Prediction market probabilities for Federal Reserve policy.
+ */
+export function createManifoldFedRatesFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Fed Rate Predictions (Manifold)',
+    description: `Prediction market probabilities for Federal Reserve interest rate decisions from Manifold Markets.
+
+This feed aggregates prediction market data for Fed policy outcomes,
+enabling correlation analysis with traditional macro indicators and crypto prices.
+
+**Source:** Manifold Markets API
+**Update:** Hourly (probability snapshots)
+**Use Case:** Compare market expectations vs FRED DFF, BTC price movements`,
+    category: 'custom',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['manifold', 'prediction-market', 'fed', 'rates', 'macro', 'hourly', 'forecasting'],
+    unit: 'probability',
+    coverage: {
+      start: new Date('2021-12-01').getTime(),
+      end: Date.now(),
+      frequency: 'hourly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.manifold.markets/v0/markets',
+      provider: 'Manifold Markets',
+      method: 'Public REST API (no key required)',
+      metadata: {
+        topicSlug: 'economics',
+        searchTerms: ['fed', 'federal reserve', 'interest rate', 'fomc'],
+      },
+    },
+    license: {
+      type: 'cc0',
+      redistributionAllowed: true,
+      url: 'https://docs.manifold.markets/api',
+      notes: 'Manifold API is free to use for any purpose',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * Manifold Markets: AI Capability Milestones
+ * Prediction market probabilities for AI development milestones.
+ */
+export function createManifoldAIFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'AI Milestones (Manifold)',
+    description: `Prediction market probabilities for AI capability milestones from Manifold Markets.
+
+Tracks market expectations for AGI timelines, GPT releases, AI benchmarks, and
+capability developments. Useful for correlating with NVIDIA stock, cloud GPU pricing.
+
+**Source:** Manifold Markets API
+**Update:** Hourly
+**Topics:** AGI timelines, model releases, capability benchmarks`,
+    category: 'custom',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['manifold', 'prediction-market', 'ai', 'technology', 'agi', 'forecasting', 'hourly'],
+    unit: 'probability',
+    coverage: {
+      start: new Date('2021-12-01').getTime(),
+      end: Date.now(),
+      frequency: 'hourly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.manifold.markets/v0/markets',
+      provider: 'Manifold Markets',
+      method: 'Public REST API (no key required)',
+      metadata: {
+        topicSlug: 'ai',
+        searchTerms: ['agi', 'gpt', 'artificial intelligence', 'ai safety'],
+      },
+    },
+    license: {
+      type: 'cc0',
+      redistributionAllowed: true,
+      url: 'https://docs.manifold.markets/api',
+      notes: 'Manifold API is free to use for any purpose',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * Manifold Markets: US Elections
+ * Historical and current election prediction market data.
+ */
+export function createManifoldElectionsFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'US Elections (Manifold)',
+    description: `Prediction market probabilities for US elections from Manifold Markets.
+
+Historical probability time series for presidential, congressional, and gubernatorial races.
+Compare with weather data (voter turnout), VIX (uncertainty), sector ETFs (policy impact).
+
+**Source:** Manifold Markets API
+**Update:** Hourly
+**History:** From 2022 to present`,
+    category: 'custom',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['manifold', 'prediction-market', 'elections', 'politics', 'us-politics', 'forecasting'],
+    unit: 'probability',
+    coverage: {
+      start: new Date('2022-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'hourly',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://api.manifold.markets/v0/markets',
+      provider: 'Manifold Markets',
+      method: 'Public REST API (no key required)',
+      metadata: {
+        topicSlug: 'us-politics',
+        searchTerms: ['election', 'president', 'congress', 'senate'],
+      },
+    },
+    license: {
+      type: 'cc0',
+      redistributionAllowed: true,
+      url: 'https://docs.manifold.markets/api',
+      notes: 'Manifold API is free to use for any purpose',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * Polymarket: US Elections
+ * High-liquidity election prediction market data.
+ */
+export function createPolymarketElectionsFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'US Elections (Polymarket)',
+    description: `Prediction market prices for US elections from Polymarket CLOB.
+
+High-liquidity, real-money prediction market data with full price history.
+Polymarket is the world's largest prediction market with deep liquidity.
+
+**Source:** Polymarket CLOB API
+**Update:** Hourly (daily aggregates available)
+**Advantage:** Real-money markets, high liquidity, professional traders`,
+    category: 'custom',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['polymarket', 'prediction-market', 'elections', 'politics', 'us-politics', 'clob'],
+    unit: 'probability',
+    coverage: {
+      start: new Date('2020-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'hourly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://clob.polymarket.com/prices-history',
+      provider: 'Polymarket',
+      method: 'CLOB REST API (1000 req/hr free tier)',
+      metadata: {
+        category: 'Politics',
+      },
+    },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://docs.polymarket.com/',
+      notes: 'Public market data, free tier available',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * Polymarket: Crypto Prices
+ * Prediction market probabilities for crypto price milestones.
+ */
+export function createPolymarketCryptoFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Crypto Predictions (Polymarket)',
+    description: `Prediction market prices for cryptocurrency milestones from Polymarket.
+
+Markets for BTC/ETH price targets, ETF approvals, regulatory outcomes.
+Compare with actual spot prices for market efficiency analysis.
+
+**Source:** Polymarket CLOB API
+**Update:** Hourly
+**Markets:** BTC $100K, ETH $5K, crypto regulation, ETF approvals`,
+    category: 'custom',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['polymarket', 'prediction-market', 'crypto', 'bitcoin', 'ethereum', 'forecasting'],
+    unit: 'probability',
+    coverage: {
+      start: new Date('2021-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'hourly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://clob.polymarket.com/prices-history',
+      provider: 'Polymarket',
+      method: 'CLOB REST API (1000 req/hr free tier)',
+      metadata: {
+        category: 'Crypto',
+      },
+    },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://docs.polymarket.com/',
+      notes: 'Public market data, free tier available',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * Polymarket: Geopolitical Events
+ * Prediction markets for geopolitical outcomes (wars, treaties, etc).
+ */
+export function createPolymarketGeopoliticalFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Geopolitical Events (Polymarket)',
+    description: `Prediction market prices for geopolitical events from Polymarket.
+
+Markets for conflict outcomes, ceasefires, territorial changes, diplomatic events.
+Useful for correlating with defense stocks, commodity prices, currency movements.
+
+**Source:** Polymarket CLOB API
+**Update:** Hourly
+**Markets:** Ukraine/Russia, China/Taiwan, Middle East, trade agreements`,
+    category: 'custom',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['polymarket', 'prediction-market', 'geopolitics', 'conflict', 'international', 'defense'],
+    unit: 'probability',
+    coverage: {
+      start: new Date('2022-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'hourly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://clob.polymarket.com/prices-history',
+      provider: 'Polymarket',
+      method: 'CLOB REST API (1000 req/hr free tier)',
+      metadata: {
+        tags: ['geopolitics', 'war', 'conflict'],
+      },
+    },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://docs.polymarket.com/',
+      notes: 'Public market data, free tier available',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+// =============================================================================
 // GitHub Development Activity Feeds
 // =============================================================================
 
@@ -925,6 +1208,14 @@ export function getBootstrapFeeds(): FeedMetadata[] {
     // GitHub Development
     createBitcoinDevFeed(),
     createEthereumDevFeed(),
+    // Prediction Markets (Manifold)
+    createManifoldFedRatesFeed(),
+    createManifoldAIFeed(),
+    createManifoldElectionsFeed(),
+    // Prediction Markets (Polymarket)
+    createPolymarketElectionsFeed(),
+    createPolymarketCryptoFeed(),
+    createPolymarketGeopoliticalFeed(),
   ];
 }
 

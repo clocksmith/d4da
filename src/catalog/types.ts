@@ -81,7 +81,9 @@ export function hash(value: string): Hash {
 /** Create a Timestamp from a number or Date. */
 export function timestamp(value: number | Date): Timestamp {
   const ts = typeof value === 'number' ? value : value.getTime();
-  if (!Number.isFinite(ts) || ts < 0) {
+  // Allow negative timestamps for historical data (pre-1970)
+  // D4DA is a historical archive - we need to support dates back to at least 1800
+  if (!Number.isFinite(ts)) {
     throw new Error(`Invalid Timestamp: ${value}`);
   }
   return ts as Timestamp;

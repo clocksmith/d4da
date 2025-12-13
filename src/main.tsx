@@ -20,7 +20,11 @@ import {
   OpenMeteoFetcher,
   WikipediaFetcher,
   GitHubFetcher,
+  ManifoldFetcher,
+  PolymarketFetcher,
 } from './data/fetchers';
+import { getBootstrapFeeds } from './data/bootstrap';
+import type { FeedMetadata } from './catalog/types';
 import {
   createVerifiedData,
   verifyDataPacket,
@@ -46,6 +50,8 @@ const PROVIDER_LICENSES: Record<string, LicenseInfo> = {
   openmeteo: { type: 'cc_by', shareable: true, url: 'https://open-meteo.com/en/terms' },
   wikipedia: { type: 'cc_by_sa', shareable: true, url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
   github: { type: 'api_tos', shareable: false, url: 'https://docs.github.com/en/site-policy/github-terms/github-terms-of-service' },
+  manifold: { type: 'cc0', shareable: true, url: 'https://docs.manifold.markets/api' },
+  polymarket: { type: 'api_tos', shareable: true, url: 'https://docs.polymarket.com/' },
 };
 
 // Singleton DB instance for the app
@@ -149,29 +155,103 @@ const EXAMPLE_QUESTIONS = [
   },
 ];
 
-// Individual data sources for custom queries (4 of each type = 16 total)
-const DATA_SOURCES = [
-  // Crypto (4)
-  { id: 'bitcoin', label: 'Bitcoin', provider: 'coingecko', params: { coinId: 'bitcoin', days: 90 } },
-  { id: 'ethereum', label: 'Ethereum', provider: 'coingecko', params: { coinId: 'ethereum', days: 90 } },
-  { id: 'solana', label: 'Solana', provider: 'coingecko', params: { coinId: 'solana', days: 90 } },
-  { id: 'dogecoin', label: 'Dogecoin', provider: 'coingecko', params: { coinId: 'dogecoin', days: 90 } },
-  // Weather (4)
-  { id: 'nyc_weather', label: 'NYC Weather', provider: 'openmeteo', params: { location: { lat: 40.7128, lon: -74.0060, name: 'NYC' }, days: 90 } },
-  { id: 'london_weather', label: 'London Weather', provider: 'openmeteo', params: { location: { lat: 51.5074, lon: -0.1278, name: 'London' }, days: 90 } },
-  { id: 'tokyo_weather', label: 'Tokyo Weather', provider: 'openmeteo', params: { location: { lat: 35.6762, lon: 139.6503, name: 'Tokyo' }, days: 90 } },
-  { id: 'sydney_weather', label: 'Sydney Weather', provider: 'openmeteo', params: { location: { lat: -33.8688, lon: 151.2093, name: 'Sydney' }, days: 90 } },
-  // Wikipedia (4)
-  { id: 'wiki_bitcoin', label: 'BTC Wikipedia', provider: 'wikipedia', params: { article: 'Bitcoin', days: 90 } },
-  { id: 'wiki_ai', label: 'AI Wikipedia', provider: 'wikipedia', params: { article: 'Artificial_intelligence', days: 90 } },
-  { id: 'wiki_nvidia', label: 'NVIDIA Wikipedia', provider: 'wikipedia', params: { article: 'Nvidia', days: 90 } },
-  { id: 'wiki_elon', label: 'Elon Musk Wikipedia', provider: 'wikipedia', params: { article: 'Elon_Musk', days: 90 } },
-  // GitHub (4)
-  { id: 'github_bitcoin', label: 'BTC GitHub', provider: 'github', params: { repoPath: 'bitcoin/bitcoin' } },
-  { id: 'github_ethereum', label: 'ETH GitHub', provider: 'github', params: { repoPath: 'ethereum/go-ethereum' } },
-  { id: 'github_react', label: 'React GitHub', provider: 'github', params: { repoPath: 'facebook/react' } },
-  { id: 'github_tensorflow', label: 'TensorFlow GitHub', provider: 'github', params: { repoPath: 'tensorflow/tensorflow' } },
-];
+// Data source type derived from bootstrap feeds
+interface DataSourceDef {
+  id: string;
+  label: string;
+  provider: string;
+  params: Record<string, unknown>;
+  category?: string;
+  tags?: string[];
+}
+
+// Convert FeedMetadata to DataSourceDef for UI consumption
+function feedToDataSource(feed: FeedMetadata): DataSourceDef | null {
+  const provider = feed.source.provider?.toLowerCase() ?? '';
+  const meta = feed.source.metadata ?? {};
+
+  // Generate a short ID from feed name
+  const id = feed.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '')
+    .slice(0, 30);
+
+  // Map provider to params based on source metadata
+  if (provider.includes('coingecko') || provider.includes('coinbase')) {
+    return {
+      id,
+      label: feed.name,
+      provider: 'coingecko',
+      params: { coinId: meta.coinId ?? 'bitcoin', days: 90 },
+      category: feed.category,
+      tags: feed.tags,
+    };
+  }
+
+  if (provider.includes('open-meteo') || provider.includes('openmeteo')) {
+    return {
+      id,
+      label: feed.name,
+      provider: 'openmeteo',
+      params: { location: meta.location ?? { lat: 0, lon: 0, name: 'Unknown' }, days: 90 },
+      category: feed.category,
+      tags: feed.tags,
+    };
+  }
+
+  if (provider.includes('wikipedia')) {
+    return {
+      id,
+      label: feed.name,
+      provider: 'wikipedia',
+      params: { article: meta.article ?? 'Bitcoin', days: 90 },
+      category: feed.category,
+      tags: feed.tags,
+    };
+  }
+
+  if (provider.includes('github')) {
+    return {
+      id,
+      label: feed.name,
+      provider: 'github',
+      params: { repoPath: meta.repoPath ?? 'bitcoin/bitcoin' },
+      category: feed.category,
+      tags: feed.tags,
+    };
+  }
+
+  if (provider.includes('manifold')) {
+    return {
+      id,
+      label: feed.name,
+      provider: 'manifold',
+      params: { topicSlug: meta.topicSlug, searchTerms: meta.searchTerms },
+      category: feed.category,
+      tags: feed.tags,
+    };
+  }
+
+  if (provider.includes('polymarket')) {
+    return {
+      id,
+      label: feed.name,
+      provider: 'polymarket',
+      params: { category: meta.category, tags: meta.tags },
+      category: feed.category,
+      tags: feed.tags,
+    };
+  }
+
+  // Skip feeds without recognized provider (FRED requires API key, NOAA, etc.)
+  return null;
+}
+
+// Single source of truth: derive DATA_SOURCES from bootstrap feeds
+const DATA_SOURCES: DataSourceDef[] = getBootstrapFeeds()
+  .map(feedToDataSource)
+  .filter((src): src is DataSourceDef => src !== null);
 
 // Easing functions for animation
 function easeInCubic(t: number): number {
@@ -1315,6 +1395,7 @@ function App() {
 
     try {
       let points: { timestamp: number; value: number }[] = [];
+      let forceDemoSource = false; // Set to true if API fails and we use demo data
 
       switch (query.provider) {
         case 'coingecko': {
@@ -1370,6 +1451,53 @@ function App() {
           }
           break;
         }
+        case 'manifold': {
+          try {
+            const fetcher = new ManifoldFetcher();
+            const topicSlug = (query.params.topicSlug as string) ?? 'us-politics';
+            // Fetch markets by topic and get probability history for top market
+            const marketsResult = await fetcher.fetchMarketsByTopic(topicSlug, { limit: 10 });
+            if (marketsResult.ok && marketsResult.value.length > 0) {
+              // Get the highest-volume market
+              const topMarket = marketsResult.value.sort((a, b) => (b.volume || 0) - (a.volume || 0))[0];
+              const seriesResult = await fetcher.fetchSeries(topMarket.id);
+              if (seriesResult.ok) {
+                points = seriesResult.value.points.map((p) => ({
+                  timestamp: Number(p.eventTime),
+                  value: p.value * 100 // Convert probability to percentage
+                }));
+              } else {
+                throw new Error(seriesResult.error.message);
+              }
+            } else {
+              throw new Error(marketsResult.ok ? 'No markets found' : marketsResult.error.message);
+            }
+          } catch (e) {
+            // Fallback to demo data if API fails (CORS, network, etc.)
+            console.warn('[Manifold] API failed, using demo data:', e);
+            const { createDemoManifoldData } = await import('./data/fetchers/manifold');
+            const demoPoints = createDemoManifoldData(query.id, 180, 0.5);
+            points = demoPoints.map((p) => ({
+              timestamp: Number(p.eventTime),
+              value: p.value * 100
+            }));
+            forceDemoSource = true;
+          }
+          break;
+        }
+        case 'polymarket': {
+          // Polymarket API has CORS restrictions - use demo data in browser
+          // Real fetching works server-side or via proxy
+          console.warn('[Polymarket] Using demo data (CORS blocks browser requests)');
+          const { createDemoPolymarketData } = await import('./data/fetchers/polymarket');
+          const demoPoints = createDemoPolymarketData(query.id, 180, 0.5);
+          points = demoPoints.map((p) => ({
+            timestamp: Number(p.eventTime),
+            value: p.value * 100 // Convert probability to percentage
+          }));
+          forceDemoSource = true;
+          break;
+        }
         default:
           throw new Error(`Unknown provider: ${query.provider}`);
       }
@@ -1388,7 +1516,7 @@ function App() {
       await db.insertPoints(dbPoints, query.id);
 
       // Determine source type and license
-      const isDemo = query.provider.startsWith('demo');
+      const isDemo = query.provider.startsWith('demo') || forceDemoSource;
       const source: DataSource = isDemo ? 'demo' : 'api';
       const license = PROVIDER_LICENSES[query.provider] || { type: 'unknown' as const, shareable: false };
 
@@ -1812,7 +1940,15 @@ function App() {
             return (
               <button
                 key={src.id}
-                onClick={() => fetchExample(src)}
+                onClick={() => {
+                  if (isActive) {
+                    // Toggle off - remove from series
+                    setSeries((prev) => prev.filter((s) => s.id !== src.id));
+                  } else {
+                    // Toggle on - fetch and add (don't clear existing)
+                    fetchExample(src, undefined, false);
+                  }
+                }}
                 disabled={loading}
                 className={isLoading ? 'd4-chip--loading' : ''}
                 style={{
