@@ -10,6 +10,8 @@ import {
   CatalogStorage,
 } from './storage';
 
+import { getBootstrapFeeds } from '../data/bootstrap';
+
 import type {
   FeedId,
   FeedMetadata,
@@ -246,6 +248,7 @@ export class DataCatalog {
 
   /**
    * Initialize the catalog (loads index from storage).
+   * Automatically seeds bootstrap feeds if storage is empty.
    */
   async init(): Promise<void> {
     if (this.initialized) return;
@@ -256,9 +259,23 @@ export class DataCatalog {
       await this.storage.init();
 
       // Load all feeds into search index
-      const feeds = await this.storage.getAllFeeds();
-      for (const feed of feeds) {
-        this.searchIndex.index(feed);
+      let feeds = await this.storage.getAllFeeds();
+
+      // Seed bootstrap feeds if storage is empty
+      if (feeds.length === 0) {
+        console.log('[Catalog] Seeding bootstrap feeds...');
+        const bootstrapFeeds = getBootstrapFeeds();
+        for (const feed of bootstrapFeeds) {
+          await this.storage.putFeed(feed);
+          this.searchIndex.index(feed);
+        }
+        console.log(`[Catalog] Seeded ${bootstrapFeeds.length} bootstrap feeds`);
+        feeds = bootstrapFeeds;
+      } else {
+        // Index existing feeds
+        for (const feed of feeds) {
+          this.searchIndex.index(feed);
+        }
       }
 
       // Subscribe to storage events to keep index in sync
@@ -284,6 +301,33 @@ export class DataCatalog {
     })();
 
     return this.initPromise;
+  }
+
+  /**
+   * Force re-seed bootstrap feeds (adds any missing feeds).
+   * Useful when new bootstrap feeds are added.
+   */
+  async seedBootstrapFeeds(): Promise<number> {
+    await this.ensureInit();
+
+    const bootstrapFeeds = getBootstrapFeeds();
+    const existingFeeds = await this.storage.getAllFeeds();
+    const existingNames = new Set(existingFeeds.map(f => f.name));
+
+    let seeded = 0;
+    for (const feed of bootstrapFeeds) {
+      if (!existingNames.has(feed.name)) {
+        await this.storage.putFeed(feed);
+        this.searchIndex.index(feed);
+        seeded++;
+      }
+    }
+
+    if (seeded > 0) {
+      console.log(`[Catalog] Seeded ${seeded} new bootstrap feeds`);
+    }
+
+    return seeded;
   }
 
   /**
