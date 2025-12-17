@@ -1,0 +1,65 @@
+/**
+ * D4DA Rotating Four (brand animation).
+ * Used by `src/components/RotatingFour.tsx`.
+ */
+
+.d4-four-container {
+  display: inline-block;
+  position: relative;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+.d4-four-a,
+.d4-four-b,
+.d4-four-c,
+.d4-four-d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--d4-color-lime);
+  font-weight: var(--d4-font-normal);
+  font-size: inherit;
+  line-height: 1;
+  will-change: transform, opacity;
+  transform-origin: center center;
+}
+
+.d4-four-a { animation: d4-fourA 4.444s ease-in-out infinite; }
+.d4-four-b { animation: d4-fourB 4.444s ease-in-out infinite; }
+.d4-four-c { animation: d4-fourC 4.444s ease-in-out infinite; }
+.d4-four-d { animation: d4-fourD 4.444s ease-in-out infinite; }
+
+/* 4 positions rotating: center(big) → top-left → top-right → bottom-center → center */
+@keyframes d4-fourA {
+  0%, 3% { transform: scale(1) translate(0px, 0px); opacity: 1; }
+  22%, 28% { transform: scale(0.45) translate(-12px, -14px); opacity: 0.5; }
+  47%, 53% { transform: scale(0.45) translate(18px, -14px); opacity: 0.5; }
+  72%, 78% { transform: scale(0.45) translate(3px, 12px); opacity: 0.5; }
+  97%, 100% { transform: scale(1) translate(0px, 0px); opacity: 1; }
+}
+
+@keyframes d4-fourB {
+  0%, 3% { transform: scale(0.45) translate(-12px, -14px); opacity: 0.5; }
+  22%, 28% { transform: scale(0.45) translate(18px, -14px); opacity: 0.5; }
+  47%, 53% { transform: scale(0.45) translate(3px, 12px); opacity: 0.5; }
+  72%, 78% { transform: scale(1) translate(0px, 0px); opacity: 1; }
+  97%, 100% { transform: scale(0.45) translate(-12px, -14px); opacity: 0.5; }
+}
+
+@keyframes d4-fourC {
+  0%, 3% { transform: scale(0.45) translate(18px, -14px); opacity: 0.5; }
+  22%, 28% { transform: scale(0.45) translate(3px, 12px); opacity: 0.5; }
+  47%, 53% { transform: scale(1) translate(0px, 0px); opacity: 1; }
+  72%, 78% { transform: scale(0.45) translate(-12px, -14px); opacity: 0.5; }
+  97%, 100% { transform: scale(0.45) translate(18px, -14px); opacity: 0.5; }
+}
+
+@keyframes d4-fourD {
+  0%, 3% { transform: scale(0.45) translate(3px, 12px); opacity: 0.5; }
+  22%, 28% { transform: scale(1) translate(0px, 0px); opacity: 1; }
+  47%, 53% { transform: scale(0.45) translate(-12px, -14px); opacity: 0.5; }
+  72%, 78% { transform: scale(0.45) translate(18px, -14px); opacity: 0.5; }
+  97%, 100% { transform: scale(0.45) translate(3px, 12px); opacity: 0.5; }
+}
+

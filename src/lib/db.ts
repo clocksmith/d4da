@@ -116,6 +116,15 @@ export class DatabaseService {
     return { timestamps: res.timestamps, values: res.values };
   }
 
+  /**
+   * Delete all points for a series.
+   * Used for deterministic demo resets and to avoid duplicate series ingestion.
+   */
+  async clearSeries(seriesId: string): Promise<void> {
+    await this.ready();
+    return this.send<void>('clear_series', { seriesId });
+  }
+
   async runAsofJoin(
     leftId: string,
     rightId: string

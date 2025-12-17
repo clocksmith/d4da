@@ -1,0 +1,1198 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { DatabaseService } from '../../lib/db';
+import { attachContentDatabase } from '../../lib/content-store';
+import { pluginHost } from '../../plugins/host';
+import { preventDefaults, handleFileDrop, generateDemoData, DEMO_WAVEFORMS, WAVEFORM_LABELS } from '../../lib/ingest';
+import { generateTransitionDelays, type TransitionState } from '../../lib/renderer';
+import { bootstrapNetwork, exposeNetworkForDashboard, getNetworkManagerInstance, getNetworkMesh, getNetworkPeerId, getNetworkSignaling, type PeerId } from '../../network';
+import { getWallet, type WalletInfo, type WalletState } from '../../identity/wallet';
+import { getBootstrapFeeds } from '../../data/bootstrap';
+import type { FeedMetadata } from '../../catalog/types';
+import { CoinGeckoFetcher, FREDFetcher, GitHubFetcher, ManifoldFetcher, OpenMeteoFetcher, WikipediaFetcher } from '../../data/fetchers';
+import { createVerifiedData, serializeForTransfer, verifyDataPacket, verifiedDataRegistry, type VerifiedDataPacket } from '../../network/verified-data';
+
+export type DataSource = 'api' | 'p2p' | 'cache' | 'demo';
+
+export interface LicenseInfo {
+  type: 'cc0' | 'cc_by' | 'cc_by_sa' | 'api_tos' | 'public_domain' | 'unknown';
+  shareable: boolean;
+  url?: string;
+}
+
+export type DataSourceDef = {
+  id: string;
+  label: string;
+  provider: string;
+  params: Record<string, unknown>;
+  category?: string;
+  tags?: string[];
+  supported: boolean;
+  limitations?: string[];
+};
+
+export type SeriesData = {
+  id: string;
+  label: string;
+  timestamps: Float64Array;
+  values: Float64Array;
+  color: string;
+  source: DataSource;
+  peerId?: string;
+  provider: string;
+  license: LicenseInfo;
+  pointCount: number;
+  note?: string;
+};
+
+export type FetchLogEntry = {
+  id: string;
+  seriesId: string;
+  label: string;
+  source: DataSource;
+  peerId?: string;
+  points: number;
+  latencyMs: number;
+  sizeBytes: number;
+  timestamp: number;
+  note?: string;
+};
+
+export type PeerStatus = {
+  peerId: string;
+  meshConnected: boolean;
+  meshPeers: number;
+  dhtReady: boolean;
+  signalingConnected: boolean;
+  networkPeers: number;
+  networkPeerList: string[];
+};
+
+type TabInventoryRecord = {
+  updatedAt: number;
+  seriesIds: string[];
+};
+
+const TAB_INVENTORY_PREFIX = 'd4da_local_data_tab:';
+const TAB_INVENTORY_HEARTBEAT_MS = 3000;
+const TAB_INVENTORY_TTL_MS = 12000;
+
+// D4DA Brand Colors: 8 neon colors for series visualization
+const SERIES_COLORS = [
+  '#daf902',
+  '#7fff7f',
+  '#00eeee',
+  '#ff6ec7',
+  '#bf5fff',
+  '#ff9f1c',
+  '#00bfff',
+  '#ff1493',
+];
+
+// Provider license metadata.
+// Note: This is used for client-side gating of P2P redistribution.
+const PROVIDER_LICENSES: Record<string, LicenseInfo> = {
+  coingecko: { type: 'api_tos', shareable: true, url: 'https://www.coingecko.com/en/terms' },
+  openmeteo: { type: 'cc_by', shareable: true, url: 'https://open-meteo.com/en/terms' },
+  wikipedia: { type: 'cc_by_sa', shareable: true, url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
+  github: { type: 'api_tos', shareable: true, url: 'https://docs.github.com/en/site-policy/github-terms/github-terms-of-service' },
+  manifold: { type: 'cc0', shareable: true, url: 'https://docs.manifold.markets/api' },
+  polymarket: { type: 'api_tos', shareable: true, url: 'https://docs.polymarket.com/' },
+  fred: { type: 'public_domain', shareable: true, url: 'https://fred.stlouisfed.org/legal/' },
+};
+
+// Example QUESTIONS that show D4DA's value (cross-category correlation queries)
+const EXAMPLE_QUESTIONS = [
+  {
+    question: 'Does Bitcoin price track public interest?',
+    description: 'CoinGecko: BTC spot price (USD, 90d)\nWikimedia: Bitcoin pageviews (daily, 90d)\nFRED: Fed Funds Rate (daily, 90d)',
+    datasets: [
+      { id: 'bitcoin', label: 'Bitcoin Price', provider: 'coingecko', params: { coinId: 'bitcoin', days: 90 } },
+      { id: 'wiki_bitcoin', label: 'Wikipedia Views', provider: 'wikipedia', params: { article: 'Bitcoin', days: 90 } },
+      { id: 'fed_funds', label: 'Fed Funds Rate', provider: 'fred', params: { seriesId: 'DFF' } },
+    ],
+  },
+  {
+    question: 'Does Bitcoin dev activity predict crypto price moves?',
+    description: 'GitHub: bitcoin/bitcoin commits (weekly, 52w)\nCoinGecko: BTC spot price (USD, 365d)\nPolymarket: crypto predictions (demo in-browser)',
+    datasets: [
+      { id: 'bitcoin', label: 'Bitcoin Price', provider: 'coingecko', params: { coinId: 'bitcoin', days: 365 } },
+      { id: 'github_bitcoin', label: 'Bitcoin Dev Activity', provider: 'github', params: { repoPath: 'bitcoin/bitcoin' } },
+      { id: 'crypto_predictions', label: 'Crypto Predictions (Polymarket)', provider: 'polymarket', params: { category: 'Crypto', tags: ['BTC', 'ETH'] } },
+    ],
+  },
+  {
+    question: 'Does weather correlate with crypto sentiment?',
+    description: 'Open-Meteo: NYC temperature (90d)\nCoinGecko: ETH spot price (USD, 90d)\nWikimedia: Bitcoin pageviews (daily, 90d)',
+    datasets: [
+      { id: 'ethereum', label: 'Ethereum Price', provider: 'coingecko', params: { coinId: 'ethereum', days: 90 } },
+      { id: 'nyc_weather', label: 'NYC Temperature', provider: 'openmeteo', params: { location: { lat: 40.7128, lon: -74.006, name: 'NYC' }, days: 90 } },
+      { id: 'wiki_bitcoin', label: 'Bitcoin Interest', provider: 'wikipedia', params: { article: 'Bitcoin', days: 90 } },
+    ],
+  },
+  {
+    question: 'Do rates and elections move meme coins?',
+    description: 'FRED: Fed Funds Rate (daily)\nManifold: US Elections probability (hourly)\nCoinGecko: DOGE spot price (USD)',
+    datasets: [
+      { id: 'fed_funds', label: 'Fed Funds Rate', provider: 'fred', params: { seriesId: 'DFF' } },
+      { id: 'us_elections', label: 'US Elections (Manifold)', provider: 'manifold', params: { topicSlug: 'us-politics' } },
+      { id: 'dogecoin', label: 'Dogecoin Price', provider: 'coingecko', params: { coinId: 'dogecoin', days: 90 } },
+    ],
+  },
+];
+
+// Taglines (kept lightweight; main UI shows only one at a time)
+const D4DA_TAGLINES: Array<{ text: string; styled: boolean }> = [
+  { text: 'D4DA 4 Data Access', styled: true },
+  { text: 'D4DA 4 Data Archiving', styled: true },
+  { text: 'D4DA 4 Data Availability', styled: true },
+  { text: 'D4DA 4 Data Analysis', styled: true },
+  { text: 'D4DA 4 Data Alignment', styled: true },
+  { text: 'Data 4 Decentralized Access', styled: true },
+  { text: 'Distributed 4 Data Archiving', styled: true },
+  { text: 'Durable 4 Data Availability', styled: true },
+];
+
+function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
+  return feeds.map((feed) => {
+    const provider = feed.source.provider?.toLowerCase() ?? 'unknown';
+    const meta = (feed.source.metadata ?? {}) as Record<string, unknown>;
+    const id = feed.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 30);
+
+    const sourceUrl = feed.source.url ?? '';
+
+    const extractWikipediaArticleFromUrl = (url: string): string | null => {
+      const match = url.match(/\/all-agents\/([^/]+)\/(daily|monthly)\b/i);
+      if (!match) return null;
+      try {
+        const decoded = decodeURIComponent(match[1] ?? '');
+        return decoded.replace(/_/g, ' ');
+      } catch {
+        return (match[1] ?? '').replace(/_/g, ' ');
+      }
+    };
+
+    // Known UI-backed providers
+    if (provider.includes('coingecko') || provider.includes('coinbase')) {
+      return { id, label: feed.name, provider: 'coingecko', params: { coinId: meta.coinId ?? 'bitcoin', days: 90 }, category: feed.category, tags: feed.tags, supported: true };
+    }
+    if (provider.includes('open-meteo') || provider.includes('openmeteo')) {
+      return { id, label: feed.name, provider: 'openmeteo', params: { location: meta.location ?? { lat: 0, lon: 0, name: 'Unknown' }, days: 90 }, category: feed.category, tags: feed.tags, supported: true };
+    }
+    if (provider.includes('wikipedia') || provider.includes('wikimedia')) {
+      const articleFromUrl = extractWikipediaArticleFromUrl(sourceUrl);
+      const article = (meta.article as string | undefined) ?? articleFromUrl ?? 'Bitcoin';
+      return { id, label: feed.name, provider: 'wikipedia', params: { article, days: 90 }, category: feed.category, tags: feed.tags, supported: true };
+    }
+    if (provider.includes('github')) {
+      return { id, label: feed.name, provider: 'github', params: { repoPath: meta.repoPath ?? 'bitcoin/bitcoin' }, category: feed.category, tags: feed.tags, supported: true };
+    }
+    if (provider.includes('manifold')) {
+      return {
+        id,
+        label: feed.name,
+        provider: 'manifold',
+        params: { topicSlug: meta.topicSlug, searchTerms: meta.searchTerms },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+        limitations: ['May fall back to demo mode due to browser restrictions'],
+      };
+    }
+    if (provider.includes('polymarket')) {
+      return {
+        id,
+        label: feed.name,
+        provider: 'polymarket',
+        params: { category: meta.category, tags: meta.tags },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+        limitations: ['Browser demo mode (CORS blocks Polymarket API)'],
+      };
+    }
+    if (provider.includes('fred') || provider.includes('federal reserve economic data')) {
+      const urlMatch = feed.source.url?.match(/\/series\/([A-Z0-9]+)/);
+      const seriesId = (meta.seriesId as string | undefined) ?? urlMatch?.[1] ?? 'DFF';
+      return { id, label: feed.name, provider: 'fred', params: { seriesId }, category: feed.category, tags: feed.tags, supported: true, limitations: ['May fall back to demo mode (rate limits, browser network limits)'] };
+    }
+
+    // Keep everything visible in the UI (do not drop catalog entries)
+    return {
+      id,
+      label: feed.name,
+      provider: provider || 'unknown',
+      params: meta,
+      category: feed.category,
+      tags: feed.tags,
+      supported: false,
+      limitations: ['Fetcher not implemented in this client'],
+    };
+  });
+}
+
+// P2P Data sharing: pending requests waiting for responses
+const pendingP2PRequests = new Map<string, {
+  seriesId: string;
+  resolve: (data: { timestamps: number[]; values: number[]; peerId: string } | null) => void;
+  timeout: ReturnType<typeof setTimeout>;
+}>();
+
+function handleP2PDataResponse(from: string, seriesId: string, data: { timestamps: number[]; values: number[] } | null, msgId: string) {
+  const req = pendingP2PRequests.get(msgId);
+  if (req && data) {
+    clearTimeout(req.timeout);
+    pendingP2PRequests.delete(msgId);
+    req.resolve({ ...data, peerId: from });
+    console.log(`[P2P] Received ${data.timestamps.length} points for ${seriesId} from peer ${from.slice(0, 8)}`);
+  }
+}
+
+async function tryP2PFetch(seriesId: string, timeoutMs = 5000): Promise<{ timestamps: number[]; values: number[]; peerId: string } | null> {
+  const mesh = getNetworkMesh();
+  if (!mesh || mesh.getStats().directPeers === 0) return null;
+
+  return new Promise((resolve) => {
+    const msgId = mesh.requestData(seriesId);
+    const timeout = setTimeout(() => {
+      pendingP2PRequests.delete(msgId);
+      resolve(null);
+    }, timeoutMs);
+    pendingP2PRequests.set(msgId, { seriesId, resolve, timeout });
+  });
+}
+
+function calcSize(timestamps: { length: number }, values: { length: number }) {
+  return (timestamps.length + values.length) * 8;
+}
+
+function getOrCreateTabId(): string {
+  try {
+    const key = 'd4da_tab_id';
+    const existing = sessionStorage.getItem(key);
+    if (existing) return existing;
+    const created = crypto.randomUUID();
+    sessionStorage.setItem(key, created);
+    return created;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
+function readDeviceTabInventories(nowMs: number): Set<string> {
+  const available = new Set<string>();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(TAB_INVENTORY_PREFIX)) continue;
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const record = JSON.parse(raw) as TabInventoryRecord;
+      if (!record?.updatedAt || !Array.isArray(record.seriesIds)) continue;
+      if (nowMs - record.updatedAt > TAB_INVENTORY_TTL_MS) continue;
+      record.seriesIds.forEach((id) => available.add(id));
+    }
+  } catch {
+    // Ignore malformed or inaccessible storage.
+  }
+  return available;
+}
+
+export function useMainController() {
+  // Services (singleton per hook lifetime)
+  const db = useMemo(() => {
+    const service = new DatabaseService();
+    attachContentDatabase(service);
+    pluginHost.setDatabase(service);
+    return service;
+  }, []);
+
+  // Bootstrap network once
+  useEffect(() => {
+    bootstrapNetwork()
+      .then(() => exposeNetworkForDashboard())
+      .catch((err) => console.warn('[Main] Network bootstrap failed (offline mode):', err));
+  }, []);
+
+  const dataSources = useMemo(() => buildDataSources(getBootstrapFeeds()), []);
+  const tabId = useMemo(() => getOrCreateTabId(), []);
+
+  const [series, setSeries] = useState<SeriesData[]>([]);
+  const [status, setStatus] = useState('Initializing Worker...');
+  const [notices, setNotices] = useState<string[]>([]);
+  const [highlightedSourceIds, setHighlightedSourceIds] = useState<Set<string>>(new Set());
+  const [previewSourceIds, setPreviewSourceIds] = useState<Set<string>>(new Set());
+  const [isDragOver, setDragOver] = useState(false);
+  const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set());
+  const [currentQuery, setCurrentQuery] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart');
+  const [hoverData, setHoverData] = useState<{ date: string; values: { label: string; value: number; color: string }[] } | null>(null);
+
+  // Tagline cycling state
+  const [taglineIndex, setTaglineIndex] = useState(0);
+  const [displayedText, setDisplayedText] = useState(D4DA_TAGLINES[0].text);
+  const [taglineVisible, setTaglineVisible] = useState(true);
+  const [fourAnimKey, setFourAnimKey] = useState(0);
+
+  // Demo waveform cycling
+  const [waveformIndex, setWaveformIndex] = useState(0);
+  const [isDemo, setIsDemo] = useState(true);
+
+  // Transition animation state
+  const [transition, setTransition] = useState<TransitionState | null>(null);
+  const seriesValuesRef = useRef<Float64Array>(new Float64Array(0));
+  const demoRunIdRef = useRef(0);
+  const demoTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  useEffect(() => {
+    if (series.length > 0 && series[0]?.values) seriesValuesRef.current = series[0].values;
+  }, [series]);
+
+  const clearDemoTimeouts = useCallback(() => {
+    demoTimeoutsRef.current.forEach((t) => clearTimeout(t));
+    demoTimeoutsRef.current = [];
+  }, []);
+
+  const stopDemo = useCallback(() => {
+    demoRunIdRef.current += 1;
+    clearDemoTimeouts();
+    setTransition(null);
+    setIsDemo(false);
+  }, [clearDemoTimeouts]);
+
+  // Wallet state
+  const [walletState, setWalletState] = useState<WalletState>('disconnected');
+  const [walletInfo, setWalletInfo] = useState<WalletInfo | null>(null);
+
+  // P2P / peer status
+  const [peerStatus, setPeerStatus] = useState<PeerStatus>({
+    peerId: 'Not connected',
+    meshConnected: false,
+    meshPeers: 0,
+    dhtReady: false,
+    signalingConnected: false,
+    networkPeers: 0,
+    networkPeerList: [],
+  });
+
+  const [showPeerList, setShowPeerList] = useState(false);
+
+  // Fetch activity log
+  const [fetchLog, setFetchLog] = useState<FetchLogEntry[]>([]);
+  const [showFetchLog, setShowFetchLog] = useState(false);
+  const [p2pAvailableIds, setP2PAvailableIds] = useState<Set<string>>(new Set());
+
+  const logFetch = useCallback((entry: Omit<FetchLogEntry, 'id' | 'timestamp'>) => {
+    setFetchLog((prev) => [
+      {
+        ...entry,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        timestamp: Date.now(),
+      },
+      ...prev,
+    ]);
+  }, []);
+
+  const addNotice = useCallback((message: string) => {
+    setNotices((prev) => (prev.includes(message) ? prev : [message, ...prev].slice(0, 3)));
+  }, []);
+
+  // Easter egg: 4 clicks within 4 seconds navigates to /d4da
+  const easterEggClicks = useRef<number[]>([]);
+  const handleLogoClick = useCallback(() => {
+    const now = Date.now();
+    easterEggClicks.current = easterEggClicks.current.filter((t) => now - t < 4000);
+    easterEggClicks.current.push(now);
+    if (easterEggClicks.current.length >= 4) {
+      easterEggClicks.current = [];
+      window.location.href = '/d4da';
+    }
+  }, []);
+
+  // Drag/drop ingestion
+  useEffect(() => {
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((eventName) => {
+      document.body.addEventListener(eventName, preventDefaults);
+    });
+    return () => {
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((eventName) => {
+        document.body.removeEventListener(eventName, preventDefaults);
+      });
+    };
+  }, []);
+
+  const onDrop = useCallback(async (e: DragEvent) => {
+    setDragOver(false);
+    if (!e.dataTransfer?.files?.length) return;
+
+    await handleFileDrop(db, e.dataTransfer.files, setStatus);
+
+    const lastFile = e.dataTransfer.files[0]!;
+    const seriesId = lastFile.name
+      .replace(/\.[^/.]+$/, '')
+      .toLowerCase()
+      .replace(/\s+/g, '_')
+      .replace(/[^a-z0-9_]/g, '');
+
+    try {
+      const res = await db.querySeries(seriesId);
+      setSeries((prev) => {
+        const filtered = prev.filter((s) => s.id !== seriesId);
+        const newSeries: SeriesData = {
+          id: seriesId,
+          label: lastFile.name,
+          timestamps: res.timestamps,
+          values: res.values,
+          color: SERIES_COLORS[filtered.length % SERIES_COLORS.length]!,
+          source: 'cache',
+          provider: 'file_upload',
+          license: { type: 'unknown', shareable: false },
+          pointCount: res.timestamps.length,
+          note: '☛ Local file ingest',
+        };
+        return [...filtered, newSeries];
+      });
+      stopDemo();
+      setStatus(`Loaded ${res.timestamps.length.toLocaleString()} points`);
+    } catch (err) {
+      console.error('Could not query dropped series:', err);
+      setStatus(`☒ Could not visualize ${seriesId}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }, [db, stopDemo]);
+
+  // Peer status polling
+  useEffect(() => {
+    const updatePeerStatus = () => {
+      const peerId = getNetworkPeerId();
+      const signaling = getNetworkSignaling();
+      const manager = getNetworkManagerInstance();
+      const mesh = getNetworkMesh();
+
+      const stats = manager?.getStats?.();
+      const meshStats = mesh?.getStats?.();
+      const meshPeers = meshStats?.directPeers || 0;
+      const meshConnected = mesh?.isReady?.() || false;
+      const networkPeerList: string[] = mesh?.getConnectedPeers?.() || [];
+
+      setPeerStatus({
+        peerId: peerId || 'Not connected',
+        meshConnected,
+        meshPeers,
+        dhtReady: !!peerId,
+        signalingConnected: signaling?.isReady?.() || false,
+        networkPeers: meshPeers || (stats?.discovery?.connectedPeers || 0),
+        networkPeerList,
+      });
+    };
+
+    updatePeerStatus();
+    const interval = setInterval(updatePeerStatus, 2000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Track series for P2P replies (UI state -> refs)
+  const seriesRef = useRef<SeriesData[]>([]);
+  useEffect(() => {
+    seriesRef.current = series;
+  }, [series]);
+
+  // Track peer->content map (for replication heuristics)
+  const peerDataMapRef = useRef<Map<string, Set<string>>>(new Map());
+
+  const localDataRef = useRef<Set<string>>(new Set());
+  const writeTabInventory = useCallback(() => {
+    try {
+      const key = `${TAB_INVENTORY_PREFIX}${tabId}`;
+      const record: TabInventoryRecord = {
+        updatedAt: Date.now(),
+        seriesIds: Array.from(localDataRef.current),
+      };
+      localStorage.setItem(key, JSON.stringify(record));
+    } catch {
+      // Ignore
+    }
+  }, [tabId]);
+
+  const recomputeP2PAvailable = useCallback(() => {
+    const now = Date.now();
+    const fromTabs = readDeviceTabInventories(now);
+
+    // Merge in what connected peers have announced (best-effort; may be stale until next announce).
+    for (const peerSeries of peerDataMapRef.current.values()) {
+      peerSeries.forEach((id) => fromTabs.add(id));
+    }
+
+    setP2PAvailableIds(fromTabs);
+  }, []);
+
+  useEffect(() => {
+    // Seed initial view immediately.
+    recomputeP2PAvailable();
+
+    // Heartbeat keeps "current state" accurate per tab.
+    writeTabInventory();
+    const interval = setInterval(() => {
+      writeTabInventory();
+      recomputeP2PAvailable();
+    }, TAB_INVENTORY_HEARTBEAT_MS);
+
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key) return;
+      if (e.key.startsWith(TAB_INVENTORY_PREFIX)) recomputeP2PAvailable();
+    };
+    window.addEventListener('storage', onStorage);
+
+    const onBeforeUnload = () => {
+      try {
+        localStorage.removeItem(`${TAB_INVENTORY_PREFIX}${tabId}`);
+      } catch {
+        // Ignore
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, [recomputeP2PAvailable, tabId, writeTabInventory]);
+
+  const announceLocalData = useCallback(() => {
+    const mesh = getNetworkMesh();
+    if (!mesh || localDataRef.current.size === 0) return;
+    mesh.announceData(Array.from(localDataRef.current));
+  }, []);
+
+  const addToLocalData = useCallback((seriesId: string, license: LicenseInfo) => {
+    if (!license.shareable) return;
+    if (seriesId.startsWith('demo_')) return;
+    if (localDataRef.current.has(seriesId)) return;
+    localDataRef.current.add(seriesId);
+    announceLocalData();
+    writeTabInventory();
+    recomputeP2PAvailable();
+  }, [announceLocalData, recomputeP2PAvailable, writeTabInventory]);
+
+  // P2P request/response handlers
+  useEffect(() => {
+    let handlersSetUp = false;
+
+    const setupP2PHandlers = () => {
+      if (handlersSetUp) return;
+      const mesh = getNetworkMesh();
+      if (!mesh) return;
+      handlersSetUp = true;
+
+      mesh['handlers'].onDataRequest = async (from: string, seriesId: string, msgId: string) => {
+        const myPeerId = getNetworkPeerId();
+
+        const verifiedData = verifiedDataRegistry.getBySeries(seriesId);
+        if (verifiedData && myPeerId) {
+          const packet = serializeForTransfer(verifiedData, myPeerId);
+          mesh.sendDataResponse(from as PeerId, seriesId, msgId, { timestamps: verifiedData.timestamps, values: verifiedData.values }, packet);
+          return;
+        }
+
+        const localSeries = seriesRef.current.find((s) => s.id === seriesId);
+        if (localSeries) {
+          mesh.sendDataResponse(from as PeerId, seriesId, msgId, { timestamps: Array.from(localSeries.timestamps), values: Array.from(localSeries.values) });
+          return;
+        }
+
+        try {
+          const cached = await db.querySeries(seriesId);
+          if (cached.timestamps.length > 0) {
+            mesh.sendDataResponse(from as PeerId, seriesId, msgId, { timestamps: Array.from(cached.timestamps), values: Array.from(cached.values) });
+            return;
+          }
+        } catch {
+          // Fall through
+        }
+        mesh.sendDataResponse(from as PeerId, seriesId, msgId, null);
+      };
+
+      mesh['handlers'].onDataResponse = async (
+        from: string,
+        seriesId: string,
+        data: { timestamps: number[]; values: number[] } | null,
+        msgId: string,
+        verified?: VerifiedDataPacket,
+      ) => {
+        if (verified) {
+          const result = await verifyDataPacket(verified);
+          if (result.valid && data) {
+            verifiedDataRegistry.store({
+              contentHash: verified.hash as any,
+              seriesId,
+              timestamps: data.timestamps,
+              values: data.values,
+              attestation: verified.attestation,
+              createdAt: Date.now() as any,
+            });
+          }
+        }
+        handleP2PDataResponse(from, seriesId, data, msgId);
+      };
+
+      mesh['handlers'].onDataHave = (from: string, seriesIds: string[]) => {
+        if (!peerDataMapRef.current.has(from)) peerDataMapRef.current.set(from, new Set());
+        const peerSet = peerDataMapRef.current.get(from)!;
+        seriesIds.forEach((id) => peerSet.add(id));
+        recomputeP2PAvailable();
+      };
+
+      // Best-effort cleanup (prevents permanently stale peer inventory).
+      const originalOnPeerDisconnected = mesh['handlers'].onPeerDisconnected;
+      mesh['handlers'].onPeerDisconnected = (peerId: PeerId) => {
+        originalOnPeerDisconnected?.(peerId);
+        peerDataMapRef.current.delete(peerId);
+        recomputeP2PAvailable();
+      };
+    };
+
+    setupP2PHandlers();
+    let attempts = 0;
+    const fastInterval = setInterval(() => {
+      if (attempts++ < 20) setupP2PHandlers();
+    }, 100);
+    const slowInterval = setInterval(setupP2PHandlers, 1000);
+    const timeout = setTimeout(() => {
+      clearInterval(fastInterval);
+      clearInterval(slowInterval);
+    }, 30000);
+
+    return () => {
+      clearInterval(fastInterval);
+      clearInterval(slowInterval);
+      clearTimeout(timeout);
+    };
+  }, [db]);
+
+  // Tagline cycling + demo waveform animation
+  useEffect(() => {
+    let taglineIdx = taglineIndex;
+    let waveformIdx = waveformIndex;
+    const runId = demoRunIdRef.current;
+
+    const cycleInterval = setInterval(async () => {
+      taglineIdx = (taglineIdx + 1) % D4DA_TAGLINES.length;
+      setTaglineIndex(taglineIdx);
+      const tagline = D4DA_TAGLINES[taglineIdx]!;
+      const newText = tagline.text;
+      setFourAnimKey((prev) => prev + 1);
+
+      if (isDemo) {
+        waveformIdx = (waveformIdx + 1) % DEMO_WAVEFORMS.length;
+        setWaveformIndex(waveformIdx);
+        const waveform = DEMO_WAVEFORMS[waveformIdx]!;
+
+        const currentValues = seriesValuesRef.current;
+        const demoSeriesId = `demo_${waveform}`;
+        await db.clearSeries(demoSeriesId);
+        const points = generateDemoData(1000, waveform);
+        await db.insertPoints(points, demoSeriesId);
+        const res = await db.querySeries(demoSeriesId);
+
+        const animPoints = Math.min(2000, res.values.length);
+        const delays = generateTransitionDelays(animPoints);
+        const stride = Math.max(1, Math.floor(res.values.length / animPoints));
+        const fromSampled = new Float64Array(animPoints);
+        const toSampled = new Float64Array(animPoints);
+        for (let i = 0; i < animPoints; i++) {
+          const srcIdx = Math.min(i * stride, currentValues.length - 1);
+          fromSampled[i] = currentValues[srcIdx] || 0;
+          toSampled[i] = res.values[Math.min(i * stride, res.values.length - 1)] || 0;
+        }
+
+        const dropDuration = 500;
+        const riseDuration = 500;
+
+        if (demoRunIdRef.current !== runId) return;
+        setTransition({ progress: 0, phase: 'drop', delays, fromValues: fromSampled, toValues: toSampled });
+        const dropTimeout = setTimeout(() => {
+          if (demoRunIdRef.current !== runId) return;
+          setSeries([
+            {
+              id: demoSeriesId,
+              label: WAVEFORM_LABELS[waveform] ?? waveform,
+              timestamps: res.timestamps,
+              values: res.values,
+              color: SERIES_COLORS[0]!,
+              source: 'demo',
+              provider: 'demo',
+              license: { type: 'public_domain', shareable: true },
+              pointCount: res.timestamps.length,
+              note: '☛ Demo data',
+            },
+          ]);
+          setTransition({ progress: 0, phase: 'rise', delays, fromValues: fromSampled, toValues: toSampled });
+        }, dropDuration);
+        demoTimeoutsRef.current.push(dropTimeout);
+
+        const doneTimeout = setTimeout(() => {
+          if (demoRunIdRef.current !== runId) return;
+          setTransition(null);
+        }, dropDuration + riseDuration);
+        demoTimeoutsRef.current.push(doneTimeout);
+      }
+
+      // Typewriter effect
+      let charIndex = 0;
+      setDisplayedText('');
+      setTaglineVisible(true);
+      const typeInterval = setInterval(() => {
+        charIndex++;
+        setDisplayedText(newText.slice(0, charIndex));
+        if (charIndex >= newText.length) clearInterval(typeInterval);
+      }, 30);
+    }, 4444);
+
+    return () => {
+      clearInterval(cycleInterval);
+      demoRunIdRef.current += 1;
+      clearDemoTimeouts();
+    };
+  }, [db, isDemo]);
+
+  // DB init + initial demo data
+  useEffect(() => {
+    db.init()
+      .then(async () => {
+        setStatus('Worker initialized. Generating demo data...');
+        const firstWaveform = DEMO_WAVEFORMS[0]!;
+        const points = generateDemoData(1000, firstWaveform);
+        const demoSeriesId = `demo_${firstWaveform}`;
+        await db.clearSeries(demoSeriesId);
+        await db.insertPoints(points, demoSeriesId);
+        const res = await db.querySeries(demoSeriesId);
+        setSeries([
+          {
+            id: demoSeriesId,
+            label: WAVEFORM_LABELS[firstWaveform] ?? firstWaveform,
+            timestamps: res.timestamps,
+            values: res.values,
+            color: SERIES_COLORS[0]!,
+            source: 'demo',
+            provider: 'demo',
+            license: { type: 'public_domain', shareable: true },
+            pointCount: res.timestamps.length,
+            note: '☛ Demo data',
+          },
+        ]);
+        setIsDemo(true);
+        setStatus('Ready');
+      })
+      .catch((err) => {
+        console.error('Initialization failed:', err);
+        setStatus(`☒ Initialization failed: ${err.message}`);
+      });
+  }, [db]);
+
+  const connectWallet = useCallback(async () => {
+    const wallet = getWallet();
+    setWalletState('connecting');
+    const result = await wallet.connect();
+    if (result.ok) {
+      setWalletState('connected');
+      setWalletInfo(result.value);
+    } else {
+      setWalletState('error');
+      console.error('Wallet connection failed:', result.error);
+    }
+  }, []);
+
+  const disconnectWallet = useCallback(() => {
+    const wallet = getWallet();
+    wallet.disconnect();
+    setWalletState('disconnected');
+    setWalletInfo(null);
+  }, []);
+
+  const fetchSeries = useCallback(async (query: DataSourceDef, colorIndex?: number) => {
+    if (!query.supported) {
+      addNotice(`☡ ${query.label}: not supported in this client yet`);
+      return;
+    }
+
+    // First real user interaction should stop demo waveform cycling immediately.
+    stopDemo();
+
+    const startTime = performance.now();
+    setLoadingIds((prev) => new Set([...prev, query.id]));
+    setCurrentQuery(query.id);
+    setSeries((prev) => prev.filter((s) => s.source !== 'demo'));
+
+    // 1) Cache
+    try {
+      const cached = await db.querySeries(query.id);
+      if (cached.timestamps.length > 0) {
+        const latencyMs = Math.round(performance.now() - startTime);
+        const sizeBytes = calcSize(cached.timestamps, cached.values);
+        logFetch({ seriesId: query.id, label: query.label, source: 'cache', points: cached.timestamps.length, latencyMs, sizeBytes, note: '☛ Cache hit' });
+        setStatus(`★ ${query.label} (cache)`);
+
+        const license = PROVIDER_LICENSES[query.provider] || { type: 'unknown' as const, shareable: false };
+        setSeries((prev) => {
+          const filtered = prev.filter((s) => s.id !== query.id);
+          return [
+            ...filtered,
+            {
+              id: query.id,
+              label: query.label,
+              timestamps: cached.timestamps,
+              values: cached.values,
+              color: SERIES_COLORS[(colorIndex ?? filtered.length) % SERIES_COLORS.length]!,
+              source: 'cache',
+              provider: query.provider,
+              license,
+              pointCount: cached.timestamps.length,
+              note: query.limitations?.[0],
+            },
+          ];
+        });
+        addToLocalData(query.id, license);
+        return;
+      }
+    } catch {
+      // ignore cache miss errors
+    }
+
+    // 2) P2P
+    const mesh = getNetworkMesh();
+    if (mesh && mesh.getStats().directPeers > 0) {
+      setStatus(`☍ Asking ${mesh.getStats().directPeers} peers for ${query.label}...`);
+      const p2pResult = await tryP2PFetch(query.id, 5000);
+      if (p2pResult) {
+        const latencyMs = Math.round(performance.now() - startTime);
+        const sizeBytes = calcSize(p2pResult.timestamps, p2pResult.values);
+        logFetch({ seriesId: query.id, label: query.label, source: 'p2p', peerId: p2pResult.peerId, points: p2pResult.timestamps.length, latencyMs, sizeBytes, note: '☛ P2P fetch' });
+        setStatus(`★ ${query.label} (peer ${p2pResult.peerId.slice(0, 8)})`);
+
+        await db.insertPoints(
+          p2pResult.timestamps.map((ts, i) => ({ seriesId: query.id, eventTime: ts, ingestTime: Date.now(), value: p2pResult.values[i]! })),
+          query.id,
+        );
+
+        const license = PROVIDER_LICENSES[query.provider] || { type: 'unknown' as const, shareable: false };
+        setSeries((prev) => {
+          const filtered = prev.filter((s) => s.id !== query.id);
+          return [
+            ...filtered,
+            {
+              id: query.id,
+              label: query.label,
+              timestamps: new Float64Array(p2pResult.timestamps),
+              values: new Float64Array(p2pResult.values),
+              color: SERIES_COLORS[(colorIndex ?? filtered.length) % SERIES_COLORS.length]!,
+              source: 'p2p',
+              peerId: p2pResult.peerId,
+              provider: query.provider,
+              license,
+              pointCount: p2pResult.timestamps.length,
+              note: query.limitations?.[0],
+            },
+          ];
+        });
+
+        addToLocalData(query.id, license);
+        return;
+      }
+    }
+
+    // 3) API fallback (last resort)
+    setStatus(`☁ Fetching ${query.label} from API...`);
+
+    try {
+      let points: { timestamp: number; value: number }[] = [];
+      let source: DataSource = 'api';
+      let note: string | undefined;
+
+      switch (query.provider) {
+        case 'coingecko': {
+          const fetcher = new CoinGeckoFetcher();
+          const result = await fetcher.fetchSeries(query.params.coinId as string, query.params.days as number);
+          if (!result.ok) throw new Error(result.error.message);
+          points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          break;
+        }
+        case 'openmeteo': {
+          const fetcher = new OpenMeteoFetcher();
+          const loc = query.params.location as { lat: number; lon: number; name: string };
+          const result = await fetcher.fetchSeries(loc, query.params.days as number);
+          if (!result.ok) throw new Error(result.error.message);
+          points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          break;
+        }
+        case 'wikipedia': {
+          const fetcher = new WikipediaFetcher();
+          const result = await fetcher.fetchSeries(query.params.article as string, query.params.days as number);
+          if (!result.ok) throw new Error(result.error.message);
+          points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          break;
+        }
+        case 'github': {
+          const fetcher = new GitHubFetcher();
+          const result = await fetcher.fetchSeries(query.params.repoPath as string);
+          if (!result.ok) throw new Error(result.error.message);
+          points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          break;
+        }
+        case 'manifold': {
+          try {
+            const fetcher = new ManifoldFetcher();
+            const topicSlug = (query.params.topicSlug as string) ?? 'us-politics';
+            const marketsResult = await fetcher.fetchMarketsByTopic(topicSlug, { limit: 10 });
+            if (!marketsResult.ok || marketsResult.value.length === 0) throw new Error(marketsResult.ok ? 'No markets found' : marketsResult.error.message);
+            const topMarket = marketsResult.value.sort((a, b) => (b.volume || 0) - (a.volume || 0))[0]!;
+            const seriesResult = await fetcher.fetchSeries(topMarket.id);
+            if (!seriesResult.ok) throw new Error(seriesResult.error.message);
+            points = seriesResult.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value * 100 }));
+          } catch (e) {
+            console.warn('[Manifold] API failed, using demo data:', e);
+            const { createDemoManifoldData } = await import('../../data/fetchers/manifold');
+            points = createDemoManifoldData(query.id, 180, 0.5).map((p) => ({ timestamp: Number(p.eventTime), value: p.value * 100 }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'polymarket': {
+          const { createDemoPolymarketData } = await import('../../data/fetchers/polymarket');
+          points = createDemoPolymarketData(query.id, 180, 0.5).map((p) => ({ timestamp: Number(p.eventTime), value: p.value * 100 }));
+          source = 'demo';
+          note = '☡ Demo mode (browser CORS blocks Polymarket API)';
+          addNotice('☡ Polymarket runs in demo mode in-browser (CORS)');
+          break;
+        }
+        case 'fred': {
+          try {
+            const fetcher = new FREDFetcher();
+            const seriesId = query.params.seriesId as string;
+            const result = await fetcher.fetchSeries(seriesId);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[FRED] API failed, using demo data:', e);
+            const { createDemoFREDData } = await import('../../data/fetchers/fred');
+            const seriesId = query.params.seriesId as string;
+            points = createDemoFREDData(seriesId, 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (rate limits / browser restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        default:
+          throw new Error(`Unknown provider: ${query.provider}`);
+      }
+
+      if (points.length === 0) throw new Error('No data returned');
+
+      await db.insertPoints(points.map((p) => ({ seriesId: query.id, eventTime: p.timestamp, ingestTime: Date.now(), value: p.value })), query.id);
+      const res = await db.querySeries(query.id);
+
+      const latencyMs = Math.round(performance.now() - startTime);
+      const sizeBytes = points.length * 16;
+      logFetch({ seriesId: query.id, label: query.label, source, points: points.length, latencyMs, sizeBytes, note });
+
+      const license = PROVIDER_LICENSES[query.provider] || { type: 'unknown' as const, shareable: false };
+
+      // Create verified data for P2P redistribution (only when shareable and we have a peer identity)
+      const myPeerId = getNetworkPeerId();
+      if (myPeerId && license.shareable && source !== 'demo') {
+        const verifiedData = await createVerifiedData({
+          seriesId: query.id,
+          timestamps: Array.from(res.timestamps),
+          values: Array.from(res.values),
+          sourcePeerId: myPeerId,
+          provider: query.provider,
+          license: license.type,
+          shareable: license.shareable,
+          sourceUrl: license.url,
+        });
+        verifiedDataRegistry.store(verifiedData);
+      }
+
+      setSeries((prev) => {
+        const filtered = prev.filter((s) => s.id !== query.id);
+        return [
+          ...filtered,
+          {
+            id: query.id,
+            label: query.label,
+            timestamps: res.timestamps,
+            values: res.values,
+            color: SERIES_COLORS[(colorIndex ?? filtered.length) % SERIES_COLORS.length]!,
+            source,
+            provider: query.provider,
+            license,
+            pointCount: res.timestamps.length,
+            note: note ?? query.limitations?.[0],
+          },
+        ];
+      });
+
+      addToLocalData(query.id, license);
+      setStatus(`★ ${query.label}`);
+    } catch (err) {
+      console.error('Fetch failed:', err);
+      setStatus(`☒ ${query.label} failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setLoadingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(query.id);
+        return next;
+      });
+    }
+  }, [addNotice, addToLocalData, db, logFetch, stopDemo]);
+
+  const findMatchingSource = useCallback((dataset: { provider: string; params: Record<string, unknown> }): DataSourceDef | null => {
+    const normalizeWikipediaTitle = (t: unknown) =>
+      String(t ?? '')
+        .replace(/_/g, ' ')
+        .trim()
+        .toLowerCase();
+
+    return dataSources.find((src) => {
+      if (src.provider !== dataset.provider) return false;
+      switch (dataset.provider) {
+        case 'coingecko': return src.params.coinId === dataset.params.coinId;
+        case 'wikipedia': return normalizeWikipediaTitle(src.params.article) === normalizeWikipediaTitle(dataset.params.article);
+        case 'github': return src.params.repoPath === dataset.params.repoPath;
+        case 'fred': return src.params.seriesId === dataset.params.seriesId;
+        case 'manifold': return src.params.topicSlug === dataset.params.topicSlug;
+        case 'polymarket': return src.params.category === dataset.params.category;
+        case 'openmeteo': {
+          const srcLoc = src.params.location as { lat: number; lon: number } | undefined;
+          const dsLoc = dataset.params.location as { lat: number; lon: number } | undefined;
+          return !!srcLoc && !!dsLoc && Math.abs(srcLoc.lat - dsLoc.lat) < 0.1 && Math.abs(srcLoc.lon - dsLoc.lon) < 0.1;
+        }
+        default: return false;
+      }
+    }) ?? null;
+  }, [dataSources]);
+
+  const getQuestionSources = useCallback((question: (typeof EXAMPLE_QUESTIONS)[0]): DataSourceDef[] => {
+    const resolved: DataSourceDef[] = [];
+
+    for (const ds of question.datasets) {
+      const match = findMatchingSource(ds);
+      if (match) {
+        resolved.push(match);
+        continue;
+      }
+
+      // Fallback: pick any supported source for that provider so the UI always maps to chips.
+      const fallback = dataSources.find((s) => s.provider === ds.provider && s.supported) ?? null;
+      if (fallback) resolved.push(fallback);
+    }
+
+    // De-dupe by id while preserving order.
+    const uniq: DataSourceDef[] = [];
+    const seen = new Set<string>();
+    for (const s of resolved) {
+      if (seen.has(s.id)) continue;
+      seen.add(s.id);
+      uniq.push(s);
+    }
+
+    // Guarantee at least 2 mapped sources for the UI.
+    if (uniq.length < 2) {
+      for (const s of dataSources) {
+        if (!s.supported) continue;
+        if (seen.has(s.id)) continue;
+        uniq.push(s);
+        seen.add(s.id);
+        if (uniq.length >= 2) break;
+      }
+    }
+
+    // Cap at 3 to keep the highlight clean.
+    return uniq.slice(0, 3);
+  }, [dataSources, findMatchingSource]);
+
+  const previewQuestionSources = useCallback((question: (typeof EXAMPLE_QUESTIONS)[0]) => {
+    const sources = getQuestionSources(question);
+    setPreviewSourceIds(new Set(sources.map((s) => s.id)));
+  }, [getQuestionSources]);
+
+  const clearPreviewQuestionSources = useCallback(() => {
+    setPreviewSourceIds(new Set());
+  }, []);
+
+  const runQuestion = useCallback(async (question: (typeof EXAMPLE_QUESTIONS)[0]) => {
+    setSeries([]);
+    stopDemo();
+    setStatus(`Loading: ${question.question}`);
+
+    const matchedSources = getQuestionSources(question);
+    setHighlightedSourceIds(new Set(matchedSources.map((s) => s.id)));
+    const ids = matchedSources.map((s) => s.id);
+    setLoadingIds((prev) => new Set([...prev, ...ids]));
+
+    await Promise.allSettled(matchedSources.map((source, i) => fetchSeries(source, i)));
+
+    setLoadingIds((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.delete(id));
+      return next;
+    });
+    setStatus(`★ ${question.question}`);
+  }, [fetchSeries, getQuestionSources, stopDemo]);
+
+  return {
+    dataSources,
+    exampleQuestions: EXAMPLE_QUESTIONS,
+    getQuestionSources,
+
+    series,
+    setSeries,
+    status,
+    notices,
+    highlightedSourceIds,
+    previewSourceIds,
+    previewQuestionSources,
+    clearPreviewQuestionSources,
+
+    isDragOver,
+    setDragOver,
+    onDrop,
+
+    loadingIds,
+    currentQuery,
+
+    viewMode,
+    setViewMode,
+    hoverData,
+    setHoverData,
+    transition,
+
+    taglineVisible,
+    setTaglineVisible,
+    displayedText,
+    fourAnimKey,
+    handleLogoClick,
+
+    peerStatus,
+    showPeerList,
+    setShowPeerList,
+
+    fetchLog,
+    showFetchLog,
+    setShowFetchLog,
+    clearFetchLog: () => setFetchLog([]),
+    p2pAvailableIds,
+
+    walletState,
+    walletInfo,
+    connectWallet,
+    disconnectWallet,
+
+    fetchSeries,
+    runQuestion,
+  };
+}

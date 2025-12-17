@@ -45,6 +45,11 @@ self.onmessage = async (e: MessageEvent) => {
         break;
       }
 
+      case 'clear_series':
+        await db.clearSeries(payload.seriesId);
+        reply(id, 'clear_series_complete');
+        break;
+
       case 'asof_join': {
         const table = await db.runAsofJoin(payload.leftId, payload.rightId);
         // Extract both left and right values

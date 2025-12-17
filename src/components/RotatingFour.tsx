@@ -16,8 +16,7 @@ interface Props {
   animKey?: number;
 }
 
-// CSS is in index.html for the base animation
-// This component provides the markup and optional sizing
+// CSS is in `src/styles/components/rotating-four.css`.
 
 export const RotatingFour: FunctionComponent<Props> = ({
   size = 1,
@@ -28,7 +27,7 @@ export const RotatingFour: FunctionComponent<Props> = ({
 
   return (
     <span
-      className="four-container"
+      className="d4-four-container"
       key={animKey}
       style={{
         width: `${containerWidth}px`,
@@ -36,10 +35,10 @@ export const RotatingFour: FunctionComponent<Props> = ({
         fontSize: `${baseSize}px`,
       }}
     >
-      <span className="four-a">4</span>
-      <span className="four-b">4</span>
-      <span className="four-c">4</span>
-      <span className="four-d">4</span>
+      <span className="d4-four-a">4</span>
+      <span className="d4-four-b">4</span>
+      <span className="d4-four-c">4</span>
+      <span className="d4-four-d">4</span>
     </span>
   );
 };
@@ -54,23 +53,14 @@ export const LoadingFour: FunctionComponent<{
 }> = ({ label, size = 1.5 }) => {
   return (
     <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '12px',
-        padding: '40px',
-      }}
+      className="d4-flex d4-flex-col d4-items-center"
+      style={{ gap: 'var(--d4-space-6)', padding: 'var(--d4-space-12)' }}
     >
       <RotatingFour size={size} />
       {label && (
         <span
-          style={{
-            color: '#888',
-            fontSize: '12px',
-            fontFamily: 'monospace',
-          }}
+          className="d4-text-muted d4-mono"
+          style={{ fontSize: 'var(--d4-text-sm)' }}
         >
           {label}
         </span>
