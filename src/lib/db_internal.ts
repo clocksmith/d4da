@@ -17,6 +17,7 @@ export class DatabaseInternal {
   private stmts: {
     querySeries?: duckdb.AsyncPreparedStatement;
     asofJoin?: duckdb.AsyncPreparedStatement;
+    clearSeries?: duckdb.AsyncPreparedStatement;
   } = {};
 
   async init(): Promise<void> {
@@ -180,6 +181,10 @@ export class DatabaseInternal {
       WHERE l.series_id = ?
       ORDER BY l.t_event ASC;
     `);
+    this.stmts.clearSeries = await this.conn.prepare(`
+      DELETE FROM points
+      WHERE series_id = ?;
+    `);
   }
 
   /**
@@ -263,6 +268,11 @@ export class DatabaseInternal {
   async querySeries(seriesId: string): Promise<arrow.Table> {
     if (!this.stmts.querySeries) throw new Error('DB not initialized');
     return this.stmts.querySeries.query(seriesId);
+  }
+
+  async clearSeries(seriesId: string): Promise<void> {
+    if (!this.stmts.clearSeries) throw new Error('DB not initialized');
+    await this.stmts.clearSeries.query(seriesId);
   }
 
   async runAsofJoin(leftId: string, rightId: string): Promise<arrow.Table> {

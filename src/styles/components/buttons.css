@@ -14,7 +14,7 @@
   padding: var(--d4-space-4) var(--d4-space-8);
   font-family: var(--d4-font-mono);
   font-size: var(--d4-text-md);
-  font-weight: var(--d4-font-normal);
+  font-weight: var(--d4-font-medium);
   line-height: var(--d4-leading-tight);
   color: var(--d4-text-secondary);
   background: var(--d4-bg-elevated);

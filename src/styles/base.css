@@ -27,6 +27,7 @@ html {
 body {
   font-family: var(--d4-font-mono);
   font-size: var(--d4-text-md);
+  font-weight: var(--d4-font-medium);
   line-height: var(--d4-leading-relaxed);
   background: var(--d4-bg-base);
   color: var(--d4-text-secondary);

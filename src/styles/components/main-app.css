@@ -1,0 +1,87 @@
+/**
+ * Main app-specific styling.
+ * Scoped to `.d4-main-*` classes to avoid affecting other apps.
+ */
+
+@keyframes d4-main-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes d4-main-glitch-out {
+  0% {
+    opacity: 1;
+    transform: translateX(0) skewX(0);
+    filter: none;
+  }
+  20% {
+    opacity: 0.8;
+    transform: translateX(3px) skewX(-2deg);
+    filter: hue-rotate(90deg);
+  }
+  40% {
+    opacity: 0.6;
+    transform: translateX(-5px) skewX(3deg);
+    filter: hue-rotate(180deg) blur(1px);
+  }
+  60% {
+    opacity: 0.4;
+    transform: translateX(8px) skewX(-1deg);
+    filter: hue-rotate(270deg) blur(2px);
+  }
+  80% {
+    opacity: 0.2;
+    transform: translateX(-3px) skewX(2deg);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-10px) skewX(0);
+    filter: blur(4px);
+  }
+}
+
+.d4-main-cursor {
+  display: inline-block;
+  width: 8px;
+  height: 14px;
+  background: var(--d4-color-lime);
+  margin-left: 2px;
+  animation: d4-main-blink 1s step-end infinite;
+}
+
+.d4-main-glitch-out {
+  animation: d4-main-glitch-out 0.3s ease-out forwards;
+}
+
+.d4-main-popover {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: var(--d4-space-4);
+  background: var(--d4-bg-surface);
+  border: 1px solid var(--d4-border-default);
+  border-radius: var(--d4-radius-lg);
+  padding: 0;
+  min-width: 320px;
+  max-height: 320px;
+  overflow-y: auto;
+  z-index: 1000;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.d4-main-sticky-bottom {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(to top, rgba(10, 10, 10, 0.95), rgba(10, 10, 10, 0.8));
+  border-top: 1px solid var(--d4-border-default);
+  padding: var(--d4-space-6) var(--d4-space-10);
+  text-align: center;
+  font-size: var(--d4-text-sm);
+  color: var(--d4-text-muted);
+  backdrop-filter: blur(8px);
+  z-index: 100;
+}
+
