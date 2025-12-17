@@ -22,6 +22,8 @@ import {
   GitHubFetcher,
   ManifoldFetcher,
   PolymarketFetcher,
+  FREDFetcher,
+  FRED_SERIES,
 } from './data/fetchers';
 import { getBootstrapFeeds } from './data/bootstrap';
 import type { FeedMetadata } from './catalog/types';
@@ -45,13 +47,15 @@ interface LicenseInfo {
 }
 
 // Provider license metadata
+// Note: All sources are P2P shareable for now to seed the network
 const PROVIDER_LICENSES: Record<string, LicenseInfo> = {
-  coingecko: { type: 'api_tos', shareable: false, url: 'https://www.coingecko.com/en/terms' },
+  coingecko: { type: 'api_tos', shareable: true, url: 'https://www.coingecko.com/en/terms' },
   openmeteo: { type: 'cc_by', shareable: true, url: 'https://open-meteo.com/en/terms' },
   wikipedia: { type: 'cc_by_sa', shareable: true, url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
-  github: { type: 'api_tos', shareable: false, url: 'https://docs.github.com/en/site-policy/github-terms/github-terms-of-service' },
+  github: { type: 'api_tos', shareable: true, url: 'https://docs.github.com/en/site-policy/github-terms/github-terms-of-service' },
   manifold: { type: 'cc0', shareable: true, url: 'https://docs.manifold.markets/api' },
   polymarket: { type: 'api_tos', shareable: true, url: 'https://docs.polymarket.com/' },
+  fred: { type: 'public_domain', shareable: true, url: 'https://fred.stlouisfed.org/legal/' },
 };
 
 // Singleton DB instance for the app
@@ -244,7 +248,21 @@ function feedToDataSource(feed: FeedMetadata): DataSourceDef | null {
     };
   }
 
-  // Skip feeds without recognized provider (FRED requires API key, NOAA, etc.)
+  if (provider.includes('fred') || provider.includes('federal reserve economic data')) {
+    // Extract series ID from source URL (e.g., https://fred.stlouisfed.org/series/DFF -> DFF)
+    const urlMatch = feed.source.url?.match(/\/series\/([A-Z0-9]+)/);
+    const seriesId = meta.seriesId ?? urlMatch?.[1] ?? 'DFF';
+    return {
+      id,
+      label: feed.name,
+      provider: 'fred',
+      params: { seriesId },
+      category: feed.category,
+      tags: feed.tags,
+    };
+  }
+
+  // Skip feeds without recognized provider (NOAA, Yahoo Finance, NY Fed require custom fetchers)
   return null;
 }
 
@@ -747,6 +765,7 @@ function App() {
   const [status, setStatus] = useState('Initializing Worker...');
   const [isDragOver, setDragOver] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set()); // Per-source loading state
   const [currentQuery, setCurrentQuery] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart');
   const [hoverData, setHoverData] = useState<{ date: string; values: { label: string; value: number; color: string }[] } | null>(null);
@@ -782,6 +801,39 @@ function App() {
   // Wallet state
   const [walletState, setWalletState] = useState<WalletState>('disconnected');
   const [walletInfo, setWalletInfo] = useState<WalletInfo | null>(null);
+
+  // Fetch activity log
+  const [fetchLog, setFetchLog] = useState<Array<{
+    id: string;
+    seriesId: string;
+    label: string;
+    source: 'cache' | 'p2p' | 'api' | 'demo';
+    peerId?: string;
+    points: number;
+    latencyMs: number;
+    sizeBytes: number;
+    timestamp: number;
+  }>>([]);
+  const [showFetchLog, setShowFetchLog] = useState(true); // Default open so users see it
+
+  const logFetch = useCallback((entry: {
+    seriesId: string;
+    label: string;
+    source: 'cache' | 'p2p' | 'api' | 'demo';
+    peerId?: string;
+    points: number;
+    latencyMs: number;
+    sizeBytes: number;
+  }) => {
+    const logEntry = {
+      ...entry,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      timestamp: Date.now(),
+    };
+    setFetchLog(prev => [logEntry, ...prev].slice(0, 50)); // Keep last 50 entries
+    const sizeStr = entry.sizeBytes > 1024 ? `${(entry.sizeBytes / 1024).toFixed(1)}KB` : `${entry.sizeBytes}B`;
+    console.log(`[FetchLog] ${entry.label}: ${entry.source}${entry.peerId ? ` (peer ${entry.peerId.slice(0, 8)})` : ''} - ${entry.points} pts, ${entry.latencyMs}ms, ${sizeStr}`);
+  }, []);
 
   // Peer status state
   const [showPeerList, setShowPeerList] = useState(false);
@@ -1311,39 +1363,107 @@ function App() {
     }
   };
 
-  // Run a question by fetching all its datasets
+  // Find matching DATA_SOURCE by provider and params
+  const findMatchingSource = (dataset: { provider: string; params: Record<string, unknown> }): typeof DATA_SOURCES[0] | null => {
+    return DATA_SOURCES.find(src => {
+      if (src.provider !== dataset.provider) return false;
+      // Match by key param based on provider
+      switch (dataset.provider) {
+        case 'coingecko': return src.params.coinId === dataset.params.coinId;
+        case 'wikipedia': return src.params.article === dataset.params.article;
+        case 'github': return src.params.repoPath === dataset.params.repoPath;
+        case 'openmeteo': {
+          const srcLoc = src.params.location as { lat: number; lon: number } | undefined;
+          const dsLoc = dataset.params.location as { lat: number; lon: number } | undefined;
+          return srcLoc && dsLoc && Math.abs(srcLoc.lat - dsLoc.lat) < 0.1 && Math.abs(srcLoc.lon - dsLoc.lon) < 0.1;
+        }
+        default: return false;
+      }
+    }) ?? null;
+  };
+
+  // Run a question by fetching all its datasets (non-blocking, parallel)
   const runQuestion = async (question: typeof EXAMPLE_QUESTIONS[0]) => {
-    setLoading(true);
-    setStatus(`Loading: ${question.question}`);
     setSeries([]); // Clear existing series for new question
     setIsDemo(false); // Stop demo cycling
+    setStatus(`Loading: ${question.question}`);
 
-    try {
-      for (let i = 0; i < question.datasets.length; i++) {
-        const dataset = question.datasets[i];
-        setStatus(`Fetching ${i + 1}/${question.datasets.length}: ${dataset.label}...`);
-        await fetchExample(dataset, i, false); // Don't clear demo again, we already cleared
-      }
+    // Find matching DATA_SOURCES for each dataset
+    const matchedSources = question.datasets.map(ds => findMatchingSource(ds) ?? ds);
+
+    // Mark all as loading
+    const ids = matchedSources.map(s => s.id);
+    setLoadingIds(prev => new Set([...prev, ...ids]));
+
+    // Fetch all in parallel (non-blocking)
+    const results = await Promise.allSettled(
+      matchedSources.map((source, i) => fetchExample(source, i, false))
+    );
+
+    // Remove from loading
+    setLoadingIds(prev => {
+      const next = new Set(prev);
+      ids.forEach(id => next.delete(id));
+      return next;
+    });
+
+    const failures = results.filter(r => r.status === 'rejected');
+    if (failures.length > 0) {
+      setStatus(`★ ${question.question} (${failures.length} failed)`);
+    } else {
       setStatus(`★ ${question.question}`);
-    } catch (err) {
-      setStatus(`☒ Failed: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setLoading(false);
     }
   };
 
   // Fetch data from a single data source
   const fetchExample = async (query: typeof DATA_SOURCES[0], colorIndex?: number, clearDemo = true) => {
-    setLoading(true);
+    const startTime = performance.now();
+
+    // Add to per-source loading state (non-blocking)
+    setLoadingIds(prev => new Set([...prev, query.id]));
     setCurrentQuery(query.id);
     setIsDemo(false); // Stop demo cycling when user loads real data
 
-    // Clear demo data when loading real data
-    if (clearDemo) {
-      setSeries((prev) => prev.filter((s) => s.source !== 'demo'));
+    // Always clear demo waveforms when loading real data
+    setSeries((prev) => prev.filter((s) => s.source !== 'demo'));
+
+    // Helper to calculate size of Float64Arrays (8 bytes per element)
+    const calcSize = (timestamps: { length: number }, values: { length: number }) =>
+      (timestamps.length + values.length) * 8;
+
+    // 1. Check local cache first (DuckDB)
+    try {
+      const cached = await db.querySeries(query.id);
+      if (cached.timestamps.length > 0) {
+        const latencyMs = Math.round(performance.now() - startTime);
+        const sizeBytes = calcSize(cached.timestamps, cached.values);
+        logFetch({ seriesId: query.id, label: query.label, source: 'cache', points: cached.timestamps.length, latencyMs, sizeBytes });
+        setStatus(`★ ${query.label} (from cache)`);
+
+        const license = PROVIDER_LICENSES[query.provider] || { type: 'unknown' as const, shareable: false };
+        setSeries((prev) => {
+          const filtered = prev.filter((s) => s.id !== query.id);
+          const newSeries: SeriesData = {
+            id: query.id,
+            label: query.label,
+            timestamps: cached.timestamps,
+            values: cached.values,
+            color: SERIES_COLORS[(colorIndex ?? filtered.length) % SERIES_COLORS.length],
+            source: 'cache',
+            provider: query.provider,
+            license,
+            pointCount: cached.timestamps.length,
+          };
+          return [...filtered, newSeries];
+        });
+        setLoadingIds(prev => { const next = new Set(prev); next.delete(query.id); return next; });
+        return;
+      }
+    } catch (e) {
+      // No cached data
     }
 
-    // Try P2P first
+    // 2. Try P2P network
     let p2pResult: { timestamps: number[]; values: number[]; peerId: string } | null = null;
     const mesh = getNetworkMesh();
     if (mesh && mesh.getStats().directPeers > 0) {
@@ -1353,7 +1473,9 @@ function App() {
 
     if (p2pResult) {
       // Got data from P2P!
-      console.log(`[P2P] Got ${query.label} from peer ${p2pResult.peerId.slice(0, 8)}`);
+      const latencyMs = Math.round(performance.now() - startTime);
+      const sizeBytes = calcSize(p2pResult.timestamps, p2pResult.values);
+      logFetch({ seriesId: query.id, label: query.label, source: 'p2p', peerId: p2pResult.peerId, points: p2pResult.timestamps.length, latencyMs, sizeBytes });
       setStatus(`★ ${query.label} (from peer ${p2pResult.peerId.slice(0, 8)})`);
 
       // Insert into local DB
@@ -1386,11 +1508,11 @@ function App() {
       if (license.shareable) {
         addToLocalData(query.id);
       }
-      setLoading(false);
+      setLoadingIds(prev => { const next = new Set(prev); next.delete(query.id); return next; });
       return;
     }
 
-    // Fallback to API
+    // 3. Fallback to API (last resort)
     setStatus(`Fetching ${query.label} from API...`);
 
     try {
@@ -1498,6 +1620,33 @@ function App() {
           forceDemoSource = true;
           break;
         }
+        case 'fred': {
+          try {
+            const fetcher = new FREDFetcher(); // Uses DEMO_KEY by default
+            const seriesId = query.params.seriesId as string;
+            const result = await fetcher.fetchSeries(seriesId);
+            if (result.ok) {
+              points = result.value.points.map((p) => ({
+                timestamp: Number(p.eventTime),
+                value: p.value
+              }));
+            } else {
+              throw new Error(result.error.message);
+            }
+          } catch (e) {
+            // Fallback to demo data if API fails (rate limiting, CORS, etc.)
+            console.warn('[FRED] API failed, using demo data:', e);
+            const { createDemoFREDData } = await import('./data/fetchers/fred');
+            const seriesId = query.params.seriesId as string;
+            const demoPoints = createDemoFREDData(seriesId, 365);
+            points = demoPoints.map((p) => ({
+              timestamp: Number(p.eventTime),
+              value: p.value
+            }));
+            forceDemoSource = true;
+          }
+          break;
+        }
         default:
           throw new Error(`Unknown provider: ${query.provider}`);
       }
@@ -1519,6 +1668,11 @@ function App() {
       const isDemo = query.provider.startsWith('demo') || forceDemoSource;
       const source: DataSource = isDemo ? 'demo' : 'api';
       const license = PROVIDER_LICENSES[query.provider] || { type: 'unknown' as const, shareable: false };
+
+      // Log the fetch
+      const latencyMs = Math.round(performance.now() - startTime);
+      const sizeBytes = points.length * 16; // timestamp (8) + value (8) per point
+      logFetch({ seriesId: query.id, label: query.label, source: isDemo ? 'demo' : 'api', points: points.length, latencyMs, sizeBytes });
 
       // Query back and add to series
       const res = await db.querySeries(query.id);
@@ -1564,7 +1718,7 @@ function App() {
       console.error('Fetch failed:', err);
       setStatus(`☒ ${query.label} failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
-      setLoading(false);
+      setLoadingIds(prev => { const next = new Set(prev); next.delete(query.id); return next; });
     }
   };
 
@@ -1797,6 +1951,102 @@ function App() {
           >
             Monitor
           </a>
+          {/* Fetch Log Button */}
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => setShowFetchLog(!showFetchLog)}
+              style={{
+                color: fetchLog.length > 0 ? '#daf902' : '#666',
+                background: 'transparent',
+                border: '1px solid #333',
+                borderRadius: '4px',
+                fontSize: '11px',
+                padding: '4px 8px',
+                cursor: 'pointer',
+                transition: 'all 0.2s',
+              }}
+              onMouseEnter={(e) => {
+                (e.target as HTMLElement).style.borderColor = '#daf902';
+              }}
+              onMouseLeave={(e) => {
+                (e.target as HTMLElement).style.borderColor = '#333';
+              }}
+            >
+              Log {fetchLog.length > 0 && `(${fetchLog.length})`}
+            </button>
+            {showFetchLog && (
+              <div style={{
+                position: 'absolute',
+                top: '100%',
+                right: 0,
+                marginTop: '8px',
+                background: '#0a0a0a',
+                border: '1px solid #333',
+                borderRadius: '6px',
+                padding: '0',
+                minWidth: '320px',
+                maxHeight: '300px',
+                overflowY: 'auto',
+                zIndex: 1000,
+                boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
+              }}>
+                <div style={{ padding: '8px 12px', color: '#888', fontSize: '10px', borderBottom: '1px solid #222', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>Fetch Activity Log</span>
+                  {fetchLog.length > 0 && (
+                    <button
+                      onClick={() => setFetchLog([])}
+                      style={{ background: 'transparent', border: 'none', color: '#666', cursor: 'pointer', fontSize: '10px' }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                {fetchLog.length === 0 ? (
+                  <div style={{ padding: '16px', color: '#555', fontSize: '11px', textAlign: 'center' }}>
+                    No fetches yet
+                  </div>
+                ) : (
+                  fetchLog.map((entry) => (
+                    <div
+                      key={entry.id}
+                      style={{
+                        padding: '8px 12px',
+                        borderBottom: '1px solid #1a1a1a',
+                        fontSize: '11px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                        <span style={{ color: '#ccc', fontWeight: 500 }}>{entry.label}</span>
+                        <span style={{
+                          color: entry.source === 'cache' ? '#888' : entry.source === 'p2p' ? '#7fff7f' : entry.source === 'api' ? '#00eeee' : '#ff9f1c',
+                          textTransform: 'uppercase',
+                          fontSize: '9px',
+                          padding: '2px 6px',
+                          background: entry.source === 'cache' ? '#1a1a1a' : entry.source === 'p2p' ? '#0a1a0a' : entry.source === 'api' ? '#0a1a1a' : '#1a150a',
+                          borderRadius: '3px',
+                        }}>
+                          {entry.source}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#666', fontSize: '10px' }}>
+                        <span>
+                          {entry.points.toLocaleString()} pts
+                          {entry.peerId && ` · peer ${entry.peerId.slice(0, 8)}`}
+                        </span>
+                        <span style={{ display: 'flex', gap: '8px' }}>
+                          <span style={{ color: entry.latencyMs < 100 ? '#7fff7f' : entry.latencyMs < 500 ? '#daf902' : '#ff9f1c' }}>
+                            {entry.latencyMs}ms
+                          </span>
+                          <span>{entry.sizeBytes > 1024 ? `${(entry.sizeBytes / 1024).toFixed(1)}KB` : `${entry.sizeBytes}B`}</span>
+                          <span>{new Date(entry.timestamp).toLocaleTimeString()}</span>
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Right: Wallet Connect Button */}
@@ -1936,7 +2186,7 @@ function App() {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
           {DATA_SOURCES.map((src) => {
             const isActive = series.some((s) => s.id === src.id);
-            const isLoading = loading && currentQuery === src.id;
+            const isLoading = loadingIds.has(src.id);
             return (
               <button
                 key={src.id}
@@ -1949,7 +2199,7 @@ function App() {
                     fetchExample(src, undefined, false);
                   }
                 }}
-                disabled={loading}
+                disabled={isLoading}
                 className={isLoading ? 'd4-chip--loading' : ''}
                 style={{
                   padding: '8px 14px',
@@ -1957,14 +2207,13 @@ function App() {
                   color: isLoading ? '#daf902' : isActive ? '#7fff7f' : '#666',
                   border: `1px solid ${isLoading ? '#daf902' : isActive ? '#7fff7f33' : '#333'}`,
                   borderRadius: '4px',
-                  cursor: loading ? 'not-allowed' : 'pointer',
+                  cursor: isLoading ? 'not-allowed' : 'pointer',
                   fontSize: '12px',
                   fontFamily: 'monospace',
-                  opacity: loading && !isLoading ? 0.4 : 1,
                   transition: 'all 0.15s ease',
                 }}
                 onMouseEnter={(e) => {
-                  if (!loading && !isActive) {
+                  if (!isLoading && !isActive) {
                     e.currentTarget.style.borderColor = '#daf902';
                     e.currentTarget.style.color = '#daf902';
                   }
