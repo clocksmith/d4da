@@ -1,8 +1,13 @@
 /**
  * TransferHistory - Timeline view of data transfers
+ *
+ * Queries transfer_log table from DuckDB for historical transfer data.
+ * Also supports real-time updates via transfer event listener.
  */
 
 import { useState, useEffect, useMemo } from 'preact/hooks';
+import { getDatabaseService } from '../../lib/db-singleton';
+import { addTransferListener } from '../../network/transfer-logger';
 
 // =============================================================================
 // Types
@@ -64,20 +69,57 @@ export function TransferHistory({ refreshKey }: Props) {
   const [page, setPage] = useState(0);
   const pageSize = 20;
 
-  // Fetch transfer history from global network/DuckDB
+  // Fetch transfer history from DuckDB
   useEffect(() => {
     const fetchTransfers = async () => {
-      // TODO: Fetch from DuckDB transfer_log table
-      // For now, generate demo data if network is active
-      const network = window.__D4DA_NETWORK__;
-      if (network) {
-        // Demo data - replace with actual DuckDB query
-        const demoTransfers: TransferRecord[] = [];
-        setTransfers(demoTransfers);
+      try {
+        const db = getDatabaseService();
+        await db.init();
+
+        // Query last 7 days of transfers
+        const now = Date.now();
+        const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+        const records = await db.queryTransferLog(weekAgo, now, 1000);
+
+        const transferRecords: TransferRecord[] = records.map((r) => ({
+          id: r.id,
+          timestamp: r.timestamp,
+          contentHash: r.contentHash,
+          fromPeer: r.fromPeer,
+          toPeer: r.toPeer,
+          sizeBytes: r.sizeBytes,
+          durationMs: r.durationMs,
+          success: r.success,
+          receiptId: r.receiptId,
+        }));
+
+        setTransfers(transferRecords);
+      } catch (err) {
+        console.warn('[TransferHistory] Failed to fetch transfers:', err);
       }
     };
 
     fetchTransfers();
+
+    // Subscribe to real-time transfer events
+    const unsubscribe = addTransferListener((record) => {
+      setTransfers((prev) => [
+        {
+          id: record.id,
+          timestamp: record.timestamp,
+          contentHash: record.contentHash,
+          fromPeer: record.fromPeer,
+          toPeer: record.toPeer,
+          sizeBytes: record.sizeBytes,
+          durationMs: record.durationMs,
+          success: record.success,
+          receiptId: record.receiptId,
+        },
+        ...prev,
+      ]);
+    });
+
+    return () => unsubscribe();
   }, [refreshKey]);
 
   const filteredTransfers = useMemo(() => {

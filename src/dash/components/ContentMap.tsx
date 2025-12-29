@@ -1,8 +1,13 @@
 /**
  * ContentMap - Shows what content is available and where
+ *
+ * Queries DHT for content providers and local content store for cached data.
+ * Shows content distribution across the network.
  */
 
 import { useState, useEffect, useMemo } from 'preact/hooks';
+import { getDatabaseService } from '../../lib/db-singleton';
+import { getNetworkDHT } from '../../network';
 import type { NetworkStats } from '../hooks/useNetworkStats';
 
 // =============================================================================
@@ -62,11 +67,53 @@ export function ContentMap({ stats, refreshKey }: Props) {
   // Fetch content from DHT and local storage
   useEffect(() => {
     const fetchContent = async () => {
-      // TODO: Query DHT content providers and local content store
-      // For now, return empty - will be populated when DuckDB integration is complete
-      const network = window.__D4DA_NETWORK__;
-      if (network) {
-        // Demo: empty for now
+      try {
+        const db = getDatabaseService();
+        await db.init();
+
+        // Get content stats from DuckDB
+        const contentStats = await db.getContentStats();
+
+        // Get DHT instance for provider info
+        const dht = getNetworkDHT();
+
+        // List all indexed content hashes
+        const hashes = await db.listContentHashes();
+
+        const contentRecords: ContentRecord[] = [];
+
+        for (const hash of hashes) {
+          // Get index record for this hash
+          const indexRecord = await db.getContentIndex(hash);
+
+          // Get providers from DHT if available
+          let providers: string[] = [];
+          let providerCount = 0;
+
+          if (dht) {
+            // Check if this content has providers
+            const findResult = await dht.findProviders(hash as any);
+            if (findResult.ok) {
+              providers = findResult.value; // Array of PeerId strings
+              providerCount = providers.length;
+            }
+          }
+
+          contentRecords.push({
+            hash,
+            feedId: indexRecord?.feedId,
+            sizeBytes: indexRecord?.sizeBytes ?? 0,
+            providerCount: Math.max(providerCount, 1), // At least local
+            providers: providers.length > 0 ? providers : ['local'],
+            lastAnnounced: indexRecord?.lastAccessed ?? Date.now(),
+            timesServed: indexRecord?.accessCount ?? 0,
+            isLocal: true, // If it's in our index, it's local
+          });
+        }
+
+        setContent(contentRecords);
+      } catch (err) {
+        console.warn('[ContentMap] Failed to fetch content:', err);
         setContent([]);
       }
     };
