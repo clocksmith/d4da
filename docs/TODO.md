@@ -1,79 +1,100 @@
 # D4DA TODO / Roadmap (December 2025)
 
-This file tracks concrete remaining work to reach a real Phase 2 release.
+Tracks remaining work from VISION.md. Code is complete; remaining items are deployment and product features.
 
-Status markers:
-- [x] complete
-- [ ] not complete / in progress
+**Numbering:** Sequential (1 → 2 → 3) means dependency. Letters (2a, 2b) mean parallel.
 
-## Phase 1 (Substrate) — Complete
+---
 
-- [x] Layer 2 Catalog + attestation
-- [x] Layer 3 Storage (bi-temporal DuckDB + content-addressed ContentStore)
-- [x] Layer 4 Execution (ASOF JOIN, prepared statements)
-- [x] Layer 5 Transport (Arrow IPC, zero-copy worker bridge)
-- [x] Layer 6 Presentation (renderer + core UI + plugin host; plugins still mock data)
-- [x] Bench app wired at `/bench/`
+## 1. Deployment (Blocks Everything)
 
-## Phase 2 (Network + Payments) — In Progress
+### 1a. Signaling Server
+- [ ] Deploy signaling + TURN server to hosting provider (Fly.io, Railway, etc.)
+- [ ] Configure real bootstrap nodes with deployed URLs
 
-### P0 Build / Type Safety (blocks shipping)
+### 1b. Settlement Contract (Base L2)
+- [ ] Deploy settlement contract to Base Sepolia (`contracts/README.md`)
+- [ ] Update contract address in `src/settlement/contract.ts`
+- [ ] Deploy to Base mainnet
+- [ ] Configure treasury/data-fund multisig
 
-- [x] Remove `.ts` extensions from `src/network/*` imports
-- [x] Remove broken static-data generator script
-- [x] Fix remaining TypeScript errors (network/ArrayBuffer paths); verify `npm run type-check` passes clean
-- [x] Add minimal lint/format guard to prevent regressions (`eslint.config.js`, `npm run lint`)
+---
 
-### P1 ContentStore announce wiring
+## 2. Product Features (After Deployment)
 
-- [x] `registerContentAnnouncer()` wired in network bootstrap
-- [x] Hashes announced to DHT with license gating
-- [x] Validate announce/propagation across real peers (not just local)
-- [x] Remove any remaining duplicate hash tracking in `db_internal.ts` (uses PK constraint)
+### 2a. Paid Data Feeds
+- [ ] Enable pricing on contributor feeds (per-query or subscription)
+- [ ] Wire payment flow through Base L2 contract
+- [ ] Display earnings in ContributorPortal
 
-### P2 P2P fetch pipeline
+### 2b. Plugin Marketplace
+- [ ] Plugin listing/discovery UI
+- [ ] Paid plugins with 70/30 revenue share (creator/platform)
+- [ ] Plugin purchase flow via Base L2
 
-- [x] Signaling server implemented (`npm run signaling`)
-- [x] `fetchData()` implements P2P-first hierarchy with license gate
-- [ ] Deploy signaling + TURN and configure real bootstrap nodes
-- [x] Validate fetch order: local cache → DHT providers → P2P transfer → API fallback
-- [x] Implement DHT prefix/topic queries (`queryByPrefix()` in dht.ts, wired to decentralized-signaling.ts)
-- [x] Generate, persist, and surface transfer receipts for P2P fetches
+### 2c. Enterprise API
+- [ ] Rate-limited API endpoints for bulk access
+- [ ] API key management
+- [ ] Usage metering and billing
 
-### Settlement / staking (Base L2 only)
+### 2d. Community Features
+- [ ] Contributor leaderboards (data volume, quality scores)
+- [ ] Data bounties (community requests specific feeds)
+- [ ] Plugin showcase with reviews/ratings
+- [ ] Automated validation pipelines (re-fetch and verify sources)
 
-- [x] Reward split calculation (50/20/20/10) implemented in batcher
-- [ ] Deploy settlement contract to Base Sepolia and update address in `src/settlement/contract.ts`
-- [ ] Deploy to Base mainnet and configure treasury/data-fund multisig
-- [x] Wire weekly batch scheduler and end-to-end settlement path (`src/settlement/init.ts`)
-- [x] Implement staking and validator slashing hooks (`src/settlement/staking.ts`)
+---
 
-### Plugins + Portable Truth
+## 3. Scale (After 2a, 2b Operational)
 
-- [x] Expose real DuckDB feeds to plugins (extended `querySeries()` with options)
-- [x] Implement Portable Truth UI (`PortableTruthExporter.tsx`, `PortableTruthVerifier.tsx`)
-- [x] Add contributor license UX and redistributable gating (`ContributorLicenseAgreement.tsx`)
+### 3a. Decentralization
+- [ ] Remove signaling server dependency (DHT-based signaling fully operational)
+- [ ] Supernode incentives for high-uptime peers
 
-### Dashboard (`/dash/`)
+### 3b. Platform Expansion
+- [ ] Mobile web optimization
+- [ ] Desktop app for heavy queries (DuckDB-rs native)
+- [ ] Institutional partnerships / enterprise contracts
 
-- [x] Backfill dashboard panels with real DuckDB tables (storage stats, receipt counts wired)
-- [x] Add prune/export actions (`StorageManager.tsx` with export/prune/clear controls)
+---
 
-## Bench / Performance Exit Gates
+## Completed (Archive)
 
-- [x] OPFS throughput benchmark
-- [x] ASOF JOIN latency benchmark
-- [x] Canvas FPS benchmark
-- [x] Add persistence check to OPFS gate (`src/bench/opfs-persistence.ts`, reload + verify rows)
-- [x] Add CI automation for `/bench/` via Playwright (`scripts/run-benchmarks.mjs`, `npm run bench:ci`)
+<details>
+<summary>Phase 1 (Substrate)</summary>
 
-## Testing & CI
+- Layer 2 Catalog + attestation
+- Layer 3 Storage (bi-temporal DuckDB + content-addressed ContentStore)
+- Layer 4 Execution (ASOF JOIN, prepared statements)
+- Layer 5 Transport (Arrow IPC, zero-copy worker bridge)
+- Layer 6 Presentation (renderer + core UI + plugin host)
+- Bench app at `/bench/`
+</details>
 
-- [x] Add unit tests for core modules (`result.test.ts`, `dht.test.ts`, `receipts.test.ts`)
-- [x] Enable Playwright E2E runs in CI (`.github/workflows/ci.yml`)
-- [x] Add benchmark regression detection to CI (`src/bench/baseline.ts`, `npm run bench:ci`)
+<details>
+<summary>Phase 2 Code (Network + Payments)</summary>
 
-## Documentation
+- P0: Build fixes, lint guard (`eslint.config.js`)
+- P1: ContentStore announce wiring, DHT integration
+- P2: Signaling server (`npm run signaling`), P2P fetch pipeline, DHT prefix queries
+- Settlement: Reward split (50/20/20/10), batch scheduler, staking hooks (`src/settlement/staking.ts`)
+- Plugins: Real DuckDB feeds, Portable Truth UI, contributor license UX
+- Dashboard: Real stats, prune/export actions
+</details>
 
-- [x] Keep this TODO aligned with README/ARCHITECTURE status
-- [x] Create SECURITY.md (`docs/SECURITY.md` - vulnerability reporting, security model)
+<details>
+<summary>Testing & CI</summary>
+
+- Unit tests (`result.test.ts`, `dht.test.ts`, `receipts.test.ts`)
+- GitHub Actions CI (`.github/workflows/ci.yml`)
+- Benchmark regression detection (`npm run bench:ci`)
+- OPFS persistence check
+</details>
+
+<details>
+<summary>Documentation</summary>
+
+- SECURITY.md
+- RISKS.md
+- contracts/README.md (deployment instructions)
+</details>

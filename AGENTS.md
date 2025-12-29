@@ -90,35 +90,22 @@ docs/              # Documentation
 - **viem/wagmi:** Use existing viem library. Do not add ethers.js
 - **Batching:** Never settle individual transactions. Always batch receipts (weekly)
 
-## Implementation Priorities
+## Implementation Status
 
-Phase 1 (Seed the Network) is COMPLETE. Current focus is **fixing build and wiring scaffolding**.
+Phase 1 (Substrate) and Phase 2 code are **complete**. The build passes `npm run type-check` and `npm run build`.
 
-**Documentation hygiene:** Keep `README.md`, `TODO.md`, and `ARCHITECTURE.md` status sections aligned with actual build/network state. Do not claim payments, real-time/HFT, or deployed contracts until verified by `npm run type-check` and integration tests.
+**What's implemented:**
+- All six layers wired and functional
+- P2P network (DHT, WebRTC, transfer receipts)
+- Settlement (batch scheduler, 50/20/20/10 rewards, staking/slashing hooks)
+- Plugins with real DuckDB data
+- CI with Playwright E2E and benchmark regression detection
 
-### Immediate Priorities (P0-P2)
+**What requires deployment:**
+- Signaling server (`server/signaling.ts` ready, needs hosting)
+- Settlement contract (`contracts/` ready, needs Base Sepolia deployment)
 
-**P0 — Fix Build (Blocks Everything):**
-- Remove `.ts` extensions from `src/network/*.ts` imports
-- Fix ArrayBuffer type issues in `bridge.ts`, `transfer.ts`
-- Fix/delete broken `scripts/generate-static-data.ts`
-- Run `npm run type-check` clean
-
-**P1 — Wire ContentStore:**
-- Call `registerContentAnnouncer()` in network bootstrap
-- Pipe hashes to `KademliaDHT.announce()`
-- Remove duplicate tracking in `db_internal.ts`
-
-**P2 — Complete Fetch Pipeline:**
-- Connect `fetchData()` stubs to ContentStore + DHT
-- Deploy signaling server for WebRTC
-
-### Phase 2: P2P Network & Payments (SCAFFOLDED — NEEDS WIRING)
-
-1. **P2P Data Network** - DHT, WebRTC, transfer (scaffolded, not wired)
-2. **Transfer Receipts** - Signed receipts (scaffolded)
-3. **Base L2 Settlement** - Weekly batch settlement (scaffolded, contract not deployed)
-4. **Reward Calculation** - 50/20/20/10 split implemented (contract undeployed)
+See `docs/TODO.md` for deployment checklist.
 
 ## Common Tasks
 

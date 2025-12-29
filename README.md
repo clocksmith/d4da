@@ -185,18 +185,13 @@ Settlement: Transfer receipts with Proof-of-Utility (actual query counts), batch
 
 | Component | Status |
 |-----------|--------|
-| Phase 1 (Catalog, Attestation, Plugins, Bootstrap) | ✓ Complete |
-| ContentStore (unified hash storage) | ✓ Implemented (license-aware announce gating) |
-| Network Layer (DHT, WebRTC, Receipts) | ✓ Wired — DHT announce + P2P fetch pipeline complete |
-| Settlement Layer (Batch, Contract, Scheduler) | ⚠ Scheduler wired — contract not deployed to Base Sepolia |
-| Type Errors | ✓ Clean — `npm run type-check` passes |
-| P2P Fetch Integration | ✓ Complete — cache → DHT → P2P → API fallback |
-| Signaling Server | ✓ Implemented (not deployed to production) |
-| Portable Truth UI | ✓ Implemented (`PortableTruthExporter.tsx`, `PortableTruthVerifier.tsx`) |
-| Plugins data | ✓ Real DuckDB feeds wired (query options supported) |
-| Dashboard | ✓ Real storage/receipt stats from DuckDB |
+| All 6 Layers | Code complete, build passes |
+| Network (DHT, WebRTC, Receipts) | Wired |
+| Settlement (Batch, Rewards, Staking) | Code complete |
+| Plugins | Real DuckDB data |
+| CI | GitHub Actions + benchmark regression |
 
-**Remaining:** Deploy settlement contract to Base Sepolia. See [TODO.md](docs/TODO.md) for full roadmap.
+**Deployment pending:** Signaling server and Base L2 contract. See [TODO.md](docs/TODO.md).
 
 ## Style Guide
 
