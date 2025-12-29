@@ -26,9 +26,10 @@ This document describes the six-layer architecture of D4DA, including component 
 - Deploy signaling + TURN servers to production
 - Deploy settlement contract to Base Sepolia (then mainnet)
 - Implement staking and validator slashing hooks
-- Add contributor license UX
 
 ### Recently Completed
+
+- Contributor license UX (`ContributorLicenseAgreement.tsx`, `LicenseBadge`)
 
 - DHT announce wiring (`registerContentAnnouncer()` in network bootstrap)
 - P2P fetch pipeline (cache → DHT → P2P → API fallback)

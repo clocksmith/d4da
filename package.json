@@ -8,6 +8,9 @@
     "preview": "vite preview",
     "bench": "vite preview --open /bench/",
     "type-check": "tsc --noEmit",
+    "lint": "eslint src/ --ext .ts,.tsx",
+    "lint:fix": "eslint src/ --ext .ts,.tsx --fix",
+    "check": "npm run type-check && npm run lint",
     "deploy": "npm run build && firebase deploy --only hosting",
     "signaling": "tsx server/signaling.ts",
     "dev:p2p": "concurrently \"npm run signaling\" \"npm run dev\"",
@@ -23,6 +26,7 @@
     "viem": "^2.40.3"
   },
   "devDependencies": {
+    "@eslint/js": "^9.0.0",
     "@playwright/test": "^1.57.0",
     "@preact/preset-vite": "^2.10.2",
     "@types/node": "^20.0.0",
@@ -31,10 +35,12 @@
     "@types/ws": "^8.18.1",
     "@webgpu/types": "^0.1.68",
     "concurrently": "^8.2.0",
+    "eslint": "^9.0.0",
     "playwright": "^1.57.0",
     "ts-proto": "^1.165.0",
     "tsx": "^4.7.0",
     "typescript": "^5.0.0",
+    "typescript-eslint": "^8.0.0",
     "vite": "^7.2.2",
     "vite-plugin-static-copy": "^3.1.4",
     "ws": "^8.18.3"

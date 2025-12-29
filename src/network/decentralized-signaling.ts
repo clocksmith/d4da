@@ -261,15 +261,15 @@ export class DecentralizedSignaling {
 
   /**
    * Query DHT for messages by prefix
-   * Note: This assumes DHT supports prefix queries. If not, we need to:
-   * 1. Maintain a list of known peers we're negotiating with
-   * 2. Query each peer individually
+   * Uses DHT's queryByPrefix for efficient retrieval of all signaling messages
    */
   private async queryMessagesByPrefix(prefix: string): Promise<Array<{ key: string; value: string }>> {
-    // TODO: Implement prefix query on DHT
-    // For now, we return empty array and rely on direct peer queries
-    // This will be implemented when we add prefix query support to KademliaDHT
-    return [];
+    const result = await this.dht.queryByPrefix(prefix);
+    if (!result.ok) {
+      console.warn('[DecentralizedSignaling] Prefix query failed:', result.error);
+      return [];
+    }
+    return result.value;
   }
 
   /**

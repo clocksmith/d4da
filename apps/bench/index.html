@@ -92,12 +92,13 @@
     <div class="legend d4-card">
       <h3>Exit Gate Criteria</h3>
       <ul>
-        <li><strong>OPFS Throughput:</strong> 100k rows written in &lt;500ms, data persists after page reload</li>
+        <li><strong>OPFS Throughput:</strong> 100k rows written in &lt;500ms</li>
+        <li><strong>OPFS Persistence:</strong> Data survives simulated page reload, row count and checksum verified</li>
         <li><strong>ASOF JOIN Latency:</strong> 100k-row inequality join completes in &lt;50ms</li>
-        <li><strong>Canvas FPS:</strong> 100k points rendered at 60fps sustained, P99 frame time ≤32ms</li>
+        <li><strong>Canvas FPS:</strong> 100k points rendered at 60fps sustained, P99 frame time &le;32ms</li>
       </ul>
       <p>
-        Phase 0 is complete when all three benchmarks show <span class="d4-text-success">PASS</span>.
+        Phase 0 is complete when all four benchmarks show <span class="d4-text-success">PASS</span>.
         Results are exposed via <code>window.__BENCHMARK_SUCCESS__</code> for automation.
       </p>
     </div>

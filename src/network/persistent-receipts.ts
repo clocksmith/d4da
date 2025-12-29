@@ -184,6 +184,44 @@ export class PersistentReceiptStorage {
       request.onsuccess = () => resolve();
     });
   }
+
+  /**
+   * Delete all settled receipts.
+   * Returns the number of receipts deleted.
+   */
+  async clearSettled(): Promise<number> {
+    const all = await this.getAll();
+    const settled = all.filter((r) => r.settled);
+
+    for (const receipt of settled) {
+      await this.delete(receipt.id);
+    }
+
+    return settled.length;
+  }
+
+  /**
+   * Delete receipts older than a given timestamp.
+   * Returns the number of receipts deleted.
+   */
+  async deleteOlderThan(timestampMs: number): Promise<number> {
+    const all = await this.getAll();
+    const old = all.filter((r) => r.timestamp < timestampMs);
+
+    for (const receipt of old) {
+      await this.delete(receipt.id);
+    }
+
+    return old.length;
+  }
+
+  /**
+   * Get receipts older than a given timestamp.
+   */
+  async getOlderThan(timestampMs: number): Promise<TransferReceipt[]> {
+    const all = await this.getAll();
+    return all.filter((r) => r.timestamp < timestampMs);
+  }
 }
 
 // Singleton instance

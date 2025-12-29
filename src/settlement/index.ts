@@ -14,12 +14,14 @@
  * - Submit batches to Base L2 settlement contract
  * - Schedule automatic weekly settlements
  * - Track settlement status and statistics
+ * - Validator staking and slashing mechanics
  *
  * Architecture:
  * - types.ts: Settlement-specific types and configuration
  * - batch.ts: Receipt batching and reward calculation logic
  * - contract.ts: Base L2 contract interface using viem
  * - scheduler.ts: Automatic settlement scheduling
+ * - staking.ts: Validator registry and slashing hooks
  *
  * @module settlement
  */
@@ -52,6 +54,38 @@ export type { ContractConfig } from './contract';
 export { SettlementScheduler } from './scheduler';
 
 // =============================================================================
+// Staking Exports
+// =============================================================================
+
+export type {
+  SlashingReason,
+  SlashingSeverity,
+  SlashingConditions,
+  SlashingEvidence,
+  ValidatorStatus,
+  ValidatorInfo,
+  SlashingRecord,
+  StakeParams,
+  UnstakeParams,
+  ValidatorRegistry,
+  StakingConfig,
+} from './staking';
+
+export {
+  SLASH_PERCENTAGES,
+  DEFAULT_SEVERITY,
+  DEFAULT_STAKING_CONFIG,
+  InMemoryValidatorRegistry,
+  detectInvalidDataSlash,
+  detectUnavailableContentSlash,
+  detectConflictingAttestationSlash,
+  detectInvalidReceiptSlash,
+  verifyReceiptForSlashing,
+  createValidatorRegistry,
+  createSlashingConditions,
+} from './staking';
+
+// =============================================================================
 // Re-export Catalog Types Used by Settlement
 // =============================================================================
 
@@ -79,6 +113,9 @@ export type {
  *   BatchManager,
  *   DEFAULT_SETTLEMENT_CONFIG,
  *   DEFAULT_REWARD_SPLIT,
+ *   createValidatorRegistry,
+ *   verifyReceiptForSlashing,
+ *   detectInvalidDataSlash,
  * } from './settlement';
  *
  * // 1. Create settlement contract interface
@@ -117,5 +154,29 @@ export type {
  * // 7. Get settlement history
  * const history = scheduler.getHistory(10);
  * console.log('Recent settlements:', history);
+ *
+ * // 8. Validator staking example
+ * const registry = createValidatorRegistry({
+ *   minimumStake: 100000000000000000n, // 0.1 ETH
+ *   slashingEnabled: true,
+ * });
+ *
+ * // Register a validator
+ * const validator = await registry.register(validatorAddress, {
+ *   amount: 500000000000000000n, // 0.5 ETH
+ *   feeds: [feedId],
+ * });
+ *
+ * // Verify receipt and check for slashable offenses
+ * const slashConditions = await verifyReceiptForSlashing(
+ *   receipt,
+ *   registry,
+ *   { signatureValid: true, expectedHash, actualHash }
+ * );
+ *
+ * if (slashConditions.ok && slashConditions.value) {
+ *   // Validator should be slashed
+ *   await registry.slash(receipt.from, slashConditions.value);
+ * }
  * ```
  */
