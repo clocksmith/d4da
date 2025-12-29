@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { DatabaseService } from '../../lib/db';
+import { DatabaseService, type NetworkStatsSnapshot, type PeerHistoryRecord } from '../../lib/db';
 import { attachContentDatabase } from '../../lib/content-store';
 import { pluginHost } from '../../plugins/host';
 import { preventDefaults, handleFileDrop, generateDemoData, DEMO_WAVEFORMS, WAVEFORM_LABELS } from '../../lib/ingest';
@@ -73,8 +73,11 @@ type TabInventoryRecord = {
 };
 
 const TAB_INVENTORY_PREFIX = 'd4da_local_data_tab:';
-const TAB_INVENTORY_HEARTBEAT_MS = 3000;
-const TAB_INVENTORY_TTL_MS = 12000;
+// Note: background tabs throttle timers heavily; keep TTL large enough to avoid
+// "flapping" availability when a tab is not in the foreground.
+const TAB_INVENTORY_HEARTBEAT_MS = 10000;
+const TAB_INVENTORY_TTL_MS = 5 * 60 * 1000;
+const P2P_INVENTORY_ANNOUNCE_MS = 15000;
 
 // D4DA Brand Colors: 8 neon colors for series visualization
 const SERIES_COLORS = [
@@ -519,6 +522,15 @@ export function useMainController() {
     const now = Date.now();
     const fromTabs = readDeviceTabInventories(now);
 
+    // Prune stale peer inventories if they're no longer connected.
+    const mesh = getNetworkMesh();
+    const connectedPeers = new Set<string>(mesh?.getConnectedPeers?.() ?? []);
+    for (const peerId of peerDataMapRef.current.keys()) {
+      if (!connectedPeers.has(peerId)) {
+        peerDataMapRef.current.delete(peerId);
+      }
+    }
+
     // Merge in what connected peers have announced (best-effort; may be stale until next announce).
     for (const peerSeries of peerDataMapRef.current.values()) {
       peerSeries.forEach((id) => fromTabs.add(id));
@@ -565,6 +577,16 @@ export function useMainController() {
     if (!mesh || localDataRef.current.size === 0) return;
     mesh.announceData(Array.from(localDataRef.current));
   }, []);
+
+  // Keep peer inventories fresh even if a peer connects after we've fetched data.
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const mesh = getNetworkMesh();
+      if (!mesh || mesh.getStats().directPeers === 0) return;
+      announceLocalData();
+    }, P2P_INVENTORY_ANNOUNCE_MS);
+    return () => clearInterval(interval);
+  }, [announceLocalData]);
 
   const addToLocalData = useCallback((seriesId: string, license: LicenseInfo) => {
     if (!license.shareable) return;
@@ -644,6 +666,14 @@ export function useMainController() {
         recomputeP2PAvailable();
       };
 
+      // Announce what we have as soon as a new peer connects, so other tabs/devices
+      // don't need to wait for a later fetch or periodic heartbeat.
+      const originalOnPeerConnected = mesh['handlers'].onPeerConnected;
+      mesh['handlers'].onPeerConnected = (peerId: PeerId) => {
+        originalOnPeerConnected?.(peerId);
+        announceLocalData();
+      };
+
       // Best-effort cleanup (prevents permanently stale peer inventory).
       const originalOnPeerDisconnected = mesh['handlers'].onPeerDisconnected;
       mesh['handlers'].onPeerDisconnected = (peerId: PeerId) => {
@@ -670,6 +700,83 @@ export function useMainController() {
       clearTimeout(timeout);
     };
   }, [db]);
+
+  // Persist lightweight network stats for /dash charts.
+  const recordNetworkStats = useCallback(async () => {
+    const manager = getNetworkManagerInstance();
+    const mesh = getNetworkMesh();
+
+    const baseStats = manager?.getStats?.();
+    const discovery = baseStats?.discovery;
+    const dht = baseStats?.dht;
+    const transfer = baseStats?.transfer;
+    const meshStats = mesh?.getStats?.();
+
+    const peerList = mesh?.getConnectedPeers?.() ?? [];
+
+    const snapshot: NetworkStatsSnapshot = {
+      timestamp: Date.now(),
+      peers: {
+        total: discovery?.totalPeers ?? meshStats?.knownPeers ?? peerList.length,
+        active: discovery?.activePeers ?? peerList.length,
+        connected: discovery?.connectedPeers ?? meshStats?.directPeers ?? peerList.length,
+      },
+      dht: {
+        routingSize: dht?.routingTableSize ?? 0,
+        contentHashes: dht?.contentHashes ?? 0,
+        providers: dht?.totalProviders ?? 0,
+      },
+      mesh: {
+        direct: meshStats?.directPeers ?? 0,
+        known: meshStats?.knownPeers ?? 0,
+        relayed: meshStats?.messagesRelayed ?? 0,
+      },
+      transfer: {
+        requests: transfer?.totalRequests ?? 0,
+        success: transfer?.successfulTransfers ?? 0,
+        failed: transfer?.failedTransfers ?? 0,
+        bytes: transfer?.totalBytesReceived ?? 0,
+      },
+      storage: { items: 0, bytes: 0 },
+      receipts: { total: 0, settled: 0 },
+    };
+
+    await db.insertNetworkStats(snapshot);
+
+    if (peerList.length > 0) {
+      const peerRecords: PeerHistoryRecord[] = peerList.map((peerId) => ({
+        timestamp: snapshot.timestamp,
+        peerId,
+        state: 'connected',
+        reputation: 100,
+        transferCount: 0,
+      }));
+      await db.insertPeerHistory(peerRecords);
+    }
+  }, [db]);
+
+  useEffect(() => {
+    let alive = true;
+    let interval: ReturnType<typeof setInterval> | null = null;
+
+    db.init()
+      .then(() => {
+        if (!alive) return;
+
+        // Initial sample (best-effort; network can be offline).
+        recordNetworkStats().catch(() => {});
+
+        interval = setInterval(() => {
+          recordNetworkStats().catch(() => {});
+        }, 30000);
+      })
+      .catch(() => {});
+
+    return () => {
+      alive = false;
+      if (interval) clearInterval(interval);
+    };
+  }, [db, recordNetworkStats]);
 
   // Tagline cycling + demo waveform animation
   useEffect(() => {

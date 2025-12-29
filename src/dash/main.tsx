@@ -9,7 +9,7 @@
  */
 
 import { render } from 'preact';
-import { useState, useEffect, useCallback } from 'preact/hooks';
+import { useState, useEffect, useCallback, useMemo } from 'preact/hooks';
 import { NetworkOverview } from './components/NetworkOverview';
 import { PeerList } from './components/PeerList';
 import { PeerDetail } from './components/PeerDetail';
@@ -20,6 +20,7 @@ import { StatsChart } from './components/StatsChart';
 import { StorageManager } from './components/StorageManager';
 import { useNetworkStats } from './hooks/useNetworkStats';
 import { bootstrapNetwork, exposeNetworkForDashboard } from '../network';
+import { DatabaseService } from '../lib/db';
 import type { PeerInfo } from '../network/types';
 
 // Bootstrap network if not already available (standalone dashboard mode)
@@ -69,8 +70,26 @@ const getStatusDotClass = (state: string | undefined) => {
 function NetworkDashboard() {
   const [activeTab, setActiveTab] = useState<Tab>('peers');
   const [selectedPeer, setSelectedPeer] = useState<PeerInfo | null>(null);
+  const [dbReady, setDbReady] = useState(false);
 
   const { stats, isLoading, error } = useNetworkStats(2000); // 2s polling
+
+  const db = useMemo(() => new DatabaseService(), []);
+
+  useEffect(() => {
+    let alive = true;
+    db.init()
+      .then(() => {
+        if (!alive) return;
+        setDbReady(true);
+      })
+      .catch((err) => {
+        console.warn('[Dashboard] DB init failed:', err);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [db]);
 
   // Child components use stats.timestamp as refresh trigger (auto-increments every 2s)
   const refreshKey = stats?.timestamp ?? 0;
@@ -172,7 +191,7 @@ function NetworkDashboard() {
 
         {activeTab === 'receipts' && <ReceiptManager refreshKey={refreshKey} />}
 
-        {activeTab === 'charts' && <StatsChart refreshKey={refreshKey} />}
+        {activeTab === 'charts' && <StatsChart refreshKey={refreshKey} db={dbReady ? db : undefined} />}
 
         {activeTab === 'storage' && <StorageManager refreshKey={refreshKey} />}
       </div>
