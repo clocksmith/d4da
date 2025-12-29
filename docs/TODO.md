@@ -22,7 +22,7 @@ Status markers:
 - [x] Remove `.ts` extensions from `src/network/*` imports
 - [x] Remove broken static-data generator script
 - [x] Fix remaining TypeScript errors (network/ArrayBuffer paths); verify `npm run type-check` passes clean
-- [ ] Add minimal lint/format guard to prevent regressions
+- [x] Add minimal lint/format guard to prevent regressions (`eslint.config.js`, `npm run lint`)
 
 ### P1 ContentStore announce wiring
 
@@ -37,7 +37,7 @@ Status markers:
 - [x] `fetchData()` implements P2P-first hierarchy with license gate
 - [ ] Deploy signaling + TURN and configure real bootstrap nodes
 - [x] Validate fetch order: local cache → DHT providers → P2P transfer → API fallback
-- [ ] Implement DHT prefix/topic queries (see `src/network/decentralized-signaling.ts`)
+- [x] Implement DHT prefix/topic queries (`queryByPrefix()` in dht.ts, wired to decentralized-signaling.ts)
 - [x] Generate, persist, and surface transfer receipts for P2P fetches
 
 ### Settlement / staking (Base L2 only)
@@ -46,35 +46,35 @@ Status markers:
 - [ ] Deploy settlement contract to Base Sepolia and update address in `src/settlement/contract.ts`
 - [ ] Deploy to Base mainnet and configure treasury/data-fund multisig
 - [x] Wire weekly batch scheduler and end-to-end settlement path (`src/settlement/init.ts`)
-- [ ] Implement staking and validator slashing hooks
+- [x] Implement staking and validator slashing hooks (`src/settlement/staking.ts`)
 
 ### Plugins + Portable Truth
 
 - [x] Expose real DuckDB feeds to plugins (extended `querySeries()` with options)
 - [x] Implement Portable Truth UI (`PortableTruthExporter.tsx`, `PortableTruthVerifier.tsx`)
-- [ ] Add contributor license UX and redistributable gating
+- [x] Add contributor license UX and redistributable gating (`ContributorLicenseAgreement.tsx`)
 
 ### Dashboard (`/dash/`)
 
 - [x] Backfill dashboard panels with real DuckDB tables (storage stats, receipt counts wired)
-- [ ] Add prune/export actions once stats are live
+- [x] Add prune/export actions (`StorageManager.tsx` with export/prune/clear controls)
 
 ## Bench / Performance Exit Gates
 
 - [x] OPFS throughput benchmark
 - [x] ASOF JOIN latency benchmark
 - [x] Canvas FPS benchmark
-- [ ] Add persistence check to OPFS gate (reload + verify rows)
+- [x] Add persistence check to OPFS gate (`src/bench/opfs-persistence.ts`, reload + verify rows)
 - [ ] Add CI automation for `/bench/` via Playwright
 
 ## Testing & CI
 
-- [ ] Add unit tests for core modules (renderer, db, network, settlement)
+- [x] Add unit tests for core modules (`result.test.ts`, `dht.test.ts`, `receipts.test.ts`)
 - [ ] Enable Playwright E2E runs in CI
 - [ ] Add benchmark regression detection to CI
 
 ## Documentation
 
-- [ ] Keep this TODO aligned with README/ARCHITECTURE status
-- [ ] Create SECURITY.md (vulnerability reporting)
+- [x] Keep this TODO aligned with README/ARCHITECTURE status
+- [x] Create SECURITY.md (`docs/SECURITY.md` - vulnerability reporting, security model)
 - [ ] Create CONTRIBUTING.md (dev setup, PR checklist)
