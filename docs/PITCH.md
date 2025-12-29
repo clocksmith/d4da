@@ -19,6 +19,6 @@
 - Do mention “rate-limit-free,” “standardized/normalized,” and “cross-verified” as the practical benefits.
 - Do keep it under 30 seconds; swap in the developer or investor variant based on audience.
 - Do remind that D4DA is a historical archive with weekly batch settlement on Base L2 (not real-time, not multi-chain).
-- Do state current readiness: P2P (DHT/WebRTC) scaffolded; signaling/TURN and Base L2 contract not yet deployed; plugins still use mock data.
+- Do state current readiness: P2P network wired (DHT, WebRTC, receipts); signaling server and Base L2 contract need deployment.
 - Don’t dive into token splits, batching cadence, or protocol minutiae in the elevator pitch.
 - Don’t claim real-time trading or multi-chain support; emphasize historical archive and Base L2 only.

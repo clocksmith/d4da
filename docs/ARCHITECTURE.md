@@ -8,36 +8,19 @@ This document describes the six-layer architecture of D4DA, including component 
 
 ## Current Implementation State (December 2025)
 
-| Component | Status | Notes |
-|-----------|--------|-------|
-| Layer 6: Presentation | ✓ Complete | WebGPU, plugins, UI, Portable Truth export/verify |
-| Layer 5: Transport | ✓ Complete | Arrow IPC, zero-copy transfer |
-| Layer 4: Execution | ✓ Complete | DuckDB queries, ASOF JOIN |
-| Layer 3: Storage | ✓ Complete | Bi-temporal + content-addressed |
-| Layer 2: Catalog | ✓ Complete | Metadata, attestation, search |
-| Layer 1: Network | ✓ Wired | DHT announce, P2P fetch pipeline, transfer receipts |
-| ContentStore | ✓ Implemented | `src/lib/content-store.ts` (license-gated announce) |
-| Settlement | ⚠ Code Complete | Scheduler wired (`src/settlement/init.ts`); contract not deployed |
-| Plugins | ✓ Real Data | `querySeries()` with options; no more mock sine waves |
-| Dashboard | ✓ Real Stats | Storage/receipt counts from DuckDB |
+All six layers are implemented and wired. The codebase passes `npm run type-check` and `npm run build`.
 
-### Remaining Work
+| Component | Status | Key Files |
+|-----------|--------|-----------|
+| Layer 6: Presentation | Complete | WebGPU renderer, Plugin SDK, Portable Truth UI |
+| Layer 5: Transport | Complete | Arrow IPC bridge, zero-copy transfer |
+| Layer 4: Execution | Complete | DuckDB queries, ASOF JOIN, Governor PID |
+| Layer 3: Storage | Complete | Bi-temporal schema, ContentStore facade |
+| Layer 2: Catalog | Complete | Metadata, attestation, search, license UX |
+| Layer 1: Network | Complete | DHT, WebRTC, transfer receipts, staking hooks |
+| Settlement | Code Complete | Batch scheduler, 50/20/20/10 rewards, staking/slashing |
 
-- Deploy signaling + TURN servers to production
-- Deploy settlement contract to Base Sepolia (then mainnet)
-- Implement staking and validator slashing hooks
-
-### Recently Completed
-
-- Contributor license UX (`ContributorLicenseAgreement.tsx`, `LicenseBadge`)
-
-- DHT announce wiring (`registerContentAnnouncer()` in network bootstrap)
-- P2P fetch pipeline (cache → DHT → P2P → API fallback)
-- Transfer receipt generation and persistence
-- Settlement scheduler (`src/settlement/init.ts`)
-- Portable Truth UI (`PortableTruthExporter.tsx`, `PortableTruthVerifier.tsx`)
-- Plugin real data wiring (extended `querySeries()` with options)
-- Dashboard backfill with real DuckDB tables
+**Deployment pending:** Signaling server and settlement contract require external hosting/wallets. See `docs/TODO.md` for deployment checklist.
 
 ---
 
@@ -674,12 +657,7 @@ export function attachContentDatabase(service: DatabaseService): void;
 export function registerContentAnnouncer(fn: AnnounceFn): void;
 ```
 
-**Wiring Status:** ✓ Complete
-
-1. ✓ `registerContentAnnouncer()` called in network bootstrap (`src/network/index.ts`)
-2. ✓ Announcements piped to `KademliaDHT.announce()`
-3. ✓ Storage routed through `contentStore.storeData()`
-4. ✓ Deduplication via DB PK constraint (no duplicate tracking needed)
+**Wiring:** `registerContentAnnouncer()` is called in network bootstrap, piping hashes to `KademliaDHT.announce()`. Deduplication uses DB primary key constraint.
 
 ---
 
