@@ -2,6 +2,7 @@ import { RotatingFour, LoadingFour } from '../../components/RotatingFour';
 import { useMainController } from './controller';
 import { MultiSeriesCanvas } from './components/MultiSeriesCanvas';
 import { SeriesTable } from './components/SeriesTable';
+import { CorrelationPanel } from './components/CorrelationPanel';
 import { formatDate, formatValue } from './format';
 
 function getSourceBadgeClass(source: string) {
@@ -425,6 +426,19 @@ export function MainApp() {
                   <SeriesTable series={series} />
                 )}
               </div>
+
+              {/* Correlation Panel - shows when 2+ series loaded */}
+              {series.length >= 2 && (
+                <div style={{ marginTop: 'var(--d4-space-10)' }}>
+                  <CorrelationPanel
+                    series={series}
+                    onSelectPair={(a, b) => {
+                      // Highlight the selected pair in the chart
+                      console.log('[Correlation] Selected pair:', a, b);
+                    }}
+                  />
+                </div>
+              )}
             </>
           ) : isLoadingAny && currentQuery ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--d4-space-8)', padding: 'var(--d4-space-12)' }}>

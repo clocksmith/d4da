@@ -21,6 +21,7 @@ import type { DataRequest, DataResponse } from './types';
 import type { Result } from '../lib/result';
 import { ok, err, apiError, ApiErrorCode } from '../lib/result';
 import type { WalletManager } from '../identity/wallet';
+import { logTransfer } from './transfer-logger';
 
 // =============================================================================
 // Receipt Signing
@@ -269,6 +270,17 @@ export class DataTransfer {
 
           const durationMs = Date.now() - startTime;
 
+          // Log transfer for dashboard/analytics
+          await logTransfer({
+            contentHash,
+            fromPeer: peer.id,
+            toPeer: options.fromAddress,
+            sizeBytes: result.value.data.byteLength,
+            durationMs,
+            success: true,
+            receiptId: result.value.receipt.id,
+          });
+
           return ok({
             ...result.value,
             durationMs,
@@ -278,6 +290,16 @@ export class DataTransfer {
         // Failed - try next peer
         lastError = result.error;
         this.discovery.recordFailedTransfer(peer.id);
+
+        // Log failed transfer attempt
+        await logTransfer({
+          contentHash,
+          fromPeer: peer.id,
+          toPeer: options.fromAddress,
+          sizeBytes: 0,
+          durationMs: Date.now() - startTime,
+          success: false,
+        });
       }
 
       // All peers failed

@@ -1,9 +1,13 @@
 /**
  * ReceiptManager - View and manage transfer receipts
+ *
+ * Uses persistent IndexedDB-backed storage for receipts.
+ * Supports batch settlement on Base L2.
  */
 
 import { useState, useEffect, useMemo } from 'preact/hooks';
 import type { TransferReceipt } from '../../catalog/types';
+import { getPersistentReceiptStorage } from '../../network/persistent-receipts';
 
 // =============================================================================
 // Types
@@ -48,12 +52,17 @@ export function ReceiptManager({ refreshKey }: Props) {
   const [page, setPage] = useState(0);
   const pageSize = 20;
 
-  // Fetch receipts from storage
+  // Fetch receipts from persistent IndexedDB storage
   useEffect(() => {
     const fetchReceipts = async () => {
-      // TODO: Fetch from receipt storage
-      // For now, return empty
-      setReceipts([]);
+      try {
+        const storage = getPersistentReceiptStorage();
+        const allReceipts = await storage.getAll();
+        setReceipts(allReceipts);
+      } catch (err) {
+        console.warn('[ReceiptManager] Failed to fetch receipts:', err);
+        setReceipts([]);
+      }
     };
 
     fetchReceipts();

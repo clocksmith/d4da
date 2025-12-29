@@ -72,6 +72,30 @@ export type { PolymarketMarket, PolymarketToken, TimeSeriesPoint as PolymarketTi
 export { InternalStatsFetcher, STATS_METRICS, getInternalStatsFetcher } from './internal-stats';
 export type { StatsTimeSeriesPoint, StatsFetchResult, StatsMetric } from './internal-stats';
 
+// CDC - Public health data
+export { CDCFetcher, CDC_DATASETS, CDC_REGIONS, createDemoCDCData } from './cdc';
+export type { TimeSeriesPoint as CDCTimeSeriesPoint, FetchResult as CDCFetchResult } from './cdc';
+
+// USGS - Earthquake data
+export { USGSFetcher, USGS_QUERIES, USGS_REGIONS, createDemoUSGSData } from './usgs';
+export type { TimeSeriesPoint as USGSTimeSeriesPoint, FetchResult as USGSFetchResult } from './usgs';
+
+// EPA - Air quality data
+export { EPAFetcher, EPA_LOCATIONS, AQI_CATEGORIES, createDemoEPAData } from './epa';
+export type { TimeSeriesPoint as EPATimeSeriesPoint, FetchResult as EPAFetchResult } from './epa';
+
+// BLS - Employment data
+export { BLSFetcher, BLS_SERIES, BLS_SERIES_TITLES, createDemoBLSData } from './bls';
+export type { TimeSeriesPoint as BLSTimeSeriesPoint, FetchResult as BLSFetchResult } from './bls';
+
+// NOAA - Climate data
+export { NOAAFetcher, NOAA_STATIONS, NOAA_DATATYPES, createDemoNOAAData } from './noaa';
+export type { TimeSeriesPoint as NOAATimeSeriesPoint, FetchResult as NOAAFetchResult } from './noaa';
+
+// World Bank - Global economic indicators
+export { WorldBankFetcher, WORLDBANK_INDICATORS, WORLDBANK_COUNTRIES, createDemoWorldBankData } from './worldbank';
+export type { TimeSeriesPoint as WorldBankTimeSeriesPoint, FetchResult as WorldBankFetchResult } from './worldbank';
+
 // Re-export Result types and retry utilities for consumers
 export type { Result, ApiError, Ok, Err, RetryOptions } from '../../lib/result';
 export { ok, err, isOk, isErr, unwrap, unwrapOr, apiError, ApiErrorCode, retry, retryAsync } from '../../lib/result';
@@ -370,7 +394,7 @@ async function fetchFromPeer(
  * Determine which API fetcher to use based on feed metadata.
  */
 function selectFetcher(metadata: FeedFetchMetadata): {
-  fetcher: 'coinbase' | 'fred' | 'coingecko' | 'github' | 'openmeteo' | 'wikipedia' | 'manifold' | 'polymarket' | 'unknown';
+  fetcher: 'coinbase' | 'fred' | 'coingecko' | 'github' | 'openmeteo' | 'wikipedia' | 'manifold' | 'polymarket' | 'cdc' | 'usgs' | 'epa' | 'bls' | 'noaa' | 'worldbank' | 'unknown';
   params: Record<string, unknown>;
 } {
   const provider = metadata.source.provider?.toLowerCase();
@@ -541,6 +565,84 @@ function selectFetcher(metadata: FeedFetchMetadata): {
     };
   }
 
+  // CDC health data
+  if (provider?.includes('cdc') || url?.includes('cdc.gov') || url?.includes('data.cdc.gov')) {
+    return {
+      fetcher: 'cdc',
+      params: {
+        datasetType: metadata.source.metadata?.datasetType ?? 'ili',
+        region: metadata.source.metadata?.region,
+        state: metadata.source.metadata?.state,
+        count: metadata.source.metadata?.count ?? 104,
+      },
+    };
+  }
+
+  // USGS earthquake data
+  if (provider?.includes('usgs') || url?.includes('usgs.gov') || url?.includes('earthquake.usgs.gov')) {
+    return {
+      fetcher: 'usgs',
+      params: {
+        queryType: metadata.source.metadata?.queryType ?? 'global',
+        minMagnitude: metadata.source.metadata?.minMagnitude ?? 4.5,
+        days: metadata.source.metadata?.days ?? 30,
+        latitude: metadata.source.metadata?.latitude,
+        longitude: metadata.source.metadata?.longitude,
+      },
+    };
+  }
+
+  // EPA air quality data
+  if (provider?.includes('epa') || provider?.includes('airnow') || url?.includes('airnowapi.org') || url?.includes('epa.gov')) {
+    return {
+      fetcher: 'epa',
+      params: {
+        queryType: metadata.source.metadata?.queryType ?? 'current',
+        zipCode: metadata.source.metadata?.zipCode ?? '10001',
+        latitude: metadata.source.metadata?.latitude,
+        longitude: metadata.source.metadata?.longitude,
+      },
+    };
+  }
+
+  // BLS employment data
+  if (provider?.includes('bls') || url?.includes('bls.gov') || url?.includes('api.bls.gov')) {
+    return {
+      fetcher: 'bls',
+      params: {
+        seriesId: metadata.source.metadata?.seriesId ?? 'LNS14000000',
+        startYear: metadata.source.metadata?.startYear,
+        endYear: metadata.source.metadata?.endYear,
+      },
+    };
+  }
+
+  // NOAA climate data (distinct from Open-Meteo)
+  if (provider?.includes('noaa') || provider?.includes('ncdc') || url?.includes('ncdc.noaa.gov')) {
+    return {
+      fetcher: 'noaa',
+      params: {
+        queryType: metadata.source.metadata?.queryType ?? 'temperature',
+        stationId: metadata.source.metadata?.stationId ?? 'GHCND:USW00094728',
+        startDate: metadata.source.metadata?.startDate,
+        endDate: metadata.source.metadata?.endDate,
+      },
+    };
+  }
+
+  // World Bank data
+  if (provider?.includes('world bank') || provider?.includes('worldbank') || url?.includes('worldbank.org') || url?.includes('api.worldbank.org')) {
+    return {
+      fetcher: 'worldbank',
+      params: {
+        indicatorType: metadata.source.metadata?.indicatorType ?? 'gdp',
+        countryCode: metadata.source.metadata?.countryCode ?? 'WLD',
+        startYear: metadata.source.metadata?.startYear,
+        endYear: metadata.source.metadata?.endYear,
+      },
+    };
+  }
+
   // Fallback to category-based detection
   if (category === 'crypto') {
     return {
@@ -582,6 +684,16 @@ function selectFetcher(metadata: FeedFetchMetadata): {
     };
   }
 
+  if (category === 'health') {
+    return {
+      fetcher: 'cdc',
+      params: {
+        datasetType: metadata.source.metadata?.datasetType ?? 'ili',
+        count: metadata.source.metadata?.count ?? 104,
+      },
+    };
+  }
+
   return {
     fetcher: 'unknown',
     params: {},
@@ -599,6 +711,12 @@ import { OpenMeteoFetcher } from './openmeteo';
 import { WikipediaFetcher } from './wikipedia';
 import { ManifoldFetcher } from './manifold';
 import { PolymarketFetcher } from './polymarket';
+import { CDCFetcher } from './cdc';
+import { USGSFetcher } from './usgs';
+import { EPAFetcher } from './epa';
+import { BLSFetcher } from './bls';
+import { NOAAFetcher } from './noaa';
+import { WorldBankFetcher } from './worldbank';
 
 /**
  * Fetch data from API based on feed metadata.
@@ -767,6 +885,124 @@ async function fetchFromAPI(metadata: FeedFetchMetadata): Promise<Result<Uint8Ar
         const result = await polymarketFetcher.fetchMarketsByCategory(
           (params.category as string) ?? 'Politics',
           { limit: 100, activeOnly: true }
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'cdc': {
+        const cdcFetcher = new CDCFetcher();
+        const result = await cdcFetcher.fetchSeries(
+          params.datasetType as 'ili' | 'covid' | 'mortality',
+          {
+            region: params.region as string,
+            state: params.state as string,
+            count: params.count as number,
+          }
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'usgs': {
+        const usgsFetcher = new USGSFetcher();
+        const result = await usgsFetcher.fetchSeries(
+          params.queryType as 'global' | 'daily_count' | 'regional',
+          {
+            minMagnitude: params.minMagnitude as number,
+            days: params.days as number,
+            latitude: params.latitude as number,
+            longitude: params.longitude as number,
+          }
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'epa': {
+        const epaFetcher = new EPAFetcher();
+        const result = await epaFetcher.fetchSeries(
+          params.queryType as 'current' | 'historical' | 'forecast',
+          {
+            zipCode: params.zipCode as string,
+            latitude: params.latitude as number,
+            longitude: params.longitude as number,
+          }
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'bls': {
+        const blsFetcher = new BLSFetcher();
+        const result = await blsFetcher.fetchSeries(
+          params.seriesId as string,
+          params.startYear as number,
+          params.endYear as number
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'noaa': {
+        const noaaFetcher = new NOAAFetcher();
+        const result = await noaaFetcher.fetchSeries(
+          params.queryType as 'hdd' | 'cdd' | 'temperature' | 'precipitation' | 'normals',
+          {
+            stationId: params.stationId as string,
+            startDate: params.startDate as string,
+            endDate: params.endDate as string,
+          }
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'worldbank': {
+        const worldbankFetcher = new WorldBankFetcher();
+        const result = await worldbankFetcher.fetchSeries(
+          params.indicatorType as 'gdp' | 'gdp_per_capita' | 'gdp_growth' | 'inflation' | 'population' | 'trade_balance',
+          {
+            countryCode: params.countryCode as string,
+            startYear: params.startYear as number,
+            endYear: params.endYear as number,
+          }
         );
 
         if (!result.ok) {
