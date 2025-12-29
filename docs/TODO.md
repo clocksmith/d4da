@@ -65,16 +65,15 @@ Status markers:
 - [x] ASOF JOIN latency benchmark
 - [x] Canvas FPS benchmark
 - [x] Add persistence check to OPFS gate (`src/bench/opfs-persistence.ts`, reload + verify rows)
-- [ ] Add CI automation for `/bench/` via Playwright
+- [x] Add CI automation for `/bench/` via Playwright (`scripts/run-benchmarks.mjs`, `npm run bench:ci`)
 
 ## Testing & CI
 
 - [x] Add unit tests for core modules (`result.test.ts`, `dht.test.ts`, `receipts.test.ts`)
-- [ ] Enable Playwright E2E runs in CI
-- [ ] Add benchmark regression detection to CI
+- [x] Enable Playwright E2E runs in CI (`.github/workflows/ci.yml`)
+- [x] Add benchmark regression detection to CI (`src/bench/baseline.ts`, `npm run bench:ci`)
 
 ## Documentation
 
 - [x] Keep this TODO aligned with README/ARCHITECTURE status
 - [x] Create SECURITY.md (`docs/SECURITY.md` - vulnerability reporting, security model)
-- [ ] Create CONTRIBUTING.md (dev setup, PR checklist)
