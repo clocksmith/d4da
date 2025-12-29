@@ -265,9 +265,35 @@ export class DatabaseInternal {
     }
   }
 
-  async querySeries(seriesId: string): Promise<arrow.Table> {
-    if (!this.stmts.querySeries) throw new Error('DB not initialized');
-    return this.stmts.querySeries.query(seriesId);
+  async querySeries(
+    seriesId: string,
+    options?: { start?: number; end?: number; limit?: number }
+  ): Promise<arrow.Table> {
+    if (!this.conn) throw new Error('DB not connected');
+
+    // Build dynamic query with optional filters
+    let sql = `SELECT t_event, value FROM points WHERE series_id = ?`;
+    const params: (string | number)[] = [seriesId];
+
+    if (options?.start !== undefined) {
+      sql += ` AND t_event >= ?`;
+      params.push(options.start);
+    }
+
+    if (options?.end !== undefined) {
+      sql += ` AND t_event <= ?`;
+      params.push(options.end);
+    }
+
+    sql += ` ORDER BY t_event ASC`;
+
+    if (options?.limit !== undefined) {
+      sql += ` LIMIT ?`;
+      params.push(options.limit);
+    }
+
+    const stmt = await this.conn.prepare(sql);
+    return stmt.query(...params);
   }
 
   async clearSeries(seriesId: string): Promise<void> {

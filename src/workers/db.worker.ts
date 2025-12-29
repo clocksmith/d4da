@@ -38,7 +38,7 @@ self.onmessage = async (e: MessageEvent) => {
         break;
 
       case 'query_series': {
-        const table = await db.querySeries(payload.seriesId);
+        const table = await db.querySeries(payload.seriesId, payload.options);
         const { t, v } = extractRenderFrame(table, 't_event', 'value');
         // Zero-copy transfer of the resulting Float64Arrays
         reply(id, 'query_result', { timestamps: t, values: v }, [t.buffer, v.buffer]);

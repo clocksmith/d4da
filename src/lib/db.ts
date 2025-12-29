@@ -110,9 +110,12 @@ export class DatabaseService {
     );
   }
 
-  async querySeries(seriesId: string): Promise<{ timestamps: Float64Array; values: Float64Array }> {
+  async querySeries(
+    seriesId: string,
+    options?: { start?: number; end?: number; limit?: number }
+  ): Promise<{ timestamps: Float64Array; values: Float64Array }> {
     await this.ready(); // Ensure DB is initialized
-    const res = await this.send<QueryResultMessage>('query_series', { seriesId });
+    const res = await this.send<QueryResultMessage>('query_series', { seriesId, options });
     return { timestamps: res.timestamps, values: res.values };
   }
 

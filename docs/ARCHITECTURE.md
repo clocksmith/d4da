@@ -10,31 +10,33 @@ This document describes the six-layer architecture of D4DA, including component 
 
 | Component | Status | Notes |
 |-----------|--------|-------|
-| Layer 6: Presentation | ✓ Complete | WebGPU, plugins, UI components (plugins use mock data) |
+| Layer 6: Presentation | ✓ Complete | WebGPU, plugins, UI, Portable Truth export/verify |
 | Layer 5: Transport | ✓ Complete | Arrow IPC, zero-copy transfer |
 | Layer 4: Execution | ✓ Complete | DuckDB queries, ASOF JOIN |
 | Layer 3: Storage | ✓ Complete | Bi-temporal + content-addressed |
 | Layer 2: Catalog | ✓ Complete | Metadata, attestation, search |
-| Layer 1: Network | ⚠ Scaffolded | DHT/WebRTC scaffolded; placeholder bootstrap nodes; signaling/TURN undeployed |
+| Layer 1: Network | ✓ Wired | DHT announce, P2P fetch pipeline, transfer receipts |
 | ContentStore | ✓ Implemented | `src/lib/content-store.ts` (license-gated announce) |
-| Settlement | ⚠ Scaffolded | Contract not deployed; 50/20/20/10 logic implemented |
+| Settlement | ⚠ Code Complete | Scheduler wired (`src/settlement/init.ts`); contract not deployed |
+| Plugins | ✓ Real Data | `querySeries()` with options; no more mock sine waves |
+| Dashboard | ✓ Real Stats | Storage/receipt counts from DuckDB |
 
-### Known Issues
+### Remaining Work
 
-- Network wiring: DHT bootstrap nodes are placeholders; announce/propagation limited to local; signaling/TURN not deployed
-- ContentStore announce: license-gated, but full announce wiring to DHT/NetworkManager needs validation
-- fetchData(): P2P integration still gated on signaling/real peers; API fallback remains primary in practice
-- Plugins: Example plugins use mock data; real DuckDB feeds not yet exposed to plugins
-- Signaling server: Implemented locally, not deployed to production
-- Settlement: Base L2 contract undeployed; weekly batch not live
+- Deploy signaling + TURN servers to production
+- Deploy settlement contract to Base Sepolia (then mainnet)
+- Implement staking and validator slashing hooks
+- Add contributor license UX
 
-### Immediate Priorities
+### Recently Completed
 
-1. Fix network type/import issues and validate DHT/announce wiring
-2. Deploy signaling server + TURN; configure real bootstrap nodes
-3. Complete fetchData() P2P path (announce/find/fetch via peers)
-4. Deploy Base L2 contract and settle receipts weekly
-5. Wire real DuckDB data into plugins; implement Portable Truth UI/verification
+- DHT announce wiring (`registerContentAnnouncer()` in network bootstrap)
+- P2P fetch pipeline (cache → DHT → P2P → API fallback)
+- Transfer receipt generation and persistence
+- Settlement scheduler (`src/settlement/init.ts`)
+- Portable Truth UI (`PortableTruthExporter.tsx`, `PortableTruthVerifier.tsx`)
+- Plugin real data wiring (extended `querySeries()` with options)
+- Dashboard backfill with real DuckDB tables
 
 ---
 
@@ -671,12 +673,12 @@ export function attachContentDatabase(service: DatabaseService): void;
 export function registerContentAnnouncer(fn: AnnounceFn): void;
 ```
 
-**Wiring TODO:**
+**Wiring Status:** ✓ Complete
 
-1. Call `registerContentAnnouncer()` in network bootstrap
-2. Pipe announcements to `KademliaDHT.announce()`
-3. Route all storage through `contentStore.storeData()`
-4. Remove duplicate `content_index` tracking in `db_internal.ts`
+1. ✓ `registerContentAnnouncer()` called in network bootstrap (`src/network/index.ts`)
+2. ✓ Announcements piped to `KademliaDHT.announce()`
+3. ✓ Storage routed through `contentStore.storeData()`
+4. ✓ Deduplication via DB PK constraint (no duplicate tracking needed)
 
 ---
 

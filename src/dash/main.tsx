@@ -20,11 +20,40 @@ import { StatsChart } from './components/StatsChart';
 import { StorageManager } from './components/StorageManager';
 import { PeerActivityTimeline } from './components/PeerActivityTimeline';
 import { useNetworkStats } from './hooks/useNetworkStats';
-import { bootstrapNetwork, exposeNetworkForDashboard, initTransferLogger } from '../network';
+import { bootstrapNetwork, exposeNetworkForDashboard, initTransferLogger, getPersistentReceiptStorage } from '../network';
 import { initStatsCollector, getStatsCollector } from './lib/stats-collector';
 import { getDatabaseService } from '../lib/db-singleton';
 import { DatabaseService } from '../lib/db';
 import type { PeerInfo } from '../network/types';
+
+// Track last fetched storage/receipt stats to avoid async issues
+let cachedStorageStats = { items: 0, bytes: 0 };
+let cachedReceiptStats = { total: 0, settled: 0 };
+
+// Periodically update cached stats (every 10 seconds)
+async function updateCachedStats(db: DatabaseService) {
+  try {
+    const contentStats = await db.getContentStats();
+    cachedStorageStats = {
+      items: contentStats.totalItems,
+      bytes: contentStats.totalBytes,
+    };
+  } catch {
+    // Keep previous values on error
+  }
+
+  try {
+    const receiptStorage = getPersistentReceiptStorage();
+    const allReceipts = await receiptStorage.getAll();
+    const settledReceipts = allReceipts.filter(r => r.settled);
+    cachedReceiptStats = {
+      total: allReceipts.length,
+      settled: settledReceipts.length,
+    };
+  } catch {
+    // Keep previous values on error
+  }
+}
 
 // Initialize stats collection and transfer logging
 async function initializeDataCollection() {
@@ -76,14 +105,8 @@ async function initializeDataCollection() {
             failed: stats.transfer?.failedTransfers ?? 0,
             bytes: stats.transfer?.totalBytesReceived ?? 0,
           },
-          storage: {
-            items: 0,
-            bytes: 0,
-          },
-          receipts: {
-            total: 0,
-            settled: 0,
-          },
+          storage: cachedStorageStats,
+          receipts: cachedReceiptStats,
         };
       },
       () => {
@@ -98,6 +121,12 @@ async function initializeDataCollection() {
         }));
       }
     );
+
+    // Initial stats fetch
+    await updateCachedStats(db);
+
+    // Start periodic stats update (every 10 seconds)
+    setInterval(() => updateCachedStats(db), 10000);
 
     collector.start();
     console.log('[Dashboard] Stats collection initialized');
