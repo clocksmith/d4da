@@ -2,9 +2,16 @@
  * StorageManager - Manage historical stats storage
  *
  * Allows users to view storage usage, export data, and prune old stats.
+ * Includes actions for:
+ * - Prune old data (configurable retention period)
+ * - Export receipts as JSON
+ * - Export storage stats as JSON
+ * - Clear processed/settled receipts
  */
 
 import { useState, useEffect, useCallback } from 'preact/hooks';
+import { getPersistentReceiptStorage } from '../../network/persistent-receipts';
+import { getDatabaseService } from '../../lib/db-singleton';
 
 // =============================================================================
 // Types
@@ -30,9 +37,20 @@ interface StorageInfo {
     count: number;
     sizeBytes: number;
   };
+  receipts: {
+    total: number;
+    settled: number;
+    unsettled: number;
+    totalSizeBytes: number;
+  };
   total: {
     sizeBytes: number;
   };
+}
+
+interface ActionResult {
+  success: boolean;
+  message: string;
 }
 
 // =============================================================================
@@ -56,6 +74,21 @@ function formatNumber(n: number): string {
   return n.toLocaleString();
 }
 
+/**
+ * Download data as a JSON file.
+ */
+function downloadJson(data: unknown, filename: string): void {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {
+    type: 'application/json',
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 // =============================================================================
 // Component
 // =============================================================================
@@ -66,88 +99,256 @@ export function StorageManager({ refreshKey }: Props) {
   const [retentionDays, setRetentionDays] = useState(30);
   const [isExporting, setIsExporting] = useState(false);
   const [isPruning, setIsPruning] = useState(false);
+  const [isClearingReceipts, setIsClearingReceipts] = useState(false);
+  const [actionMessage, setActionMessage] = useState<ActionResult | null>(null);
+
+  // Clear action message after 5 seconds
+  useEffect(() => {
+    if (actionMessage) {
+      const timer = setTimeout(() => setActionMessage(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [actionMessage]);
 
   // Fetch storage info
-  useEffect(() => {
-    const fetchStorageInfo = async () => {
-      setIsLoading(true);
+  const fetchStorageInfo = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      // Get receipt stats from IndexedDB
+      const receiptStorage = getPersistentReceiptStorage();
+      const receiptStats = await receiptStorage.getStats();
+
+      // Try to get DuckDB stats
+      let dbStats = { networkStats: 0, peerHistory: 0, transferLog: 0 };
       try {
-        // TODO: Query DuckDB for actual storage stats
-        // For now, show empty/zero state
-        setStorage({
-          networkStats: {
-            count: 0,
-            sizeBytes: 0,
-            oldestTimestamp: 0,
-            newestTimestamp: 0,
-          },
-          peerHistory: {
-            count: 0,
-            sizeBytes: 0,
-            uniquePeers: 0,
-          },
-          transferLog: {
-            count: 0,
-            sizeBytes: 0,
-          },
-          total: {
-            sizeBytes: 0,
-          },
-        });
-      } catch (error) {
-        console.error('Failed to fetch storage info:', error);
+        const db = getDatabaseService();
+        dbStats = await db.getStatsCount();
+      } catch {
+        // DuckDB may not be initialized
       }
-      setIsLoading(false);
-    };
 
+      // Estimate sizes (rough approximation)
+      const networkStatsSize = dbStats.networkStats * 200; // ~200 bytes per record
+      const peerHistorySize = dbStats.peerHistory * 150;
+      const transferLogSize = dbStats.transferLog * 250;
+
+      setStorage({
+        networkStats: {
+          count: dbStats.networkStats,
+          sizeBytes: networkStatsSize,
+          oldestTimestamp: 0, // Would need additional query
+          newestTimestamp: Date.now(),
+        },
+        peerHistory: {
+          count: dbStats.peerHistory,
+          sizeBytes: peerHistorySize,
+          uniquePeers: 0, // Would need additional query
+        },
+        transferLog: {
+          count: dbStats.transferLog,
+          sizeBytes: transferLogSize,
+        },
+        receipts: receiptStats,
+        total: {
+          sizeBytes: networkStatsSize + peerHistorySize + transferLogSize + receiptStats.totalSizeBytes,
+        },
+      });
+    } catch (error) {
+      console.error('Failed to fetch storage info:', error);
+      // Set empty state on error
+      setStorage({
+        networkStats: { count: 0, sizeBytes: 0, oldestTimestamp: 0, newestTimestamp: 0 },
+        peerHistory: { count: 0, sizeBytes: 0, uniquePeers: 0 },
+        transferLog: { count: 0, sizeBytes: 0 },
+        receipts: { total: 0, settled: 0, unsettled: 0, totalSizeBytes: 0 },
+        total: { sizeBytes: 0 },
+      });
+    }
+    setIsLoading(false);
+  }, []);
+
+  useEffect(() => {
     fetchStorageInfo();
-  }, [refreshKey]);
+  }, [refreshKey, fetchStorageInfo]);
 
+  // ---------------------------------------------------------------------------
+  // Export Actions
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Export all stats data as JSON.
+   */
   const handleExportAll = useCallback(async () => {
     setIsExporting(true);
     try {
-      // TODO: Export all stats data from DuckDB
+      const receiptStorage = getPersistentReceiptStorage();
+      const receipts = await receiptStorage.getAll();
+
       const exportData = {
         exportedAt: new Date().toISOString(),
-        networkStats: [],
-        peerHistory: [],
-        transferLog: [],
+        version: '1.0',
+        receipts: receipts.map((r) => ({
+          id: r.id,
+          dataHash: r.dataHash,
+          feedId: r.feedId,
+          from: r.from,
+          to: r.to,
+          sizeBytes: r.sizeBytes,
+          timestamp: r.timestamp,
+          settled: r.settled,
+          settlementTx: r.settlementTx,
+        })),
+        stats: storage,
       };
 
-      const blob = new Blob([JSON.stringify(exportData, null, 2)], {
-        type: 'application/json',
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `d4da-stats-export-${Date.now()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadJson(exportData, `d4da-stats-export-${Date.now()}.json`);
+      setActionMessage({ success: true, message: 'Stats exported successfully' });
     } catch (error) {
       console.error('Export failed:', error);
-      alert('Export failed: ' + (error as Error).message);
+      setActionMessage({ success: false, message: `Export failed: ${(error as Error).message}` });
     }
     setIsExporting(false);
+  }, [storage]);
+
+  /**
+   * Export only receipts as JSON.
+   */
+  const handleExportReceipts = useCallback(async () => {
+    try {
+      const receiptStorage = getPersistentReceiptStorage();
+      const receipts = await receiptStorage.getAll();
+
+      const exportData = {
+        exportedAt: new Date().toISOString(),
+        version: '1.0',
+        count: receipts.length,
+        receipts: receipts.map((r) => ({
+          id: r.id,
+          dataHash: r.dataHash,
+          feedId: r.feedId,
+          from: r.from,
+          to: r.to,
+          sizeBytes: r.sizeBytes,
+          timestamp: r.timestamp,
+          settled: r.settled,
+          settlementTx: r.settlementTx,
+          signature: r.signature,
+        })),
+      };
+
+      downloadJson(exportData, `d4da-receipts-${Date.now()}.json`);
+      setActionMessage({ success: true, message: `Exported ${receipts.length} receipts` });
+    } catch (error) {
+      console.error('Export receipts failed:', error);
+      setActionMessage({ success: false, message: `Export failed: ${(error as Error).message}` });
+    }
   }, []);
 
+  /**
+   * Export storage metadata/stats as JSON.
+   */
+  const handleExportStorageStats = useCallback(async () => {
+    if (!storage) {
+      setActionMessage({ success: false, message: 'No storage stats available' });
+      return;
+    }
+
+    try {
+      const exportData = {
+        exportedAt: new Date().toISOString(),
+        version: '1.0',
+        storage: {
+          networkStats: storage.networkStats,
+          peerHistory: storage.peerHistory,
+          transferLog: storage.transferLog,
+          receipts: storage.receipts,
+          total: storage.total,
+        },
+      };
+
+      downloadJson(exportData, `d4da-storage-stats-${Date.now()}.json`);
+      setActionMessage({ success: true, message: 'Storage stats exported successfully' });
+    } catch (error) {
+      console.error('Export storage stats failed:', error);
+      setActionMessage({ success: false, message: `Export failed: ${(error as Error).message}` });
+    }
+  }, [storage]);
+
+  // ---------------------------------------------------------------------------
+  // Prune Actions
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Prune data older than retention period.
+   */
   const handlePruneOld = useCallback(async () => {
-    if (!confirm(`Delete all stats older than ${retentionDays} days? This cannot be undone.`)) {
+    if (!confirm(`Delete all data older than ${retentionDays} days? This cannot be undone.`)) {
       return;
     }
 
     setIsPruning(true);
     try {
-      // TODO: Delete old records from DuckDB
       const cutoffTimestamp = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
-      console.log(`Pruning stats older than ${new Date(cutoffTimestamp).toISOString()}`);
-      alert('Pruning not yet implemented');
+      let totalPruned = 0;
+
+      // Prune receipts from IndexedDB
+      const receiptStorage = getPersistentReceiptStorage();
+      const prunedReceipts = await receiptStorage.deleteOlderThan(cutoffTimestamp);
+      totalPruned += prunedReceipts;
+
+      // Prune network stats from DuckDB
+      try {
+        const db = getDatabaseService();
+        const prunedStats = await db.pruneNetworkStats(cutoffTimestamp);
+        totalPruned += prunedStats;
+      } catch {
+        // DuckDB may not be initialized
+      }
+
+      setActionMessage({
+        success: true,
+        message: `Pruned ${totalPruned} records older than ${retentionDays} days`,
+      });
+
+      // Refresh storage info
+      await fetchStorageInfo();
     } catch (error) {
       console.error('Prune failed:', error);
-      alert('Prune failed: ' + (error as Error).message);
+      setActionMessage({ success: false, message: `Prune failed: ${(error as Error).message}` });
     }
     setIsPruning(false);
-  }, [retentionDays]);
+  }, [retentionDays, fetchStorageInfo]);
 
+  /**
+   * Clear all settled/processed receipts.
+   */
+  const handleClearSettledReceipts = useCallback(async () => {
+    if (!confirm('Delete all settled receipts? This cannot be undone.')) {
+      return;
+    }
+
+    setIsClearingReceipts(true);
+    try {
+      const receiptStorage = getPersistentReceiptStorage();
+      const cleared = await receiptStorage.clearSettled();
+
+      setActionMessage({
+        success: true,
+        message: `Cleared ${cleared} settled receipts`,
+      });
+
+      // Refresh storage info
+      await fetchStorageInfo();
+    } catch (error) {
+      console.error('Clear settled receipts failed:', error);
+      setActionMessage({ success: false, message: `Clear failed: ${(error as Error).message}` });
+    }
+    setIsClearingReceipts(false);
+  }, [fetchStorageInfo]);
+
+  /**
+   * Clear all stats data (danger zone).
+   */
   const handleClearAll = useCallback(async () => {
     if (!confirm('Delete ALL historical stats? This cannot be undone.')) {
       return;
@@ -157,14 +358,27 @@ export function StorageManager({ refreshKey }: Props) {
     }
 
     try {
-      // TODO: Clear all stats tables in DuckDB
-      console.log('Clearing all stats...');
-      alert('Clear all not yet implemented');
+      // Clear all receipts
+      const receiptStorage = getPersistentReceiptStorage();
+      await receiptStorage.clear();
+
+      // Clear DuckDB stats (prune everything)
+      try {
+        const db = getDatabaseService();
+        await db.pruneNetworkStats(Date.now()); // Prune everything
+      } catch {
+        // DuckDB may not be initialized
+      }
+
+      setActionMessage({ success: true, message: 'All stats data cleared' });
+
+      // Refresh storage info
+      await fetchStorageInfo();
     } catch (error) {
       console.error('Clear failed:', error);
-      alert('Clear failed: ' + (error as Error).message);
+      setActionMessage({ success: false, message: `Clear failed: ${(error as Error).message}` });
     }
-  }, []);
+  }, [fetchStorageInfo]);
 
   if (isLoading) {
     return (
@@ -194,12 +408,45 @@ export function StorageManager({ refreshKey }: Props) {
 
   return (
     <div>
+      {/* Action Message Toast */}
+      {actionMessage && (
+        <div
+          className={`d4-card ${actionMessage.success ? '' : 'd4-text-error'}`}
+          style={{
+            position: 'fixed',
+            top: 'var(--d4-space-8)',
+            right: 'var(--d4-space-8)',
+            zIndex: 1000,
+            background: actionMessage.success ? 'var(--d4-color-success-bg)' : 'var(--d4-color-error-bg)',
+            borderColor: actionMessage.success ? 'var(--d4-color-success)' : 'var(--d4-color-error)',
+            padding: 'var(--d4-space-6) var(--d4-space-8)',
+            maxWidth: '400px',
+          }}
+        >
+          <span className={actionMessage.success ? 'd4-text-success' : 'd4-text-error'}>
+            {actionMessage.message}
+          </span>
+        </div>
+      )}
+
       {/* Header */}
       <div className="d4-flex d4-justify-between d4-items-center" style={{ marginBottom: 'var(--d4-space-12)' }}>
         <span style={{ fontSize: 'var(--d4-text-xl)', fontWeight: 600 }}>Stats Storage Management</span>
         <div className="d4-flex d4-gap-4">
           <button
             className="d4-btn"
+            onClick={handleExportStorageStats}
+          >
+            Export Stats
+          </button>
+          <button
+            className="d4-btn"
+            onClick={handleExportReceipts}
+          >
+            Export Receipts
+          </button>
+          <button
+            className="d4-btn d4-btn--primary"
             onClick={handleExportAll}
             disabled={isExporting}
           >
@@ -282,6 +529,27 @@ export function StorageManager({ refreshKey }: Props) {
             <span className="d4-info-row__value">{formatBytes(storage.transferLog.sizeBytes)}</span>
           </div>
         </div>
+
+        {/* Receipts */}
+        <div className="d4-card d4-card--elevated">
+          <div className="d4-card__title" style={{ marginBottom: 'var(--d4-space-8)' }}>Transfer Receipts</div>
+          <div className="d4-info-row">
+            <span className="d4-info-row__label">Total</span>
+            <span className="d4-info-row__value">{formatNumber(storage.receipts.total)}</span>
+          </div>
+          <div className="d4-info-row">
+            <span className="d4-info-row__label">Settled</span>
+            <span className="d4-info-row__value d4-text-success">{formatNumber(storage.receipts.settled)}</span>
+          </div>
+          <div className="d4-info-row">
+            <span className="d4-info-row__label">Unsettled</span>
+            <span className="d4-info-row__value d4-text-warning">{formatNumber(storage.receipts.unsettled)}</span>
+          </div>
+          <div className="d4-info-row">
+            <span className="d4-info-row__label">Size</span>
+            <span className="d4-info-row__value">{formatBytes(storage.receipts.totalSizeBytes)}</span>
+          </div>
+        </div>
       </div>
 
       {/* Retention Settings */}
@@ -309,8 +577,32 @@ export function StorageManager({ refreshKey }: Props) {
             </button>
           </div>
           <p className="d4-text-dim" style={{ fontSize: 'var(--d4-text-base)' }}>
-            Stats older than the retention period will be deleted. Consider exporting before pruning.
+            Stats and receipts older than the retention period will be deleted. Consider exporting before pruning.
           </p>
+        </div>
+      </div>
+
+      {/* Receipt Management */}
+      <div style={{ marginBottom: 'var(--d4-space-12)' }}>
+        <div className="d4-section-title">Receipt Management</div>
+        <div className="d4-card d4-card--elevated">
+          <div className="d4-flex d4-justify-between d4-items-center" style={{ marginBottom: 'var(--d4-space-8)' }}>
+            <div>
+              <div style={{ fontWeight: 600, marginBottom: 'var(--d4-space-2)' }}>
+                Clear Settled Receipts
+              </div>
+              <p className="d4-text-dim" style={{ fontSize: 'var(--d4-text-base)' }}>
+                Remove receipts that have been settled on Base L2. Unsettled receipts will be preserved.
+              </p>
+            </div>
+            <button
+              className="d4-btn"
+              onClick={handleClearSettledReceipts}
+              disabled={isClearingReceipts || storage.receipts.settled === 0}
+            >
+              {isClearingReceipts ? 'Clearing...' : `Clear ${storage.receipts.settled} Settled`}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -322,7 +614,7 @@ export function StorageManager({ refreshKey }: Props) {
             Clear All Stats
           </div>
           <p className="d4-text-muted" style={{ fontSize: 'var(--d4-text-base)', marginBottom: 'var(--d4-space-8)' }}>
-            Permanently delete all historical stats data. This action cannot be undone.
+            Permanently delete all historical stats data and receipts. This action cannot be undone.
             Consider exporting your data first if you want to preserve it.
           </p>
           <button className="d4-btn d4-btn--danger" onClick={handleClearAll}>

@@ -1,4 +1,5 @@
 import { runOpfsBenchmark } from './opfs-throughput';
+import { runPersistenceBenchmark } from './opfs-persistence';
 import { runJoinBenchmark } from './duckdb-join';
 import { runCanvasBenchmark } from './canvas-fps';
 
@@ -25,7 +26,7 @@ async function main() {
 
   append('Running D4DA Substrate Benchmarks...', '#00ff41');
 
-  const suite: BenchFn[] = [runOpfsBenchmark, runJoinBenchmark, runCanvasBenchmark];
+  const suite: BenchFn[] = [runOpfsBenchmark, runPersistenceBenchmark, runJoinBenchmark, runCanvasBenchmark];
   let allPassed = true;
 
   for (const bench of suite) {
@@ -34,11 +35,17 @@ async function main() {
       const res = await bench();
       if (res.success) {
         // Format metrics based on what's available
-        const metricsStr = res.metrics.durationMs !== undefined
-          ? `${res.metrics.durationMs.toFixed(2)}ms`
-          : res.metrics.fps !== undefined
-          ? `${res.metrics.fps.toFixed(1)} fps, P99: ${res.metrics.p99FrameMs?.toFixed(1)}ms`
-          : JSON.stringify(res.metrics);
+        let metricsStr: string;
+        if (res.metrics.totalDurationMs !== undefined && res.metrics.retrievedRows !== undefined) {
+          // Persistence benchmark
+          metricsStr = `${res.metrics.totalDurationMs.toFixed(2)}ms, ${res.metrics.retrievedRows} rows verified`;
+        } else if (res.metrics.durationMs !== undefined) {
+          metricsStr = `${res.metrics.durationMs.toFixed(2)}ms`;
+        } else if (res.metrics.fps !== undefined) {
+          metricsStr = `${res.metrics.fps.toFixed(1)} fps, P99: ${res.metrics.p99FrameMs?.toFixed(1)}ms`;
+        } else {
+          metricsStr = JSON.stringify(res.metrics);
+        }
         append(
           `  PASS: ${res.name} [${metricsStr}]`,
           '#00ff41'

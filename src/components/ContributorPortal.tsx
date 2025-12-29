@@ -10,6 +10,7 @@ import type { Category, Address, CID, FeedMetadata, ContributorRewards, Distribu
 import { DataCatalog, PublishOptions, CatalogError } from '../catalog';
 import { cid as createCid, address as createAddress } from '../catalog/types';
 import { sha256 } from '../catalog/attestation';
+import { ContributorLicenseAgreement, LicenseBadge, hasAcceptedLicense } from './ContributorLicenseAgreement';
 
 // =============================================================================
 // Types
@@ -477,6 +478,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
   const [success, setSuccess] = useState<string | null>(null);
   const [tagInput, setTagInput] = useState('');
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [licenseAccepted, setLicenseAccepted] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -589,6 +591,11 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
     }
     if (!form.redistributionAllowed) {
       errors.license = 'Redistribution permission is required to publish';
+    }
+    // Check license agreement acceptance (for public domain/redistributable licenses)
+    const isPublicDomainLicense = form.licenseType === 'cc0' || form.licenseType === 'public_domain';
+    if ((isPublicDomainLicense || form.redistributionAllowed) && !licenseAccepted) {
+      errors.licenseAgreement = 'You must accept the license agreement to publish';
     }
 
     setValidationErrors(errors);
@@ -710,7 +717,9 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
     }
   };
 
-  const canPublish = fileInfo && form.name.trim() && form.description.trim() && walletAddress && form.redistributionAllowed;
+  const isPublicDomainLicense = form.licenseType === 'cc0' || form.licenseType === 'public_domain';
+  const needsLicenseAcceptance = isPublicDomainLicense || form.redistributionAllowed;
+  const canPublish = fileInfo && form.name.trim() && form.description.trim() && walletAddress && form.redistributionAllowed && (!needsLicenseAcceptance || licenseAccepted);
 
   const formatWei = (wei: bigint): string => {
     const eth = Number(wei) / 1e18;
@@ -850,6 +859,16 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
             <div style={styles.fileInfoRow}>
               <span style={styles.fileInfoLabel}>Hash:</span>
               <span style={styles.fileInfoValue}>{fileInfo.hash.slice(0, 16)}...</span>
+            </div>
+            <div style={styles.fileInfoRow}>
+              <span style={styles.fileInfoLabel}>License:</span>
+              <span style={styles.fileInfoValue}>
+                <LicenseBadge
+                  licenseType={form.licenseType}
+                  redistributionAllowed={form.redistributionAllowed}
+                  size="small"
+                />
+              </span>
             </div>
           </div>
         )}
@@ -1046,6 +1065,19 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
               </label>
             {validationErrors.license && (
               <span style={{ color: '#ff4444', fontSize: '11px' }}>{validationErrors.license}</span>
+            )}
+
+            {/* License Agreement Component */}
+            <ContributorLicenseAgreement
+              walletAddress={walletAddress}
+              selectedLicenseType={form.licenseType}
+              redistributionAllowed={form.redistributionAllowed}
+              onAcceptanceChange={setLicenseAccepted}
+            />
+            {validationErrors.licenseAgreement && (
+              <span style={{ color: '#ff4444', fontSize: '11px', marginTop: '8px', display: 'block' }}>
+                {validationErrors.licenseAgreement}
+              </span>
             )}
           </div>
         </div>

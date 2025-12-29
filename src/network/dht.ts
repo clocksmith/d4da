@@ -646,6 +646,52 @@ export class KademliaDHT {
   }
 
   /**
+   * Query data from the DHT by key prefix
+   *
+   * Used for pattern-based lookups like signaling messages.
+   * Automatically cleans up expired entries during iteration.
+   *
+   * @param prefix - Key prefix to match (e.g., 'signal/peer-xyz/from/')
+   * @returns Array of matching key-value pairs
+   */
+  async queryByPrefix(prefix: string): Promise<Result<Array<{ key: Hash; value: string }>, Error>> {
+    try {
+      const results: Array<{ key: Hash; value: string }> = [];
+      const now = Date.now();
+      const expiredKeys: Hash[] = [];
+
+      for (const [key, entry] of this.kvStore.entries()) {
+        // Check if key matches prefix
+        if (!key.startsWith(prefix)) {
+          continue;
+        }
+
+        // Check if expired
+        const age = now - entry.timestamp;
+        if (age > entry.ttl) {
+          expiredKeys.push(key);
+          continue;
+        }
+
+        // Include non-expired entries
+        results.push({
+          key,
+          value: entry.value,
+        });
+      }
+
+      // Clean up expired entries
+      for (const key of expiredKeys) {
+        this.kvStore.delete(key);
+      }
+
+      return ok(results);
+    } catch (error) {
+      return err(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+
+  /**
    * Get statistics about the DHT.
    */
   getStats() {
