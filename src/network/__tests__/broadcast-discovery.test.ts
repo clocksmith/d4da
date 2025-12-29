@@ -130,8 +130,8 @@ class MockBroadcastChannel {
 }
 
 // Install mock
-const originalBroadcastChannel = (globalThis as { BroadcastChannel?: typeof BroadcastChannel }).BroadcastChannel;
-(globalThis as { BroadcastChannel: typeof MockBroadcastChannel }).BroadcastChannel = MockBroadcastChannel as unknown as typeof BroadcastChannel;
+const originalBroadcastChannel = (globalThis as unknown as { BroadcastChannel?: typeof BroadcastChannel }).BroadcastChannel;
+(globalThis as unknown as { BroadcastChannel: unknown }).BroadcastChannel = MockBroadcastChannel;
 
 // =============================================================================
 // Test Helpers
@@ -801,7 +801,7 @@ console.log(`\nTotal duration: ${totalDuration.toFixed(2)}ms`);
 
 // Restore original BroadcastChannel
 if (originalBroadcastChannel) {
-  (globalThis as { BroadcastChannel: typeof BroadcastChannel }).BroadcastChannel = originalBroadcastChannel;
+  (globalThis as unknown as { BroadcastChannel: typeof BroadcastChannel }).BroadcastChannel = originalBroadcastChannel;
 }
 
 export { results };
