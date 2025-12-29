@@ -18,10 +18,93 @@ import { ContentMap } from './components/ContentMap';
 import { ReceiptManager } from './components/ReceiptManager';
 import { StatsChart } from './components/StatsChart';
 import { StorageManager } from './components/StorageManager';
+import { PeerActivityTimeline } from './components/PeerActivityTimeline';
 import { useNetworkStats } from './hooks/useNetworkStats';
-import { bootstrapNetwork, exposeNetworkForDashboard } from '../network';
+import { bootstrapNetwork, exposeNetworkForDashboard, initTransferLogger } from '../network';
+import { initStatsCollector, getStatsCollector } from './lib/stats-collector';
+import { getDatabaseService } from '../lib/db-singleton';
 import { DatabaseService } from '../lib/db';
 import type { PeerInfo } from '../network/types';
+
+// Initialize stats collection and transfer logging
+async function initializeDataCollection() {
+  try {
+    const db = getDatabaseService();
+    await db.init();
+
+    // Get network stats provider
+    const network = window.__D4DA_NETWORK__;
+    if (!network) {
+      console.warn('[Dashboard] Network not available for stats collection');
+      return;
+    }
+
+    // Initialize transfer logger to persist to DuckDB
+    initTransferLogger(async (record) => {
+      const fullRecord = {
+        ...record,
+        id: crypto.randomUUID(),
+      };
+      await db.insertTransferLog(fullRecord);
+    });
+
+    // Initialize stats collector
+    const collector = initStatsCollector(
+      db,
+      () => {
+        const stats = network.getStats();
+        const meshStats = network.getMeshStats?.();
+        return {
+          peers: {
+            total: meshStats?.knownPeers ?? 0,
+            active: meshStats?.directPeers ?? 0,
+            connected: meshStats?.directPeers ?? 0,
+          },
+          dht: {
+            routingSize: stats.dht?.routingTableSize ?? 0,
+            contentHashes: stats.dht?.contentHashes ?? 0,
+            providers: stats.dht?.totalProviders ?? 0,
+          },
+          mesh: {
+            direct: meshStats?.directPeers ?? 0,
+            known: meshStats?.knownPeers ?? 0,
+            relayed: meshStats?.messagesRelayed ?? 0,
+          },
+          transfer: {
+            requests: stats.transfer?.totalRequests ?? 0,
+            success: stats.transfer?.successfulTransfers ?? 0,
+            failed: stats.transfer?.failedTransfers ?? 0,
+            bytes: stats.transfer?.totalBytesReceived ?? 0,
+          },
+          storage: {
+            items: 0,
+            bytes: 0,
+          },
+          receipts: {
+            total: 0,
+            settled: 0,
+          },
+        };
+      },
+      () => {
+        const getPeers = network.getPeers;
+        if (!getPeers) return [];
+        return getPeers().map(p => ({
+          peerId: p.id,
+          state: p.state,
+          reputation: p.reputation,
+          transferCount: p.transferCount,
+          rttMs: p.rtt,
+        }));
+      }
+    );
+
+    collector.start();
+    console.log('[Dashboard] Stats collection initialized');
+  } catch (err) {
+    console.warn('[Dashboard] Failed to initialize data collection:', err);
+  }
+}
 
 // Bootstrap network if not already available (standalone dashboard mode)
 if (!window.__D4DA_NETWORK__) {
@@ -30,19 +113,23 @@ if (!window.__D4DA_NETWORK__) {
     .then(() => {
       exposeNetworkForDashboard();
       console.log('[Dashboard] Network bootstrapped successfully');
+      // Initialize data collection after network is ready
+      initializeDataCollection();
     })
     .catch((err) => {
       console.warn('[Dashboard] Network bootstrap failed:', err);
     });
 } else {
   console.log('[Dashboard] Using existing network from main app');
+  // Initialize data collection for existing network
+  initializeDataCollection();
 }
 
 // =============================================================================
 // Types
 // =============================================================================
 
-type Tab = 'peers' | 'transfers' | 'content' | 'receipts' | 'charts' | 'storage';
+type Tab = 'peers' | 'activity' | 'transfers' | 'content' | 'receipts' | 'charts' | 'storage';
 
 // =============================================================================
 // Styles - Using CSS classes from design system
@@ -127,6 +214,7 @@ function NetworkDashboard() {
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'peers', label: 'Peers' },
+    { id: 'activity', label: 'Activity' },
     { id: 'transfers', label: 'Transfers' },
     { id: 'content', label: 'Content' },
     { id: 'receipts', label: 'Receipts' },
@@ -184,6 +272,8 @@ function NetworkDashboard() {
             refreshKey={refreshKey}
           />
         )}
+
+        {activeTab === 'activity' && <PeerActivityTimeline refreshKey={refreshKey} />}
 
         {activeTab === 'transfers' && <TransferHistory refreshKey={refreshKey} />}
 

@@ -1173,6 +1173,671 @@ Higher activity may indicate protocol upgrades or EIP implementations.
 }
 
 // =============================================================================
+// CDC Health Data Feeds
+// =============================================================================
+
+/**
+ * CDC FluView ILI (Influenza-Like Illness) rates.
+ * Weekly surveillance data for flu activity.
+ */
+export function createCDCFluViewFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'FluView ILI Rates (CDC)',
+    description: `Weekly Influenza-Like Illness surveillance data from CDC FluView.
+
+Tracks the percentage of outpatient visits for ILI across the US.
+Leading indicator for retail sales, absenteeism, and healthcare demand.
+
+**Source:** CDC FluView
+**Update:** Weekly
+**History:** From 2010 to present`,
+    category: 'health',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['cdc', 'flu', 'health', 'surveillance', 'ili', 'weekly', 'seasonal'],
+    unit: 'percent',
+    coverage: {
+      start: new Date('2010-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'weekly',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://data.cdc.gov/resource/uqfn-ihza.json',
+      provider: 'CDC',
+      method: 'SODA API (no key required)',
+      metadata: {
+        datasetType: 'ili',
+        region: 'National',
+      },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.cdc.gov/other/agencymaterials.html',
+      notes: 'US Government public domain data',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * CDC COVID-19 case data (historical).
+ */
+export function createCDCCovidFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'COVID-19 Cases (CDC)',
+    description: `Historical COVID-19 case surveillance data from CDC.
+
+Daily new case counts by state and nationally.
+Useful for analyzing pandemic impacts on markets and behavior.
+
+**Source:** CDC COVID Data Tracker
+**Update:** Daily (historical)
+**History:** From 2020 to 2023`,
+    category: 'health',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['cdc', 'covid', 'health', 'pandemic', 'cases', 'daily', 'historical'],
+    unit: 'cases',
+    coverage: {
+      start: new Date('2020-01-21').getTime(),
+      end: new Date('2023-05-11').getTime(),
+      frequency: 'daily',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://data.cdc.gov/resource/9mfq-cb36.json',
+      provider: 'CDC',
+      method: 'SODA API (no key required)',
+      metadata: {
+        datasetType: 'covid',
+        state: 'US',
+      },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.cdc.gov/other/agencymaterials.html',
+      notes: 'US Government public domain data',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * NCHS weekly mortality data.
+ */
+export function createCDCMortalityFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Weekly Mortality (NCHS)',
+    description: `Weekly provisional death counts from NCHS.
+
+Tracks all-cause mortality and COVID-specific deaths.
+Correlates with insurance stocks, healthcare REITs.
+
+**Source:** NCHS (National Center for Health Statistics)
+**Update:** Weekly
+**History:** From 2020 to present`,
+    category: 'health',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['cdc', 'nchs', 'mortality', 'health', 'weekly', 'deaths'],
+    unit: 'deaths',
+    coverage: {
+      start: new Date('2020-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'weekly',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://data.cdc.gov/resource/muzy-jte6.json',
+      provider: 'CDC',
+      method: 'SODA API (no key required)',
+      metadata: {
+        datasetType: 'mortality',
+        jurisdiction: 'United States',
+      },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.cdc.gov/other/agencymaterials.html',
+      notes: 'US Government public domain data',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+// =============================================================================
+// USGS Earthquake Feeds
+// =============================================================================
+
+/**
+ * USGS global significant earthquakes.
+ */
+export function createUSGSEarthquakesFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Global Earthquakes M4.5+ (USGS)',
+    description: `Global earthquakes magnitude 4.5+ from USGS.
+
+Real-time and historical earthquake data worldwide.
+Supply chain disruption signals for commodities and manufacturing.
+
+**Source:** USGS Earthquake Hazards Program
+**Update:** Real-time
+**Minimum Magnitude:** 4.5`,
+    category: 'custom',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['usgs', 'earthquake', 'seismic', 'geophysical', 'global', 'real-time'],
+    unit: 'magnitude',
+    coverage: {
+      start: new Date('2000-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'hourly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minmagnitude=4.5',
+      provider: 'USGS',
+      method: 'FDSN Web Service (no key required)',
+      metadata: {
+        queryType: 'global',
+        minMagnitude: 4.5,
+      },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://earthquake.usgs.gov/data/',
+      notes: 'US Government public domain data',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * USGS daily earthquake count.
+ */
+export function createUSGSDailyQuakesFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Daily Earthquake Count (USGS)',
+    description: `Daily count of M4.5+ earthquakes globally.
+
+Aggregated daily counts for trend analysis.
+Useful for risk assessment and reinsurance modeling.
+
+**Source:** USGS Earthquake Hazards Program
+**Update:** Daily aggregation`,
+    category: 'custom',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['usgs', 'earthquake', 'seismic', 'daily', 'count', 'aggregation'],
+    unit: 'count',
+    coverage: {
+      start: new Date('2000-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson',
+      provider: 'USGS',
+      method: 'FDSN Web Service (no key required)',
+      metadata: {
+        queryType: 'daily_count',
+        minMagnitude: 4.5,
+      },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://earthquake.usgs.gov/data/',
+      notes: 'US Government public domain data',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+// =============================================================================
+// EPA Air Quality Feeds
+// =============================================================================
+
+/**
+ * EPA AQI for New York.
+ */
+export function createEPAAQINYCFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Air Quality Index NYC (EPA)',
+    description: `Air Quality Index for New York City from EPA AirNow.
+
+Hourly AQI readings including PM2.5, ozone, and other pollutants.
+Correlates with health outcomes, outdoor activity, and productivity.
+
+**Source:** EPA AirNow
+**Update:** Hourly
+**Location:** New York, NY`,
+    category: 'custom',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['epa', 'aqi', 'air-quality', 'pollution', 'nyc', 'hourly', 'health'],
+    unit: 'aqi',
+    coverage: {
+      start: new Date('2015-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'hourly',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://www.airnowapi.org/aq/observation/zipCode/current/',
+      provider: 'EPA AirNow',
+      method: 'AirNow API',
+      metadata: {
+        queryType: 'current',
+        zipCode: '10001',
+      },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://docs.airnowapi.org/',
+      notes: 'US Government public domain data',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * EPA AQI for Los Angeles.
+ */
+export function createEPAAQILAFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Air Quality Index LA (EPA)',
+    description: `Air Quality Index for Los Angeles from EPA AirNow.
+
+Hourly AQI readings. LA often has higher pollution levels.
+Important for health research and outdoor industry analysis.
+
+**Source:** EPA AirNow
+**Update:** Hourly
+**Location:** Los Angeles, CA`,
+    category: 'custom',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['epa', 'aqi', 'air-quality', 'pollution', 'los-angeles', 'hourly'],
+    unit: 'aqi',
+    coverage: {
+      start: new Date('2015-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'hourly',
+      timezone: 'America/Los_Angeles',
+    },
+    source: {
+      url: 'https://www.airnowapi.org/aq/observation/zipCode/current/',
+      provider: 'EPA AirNow',
+      method: 'AirNow API',
+      metadata: {
+        queryType: 'current',
+        zipCode: '90001',
+      },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://docs.airnowapi.org/',
+      notes: 'US Government public domain data',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+// =============================================================================
+// BLS Employment Feeds
+// =============================================================================
+
+/**
+ * BLS Unemployment Rate.
+ */
+export function createBLSUnemploymentFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Unemployment Rate (BLS)',
+    description: `Civilian unemployment rate from Bureau of Labor Statistics.
+
+Monthly unemployment rate (seasonally adjusted).
+Key indicator of labor market health and economic cycles.
+
+**Source:** Bureau of Labor Statistics
+**Series:** LNS14000000
+**Update:** Monthly`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['bls', 'unemployment', 'labor', 'employment', 'monthly', 'macro'],
+    unit: 'percent',
+    coverage: {
+      start: new Date('1948-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'monthly',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://api.bls.gov/publicAPI/v2/timeseries/data/',
+      provider: 'BLS',
+      method: 'BLS Public Data API',
+      metadata: {
+        seriesId: 'LNS14000000',
+      },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.bls.gov/bls/linksite.htm',
+      notes: 'US Government public domain data',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * BLS Total Nonfarm Payrolls.
+ */
+export function createBLSNonfarmFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Nonfarm Payrolls (BLS)',
+    description: `Total nonfarm employment from Bureau of Labor Statistics.
+
+Monthly employment count (thousands, seasonally adjusted).
+One of the most market-moving economic indicators.
+
+**Source:** Bureau of Labor Statistics
+**Series:** CES0000000001
+**Update:** Monthly (first Friday)`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['bls', 'nonfarm', 'payrolls', 'employment', 'jobs', 'monthly'],
+    unit: 'thousands',
+    coverage: {
+      start: new Date('1939-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'monthly',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://api.bls.gov/publicAPI/v2/timeseries/data/',
+      provider: 'BLS',
+      method: 'BLS Public Data API',
+      metadata: {
+        seriesId: 'CES0000000001',
+      },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.bls.gov/bls/linksite.htm',
+      notes: 'US Government public domain data',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+// =============================================================================
+// NOAA Climate Feeds
+// =============================================================================
+
+/**
+ * NOAA Heating Degree Days for NYC.
+ */
+export function createNOAAHeatingDaysFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Heating Degree Days NYC (NOAA)',
+    description: `Heating Degree Days from NOAA for New York City.
+
+HDD = max(0, 65 - avg_daily_temp). Proxy for energy demand.
+Correlates with natural gas prices and utility stocks.
+
+**Source:** NOAA Climate Data Online
+**Station:** Central Park, NY
+**Update:** Daily`,
+    category: 'weather',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['noaa', 'hdd', 'heating', 'energy', 'degree-days', 'daily', 'climate'],
+    unit: 'degree-days',
+    coverage: {
+      start: new Date('1950-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://www.ncdc.noaa.gov/cdo-web/api/v2/data',
+      provider: 'NOAA NCEI',
+      method: 'Climate Data Online API',
+      metadata: {
+        queryType: 'hdd',
+        stationId: 'GHCND:USW00094728',
+      },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.ncdc.noaa.gov/cdo-web/',
+      notes: 'US Government public domain data',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * NOAA Cooling Degree Days for Phoenix.
+ */
+export function createNOAACoolingDaysFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Cooling Degree Days Phoenix (NOAA)',
+    description: `Cooling Degree Days from NOAA for Phoenix.
+
+CDD = max(0, avg_daily_temp - 65). Proxy for AC demand.
+Correlates with electricity prices and utility stocks.
+
+**Source:** NOAA Climate Data Online
+**Station:** Phoenix Sky Harbor, AZ
+**Update:** Daily`,
+    category: 'weather',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['noaa', 'cdd', 'cooling', 'energy', 'degree-days', 'daily', 'climate'],
+    unit: 'degree-days',
+    coverage: {
+      start: new Date('1950-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'America/Phoenix',
+    },
+    source: {
+      url: 'https://www.ncdc.noaa.gov/cdo-web/api/v2/data',
+      provider: 'NOAA NCEI',
+      method: 'Climate Data Online API',
+      metadata: {
+        queryType: 'cdd',
+        stationId: 'GHCND:USW00023183',
+      },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.ncdc.noaa.gov/cdo-web/',
+      notes: 'US Government public domain data',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+// =============================================================================
+// World Bank Feeds
+// =============================================================================
+
+/**
+ * World Bank Global GDP.
+ */
+export function createWorldBankGDPFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Global GDP (World Bank)',
+    description: `World GDP in current US dollars from World Bank.
+
+Annual global GDP aggregation. Baseline for macro analysis.
+
+**Source:** World Bank Open Data
+**Indicator:** NY.GDP.MKTP.CD
+**Update:** Annual`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['worldbank', 'gdp', 'global', 'macro', 'annual', 'economy'],
+    unit: 'USD',
+    coverage: {
+      start: new Date('1960-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'irregular',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.worldbank.org/v2/country/WLD/indicator/NY.GDP.MKTP.CD',
+      provider: 'World Bank',
+      method: 'World Bank API (no key required)',
+      metadata: {
+        indicatorType: 'gdp',
+        countryCode: 'WLD',
+      },
+    },
+    license: {
+      type: 'cc_by',
+      redistributionAllowed: true,
+      url: 'https://datacatalog.worldbank.org/public-licenses',
+      notes: 'World Bank Creative Commons CC BY 4.0',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * World Bank China GDP Growth.
+ */
+export function createWorldBankChinaGDPFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'China GDP Growth (World Bank)',
+    description: `China GDP growth rate from World Bank.
+
+Annual GDP growth for the world's second-largest economy.
+Key indicator for global trade and commodity demand.
+
+**Source:** World Bank Open Data
+**Indicator:** NY.GDP.MKTP.KD.ZG
+**Update:** Annual`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['worldbank', 'gdp', 'china', 'growth', 'emerging-markets', 'annual'],
+    unit: 'percent',
+    coverage: {
+      start: new Date('1961-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'irregular',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.worldbank.org/v2/country/CN/indicator/NY.GDP.MKTP.KD.ZG',
+      provider: 'World Bank',
+      method: 'World Bank API (no key required)',
+      metadata: {
+        indicatorType: 'gdp_growth',
+        countryCode: 'CN',
+      },
+    },
+    license: {
+      type: 'cc_by',
+      redistributionAllowed: true,
+      url: 'https://datacatalog.worldbank.org/public-licenses',
+      notes: 'World Bank Creative Commons CC BY 4.0',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * World Bank Global Inflation.
+ */
+export function createWorldBankInflationFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Global Inflation (World Bank)',
+    description: `Global consumer price inflation from World Bank.
+
+Annual inflation rate (CPI) for the world aggregate.
+Macro backdrop for monetary policy and asset allocation.
+
+**Source:** World Bank Open Data
+**Indicator:** FP.CPI.TOTL.ZG
+**Update:** Annual`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['worldbank', 'inflation', 'cpi', 'global', 'macro', 'annual'],
+    unit: 'percent',
+    coverage: {
+      start: new Date('1960-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'irregular',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.worldbank.org/v2/country/WLD/indicator/FP.CPI.TOTL.ZG',
+      provider: 'World Bank',
+      method: 'World Bank API (no key required)',
+      metadata: {
+        indicatorType: 'inflation',
+        countryCode: 'WLD',
+      },
+    },
+    license: {
+      type: 'cc_by',
+      redistributionAllowed: true,
+      url: 'https://datacatalog.worldbank.org/public-licenses',
+      notes: 'World Bank Creative Commons CC BY 4.0',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+// =============================================================================
 // Bootstrap Feed Registry
 // =============================================================================
 
@@ -1216,6 +1881,26 @@ export function getBootstrapFeeds(): FeedMetadata[] {
     createPolymarketElectionsFeed(),
     createPolymarketCryptoFeed(),
     createPolymarketGeopoliticalFeed(),
+    // CDC Health Data
+    createCDCFluViewFeed(),
+    createCDCCovidFeed(),
+    createCDCMortalityFeed(),
+    // USGS Earthquakes
+    createUSGSEarthquakesFeed(),
+    createUSGSDailyQuakesFeed(),
+    // EPA Air Quality
+    createEPAAQINYCFeed(),
+    createEPAAQILAFeed(),
+    // BLS Employment
+    createBLSUnemploymentFeed(),
+    createBLSNonfarmFeed(),
+    // NOAA Climate (Degree Days)
+    createNOAAHeatingDaysFeed(),
+    createNOAACoolingDaysFeed(),
+    // World Bank Global Data
+    createWorldBankGDPFeed(),
+    createWorldBankChinaGDPFeed(),
+    createWorldBankInflationFeed(),
   ];
 }
 

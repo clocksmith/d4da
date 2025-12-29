@@ -29,7 +29,7 @@
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
     "@types/ws": "^8.18.1",
-    "@webgpu/types": "^0.1.66",
+    "@webgpu/types": "^0.1.68",
     "concurrently": "^8.2.0",
     "playwright": "^1.57.0",
     "ts-proto": "^1.165.0",

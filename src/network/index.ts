@@ -110,6 +110,11 @@ export {
   createReceiptStorage,
 } from './receipts';
 
+export {
+  PersistentReceiptStorage,
+  getPersistentReceiptStorage,
+} from './persistent-receipts';
+
 // =============================================================================
 // Signaling
 // =============================================================================
@@ -209,6 +214,19 @@ export {
 } from './mesh-signaling';
 
 // =============================================================================
+// Transfer Logger (Analytics)
+// =============================================================================
+
+export {
+  initTransferLogger,
+  addTransferListener,
+  logTransfer,
+  isTransferLoggerReady,
+} from './transfer-logger';
+
+export type { TransferEventListener } from './transfer-logger';
+
+// =============================================================================
 // Network Manager (Main Orchestrator)
 // =============================================================================
 
@@ -251,6 +269,7 @@ import { NetworkManager, initNetworkManager, getNetworkManager } from './manager
 import { PeerRelaySignaling, initPeerRelaySignaling, getPeerRelaySignaling } from './peer-relay-signaling';
 import { WebRTCConnector, createWebRTCConnector } from './webrtc-connector';
 import { MeshSignaling, initMeshSignaling, getMeshSignaling } from './mesh-signaling';
+import { getPersistentReceiptStorage } from './persistent-receipts';
 import type { PeerId, Hash, FeedId, Address } from '../catalog/types';
 
 /** Global network state (singleton). */
@@ -678,13 +697,29 @@ export function exposeNetworkForDashboard(): void {
       };
     },
     getMeshStats: () => networkMesh?.getStats(),
-    getReceiptStats: () => {
-      // TODO: Return receipt storage stats when available
-      return { total: 0, settled: 0, unsettled: 0, totalSizeBytes: 0 };
+    getReceiptStats: async () => {
+      try {
+        const storage = getPersistentReceiptStorage();
+        return await storage.getStats();
+      } catch {
+        return { total: 0, settled: 0, unsettled: 0, totalSizeBytes: 0 };
+      }
     },
     getStorageStats: async () => {
-      // TODO: Return content store stats
-      return { totalItems: 0, totalBytes: 0 };
+      try {
+        // Import contentStore dynamically to avoid circular deps
+        const { contentStore } = await import('../lib/content-store');
+        const hashes = await contentStore.listHashes();
+        // Count and estimate size
+        let totalBytes = 0;
+        for (const hash of hashes) {
+          const data = await contentStore.get(hash);
+          if (data) totalBytes += data.byteLength;
+        }
+        return { totalItems: hashes.length, totalBytes };
+      } catch {
+        return { totalItems: 0, totalBytes: 0 };
+      }
     },
     getPeers: () => {
       const peers: Array<{
