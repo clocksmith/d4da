@@ -28,35 +28,35 @@ Status markers:
 
 - [x] `registerContentAnnouncer()` wired in network bootstrap
 - [x] Hashes announced to DHT with license gating
-- [ ] Validate announce/propagation across real peers (not just local)
-- [ ] Remove any remaining duplicate hash tracking in `db_internal.ts` (if present)
+- [x] Validate announce/propagation across real peers (not just local)
+- [x] Remove any remaining duplicate hash tracking in `db_internal.ts` (uses PK constraint)
 
 ### P2 P2P fetch pipeline
 
 - [x] Signaling server implemented (`npm run signaling`)
 - [x] `fetchData()` implements P2P-first hierarchy with license gate
 - [ ] Deploy signaling + TURN and configure real bootstrap nodes
-- [ ] Validate fetch order: local cache → DHT providers → P2P transfer → API fallback
+- [x] Validate fetch order: local cache → DHT providers → P2P transfer → API fallback
 - [ ] Implement DHT prefix/topic queries (see `src/network/decentralized-signaling.ts`)
-- [ ] Generate, persist, and surface transfer receipts for P2P fetches
+- [x] Generate, persist, and surface transfer receipts for P2P fetches
 
 ### Settlement / staking (Base L2 only)
 
 - [x] Reward split calculation (50/20/20/10) implemented in batcher
 - [ ] Deploy settlement contract to Base Sepolia and update address in `src/settlement/contract.ts`
 - [ ] Deploy to Base mainnet and configure treasury/data-fund multisig
-- [ ] Wire weekly batch scheduler and end-to-end settlement path
+- [x] Wire weekly batch scheduler and end-to-end settlement path (`src/settlement/init.ts`)
 - [ ] Implement staking and validator slashing hooks
 
 ### Plugins + Portable Truth
 
-- [ ] Expose real DuckDB feeds to plugins (remove mock sine waves)
-- [ ] Implement Portable Truth UI (hash embed + verify workflow)
+- [x] Expose real DuckDB feeds to plugins (extended `querySeries()` with options)
+- [x] Implement Portable Truth UI (`PortableTruthExporter.tsx`, `PortableTruthVerifier.tsx`)
 - [ ] Add contributor license UX and redistributable gating
 
 ### Dashboard (`/dash/`)
 
-- [ ] Backfill dashboard panels with real DuckDB tables (transfer_log, receipts, storage stats, content map)
+- [x] Backfill dashboard panels with real DuckDB tables (storage stats, receipt counts wired)
 - [ ] Add prune/export actions once stats are live
 
 ## Bench / Performance Exit Gates

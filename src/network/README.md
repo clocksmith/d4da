@@ -184,25 +184,26 @@ Catalog types are re-exported for convenience:
 - `PeerId`, `Hash`, `Address`, `Timestamp`
 - `TransferReceipt`, `FeedId`, `Signature`
 
-## TODO: WebRTC Signaling Server
+## WebRTC Signaling Server
 
-The current implementation requires a signaling server for WebRTC connection establishment. This needs to be implemented separately:
+The signaling server is implemented in `server/signaling.ts`. Run with:
 
-1. **Signaling Server Options:**
-   - Centralized: Simple HTTP/WebSocket server
-   - Decentralized: DHT-based signaling
-   - Hybrid: Bootstrap with central, migrate to P2P
+```bash
+npm run signaling
+```
 
-2. **Required Functionality:**
-   - Exchange SDP offers/answers
-   - Exchange ICE candidates
-   - Peer presence/discovery
-   - NAT traversal coordination
+**Features:**
+- WebSocket-based SDP offer/answer exchange
+- ICE candidate relay
+- Peer presence tracking
+- Room-based peer discovery
 
-3. **Integration Points:**
-   - `WebRTCConnection.onSignal` handler
-   - Bootstrap node discovery
-   - DHT signaling fallback
+**Deployment Status:** Implemented locally, not yet deployed to production.
+
+**Integration Points:**
+- `WebRTCConnection.onSignal` handler
+- Bootstrap node discovery
+- DHT signaling fallback (decentralized option in `decentralized-signaling.ts`)
 
 ## Error Handling
 

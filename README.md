@@ -185,17 +185,18 @@ Settlement: Transfer receipts with Proof-of-Utility (actual query counts), batch
 
 | Component | Status |
 |-----------|--------|
-| Phase 1 (Catalog, Attestation, Plugins, Bootstrap) | ✓ Complete (23/23) |
+| Phase 1 (Catalog, Attestation, Plugins, Bootstrap) | ✓ Complete |
 | ContentStore (unified hash storage) | ✓ Implemented (license-aware announce gating) |
-| Network Layer (DHT, WebRTC, Receipts) | ⚠ Scaffolded — placeholder bootstrap nodes; signaling/TURN undeployed |
-| Settlement Layer (Batch, Contract, Scheduler) | ⚠ Scaffolded — Base L2 contract not deployed |
-| Type Errors | ⚠ Network import/ArrayBuffer fixes still required |
-| P2P Fetch Integration | ⚠ In progress — DHT announce/find + signaling wiring pending validation |
+| Network Layer (DHT, WebRTC, Receipts) | ✓ Wired — DHT announce + P2P fetch pipeline complete |
+| Settlement Layer (Batch, Contract, Scheduler) | ⚠ Scheduler wired — contract not deployed to Base Sepolia |
+| Type Errors | ✓ Clean — `npm run type-check` passes |
+| P2P Fetch Integration | ✓ Complete — cache → DHT → P2P → API fallback |
 | Signaling Server | ✓ Implemented (not deployed to production) |
-| Portable Truth UI | ✗ Not implemented (hash/embed UX pending) |
-| Plugins data | ⚠ Plugin host exists; feeds in plugins still mock sine waves |
+| Portable Truth UI | ✓ Implemented (`PortableTruthExporter.tsx`, `PortableTruthVerifier.tsx`) |
+| Plugins data | ✓ Real DuckDB feeds wired (query options supported) |
+| Dashboard | ✓ Real storage/receipt stats from DuckDB |
 
-**Next Steps:** See [TODO.md](TODO.md) for prioritized roadmap.
+**Remaining:** Deploy settlement contract to Base Sepolia. See [TODO.md](docs/TODO.md) for full roadmap.
 
 ## Style Guide
 

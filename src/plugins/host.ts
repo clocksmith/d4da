@@ -830,7 +830,11 @@ send('ready', { pluginId: initData.pluginId });
     }
 
     if (this.database) {
-      const queryResult = await this.database.querySeries(feedId);
+      const queryResult = await this.database.querySeries(feedId, {
+        start: options?.start,
+        end: options?.end,
+        limit: options?.limit,
+      });
       const timestamps = queryResult.timestamps;
       const values = queryResult.values;
 

@@ -122,28 +122,32 @@ This aligns monthly Federal Reserve data with daily Bitcoin prices by matching e
 - IndexedDB stores feed metadata and content-addressed data
 - Catalog supports search, publish, attestation workflows
 - SHA-256 hashing and signature verification via viem
-- Plugin host sandboxes third-party visualizations (currently using mock data)
-- Network layer scaffolded (DHT, WebRTC, receipts); wiring pending
-- Settlement layer logic exists (batching, reward calc, contract interface); deployment pending
-- UI components for catalog browsing, contribution, and rewards display exist
+- Plugin host with real DuckDB data access (query options supported)
+- Network layer fully wired (DHT announce, P2P fetch, transfer receipts)
+- Settlement scheduler wired (`src/settlement/init.ts`)
+- UI components for catalog browsing, contribution, and rewards display
+- Portable Truth UI for export/verify workflows
+- Dashboard with real storage/receipt stats from DuckDB
 
-### What Is Stubbed
+### What Remains
 
-- DHT bootstrap nodes (placeholder configuration)
-- Actual Base L2 contract deployment (ABI defined, address TBD)
-- Plugin access to real DuckDB data (currently generates mock sine waves)
-- Content synchronization between IndexedDB and DuckDB indexes
-- Production deployment of signaling/TURN (implemented locally)
-- End-to-end P2P fetch/announce wiring (registering announcer, DHT lookups, signaling validation)
-- Portable Truth UI/image embedding not built
+- Production deployment of signaling/TURN servers
+- Base L2 contract deployment (ABI defined, address TBD)
+- Staking and validator slashing hooks
+- Contributor license UX
 
-### What Was Recently Completed
+### Recently Completed
 
-- WebRTC signaling server (`server/signaling.ts`) - implemented, runs with `npm run signaling`
-- P2P-first fetch integration - wired in `src/data/fetchers/index.ts`
-- ContentStore unified hash facade - operational
+- DHT announce wiring (`registerContentAnnouncer()` in network bootstrap)
+- P2P fetch pipeline (cache → DHT → P2P → API fallback)
+- Transfer receipt generation and persistence
+- Settlement scheduler with batch processing
+- Portable Truth exporter/verifier components
+- Plugin real DuckDB data (extended `querySeries()` with options)
+- Dashboard backfill with real stats
+- WebRTC signaling server (`server/signaling.ts`)
+- ContentStore unified hash facade
 - 50/20/20/10 reward split calculation
-- Reputation engine and staking manager
 
 ---
 
