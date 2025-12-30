@@ -44,7 +44,30 @@ Tests cover:
 - Peer disconnection handling
 - Multiple providers for same content
 
-### 3. Docker Multi-Peer Tests
+### 3. Swarm Tests (Recommended for P2P validation)
+
+Multi-peer simulation with realistic behavior profiles. **Requires signaling server.**
+
+```bash
+# Start signaling + dev server first
+npm run dev:p2p
+
+# Then run swarm tests (in another terminal)
+npm run test:swarm          # Full suite (~2 min, 20+ peers)
+npm run test:swarm:stress   # Large datasets (5 min timeout)
+npm run test:swarm:report   # Generate HTML report
+```
+
+Swarm tests simulate:
+- **Peer profiles**: power (99% uptime), casual (70%), flaky (40%), leech (consumer-only)
+- **Network compositions**: healthy, stressed, adversarial, bootstrap
+- **Data scenarios**: various sizes (1KB-2MB), resolutions, patterns
+- **Churn**: disconnect/reconnect cycles
+- **Tracing**: DHT lookups, WebRTC connections, query latencies
+
+See `tests/e2e/swarm/` for implementation details.
+
+### 4. Docker Multi-Peer Tests
 
 True distributed testing with isolated network stacks:
 
@@ -64,13 +87,16 @@ This spins up:
 
 ## Test Architecture Comparison
 
-| Aspect | In-Memory | Playwright E2E | Docker |
-|--------|-----------|----------------|--------|
-| WebRTC Data Channels | No (mocked) | **Yes (real)** | No (Node.js) |
-| Network Isolation | No | Partial (tabs) | Yes (containers) |
-| Speed | ~100ms | ~5s/test | ~30s startup |
-| CI/CD Ready | Yes | Yes | Yes |
-| NAT Traversal | No | No (localhost) | No |
+| Aspect | In-Memory | Playwright E2E | Swarm | Docker |
+|--------|-----------|----------------|-------|--------|
+| WebRTC Data Channels | No (mocked) | **Yes (real)** | **Yes (real)** | No (Node.js) |
+| Network Isolation | No | Partial (tabs) | Partial (contexts) | Yes (containers) |
+| Realistic Behavior | No | Basic | **Yes (profiles)** | Basic |
+| Peer Count | 2-5 | 2-5 | **20-50+** | 3-5 |
+| Speed | ~100ms | ~5s/test | ~2min suite | ~30s startup |
+| CI/CD Ready | Yes | Yes | Manual trigger | Yes |
+| NAT Traversal | No | No (localhost) | No (localhost) | No |
+| Tracing | No | Console | **Full metrics** | Logs |
 
 ### Same-Machine Testing
 
@@ -191,6 +217,19 @@ peer-new:
     - SIGNALING_URL=ws://signaling:8080
 ```
 
+## Memory Requirements (Swarm Tests)
+
+Each Playwright Chromium instance uses ~200-400MB:
+
+| Composition | Peers | Memory |
+|-------------|-------|--------|
+| bootstrap | 6 | ~2GB |
+| healthy | 20 | ~6-8GB |
+| stressed | 31 | ~10-12GB |
+| adversarial | 26 | ~8-10GB |
+
+A 128GB machine can run 50+ peers. For CI, use `bootstrap` composition.
+
 ## Limitations
 
 1. **WebRTC Data Channels** - Node.js doesn't have native WebRTC. The Docker tests verify signaling protocol only. Full WebRTC testing requires browsers.
@@ -198,3 +237,5 @@ peer-new:
 2. **NAT Traversal** - Same-machine tests don't exercise STUN/TURN. For real NAT testing, run peers on different networks.
 
 3. **Network Conditions** - Use Docker's `tc` (traffic control) or tools like `toxiproxy` to simulate latency/packet loss.
+
+4. **Swarm Non-Determinism** - Flaky peers have random behavior. Use `--retries=2` for stability.

@@ -19,6 +19,10 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:debug": "playwright test --debug",
+    "test:swarm": "playwright test tests/e2e/swarm/ --workers=1",
+    "test:swarm:quick": "playwright test tests/e2e/swarm/ --workers=1 --grep='@quick'",
+    "test:swarm:stress": "playwright test tests/e2e/swarm/ --workers=1 --grep='Stress' --timeout=300000",
+    "test:swarm:report": "playwright test tests/e2e/swarm/ --workers=1 --reporter=html",
     "postinstall": "mkdir -p public/duckdb && cp node_modules/@duckdb/duckdb-wasm/dist/duckdb-*.wasm node_modules/@duckdb/duckdb-wasm/dist/duckdb-browser-*.worker.js public/duckdb/"
   },
   "dependencies": {

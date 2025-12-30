@@ -1,97 +1,87 @@
 # D4DA TODO / Roadmap (December 2025)
 
-Tracks remaining work from VISION.md. Code is complete; remaining items are deployment and product features.
-
-**Numbering:** Sequential (1 → 2 → 3) means dependency. Letters (2a, 2b) mean parallel.
+**Status:** Code complete. P2P network functional using public infrastructure. No code blockers remain.
 
 ---
 
-## 1. Deployment (Blocks Everything)
+## What Works Today
 
-### 1a. Signaling Server
-- [ ] Deploy signaling + TURN server to hosting provider (Fly.io, Railway, etc.)
-- [ ] Configure real bootstrap nodes with deployed URLs
+The P2P network is operational using free public infrastructure:
+- **Signaling:** WebTorrent trackers (`wss://tracker.openwebtorrent.com`, `wss://tracker.webtorrent.dev`)
+- **NAT traversal:** Public STUN servers (Google, Cloudflare, Twilio)
+- **DHT:** Self-organizing, no bootstrap nodes required
 
-### 1b. Settlement Contract (Base L2)
+You can open two browser tabs and they will discover each other.
+
+**Swarm Testing:** Multi-peer testing infrastructure available for validating P2P behavior before production:
+```bash
+npm run test:swarm          # Run all swarm tests (20+ peers, ~2 min)
+npm run test:swarm:stress   # Stress tests with large datasets (5 min timeout)
+npm run test:swarm:report   # Generate HTML test report
+```
+
+See `tests/e2e/swarm/` for peer profiles (power/casual/flaky/leech), data generators, and orchestration.
+
+---
+
+## 1. Actual Blockers
+
+### 1a. Settlement Contract (Blocks Payments)
+
+The reward system requires a deployed contract. Without it, contributors can't get paid.
+
 - [ ] Deploy settlement contract to Base Sepolia (`contracts/README.md`)
 - [ ] Update contract address in `src/settlement/contract.ts`
+- [ ] Test end-to-end settlement cycle
 - [ ] Deploy to Base mainnet
 - [ ] Configure treasury/data-fund multisig
 
----
+### 1b. Community (Blocks Network Effect)
 
-## 1.5 Community Bootstrap (Blocks Product-Market Fit)
+A P2P network with 1 user is just a local app.
 
-The code works, but a P2P network requires participants. Without these, it's just a local app.
-
-### 1.5a. Seed Contributors
 - [ ] Get 10+ contributors seeding real data feeds
 - [ ] Populate catalog with diverse data (not just crypto)
-- [ ] Establish contribution quality bar
-
-### 1.5b. Validator Network
-- [ ] Get 3+ validators staking and verifying data
-- [ ] Test slashing conditions work in practice
-- [ ] Prove validators actually catch bad data
-
-### 1.5c. Economic Validation
-- [ ] Run testnet settlement cycles end-to-end
-- [ ] Prove 50/20/20/10 split works economically
-- [ ] Show contributors actually get paid
+- [ ] Get 3+ validators staking and verifying
+- [ ] Run testnet settlement cycles to prove economics
 
 ---
 
-## 1.6 Multi-Resolution Storage (IMPLEMENTED)
+## 2. Nice to Have (Deferred)
 
-**Architecture:** See [ARCHITECTURE.md](ARCHITECTURE.md) § 3.4 Multi-Resolution Storage
+### 2a. Private Signaling Server
 
-Implementation complete. Data is now sharded by time period with pre-aggregated resolutions.
+Public WebTorrent trackers work fine. Own server adds:
+- Independence from third-party infrastructure
+- Custom rate limiting / auth
+- Branding (wss://signal.d4da.io)
 
-### 1.6a. Schema & Types
-- [x] Add `ResolutionLevel` type (0=raw, 1=hourly, 2=daily, etc.) → `src/catalog/types.ts`
-- [x] Add `ResolutionInfo` to `FeedMetadata` → `src/catalog/types.ts`
-- [x] Add `shardManifest` CID field to catalog → `src/catalog/types.ts`
+Not a blocker. Defer until there's a reason.
 
-### 1.6b. Aggregation Engine
-- [x] Implement `computePyramid()` for resolution rollups → `src/lib/timeseries.ts`
-- [x] Deterministic aggregation with canonical hashing → `computeAggregateHash()`
-- [x] OHLC + mean/sum/count aggregates per period → `AggregatedPoint` type
-
-### 1.6c. Time-Based Sharding
-- [x] Implement `shardByTime()` (replace byte-count chunking) → `src/lib/timeseries.ts`
-- [x] Shard boundaries: raw=daily, hourly=weekly, daily=monthly, etc.
-- [x] Generate shard manifests on publish → `createShardManifest()`
-
-### 1.6d. DHT Integration
-- [x] Structured DHT keys: `d4da:shard:{feed}:{resolution}:{period}` → `getShardDHTKey()`
-- [x] Resolution discovery in catalog search → `src/network/resolution-discovery.ts`
-- [x] Resolution negotiation protocol → `ResolutionMessage` types
-
-### 1.6e. Automatic Rollup
-- [x] Rollup config per feed (which levels to pre-compute) → `src/lib/rollup.ts`
-- [x] Immediate rollup on ingest (configurable) → `RollupService.onIngest()`
-- [x] Lazy computation on first request → `RollupService.getAtResolution()`
+- [ ] Deploy `server/signaling.ts` to Fly.io/Railway
+- [ ] Add TURN server for symmetric NAT fallback
+- [ ] Configure as primary, public trackers as fallback
 
 ---
 
-## 2. Product Features (After Deployment)
+## 3. Product Features (After Contract Deployed)
 
-### 2a. Paid Data Feeds
+### 3a. Paid Data Feeds
 - [ ] Enable pricing on contributor feeds (per-query or subscription)
 - [ ] Wire payment flow through Base L2 contract
 - [ ] Display earnings in ContributorPortal
 
-### 2b. Plugin Marketplace
+### 3b. Plugin Marketplace
 - [ ] Plugin listing/discovery UI
 - [ ] Paid plugins with 70/30 revenue share (creator/platform)
 - [ ] Plugin purchase flow via Base L2
 
-### 2c. Enterprise API
+### 3c. Enterprise API
 - [ ] Rate-limited API endpoints for bulk access
 - [ ] API key management
 - [ ] Usage metering and billing
 
-### 2d. Community Features
+### 3d. Community Features
 - [ ] Contributor leaderboards (data volume, quality scores)
 - [ ] Data bounties (community requests specific feeds)
 - [ ] Plugin showcase with reviews/ratings
@@ -143,6 +133,11 @@ Implementation complete. Data is now sharded by time period with pre-aggregated 
 - GitHub Actions CI (`.github/workflows/ci.yml`)
 - Benchmark regression detection (`npm run bench:ci`)
 - OPFS persistence check
+- Multi-peer swarm testing (`tests/e2e/swarm/`)
+  - Peer behavior profiles (power, casual, flaky, validator, leech)
+  - Synthetic data generators (various sizes/resolutions/patterns)
+  - Swarm orchestrator with tracing and metrics
+  - Churn resilience and stress tests
 </details>
 
 <details>
