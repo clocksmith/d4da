@@ -62,6 +62,8 @@
     let connections = new Map(); // peerId -> WebRTCConnection
     let receivedData = new Map(); // contentHash -> data
     let announcedContent = new Set();
+    let localFeeds = new Map(); // feedId -> { timestamps, values }
+    let isOffline = false;
 
     // Initialize signaling
     async function init() {
@@ -162,6 +164,31 @@
       // Parse as JSON if possible
       try {
         const parsed = JSON.parse(text);
+
+        // Handle feed request (serve data to requestor)
+        if (parsed.type === 'feed_request' && parsed.feedId) {
+          const feed = localFeeds.get(parsed.feedId);
+          if (feed) {
+            const conn = connections.get(from);
+            if (conn) {
+              const response = {
+                type: 'feed_response',
+                feedId: parsed.feedId,
+                timestamps: Array.from(feed.timestamps),
+                values: Array.from(feed.values),
+                pointCount: feed.timestamps.length,
+              };
+              conn.send(new TextEncoder().encode(JSON.stringify(response)));
+              log(`Served feed ${parsed.feedId} to ${from.slice(0, 8)}`, 'success');
+              console.log(`[d4da] CONTENT_SERVE: {"feedId":"${parsed.feedId}","to":"${from}","points":${feed.timestamps.length}}`);
+            }
+          } else {
+            log(`Feed ${parsed.feedId} not found locally`, 'error');
+          }
+          return;
+        }
+
+        // Handle content storage
         if (parsed.type === 'content' && parsed.hash) {
           receivedData.set(parsed.hash, parsed.data);
           log(`Stored content: ${parsed.hash}`, 'success');
@@ -282,6 +309,130 @@
 
       // Get announced content
       getAnnouncedContent: () => Array.from(announcedContent),
+
+      // === Swarm Testing Functions ===
+
+      // Ingest feed data locally
+      ingestFeed: (feedId, timestamps, values) => {
+        localFeeds.set(feedId, { timestamps, values });
+        log(`Ingested feed ${feedId} with ${timestamps.length} points`);
+        console.log(`[d4da] FEED_INGEST: {"feedId":"${feedId}","points":${timestamps.length}}`);
+      },
+
+      // Announce a feed to the network
+      announceFeed: async (feedId) => {
+        if (!localFeeds.has(feedId)) {
+          throw new Error(`Feed ${feedId} not found locally`);
+        }
+        const hash = await sha256(feedId);
+        signaling.announce(hash);
+        announcedContent.add(hash);
+        log(`Announced feed ${feedId} with hash ${hash.slice(0, 16)}...`);
+        console.log(`[d4da] CONTENT_ANNOUNCE: {"feedId":"${feedId}","hash":"${hash}"}`);
+        return hash;
+      },
+
+      // Fetch a feed from the network
+      fetchFeed: async (feedId) => {
+        // Check local first
+        if (localFeeds.has(feedId)) {
+          return { ...localFeeds.get(feedId), providerId: peerId, pointCount: localFeeds.get(feedId).timestamps.length };
+        }
+
+        // Find providers
+        const hash = await sha256(feedId);
+        console.log(`[d4da] DHT_LOOKUP: {"feedId":"${feedId}","hash":"${hash}"}`);
+        const providersResult = await signaling.findProviders(hash);
+
+        if (!providersResult.ok || providersResult.value.length === 0) {
+          console.log(`[d4da] PROVIDER_NOT_FOUND: {"feedId":"${feedId}"}`);
+          return null;
+        }
+
+        const providers = providersResult.value;
+        console.log(`[d4da] PROVIDER_FOUND: {"feedId":"${feedId}","count":${providers.length}}`);
+
+        // Try to fetch from first provider
+        const providerId = providers[0];
+        try {
+          // Request the feed via WebRTC
+          const response = await new Promise((resolve, reject) => {
+            const conn = new WebRTCConnection(providerId, {
+              onStateChange: (state) => {
+                if (state === 'connected') {
+                  // Request the feed
+                  conn.send(new TextEncoder().encode(JSON.stringify({
+                    type: 'feed_request',
+                    feedId,
+                  })));
+                } else if (state === 'failed') {
+                  reject(new Error('Connection failed'));
+                }
+              },
+              onData: (data) => {
+                const text = new TextDecoder().decode(data);
+                try {
+                  const parsed = JSON.parse(text);
+                  if (parsed.type === 'feed_response' && parsed.feedId === feedId) {
+                    resolve(parsed);
+                  }
+                } catch {}
+              },
+              onSignal: (msg) => {
+                if (msg.type === 'offer') signaling.sendOffer(providerId, msg.sdp);
+                else if (msg.type === 'ice-candidate') signaling.sendIceCandidate(providerId, msg.candidate);
+              },
+              onError: reject,
+            });
+            connections.set(providerId, conn);
+            conn.createOffer();
+            setTimeout(() => reject(new Error('Fetch timeout')), 10000);
+          });
+
+          console.log(`[d4da] CONTENT_RECEIVE: {"feedId":"${feedId}","providerId":"${providerId}","points":${response.pointCount}}`);
+          return {
+            timestamps: response.timestamps,
+            values: response.values,
+            providerId,
+            pointCount: response.pointCount,
+          };
+        } catch (err) {
+          console.log(`[d4da] ERROR: {"feedId":"${feedId}","error":"${err.message}"}`);
+          return null;
+        }
+      },
+
+      // Get local feed
+      getLocalFeed: (feedId) => localFeeds.get(feedId),
+
+      // List local feeds
+      getLocalFeeds: () => Array.from(localFeeds.keys()),
+
+      // Simulate going offline
+      simulateOffline: () => {
+        isOffline = true;
+        log('Simulating offline state', 'error');
+        console.log(`[d4da] PEER_LEAVE: {"peerId":"${peerId}","reason":"simulate"}`);
+        // Close signaling connection
+        if (signaling) {
+          signaling.disconnect();
+        }
+      },
+
+      // Simulate coming back online
+      simulateOnline: async () => {
+        isOffline = false;
+        log('Simulating online state', 'success');
+        // Reconnect signaling
+        if (signaling) {
+          await signaling.connect();
+          await signaling.register(peerId, Array.from(announcedContent));
+          console.log(`[d4da] PEER_JOIN: {"peerId":"${peerId}","reason":"reconnect"}`);
+        }
+      },
+
+      // Check if currently offline
+      isOffline: () => isOffline,
     };
 
     // Initialize on load
