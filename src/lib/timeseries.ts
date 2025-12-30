@@ -838,3 +838,702 @@ export function minmaxNormalize(values: Float64Array): Float64Array {
   }
   return result;
 }
+
+// =============================================================================
+// Multi-Resolution Aggregation (RESOLUTION.md implementation)
+// =============================================================================
+
+import type {
+  ResolutionLevel,
+  AggregatedPoint,
+} from '../catalog/types';
+import {
+  Resolution,
+  RESOLUTION_SHARD_PERIODS,
+  RESOLUTION_NAMES,
+} from '../catalog/types';
+
+/** Period duration in milliseconds for each resolution level. */
+const AGGREGATION_PERIODS: Record<ResolutionLevel, number> = {
+  0: 0, // Raw - no aggregation
+  1: 60 * 60 * 1000, // Hourly
+  2: 24 * 60 * 60 * 1000, // Daily
+  3: 7 * 24 * 60 * 60 * 1000, // Weekly
+  4: 30 * 24 * 60 * 60 * 1000, // Monthly (~30 days)
+  5: 365 * 24 * 60 * 60 * 1000, // Yearly
+};
+
+/**
+ * Compute the period boundary for a timestamp at a given resolution.
+ * Uses UTC alignment for deterministic results.
+ *
+ * @param timestamp - Unix timestamp in ms
+ * @param resolution - Resolution level
+ * @returns Period start timestamp (UTC-aligned)
+ */
+export function getPeriodStart(timestamp: number, resolution: ResolutionLevel): number {
+  if (resolution === 0) return timestamp; // Raw - no alignment
+
+  const period = AGGREGATION_PERIODS[resolution];
+
+  if (resolution === Resolution.HOURLY) {
+    // Align to hour boundary
+    return Math.floor(timestamp / period) * period;
+  }
+
+  if (resolution === Resolution.DAILY) {
+    // Align to UTC midnight
+    const date = new Date(timestamp);
+    date.setUTCHours(0, 0, 0, 0);
+    return date.getTime();
+  }
+
+  if (resolution === Resolution.WEEKLY) {
+    // Align to Monday UTC midnight
+    const date = new Date(timestamp);
+    const day = date.getUTCDay();
+    const diff = day === 0 ? 6 : day - 1; // Monday = 0
+    date.setUTCDate(date.getUTCDate() - diff);
+    date.setUTCHours(0, 0, 0, 0);
+    return date.getTime();
+  }
+
+  if (resolution === Resolution.MONTHLY) {
+    // Align to 1st of month UTC midnight
+    const date = new Date(timestamp);
+    date.setUTCDate(1);
+    date.setUTCHours(0, 0, 0, 0);
+    return date.getTime();
+  }
+
+  if (resolution === Resolution.YEARLY) {
+    // Align to Jan 1st UTC midnight
+    const date = new Date(timestamp);
+    date.setUTCMonth(0, 1);
+    date.setUTCHours(0, 0, 0, 0);
+    return date.getTime();
+  }
+
+  // Fallback: simple floor alignment
+  return Math.floor(timestamp / period) * period;
+}
+
+/**
+ * Get the end of a period given its start and resolution.
+ */
+export function getPeriodEnd(periodStart: number, resolution: ResolutionLevel): number {
+  if (resolution === 0) return periodStart;
+
+  if (resolution === Resolution.HOURLY) {
+    return periodStart + AGGREGATION_PERIODS[resolution];
+  }
+
+  if (resolution === Resolution.DAILY) {
+    return periodStart + AGGREGATION_PERIODS[resolution];
+  }
+
+  if (resolution === Resolution.WEEKLY) {
+    return periodStart + AGGREGATION_PERIODS[resolution];
+  }
+
+  if (resolution === Resolution.MONTHLY) {
+    // Add 1 month (variable length)
+    const date = new Date(periodStart);
+    date.setUTCMonth(date.getUTCMonth() + 1);
+    return date.getTime();
+  }
+
+  if (resolution === Resolution.YEARLY) {
+    // Add 1 year (variable length)
+    const date = new Date(periodStart);
+    date.setUTCFullYear(date.getUTCFullYear() + 1);
+    return date.getTime();
+  }
+
+  return periodStart + AGGREGATION_PERIODS[resolution];
+}
+
+/**
+ * Aggregate raw time series data into OHLC periods at a given resolution.
+ *
+ * @param timestamps - Raw timestamps (must be sorted ascending)
+ * @param values - Raw values
+ * @param resolution - Target resolution level (1-5, not 0)
+ * @returns Array of aggregated points
+ */
+export function aggregateToPeriods(
+  timestamps: Float64Array,
+  values: Float64Array,
+  resolution: ResolutionLevel
+): AggregatedPoint[] {
+  if (resolution === 0) {
+    throw new Error('Cannot aggregate to resolution 0 (raw)');
+  }
+
+  if (timestamps.length === 0) {
+    return [];
+  }
+
+  const periods = new Map<number, {
+    values: number[];
+    first: number;
+    last: number;
+  }>();
+
+  // Group values by period
+  for (let i = 0; i < timestamps.length; i++) {
+    const t = timestamps[i];
+    const v = values[i];
+
+    if (isNaN(v)) continue; // Skip NaN values
+
+    const periodStart = getPeriodStart(t, resolution);
+
+    if (!periods.has(periodStart)) {
+      periods.set(periodStart, { values: [], first: v, last: v });
+    }
+
+    const period = periods.get(periodStart)!;
+    period.values.push(v);
+    period.last = v;
+  }
+
+  // Convert to AggregatedPoint array
+  const result: AggregatedPoint[] = [];
+
+  for (const [periodStart, data] of periods) {
+    const periodEnd = getPeriodEnd(periodStart, resolution);
+    const vals = data.values;
+
+    // Compute statistics
+    let minVal = vals[0];
+    let maxVal = vals[0];
+    let sumVal = 0;
+
+    for (const v of vals) {
+      if (v < minVal) minVal = v;
+      if (v > maxVal) maxVal = v;
+      sumVal += v;
+    }
+
+    const meanVal = sumVal / vals.length;
+
+    // Compute standard deviation
+    let sumSq = 0;
+    for (const v of vals) {
+      sumSq += (v - meanVal) ** 2;
+    }
+    const stdVal = vals.length > 1 ? Math.sqrt(sumSq / (vals.length - 1)) : undefined;
+
+    result.push({
+      periodStart,
+      periodEnd,
+      open: data.first,
+      high: maxVal,
+      low: minVal,
+      close: data.last,
+      sum: sumVal,
+      count: vals.length,
+      mean: meanVal,
+      std: stdVal,
+    });
+  }
+
+  // Sort by period start
+  result.sort((a, b) => a.periodStart - b.periodStart);
+
+  return result;
+}
+
+/**
+ * Options for computing a resolution pyramid.
+ */
+export interface PyramidOptions {
+  /** Resolution levels to compute (defaults to [1, 2, 3, 4, 5]). */
+  levels?: ResolutionLevel[];
+  /** Whether to include standard deviation (slower). */
+  includeStd?: boolean;
+}
+
+/**
+ * Compute a full resolution pyramid from raw time series data.
+ * Each level aggregates from the raw data for accuracy.
+ *
+ * @param timestamps - Raw timestamps (must be sorted ascending)
+ * @param values - Raw values
+ * @param options - Pyramid computation options
+ * @returns Map from resolution level to aggregated points
+ */
+export function computePyramid(
+  timestamps: Float64Array,
+  values: Float64Array,
+  options: PyramidOptions = {}
+): Map<ResolutionLevel, AggregatedPoint[]> {
+  const levels = options.levels ?? [1, 2, 3, 4, 5] as ResolutionLevel[];
+
+  const pyramid = new Map<ResolutionLevel, AggregatedPoint[]>();
+
+  for (const level of levels) {
+    if (level === 0) continue; // Skip raw level
+    pyramid.set(level, aggregateToPeriods(timestamps, values, level));
+  }
+
+  return pyramid;
+}
+
+/**
+ * Compute a deterministic hash of aggregated data for verification.
+ * The hash includes feed ID, resolution, period, and all point data.
+ *
+ * @param feedId - Feed identifier
+ * @param resolution - Resolution level
+ * @param points - Aggregated points (must be sorted by periodStart)
+ * @returns SHA-256 hash as hex string
+ */
+export async function computeAggregateHash(
+  feedId: string,
+  resolution: ResolutionLevel,
+  points: AggregatedPoint[]
+): Promise<string> {
+  // Create canonical representation
+  const canonical = {
+    feedId,
+    resolution,
+    resolutionName: RESOLUTION_NAMES[resolution],
+    pointCount: points.length,
+    points: points.map((p) => ({
+      periodStart: p.periodStart,
+      periodEnd: p.periodEnd,
+      open: roundToSignificant(p.open),
+      high: roundToSignificant(p.high),
+      low: roundToSignificant(p.low),
+      close: roundToSignificant(p.close),
+      sum: roundToSignificant(p.sum),
+      count: p.count,
+      mean: roundToSignificant(p.mean),
+    })),
+  };
+
+  // Stable JSON serialization (sorted keys)
+  const json = JSON.stringify(canonical, Object.keys(canonical).sort());
+  const encoded = new TextEncoder().encode(json);
+
+  // Compute SHA-256
+  const hashBuffer = await crypto.subtle.digest('SHA-256', encoded);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Round a number to 15 significant digits for deterministic serialization.
+ * IEEE 754 double precision has ~15-17 significant decimal digits.
+ */
+function roundToSignificant(value: number, digits: number = 15): number {
+  if (!isFinite(value)) return value;
+  if (value === 0) return 0;
+
+  const magnitude = Math.floor(Math.log10(Math.abs(value)));
+  const scale = Math.pow(10, digits - 1 - magnitude);
+  return Math.round(value * scale) / scale;
+}
+
+/**
+ * Convert aggregated points back to a simple time series.
+ * Uses the mean value at the period midpoint.
+ *
+ * @param points - Aggregated points
+ * @param valueField - Which field to use as value (default: 'mean')
+ * @returns Time series result
+ */
+export function aggregatedToTimeSeries(
+  points: AggregatedPoint[],
+  valueField: 'open' | 'high' | 'low' | 'close' | 'mean' = 'mean'
+): TimeSeriesResult {
+  const timestamps = new Float64Array(points.length);
+  const values = new Float64Array(points.length);
+
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
+    // Use period midpoint as timestamp
+    timestamps[i] = (p.periodStart + p.periodEnd) / 2;
+    values[i] = p[valueField];
+  }
+
+  return { timestamps, values };
+}
+
+// =============================================================================
+// Time-Based Sharding (Phase 3)
+// =============================================================================
+
+import type {
+  ShardInfo,
+  ShardManifest,
+  Hash,
+  Timestamp,
+  FeedId,
+} from '../catalog/types';
+import { timestamp as toTimestamp, hash as toHash } from '../catalog/types';
+
+/**
+ * A time-based shard containing raw or aggregated data for a specific period.
+ */
+export interface TimeShard {
+  /** Content hash (DHT address). */
+  hash: string;
+  /** Feed this shard belongs to. */
+  feedId: string;
+  /** Resolution level. */
+  resolution: ResolutionLevel;
+  /** Period start timestamp (Unix ms). */
+  periodStart: number;
+  /** Period end timestamp (Unix ms). */
+  periodEnd: number;
+  /** Number of points in shard. */
+  pointCount: number;
+  /** Size in bytes. */
+  sizeBytes: number;
+  /** Raw timestamps (for resolution 0). */
+  timestamps?: ArrayBuffer;
+  /** Raw values (for resolution 0). */
+  values?: ArrayBuffer;
+  /** Aggregated points (for resolution 1-5). */
+  aggregatedPoints?: AggregatedPoint[];
+}
+
+/**
+ * Options for time-based sharding.
+ */
+export interface ShardByTimeOptions {
+  /** Feed identifier. */
+  feedId: string;
+  /** Resolution level (determines shard period). */
+  resolution: ResolutionLevel;
+  /** For resolution 0: max bytes per shard (default: 1MB). */
+  maxBytesPerShard?: number;
+}
+
+/**
+ * Get the shard period for a resolution level.
+ * Uses RESOLUTION_SHARD_PERIODS from catalog types.
+ */
+function getShardPeriod(resolution: ResolutionLevel): number {
+  return RESOLUTION_SHARD_PERIODS[resolution];
+}
+
+/**
+ * Compute the shard boundary (period start) for a timestamp.
+ * Shards are larger than aggregation periods for efficiency.
+ */
+export function getShardBoundary(timestamp: number, resolution: ResolutionLevel): number {
+  const shardPeriod = getShardPeriod(resolution);
+
+  if (resolution === Resolution.RAW) {
+    // Raw: align to day boundary
+    const date = new Date(timestamp);
+    date.setUTCHours(0, 0, 0, 0);
+    return date.getTime();
+  }
+
+  if (resolution === Resolution.HOURLY) {
+    // Hourly: align to week boundary (Monday)
+    const date = new Date(timestamp);
+    const day = date.getUTCDay();
+    const diff = day === 0 ? 6 : day - 1;
+    date.setUTCDate(date.getUTCDate() - diff);
+    date.setUTCHours(0, 0, 0, 0);
+    return date.getTime();
+  }
+
+  if (resolution === Resolution.DAILY) {
+    // Daily: align to month boundary
+    const date = new Date(timestamp);
+    date.setUTCDate(1);
+    date.setUTCHours(0, 0, 0, 0);
+    return date.getTime();
+  }
+
+  if (resolution === Resolution.WEEKLY) {
+    // Weekly: align to quarter boundary
+    const date = new Date(timestamp);
+    const month = date.getUTCMonth();
+    const quarterStart = Math.floor(month / 3) * 3;
+    date.setUTCMonth(quarterStart, 1);
+    date.setUTCHours(0, 0, 0, 0);
+    return date.getTime();
+  }
+
+  if (resolution === Resolution.MONTHLY) {
+    // Monthly: align to year boundary
+    const date = new Date(timestamp);
+    date.setUTCMonth(0, 1);
+    date.setUTCHours(0, 0, 0, 0);
+    return date.getTime();
+  }
+
+  if (resolution === Resolution.YEARLY) {
+    // Yearly: align to decade boundary
+    const date = new Date(timestamp);
+    const year = date.getUTCFullYear();
+    const decadeStart = Math.floor(year / 10) * 10;
+    date.setUTCFullYear(decadeStart, 0, 1);
+    date.setUTCHours(0, 0, 0, 0);
+    return date.getTime();
+  }
+
+  // Fallback
+  return Math.floor(timestamp / shardPeriod) * shardPeriod;
+}
+
+/**
+ * Get the end of a shard period.
+ */
+export function getShardBoundaryEnd(shardStart: number, resolution: ResolutionLevel): number {
+  if (resolution === Resolution.RAW) {
+    return shardStart + RESOLUTION_SHARD_PERIODS[resolution];
+  }
+
+  if (resolution === Resolution.HOURLY) {
+    // 1 week
+    return shardStart + RESOLUTION_SHARD_PERIODS[resolution];
+  }
+
+  if (resolution === Resolution.DAILY) {
+    // Next month
+    const date = new Date(shardStart);
+    date.setUTCMonth(date.getUTCMonth() + 1);
+    return date.getTime();
+  }
+
+  if (resolution === Resolution.WEEKLY) {
+    // Next quarter (3 months)
+    const date = new Date(shardStart);
+    date.setUTCMonth(date.getUTCMonth() + 3);
+    return date.getTime();
+  }
+
+  if (resolution === Resolution.MONTHLY) {
+    // Next year
+    const date = new Date(shardStart);
+    date.setUTCFullYear(date.getUTCFullYear() + 1);
+    return date.getTime();
+  }
+
+  if (resolution === Resolution.YEARLY) {
+    // Next decade
+    const date = new Date(shardStart);
+    date.setUTCFullYear(date.getUTCFullYear() + 10);
+    return date.getTime();
+  }
+
+  return shardStart + RESOLUTION_SHARD_PERIODS[resolution];
+}
+
+/**
+ * Shard raw time series data by time periods.
+ *
+ * @param timestamps - Raw timestamps (must be sorted ascending)
+ * @param values - Raw values
+ * @param options - Sharding options
+ * @returns Array of time-based shards
+ */
+export async function shardByTime(
+  timestamps: Float64Array,
+  values: Float64Array,
+  options: ShardByTimeOptions
+): Promise<TimeShard[]> {
+  const { feedId, resolution } = options;
+
+  if (timestamps.length === 0) {
+    return [];
+  }
+
+  // Group points by shard boundary
+  const shardGroups = new Map<number, { indices: number[] }>();
+
+  for (let i = 0; i < timestamps.length; i++) {
+    const boundary = getShardBoundary(timestamps[i], resolution);
+
+    if (!shardGroups.has(boundary)) {
+      shardGroups.set(boundary, { indices: [] });
+    }
+    shardGroups.get(boundary)!.indices.push(i);
+  }
+
+  // Create shards
+  const shards: TimeShard[] = [];
+
+  for (const [shardStart, group] of shardGroups) {
+    const shardEnd = getShardBoundaryEnd(shardStart, resolution);
+    const indices = group.indices;
+
+    if (resolution === Resolution.RAW) {
+      // Raw resolution: store timestamps and values directly
+      const shardTimestamps = new Float64Array(indices.length);
+      const shardValues = new Float64Array(indices.length);
+
+      for (let i = 0; i < indices.length; i++) {
+        shardTimestamps[i] = timestamps[indices[i]];
+        shardValues[i] = values[indices[i]];
+      }
+
+      const tsBuffer = shardTimestamps.buffer.slice(
+        shardTimestamps.byteOffset,
+        shardTimestamps.byteOffset + shardTimestamps.byteLength
+      );
+      const valBuffer = shardValues.buffer.slice(
+        shardValues.byteOffset,
+        shardValues.byteOffset + shardValues.byteLength
+      );
+
+      // Compute hash
+      const combined = new Uint8Array(tsBuffer.byteLength + valBuffer.byteLength);
+      combined.set(new Uint8Array(tsBuffer), 0);
+      combined.set(new Uint8Array(valBuffer), tsBuffer.byteLength);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', combined);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const hash = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+
+      shards.push({
+        hash,
+        feedId,
+        resolution,
+        periodStart: shardStart,
+        periodEnd: shardEnd,
+        pointCount: indices.length,
+        sizeBytes: tsBuffer.byteLength + valBuffer.byteLength,
+        timestamps: tsBuffer,
+        values: valBuffer,
+      });
+    } else {
+      // Aggregated resolution: compute aggregates for this shard's data
+      const shardTimestamps = new Float64Array(indices.length);
+      const shardValues = new Float64Array(indices.length);
+
+      for (let i = 0; i < indices.length; i++) {
+        shardTimestamps[i] = timestamps[indices[i]];
+        shardValues[i] = values[indices[i]];
+      }
+
+      const aggregatedPoints = aggregateToPeriods(shardTimestamps, shardValues, resolution);
+
+      // Compute hash from aggregated data
+      const hash = await computeAggregateHash(feedId, resolution, aggregatedPoints);
+
+      // Estimate size (rough: ~80 bytes per aggregated point)
+      const sizeBytes = aggregatedPoints.length * 80;
+
+      shards.push({
+        hash,
+        feedId,
+        resolution,
+        periodStart: shardStart,
+        periodEnd: shardEnd,
+        pointCount: aggregatedPoints.length,
+        sizeBytes,
+        aggregatedPoints,
+      });
+    }
+  }
+
+  // Sort by period start
+  shards.sort((a, b) => a.periodStart - b.periodStart);
+
+  return shards;
+}
+
+/**
+ * Create a shard manifest from an array of shards.
+ */
+export function createShardManifest(
+  feedId: string,
+  shards: TimeShard[]
+): ShardManifest {
+  // Collect unique resolutions
+  const resolutions = [...new Set(shards.map((s) => s.resolution))].sort((a, b) => a - b);
+
+  // Compute coverage per resolution
+  const coverage: ShardManifest['coverage'] = {};
+  for (const res of resolutions) {
+    const resShards = shards.filter((s) => s.resolution === res);
+    if (resShards.length > 0) {
+      coverage[res] = {
+        start: toTimestamp(Math.min(...resShards.map((s) => s.periodStart))),
+        end: toTimestamp(Math.max(...resShards.map((s) => s.periodEnd))),
+        shardCount: resShards.length,
+      };
+    }
+  }
+
+  // Convert shards to ShardInfo
+  const shardInfos: ShardInfo[] = shards.map((s) => ({
+    hash: toHash(s.hash),
+    resolution: s.resolution,
+    periodStart: toTimestamp(s.periodStart),
+    periodEnd: toTimestamp(s.periodEnd),
+    sizeBytes: s.sizeBytes,
+    pointCount: s.pointCount,
+  }));
+
+  return {
+    feedId: feedId as FeedId,
+    resolutions: resolutions as ResolutionLevel[],
+    coverage,
+    shards: shardInfos,
+    updatedAt: toTimestamp(Date.now()),
+    version: 1,
+  };
+}
+
+/**
+ * Generate a structured DHT key for a shard.
+ * Format: d4da:shard:{feedId}:{resolution}:{periodStart}
+ */
+export function getShardDHTKey(
+  feedId: string,
+  resolution: ResolutionLevel,
+  periodStart: number
+): string {
+  const resName = RESOLUTION_NAMES[resolution];
+  // Format period as ISO date for readability
+  const periodStr = new Date(periodStart).toISOString().split('T')[0];
+  return `d4da:shard:${feedId}:${resName}:${periodStr}`;
+}
+
+/**
+ * Parse a DHT key back to components.
+ */
+export function parseShardDHTKey(key: string): {
+  feedId: string;
+  resolution: ResolutionLevel;
+  periodStart: number;
+} | null {
+  const parts = key.split(':');
+  if (parts.length !== 5 || parts[0] !== 'd4da' || parts[1] !== 'shard') {
+    return null;
+  }
+
+  const feedId = parts[2];
+  const resName = parts[3];
+  const periodStr = parts[4];
+
+  // Find resolution level from name
+  const resolution = (Object.entries(RESOLUTION_NAMES).find(
+    ([, name]) => name === resName
+  )?.[0] ?? null) as ResolutionLevel | null;
+
+  if (resolution === null) {
+    return null;
+  }
+
+  const periodStart = new Date(periodStr).getTime();
+  if (isNaN(periodStart)) {
+    return null;
+  }
+
+  return { feedId, resolution: Number(resolution) as ResolutionLevel, periodStart };
+}
+
+// Re-export resolution types for convenience
+export { Resolution, RESOLUTION_SHARD_PERIODS, RESOLUTION_NAMES };
+export type { ResolutionLevel, AggregatedPoint };

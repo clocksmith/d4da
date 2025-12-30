@@ -659,6 +659,76 @@ export function registerContentAnnouncer(fn: AnnounceFn): void;
 
 **Wiring:** `registerContentAnnouncer()` is called in network bootstrap, piping hashes to `KademliaDHT.announce()`. Deduplication uses DB primary key constraint.
 
+#### 3.4 Multi-Resolution Storage
+
+**Location:** `src/lib/timeseries.ts`, `src/lib/rollup.ts`
+
+**Purpose:** Store and serve time-series data at multiple resolutions (raw, hourly, daily, weekly, monthly, yearly) with time-based sharding for efficient P2P distribution.
+
+**Resolution Levels:**
+
+| Level | Name | Shard Period | Use Case |
+|-------|------|--------------|----------|
+| 0 | Raw | 1 day | Full fidelity, recent data |
+| 1 | Hourly | 1 week | Intraday analysis |
+| 2 | Daily | 1 month | Multi-month charts |
+| 3 | Weekly | 1 quarter | Multi-year trends |
+| 4 | Monthly | 1 year | Decade-scale analysis |
+| 5 | Yearly | 1 decade | Century-scale data |
+
+**Key APIs:**
+
+```typescript
+// Aggregate raw data to OHLC periods
+function aggregateToPeriods(
+  timestamps: Float64Array,
+  values: Float64Array,
+  resolution: ResolutionLevel
+): AggregatedPoint[];
+
+// Compute full resolution pyramid
+function computePyramid(
+  timestamps: Float64Array,
+  values: Float64Array,
+  options?: { levels?: ResolutionLevel[] }
+): Map<ResolutionLevel, AggregatedPoint[]>;
+
+// Shard by time period (not byte count)
+async function shardByTime(
+  timestamps: Float64Array,
+  values: Float64Array,
+  options: { feedId: string; resolution: ResolutionLevel }
+): Promise<TimeShard[]>;
+
+// DHT key format: d4da:shard:{feedId}:{resolution}:{date}
+function getShardDHTKey(feedId: string, resolution: ResolutionLevel, periodStart: number): string;
+```
+
+**Rollup Service (`src/lib/rollup.ts`):**
+
+```typescript
+// Automatic aggregation on ingest
+class RollupService {
+  // Compute raw + configured resolution levels
+  onIngest(feedId, timestamps, values): Promise<TimeShard[]>;
+
+  // Lazy compute missing resolutions on request
+  getAtResolution(feedId, resolution, rawData?): Promise<AggregatedPoint[]>;
+}
+
+// Default: compute daily/monthly immediately, hourly/weekly/yearly lazily
+const DEFAULT_ROLLUP_CONFIG = {
+  immediateRollupLevels: [Resolution.DAILY, Resolution.MONTHLY],
+  lazyRollupLevels: [Resolution.HOURLY, Resolution.WEEKLY, Resolution.YEARLY],
+};
+```
+
+**DHT Integration (`src/network/resolution-discovery.ts`):**
+
+- `ResolutionDiscovery` class wraps DHT with resolution-aware queries
+- Structured keys enable queries like "daily BTC for January 2024"
+- Resolution negotiation falls back to coarser available resolutions
+
 ---
 
 ## Layer 4: Execution Kernel

@@ -20,6 +20,60 @@ Tracks remaining work from VISION.md. Code is complete; remaining items are depl
 
 ---
 
+## 1.5 Community Bootstrap (Blocks Product-Market Fit)
+
+The code works, but a P2P network requires participants. Without these, it's just a local app.
+
+### 1.5a. Seed Contributors
+- [ ] Get 10+ contributors seeding real data feeds
+- [ ] Populate catalog with diverse data (not just crypto)
+- [ ] Establish contribution quality bar
+
+### 1.5b. Validator Network
+- [ ] Get 3+ validators staking and verifying data
+- [ ] Test slashing conditions work in practice
+- [ ] Prove validators actually catch bad data
+
+### 1.5c. Economic Validation
+- [ ] Run testnet settlement cycles end-to-end
+- [ ] Prove 50/20/20/10 split works economically
+- [ ] Show contributors actually get paid
+
+---
+
+## 1.6 Multi-Resolution Storage (IMPLEMENTED)
+
+**Architecture:** See [ARCHITECTURE.md](ARCHITECTURE.md) § 3.4 Multi-Resolution Storage
+
+Implementation complete. Data is now sharded by time period with pre-aggregated resolutions.
+
+### 1.6a. Schema & Types
+- [x] Add `ResolutionLevel` type (0=raw, 1=hourly, 2=daily, etc.) → `src/catalog/types.ts`
+- [x] Add `ResolutionInfo` to `FeedMetadata` → `src/catalog/types.ts`
+- [x] Add `shardManifest` CID field to catalog → `src/catalog/types.ts`
+
+### 1.6b. Aggregation Engine
+- [x] Implement `computePyramid()` for resolution rollups → `src/lib/timeseries.ts`
+- [x] Deterministic aggregation with canonical hashing → `computeAggregateHash()`
+- [x] OHLC + mean/sum/count aggregates per period → `AggregatedPoint` type
+
+### 1.6c. Time-Based Sharding
+- [x] Implement `shardByTime()` (replace byte-count chunking) → `src/lib/timeseries.ts`
+- [x] Shard boundaries: raw=daily, hourly=weekly, daily=monthly, etc.
+- [x] Generate shard manifests on publish → `createShardManifest()`
+
+### 1.6d. DHT Integration
+- [x] Structured DHT keys: `d4da:shard:{feed}:{resolution}:{period}` → `getShardDHTKey()`
+- [x] Resolution discovery in catalog search → `src/network/resolution-discovery.ts`
+- [x] Resolution negotiation protocol → `ResolutionMessage` types
+
+### 1.6e. Automatic Rollup
+- [x] Rollup config per feed (which levels to pre-compute) → `src/lib/rollup.ts`
+- [x] Immediate rollup on ingest (configurable) → `RollupService.onIngest()`
+- [x] Lazy computation on first request → `RollupService.getAtResolution()`
+
+---
+
 ## 2. Product Features (After Deployment)
 
 ### 2a. Paid Data Feeds

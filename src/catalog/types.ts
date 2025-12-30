@@ -119,6 +119,48 @@ export type Frequency =
   | 'monthly'     // Per-month
   | 'irregular';  // No fixed schedule
 
+/**
+ * Resolution level for multi-resolution storage.
+ * Higher levels are coarser aggregations.
+ */
+export type ResolutionLevel = 0 | 1 | 2 | 3 | 4 | 5;
+
+/** Resolution level constants with semantic names. */
+export const Resolution = {
+  /** Raw data (tick/second/minute) - full fidelity */
+  RAW: 0 as ResolutionLevel,
+  /** Hourly aggregates - intraday analysis */
+  HOURLY: 1 as ResolutionLevel,
+  /** Daily aggregates - multi-month charts */
+  DAILY: 2 as ResolutionLevel,
+  /** Weekly aggregates - multi-year trends */
+  WEEKLY: 3 as ResolutionLevel,
+  /** Monthly aggregates - decade-scale analysis */
+  MONTHLY: 4 as ResolutionLevel,
+  /** Yearly aggregates - century-scale data */
+  YEARLY: 5 as ResolutionLevel,
+} as const;
+
+/** Map resolution level to shard period duration in milliseconds. */
+export const RESOLUTION_SHARD_PERIODS: Record<ResolutionLevel, number> = {
+  0: 24 * 60 * 60 * 1000,           // Raw: 1 day shards
+  1: 7 * 24 * 60 * 60 * 1000,       // Hourly: 1 week shards
+  2: 30 * 24 * 60 * 60 * 1000,      // Daily: ~1 month shards
+  3: 91 * 24 * 60 * 60 * 1000,      // Weekly: ~1 quarter shards
+  4: 365 * 24 * 60 * 60 * 1000,     // Monthly: 1 year shards
+  5: 10 * 365 * 24 * 60 * 60 * 1000, // Yearly: 1 decade shards
+};
+
+/** Human-readable names for resolution levels. */
+export const RESOLUTION_NAMES: Record<ResolutionLevel, string> = {
+  0: 'raw',
+  1: 'hourly',
+  2: 'daily',
+  3: 'weekly',
+  4: 'monthly',
+  5: 'yearly',
+};
+
 /** Pricing model for data access. */
 export type PricingType =
   | 'free'         // No payment required
@@ -316,6 +358,12 @@ export interface FeedMetadata {
   /** P2P distribution status (content hash, peer count). */
   distribution?: DistributionStatus;
 
+  // === Multi-Resolution ===
+  /** Resolution levels available for this feed. */
+  resolution?: ResolutionInfo;
+  /** CID of shard manifest (for multi-resolution discovery). */
+  shardManifestCid?: CID;
+
   // === Access ===
   /** Pricing configuration. */
   pricing: Pricing;
@@ -420,6 +468,91 @@ export interface DistributionStatus {
   lastAnnounce?: Timestamp;
   /** Known peer IDs with this data. */
   knownPeers?: PeerId[];
+}
+
+// =============================================================================
+// Multi-Resolution Storage Types
+// =============================================================================
+
+/**
+ * Resolution metadata for a feed.
+ * Describes what resolution levels are available.
+ */
+export interface ResolutionInfo {
+  /** Available resolution levels (sorted ascending). */
+  available: ResolutionLevel[];
+  /** Native resolution of source data (finest available). */
+  native: ResolutionLevel;
+  /** Highest resolution currently stored (may differ from native if pruned). */
+  stored: ResolutionLevel;
+}
+
+/**
+ * Aggregated data point for a time period.
+ * Contains OHLC + statistics for flexible querying.
+ */
+export interface AggregatedPoint {
+  /** Period start timestamp (Unix ms). */
+  periodStart: number;
+  /** Period end timestamp (Unix ms). */
+  periodEnd: number;
+  /** First value in period (open). */
+  open: number;
+  /** Highest value in period. */
+  high: number;
+  /** Lowest value in period. */
+  low: number;
+  /** Last value in period (close). */
+  close: number;
+  /** Sum of all values in period. */
+  sum: number;
+  /** Count of raw points in period. */
+  count: number;
+  /** Pre-computed mean (sum/count). */
+  mean: number;
+  /** Standard deviation (optional, expensive to compute). */
+  std?: number;
+}
+
+/**
+ * Metadata for a single time-based shard.
+ */
+export interface ShardInfo {
+  /** Content hash (DHT address). */
+  hash: Hash;
+  /** Resolution level of this shard. */
+  resolution: ResolutionLevel;
+  /** Period start timestamp (Unix ms). */
+  periodStart: Timestamp;
+  /** Period end timestamp (Unix ms). */
+  periodEnd: Timestamp;
+  /** Size in bytes. */
+  sizeBytes: number;
+  /** Number of points in shard. */
+  pointCount: number;
+}
+
+/**
+ * Manifest listing all shards for a feed.
+ * Published to DHT for discovery.
+ */
+export interface ShardManifest {
+  /** Feed this manifest belongs to. */
+  feedId: FeedId;
+  /** Available resolution levels. */
+  resolutions: ResolutionLevel[];
+  /** Temporal coverage per resolution level. */
+  coverage: Partial<Record<ResolutionLevel, {
+    start: Timestamp;
+    end: Timestamp;
+    shardCount: number;
+  }>>;
+  /** Individual shard metadata. */
+  shards: ShardInfo[];
+  /** When manifest was last updated. */
+  updatedAt: Timestamp;
+  /** Manifest schema version. */
+  version: number;
 }
 
 /**

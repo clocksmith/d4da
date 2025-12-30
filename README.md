@@ -41,7 +41,7 @@ See [VISION.md](VISION.md) for full specification.
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Layered technical architecture and API surfaces |
 | [TODO.md](TODO.md) | Implementation roadmap and priorities |
 | [AGENTS.md](AGENTS.md) | Code agent profile and development guidelines |
-| [docs/PITCH.md](docs/PITCH.md) | Elevator pitches for different audiences |
+| [docs/pitch/PITCH.md](docs/pitch/PITCH.md) | Elevator pitches for different audiences |
 | [docs/checklists/](docs/checklists/) | Per-phase validation checklists |
 
 ## Core Capabilities
@@ -183,15 +183,22 @@ Settlement: Transfer receipts with Proof-of-Utility (actual query counts), batch
 
 ## Current State (December 2025)
 
+**Reality check:** D4DA is a well-architected prototype, not a live decentralized network. The code is complete but no infrastructure is deployed and no community exists yet.
+
 | Component | Status |
 |-----------|--------|
 | All 6 Layers | Code complete, build passes |
-| Network (DHT, WebRTC, Receipts) | Wired |
-| Settlement (Batch, Rewards, Staking) | Code complete |
-| Plugins | Real DuckDB data |
+| Network (DHT, WebRTC, Receipts) | Wired but **no live nodes** |
+| Settlement (Batch, Rewards, Staking) | Code complete but **contract not deployed** |
+| Signaling Server | Code ready but **not hosted** |
+| Plugins | Real DuckDB data (local only) |
 | CI | GitHub Actions + benchmark regression |
 
-**Deployment pending:** Signaling server and Base L2 contract. See [TODO.md](docs/TODO.md).
+**What works today:** A local time-series viewer with DuckDB, 16 data fetchers, and WebGPU visualization.
+
+**What doesn't exist yet:** The decentralized network, payment settlement, or community of contributors/validators.
+
+See [TODO.md](docs/TODO.md) for what's needed to make this real.
 
 ## Style Guide
 
