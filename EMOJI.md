@@ -7,11 +7,11 @@ This codebase follows a **strict no-emoji policy**. Use Unicode symbols for visu
 ### Status & System
 | Symbol | Usage |
 |--------|-------|
-| ★ | Success, completed |
+| ● | Ready, success, completed |
 | ☒ | Error, failure |
-| ☡ | Warning |
+| ▲ | Warning |
 | ☛ | Info, pointer |
-| ☍ | Sync, connection |
+| ○ | In progress, active |
 | ☖ | Build |
 | ☁ | Cloud/network |
 | ☨ | Debug |
