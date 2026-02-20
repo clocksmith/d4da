@@ -326,7 +326,7 @@ const FeedCard: FunctionComponent<FeedCardProps> = ({ feed, onClick }) => {
           }}
           title={feed.license?.url ?? 'License information'}
         >
-          {label} · {allowed ? 'Redistribution OK' : 'Redistribution Blocked'}
+          {label} | {allowed ? 'Redistribution OK' : 'Redistribution Blocked'}
         </span>
       </div>
     );
@@ -375,7 +375,7 @@ const FeedCard: FunctionComponent<FeedCardProps> = ({ feed, onClick }) => {
           <span>☰</span> {feed.stats.rowCount.toLocaleString()} rows
         </span>
         <span style={styles.feedMetaItem}>
-          <span>⟳</span> {feed.coverage.frequency}
+          <span>♺</span> {feed.coverage.frequency}
         </span>
       </div>
 
@@ -467,31 +467,19 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
         category: filters.category || undefined,
         tags: filters.tags.length > 0 ? filters.tags : undefined,
         minVerification: filters.minVerification || undefined,
+        priceType: filters.priceType,
+        redistributionOnly: filters.redistributionOnly,
         offset: page * pageSize,
         limit: pageSize,
       };
-
-      // Handle price filter
-      if (filters.priceType === 'free') {
-        searchOptions.maxPrice = 0n;
-      }
 
       const result = await catalogInstance.search(searchOptions);
 
       // Check if request was aborted before updating state
       if (signal?.aborted) return;
 
-      // Filter paid feeds client-side if needed (catalog doesn't have inverse price filter)
-      let filteredFeeds = result.feeds;
-      if (filters.priceType === 'paid') {
-        filteredFeeds = result.feeds.filter((f) => f.pricing.type !== 'free');
-      }
-      if (filters.redistributionOnly) {
-        filteredFeeds = filteredFeeds.filter((f) => f.license?.redistributionAllowed === true);
-      }
-
-      setFeeds(filteredFeeds);
-      setTotalCount(filteredFeeds.length);
+      setFeeds(result.feeds);
+      setTotalCount(result.total);
       setExecutionTime(result.executionTimeMs ?? 0);
     } catch (err) {
       // Ignore abort errors
@@ -686,7 +674,7 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
               onClick={() => handleRemoveTag(tag)}
               title="Click to remove"
             >
-              {tag} ×
+              {tag} x
             </span>
           ))}
         </div>
@@ -745,7 +733,7 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
               >
-                ◀ Prev
+                Prev
               </button>
               <span style={{ color: '#666', fontSize: '12px', alignSelf: 'center' }}>
                 Page {page + 1} of {totalPages}
@@ -758,7 +746,7 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
                 disabled={page >= totalPages - 1}
                 onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               >
-                Next ▶
+                Next
               </button>
             </div>
           )}

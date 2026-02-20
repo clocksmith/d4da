@@ -228,7 +228,7 @@ export const OPENMETEO_LOCATIONS = {
   LONDON: { lat: 51.5074, lon: -0.1278, name: 'London' },
   TOKYO: { lat: 35.6762, lon: 139.6503, name: 'Tokyo' },
   SYDNEY: { lat: -33.8688, lon: 151.2093, name: 'Sydney' },
-  SAO_PAULO: { lat: -23.5505, lon: -46.6333, name: 'São Paulo' },
+  SAO_PAULO: { lat: -23.5505, lon: -46.6333, name: 'Sao Paulo' },
   BERLIN: { lat: 52.5200, lon: 13.4050, name: 'Berlin' },
   PARIS: { lat: 48.8566, lon: 2.3522, name: 'Paris' },
   SINGAPORE: { lat: 1.3521, lon: 103.8198, name: 'Singapore' },
@@ -251,7 +251,7 @@ export function createDemoWeatherData(
 
   // Base temperature varies by latitude (rough approximation)
   const latitudeEffect = Math.abs(location.lat) / 90;
-  const baseTemp = 25 - latitudeEffect * 30; // Equator ~25°C, poles ~-5°C
+  const baseTemp = 25 - latitudeEffect * 30; // Equator ~25 deg C, poles ~-5 deg C
   const seasonalAmplitude = 10 + latitudeEffect * 15; // More seasonal variation at higher latitudes
 
   for (let i = days; i >= 0; i--) {

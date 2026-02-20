@@ -455,7 +455,7 @@ console.log('='.repeat(60));
 if (failed > 0) {
   console.log('\nFailed Tests:');
   for (const result of results.filter((r) => !r.passed)) {
-    console.log(`  [×] ${result.name}`);
+    console.log(`  [☒] ${result.name}`);
     console.log(`      Error: ${result.error}`);
   }
 }

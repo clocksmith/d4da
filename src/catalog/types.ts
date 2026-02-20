@@ -693,8 +693,12 @@ export interface CatalogSearchOptions {
   minReputation?: number;
   /** Minimum verification level. */
   minVerification?: VerificationLevel;
+  /** Pricing filter. */
+  priceType?: 'all' | 'free' | 'paid';
   /** Maximum price (0 for free only). */
   maxPrice?: bigint;
+  /** Require redistribution to be allowed. */
+  redistributionOnly?: boolean;
   /** Price currency filter. */
   currency?: Currency;
   /** Temporal range filter (feed must overlap). */

@@ -179,11 +179,11 @@ export function MainApp() {
                           <div className="d4-flex d4-justify-between d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
                             <span>
                               {entry.points.toLocaleString()} pts
-                              {entry.peerId ? ` · peer ${entry.peerId.slice(0, 8)}` : ''}
+                              {entry.peerId ? ` | peer ${entry.peerId.slice(0, 8)}` : ''}
                             </span>
                             <span className={entry.latencyMs < 100 ? 'd4-text-success' : entry.latencyMs < 500 ? 'd4-text-warning' : 'd4-text-error'}>
                               {entry.latencyMs}ms
-                              <span className="d4-text-muted"> · </span>
+                              <span className="d4-text-muted"> | </span>
                               <span className="d4-text-muted">
                                 {entry.sizeBytes > 1024 ? `${(entry.sizeBytes / 1024).toFixed(1)}KB` : `${entry.sizeBytes}B`}
                               </span>
@@ -300,7 +300,7 @@ export function MainApp() {
                     else fetchSeries(src);
                   }}
                   disabled={disabled}
-                  title={titleParts.join(' · ')}
+                  title={titleParts.join(' | ')}
                   style={{
                     borderColor: isActive ? 'var(--d4-color-success)' : undefined,
                     color: isActive ? 'var(--d4-color-success)' : undefined,
@@ -353,7 +353,7 @@ export function MainApp() {
                       <div className="d4-flex d4-items-center d4-justify-between" style={{ marginTop: 'var(--d4-space-2)' }}>
                         <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
                           {s.pointCount.toLocaleString()} pts
-                          {s.source === 'p2p' && s.peerId ? ` · peer ${s.peerId.slice(0, 8)}` : ''}
+                          {s.source === 'p2p' && s.peerId ? ` | peer ${s.peerId.slice(0, 8)}` : ''}
                         </span>
                         <span className={getSourceBadgeClass(s.source)}>
                           {s.source.toUpperCase()}

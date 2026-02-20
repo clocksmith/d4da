@@ -12,11 +12,11 @@
  * 4. Self-healing: If a relay dies, messages route through other paths
  *
  * Message flow for new peer joining:
- * 1. NewPeer → Tracker → ExistingPeer (via tracker signaling)
- * 2. NewPeer ← → ExistingPeer (WebRTC established)
+ * 1. NewPeer -> Tracker -> ExistingPeer (via tracker signaling)
+ * 2. NewPeer <-> ExistingPeer (WebRTC established)
  * 3. NewPeer discovers OtherPeer via mesh gossip
- * 4. NewPeer → ExistingPeer → OtherPeer (signaling relayed via mesh)
- * 5. NewPeer ← → OtherPeer (direct WebRTC, no more relay needed)
+ * 4. NewPeer -> ExistingPeer -> OtherPeer (signaling relayed via mesh)
+ * 5. NewPeer <-> OtherPeer (direct WebRTC, no more relay needed)
  *
  * Every peer maintains:
  * - Direct WebRTC connections to N peers

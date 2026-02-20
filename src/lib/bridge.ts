@@ -62,7 +62,7 @@ export function extractRenderFrame(
 }
 
 /**
- * Worker ↔ Main thread message protocol for zero-copy data transfer.
+ * Worker <-> Main thread message protocol for zero-copy data transfer.
  */
 export interface WorkerMessage {
   type: 'query_result' | 'error' | 'storage_info';

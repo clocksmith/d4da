@@ -242,8 +242,8 @@ export class NetworkManager {
     }
 
     try {
-      // Announce to local DHT
-      await this.dht!.announce(contentHash, this.peerId!, this.config.signalingUrl);
+      // Announce to local DHT (wallet address for receipts)
+      await this.dht!.announce(contentHash, this.peerId!, this.address!);
 
       // Propagate via signaling server (this is the key fix!)
       this.signaling!.announce(contentHash);
@@ -290,33 +290,7 @@ export class NetworkManager {
       });
     }
 
-    // Find providers via signaling server
-    const providersResult = await this.signaling!.findProviders(contentHash);
-    if (!providersResult.ok) {
-      return err(providersResult.error);
-    }
-
-    const providers = providersResult.value;
-    if (providers.length === 0) {
-      return err(new Error('No providers found for content'));
-    }
-
-    // Add providers to discovery for tracking
-    for (const peerId of providers) {
-      if (!this.discovery!.getPeer(peerId)) {
-        this.discovery!.addPeer({
-          id: peerId,
-          address: '' as Address,
-          multiaddr: this.config.signalingUrl,
-          lastSeen: timestamp(Date.now()),
-          state: 'disconnected',
-          transferCount: 0,
-          reputation: 50,
-        });
-      }
-    }
-
-    // Request data
+    // Request data (PeerDiscovery uses DHT for provider lookup)
     const result = await this.transfer!.requestData(contentHash, {
       feedId,
       fromAddress: this.address!,

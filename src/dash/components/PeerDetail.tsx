@@ -102,7 +102,7 @@ export function PeerDetail({ peer, onClose }: Props) {
         <header className="d4-modal__header">
           <span className="d4-modal__title">Peer Details</span>
           <button className="d4-modal__close" onClick={onClose}>
-            ×
+            x
           </button>
         </header>
 
@@ -181,7 +181,7 @@ export function PeerDetail({ peer, onClose }: Props) {
                     <span>{formatBytes(t.sizeBytes)}</span>
                     <span>{t.durationMs}ms</span>
                     <span className={t.success ? 'd4-text-success' : 'd4-text-error'}>
-                      {t.success ? '✓' : '✗'}
+                      {t.success ? '✓' : '☒'}
                     </span>
                   </div>
                 ))}

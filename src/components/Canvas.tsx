@@ -16,6 +16,8 @@ interface Props {
   initialViewport?: Partial<Viewport>;
   /** Transition animation state for drop/rise effect. */
   transition?: TransitionState;
+  /** Show debug HUD (LOD, zoom, and indicator bar). */
+  showHUD?: boolean;
 }
 
 export const TimeSeriesCanvas: FunctionComponent<Props> = ({
@@ -27,6 +29,7 @@ export const TimeSeriesCanvas: FunctionComponent<Props> = ({
   onViewportChange,
   initialViewport,
   transition,
+  showHUD = false,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const governorRef = useRef(new Governor());
@@ -102,30 +105,32 @@ export const TimeSeriesCanvas: FunctionComponent<Props> = ({
         transition
       );
 
-      // Draw HUD overlay
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '10px monospace';
-      const transitionInfo = transition ? ` | ${transition.phase} ${(transition.progress * 100).toFixed(0)}%` : '';
-      ctx.fillText(`LOD: ${lod} | Zoom: ${viewport.zoom.toFixed(2)}x${transitionInfo}`, 10, 16);
+      if (showHUD) {
+        // Draw HUD overlay
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '10px monospace';
+        const transitionInfo = transition ? ` | ${transition.phase} ${(transition.progress * 100).toFixed(0)}%` : '';
+        ctx.fillText(`LOD: ${lod} | Zoom: ${viewport.zoom.toFixed(2)}x${transitionInfo}`, 10, 16);
 
-      // Draw zoom indicator bar
-      const zoomBarWidth = 60;
-      const zoomBarHeight = 4;
-      const zoomBarX = width - zoomBarWidth - 10;
-      const zoomBarY = height - 20;
+        // Draw zoom indicator bar
+        const zoomBarWidth = 60;
+        const zoomBarHeight = 4;
+        const zoomBarX = width - zoomBarWidth - 10;
+        const zoomBarY = height - 20;
 
-      ctx.fillStyle = '#333';
-      ctx.fillRect(zoomBarX, zoomBarY, zoomBarWidth, zoomBarHeight);
+        ctx.fillStyle = '#333';
+        ctx.fillRect(zoomBarX, zoomBarY, zoomBarWidth, zoomBarHeight);
 
-      const zoomPercent = Math.log(viewport.zoom) / Math.log(50); // Log scale
-      const zoomFillWidth = Math.max(2, Math.min(zoomBarWidth, (zoomPercent + 0.5) * zoomBarWidth));
-      ctx.fillStyle = color;
-      ctx.fillRect(zoomBarX, zoomBarY, zoomFillWidth, zoomBarHeight);
+        const zoomPercent = Math.log(viewport.zoom) / Math.log(50); // Log scale
+        const zoomFillWidth = Math.max(2, Math.min(zoomBarWidth, (zoomPercent + 0.5) * zoomBarWidth));
+        ctx.fillStyle = color;
+        ctx.fillRect(zoomBarX, zoomBarY, zoomFillWidth, zoomBarHeight);
+      }
     };
 
     const stop = governor.run(render);
     return () => stop();
-  }, [width, height, timestamps, values, color, transition]);
+  }, [width, height, timestamps, values, color, transition, showHUD]);
 
   return (
     <canvas

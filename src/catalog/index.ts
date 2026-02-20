@@ -388,6 +388,21 @@ export class DataCatalog {
         if (feedIndex < minIndex) return false;
       }
 
+      // Price type filter
+      if (options.priceType && options.priceType !== 'all') {
+        if (options.priceType === 'free' && feed.pricing.type !== 'free') {
+          return false;
+        }
+        if (options.priceType === 'paid' && feed.pricing.type === 'free') {
+          return false;
+        }
+      }
+
+      // Redistribution filter
+      if (options.redistributionOnly && feed.license?.redistributionAllowed !== true) {
+        return false;
+      }
+
       // Price filter
       if (options.maxPrice !== undefined) {
         if (feed.pricing.type !== 'free') {

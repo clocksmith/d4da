@@ -52,7 +52,7 @@ export interface TimelineRegion {
   metadata?: Record<string, unknown>;
 }
 
-/** Commandstream AST skeleton – refined in later phases. */
+/** Commandstream AST skeleton - refined in later phases. */
 export interface QueryAST {
   sources: Array<{ id: SeriesId; alias?: string }>;
   operations: Array<

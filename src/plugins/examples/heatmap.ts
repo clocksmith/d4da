@@ -22,7 +22,7 @@ export const manifest: PluginManifest = {
   pricing: { type: 'free' },
   category: 'analysis',
   tags: ['heatmap', 'correlation', 'matrix', 'analysis'],
-  icon: '🔥',
+  icon: '☻',
 };
 
 // =============================================================================

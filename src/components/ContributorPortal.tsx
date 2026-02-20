@@ -781,7 +781,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
         <div style={styles.distributionStatus}>
           <div style={styles.distributionHeader}>
             <span style={{ fontSize: '20px' }}>
-              {isDistributing ? '⟳' : '◉'}
+              {isDistributing ? '♺' : '☁'}
             </span>
             <h4 style={styles.distributionTitle}>
               {isDistributing ? 'Distributing to P2P Network...' : 'P2P Distribution Active'}
@@ -956,7 +956,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
                 {form.tags.map((tag) => (
                   <span key={tag} style={styles.tag}>
                     {tag}
-                    <span style={styles.tagRemove} onClick={() => handleRemoveTag(tag)}>×</span>
+                    <span style={styles.tagRemove} onClick={() => handleRemoveTag(tag)}>x</span>
                   </span>
                 ))}
               </div>
@@ -986,7 +986,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
                 type="text"
                 value={form.unit}
                 onInput={(e) => updateForm('unit', (e.target as HTMLInputElement).value)}
-                placeholder="e.g., USD, °C, count"
+                placeholder="e.g., USD, deg C, count"
                 style={styles.input}
               />
             </div>
@@ -1034,7 +1034,7 @@ export const ContributorPortal: FunctionComponent<ContributorPortalProps> = ({
                 >
                   {LICENSE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
-                      {opt.label} — {opt.note}
+                      {opt.label} - {opt.note}
                     </option>
                   ))}
                 </select>

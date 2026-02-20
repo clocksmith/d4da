@@ -304,7 +304,7 @@ export function StatsChart({ refreshKey, db }: Props) {
       {chartData.length > 0 && (
         <div className="d4-text-dim" style={{ textAlign: 'right', marginTop: 'var(--d4-space-4)', fontSize: 'var(--d4-text-sm)' }}>
           {chartData.length} data points
-          {historicalStats?.counts && ` • ${historicalStats.counts.networkStats} total snapshots`}
+          {historicalStats?.counts && ` | ${historicalStats.counts.networkStats} total snapshots`}
         </div>
       )}
 

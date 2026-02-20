@@ -4,7 +4,7 @@
  * Performs animation math (easing, staggered delays, interpolation)
  * on the GPU using WebGPU compute shaders for massive parallelism.
  *
- * 100k points × 60fps = 6M calculations/sec → runs in ~0.1ms on GPU
+ * 100k points x 60fps = 6M calculations/sec -> runs in ~0.1ms on GPU
  */
 
 // Pre-computed easing lookup table (256 entries)
@@ -15,10 +15,10 @@ function generateEaseLUT(easeIn: boolean): Float32Array {
   for (let i = 0; i < EASE_LUT_SIZE; i++) {
     const t = i / (EASE_LUT_SIZE - 1);
     if (easeIn) {
-      // ease-in cubic: t³
+      // ease-in cubic: t^3
       lut[i] = t * t * t;
     } else {
-      // ease-out cubic: 1 - (1-t)³
+      // ease-out cubic: 1 - (1-t)^3
       lut[i] = 1 - Math.pow(1 - t, 3);
     }
   }
@@ -71,10 +71,10 @@ fn main(@builtin(global_invocation_id) global_id: vec3<u32>) {
 
   var result: f32;
   if (params.phase < 0.5) {
-    // Drop phase: from_val → baseline
+    // Drop phase: from_val -> baseline
     result = from_val + (baseline - from_val) * eased_progress;
   } else {
-    // Rise phase: baseline → to_val
+    // Rise phase: baseline -> to_val
     result = baseline + (to_val - baseline) * eased_progress;
   }
 
