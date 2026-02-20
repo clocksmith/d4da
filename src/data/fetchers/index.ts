@@ -219,6 +219,10 @@ interface PeerInfo {
   latency?: number;
 }
 
+function isWalletAddress(value: string): value is Address {
+  return /^0x[0-9a-fA-F]{40}$/.test(value);
+}
+
 /**
  * Query DHT for peers who have this data.
  * Wired to KademliaDHT.findProviders() for real peer discovery.
@@ -242,8 +246,11 @@ async function queryDHT(contentHash: Hash, maxPeers: number): Promise<PeerInfo[]
   for (const peerId of peerIds) {
     const provider = dht.getProvider(contentHash, peerId);
     if (provider) {
+      const walletAddress = isWalletAddress(provider.peerAddress)
+        ? (provider.peerAddress as Address)
+        : ('' as Address);
       peers.push({
-        address: provider.peerAddress as Address,
+        address: walletAddress,
         peerId: peerId,
         lastSeen: provider.timestamp,
         latency: undefined, // Unknown until we connect

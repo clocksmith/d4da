@@ -22,7 +22,7 @@ export const manifest: PluginManifest = {
   pricing: { type: 'free' },
   category: 'visualization',
   tags: ['chart', 'candlestick', 'ohlc', 'financial', 'trading'],
-  icon: '📊',
+  icon: '☰',
 };
 
 // =============================================================================

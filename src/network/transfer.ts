@@ -238,6 +238,16 @@ export class DataTransfer {
       // Sort peers by reputation
       const sortedPeers = [...peers].sort((a, b) => b.reputation - a.reputation);
 
+      // Prefer a specific peer if requested
+      const preferredPeer = options.preferredPeer;
+      if (preferredPeer) {
+        const preferredIndex = sortedPeers.findIndex((p) => p.id === preferredPeer);
+        if (preferredIndex > 0) {
+          const [preferred] = sortedPeers.splice(preferredIndex, 1);
+          sortedPeers.unshift(preferred);
+        }
+      }
+
       // Try each peer until success or max attempts
       let lastError: Error | null = null;
 
@@ -248,8 +258,10 @@ export class DataTransfer {
       ) {
         const peer = sortedPeers[i];
 
+        const isPreferred = preferredPeer === peer.id;
+
         // Skip if peer doesn't meet minimum requirements
-        if (peer.reputation < 20) {
+        if (!isPreferred && peer.reputation < 20) {
           continue;
         }
 

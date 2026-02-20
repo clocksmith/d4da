@@ -202,42 +202,6 @@ export class PeerRelaySignaling {
    */
   private async bootstrapFromRelays(): Promise<void> {
     try {
-      // Try to fetch peer list from signaling server stats endpoint
-      // This gives us a list of currently connected peers
-      try {
-        const statsUrl = typeof location !== 'undefined' && location.hostname === 'localhost'
-          ? 'http://localhost:8081/stats'
-          : null;
-
-        if (statsUrl) {
-          const response = await fetch(statsUrl);
-          if (response.ok) {
-            const stats = await response.json();
-            const peerList = (stats.peerList || []) as string[];
-            const otherPeers = peerList.filter(p => !p.startsWith(this.peerId.slice(0, 8)));
-
-            if (otherPeers.length > 0) {
-              console.log(`[PeerRelay] Found ${otherPeers.length} potential relay peers via signaling server`);
-
-              // Store the peer list in DHT for future reference
-              const relayKey = 'relay-list' as Hash;
-              await this.dht.put(relayKey, JSON.stringify(peerList), 30000);
-
-              // Note: Actual WebRTC connection establishment would happen here
-              // For now, we just log the discovery
-              for (const peerIdPrefix of otherPeers.slice(0, 3)) {
-                console.log(`[PeerRelay] Discovered relay peer: ${peerIdPrefix}`);
-              }
-            } else {
-              console.log('[PeerRelay] No other peers found yet - first node in network');
-            }
-            return;
-          }
-        }
-      } catch (fetchErr) {
-        console.log('[PeerRelay] Could not fetch from signaling server, trying DHT...');
-      }
-
       // Fallback: Query DHT for known relay nodes
       const relayKey = 'relay-list' as Hash;
       const result = await this.dht.get(relayKey);
@@ -254,9 +218,44 @@ export class PeerRelaySignaling {
             console.log(`[PeerRelay] Would connect to relay: ${relay.slice(0, 8)}...`);
           }
         }
-      } else {
-        console.log('[PeerRelay] No relay list found in DHT - building new network');
+        return;
       }
+
+      // DHT empty: Try signaling server stats endpoint (localhost only)
+      try {
+        const statsUrl = typeof location !== 'undefined' && location.hostname === 'localhost'
+          ? 'http://localhost:8081/stats'
+          : null;
+
+        if (statsUrl) {
+          const response = await fetch(statsUrl);
+          if (response.ok) {
+            const stats = await response.json();
+            const peerList = (stats.peerList || []) as string[];
+            const otherPeers = peerList.filter(p => !p.startsWith(this.peerId.slice(0, 8)));
+
+            if (otherPeers.length > 0) {
+              console.log(`[PeerRelay] Found ${otherPeers.length} potential relay peers via signaling server`);
+
+              // Store the peer list in DHT for future reference
+              await this.dht.put(relayKey, JSON.stringify(peerList), 30000);
+
+              // Note: Actual WebRTC connection establishment would happen here
+              // For now, we just log the discovery
+              for (const peerIdPrefix of otherPeers.slice(0, 3)) {
+                console.log(`[PeerRelay] Discovered relay peer: ${peerIdPrefix}`);
+              }
+            } else {
+              console.log('[PeerRelay] No other peers found yet - first node in network');
+            }
+            return;
+          }
+        }
+      } catch (fetchErr) {
+        console.log('[PeerRelay] Could not fetch from signaling server, falling back to self-bootstrap');
+      }
+
+      console.log('[PeerRelay] No relay list found in DHT - building new network');
     } catch (err) {
       console.warn('[PeerRelay] Bootstrap failed:', err);
     }

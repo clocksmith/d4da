@@ -52,7 +52,7 @@ async function test(name: string, fn: () => Promise<void>): Promise<void> {
       error: message,
       duration: performance.now() - start,
     });
-    console.error(`✗ ${name}: ${message}`);
+    console.error(`☒ ${name}: ${message}`);
   }
 }
 
@@ -579,7 +579,7 @@ export async function runMultiPeerTests(): Promise<{
   const serverAvailable = await checkSignalingServer();
 
   if (!serverAvailable) {
-    console.error('❌ Signaling server not available at', SIGNALING_URL);
+    console.error('☒ Signaling server not available at', SIGNALING_URL);
     console.log('\nStart the server with: npm run signaling\n');
     return { passed: 0, failed: 1, results: [{ name: 'Server check', passed: false, error: 'Signaling server not available', duration: 0 }] };
   }

@@ -56,7 +56,7 @@ async function test(name: string, fn: () => Promise<void> | void): Promise<void>
       error: message,
       duration: performance.now() - start,
     });
-    console.error(`✗ ${name}: ${message}`);
+    console.error(`☒ ${name}: ${message}`);
   }
 }
 

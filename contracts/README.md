@@ -26,6 +26,7 @@ foundryup
 cd contracts
 forge install foundry-rs/forge-std
 ```
+`forge install` adds `forge-std` as a git submodule under `contracts/lib/forge-std`. If you're cloning fresh, run `git submodule update --init --recursive` to populate it.
 
 ### Environment Variables
 

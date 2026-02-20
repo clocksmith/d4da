@@ -294,7 +294,7 @@ const PluginCard: FunctionComponent<PluginCardProps> = ({
       return <span style={{ ...styles.cardPrice, ...styles.cardPriceFree }}>Free</span>;
     }
     const amount = manifest.pricing.amount ?? 0;
-    const currency = manifest.pricing.currency ?? 'sats';
+    const currency = manifest.pricing.currency ?? 'wei';
     return (
       <span style={{ ...styles.cardPrice, ...styles.cardPricePaid }}>
         {amount} {currency}
@@ -314,7 +314,7 @@ const PluginCard: FunctionComponent<PluginCardProps> = ({
     >
       {/* Preview */}
       <div style={styles.cardPreview}>
-        {manifest.icon ?? '🔌'}
+        {manifest.icon ?? '⛝'}
       </div>
 
       {/* Body */}
@@ -422,7 +422,7 @@ const InstalledCard: FunctionComponent<InstalledCardProps> = ({
       onMouseLeave={() => setHovered(false)}
     >
       <div style={styles.cardPreview}>
-        {manifest.icon ?? '🔌'}
+        {manifest.icon ?? '⛝'}
       </div>
 
       <div style={styles.cardBody}>

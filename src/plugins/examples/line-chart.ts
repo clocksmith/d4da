@@ -22,7 +22,7 @@ export const manifest: PluginManifest = {
   pricing: { type: 'free' },
   category: 'visualization',
   tags: ['chart', 'line', 'time-series', 'basic'],
-  icon: '📈',
+  icon: '☷',
 };
 
 // =============================================================================

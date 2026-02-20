@@ -379,6 +379,7 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
   const signalingUrl = options.signalingUrl ||
     (typeof globalThis !== 'undefined' && (globalThis as Record<string, unknown>).__D4DA_SIGNALING_URL__ as string) ||
     (typeof location !== 'undefined' && location.hostname === 'localhost' ? 'ws://localhost:8080' : null);
+  const walletAddress = options.walletAddress;
 
   // If we have a signaling URL and wallet address, use full NetworkManager
   const useManager = options.useNetworkManager !== false && signalingUrl && options.walletAddress;
@@ -454,7 +455,8 @@ export async function bootstrapNetwork(options: BootstrapOptions = {}): Promise<
       console.warn('[Network] Skipping DHT announce for non-redistributable or unknown license:', hash, options?.feedId);
       return;
     }
-    const result = await dht.announce(hash, peerId, `local:${peerId}`);
+    const announceAddress = walletAddress ?? `local:${peerId}`;
+    const result = await dht.announce(hash, peerId, announceAddress);
     if (!result.ok) {
       console.warn('[Network] Failed to announce content:', hash, result.error);
     } else {

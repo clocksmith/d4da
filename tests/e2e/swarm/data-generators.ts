@@ -124,7 +124,7 @@ function generateStep(
 
   for (let i = 0; i < count; i++) {
     if (i > 0 && i % stepInterval === 0) {
-      currentLevel *= 1 + (Math.random() - 0.5) * 0.4; // ±20% step
+      currentLevel *= 1 + (Math.random() - 0.5) * 0.4; // +/-20% step
     }
     const noise = (Math.random() - 0.5) * 2 * volatility * currentLevel;
     values.push(Math.max(0, currentLevel + noise));

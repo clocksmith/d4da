@@ -443,7 +443,7 @@ export const RewardsPanel: FunctionComponent<RewardsPanelProps> = ({
         </div>
 
         <div style={styles.emptyState}>
-          <div style={styles.emptyStateIcon}>◯</div>
+          <div style={styles.emptyStateIcon}>○</div>
           <div style={styles.emptyStateText}>
             <p style={{ margin: '0 0 8px 0' }}>No rewards data available</p>
             <p style={{ margin: 0, fontSize: '12px' }}>
@@ -468,7 +468,7 @@ export const RewardsPanel: FunctionComponent<RewardsPanelProps> = ({
           onClick={onRefresh}
           disabled={loading}
         >
-          {loading ? <span style={styles.spinner} /> : '⟳'} Refresh
+          {loading ? <span style={styles.spinner} /> : '♺'} Refresh
         </button>
       </div>
 
@@ -485,7 +485,7 @@ export const RewardsPanel: FunctionComponent<RewardsPanelProps> = ({
 
         <div style={{ ...styles.summaryCard, ...styles.summaryCardHighlight }}>
           <div style={styles.cardHeader}>
-            <span style={styles.cardIcon}>◈</span>
+            <span style={styles.cardIcon}>☍</span>
             <p style={styles.cardLabel}>Pending Settlement</p>
           </div>
           <div style={styles.cardValue}>{formatWei(totalPending)}</div>
@@ -494,7 +494,7 @@ export const RewardsPanel: FunctionComponent<RewardsPanelProps> = ({
 
         <div style={styles.summaryCard}>
           <div style={styles.cardHeader}>
-            <span style={styles.cardIcon}>⟳</span>
+            <span style={styles.cardIcon}>♺</span>
             <p style={styles.cardLabel}>Last Settlement</p>
           </div>
           <div style={styles.cardValue}>
@@ -513,7 +513,7 @@ export const RewardsPanel: FunctionComponent<RewardsPanelProps> = ({
           {/* Contributor Rewards (50%) */}
           <div style={styles.breakdownCard}>
             <div style={styles.breakdownHeader}>
-              <span style={{ fontSize: '16px' }}>📊</span>
+              <span style={{ fontSize: '16px' }}>☷</span>
               <h5 style={styles.breakdownTitle}>Data Contributions (50%)</h5>
             </div>
             <div style={styles.breakdownStats}>
@@ -604,7 +604,7 @@ export const RewardsPanel: FunctionComponent<RewardsPanelProps> = ({
                     style={styles.settlementLink}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {truncateTxHash(settlement.txHash)} ↗
+                    {truncateTxHash(settlement.txHash)} ☛
                   </a>
                 </div>
               </div>

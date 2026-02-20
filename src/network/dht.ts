@@ -70,6 +70,7 @@ interface RoutingEntry {
  */
 interface ProviderRecord {
   peerId: PeerId;
+  /** Wallet address when available; otherwise a peer contact identifier. */
   peerAddress: string;
   timestamp: Timestamp;
   ttl: number;
@@ -386,7 +387,7 @@ export class KademliaDHT {
    *
    * @param contentHash - SHA-256 hash of the content
    * @param peerId - ID of the peer announcing
-   * @param peerAddress - Address/multiaddr of the peer
+   * @param peerAddress - Wallet address when available; otherwise a peer contact identifier
    */
   async announce(
     contentHash: Hash,

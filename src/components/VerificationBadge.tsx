@@ -290,7 +290,7 @@ const TooltipContent: FunctionComponent<TooltipContentProps> = ({
               ...styles.tooltipStatValue,
               color: getDistributionColor(distribution.peerCount),
             }}>
-              {distribution.peerCount > 0 ? `◉ ${distribution.peerCount} peers` : '○ Not distributed'}
+              {distribution.peerCount > 0 ? `☁ ${distribution.peerCount} peers` : '○ Not distributed'}
             </span>
           </div>
         )}
@@ -339,7 +339,7 @@ const TooltipContent: FunctionComponent<TooltipContentProps> = ({
               }}
               title={license.url ?? 'License information'}
             >
-              {license.type} · {license.redistributionAllowed ? 'Redistribution OK' : 'Blocked'}
+              {license.type} | {license.redistributionAllowed ? 'Redistribution OK' : 'Blocked'}
             </span>
           </div>
         )}
@@ -464,7 +464,7 @@ export const VerificationBadge: FunctionComponent<VerificationBadgeProps> = ({
           }}
           title={`Hosted by ${peerCount} peers`}
         >
-          <span style={{ fontSize: sizeConfig.iconSize }}>◉</span>
+          <span style={{ fontSize: sizeConfig.iconSize }}>☁</span>
           <span>{peerCount}</span>
         </div>
       )}

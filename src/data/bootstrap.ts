@@ -641,7 +641,7 @@ Historical temperature observations including daily mean, max, and min.
 Completely free API with no key required.
 
 **Source:** Open-Meteo Archive API
-**Location:** London, UK (51.5074°N, 0.1278°W)
+**Location:** London, UK (51.5074 deg N, 0.1278 deg W)
 **Update:** Daily`,
     category: 'weather',
     cid: PLACEHOLDER_CID,
@@ -683,7 +683,7 @@ Historical temperature observations including daily mean, max, and min.
 Completely free API with no key required.
 
 **Source:** Open-Meteo Archive API
-**Location:** Tokyo, Japan (35.6762°N, 139.6503°E)
+**Location:** Tokyo, Japan (35.6762 deg N, 139.6503 deg E)
 **Update:** Daily`,
     category: 'weather',
     cid: PLACEHOLDER_CID,

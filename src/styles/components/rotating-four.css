@@ -30,7 +30,7 @@
 .d4-four-c { animation: d4-fourC 4.444s ease-in-out infinite; }
 .d4-four-d { animation: d4-fourD 4.444s ease-in-out infinite; }
 
-/* 4 positions rotating: center(big) → top-left → top-right → bottom-center → center */
+/* 4 positions rotating: center(big) -> top-left -> top-right -> bottom-center -> center */
 @keyframes d4-fourA {
   0%, 3% { transform: scale(1) translate(0px, 0px); opacity: 1; }
   22%, 28% { transform: scale(0.45) translate(-12px, -14px); opacity: 0.5; }
@@ -62,4 +62,3 @@
   72%, 78% { transform: scale(0.45) translate(18px, -14px); opacity: 0.5; }
   97%, 100% { transform: scale(0.45) translate(3px, 12px); opacity: 0.5; }
 }
-

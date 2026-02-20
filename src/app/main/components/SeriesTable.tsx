@@ -60,7 +60,7 @@ export const SeriesTable: FunctionComponent<{
                   const value = asOfValue(s, t);
                   return (
                     <td key={s.id} className="d4-td--right" style={{ color: s.color }}>
-                      {value === null ? '—' : formatValue(value)}
+                      {value === null ? 'n/a' : formatValue(value)}
                     </td>
                   );
                 })}
@@ -77,4 +77,3 @@ export const SeriesTable: FunctionComponent<{
     </div>
   );
 };
-

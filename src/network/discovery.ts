@@ -20,6 +20,10 @@ import type { SignalingClient } from './signaling';
 import type { Result } from '../lib/result';
 import { ok, err } from '../lib/result';
 
+function isWalletAddress(value: string): value is Address {
+  return /^0x[0-9a-fA-F]{40}$/.test(value);
+}
+
 // =============================================================================
 // PeerDiscovery Class
 // =============================================================================
@@ -173,10 +177,13 @@ export class PeerDiscovery {
           const providerRecord = this.dht.getProvider(contentHash as Hash, peerId);
 
           if (providerRecord) {
+            const walletAddress = isWalletAddress(providerRecord.peerAddress)
+              ? (providerRecord.peerAddress as Address)
+              : ('' as Address);
             peerInfo = {
               id: peerId,
-              address: '' as Address, // Will be filled in during connection
-              multiaddr: providerRecord.peerAddress,
+              address: walletAddress,
+              multiaddr: walletAddress ? '' : providerRecord.peerAddress,
               lastSeen: providerRecord.timestamp,
               state: 'disconnected',
               transferCount: 0,

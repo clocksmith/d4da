@@ -89,7 +89,7 @@ await test('precomputeCPUVectors: should return CPUAnimationVectors structure', 
 await test('precomputeCPUVectors: should compute correct speeds', () => {
   // speed = 1 / (1 - delay * 0.5)
   // delay=0: speed = 1 / 1 = 1
-  // delay=0.2: speed = 1 / 0.9 ≈ 1.111
+  // delay=0.2: speed = 1 / 0.9 approx 1.111
   // delay=0.4: speed = 1 / 0.8 = 1.25
   const delays = new Float32Array([0, 0.2, 0.4]);
   const fromValues = new Float32Array([100, 200, 300]);
@@ -105,7 +105,7 @@ await test('precomputeCPUVectors: should compute correct speeds', () => {
 await test('precomputeCPUVectors: should compute correct offsets', () => {
   // offset = -delay * 0.5 * speed
   // delay=0: offset = 0
-  // delay=0.2: offset = -0.1 * 1.111 ≈ -0.111
+  // delay=0.2: offset = -0.1 * 1.111 approx -0.111
   // delay=0.4: offset = -0.2 * 1.25 = -0.25
   const delays = new Float32Array([0, 0.2, 0.4]);
   const fromValues = new Float32Array([100, 200, 300]);
@@ -390,7 +390,7 @@ await test('computeAnimationFrameCPUOptimized: should clamp progress below 0', (
 
   // With delay=0.8, at progress=0.2 the adjusted progress would be negative
   // rawProgress = 0.2 * speed + offset where speed = 1/(1-0.4) = 1.667, offset = -0.667
-  // rawProgress = 0.2 * 1.667 - 0.667 = -0.334 → should clamp to 0
+  // rawProgress = 0.2 * 1.667 - 0.667 = -0.334 -> should clamp to 0
   computeAnimationFrameCPUOptimized(0.2, true, vectors, 0, output);
 
   // At clamped progress=0, drop phase starts at fromValues
@@ -423,7 +423,7 @@ await test('Easing: drop phase should use ease-in (starts slow)', () => {
   const minValue = 0;
   const output = new Float32Array(1);
 
-  // At 25% progress with ease-in cubic (t³), eased = 0.25³ = 0.0156
+  // At 25% progress with ease-in cubic (t^3), eased = 0.25^3 = 0.0156
   // So we should still be close to the start value
   computeAnimationFrameCPU(0.25, true, delays, fromValues, toValues, minValue, output);
 
@@ -438,7 +438,7 @@ await test('Easing: rise phase should use ease-out (starts fast)', () => {
   const minValue = 0;
   const output = new Float32Array(1);
 
-  // At 25% progress with ease-out cubic (1-(1-t)³), eased ≈ 0.578
+  // At 25% progress with ease-out cubic (1-(1-t)^3), eased approx 0.578
   // Rising from 0 to 100, we should be around 58
   computeAnimationFrameCPU(0.25, false, delays, fromValues, toValues, minValue, output);
 
@@ -518,7 +518,7 @@ console.log('='.repeat(60));
 if (failed > 0) {
   console.log('\nFailed Tests:');
   for (const result of results.filter((r) => !r.passed)) {
-    console.log(`  [×] ${result.name}`);
+    console.log(`  [☒] ${result.name}`);
     console.log(`      Error: ${result.error}`);
   }
 }

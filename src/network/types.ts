@@ -1,5 +1,5 @@
 /**
- * P2P Network Layer Types (Layer 3)
+ * P2P Network Layer Types (Layer 1)
  *
  * This file defines the core data structures for the P2P network:
  * - PeerInfo: Information about network peers

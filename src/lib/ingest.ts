@@ -140,7 +140,7 @@ function generateHarmonic(count: number, now: number, cycles: number) {
   const data: { eventTime: number; ingestTime: number; value: number }[] = [];
 
   // Integer harmonics (1, 2, 3, 5, 7) tile perfectly
-  // Phase offsets are fractions of 2π that still allow perfect tiling
+  // Phase offsets are fractions of 2*pi that still allow perfect tiling
   const harmonics = [
     { freq: 1, amp: 1.0, phase: 0 },
     { freq: 2, amp: 0.5, phase: Math.PI / 4 },
@@ -168,4 +168,3 @@ function generateHarmonic(count: number, now: number, cycles: number) {
   }
   return data;
 }
-

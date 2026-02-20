@@ -16,11 +16,20 @@ This codebase follows a **strict no-emoji policy**. Use Unicode symbols for visu
 | ☁ | Cloud/network |
 | ☨ | Debug |
 
+### Verification & Quality
+| Symbol | Usage |
+|--------|-------|
+| ○ | Unverified / none |
+| ◐ | Source verified |
+| ◑ | Community confirmed |
+| ● | Stake backed |
+
 ### File System & Data
 | Symbol | Usage |
 |--------|-------|
 | ☗ | Folder |
 | ☐ | Document |
+| ☑ | Checked |
 | ⎈ | Settings |
 | ☰ | Code file |
 | ☷ | Data/JSON |
@@ -39,9 +48,27 @@ This codebase follows a **strict no-emoji policy**. Use Unicode symbols for visu
 | ☩ | Add/create |
 | ☇ | Execute |
 | ♺ | Refresh |
+| ↑ | Sort ascending |
+| ↓ | Sort descending |
+| ▼ | Disclosure |
 | ⚿ | Lock/auth |
 | ☈ | Clear |
 | ✓ | Confirm |
+
+### Diagrams
+| Symbol | Usage |
+|--------|-------|
+| ┌ | Box top-left |
+| ┐ | Box top-right |
+| └ | Box bottom-left |
+| ┘ | Box bottom-right |
+| ├ | Box left-tee |
+| ┤ | Box right-tee |
+| ┬ | Box top-tee |
+| ┴ | Box bottom-tee |
+| ┼ | Box cross |
+| ─ | Box horizontal |
+| │ | Box vertical |
 
 ## Checkboxes
 
