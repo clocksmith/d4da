@@ -215,7 +215,7 @@ await test('DataSourceDef: optional fields should be nullable', () => {
 });
 
 await test('DataSourceDef: should handle various providers', () => {
-  const providers = ['coingecko', 'openmeteo', 'wikipedia', 'github', 'manifold', 'polymarket', 'fred'];
+  const providers = ['coinbase', 'coingecko', 'openmeteo', 'wikipedia', 'github', 'manifold', 'polymarket', 'fred', 'cdc', 'usgs', 'epa', 'bls', 'noaa', 'worldbank'];
 
   for (const provider of providers) {
     const source = createMockDataSourceDef({ provider });
@@ -385,6 +385,7 @@ await test('SERIES_COLORS: should have 8 neon colors', () => {
 await test('PROVIDER_LICENSES: should have known providers', () => {
   // Known from controller.ts
   const PROVIDER_LICENSES: Record<string, LicenseInfo> = {
+    coinbase: { type: 'api_tos', shareable: true, url: 'https://www.coinbase.com/legal/user_agreement' },
     coingecko: { type: 'api_tos', shareable: true, url: 'https://www.coingecko.com/en/terms' },
     openmeteo: { type: 'cc_by', shareable: true, url: 'https://open-meteo.com/en/terms' },
     wikipedia: { type: 'cc_by_sa', shareable: true, url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
@@ -392,9 +393,15 @@ await test('PROVIDER_LICENSES: should have known providers', () => {
     manifold: { type: 'cc0', shareable: true, url: 'https://docs.manifold.markets/api' },
     polymarket: { type: 'api_tos', shareable: true, url: 'https://docs.polymarket.com/' },
     fred: { type: 'public_domain', shareable: true, url: 'https://fred.stlouisfed.org/legal/' },
+    cdc: { type: 'public_domain', shareable: true, url: 'https://www.cdc.gov/other/agencymaterials.html' },
+    usgs: { type: 'public_domain', shareable: true, url: 'https://earthquake.usgs.gov/data/' },
+    epa: { type: 'public_domain', shareable: true, url: 'https://docs.airnowapi.org/' },
+    bls: { type: 'public_domain', shareable: true, url: 'https://www.bls.gov/bls/linksite.htm' },
+    noaa: { type: 'public_domain', shareable: true, url: 'https://www.ncdc.noaa.gov/cdo-web/webservices/v2' },
+    worldbank: { type: 'cc_by', shareable: true, url: 'https://datacatalog.worldbank.org/public-licenses' },
   };
 
-  assertEqual(Object.keys(PROVIDER_LICENSES).length, 7, 'Should have 7 providers');
+  assertEqual(Object.keys(PROVIDER_LICENSES).length, 14, 'Should have 14 providers');
 
   // All providers should be shareable
   for (const [provider, license] of Object.entries(PROVIDER_LICENSES)) {
