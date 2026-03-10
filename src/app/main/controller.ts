@@ -8,7 +8,21 @@ import { bootstrapNetwork, exposeNetworkForDashboard, getNetworkManagerInstance,
 import { getWallet, type WalletInfo, type WalletState } from '../../identity/wallet';
 import { getBootstrapFeeds } from '../../data/bootstrap';
 import type { FeedMetadata } from '../../catalog/types';
-import { CoinGeckoFetcher, FREDFetcher, GitHubFetcher, ManifoldFetcher, OpenMeteoFetcher, WikipediaFetcher } from '../../data/fetchers';
+import {
+  BLSFetcher,
+  CDCFetcher,
+  CoinbaseFetcher,
+  CoinGeckoFetcher,
+  EPAFetcher,
+  FREDFetcher,
+  GitHubFetcher,
+  ManifoldFetcher,
+  NOAAFetcher,
+  OpenMeteoFetcher,
+  USGSFetcher,
+  WikipediaFetcher,
+  WorldBankFetcher,
+} from '../../data/fetchers';
 import { createVerifiedData, serializeForTransfer, verifyDataPacket, verifiedDataRegistry, type VerifiedDataPacket } from '../../network/verified-data';
 
 export type DataSource = 'api' | 'p2p' | 'cache' | 'demo';
@@ -94,6 +108,7 @@ const SERIES_COLORS = [
 // Provider license metadata.
 // Note: This is used for client-side gating of P2P redistribution.
 const PROVIDER_LICENSES: Record<string, LicenseInfo> = {
+  coinbase: { type: 'api_tos', shareable: true, url: 'https://www.coinbase.com/legal/user_agreement' },
   coingecko: { type: 'api_tos', shareable: true, url: 'https://www.coingecko.com/en/terms' },
   openmeteo: { type: 'cc_by', shareable: true, url: 'https://open-meteo.com/en/terms' },
   wikipedia: { type: 'cc_by_sa', shareable: true, url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
@@ -101,44 +116,50 @@ const PROVIDER_LICENSES: Record<string, LicenseInfo> = {
   manifold: { type: 'cc0', shareable: true, url: 'https://docs.manifold.markets/api' },
   polymarket: { type: 'api_tos', shareable: true, url: 'https://docs.polymarket.com/' },
   fred: { type: 'public_domain', shareable: true, url: 'https://fred.stlouisfed.org/legal/' },
+  cdc: { type: 'public_domain', shareable: true, url: 'https://www.cdc.gov/other/agencymaterials.html' },
+  usgs: { type: 'public_domain', shareable: true, url: 'https://earthquake.usgs.gov/data/' },
+  epa: { type: 'public_domain', shareable: true, url: 'https://docs.airnowapi.org/' },
+  bls: { type: 'public_domain', shareable: true, url: 'https://www.bls.gov/bls/linksite.htm' },
+  noaa: { type: 'public_domain', shareable: true, url: 'https://www.ncdc.noaa.gov/cdo-web/webservices/v2' },
+  worldbank: { type: 'cc_by', shareable: true, url: 'https://datacatalog.worldbank.org/public-licenses' },
 };
 
 // Example QUESTIONS that show D4DA's value (cross-category correlation queries)
 const EXAMPLE_QUESTIONS = [
   {
-    question: 'Does Bitcoin price track public interest?',
-    description: 'CoinGecko: BTC spot price (USD, 90d)\nWikimedia: Bitcoin pageviews (daily, 90d)\nFRED: Fed Funds Rate (daily, 90d)',
-    datasets: [
-      { id: 'bitcoin', label: 'Bitcoin Price', provider: 'coingecko', params: { coinId: 'bitcoin', days: 90 } },
-      { id: 'wiki_bitcoin', label: 'Wikipedia Views', provider: 'wikipedia', params: { article: 'Bitcoin', days: 90 } },
-      { id: 'fed_funds', label: 'Fed Funds Rate', provider: 'fred', params: { seriesId: 'DFF' } },
-    ],
-  },
-  {
-    question: 'Does Bitcoin dev activity predict crypto price moves?',
-    description: 'GitHub: bitcoin/bitcoin commits (weekly, 52w)\nCoinGecko: BTC spot price (USD, 365d)\nPolymarket: crypto predictions (demo in-browser)',
-    datasets: [
-      { id: 'bitcoin', label: 'Bitcoin Price', provider: 'coingecko', params: { coinId: 'bitcoin', days: 365 } },
-      { id: 'github_bitcoin', label: 'Bitcoin Dev Activity', provider: 'github', params: { repoPath: 'bitcoin/bitcoin' } },
-      { id: 'crypto_predictions', label: 'Crypto Predictions (Polymarket)', provider: 'polymarket', params: { category: 'Crypto', tags: ['BTC', 'ETH'] } },
-    ],
-  },
-  {
-    question: 'Does weather correlate with crypto sentiment?',
-    description: 'Open-Meteo: NYC temperature (90d)\nCoinGecko: ETH spot price (USD, 90d)\nWikimedia: Bitcoin pageviews (daily, 90d)',
-    datasets: [
-      { id: 'ethereum', label: 'Ethereum Price', provider: 'coingecko', params: { coinId: 'ethereum', days: 90 } },
-      { id: 'nyc_weather', label: 'NYC Temperature', provider: 'openmeteo', params: { location: { lat: 40.7128, lon: -74.006, name: 'NYC' }, days: 90 } },
-      { id: 'wiki_bitcoin', label: 'Bitcoin Interest', provider: 'wikipedia', params: { article: 'Bitcoin', days: 90 } },
-    ],
-  },
-  {
-    question: 'Do rates and elections move meme coins?',
-    description: 'FRED: Fed Funds Rate (daily)\nManifold: US Elections probability (hourly)\nCoinGecko: DOGE spot price (USD)',
+    question: 'Do Fed expectations line up with labor stress?',
+    description: 'FRED: Fed Funds Rate (daily)\nManifold: Fed rate predictions (hourly)\nBLS: unemployment rate (monthly)',
     datasets: [
       { id: 'fed_funds', label: 'Fed Funds Rate', provider: 'fred', params: { seriesId: 'DFF' } },
-      { id: 'us_elections', label: 'US Elections (Manifold)', provider: 'manifold', params: { topicSlug: 'us-politics' } },
-      { id: 'dogecoin', label: 'Dogecoin Price', provider: 'coingecko', params: { coinId: 'dogecoin', days: 90 } },
+      { id: 'fed_predictions', label: 'Fed Rate Predictions', provider: 'manifold', params: { topicSlug: 'economics' } },
+      { id: 'unemployment_rate', label: 'Unemployment Rate', provider: 'bls', params: { seriesId: 'LNS14000000' } },
+    ],
+  },
+  {
+    question: 'Does city weather line up with illness and pollution?',
+    description: 'NOAA: NYC daily temperature\nCDC: FluView ILI rates (weekly)\nEPA: NYC AQI (current or demo history)',
+    datasets: [
+      { id: 'nyc_temperature', label: 'NYC Temperature', provider: 'noaa', params: { queryType: 'temperature', stationId: 'GHCND:USW00094728' } },
+      { id: 'fluview_ili', label: 'FluView ILI', provider: 'cdc', params: { datasetType: 'ili', region: 'National' } },
+      { id: 'nyc_aqi', label: 'NYC AQI', provider: 'epa', params: { queryType: 'historical', zipCode: '10001' } },
+    ],
+  },
+  {
+    question: 'Do election odds and geopolitical risk diverge?',
+    description: 'Manifold: US election odds\nPolymarket: geopolitical markets\nUSGS: daily global quake counts',
+    datasets: [
+      { id: 'us_elections', label: 'US Elections', provider: 'manifold', params: { topicSlug: 'us-politics' } },
+      { id: 'geopolitical_risk', label: 'Geopolitical Events', provider: 'polymarket', params: { tags: ['geopolitics', 'war', 'conflict'] } },
+      { id: 'daily_quakes', label: 'Daily Earthquake Count', provider: 'usgs', params: { queryType: 'daily_count' } },
+    ],
+  },
+  {
+    question: 'Does AI attention outrun macro reality?',
+    description: 'Wikimedia: AI pageviews\nManifold: AI milestone forecasts\nWorld Bank: global GDP growth',
+    datasets: [
+      { id: 'ai_interest', label: 'AI Interest', provider: 'wikipedia', params: { article: 'Artificial intelligence', days: 90 } },
+      { id: 'ai_milestones', label: 'AI Milestones', provider: 'manifold', params: { topicSlug: 'ai' } },
+      { id: 'global_gdp_growth', label: 'Global GDP Growth', provider: 'worldbank', params: { indicatorType: 'gdp_growth', countryCode: 'WLD' } },
     ],
   },
 ];
@@ -155,6 +176,91 @@ const D4DA_TAGLINES: Array<{ text: string; styled: boolean }> = [
   { text: 'Durable 4 Data Availability', styled: true },
 ];
 
+function parseUrl(value: string): URL | null {
+  try {
+    return new URL(value);
+  } catch {
+    return null;
+  }
+}
+
+function extractWikipediaArticleFromUrl(url: string): string | null {
+  const match = url.match(/\/all-agents\/([^/]+)\/(daily|monthly)\b/i);
+  if (!match) return null;
+  try {
+    const decoded = decodeURIComponent(match[1] ?? '');
+    return decoded.replace(/_/g, ' ');
+  } catch {
+    return (match[1] ?? '').replace(/_/g, ' ');
+  }
+}
+
+function extractCoinGeckoCoinIdFromUrl(url: string): string | null {
+  const match = url.match(/\/coins\/([^/]+)\/market_chart/i);
+  return match?.[1] ?? null;
+}
+
+function extractCoinbaseProductIdFromUrl(url: string): string | null {
+  const match = url.match(/\/products\/([^/]+)\/candles/i);
+  return match?.[1] ?? null;
+}
+
+function extractGitHubRepoPathFromUrl(url: string): string | null {
+  const match = url.match(/\/repos\/([^/]+\/[^/]+)\/stats/i);
+  return match?.[1] ?? null;
+}
+
+function inferLocationName(feed: FeedMetadata): string {
+  const cleaned = feed.name.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const cityMatch = cleaned.match(/^(.*?)(?:\s+(?:Daily|Temperature|Weather|Heating|Cooling))/i);
+  return cityMatch?.[1]?.trim() || cleaned;
+}
+
+function extractOpenMeteoLocation(url: string, fallbackName: string): { lat: number; lon: number; name: string } | null {
+  const parsed = parseUrl(url);
+  if (!parsed) return null;
+
+  const lat = Number(parsed.searchParams.get('latitude'));
+  const lon = Number(parsed.searchParams.get('longitude'));
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+
+  return { lat, lon, name: fallbackName };
+}
+
+function parseDaysFromUrl(url: string, fallback: number): number {
+  const parsed = parseUrl(url);
+  const days = Number(parsed?.searchParams.get('days'));
+  return Number.isFinite(days) && days > 0 ? days : fallback;
+}
+
+function normalizeNoaaStationId(stationId: unknown): string {
+  const value = String(stationId ?? '').trim();
+  if (!value) return 'GHCND:USW00094728';
+  return value.startsWith('GHCND:') ? value : `GHCND:${value}`;
+}
+
+function inferNoaaQueryType(feed: FeedMetadata, meta: Record<string, unknown>): 'hdd' | 'cdd' | 'temperature' {
+  const raw = String(meta.queryType ?? '').toLowerCase();
+  if (raw === 'hdd' || raw === 'cdd' || raw === 'temperature') return raw;
+
+  const tags = new Set((feed.tags ?? []).map((tag) => tag.toLowerCase()));
+  if (tags.has('hdd') || tags.has('heating')) return 'hdd';
+  if (tags.has('cdd') || tags.has('cooling')) return 'cdd';
+  return 'temperature';
+}
+
+function normalizeTags(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((item) => String(item).trim().toLowerCase()).filter(Boolean);
+}
+
+function sameNormalizedArray(left: unknown, right: unknown): boolean {
+  const leftNorm = normalizeTags(left);
+  const rightNorm = normalizeTags(right);
+  if (leftNorm.length !== rightNorm.length) return false;
+  return leftNorm.every((value, index) => value === rightNorm[index]);
+}
+
 function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
   return feeds.map((feed) => {
     const provider = feed.source.provider?.toLowerCase() ?? 'unknown';
@@ -166,32 +272,71 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
       .slice(0, 30);
 
     const sourceUrl = feed.source.url ?? '';
+    const inferredLocation = inferLocationName(feed);
 
-    const extractWikipediaArticleFromUrl = (url: string): string | null => {
-      const match = url.match(/\/all-agents\/([^/]+)\/(daily|monthly)\b/i);
-      if (!match) return null;
-      try {
-        const decoded = decodeURIComponent(match[1] ?? '');
-        return decoded.replace(/_/g, ' ');
-      } catch {
-        return (match[1] ?? '').replace(/_/g, ' ');
-      }
-    };
-
-    // Known UI-backed providers
-    if (provider.includes('coingecko') || provider.includes('coinbase')) {
-      return { id, label: feed.name, provider: 'coingecko', params: { coinId: meta.coinId ?? 'bitcoin', days: 90 }, category: feed.category, tags: feed.tags, supported: true };
+    if (provider.includes('coinbase')) {
+      return {
+        id,
+        label: feed.name,
+        provider: 'coinbase',
+        params: {
+          productId: meta.productId ?? extractCoinbaseProductIdFromUrl(sourceUrl) ?? 'BTC-USD',
+          days: meta.days ?? 365,
+        },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+      };
+    }
+    if (provider.includes('coingecko')) {
+      return {
+        id,
+        label: feed.name,
+        provider: 'coingecko',
+        params: {
+          coinId: meta.coinId ?? extractCoinGeckoCoinIdFromUrl(sourceUrl) ?? 'bitcoin',
+          days: meta.days ?? parseDaysFromUrl(sourceUrl, 365),
+        },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+      };
     }
     if (provider.includes('open-meteo') || provider.includes('openmeteo')) {
-      return { id, label: feed.name, provider: 'openmeteo', params: { location: meta.location ?? { lat: 0, lon: 0, name: 'Unknown' }, days: 90 }, category: feed.category, tags: feed.tags, supported: true };
+      return {
+        id,
+        label: feed.name,
+        provider: 'openmeteo',
+        params: {
+          location: meta.location ?? extractOpenMeteoLocation(sourceUrl, inferredLocation) ?? { lat: 40.7128, lon: -74.006, name: inferredLocation },
+          days: meta.days ?? parseDaysFromUrl(sourceUrl, 90),
+        },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+      };
+    }
+    if (provider.includes('noaa')) {
+      return {
+        id,
+        label: feed.name,
+        provider: 'noaa',
+        params: {
+          queryType: inferNoaaQueryType(feed, meta),
+          stationId: normalizeNoaaStationId(meta.stationId),
+        },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+        limitations: ['May fall back to demo mode without a NOAA token'],
+      };
     }
     if (provider.includes('wikipedia') || provider.includes('wikimedia')) {
-      const articleFromUrl = extractWikipediaArticleFromUrl(sourceUrl);
-      const article = (meta.article as string | undefined) ?? articleFromUrl ?? 'Bitcoin';
-      return { id, label: feed.name, provider: 'wikipedia', params: { article, days: 90 }, category: feed.category, tags: feed.tags, supported: true };
+      const article = (meta.article as string | undefined) ?? extractWikipediaArticleFromUrl(sourceUrl) ?? 'Bitcoin';
+      return { id, label: feed.name, provider: 'wikipedia', params: { article, days: meta.days ?? 90 }, category: feed.category, tags: feed.tags, supported: true };
     }
     if (provider.includes('github')) {
-      return { id, label: feed.name, provider: 'github', params: { repoPath: meta.repoPath ?? 'bitcoin/bitcoin' }, category: feed.category, tags: feed.tags, supported: true };
+      return { id, label: feed.name, provider: 'github', params: { repoPath: meta.repoPath ?? extractGitHubRepoPathFromUrl(sourceUrl) ?? 'bitcoin/bitcoin' }, category: feed.category, tags: feed.tags, supported: true };
     }
     if (provider.includes('manifold')) {
       return {
@@ -221,6 +366,79 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
       const urlMatch = feed.source.url?.match(/\/series\/([A-Z0-9]+)/);
       const seriesId = (meta.seriesId as string | undefined) ?? urlMatch?.[1] ?? 'DFF';
       return { id, label: feed.name, provider: 'fred', params: { seriesId }, category: feed.category, tags: feed.tags, supported: true, limitations: ['May fall back to demo mode (rate limits, browser network limits)'] };
+    }
+    if (provider === 'cdc') {
+      return {
+        id,
+        label: feed.name,
+        provider: 'cdc',
+        params: {
+          datasetType: meta.datasetType ?? 'ili',
+          region: meta.region ?? 'National',
+          state: meta.state ?? 'US',
+          jurisdiction: meta.jurisdiction ?? 'United States',
+        },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+      };
+    }
+    if (provider === 'usgs') {
+      return {
+        id,
+        label: feed.name,
+        provider: 'usgs',
+        params: {
+          queryType: meta.queryType ?? 'global',
+          minMagnitude: meta.minMagnitude ?? 4.5,
+        },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+      };
+    }
+    if (provider.includes('epa')) {
+      return {
+        id,
+        label: feed.name,
+        provider: 'epa',
+        params: {
+          queryType: meta.queryType === 'current' ? 'historical' : (meta.queryType ?? 'historical'),
+          zipCode: meta.zipCode ?? '10001',
+        },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+        limitations: ['May fall back to demo mode without an AirNow API key'],
+      };
+    }
+    if (provider === 'bls') {
+      return {
+        id,
+        label: feed.name,
+        provider: 'bls',
+        params: {
+          seriesId: meta.seriesId ?? 'LNS14000000',
+        },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+        limitations: ['May fall back to demo mode when BLS rate limits apply'],
+      };
+    }
+    if (provider.includes('world bank')) {
+      return {
+        id,
+        label: feed.name,
+        provider: 'worldbank',
+        params: {
+          indicatorType: meta.indicatorType ?? 'gdp',
+          countryCode: meta.countryCode ?? 'WLD',
+        },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+      };
     }
 
     // Keep everything visible in the UI (do not drop catalog entries)
@@ -1018,6 +1236,22 @@ export function useMainController() {
       let note: string | undefined;
 
       switch (query.provider) {
+        case 'coinbase': {
+          try {
+            const fetcher = new CoinbaseFetcher();
+            const result = await fetcher.fetchSeries(query.params.productId as string, query.params.days as number);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[Coinbase] API failed, using demo data:', e);
+            const { createDemoCryptoData } = await import('../../data/fetchers/coinbase');
+            points = createDemoCryptoData(query.params.productId as string, query.params.days as number ?? 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
         case 'coingecko': {
           const fetcher = new CoinGeckoFetcher();
           const result = await fetcher.fetchSeries(query.params.coinId as string, query.params.days as number);
@@ -1089,6 +1323,124 @@ export function useMainController() {
             points = createDemoFREDData(seriesId, 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (rate limits / browser restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'cdc': {
+          try {
+            const fetcher = new CDCFetcher();
+            const datasetType = query.params.datasetType as 'ili' | 'covid' | 'mortality';
+            const result = await fetcher.fetchSeries(datasetType, {
+              region: query.params.region as string | undefined,
+              state: query.params.state as string | undefined,
+              jurisdiction: query.params.jurisdiction as string | undefined,
+            });
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[CDC] API failed, using demo data:', e);
+            const { createDemoCDCData } = await import('../../data/fetchers/cdc');
+            const datasetType = (query.params.datasetType as 'ili' | 'covid' | 'mortality') ?? 'ili';
+            points = createDemoCDCData(datasetType, datasetType === 'covid' ? 365 : 104).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'usgs': {
+          try {
+            const fetcher = new USGSFetcher();
+            const result = await fetcher.fetchSeries(
+              (query.params.queryType as 'global' | 'daily_count' | 'regional') ?? 'global',
+              { minMagnitude: query.params.minMagnitude as number | undefined },
+            );
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[USGS] API failed, using demo data:', e);
+            const { createDemoUSGSData } = await import('../../data/fetchers/usgs');
+            const queryType = (query.params.queryType as 'global' | 'daily_count') ?? 'global';
+            points = createDemoUSGSData(queryType, 180).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'epa': {
+          try {
+            const fetcher = new EPAFetcher();
+            const result = await fetcher.fetchSeries(
+              (query.params.queryType as 'current' | 'historical' | 'forecast') ?? 'current',
+              { zipCode: query.params.zipCode as string | undefined },
+            );
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[EPA] API failed, using demo data:', e);
+            const { createDemoEPAData } = await import('../../data/fetchers/epa');
+            const queryType = (query.params.queryType as 'current' | 'historical') ?? 'current';
+            points = createDemoEPAData(queryType, 30).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (AirNow key / browser restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'bls': {
+          try {
+            const fetcher = new BLSFetcher();
+            const result = await fetcher.fetchSeries(query.params.seriesId as string);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[BLS] API failed, using demo data:', e);
+            const { createDemoBLSData } = await import('../../data/fetchers/bls');
+            points = createDemoBLSData(query.params.seriesId as string, 120).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (rate limits / browser restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'noaa': {
+          try {
+            const fetcher = new NOAAFetcher();
+            const queryType = (query.params.queryType as 'hdd' | 'cdd' | 'temperature') ?? 'temperature';
+            const result = await fetcher.fetchSeries(queryType, {
+              stationId: normalizeNoaaStationId(query.params.stationId),
+            });
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[NOAA] API failed, using demo data:', e);
+            const { createDemoNOAAData } = await import('../../data/fetchers/noaa');
+            const queryType = (query.params.queryType as 'hdd' | 'cdd' | 'temperature') ?? 'temperature';
+            points = createDemoNOAAData(queryType, 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (NOAA token / browser restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'worldbank': {
+          try {
+            const fetcher = new WorldBankFetcher();
+            const result = await fetcher.fetchSeries(
+              (query.params.indicatorType as 'gdp' | 'gdp_per_capita' | 'gdp_growth' | 'inflation' | 'population' | 'trade_balance') ?? 'gdp',
+              { countryCode: query.params.countryCode as string | undefined },
+            );
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[WorldBank] API failed, using demo data:', e);
+            const { createDemoWorldBankData } = await import('../../data/fetchers/worldbank');
+            const indicatorType = (query.params.indicatorType as 'gdp' | 'gdp_growth' | 'inflation' | 'population') ?? 'gdp';
+            points = createDemoWorldBankData(indicatorType, 30).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
             addNotice('☡ Some sources are running in demo mode due to browser restrictions');
           }
           break;
@@ -1167,12 +1519,30 @@ export function useMainController() {
     return dataSources.find((src) => {
       if (src.provider !== dataset.provider) return false;
       switch (dataset.provider) {
+        case 'coinbase': return src.params.productId === dataset.params.productId;
         case 'coingecko': return src.params.coinId === dataset.params.coinId;
         case 'wikipedia': return normalizeWikipediaTitle(src.params.article) === normalizeWikipediaTitle(dataset.params.article);
         case 'github': return src.params.repoPath === dataset.params.repoPath;
         case 'fred': return src.params.seriesId === dataset.params.seriesId;
         case 'manifold': return src.params.topicSlug === dataset.params.topicSlug;
-        case 'polymarket': return src.params.category === dataset.params.category;
+        case 'polymarket':
+          return src.params.category === dataset.params.category || sameNormalizedArray(src.params.tags, dataset.params.tags);
+        case 'cdc':
+          return src.params.datasetType === dataset.params.datasetType
+            && (dataset.params.region === undefined || src.params.region === dataset.params.region)
+            && (dataset.params.state === undefined || src.params.state === dataset.params.state)
+            && (dataset.params.jurisdiction === undefined || src.params.jurisdiction === dataset.params.jurisdiction);
+        case 'usgs':
+          return src.params.queryType === dataset.params.queryType;
+        case 'epa':
+          return src.params.queryType === dataset.params.queryType && src.params.zipCode === dataset.params.zipCode;
+        case 'bls':
+          return src.params.seriesId === dataset.params.seriesId;
+        case 'noaa':
+          return src.params.queryType === dataset.params.queryType
+            && normalizeNoaaStationId(src.params.stationId) === normalizeNoaaStationId(dataset.params.stationId);
+        case 'worldbank':
+          return src.params.indicatorType === dataset.params.indicatorType && src.params.countryCode === dataset.params.countryCode;
         case 'openmeteo': {
           const srcLoc = src.params.location as { lat: number; lon: number } | undefined;
           const dsLoc = dataset.params.location as { lat: number; lon: number } | undefined;
