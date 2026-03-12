@@ -22,6 +22,10 @@ import {
   USGSFetcher,
   WikipediaFetcher,
   WorldBankFetcher,
+  FrankfurterFetcher,
+  FearGreedFetcher,
+  DefiLlamaFetcher,
+  NPMFetcher,
 } from '../../data/fetchers';
 import { createVerifiedData, serializeForTransfer, verifyDataPacket, verifiedDataRegistry, type VerifiedDataPacket } from '../../network/verified-data';
 
@@ -122,44 +126,68 @@ const PROVIDER_LICENSES: Record<string, LicenseInfo> = {
   bls: { type: 'public_domain', shareable: true, url: 'https://www.bls.gov/bls/linksite.htm' },
   noaa: { type: 'public_domain', shareable: true, url: 'https://www.ncdc.noaa.gov/cdo-web/webservices/v2' },
   worldbank: { type: 'cc_by', shareable: true, url: 'https://datacatalog.worldbank.org/public-licenses' },
+  frankfurter: { type: 'cc_by', shareable: true, url: 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html' },
+  feargreed: { type: 'cc_by', shareable: true, url: 'https://alternative.me/crypto/fear-and-greed-index/' },
+  defillama: { type: 'cc0', shareable: true, url: 'https://defillama.com/docs/api' },
+  npm: { type: 'public_domain', shareable: true, url: 'https://github.com/npm/registry/blob/main/docs/download-counts.md' },
 };
 
 // Example QUESTIONS that show D4DA's value (cross-category correlation queries)
 const EXAMPLE_QUESTIONS = [
   {
-    question: 'Do Fed expectations line up with labor stress?',
-    description: 'FRED: Fed Funds Rate (daily)\nManifold: Fed rate predictions (hourly)\nBLS: unemployment rate (monthly)',
+    question: 'Is crypto fear priced into Bitcoin and DeFi?',
+    description: 'Fear & Greed sentiment vs BTC price vs DeFi capital flows',
     datasets: [
-      { id: 'fed_funds', label: 'Fed Funds Rate', provider: 'fred', params: { seriesId: 'DFF' } },
-      { id: 'fed_predictions', label: 'Fed Rate Predictions', provider: 'manifold', params: { topicSlug: 'economics' } },
-      { id: 'unemployment_rate', label: 'Unemployment Rate', provider: 'bls', params: { seriesId: 'LNS14000000' } },
+      { id: 'crypto_fear___greed_index', label: 'Fear & Greed Index', provider: 'feargreed', params: {} },
+      { id: 'bitcoin_usd__coinbase_', label: 'Bitcoin (Coinbase)', provider: 'coinbase', params: { productId: 'BTC-USD', days: 365 } },
+      { id: 'defi_global_tvl__defi_lla', label: 'DeFi Global TVL', provider: 'defillama', params: {} },
     ],
   },
   {
-    question: 'Does city weather line up with illness and pollution?',
-    description: 'NOAA: NYC daily temperature\nCDC: FluView ILI rates (weekly)\nEPA: NYC AQI (current or demo history)',
+    question: 'Does the dollar weaken when the Fed holds rates?',
+    description: 'Fed Funds Rate vs EUR/USD and JPY/USD exchange rates',
     datasets: [
-      { id: 'nyc_temperature', label: 'NYC Temperature', provider: 'noaa', params: { queryType: 'temperature', stationId: 'GHCND:USW00094728' } },
-      { id: 'fluview_ili', label: 'FluView ILI', provider: 'cdc', params: { datasetType: 'ili', region: 'National' } },
-      { id: 'nyc_aqi', label: 'NYC AQI', provider: 'epa', params: { queryType: 'historical', zipCode: '10001' } },
+      { id: 'fed_funds_rate__fred_', label: 'Fed Funds Rate', provider: 'fred', params: { seriesId: 'DFF' } },
+      { id: 'eur_usd_exchange_rate__ec', label: 'EUR/USD', provider: 'frankfurter', params: { currency: 'EUR' } },
+      { id: 'jpy_usd_exchange_rate__ec', label: 'JPY/USD', provider: 'frankfurter', params: { currency: 'JPY' } },
+      { id: 'unemployment_rate__fred_', label: 'Unemployment Rate', provider: 'bls', params: { seriesId: 'LNS14000000' } },
     ],
   },
   {
-    question: 'Do election odds and geopolitical risk diverge?',
-    description: 'Manifold: US election odds\nPolymarket: geopolitical markets\nUSGS: daily global quake counts',
+    question: 'Does AI hype match developer adoption?',
+    description: 'Wikipedia AI pageviews vs OpenAI SDK downloads vs AI prediction markets',
     datasets: [
-      { id: 'us_elections', label: 'US Elections', provider: 'manifold', params: { topicSlug: 'us-politics' } },
-      { id: 'geopolitical_risk', label: 'Geopolitical Events', provider: 'polymarket', params: { tags: ['geopolitics', 'war', 'conflict'] } },
-      { id: 'daily_quakes', label: 'Daily Earthquake Count', provider: 'usgs', params: { queryType: 'daily_count' } },
+      { id: 'ai_interest__wikipedia_', label: 'AI Wikipedia Views', provider: 'wikipedia', params: { article: 'Artificial intelligence', days: 90 } },
+      { id: 'npm_downloads__openai_sdk', label: 'OpenAI SDK Downloads', provider: 'npm', params: { packageName: 'openai' } },
+      { id: 'ai_milestones__manifold_', label: 'AI Forecasts', provider: 'manifold', params: { topicSlug: 'ai' } },
     ],
   },
   {
-    question: 'Does AI attention outrun macro reality?',
-    description: 'Wikimedia: AI pageviews\nManifold: AI milestone forecasts\nWorld Bank: global GDP growth',
+    question: 'Cold weather, sick people, dirty air?',
+    description: 'NYC temperature vs flu rates vs air quality',
     datasets: [
-      { id: 'ai_interest', label: 'AI Interest', provider: 'wikipedia', params: { article: 'Artificial intelligence', days: 90 } },
-      { id: 'ai_milestones', label: 'AI Milestones', provider: 'manifold', params: { topicSlug: 'ai' } },
-      { id: 'global_gdp_growth', label: 'Global GDP Growth', provider: 'worldbank', params: { indicatorType: 'gdp_growth', countryCode: 'WLD' } },
+      { id: 'nyc_temperature__noaa_', label: 'NYC Temperature', provider: 'noaa', params: { queryType: 'temperature', stationId: 'GHCND:USW00094728' } },
+      { id: 'fluview__cdc_', label: 'FluView ILI', provider: 'cdc', params: { datasetType: 'ili', region: 'National' } },
+      { id: 'nyc_aqi__epa_', label: 'NYC AQI', provider: 'epa', params: { queryType: 'historical', zipCode: '10001' } },
+    ],
+  },
+  {
+    question: 'Does React popularity track with TypeScript?',
+    description: 'NPM download trends for React vs TypeScript vs global GDP',
+    datasets: [
+      { id: 'npm_downloads__react', label: 'React Downloads', provider: 'npm', params: { packageName: 'react' } },
+      { id: 'npm_downloads__typescript', label: 'TypeScript Downloads', provider: 'npm', params: { packageName: 'typescript' } },
+      { id: 'ethereum_usd__coinbase_', label: 'Ethereum (Coinbase)', provider: 'coinbase', params: { productId: 'ETH-USD', days: 365 } },
+    ],
+  },
+  {
+    question: 'Do quakes, elections, and markets move together?',
+    description: 'Seismic activity vs prediction markets vs GBP/USD',
+    datasets: [
+      { id: 'daily_earthquake_count__u', label: 'Daily Quakes', provider: 'usgs', params: { queryType: 'daily_count' } },
+      { id: 'us_elections__manifold_', label: 'US Elections', provider: 'manifold', params: { topicSlug: 'us-politics' } },
+      { id: 'gbp_usd_exchange_rate__ec', label: 'GBP/USD', provider: 'frankfurter', params: { currency: 'GBP' } },
+      { id: 'geopolitical__polymarket_', label: 'Geopolitical Events', provider: 'polymarket', params: { tags: ['geopolitics', 'war', 'conflict'] } },
     ],
   },
 ];
@@ -435,6 +463,50 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
           indicatorType: meta.indicatorType ?? 'gdp',
           countryCode: meta.countryCode ?? 'WLD',
         },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+      };
+    }
+    if (provider.includes('frankfurter') || provider.includes('ecb')) {
+      return {
+        id,
+        label: feed.name,
+        provider: 'frankfurter',
+        params: { currency: meta.currency ?? 'EUR', days: meta.days ?? 365 },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+      };
+    }
+    if (provider.includes('fear') && provider.includes('greed') || provider.includes('alternative.me')) {
+      return {
+        id,
+        label: feed.name,
+        provider: 'feargreed',
+        params: { days: meta.days ?? 365 },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+      };
+    }
+    if (provider.includes('defi llama') || provider.includes('defillama')) {
+      return {
+        id,
+        label: feed.name,
+        provider: 'defillama',
+        params: { target: meta.target },
+        category: feed.category,
+        tags: feed.tags,
+        supported: true,
+      };
+    }
+    if (provider === 'npm' || provider.includes('npmjs')) {
+      return {
+        id,
+        label: feed.name,
+        provider: 'npm',
+        params: { packageName: meta.packageName ?? 'react', days: meta.days ?? 365 },
         category: feed.category,
         tags: feed.tags,
         supported: true,
@@ -1445,6 +1517,70 @@ export function useMainController() {
           }
           break;
         }
+        case 'frankfurter': {
+          try {
+            const fetcher = new FrankfurterFetcher();
+            const result = await fetcher.fetchSeries(query.params.currency as string, query.params.days as number);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[Frankfurter] API failed, using demo data:', e);
+            const { createDemoFrankfurterData } = await import('../../data/fetchers/frankfurter');
+            points = createDemoFrankfurterData(query.params.currency as string, query.params.days as number ?? 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'feargreed': {
+          try {
+            const fetcher = new FearGreedFetcher();
+            const result = await fetcher.fetchSeries(query.params.days as number);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[FearGreed] API failed, using demo data:', e);
+            const { createDemoFearGreedData } = await import('../../data/fetchers/feargreed');
+            points = createDemoFearGreedData(query.params.days as number ?? 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'defillama': {
+          try {
+            const fetcher = new DefiLlamaFetcher();
+            const result = await fetcher.fetchSeries(query.params.target as string | undefined);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[DefiLlama] API failed, using demo data:', e);
+            const { createDemoDefiLlamaData } = await import('../../data/fetchers/defillama');
+            points = createDemoDefiLlamaData(query.params.target as string ?? 'global', 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'npm': {
+          try {
+            const fetcher = new NPMFetcher();
+            const result = await fetcher.fetchSeries(query.params.packageName as string, query.params.days as number);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[NPM] API failed, using demo data:', e);
+            const { createDemoNPMData } = await import('../../data/fetchers/npm');
+            points = createDemoNPMData(query.params.packageName as string, query.params.days as number ?? 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
         default:
           throw new Error(`Unknown provider: ${query.provider}`);
       }
@@ -1548,6 +1684,14 @@ export function useMainController() {
           const dsLoc = dataset.params.location as { lat: number; lon: number } | undefined;
           return !!srcLoc && !!dsLoc && Math.abs(srcLoc.lat - dsLoc.lat) < 0.1 && Math.abs(srcLoc.lon - dsLoc.lon) < 0.1;
         }
+        case 'frankfurter':
+          return src.params.currency === dataset.params.currency;
+        case 'feargreed':
+          return true; // Only one Fear & Greed index
+        case 'defillama':
+          return src.params.target === dataset.params.target;
+        case 'npm':
+          return src.params.packageName === dataset.params.packageName;
         default: return false;
       }
     }) ?? null;
@@ -1588,8 +1732,7 @@ export function useMainController() {
       }
     }
 
-    // Cap at 3 to keep the highlight clean.
-    return uniq.slice(0, 3);
+    return uniq;
   }, [dataSources, findMatchingSource]);
 
   const previewQuestionSources = useCallback((question: (typeof EXAMPLE_QUESTIONS)[0]) => {
@@ -1601,12 +1744,18 @@ export function useMainController() {
     setPreviewSourceIds(new Set());
   }, []);
 
-  const runQuestion = useCallback(async (question: (typeof EXAMPLE_QUESTIONS)[0]) => {
+  const runQuestion = useCallback(async (question: (typeof EXAMPLE_QUESTIONS)[0], selectedIds?: Set<string>) => {
     setSeries([]);
     stopDemo();
     setStatus(`Loading: ${question.question}`);
 
-    const matchedSources = getQuestionSources(question);
+    let matchedSources = getQuestionSources(question);
+    // Filter to only selected datasets if provided
+    if (selectedIds && selectedIds.size > 0) {
+      matchedSources = matchedSources.filter((s) => selectedIds.has(s.id));
+    }
+    if (matchedSources.length === 0) return;
+
     setHighlightedSourceIds(new Set(matchedSources.map((s) => s.id)));
     const ids = matchedSources.map((s) => s.id);
     setLoadingIds((prev) => new Set([...prev, ...ids]));

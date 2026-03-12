@@ -39,6 +39,28 @@
   cursor: not-allowed;
 }
 
+/* Error state */
+.d4-input--error {
+  border-color: var(--d4-color-error);
+  box-shadow: 0 0 0 1px var(--d4-color-error-bg);
+}
+
+.d4-input--error:focus {
+  border-color: var(--d4-color-error);
+  box-shadow: 0 0 0 1px var(--d4-color-error);
+}
+
+/* Success state */
+.d4-input--success {
+  border-color: var(--d4-color-lime);
+  box-shadow: 0 0 0 1px var(--d4-color-lime-glow);
+}
+
+.d4-input--success:focus {
+  border-color: var(--d4-color-lime);
+  box-shadow: 0 0 0 1px var(--d4-color-lime-glow);
+}
+
 /* ==========================================================================
    Input Sizes
    ========================================================================== */

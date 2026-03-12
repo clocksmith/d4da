@@ -72,7 +72,7 @@
 
 .d4-chip--interactive {
   cursor: pointer;
-  transition: all var(--d4-transition-base);
+  transition: background-color var(--d4-transition-base), color var(--d4-transition-base), border-color var(--d4-transition-base), opacity var(--d4-transition-base);
 }
 
 .d4-chip--interactive:hover {

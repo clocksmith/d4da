@@ -1838,6 +1838,211 @@ Macro backdrop for monetary policy and asset allocation.
 }
 
 // =============================================================================
+// Frankfurter Exchange Rates
+// =============================================================================
+
+export function createEURUSDFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'EUR/USD Exchange Rate (ECB)',
+    description: `Daily EUR/USD exchange rate from the European Central Bank via Frankfurter API.
+
+Free, no API key required. Updated every working day.
+
+**Source:** ECB via Frankfurter API
+**Update:** Daily (business days)
+**History:** From 1999 to present`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['forex', 'eur', 'usd', 'ecb', 'exchange-rate', 'currency', 'daily'],
+    unit: 'USD per EUR',
+    coverage: { start: new Date('1999-01-04').getTime(), end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://api.frankfurter.app/1999-01-04..?from=USD&to=EUR', provider: 'Frankfurter', method: 'Public REST API (no key)', metadata: { currency: 'EUR' } },
+    license: { type: 'cc_by', redistributionAllowed: true, url: 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html', notes: 'ECB reference rates, free to redistribute' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createGBPUSDFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'GBP/USD Exchange Rate (ECB)',
+    description: `Daily GBP/USD exchange rate from the European Central Bank via Frankfurter API.
+
+**Source:** ECB via Frankfurter API
+**Update:** Daily (business days)`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['forex', 'gbp', 'usd', 'ecb', 'exchange-rate', 'currency', 'daily'],
+    unit: 'USD per GBP',
+    coverage: { start: new Date('1999-01-04').getTime(), end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://api.frankfurter.app/1999-01-04..?from=USD&to=GBP', provider: 'Frankfurter', method: 'Public REST API (no key)', metadata: { currency: 'GBP' } },
+    license: { type: 'cc_by', redistributionAllowed: true, url: 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html', notes: 'ECB reference rates' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createJPYUSDFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'JPY/USD Exchange Rate (ECB)',
+    description: `Daily JPY/USD exchange rate from the European Central Bank via Frankfurter API.
+
+**Source:** ECB via Frankfurter API
+**Update:** Daily (business days)`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['forex', 'jpy', 'usd', 'ecb', 'exchange-rate', 'currency', 'daily', 'japan'],
+    unit: 'USD per JPY',
+    coverage: { start: new Date('1999-01-04').getTime(), end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://api.frankfurter.app/1999-01-04..?from=USD&to=JPY', provider: 'Frankfurter', method: 'Public REST API (no key)', metadata: { currency: 'JPY' } },
+    license: { type: 'cc_by', redistributionAllowed: true, url: 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html', notes: 'ECB reference rates' },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// Fear & Greed Index
+// =============================================================================
+
+export function createFearGreedFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Crypto Fear & Greed Index',
+    description: `Daily Crypto Fear & Greed Index from alternative.me.
+
+Measures market sentiment on a scale of 0 (Extreme Fear) to 100 (Extreme Greed).
+Factors: volatility, volume, social media, dominance, trends, surveys.
+
+**Source:** alternative.me
+**Update:** Daily
+**History:** From 2018 to present`,
+    category: 'crypto',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['fear-greed', 'sentiment', 'crypto', 'bitcoin', 'daily', 'index'],
+    unit: 'index (0-100)',
+    coverage: { start: new Date('2018-02-01').getTime(), end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://api.alternative.me/fng/?limit=365&format=json', provider: 'Fear & Greed', method: 'Public REST API (no key)' },
+    license: { type: 'cc_by', redistributionAllowed: true, url: 'https://alternative.me/crypto/fear-and-greed-index/', notes: 'Free public API, attribution requested' },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// DeFi Llama TVL
+// =============================================================================
+
+export function createDefiGlobalTVLFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'DeFi Global TVL (DeFi Llama)',
+    description: `Total Value Locked across all DeFi protocols, from DeFi Llama.
+
+Tracks the total USD value locked in DeFi smart contracts across all chains.
+Key barometer for DeFi adoption and crypto capital allocation.
+
+**Source:** DeFi Llama API
+**Update:** Daily
+**History:** From 2020 to present`,
+    category: 'crypto',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['defi', 'tvl', 'defillama', 'ethereum', 'daily', 'locked-value'],
+    unit: 'USD',
+    coverage: { start: new Date('2020-01-01').getTime(), end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://api.llama.fi/v2/historicalChainTvl', provider: 'DeFi Llama', method: 'Public REST API (no key)' },
+    license: { type: 'cc0', redistributionAllowed: true, url: 'https://defillama.com/docs/api', notes: 'DeFi Llama open data' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createDefiEthereumTVLFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Ethereum TVL (DeFi Llama)',
+    description: `Total Value Locked on Ethereum, from DeFi Llama.
+
+**Source:** DeFi Llama API
+**Update:** Daily`,
+    category: 'crypto',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['defi', 'tvl', 'defillama', 'ethereum', 'daily'],
+    unit: 'USD',
+    coverage: { start: new Date('2020-01-01').getTime(), end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://api.llama.fi/v2/historicalChainTvl/Ethereum', provider: 'DeFi Llama', method: 'Public REST API (no key)', metadata: { target: 'Ethereum' } },
+    license: { type: 'cc0', redistributionAllowed: true, url: 'https://defillama.com/docs/api', notes: 'DeFi Llama open data' },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// NPM Downloads
+// =============================================================================
+
+export function createNPMReactFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'NPM Downloads: React',
+    description: `Daily download counts for the React npm package.
+
+Proxy for frontend framework adoption and developer ecosystem health.
+
+**Source:** NPM Registry API
+**Update:** Daily
+**History:** Rolling 18 months`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['npm', 'react', 'javascript', 'downloads', 'developer', 'daily'],
+    unit: 'downloads/day',
+    coverage: { start: Date.now() - 365 * 86400000, end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://api.npmjs.org/downloads/range/last-year/react', provider: 'NPM', method: 'Public REST API (no key)', metadata: { packageName: 'react' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://github.com/npm/registry/blob/main/docs/download-counts.md', notes: 'NPM public download stats' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createNPMTypeScriptFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'NPM Downloads: TypeScript',
+    description: `Daily download counts for the TypeScript npm package.
+
+Proxy for TypeScript adoption across the JavaScript ecosystem.
+
+**Source:** NPM Registry API
+**Update:** Daily`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['npm', 'typescript', 'javascript', 'downloads', 'developer', 'daily'],
+    unit: 'downloads/day',
+    coverage: { start: Date.now() - 365 * 86400000, end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://api.npmjs.org/downloads/range/last-year/typescript', provider: 'NPM', method: 'Public REST API (no key)', metadata: { packageName: 'typescript' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://github.com/npm/registry/blob/main/docs/download-counts.md', notes: 'NPM public download stats' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createNPMOpenAIFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'NPM Downloads: OpenAI SDK',
+    description: `Daily download counts for the OpenAI npm package.
+
+Proxy for AI API adoption among developers.
+
+**Source:** NPM Registry API
+**Update:** Daily`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['npm', 'openai', 'ai', 'downloads', 'developer', 'daily'],
+    unit: 'downloads/day',
+    coverage: { start: Date.now() - 365 * 86400000, end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://api.npmjs.org/downloads/range/last-year/openai', provider: 'NPM', method: 'Public REST API (no key)', metadata: { packageName: 'openai' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://github.com/npm/registry/blob/main/docs/download-counts.md', notes: 'NPM public download stats' },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
 // Bootstrap Feed Registry
 // =============================================================================
 
@@ -1901,6 +2106,19 @@ export function getBootstrapFeeds(): FeedMetadata[] {
     createWorldBankGDPFeed(),
     createWorldBankChinaGDPFeed(),
     createWorldBankInflationFeed(),
+    // Frankfurter Exchange Rates
+    createEURUSDFeed(),
+    createGBPUSDFeed(),
+    createJPYUSDFeed(),
+    // Fear & Greed Index
+    createFearGreedFeed(),
+    // DeFi Llama TVL
+    createDefiGlobalTVLFeed(),
+    createDefiEthereumTVLFeed(),
+    // NPM Downloads
+    createNPMReactFeed(),
+    createNPMTypeScriptFeed(),
+    createNPMOpenAIFeed(),
   ];
 }
 

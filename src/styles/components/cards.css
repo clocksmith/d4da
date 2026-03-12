@@ -170,3 +170,28 @@
 .d4-empty__description {
   font-size: var(--d4-text-base);
 }
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 640px) {
+  .d4-stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .d4-content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .d4-panel {
+    min-height: auto;
+    padding: var(--d4-space-6);
+  }
+}
+
+@media (max-width: 400px) {
+  .d4-stat-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -33,7 +33,7 @@
   font-family: var(--d4-font-mono);
   font-size: var(--d4-text-md);
   font-weight: var(--d4-font-normal);
-  transition: all var(--d4-transition-base);
+  transition: background-color var(--d4-transition-base), color var(--d4-transition-base), border-color var(--d4-transition-base), opacity var(--d4-transition-base);
   position: relative;
 }
 
@@ -167,7 +167,7 @@
   cursor: pointer;
   font-family: var(--d4-font-mono);
   font-size: var(--d4-text-sm);
-  transition: all var(--d4-transition-base);
+  transition: background-color var(--d4-transition-base), color var(--d4-transition-base), border-color var(--d4-transition-base), opacity var(--d4-transition-base);
 }
 
 .d4-metric-btn:hover {
@@ -179,4 +179,19 @@
   border-color: var(--d4-color-lime);
   color: var(--d4-color-lime);
   background: var(--d4-color-lime-glow);
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 640px) {
+  .d4-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .d4-tabs--pills {
+    flex-wrap: wrap;
+  }
 }

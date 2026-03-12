@@ -21,7 +21,7 @@
   border: 1px solid var(--d4-border-default);
   border-radius: var(--d4-radius-md);
   cursor: pointer;
-  transition: all var(--d4-transition-base);
+  transition: background-color var(--d4-transition-base), color var(--d4-transition-base), border-color var(--d4-transition-base), opacity var(--d4-transition-base);
   user-select: none;
   white-space: nowrap;
 }
@@ -40,6 +40,28 @@
   opacity: 0.5;
   cursor: not-allowed;
   pointer-events: none;
+}
+
+/* Loading - shows spinner, disables interaction */
+.d4-btn--loading {
+  position: relative;
+  color: transparent;
+  pointer-events: none;
+}
+
+.d4-btn--loading::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: var(--d4-border-default) 1.5px solid;
+  border-top-color: var(--d4-color-lime);
+  border-radius: 50%;
+  animation: d4-spin 0.7s linear infinite;
+}
+
+@keyframes d4-spin {
+  to { transform: rotate(360deg); }
 }
 
 /* ==========================================================================
