@@ -84,7 +84,7 @@
   padding: 0;
   line-height: 1;
   border-radius: var(--d4-radius-md);
-  transition: all var(--d4-transition-base);
+  transition: background-color var(--d4-transition-base), color var(--d4-transition-base), border-color var(--d4-transition-base), opacity var(--d4-transition-base);
 }
 
 .d4-modal__close:hover {
@@ -169,7 +169,7 @@
   color: var(--d4-text-secondary);
   border-radius: var(--d4-radius-md);
   cursor: pointer;
-  transition: all var(--d4-transition-base);
+  transition: background-color var(--d4-transition-base), color var(--d4-transition-base), border-color var(--d4-transition-base), opacity var(--d4-transition-base);
 }
 
 .d4-dropdown__item:hover {
@@ -206,4 +206,23 @@
   z-index: var(--d4-z-tooltip);
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 640px) {
+  .d4-modal {
+    width: calc(100vw - var(--d4-space-8));
+    max-width: none;
+    max-height: 90vh;
+  }
+
+  .d4-modal--sm,
+  .d4-modal--lg,
+  .d4-modal--xl {
+    max-width: none;
+    width: calc(100vw - var(--d4-space-8));
+  }
 }

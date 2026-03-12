@@ -96,6 +96,22 @@ export type { TimeSeriesPoint as NOAATimeSeriesPoint, FetchResult as NOAAFetchRe
 export { WorldBankFetcher, WORLDBANK_INDICATORS, WORLDBANK_COUNTRIES, createDemoWorldBankData } from './worldbank';
 export type { TimeSeriesPoint as WorldBankTimeSeriesPoint, FetchResult as WorldBankFetchResult } from './worldbank';
 
+// Frankfurter - ECB exchange rates (free, no key)
+export { FrankfurterFetcher, FRANKFURTER_CURRENCIES, createDemoFrankfurterData } from './frankfurter';
+export type { TimeSeriesPoint as FrankfurterTimeSeriesPoint, FetchResult as FrankfurterFetchResult } from './frankfurter';
+
+// Fear & Greed Index - Crypto sentiment (free, no key)
+export { FearGreedFetcher, FEAR_GREED_LABELS, createDemoFearGreedData } from './feargreed';
+export type { TimeSeriesPoint as FearGreedTimeSeriesPoint, FetchResult as FearGreedFetchResult } from './feargreed';
+
+// DeFi Llama - DeFi TVL data (free, no key)
+export { DefiLlamaFetcher, DEFILLAMA_CHAINS, DEFILLAMA_PROTOCOLS, createDemoDefiLlamaData } from './defillama';
+export type { TimeSeriesPoint as DefiLlamaTimeSeriesPoint, FetchResult as DefiLlamaFetchResult } from './defillama';
+
+// NPM Registry - Package download stats (free, no key)
+export { NPMFetcher, NPM_PACKAGES, createDemoNPMData } from './npm';
+export type { TimeSeriesPoint as NPMTimeSeriesPoint, FetchResult as NPMFetchResult } from './npm';
+
 // Re-export Result types and retry utilities for consumers
 export type { Result, ApiError, Ok, Err, RetryOptions } from '../../lib/result';
 export { ok, err, isOk, isErr, unwrap, unwrapOr, apiError, ApiErrorCode, retry, retryAsync } from '../../lib/result';
@@ -401,7 +417,7 @@ async function fetchFromPeer(
  * Determine which API fetcher to use based on feed metadata.
  */
 function selectFetcher(metadata: FeedFetchMetadata): {
-  fetcher: 'coinbase' | 'fred' | 'coingecko' | 'github' | 'openmeteo' | 'wikipedia' | 'manifold' | 'polymarket' | 'cdc' | 'usgs' | 'epa' | 'bls' | 'noaa' | 'worldbank' | 'unknown';
+  fetcher: 'coinbase' | 'fred' | 'coingecko' | 'github' | 'openmeteo' | 'wikipedia' | 'manifold' | 'polymarket' | 'cdc' | 'usgs' | 'epa' | 'bls' | 'noaa' | 'worldbank' | 'frankfurter' | 'feargreed' | 'defillama' | 'npm' | 'unknown';
   params: Record<string, unknown>;
 } {
   const provider = metadata.source.provider?.toLowerCase();
@@ -650,6 +666,48 @@ function selectFetcher(metadata: FeedFetchMetadata): {
     };
   }
 
+  // Frankfurter exchange rates
+  if (provider?.includes('frankfurter') || provider?.includes('ecb') || url?.includes('frankfurter.app')) {
+    return {
+      fetcher: 'frankfurter',
+      params: {
+        currency: metadata.source.metadata?.currency ?? 'EUR',
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
+  // Fear & Greed Index
+  if (provider?.includes('fear') || provider?.includes('alternative.me') || url?.includes('alternative.me')) {
+    return {
+      fetcher: 'feargreed',
+      params: {
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
+  // DeFi Llama
+  if (provider?.includes('defillama') || provider?.includes('defi llama') || url?.includes('llama.fi')) {
+    return {
+      fetcher: 'defillama',
+      params: {
+        target: metadata.source.metadata?.target ?? metadata.source.metadata?.chain,
+      },
+    };
+  }
+
+  // NPM Registry
+  if (provider?.includes('npm') || url?.includes('npmjs.org') || url?.includes('registry.npmjs')) {
+    return {
+      fetcher: 'npm',
+      params: {
+        packageName: metadata.source.metadata?.packageName ?? 'react',
+        days: metadata.source.metadata?.days ?? 365,
+      },
+    };
+  }
+
   // Fallback to category-based detection
   if (category === 'crypto') {
     return {
@@ -724,6 +782,10 @@ import { EPAFetcher } from './epa';
 import { BLSFetcher } from './bls';
 import { NOAAFetcher } from './noaa';
 import { WorldBankFetcher } from './worldbank';
+import { FrankfurterFetcher } from './frankfurter';
+import { FearGreedFetcher } from './feargreed';
+import { DefiLlamaFetcher } from './defillama';
+import { NPMFetcher } from './npm';
 
 /**
  * Fetch data from API based on feed metadata.
@@ -1010,6 +1072,68 @@ async function fetchFromAPI(metadata: FeedFetchMetadata): Promise<Result<Uint8Ar
             startYear: params.startYear as number,
             endYear: params.endYear as number,
           }
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'frankfurter': {
+        const frankfurterFetcher = new FrankfurterFetcher();
+        const result = await frankfurterFetcher.fetchSeries(
+          params.currency as string,
+          params.days as number
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'feargreed': {
+        const fearGreedFetcher = new FearGreedFetcher();
+        const result = await fearGreedFetcher.fetchSeries(
+          params.days as number
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'defillama': {
+        const defiLlamaFetcher = new DefiLlamaFetcher();
+        const result = await defiLlamaFetcher.fetchSeries(
+          params.target as string | undefined
+        );
+
+        if (!result.ok) {
+          return result;
+        }
+
+        const jsonData = JSON.stringify(result.value);
+        const encoder = new TextEncoder();
+        return ok(encoder.encode(jsonData));
+      }
+
+      case 'npm': {
+        const npmFetcher = new NPMFetcher();
+        const result = await npmFetcher.fetchSeries(
+          params.packageName as string,
+          params.days as number
         );
 
         if (!result.ok) {

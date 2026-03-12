@@ -1,3 +1,4 @@
+import { useState, useCallback, useMemo } from 'preact/hooks';
 import { RotatingFour, LoadingFour } from '../../components/RotatingFour';
 import { useMainController } from './controller';
 import { MultiSeriesCanvas } from './components/MultiSeriesCanvas';
@@ -18,6 +19,81 @@ function getSourceBadgeClass(source: string) {
     default:
       return 'd4-badge d4-badge--neutral';
   }
+}
+
+type ExampleQuestion = { question: string; description: string; datasets: { id: string; label: string; provider: string; params: Record<string, unknown> }[] };
+
+function QuestionCard({
+  question,
+  getQuestionSources,
+  runQuestion,
+  previewQuestionSources,
+  clearPreviewQuestionSources,
+  disabled,
+}: {
+  question: ExampleQuestion;
+  getQuestionSources: (q: ExampleQuestion) => { id: string; label: string }[];
+  runQuestion: (q: ExampleQuestion, selectedIds?: Set<string>) => void;
+  previewQuestionSources: (q: ExampleQuestion) => void;
+  clearPreviewQuestionSources: () => void;
+  disabled: boolean;
+}) {
+  const allSources = useMemo(() => getQuestionSources(question), [question, getQuestionSources]);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(allSources.map((s) => s.id)));
+
+  const toggleSource = useCallback((id: string, e: Event) => {
+    e.stopPropagation();
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        if (next.size > 1) next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }, []);
+
+  return (
+    <div
+      className="d4-card d4-card--interactive"
+      onMouseEnter={() => previewQuestionSources(question)}
+      onMouseLeave={() => clearPreviewQuestionSources()}
+      style={{ textAlign: 'left', display: 'flex', flexDirection: 'column' }}
+    >
+      <div style={{ color: 'var(--d4-text-primary)', fontWeight: 600, marginBottom: 'var(--d4-space-2)' }}>{question.question}</div>
+      <div className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)', marginBottom: 'var(--d4-space-4)' }}>{question.description}</div>
+      <div className="d4-flex d4-items-center" style={{ gap: 'var(--d4-space-3)', flexWrap: 'wrap', marginBottom: 'var(--d4-space-4)' }}>
+        {allSources.map((s) => {
+          const isOn = selected.has(s.id);
+          return (
+            <button
+              key={s.id}
+              onClick={(e: Event) => toggleSource(s.id, e)}
+              className={`d4-badge ${isOn ? 'd4-badge--success' : 'd4-badge--neutral'}`}
+              style={{
+                cursor: 'pointer',
+                border: 'none',
+                opacity: isOn ? 1 : 0.5,
+                transition: 'opacity 0.15s',
+              }}
+              title={isOn ? 'Click to exclude' : 'Click to include'}
+            >
+              {isOn ? '●' : '○'} {s.label}
+            </button>
+          );
+        })}
+      </div>
+      <button
+        className="d4-btn d4-btn--sm d4-btn--primary"
+        onClick={() => runQuestion(question, selected)}
+        disabled={disabled || selected.size === 0}
+        style={{ alignSelf: 'flex-start', marginTop: 'auto' }}
+      >
+        Fetch {selected.size} source{selected.size !== 1 ? 's' : ''}
+      </button>
+    </div>
+  );
 }
 
 export function MainApp() {
@@ -246,30 +322,15 @@ export function MainApp() {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--d4-space-6)' }}>
             {exampleQuestions.map((q) => (
-              (() => {
-                const recSources = getQuestionSources(q).slice(0, 3);
-                return (
-              <button
+              <QuestionCard
                 key={q.question}
-                className="d4-card d4-card--interactive"
-                onClick={() => runQuestion(q)}
-                onMouseEnter={() => previewQuestionSources(q)}
-                onMouseLeave={() => clearPreviewQuestionSources()}
+                question={q}
+                getQuestionSources={getQuestionSources}
+                runQuestion={runQuestion}
+                previewQuestionSources={previewQuestionSources}
+                clearPreviewQuestionSources={clearPreviewQuestionSources}
                 disabled={isLoadingAny}
-                style={{ textAlign: 'left' }}
-              >
-                <div style={{ color: 'var(--d4-text-primary)', fontWeight: 600, marginBottom: 'var(--d4-space-2)' }}>{q.question}</div>
-                <div className="d4-text-muted" style={{ whiteSpace: 'pre-line' }}>{q.description}</div>
-                <div className="d4-flex d4-items-center" style={{ gap: 'var(--d4-space-3)', marginTop: 'var(--d4-space-4)', flexWrap: 'wrap' }}>
-                  {recSources.map((s) => (
-                    <span key={s.id} className="d4-badge d4-badge--neutral">
-                      ☛ {s.label}
-                    </span>
-                  ))}
-                </div>
-              </button>
-                );
-              })()
+              />
             ))}
           </div>
 
