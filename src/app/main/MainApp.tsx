@@ -1,10 +1,14 @@
-import { useState, useCallback, useMemo } from 'preact/hooks';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'preact/hooks';
 import { RotatingFour, LoadingFour } from '../../components/RotatingFour';
 import { useMainController } from './controller';
 import { MultiSeriesCanvas } from './components/MultiSeriesCanvas';
 import { SeriesTable } from './components/SeriesTable';
 import { CorrelationPanel } from './components/CorrelationPanel';
+import { ApiKeyManager } from './components/ApiKeyManager';
+import { getApiKey, type ApiKeyProvider } from '../../lib/api-keys';
 import { formatDate, formatValue } from './format';
+
+const KEY_REQUIRED_PROVIDERS = new Set<string>(['noaa', 'epa', 'fred', 'bls']);
 
 function getSourceBadgeClass(source: string) {
   switch (source) {
@@ -29,69 +33,61 @@ function QuestionCard({
   runQuestion,
   previewQuestionSources,
   clearPreviewQuestionSources,
-  disabled,
+  isAnyLoading,
+  loadingIds,
+  loadedSeriesIds,
+  missingKeyProviders,
 }: {
   question: ExampleQuestion;
-  getQuestionSources: (q: ExampleQuestion) => { id: string; label: string }[];
-  runQuestion: (q: ExampleQuestion, selectedIds?: Set<string>) => void;
+  getQuestionSources: (q: ExampleQuestion) => { id: string; label: string; provider: string }[];
+  runQuestion: (q: ExampleQuestion) => void;
   previewQuestionSources: (q: ExampleQuestion) => void;
   clearPreviewQuestionSources: () => void;
-  disabled: boolean;
+  isAnyLoading: boolean;
+  loadingIds: Set<string>;
+  loadedSeriesIds: Set<string>;
+  missingKeyProviders: Set<string>;
 }) {
   const allSources = useMemo(() => getQuestionSources(question), [question, getQuestionSources]);
-  const [selected, setSelected] = useState<Set<string>>(() => new Set(allSources.map((s) => s.id)));
-
-  const toggleSource = useCallback((id: string, e: Event) => {
-    e.stopPropagation();
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        if (next.size > 1) next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  }, []);
+  const isCardLoading = allSources.some((s) => loadingIds.has(s.id));
+  const isCardDone = allSources.length > 0 && allSources.every((s) => loadedSeriesIds.has(s.id));
+  const isDisabled = isAnyLoading && !isCardLoading;
 
   return (
     <div
       className="d4-card d4-card--interactive"
+      onClick={() => !isDisabled && !isCardLoading && runQuestion(question)}
       onMouseEnter={() => previewQuestionSources(question)}
       onMouseLeave={() => clearPreviewQuestionSources()}
-      style={{ textAlign: 'left', display: 'flex', flexDirection: 'column' }}
+      style={{
+        textAlign: 'left',
+        display: 'flex',
+        flexDirection: 'column',
+        cursor: isCardLoading ? 'wait' : isDisabled ? 'not-allowed' : 'pointer',
+        opacity: isDisabled ? 0.45 : 1,
+        borderColor: isCardDone ? 'var(--d4-color-lime)' : undefined,
+        transition: 'opacity 0.2s, border-color 0.2s',
+      }}
     >
       <div style={{ color: 'var(--d4-text-primary)', fontWeight: 600, marginBottom: 'var(--d4-space-2)' }}>{question.question}</div>
-      <div className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)', marginBottom: 'var(--d4-space-4)' }}>{question.description}</div>
-      <div className="d4-flex d4-items-center" style={{ gap: 'var(--d4-space-3)', flexWrap: 'wrap', marginBottom: 'var(--d4-space-4)' }}>
+      <div className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)', marginBottom: 'var(--d4-space-6)' }}>{question.description}</div>
+      <div style={{ display: 'flex', gap: 'var(--d4-space-3)', flexWrap: 'wrap', marginTop: 'auto' }}>
         {allSources.map((s) => {
-          const isOn = selected.has(s.id);
+          const isLoading = loadingIds.has(s.id);
+          const isDone = loadedSeriesIds.has(s.id);
+          const needsKey = KEY_REQUIRED_PROVIDERS.has(s.provider) && missingKeyProviders.has(s.provider);
           return (
-            <button
+            <span
               key={s.id}
-              onClick={(e: Event) => toggleSource(s.id, e)}
-              className={`d4-badge ${isOn ? 'd4-badge--success' : 'd4-badge--neutral'}`}
-              style={{
-                cursor: 'pointer',
-                border: 'none',
-                opacity: isOn ? 1 : 0.5,
-                transition: 'opacity 0.15s',
-              }}
-              title={isOn ? 'Click to exclude' : 'Click to include'}
+              className={`d4-badge ${isDone ? 'd4-badge--success' : isLoading ? 'd4-badge--warning' : 'd4-badge--neutral'}`}
+              style={{ opacity: needsKey && !isDone && !isLoading ? 0.5 : 1 }}
+              title={needsKey ? `Requires ${s.provider.toUpperCase()} API key — will use demo data` : undefined}
             >
-              {isOn ? '●' : '○'} {s.label}
-            </button>
+              {isLoading ? '↻' : isDone ? '✓' : '○'} {s.label}
+            </span>
           );
         })}
       </div>
-      <button
-        className="d4-btn d4-btn--sm d4-btn--primary"
-        onClick={() => runQuestion(question, selected)}
-        disabled={disabled || selected.size === 0}
-        style={{ alignSelf: 'flex-start', marginTop: 'auto' }}
-      >
-        Fetch {selected.size} source{selected.size !== 1 ? 's' : ''}
-      </button>
     </div>
   );
 }
@@ -138,6 +134,7 @@ export function MainApp() {
     setShowFetchLog,
     clearFetchLog,
     p2pAvailableIds,
+    clearNotices,
 
     walletState,
     walletInfo,
@@ -146,9 +143,99 @@ export function MainApp() {
 
     fetchSeries,
     runQuestion,
+    runSearchQuery,
   } = useMainController();
 
   const isLoadingAny = loadingIds.size > 0;
+
+  // Sources list: hide key-required sources by default
+  const [showAllSources, setShowAllSources] = useState(false);
+
+  // Track API key config — incremented by ApiKeyManager when keys change
+  const [keyVersion, setKeyVersion] = useState(0);
+  const missingKeyProviders = useMemo(() => {
+    // keyVersion is referenced so this re-runs when keys change
+    void keyVersion;
+    const missing = new Set<string>();
+    for (const p of KEY_REQUIRED_PROVIDERS) {
+      if (!getApiKey(p as ApiKeyProvider)) missing.add(p);
+    }
+    return missing;
+  }, [keyVersion]);
+
+  const hiddenSourceCount = useMemo(() => {
+    return dataSources.filter((src) => {
+      const isActive = series.some((s) => s.id === src.id);
+      if (isActive) return false;
+      const needsKey = KEY_REQUIRED_PROVIDERS.has(src.provider) && missingKeyProviders.has(src.provider);
+      return needsKey || !src.supported;
+    }).length;
+  }, [dataSources, missingKeyProviders, series]);
+
+  // Sort questions: fully-available first, key-gated last (re-sorts when keys are added)
+  const sortedQuestions = useMemo(() => {
+    return [...exampleQuestions].sort((a, b) => {
+      const aMissing = a.datasets.filter(d => KEY_REQUIRED_PROVIDERS.has(d.provider) && missingKeyProviders.has(d.provider)).length;
+      const bMissing = b.datasets.filter(d => KEY_REQUIRED_PROVIDERS.has(d.provider) && missingKeyProviders.has(d.provider)).length;
+      return aMissing - bMissing;
+    });
+  }, [exampleQuestions, missingKeyProviders]);
+
+  // Responsive canvas width
+  const canvasContainerRef = useRef<HTMLDivElement>(null);
+  const [canvasWidth, setCanvasWidth] = useState(900);
+  useEffect(() => {
+    const el = canvasContainerRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w && w > 0) setCanvasWidth(Math.floor(w));
+    });
+    ro.observe(el);
+    // Set initial width
+    setCanvasWidth(Math.floor(el.getBoundingClientRect().width) || 900);
+    return () => ro.disconnect();
+  }, []);
+
+  const loadedSeriesIds = useMemo(() => new Set(series.map((s) => s.id)), [series]);
+
+  const [emphasizedIds, setEmphasizedIds] = useState<Set<string> | null>(null);
+
+  // Free-text search
+  const [searchText, setSearchText] = useState('');
+  const handleSearchSubmit = useCallback((e: Event) => {
+    e.preventDefault();
+    const q = searchText.trim();
+    if (!q || isLoadingAny) return;
+    runSearchQuery(q);
+    setSearchText('');
+  }, [searchText, isLoadingAny, runSearchQuery]);
+
+  // Carousel
+  const carouselTrackRef = useRef<HTMLDivElement>(null);
+  const [carouselIndex, setCarouselIndex] = useState(0);
+
+  const scrollToCard = useCallback((index: number) => {
+    const track = carouselTrackRef.current;
+    if (!track) return;
+    const item = track.children[index] as HTMLElement | undefined;
+    if (!item) return;
+    track.scrollTo({ left: item.offsetLeft, behavior: 'smooth' });
+    setCarouselIndex(index);
+  }, []);
+
+  const handleCarouselScroll = useCallback(() => {
+    const track = carouselTrackRef.current;
+    if (!track) return;
+    const scrollLeft = track.scrollLeft;
+    let closestIdx = 0;
+    let closestDist = Infinity;
+    Array.from(track.children).forEach((child, i) => {
+      const dist = Math.abs((child as HTMLElement).offsetLeft - scrollLeft);
+      if (dist < closestDist) { closestDist = dist; closestIdx = i; }
+    });
+    setCarouselIndex(closestIdx);
+  }, []);
 
   return (
     <div
@@ -299,8 +386,11 @@ export function MainApp() {
 
         {notices.length > 0 && (
           <div className="d4-card" style={{ marginTop: 'var(--d4-space-8)' }}>
-            <div className="d4-section-title">Notices</div>
-            <ul style={{ listStyle: 'none' }}>
+            <div className="d4-flex d4-items-center d4-justify-between" style={{ marginBottom: 'var(--d4-space-2)' }}>
+              <div className="d4-section-title" style={{ margin: 0 }}>Notices</div>
+              <button className="d4-btn d4-btn--sm d4-btn--ghost" onClick={clearNotices}>Dismiss</button>
+            </div>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
               {notices.map((n) => (
                 <li key={n} className="d4-text-warning" style={{ marginBottom: 'var(--d4-space-2)' }}>
                   {n}
@@ -317,38 +407,124 @@ export function MainApp() {
         ) : null}
 
         <div className="d4-card" style={{ marginTop: 'var(--d4-space-10)' }}>
-          <div className="d4-section-title">
-            <span className="d4-text-lime">$</span> query --correlate
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--d4-space-6)' }}>
+            <div className="d4-section-title" style={{ margin: 0 }}>
+              <span className="d4-text-lime">$</span> query --correlate
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--d4-space-3)' }}>
+              <span className="d4-text-muted d4-mono" style={{ fontSize: '11px', minWidth: '36px', textAlign: 'right' }}>
+                {carouselIndex + 1} / {sortedQuestions.length}
+              </span>
+              <button
+                className="d4-btn d4-btn--sm d4-btn--ghost"
+                onClick={() => scrollToCard(Math.max(0, carouselIndex - 1))}
+                disabled={carouselIndex === 0}
+                aria-label="Previous query"
+              >◂</button>
+              <button
+                className="d4-btn d4-btn--sm d4-btn--ghost"
+                onClick={() => scrollToCard(Math.min(sortedQuestions.length - 1, carouselIndex + 1))}
+                disabled={carouselIndex === sortedQuestions.length - 1}
+                aria-label="Next query"
+              >▸</button>
+            </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--d4-space-6)' }}>
-            {exampleQuestions.map((q) => (
-              <QuestionCard
-                key={q.question}
-                question={q}
-                getQuestionSources={getQuestionSources}
-                runQuestion={runQuestion}
-                previewQuestionSources={previewQuestionSources}
-                clearPreviewQuestionSources={clearPreviewQuestionSources}
+
+          <form onSubmit={handleSearchSubmit} style={{ marginBottom: 'var(--d4-space-6)' }}>
+            <div className="d4-search" style={{ display: 'flex', gap: 'var(--d4-space-4)' }}>
+              <input
+                className="d4-input"
+                type="text"
+                placeholder="oil vs inflation, bitcoin vs developer activity..."
+                value={searchText}
+                onInput={(e) => setSearchText((e.target as HTMLInputElement).value)}
                 disabled={isLoadingAny}
+                style={{ flex: 1 }}
+              />
+              <button
+                type="submit"
+                className="d4-btn d4-btn--sm d4-btn--primary"
+                disabled={isLoadingAny || !searchText.trim()}
+              >
+                Search
+              </button>
+            </div>
+          </form>
+
+          <div
+            ref={carouselTrackRef}
+            className="d4-carousel__track"
+            onScroll={handleCarouselScroll}
+          >
+            {sortedQuestions.map((q) => (
+              <div key={q.question} className="d4-carousel__item">
+                <QuestionCard
+                  question={q}
+                  getQuestionSources={getQuestionSources}
+                  runQuestion={(question) => runQuestion(question)}
+                  previewQuestionSources={previewQuestionSources}
+                  clearPreviewQuestionSources={clearPreviewQuestionSources}
+                  isAnyLoading={isLoadingAny}
+                  loadingIds={loadingIds}
+                  loadedSeriesIds={loadedSeriesIds}
+                  missingKeyProviders={missingKeyProviders}
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="d4-carousel__dots" role="tablist" aria-label="Query cards">
+            {sortedQuestions.map((_, i) => (
+              <button
+                key={i}
+                role="tab"
+                aria-selected={i === carouselIndex}
+                aria-label={`Card ${i + 1}`}
+                className={`d4-carousel__dot${i === carouselIndex ? ' d4-carousel__dot--active' : ''}`}
+                onClick={() => scrollToCard(i)}
               />
             ))}
           </div>
 
-          <div className="d4-section-title" style={{ marginTop: 'var(--d4-space-10)' }}>
-            <span className="d4-text-lime">$</span> sources --add
+          <div
+            className="d4-section-title"
+            style={{ marginTop: 'var(--d4-space-10)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: hiddenSourceCount > 0 ? 'pointer' : undefined, userSelect: 'none' }}
+            onClick={() => hiddenSourceCount > 0 && setShowAllSources((v) => !v)}
+          >
+            <span>
+              <span className="d4-text-lime">$</span> sources --add
+              {!showAllSources && hiddenSourceCount > 0 && (
+                <span className="d4-badge d4-badge--neutral" style={{ marginLeft: 'var(--d4-space-4)' }}>
+                  {hiddenSourceCount} hidden
+                </span>
+              )}
+            </span>
+            {hiddenSourceCount > 0 && (
+              <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
+                {showAllSources ? '▲ hide' : '▼ show all'}
+              </span>
+            )}
           </div>
 
           <div className="d4-flex" style={{ flexWrap: 'wrap', gap: 'var(--d4-space-4)' }}>
-            {dataSources.map((src) => {
+            {dataSources.filter((src) => {
+              if (showAllSources) return true;
+              const isActive = series.some((s) => s.id === src.id);
+              if (isActive) return true;
+              const needsKey = KEY_REQUIRED_PROVIDERS.has(src.provider) && missingKeyProviders.has(src.provider);
+              return !needsKey && src.supported;
+            }).map((src) => {
               const isActive = series.some((s) => s.id === src.id);
               const isLoading = loadingIds.has(src.id);
               const activeSeries = series.find((s) => s.id === src.id) ?? null;
               const isP2PReady = !activeSeries && p2pAvailableIds.has(src.id);
               const isHighlighted = !activeSeries && highlightedSourceIds.has(src.id);
               const isPreview = !activeSeries && previewSourceIds.has(src.id);
+              const needsKey = KEY_REQUIRED_PROVIDERS.has(src.provider) && missingKeyProviders.has(src.provider);
               const disabled = !src.supported || isLoading;
               const titleParts = [
                 !src.supported ? 'Not supported in client' : null,
+                needsKey ? 'No API key — will use demo data. Add key in $ keys --configure.' : null,
                 ...(src.limitations ?? []),
               ].filter(Boolean);
               return (
@@ -364,10 +540,11 @@ export function MainApp() {
                   title={titleParts.join(' | ')}
                   style={{
                     borderColor: isActive ? 'var(--d4-color-success)' : undefined,
-                    color: isActive ? 'var(--d4-color-success)' : undefined,
+                    color: isActive ? 'var(--d4-color-success)' : needsKey && !isActive ? 'var(--d4-text-dim)' : undefined,
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 'var(--d4-space-3)',
+                    opacity: needsKey && !isActive ? 0.45 : undefined,
                     boxShadow: isPreview ? '0 0 0 1px var(--d4-color-lime), 0 0 10px rgba(218, 249, 2, 0.15)' : undefined,
                     background: isPreview ? 'var(--d4-color-lime-glow)' : isHighlighted ? 'rgba(218, 249, 2, 0.08)' : undefined,
                     borderWidth: isPreview ? '1px' : undefined,
@@ -382,20 +559,22 @@ export function MainApp() {
                       {activeSeries.source.toUpperCase()}
                     </span>
                   )}
+                  {needsKey && !activeSeries && (
+                    <span className="d4-badge d4-badge--neutral" title="Add API key to unlock real data">
+                      ⚿ key
+                    </span>
+                  )}
                   {isP2PReady && (
                     <span className="d4-badge d4-badge--success" title="Available from peers">
                       ☍ P2P
-                    </span>
-                  )}
-                  {isPreview && (
-                    <span className="d4-badge d4-badge--lime" title="Recommended for this query">
-                      ☛ REC
                     </span>
                   )}
                 </button>
               );
             })}
           </div>
+
+          <ApiKeyManager onKeysChange={() => setKeyVersion((v) => v + 1)} />
         </div>
 
         <div className="d4-card" style={{ marginTop: 'var(--d4-space-10)' }}>
@@ -404,11 +583,11 @@ export function MainApp() {
               <div className="d4-flex d4-justify-between" style={{ flexWrap: 'wrap', gap: 'var(--d4-space-6)' }}>
                 <div className="d4-flex" style={{ flexWrap: 'wrap', gap: 'var(--d4-space-4)' }}>
                   {series.map((s) => (
-                    <div key={s.id} className="d4-card d4-card--elevated" style={{ padding: 'var(--d4-space-6)', minWidth: '220px', borderLeft: `3px solid ${s.color}` }}>
+                    <div key={s.id} className="d4-card d4-card--elevated" style={{ padding: 'var(--d4-space-6)', minWidth: '220px', borderLeft: `3px solid ${s.color}`, opacity: emphasizedIds && emphasizedIds.size > 0 && !emphasizedIds.has(s.id) ? 0.3 : 1, transition: 'opacity 0.15s' }}>
                       <div className="d4-flex d4-justify-between d4-items-center">
                         <span style={{ color: s.color, fontWeight: 700 }}>{s.label}</span>
                         <button className="d4-btn d4-btn--sm d4-btn--ghost" onClick={() => setSeries((prev) => prev.filter((x) => x.id !== s.id))} title="Remove">
-                          ✄
+                          ✗
                         </button>
                       </div>
                       <div className="d4-flex d4-items-center d4-justify-between" style={{ marginTop: 'var(--d4-space-2)' }}>
@@ -461,12 +640,12 @@ export function MainApp() {
                 {hoverData ? `☛ ${hoverData.date}` : ''}
               </div>
 
-              <div style={{ marginTop: 'var(--d4-space-8)' }}>
+              <div ref={canvasContainerRef} style={{ marginTop: 'var(--d4-space-8)', width: '100%' }}>
                 {viewMode === 'chart' ? (
                   <>
-                    <MultiSeriesCanvas width={1060} height={400} series={series} onHover={setHoverData} transition={transition} />
+                    <MultiSeriesCanvas width={canvasWidth} height={400} series={series} onHover={setHoverData} transition={transition} emphasizedIds={emphasizedIds} />
                     {series[0] && (
-                      <div className="d4-flex d4-justify-between d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)', marginTop: 'var(--d4-space-4)' }}>
+                      <div className="d4-flex d4-justify-between d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)', marginTop: 'var(--d4-space-4)', padding: '0 2px' }}>
                         <span>{formatDate(series[0].timestamps[0]!)}</span>
                         <span>{formatDate(series[0].timestamps[Math.floor(series[0].timestamps.length / 2)]!)}</span>
                         <span>{formatDate(series[0].timestamps[series[0].timestamps.length - 1]!)}</span>
@@ -494,9 +673,9 @@ export function MainApp() {
                   <CorrelationPanel
                     series={series}
                     onSelectPair={(a, b) => {
-                      // Highlight the selected pair in the chart
                       console.log('[Correlation] Selected pair:', a, b);
                     }}
+                    onHoverPair={(a, b) => setEmphasizedIds(a && b ? new Set([a, b]) : null)}
                   />
                 </div>
               )}

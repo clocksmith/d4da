@@ -97,13 +97,13 @@
 /* Ghost - No background */
 .d4-btn--ghost {
   background: transparent;
-  border-color: transparent;
+  border-color: var(--d4-border-subtle);
   color: var(--d4-text-muted);
 }
 
 .d4-btn--ghost:hover {
   background: var(--d4-bg-elevated);
-  border-color: var(--d4-border-subtle);
+  border-color: var(--d4-border-strong);
   color: var(--d4-text-secondary);
 }
 
@@ -113,13 +113,17 @@
   border-color: transparent;
   color: var(--d4-color-cyan);
   padding: 0;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 2px;
+  transition: background-color var(--d4-transition-base), color var(--d4-transition-base), border-color var(--d4-transition-base), opacity var(--d4-transition-base), text-decoration-color var(--d4-transition-base);
 }
 
 .d4-btn--link:hover {
   background: transparent;
   border-color: transparent;
   color: var(--d4-color-cyan-dim);
-  text-decoration: underline;
+  text-decoration-color: currentColor;
 }
 
 /* ==========================================================================

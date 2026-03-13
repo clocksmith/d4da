@@ -17,7 +17,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  color: var(--d4-color-lime);
+  color: var(--d4-color-success);
   font-weight: var(--d4-font-normal);
   font-size: inherit;
   line-height: 1;

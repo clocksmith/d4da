@@ -15,6 +15,7 @@
     "lint:fix": "eslint src/ --ext .ts,.tsx --fix",
     "check": "npm run type-check && npm run lint",
     "deploy": "npm run build && firebase deploy --only hosting --project binesc",
+    "seed:generate": "tsx scripts/generate-seed.ts",
     "signaling": "tsx server/signaling.ts",
     "dev:p2p": "concurrently \"npm run signaling\" \"npm run dev\"",
     "test:e2e": "playwright test",

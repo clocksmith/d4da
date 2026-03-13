@@ -70,6 +70,68 @@
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
+/* =============================================================================
+   Query Carousel
+   ============================================================================= */
+
+.d4-carousel__track {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px; /* let box-shadows breathe */
+}
+
+.d4-carousel__track::-webkit-scrollbar {
+  display: none;
+}
+
+.d4-carousel__item {
+  flex: 0 0 300px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+}
+
+.d4-carousel__item .d4-card {
+  flex: 1;
+}
+
+@media (max-width: 640px) {
+  .d4-carousel__item {
+    flex: 0 0 82%;
+  }
+}
+
+.d4-carousel__dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.d4-carousel__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--d4-radius-full);
+  background: var(--d4-border-default);
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background var(--d4-transition-base), width var(--d4-transition-base);
+}
+
+.d4-carousel__dot--active {
+  background: var(--d4-color-lime);
+  width: 16px;
+  border-radius: 3px;
+}
+
 .d4-main-sticky-bottom {
   position: fixed;
   bottom: 0;

@@ -1,0 +1,94 @@
+/**
+ * API Key Manager
+ *
+ * Persists user-supplied API keys in localStorage so fetchers that require
+ * free-tier registration tokens can use real data instead of demo fallbacks.
+ *
+ * Keys stored: noaa, epa, fred, bls
+ */
+
+const STORAGE_KEY = 'd4da_api_keys';
+
+export type ApiKeyProvider = 'noaa' | 'epa' | 'fred' | 'bls';
+
+export interface ApiKeyDef {
+  label: string;
+  registrationUrl: string;
+  hint: string;
+  /** Feeds unlocked by this key */
+  unlocks: string[];
+}
+
+export const API_KEY_DEFS: Record<ApiKeyProvider, ApiKeyDef> = {
+  noaa: {
+    label: 'NOAA CDO',
+    registrationUrl: 'https://www.ncdc.noaa.gov/cdo-web/token',
+    hint: 'Free token — instant email delivery',
+    unlocks: ['NYC/LA/Chicago Temperature', 'HDD/CDD Degree Days'],
+  },
+  epa: {
+    label: 'AirNow (EPA)',
+    registrationUrl: 'https://docs.airnowapi.org/account/request/',
+    hint: 'Free key — approved within 1 business day',
+    unlocks: ['NYC AQI', 'LA AQI'],
+  },
+  fred: {
+    label: 'FRED',
+    registrationUrl: 'https://fred.stlouisfed.org/docs/api/api_key.html',
+    hint: 'Free key — instant, raises rate limits',
+    unlocks: ['Fed Funds Rate', 'CPI', 'Unemployment Rate'],
+  },
+  bls: {
+    label: 'BLS',
+    registrationUrl: 'https://data.bls.gov/registrationEngine/',
+    hint: 'Free registration — raises request limits',
+    unlocks: ['Nonfarm Payrolls', 'BLS Unemployment'],
+  },
+};
+
+function loadKeys(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveKeys(keys: Record<string, string>): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
+  } catch {
+    // ignore quota/security errors
+  }
+}
+
+export function getApiKey(provider: ApiKeyProvider): string | null {
+  const val = loadKeys()[provider];
+  return val && val.trim() ? val.trim() : null;
+}
+
+export function setApiKey(provider: ApiKeyProvider, key: string): void {
+  const keys = loadKeys();
+  const trimmed = key.trim();
+  if (trimmed) {
+    keys[provider] = trimmed;
+  } else {
+    delete keys[provider];
+  }
+  saveKeys(keys);
+}
+
+export function clearApiKey(provider: ApiKeyProvider): void {
+  const keys = loadKeys();
+  delete keys[provider];
+  saveKeys(keys);
+}
+
+/** Returns a snapshot of all currently configured providers. */
+export function getConfiguredProviders(): ApiKeyProvider[] {
+  const keys = loadKeys();
+  return (Object.keys(API_KEY_DEFS) as ApiKeyProvider[]).filter(
+    (p) => keys[p] && keys[p]!.trim(),
+  );
+}

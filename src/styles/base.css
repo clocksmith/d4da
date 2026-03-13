@@ -82,13 +82,15 @@ body {
 
 a {
   color: var(--d4-color-cyan);
-  text-decoration: none;
-  transition: color var(--d4-transition-base);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 2px;
+  transition: color var(--d4-transition-base), text-decoration-color var(--d4-transition-base);
 }
 
 a:hover {
   color: var(--d4-color-cyan-dim);
-  text-decoration: underline;
+  text-decoration-color: currentColor;
 }
 
 /* ==========================================================================

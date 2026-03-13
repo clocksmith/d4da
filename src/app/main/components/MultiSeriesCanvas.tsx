@@ -27,28 +27,31 @@ export const MultiSeriesCanvas: FunctionComponent<{
   series: CanvasSeries[];
   onHover?: (data: { x: number; date: string; values: { label: string; value: number; color: string }[] } | null) => void;
   transition?: TransitionState | null;
-}> = ({ width, height, series, onHover, transition }) => {
+  emphasizedIds?: Set<string> | null;
+}> = ({ width, height, series, onHover, transition, emphasizedIds }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null);
   const transitionRef = useRef<TransitionState | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+  const emphasizedIdsRef = useRef<Set<string> | null | undefined>(null);
+  emphasizedIdsRef.current = emphasizedIds ?? null;
 
-  const animVectorsRef = useRef<CPUAnimationVectors | null>(null);
-  const animOutputRef = useRef<Float32Array | null>(null);
+  const animVectorsPerSeriesRef = useRef<CPUAnimationVectors[]>([]);
 
   useEffect(() => {
     transitionRef.current = transition || null;
 
     if (transition) {
-      animVectorsRef.current = precomputeCPUVectors(
-        new Float32Array(transition.delays),
-        new Float32Array(transition.fromValues),
-        new Float32Array(transition.toValues),
+      const delaysF32 = new Float32Array(transition.delays);
+      animVectorsPerSeriesRef.current = transition.perSeries.map(ps =>
+        precomputeCPUVectors(
+          delaysF32,
+          new Float32Array(ps.fromValues),
+          new Float32Array(ps.toValues),
+        )
       );
-      animOutputRef.current = new Float32Array(transition.delays.length);
     } else {
-      animVectorsRef.current = null;
-      animOutputRef.current = null;
+      animVectorsPerSeriesRef.current = [];
     }
   }, [transition]);
 
@@ -60,7 +63,10 @@ export const MultiSeriesCanvas: FunctionComponent<{
 
     const padding = 20;
     const chartHeight = height - padding * 2;
-    const chartWidth = width;
+    const leftMargin = 56;
+    const rightMargin = series.length >= 2 ? 52 : 8;
+    const chartLeft = leftMargin;
+    const chartWidth = width - leftMargin - rightMargin;
 
     ctx.fillStyle = '#0a0a0a';
     ctx.fillRect(0, 0, width, height);
@@ -70,8 +76,8 @@ export const MultiSeriesCanvas: FunctionComponent<{
     for (let i = 0; i <= 4; i++) {
       const y = padding + (chartHeight / 4) * i;
       ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
+      ctx.moveTo(chartLeft, y);
+      ctx.lineTo(chartLeft + chartWidth, y);
       ctx.stroke();
     }
 
@@ -80,16 +86,19 @@ export const MultiSeriesCanvas: FunctionComponent<{
       ctx.lineWidth = 1;
       ctx.beginPath();
       const baselineY = padding + chartHeight;
-      ctx.moveTo(0, baselineY);
-      ctx.lineTo(width, baselineY);
+      ctx.moveTo(chartLeft, baselineY);
+      ctx.lineTo(chartLeft + chartWidth, baselineY);
       ctx.stroke();
     }
 
     series.forEach((s, idx) => {
+      const emp = emphasizedIdsRef.current;
+      const isEmphasized = !emp || emp.size === 0 || emp.has(s.id);
+      ctx.globalAlpha = isEmphasized ? 1.0 : 0.25;
+
       if (s.timestamps.length <= 1) {
-        // Single point or empty: nothing meaningful to draw as a line
         if (s.timestamps.length === 1) {
-          const x = chartWidth / 2;
+          const x = chartLeft + chartWidth / 2;
           const y = height / 2;
           ctx.fillStyle = s.color;
           ctx.beginPath();
@@ -104,8 +113,47 @@ export const MultiSeriesCanvas: FunctionComponent<{
       const max = Math.max(...vals);
       const range = max - min || 1;
 
+      // Y-axis: series[0] on left, series[1] on right
+      if (idx <= 1) {
+        const isLeft = idx === 0;
+        const axisX = isLeft ? chartLeft : chartLeft + chartWidth;
+        const tickDir = isLeft ? -1 : 1;
+
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 0.5;
+        ctx.fillStyle = s.color;
+        ctx.font = '9px monospace';
+        ctx.textAlign = isLeft ? 'right' : 'left';
+
+        // axis spine
+        ctx.beginPath();
+        ctx.moveTo(axisX, padding);
+        ctx.lineTo(axisX, padding + chartHeight);
+        ctx.stroke();
+
+        // 5 ticks
+        for (let t = 0; t <= 4; t++) {
+          const frac = t / 4;
+          const tickY = padding + chartHeight * frac;
+          const tickValue = max - (max - min) * frac;
+          ctx.beginPath();
+          ctx.moveTo(axisX, tickY);
+          ctx.lineTo(axisX + tickDir * 4, tickY);
+          ctx.stroke();
+          ctx.fillText(formatValue(tickValue), isLeft ? axisX - 6 : axisX + 6, tickY + 3);
+        }
+
+        // series label at top of axis
+        ctx.font = '8px monospace';
+        ctx.globalAlpha = (isEmphasized ? 1.0 : 0.25) * 0.6;
+        const shortLabel = s.label.length > 10 ? s.label.slice(0, 9) + '…' : s.label;
+        ctx.fillText(shortLabel, isLeft ? axisX - 6 : axisX + 6, padding - 5);
+        ctx.globalAlpha = isEmphasized ? 1.0 : 0.25;
+      }
+
+      // Draw line
       ctx.strokeStyle = s.color;
-      ctx.lineWidth = idx === 0 ? 2 : 1.5;
+      ctx.lineWidth = emp && emp.size > 0 ? (isEmphasized ? 1.5 : 0.5) : 1;
       ctx.beginPath();
 
       const isNearEnd = currentTransition && currentTransition.progress > 0.95;
@@ -113,26 +161,26 @@ export const MultiSeriesCanvas: FunctionComponent<{
       const numAnimPoints = currentTransition ? currentTransition.delays.length : 0;
 
       for (let i = 0; i < s.timestamps.length; i += stride) {
-        const x = (i / (s.timestamps.length - 1)) * chartWidth;
+        const x = chartLeft + (i / (s.timestamps.length - 1)) * chartWidth;
 
         let value = vals[i];
-        if (currentTransition && idx === 0 && animVectorsRef.current && animOutputRef.current) {
+        const seriesVectors = animVectorsPerSeriesRef.current[idx];
+        if (currentTransition && seriesVectors) {
           const animIdx = Math.floor((i / s.timestamps.length) * numAnimPoints);
           const clampedAnimIdx = Math.min(animIdx, numAnimPoints - 1);
 
-          const vectors = animVectorsRef.current;
           const isDropPhase = currentTransition.phase === 'drop';
           const easeLut = isDropPhase ? EASE_IN_LUT : EASE_OUT_LUT;
 
-          const rawProgress = currentTransition.progress * vectors.speeds[clampedAnimIdx]! + vectors.offsets[clampedAnimIdx]!;
+          const rawProgress = currentTransition.progress * seriesVectors.speeds[clampedAnimIdx]! + seriesVectors.offsets[clampedAnimIdx]!;
           const adjustedProgress = rawProgress < 0 ? 0 : rawProgress > 1 ? 1 : rawProgress;
           const easedProgress = easeLut[(adjustedProgress * 255) | 0]!;
 
           if (isDropPhase) {
-            const fromVal = vectors.fromValues[clampedAnimIdx]!;
+            const fromVal = seriesVectors.fromValues[clampedAnimIdx]!;
             value = fromVal + (min - fromVal) * easedProgress;
           } else {
-            const toVal = vectors.toValues[clampedAnimIdx]!;
+            const toVal = seriesVectors.toValues[clampedAnimIdx]!;
             value = min + (toVal - min) * easedProgress;
           }
         }
@@ -145,15 +193,19 @@ export const MultiSeriesCanvas: FunctionComponent<{
       }
       ctx.stroke();
     });
+    ctx.globalAlpha = 1.0;
 
-    return { chartWidth, chartHeight, padding };
+    return { chartLeft, chartWidth, chartHeight, padding };
   }, [height, series, width]);
 
   const animStartRef = useRef<number>(0);
-  const phaseDuration = 500;
+  const phaseDuration = 433;
 
+  const canvasAnimIdRef = useRef(0);
   useEffect(() => {
     let isActive = true;
+    const localAnimId = ++canvasAnimIdRef.current;
+    let frameCount = 0;
 
     const animate = () => {
       if (!isActive || !transitionRef.current) return;
@@ -161,21 +213,29 @@ export const MultiSeriesCanvas: FunctionComponent<{
       const progress = Math.min(1, elapsed / phaseDuration);
       const currentTransition = { ...transitionRef.current, progress };
       draw(currentTransition);
+      frameCount++;
       if (progress < 1) {
         animationFrameRef.current = requestAnimationFrame(animate);
+      } else {
+        console.log(`[Canvas] anim #${localAnimId} complete: ${frameCount} frames, phase=${transitionRef.current.phase}, ${transitionRef.current.perSeries.length} series`);
       }
     };
 
     if (transition) {
+      console.log(`[Canvas] anim #${localAnimId} START: phase=${transition.phase}, ${transition.perSeries.length} series`);
       animStartRef.current = performance.now();
       transitionRef.current = transition;
       animate();
     } else {
+      console.log(`[Canvas] anim #${localAnimId} transition=null, drawing static (${series.length} series)`);
       transitionRef.current = null;
       draw(null);
     }
 
     return () => {
+      if (isActive && transition) {
+        console.log(`[Canvas] anim #${localAnimId} KILLED after ${frameCount} frames (phase=${transition.phase})`);
+      }
       isActive = false;
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
     };
@@ -188,12 +248,12 @@ export const MultiSeriesCanvas: FunctionComponent<{
     if (!canvas || series.length === 0) return;
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx || !layout) return;
-    const { chartWidth, padding } = layout;
+    const { chartLeft, chartWidth, padding } = layout;
 
     if (mousePos && series[0] && series[0].timestamps.length > 1) {
-      const dataIndex = Math.round((mousePos.x / chartWidth) * (series[0].timestamps.length - 1));
+      const dataIndex = Math.round(((mousePos.x - chartLeft) / chartWidth) * (series[0].timestamps.length - 1));
       const clampedIndex = Math.max(0, Math.min(dataIndex, series[0].timestamps.length - 1));
-      const crossX = (clampedIndex / (series[0].timestamps.length - 1)) * chartWidth;
+      const crossX = chartLeft + (clampedIndex / (series[0].timestamps.length - 1)) * chartWidth;
 
       ctx.strokeStyle = '#555';
       ctx.lineWidth = 1;
@@ -216,12 +276,12 @@ export const MultiSeriesCanvas: FunctionComponent<{
         const y = padding + 12 + idx * 14;
         ctx.fillStyle = v.color;
         ctx.font = '10px monospace';
-        ctx.fillText(`${v.label}: ${formatValue(v.value)}`, 10, y);
+        ctx.fillText(`${v.label}: ${formatValue(v.value)}`, chartLeft + 4, y);
       });
     } else {
       onHover?.(null);
     }
-  }, [draw, height, mousePos, onHover, series, transition, width]);
+  }, [draw, emphasizedIds, height, mousePos, onHover, series, transition, width]);
 
   const handleMouseMove = useCallback((e: MouseEvent) => {
     const canvas = canvasRef.current;
