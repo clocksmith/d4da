@@ -5,52 +5,16 @@
  * target frame budgets using a PID control loop.
  */
 
+import { describe, it, expect } from 'vitest';
 import { Governor, GovernorOptions } from '../governor';
 
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-async function test(name: string, fn: () => void | Promise<void>): Promise<TestResult> {
-  const start = performance.now();
-  try {
-    await fn();
-    return { name, passed: true, duration: performance.now() - start };
-  } catch (e) {
-    return { name, passed: false, error: String(e), duration: performance.now() - start };
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message || `Expected ${expected}, got ${actual}`);
-  }
-}
-
-function assertInRange(value: number, min: number, max: number, message?: string): void {
-  if (value < min || value > max) {
-    throw new Error(message || `Expected ${value} to be in range [${min}, ${max}]`);
-  }
-}
-
-export async function runAllGovernorTests(): Promise<{ passed: number; failed: number; results: TestResult[] }> {
-  const results: TestResult[] = [];
-
-  // Test 1: Default construction with default values
-  results.push(await test('Default construction with default values', () => {
+describe('Governor PID Controller', () => {
+  it('Default construction with default values', () => {
     const gov = new Governor();
-    assertEqual(gov.currentLod, 1, 'Default LOD should be 1');
-  }));
+    expect(gov.currentLod).toBe(1);
+  });
 
-  // Test 2: Custom construction with all options
-  results.push(await test('Custom construction with all options', () => {
+  it('Custom construction with all options', () => {
     let lodChangeValue: number | null = null;
     let flushCalled = false;
 
@@ -69,15 +33,14 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
     const gov = new Governor(opts);
     // With minLod=2, initial LOD is still 1 (set before clamping in bumpLod)
     // But currentLod starts at 1, so we need to verify options were stored
-    assertEqual(gov.currentLod, 1, 'Initial LOD should be 1');
+    expect(gov.currentLod).toBe(1);
 
     // Verify callbacks work by triggering them
     gov.checkHeapUsage(2 * 1024 * 1024); // Over limit
-    assertEqual(flushCalled, true, 'Emergency flush callback should fire');
-  }));
+    expect(flushCalled).toBe(true);
+  });
 
-  // Test 3: sampleFrame increases LOD when frames are slow
-  results.push(await test('sampleFrame increases LOD when frames are slow', () => {
+  it('sampleFrame increases LOD when frames are slow', () => {
     const gov = new Governor({
       targetFrameMs: 16,
       maxLod: 10,
@@ -95,11 +58,10 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
       gov.sampleFrame(50);
     }
 
-    assert(gov.currentLod > initialLod, `LOD should increase for slow frames. Initial: ${initialLod}, Current: ${gov.currentLod}`);
-  }));
+    expect(gov.currentLod).toBeGreaterThan(initialLod);
+  });
 
-  // Test 4: sampleFrame decreases LOD when frames are fast
-  results.push(await test('sampleFrame decreases LOD when frames are fast', () => {
+  it('sampleFrame decreases LOD when frames are fast', () => {
     const gov = new Governor({
       targetFrameMs: 16,
       maxLod: 10,
@@ -115,19 +77,19 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
     }
 
     const highLod = gov.currentLod;
-    assert(highLod > 1, 'LOD should have increased first');
+    expect(highLod).toBeGreaterThan(1);
 
     // Now simulate very fast frames (2ms when target is 16ms)
-    // This creates positive error, which should decrease LOD
-    for (let i = 0; i < 20; i++) {
+    // This creates positive error, but the integral needs to unwind first
+    // (accumulated ~680 negative integral from slow frames, needs ~50+ fast frames)
+    for (let i = 0; i < 100; i++) {
       gov.sampleFrame(2);
     }
 
-    assert(gov.currentLod < highLod, `LOD should decrease for fast frames. High: ${highLod}, Current: ${gov.currentLod}`);
-  }));
+    expect(gov.currentLod).toBeLessThan(highLod);
+  });
 
-  // Test 5: LOD stays within bounds (minLod, maxLod)
-  results.push(await test('LOD stays within bounds', () => {
+  it('LOD stays within bounds', () => {
     const gov = new Governor({
       targetFrameMs: 16,
       maxLod: 5,
@@ -141,17 +103,18 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
     for (let i = 0; i < 100; i++) {
       gov.sampleFrame(100);
     }
-    assertInRange(gov.currentLod, 2, 5, 'LOD should not exceed maxLod');
+    expect(gov.currentLod).toBeGreaterThanOrEqual(2);
+    expect(gov.currentLod).toBeLessThanOrEqual(5);
 
     // Try to push LOD very low with many fast frames
     for (let i = 0; i < 100; i++) {
       gov.sampleFrame(1);
     }
-    assertInRange(gov.currentLod, 2, 5, 'LOD should not go below minLod');
-  }));
+    expect(gov.currentLod).toBeGreaterThanOrEqual(2);
+    expect(gov.currentLod).toBeLessThanOrEqual(5);
+  });
 
-  // Test 6: onLodChange callback fires when LOD changes
-  results.push(await test('onLodChange callback fires when LOD changes', () => {
+  it('onLodChange callback fires when LOD changes', () => {
     const lodChanges: number[] = [];
 
     const gov = new Governor({
@@ -169,12 +132,11 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
       gov.sampleFrame(50);
     }
 
-    assert(lodChanges.length > 0, 'onLodChange should have been called');
-    assertEqual(lodChanges[lodChanges.length - 1], gov.currentLod, 'Last callback value should match currentLod');
-  }));
+    expect(lodChanges.length).toBeGreaterThan(0);
+    expect(lodChanges[lodChanges.length - 1]).toBe(gov.currentLod);
+  });
 
-  // Test 7: checkHeapUsage triggers emergency flush when over limit
-  results.push(await test('checkHeapUsage triggers emergency flush when over limit', () => {
+  it('checkHeapUsage triggers emergency flush when over limit', () => {
     let flushCount = 0;
 
     const gov = new Governor({
@@ -183,14 +145,13 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
     });
 
     gov.checkHeapUsage(150 * 1024 * 1024); // 150MB - over limit
-    assertEqual(flushCount, 1, 'Emergency flush should be called once');
+    expect(flushCount).toBe(1);
 
     gov.checkHeapUsage(200 * 1024 * 1024); // 200MB - still over limit
-    assertEqual(flushCount, 2, 'Emergency flush should be called again');
-  }));
+    expect(flushCount).toBe(2);
+  });
 
-  // Test 8: checkHeapUsage does nothing when under limit
-  results.push(await test('checkHeapUsage does nothing when under limit', () => {
+  it('checkHeapUsage does nothing when under limit', () => {
     let flushCount = 0;
 
     const gov = new Governor({
@@ -199,14 +160,13 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
     });
 
     gov.checkHeapUsage(50 * 1024 * 1024); // 50MB - under limit
-    assertEqual(flushCount, 0, 'Emergency flush should not be called');
+    expect(flushCount).toBe(0);
 
     gov.checkHeapUsage(99 * 1024 * 1024); // 99MB - still under limit
-    assertEqual(flushCount, 0, 'Emergency flush should still not be called');
-  }));
+    expect(flushCount).toBe(0);
+  });
 
-  // Test 9: PID integral accumulation over multiple samples
-  results.push(await test('PID integral accumulation over multiple samples', () => {
+  it('PID integral accumulation over multiple samples', () => {
     const gov = new Governor({
       targetFrameMs: 16,
       maxLod: 10,
@@ -225,12 +185,10 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
     }
 
     // Integral accumulation should eventually cause LOD to increase
-    assert(gov.currentLod > initialLod,
-      `Integral accumulation should increase LOD. Initial: ${initialLod}, Current: ${gov.currentLod}`);
-  }));
+    expect(gov.currentLod).toBeGreaterThan(initialLod);
+  });
 
-  // Test 10: PID derivative term affects responsiveness
-  results.push(await test('PID derivative term affects responsiveness', () => {
+  it('PID derivative term affects responsiveness', () => {
     // Governor with high derivative gain
     const govHighD = new Governor({
       targetFrameMs: 16,
@@ -270,12 +228,11 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
     }
 
     // Both should have increased LOD
-    assert(govHighD.currentLod >= 1, 'High-D governor should adjust LOD');
-    assert(govNoD.currentLod >= 1, 'No-D governor should adjust LOD');
-  }));
+    expect(govHighD.currentLod).toBeGreaterThanOrEqual(1);
+    expect(govNoD.currentLod).toBeGreaterThanOrEqual(1);
+  });
 
-  // Test 11: LOD doesn't change for small corrections
-  results.push(await test('LOD does not change for small corrections', () => {
+  it('LOD does not change for small corrections', () => {
     const lodChanges: number[] = [];
 
     const gov = new Governor({
@@ -297,12 +254,11 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
     gov.sampleFrame(16.2);
 
     // LOD should remain at initial value for small deviations
-    assertEqual(lodChanges.length, 0, 'LOD should not change for small corrections');
-    assertEqual(gov.currentLod, 1, 'LOD should remain at initial value');
-  }));
+    expect(lodChanges.length).toBe(0);
+    expect(gov.currentLod).toBe(1);
+  });
 
-  // Test 12: Multiple rapid samples behave correctly
-  results.push(await test('Multiple rapid samples behave correctly', () => {
+  it('Multiple rapid samples behave correctly', () => {
     const lodChanges: number[] = [];
 
     const gov = new Governor({
@@ -322,17 +278,15 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
     }
 
     // LOD should increase due to consistently slow frames
-    assert(gov.currentLod > 1, 'LOD should increase for consistently slow frames');
+    expect(gov.currentLod).toBeGreaterThan(1);
 
     // Verify changes are monotonic (always increasing for slow frames)
     for (let i = 1; i < lodChanges.length; i++) {
-      assert(lodChanges[i] >= lodChanges[i - 1],
-        'LOD changes should be monotonically increasing for consistently slow frames');
+      expect(lodChanges[i]).toBeGreaterThanOrEqual(lodChanges[i - 1]);
     }
-  }));
+  });
 
-  // Test 13: currentLod returns correct value after changes
-  results.push(await test('currentLod returns correct value after changes', () => {
+  it('currentLod returns correct value after changes', () => {
     let lastCallbackLod = -1;
 
     const gov = new Governor({
@@ -345,7 +299,7 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
       onLodChange: (lod) => { lastCallbackLod = lod; }
     });
 
-    assertEqual(gov.currentLod, 1, 'Initial LOD should be 1');
+    expect(gov.currentLod).toBe(1);
 
     // Force LOD change
     for (let i = 0; i < 10; i++) {
@@ -354,16 +308,15 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
 
     // currentLod should match the last callback value
     if (lastCallbackLod !== -1) {
-      assertEqual(gov.currentLod, lastCallbackLod,
-        'currentLod should match the value passed to onLodChange');
+      expect(gov.currentLod).toBe(lastCallbackLod);
     }
 
     // Verify it's within bounds
-    assertInRange(gov.currentLod, 1, 10, 'currentLod should be within bounds');
-  }));
+    expect(gov.currentLod).toBeGreaterThanOrEqual(1);
+    expect(gov.currentLod).toBeLessThanOrEqual(10);
+  });
 
-  // Test 14: Emergency flush not triggered when heapSoftLimitBytes is not set
-  results.push(await test('No emergency flush when heapSoftLimitBytes not configured', () => {
+  it('No emergency flush when heapSoftLimitBytes not configured', () => {
     let flushCalled = false;
 
     const gov = new Governor({
@@ -372,11 +325,10 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
     });
 
     gov.checkHeapUsage(1024 * 1024 * 1024); // 1GB
-    assertEqual(flushCalled, false, 'Emergency flush should not be called when limit not configured');
-  }));
+    expect(flushCalled).toBe(false);
+  });
 
-  // Test 15: run() utility method stops when returned function is called
-  results.push(await test('run() utility stops when returned cancel function is called', async () => {
+  it('run() utility stops when returned cancel function is called', async () => {
     const gov = new Governor({ targetFrameMs: 16 });
     let renderCount = 0;
 
@@ -396,15 +348,13 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
     const countAfterStop = renderCount;
 
     // Should have rendered at least once
-    assert(countBeforeStop > 0, 'Should have rendered at least once before stop');
+    expect(countBeforeStop).toBeGreaterThan(0);
 
     // Count should not increase significantly after stop (may have one more in-flight)
-    assert(countAfterStop <= countBeforeStop + 1,
-      'Render count should stop increasing after stop() is called');
-  }));
+    expect(countAfterStop).toBeLessThanOrEqual(countBeforeStop + 1);
+  });
 
-  // Test 16: run() passes current LOD to render function
-  results.push(await test('run() passes current LOD to render function', async () => {
+  it('run() passes current LOD to render function', async () => {
     const gov = new Governor({
       targetFrameMs: 16,
       maxLod: 10,
@@ -424,24 +374,11 @@ export async function runAllGovernorTests(): Promise<{ passed: number; failed: n
     await new Promise(resolve => setTimeout(resolve, 100));
     stop();
 
-    assert(receivedLods.length > 0, 'Should have received LOD values');
+    expect(receivedLods.length).toBeGreaterThan(0);
     // All received LODs should be valid numbers
     for (const lod of receivedLods) {
-      assertInRange(lod, 1, 10, `Received LOD ${lod} should be in valid range`);
+      expect(lod).toBeGreaterThanOrEqual(1);
+      expect(lod).toBeLessThanOrEqual(10);
     }
-  }));
-
-  // Calculate summary
-  const passed = results.filter(r => r.passed).length;
-  const failed = results.filter(r => !r.passed).length;
-
-  return { passed, failed, results };
-}
-
-// Export for browser environment
-if (typeof window !== 'undefined') {
-  (window as unknown as { runGovernorTests: typeof runAllGovernorTests }).runGovernorTests = runAllGovernorTests;
-}
-
-// Export for Node.js / test runner environments
-export { test, assert, assertEqual, assertInRange };
+  });
+});

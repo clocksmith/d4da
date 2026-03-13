@@ -259,11 +259,20 @@ function aggregateByRecipient(
         calc.receiptId
       );
     } else {
-      // No validator - validator share goes to protocol
+      // No validator - split validator share between data fund and contributor
+      // to preserve 50/20/20/10 invariant (protocol must not exceed 20%)
+      const halfValidator = calc.validatorReward / 2n;
+      const remainderValidator = calc.validatorReward - halfValidator;
       addRecipient(
-        protocolAddresses.protocolTreasury,
-        'protocol',
-        calc.validatorReward,
+        calc.contributorAddress,
+        'contributor',
+        halfValidator,
+        calc.receiptId
+      );
+      addRecipient(
+        protocolAddresses.dataFund,
+        'data_fund',
+        remainderValidator,
         calc.receiptId
       );
     }

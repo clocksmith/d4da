@@ -109,34 +109,43 @@ export function sendQueryResult(
 export function createWorkerQueryBridge(worker: Worker) {
   const pending = new Map<string, { resolve: (data: unknown) => void; reject: (err: Error) => void }>();
 
-  worker.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
+  const handler = (event: MessageEvent<WorkerMessage>) => {
     const { id, type, error } = event.data;
-    const handler = pending.get(id);
-    if (!handler) return;
+    const entry = pending.get(id);
+    if (!entry) return;
 
     pending.delete(id);
 
     if (type === 'error') {
-      handler.reject(new Error(error ?? 'Unknown worker error'));
+      entry.reject(new Error(error ?? 'Unknown worker error'));
     } else {
-      handler.resolve(event.data);
+      entry.resolve(event.data);
     }
-  });
+  };
+
+  worker.addEventListener('message', handler);
 
   return {
     query: (seriesId: string): Promise<QueryResultMessage> => {
-      const id = `query_${Date.now()}_${Math.random()}`;
+      const id = crypto.randomUUID();
       return new Promise((resolve, reject) => {
         pending.set(id, { resolve: resolve as (data: unknown) => void, reject });
         worker.postMessage({ type: 'query_series', id, seriesId });
       });
     },
     asofJoin: (leftId: string, rightId: string): Promise<QueryResultMessage> => {
-      const id = `join_${Date.now()}_${Math.random()}`;
+      const id = crypto.randomUUID();
       return new Promise((resolve, reject) => {
         pending.set(id, { resolve: resolve as (data: unknown) => void, reject });
         worker.postMessage({ type: 'asof_join', id, leftId, rightId });
       });
+    },
+    cleanup: () => {
+      worker.removeEventListener('message', handler);
+      for (const [, entry] of pending) {
+        entry.reject(new Error('Bridge destroyed'));
+      }
+      pending.clear();
     },
   };
 }

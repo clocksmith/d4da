@@ -38,6 +38,8 @@ import {
   hash,
 } from './types';
 
+import { verifySignature } from './attestation';
+
 // =============================================================================
 // Types
 // =============================================================================
@@ -652,6 +654,16 @@ export class DataCatalog {
     const feed = await this.storage.getFeed(feedId);
     if (!feed) {
       throw new CatalogError('NOT_FOUND', `Feed not found: ${feedId}`);
+    }
+
+    // Verify signature before accepting attestation
+    const sigValid = await verifySignature(
+      `attest:${feedId}:${params.dataHash}`,
+      params.signature as any,
+      attesterAddress,
+    );
+    if (!sigValid) {
+      throw new CatalogError('VALIDATION', 'Invalid attestation signature');
     }
 
     // Create attestation

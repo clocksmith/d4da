@@ -12,6 +12,8 @@
  * Run in browser context (IndexedDB required).
  */
 
+import { describe, it, expect } from 'vitest';
+
 import {
   CatalogStorage,
   catalogStorage,
@@ -40,89 +42,6 @@ import {
 } from '../types';
 
 import { ok, err, isOk, isErr, type Result } from '../../lib/result';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => Promise<void>): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`[PASS] ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`[FAIL] ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
-
-function assertNotEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual === expected) {
-    throw new Error(message ?? `Expected values to be different, both were ${actual}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message?: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(message ?? 'Expected value to exist');
-  }
-}
-
-function assertThrows(fn: () => void, message?: string): void {
-  let threw = false;
-  try {
-    fn();
-  } catch {
-    threw = true;
-  }
-  if (!threw) {
-    throw new Error(message ?? 'Expected function to throw');
-  }
-}
-
-async function assertThrowsAsync(fn: () => Promise<void>, message?: string): Promise<void> {
-  let threw = false;
-  try {
-    await fn();
-  } catch {
-    threw = true;
-  }
-  if (!threw) {
-    throw new Error(message ?? 'Expected async function to throw');
-  }
-}
 
 // =============================================================================
 // Test Data Factories
@@ -206,30 +125,30 @@ function isIndexedDBAvailable(): boolean {
 // Event System Tests
 // =============================================================================
 
-async function runEventSystemTests(): Promise<void> {
-  await test('CatalogStorage.on() returns unsubscribe function', async () => {
+describe('Event System Tests', () => {
+  it('CatalogStorage.on() returns unsubscribe function', () => {
     const storage = new CatalogStorage();
     const callback = () => {};
 
     const unsubscribe = storage.on('feed:created', callback);
 
-    assert(typeof unsubscribe === 'function', 'on() should return a function');
+    expect(typeof unsubscribe === 'function').toBe(true);
 
     // Should not throw when called
     unsubscribe();
   });
 
-  await test('CatalogStorage.on() handles wildcard subscriptions', async () => {
+  it('CatalogStorage.on() handles wildcard subscriptions', () => {
     const storage = new CatalogStorage();
     const callback = () => {};
 
     const unsubscribe = storage.on('*', callback);
 
-    assert(typeof unsubscribe === 'function', 'Wildcard subscription should return unsubscribe');
+    expect(typeof unsubscribe === 'function').toBe(true);
     unsubscribe();
   });
 
-  await test('CatalogStorage.on() handles multiple subscriptions', async () => {
+  it('CatalogStorage.on() handles multiple subscriptions', () => {
     const storage = new CatalogStorage();
     const callback1 = () => {};
     const callback2 = () => {};
@@ -239,9 +158,9 @@ async function runEventSystemTests(): Promise<void> {
     const unsub3 = storage.on('feed:updated', callback1);
 
     // All should be functions
-    assert(typeof unsub1 === 'function', 'First unsubscribe should be a function');
-    assert(typeof unsub2 === 'function', 'Second unsubscribe should be a function');
-    assert(typeof unsub3 === 'function', 'Third unsubscribe should be a function');
+    expect(typeof unsub1 === 'function').toBe(true);
+    expect(typeof unsub2 === 'function').toBe(true);
+    expect(typeof unsub3 === 'function').toBe(true);
 
     // Cleanup
     unsub1();
@@ -249,7 +168,7 @@ async function runEventSystemTests(): Promise<void> {
     unsub3();
   });
 
-  await test('CatalogStorage.on() allows same callback for different events', async () => {
+  it('CatalogStorage.on() allows same callback for different events', () => {
     const storage = new CatalogStorage();
     const callback = () => {};
 
@@ -263,7 +182,7 @@ async function runEventSystemTests(): Promise<void> {
     unsub3();
   });
 
-  await test('unsubscribe can be called multiple times safely', async () => {
+  it('unsubscribe can be called multiple times safely', () => {
     const storage = new CatalogStorage();
     const callback = () => {};
 
@@ -275,7 +194,7 @@ async function runEventSystemTests(): Promise<void> {
     unsubscribe();
   });
 
-  await test('CatalogStorage.on() handles all event types', async () => {
+  it('CatalogStorage.on() handles all event types', () => {
     const storage = new CatalogStorage();
     const eventTypes: CatalogEventType[] = [
       'feed:created',
@@ -291,33 +210,33 @@ async function runEventSystemTests(): Promise<void> {
     for (const eventType of eventTypes) {
       const unsub = storage.on(eventType, () => {});
       unsubscribes.push(unsub);
-      assert(typeof unsub === 'function', `on('${eventType}') should return unsubscribe function`);
+      expect(typeof unsub === 'function').toBe(true);
     }
 
     // Cleanup
     unsubscribes.forEach(unsub => unsub());
   });
-}
+});
 
 // =============================================================================
 // Storage Stats Structure Tests
 // =============================================================================
 
-async function runStorageStatsTests(): Promise<void> {
-  await test('StorageStats has correct structure shape', async () => {
+describe('Storage Stats Structure Tests', () => {
+  it('StorageStats has correct structure shape', () => {
     // Test the type structure without needing IndexedDB
     const mockStats: StorageStats = {
       totalItems: 0,
       totalBytes: 0,
     };
 
-    assert('totalItems' in mockStats, 'StorageStats should have totalItems');
-    assert('totalBytes' in mockStats, 'StorageStats should have totalBytes');
-    assertEqual(typeof mockStats.totalItems, 'number', 'totalItems should be number');
-    assertEqual(typeof mockStats.totalBytes, 'number', 'totalBytes should be number');
+    expect('totalItems' in mockStats).toBe(true);
+    expect('totalBytes' in mockStats).toBe(true);
+    expect(typeof mockStats.totalItems).toBe('number');
+    expect(typeof mockStats.totalBytes).toBe('number');
   });
 
-  await test('StorageStats optional fields work correctly', async () => {
+  it('StorageStats optional fields work correctly', () => {
     const mockStats: StorageStats = {
       totalItems: 10,
       totalBytes: 1024,
@@ -328,12 +247,12 @@ async function runStorageStatsTests(): Promise<void> {
       },
     };
 
-    assertExists(mockStats.oldestItem);
-    assertExists(mockStats.mostAccessed);
-    assertEqual(mockStats.mostAccessed.count, 5);
+    expect(mockStats.oldestItem).toBeDefined();
+    expect(mockStats.mostAccessed).toBeDefined();
+    expect(mockStats.mostAccessed!.count).toBe(5);
   });
 
-  await test('StorageStats handles empty state', async () => {
+  it('StorageStats handles empty state', () => {
     const emptyStats: StorageStats = {
       totalItems: 0,
       totalBytes: 0,
@@ -341,19 +260,19 @@ async function runStorageStatsTests(): Promise<void> {
       mostAccessed: undefined,
     };
 
-    assertEqual(emptyStats.totalItems, 0);
-    assertEqual(emptyStats.totalBytes, 0);
-    assertEqual(emptyStats.oldestItem, undefined);
-    assertEqual(emptyStats.mostAccessed, undefined);
+    expect(emptyStats.totalItems).toBe(0);
+    expect(emptyStats.totalBytes).toBe(0);
+    expect(emptyStats.oldestItem).toBe(undefined);
+    expect(emptyStats.mostAccessed).toBe(undefined);
   });
-}
+});
 
 // =============================================================================
 // Storage Error Type Tests
 // =============================================================================
 
-async function runStorageErrorTests(): Promise<void> {
-  await test('StorageError has correct error codes', async () => {
+describe('Storage Error Type Tests', () => {
+  it('StorageError has correct error codes', () => {
     const errorCodes: Array<StorageError['code']> = [
       'NOT_FOUND',
       'QUOTA_EXCEEDED',
@@ -368,18 +287,18 @@ async function runStorageErrorTests(): Promise<void> {
         message: `Test error with code ${code}`,
       };
 
-      assertEqual(mockError.code, code, `Error code should be ${code}`);
-      assert(mockError.message.length > 0, 'Error message should not be empty');
+      expect(mockError.code).toBe(code);
+      expect(mockError.message.length > 0).toBe(true);
     }
   });
 
-  await test('StorageError details field is optional', async () => {
+  it('StorageError details field is optional', () => {
     const errorWithoutDetails: StorageError = {
       code: 'NOT_FOUND',
       message: 'Item not found',
     };
 
-    assertEqual(errorWithoutDetails.details, undefined);
+    expect(errorWithoutDetails.details).toBe(undefined);
 
     const errorWithDetails: StorageError = {
       code: 'DB_ERROR',
@@ -387,10 +306,10 @@ async function runStorageErrorTests(): Promise<void> {
       details: { originalError: 'Connection failed' },
     };
 
-    assertExists(errorWithDetails.details);
+    expect(errorWithDetails.details).toBeDefined();
   });
 
-  await test('StorageError can include complex details', async () => {
+  it('StorageError can include complex details', () => {
     const complexError: StorageError = {
       code: 'HASH_MISMATCH',
       message: 'Hash does not match data',
@@ -402,79 +321,79 @@ async function runStorageErrorTests(): Promise<void> {
       },
     };
 
-    assertExists(complexError.details);
-    assert(typeof complexError.details === 'object', 'Details should be an object');
+    expect(complexError.details).toBeDefined();
+    expect(typeof complexError.details === 'object').toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Hash Validation Logic Tests
 // =============================================================================
 
-async function runHashValidationTests(): Promise<void> {
-  await test('hash() validates 64-character hex string', async () => {
+describe('Hash Validation Logic Tests', () => {
+  it('hash() validates 64-character hex string', () => {
     const validHex = '0'.repeat(64);
     const h = hash(validHex);
-    assertEqual(h.length, 64);
+    expect(h.length).toBe(64);
   });
 
-  await test('hash() accepts lowercase hex', async () => {
+  it('hash() accepts lowercase hex', () => {
     const validHex = 'abcdef0123456789'.repeat(4);
     const h = hash(validHex);
-    assertEqual(h, validHex);
+    expect(h).toBe(validHex);
   });
 
-  await test('hash() accepts uppercase hex and normalizes to lowercase', async () => {
+  it('hash() accepts uppercase hex and normalizes to lowercase', () => {
     const upperHex = 'ABCDEF0123456789'.repeat(4);
     const h = hash(upperHex);
-    assertEqual(h, upperHex.toLowerCase());
+    expect(h).toBe(upperHex.toLowerCase());
   });
 
-  await test('hash() rejects invalid lengths', async () => {
-    assertThrows(() => hash('abc'), 'Should throw for too short');
-    assertThrows(() => hash('0'.repeat(63)), 'Should throw for 63 chars');
-    assertThrows(() => hash('0'.repeat(65)), 'Should throw for 65 chars');
+  it('hash() rejects invalid lengths', () => {
+    expect(() => hash('abc')).toThrow();
+    expect(() => hash('0'.repeat(63))).toThrow();
+    expect(() => hash('0'.repeat(65))).toThrow();
   });
 
-  await test('hash() rejects non-hex characters', async () => {
-    assertThrows(() => hash('g'.repeat(64)), 'Should throw for non-hex g');
-    assertThrows(() => hash('x'.repeat(64)), 'Should throw for non-hex x');
-    assertThrows(() => hash(' '.repeat(64)), 'Should throw for spaces');
+  it('hash() rejects non-hex characters', () => {
+    expect(() => hash('g'.repeat(64))).toThrow();
+    expect(() => hash('x'.repeat(64))).toThrow();
+    expect(() => hash(' '.repeat(64))).toThrow();
   });
 
-  await test('hash() handles mixed case', async () => {
+  it('hash() handles mixed case', () => {
     const mixedCase = 'AbCdEf0123456789AbCdEf0123456789AbCdEf0123456789AbCdEf0123456789';
     const h = hash(mixedCase);
-    assertEqual(h, mixedCase.toLowerCase());
+    expect(h).toBe(mixedCase.toLowerCase());
   });
-}
+});
 
 // =============================================================================
 // Result Type Integration Tests
 // =============================================================================
 
-async function runResultTypeTests(): Promise<void> {
-  await test('Result ok() creates success result', async () => {
+describe('Result Type Integration Tests', () => {
+  it('Result ok() creates success result', () => {
     const result: Result<string, StorageError> = ok('success');
 
-    assert(result.ok === true, 'Result should be ok');
-    assert(isOk(result), 'isOk should return true');
-    assertEqual(result.value, 'success');
+    expect(result.ok === true).toBe(true);
+    expect(isOk(result)).toBe(true);
+    expect(result.value).toBe('success');
   });
 
-  await test('Result err() creates error result', async () => {
+  it('Result err() creates error result', () => {
     const error: StorageError = {
       code: 'NOT_FOUND',
       message: 'Item not found',
     };
     const result: Result<string, StorageError> = err(error);
 
-    assert(result.ok === false, 'Result should not be ok');
-    assert(isErr(result), 'isErr should return true');
-    assertEqual(result.error.code, 'NOT_FOUND');
+    expect(result.ok === false).toBe(true);
+    expect(isErr(result)).toBe(true);
+    expect(result.error.code).toBe('NOT_FOUND');
   });
 
-  await test('Result types work with storage operations', async () => {
+  it('Result types work with storage operations', () => {
     // Simulate storage operation results
     type StoreResult = Result<void, StorageError>;
     type GetResult = Result<Uint8Array | null, StorageError>;
@@ -486,32 +405,32 @@ async function runResultTypeTests(): Promise<void> {
     const getNotFound: GetResult = ok(null);
     const getError: GetResult = err({ code: 'DB_ERROR', message: 'Database error' });
 
-    assert(isOk(storeSuccess), 'Store success should be ok');
-    assert(isErr(storeFailure), 'Store failure should be err');
-    assert(isOk(getSuccess), 'Get success should be ok');
-    assert(isOk(getNotFound), 'Get not found should be ok (null is valid)');
-    assert(isErr(getError), 'Get error should be err');
+    expect(isOk(storeSuccess)).toBe(true);
+    expect(isErr(storeFailure)).toBe(true);
+    expect(isOk(getSuccess)).toBe(true);
+    expect(isOk(getNotFound)).toBe(true);
+    expect(isErr(getError)).toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Feed Operations Tests (with IndexedDB)
 // =============================================================================
 
-async function runFeedOperationTests(): Promise<void> {
+describe('Feed Operation Tests', () => {
   if (!isIndexedDBAvailable()) {
-    console.log('Skipping Feed operation tests - IndexedDB not available');
+    it.skip('IndexedDB not available', () => {});
     return;
   }
 
   const storage = new CatalogStorage();
 
-  await test('storage.init() initializes successfully', async () => {
+  it('storage.init() initializes successfully', async () => {
     await storage.init();
     // Should not throw
   });
 
-  await test('storage.putFeed() stores feed and emits event', async () => {
+  it('storage.putFeed() stores feed and emits event', async () => {
     let eventFired = false;
     let receivedFeedId: FeedId | null = null;
 
@@ -524,32 +443,32 @@ async function runFeedOperationTests(): Promise<void> {
     const feed = createTestFeed();
     await storage.putFeed(feed);
 
-    assert(eventFired, 'feed:created event should fire');
-    assertExists(receivedFeedId);
-    assertEqual(receivedFeedId, feed.id);
+    expect(eventFired).toBe(true);
+    expect(receivedFeedId).toBeDefined();
+    expect(receivedFeedId).toBe(feed.id);
 
     unsubscribe();
   });
 
-  await test('storage.getFeed() retrieves stored feed', async () => {
+  it('storage.getFeed() retrieves stored feed', async () => {
     const feed = createTestFeed();
     await storage.putFeed(feed);
 
     const retrieved = await storage.getFeed(feed.id);
 
-    assertExists(retrieved);
-    assertEqual(retrieved.id, feed.id);
-    assertEqual(retrieved.name, feed.name);
+    expect(retrieved).toBeDefined();
+    expect(retrieved!.id).toBe(feed.id);
+    expect(retrieved!.name).toBe(feed.name);
   });
 
-  await test('storage.getFeed() returns null for non-existent feed', async () => {
+  it('storage.getFeed() returns null for non-existent feed', async () => {
     const nonExistentId = createTestFeedId();
     const retrieved = await storage.getFeed(nonExistentId);
 
-    assertEqual(retrieved, null);
+    expect(retrieved).toBeNull();
   });
 
-  await test('storage.updateFeed() updates feed and emits event', async () => {
+  it('storage.updateFeed() updates feed and emits event', async () => {
     const feed = createTestFeed();
     await storage.putFeed(feed);
 
@@ -560,22 +479,22 @@ async function runFeedOperationTests(): Promise<void> {
 
     const updated = await storage.updateFeed(feed.id, { name: 'Updated Name' });
 
-    assertExists(updated);
-    assertEqual(updated.name, 'Updated Name');
-    assertEqual(updated.id, feed.id); // ID should remain the same
-    assert(eventFired, 'feed:updated event should fire');
+    expect(updated).toBeDefined();
+    expect(updated!.name).toBe('Updated Name');
+    expect(updated!.id).toBe(feed.id); // ID should remain the same
+    expect(eventFired).toBe(true);
 
     unsubscribe();
   });
 
-  await test('storage.updateFeed() returns null for non-existent feed', async () => {
+  it('storage.updateFeed() returns null for non-existent feed', async () => {
     const nonExistentId = createTestFeedId();
     const result = await storage.updateFeed(nonExistentId, { name: 'New Name' });
 
-    assertEqual(result, null);
+    expect(result).toBeNull();
   });
 
-  await test('storage.deleteFeed() removes feed and emits event', async () => {
+  it('storage.deleteFeed() removes feed and emits event', async () => {
     const feed = createTestFeed();
     await storage.putFeed(feed);
 
@@ -586,23 +505,23 @@ async function runFeedOperationTests(): Promise<void> {
 
     const deleted = await storage.deleteFeed(feed.id);
 
-    assert(deleted, 'deleteFeed should return true');
-    assert(eventFired, 'feed:deleted event should fire');
+    expect(deleted).toBe(true);
+    expect(eventFired).toBe(true);
 
     const retrieved = await storage.getFeed(feed.id);
-    assertEqual(retrieved, null, 'Feed should be deleted');
+    expect(retrieved).toBeNull();
 
     unsubscribe();
   });
 
-  await test('storage.deleteFeed() returns false for non-existent feed', async () => {
+  it('storage.deleteFeed() returns false for non-existent feed', async () => {
     const nonExistentId = createTestFeedId();
     const deleted = await storage.deleteFeed(nonExistentId);
 
-    assertEqual(deleted, false);
+    expect(deleted).toBe(false);
   });
 
-  await test('storage.getAllFeeds() returns all feeds', async () => {
+  it('storage.getAllFeeds() returns all feeds', async () => {
     // Clear first
     await storage.clearAll();
 
@@ -613,16 +532,16 @@ async function runFeedOperationTests(): Promise<void> {
 
     const feeds = await storage.getAllFeeds();
 
-    assert(feeds.length >= 2, 'Should have at least 2 feeds');
+    expect(feeds.length >= 2).toBe(true);
   });
 
-  await test('storage.getAllFeeds() respects limit option', async () => {
+  it('storage.getAllFeeds() respects limit option', async () => {
     const feeds = await storage.getAllFeeds({ limit: 1 });
 
-    assert(feeds.length <= 1, 'Should respect limit');
+    expect(feeds.length <= 1).toBe(true);
   });
 
-  await test('storage.getAllFeeds() respects filter option', async () => {
+  it('storage.getAllFeeds() respects filter option', async () => {
     await storage.clearAll();
 
     const cryptoFeed = createTestFeed({ category: 'crypto' } as Partial<FeedMetadata>);
@@ -634,10 +553,10 @@ async function runFeedOperationTests(): Promise<void> {
       filter: (f) => f.category === 'crypto',
     });
 
-    assert(filtered.every(f => f.category === 'crypto'), 'All should be crypto');
+    expect(filtered.every(f => f.category === 'crypto')).toBe(true);
   });
 
-  await test('storage.getFeedsByContributor() filters by address', async () => {
+  it('storage.getFeedsByContributor() filters by address', async () => {
     await storage.clearAll();
 
     const contributorAddress = createTestAddress();
@@ -654,11 +573,11 @@ async function runFeedOperationTests(): Promise<void> {
 
     const feeds = await storage.getFeedsByContributor(contributorAddress);
 
-    assert(feeds.length >= 1, 'Should find at least one feed');
-    assert(feeds.every(f => f.contributor.address === contributorAddress), 'All should match contributor');
+    expect(feeds.length >= 1).toBe(true);
+    expect(feeds.every(f => f.contributor.address === contributorAddress)).toBe(true);
   });
 
-  await test('storage.getFeedsByCategory() filters by category', async () => {
+  it('storage.getFeedsByCategory() filters by category', async () => {
     await storage.clearAll();
 
     const feed = createTestFeed({ category: 'weather' } as Partial<FeedMetadata>);
@@ -666,10 +585,10 @@ async function runFeedOperationTests(): Promise<void> {
 
     const feeds = await storage.getFeedsByCategory('weather');
 
-    assert(feeds.every(f => f.category === 'weather'), 'All should be weather category');
+    expect(feeds.every(f => f.category === 'weather')).toBe(true);
   });
 
-  await test('storage.getFeedsBatch() returns multiple feeds', async () => {
+  it('storage.getFeedsBatch() returns multiple feeds', async () => {
     await storage.clearAll();
 
     const feed1 = createTestFeed();
@@ -679,56 +598,61 @@ async function runFeedOperationTests(): Promise<void> {
 
     const feedMap = await storage.getFeedsBatch([feed1.id, feed2.id]);
 
-    assertEqual(feedMap.size, 2);
-    assertExists(feedMap.get(feed1.id));
-    assertExists(feedMap.get(feed2.id));
+    expect(feedMap.size).toBe(2);
+    expect(feedMap.get(feed1.id)).toBeDefined();
+    expect(feedMap.get(feed2.id)).toBeDefined();
   });
 
-  await test('storage.getFeedsBatch() handles empty array', async () => {
+  it('storage.getFeedsBatch() handles empty array', async () => {
     const feedMap = await storage.getFeedsBatch([]);
 
-    assertEqual(feedMap.size, 0);
+    expect(feedMap.size).toBe(0);
   });
 
-  await test('storage.getFeedsBatch() handles non-existent IDs', async () => {
+  it('storage.getFeedsBatch() handles non-existent IDs', async () => {
     const nonExistentIds = [createTestFeedId(), createTestFeedId()];
     const feedMap = await storage.getFeedsBatch(nonExistentIds);
 
-    assertEqual(feedMap.size, 0);
+    expect(feedMap.size).toBe(0);
   });
 
-  await test('storage.countFeeds() returns correct count', async () => {
+  it('storage.countFeeds() returns correct count', async () => {
     await storage.clearAll();
 
     const initialCount = await storage.countFeeds();
-    assertEqual(initialCount, 0);
+    expect(initialCount).toBe(0);
 
     await storage.putFeed(createTestFeed());
     await storage.putFeed(createTestFeed());
 
     const count = await storage.countFeeds();
-    assertEqual(count, 2);
+    expect(count).toBe(2);
   });
 
   // Cleanup
-  await storage.clearAll();
-  storage.close();
-}
+  it('cleanup feed operations', async () => {
+    await storage.clearAll();
+    storage.close();
+  });
+});
 
 // =============================================================================
 // Attestation Operations Tests (with IndexedDB)
 // =============================================================================
 
-async function runAttestationOperationTests(): Promise<void> {
+describe('Attestation Operation Tests', () => {
   if (!isIndexedDBAvailable()) {
-    console.log('Skipping Attestation operation tests - IndexedDB not available');
+    it.skip('IndexedDB not available', () => {});
     return;
   }
 
   const storage = new CatalogStorage();
-  await storage.init();
 
-  await test('storage.putAttestation() stores attestation and emits event', async () => {
+  it('init storage for attestation tests', async () => {
+    await storage.init();
+  });
+
+  it('storage.putAttestation() stores attestation and emits event', async () => {
     let eventFired = false;
     const unsubscribe = storage.on('attestation:created', () => {
       eventFired = true;
@@ -738,28 +662,28 @@ async function runAttestationOperationTests(): Promise<void> {
     const attestation = createTestAttestation(fId, createTestCid());
     await storage.putAttestation(attestation);
 
-    assert(eventFired, 'attestation:created event should fire');
+    expect(eventFired).toBe(true);
 
     unsubscribe();
   });
 
-  await test('storage.getAttestation() retrieves stored attestation', async () => {
+  it('storage.getAttestation() retrieves stored attestation', async () => {
     const fId = createTestFeedId();
     const attestation = createTestAttestation(fId, createTestCid());
     await storage.putAttestation(attestation);
 
     const retrieved = await storage.getAttestation(attestation.id);
 
-    assertExists(retrieved);
-    assertEqual(retrieved.id, attestation.id);
+    expect(retrieved).toBeDefined();
+    expect(retrieved!.id).toBe(attestation.id);
   });
 
-  await test('storage.getAttestation() returns null for non-existent', async () => {
+  it('storage.getAttestation() returns null for non-existent', async () => {
     const retrieved = await storage.getAttestation('non-existent-id');
-    assertEqual(retrieved, null);
+    expect(retrieved).toBeNull();
   });
 
-  await test('storage.getAttestationsForFeed() filters by feedId', async () => {
+  it('storage.getAttestationsForFeed() filters by feedId', async () => {
     await storage.clearAll();
 
     const fId = createTestFeedId();
@@ -774,11 +698,11 @@ async function runAttestationOperationTests(): Promise<void> {
 
     const attestations = await storage.getAttestationsForFeed(fId);
 
-    assertEqual(attestations.length, 2);
-    assert(attestations.every(a => a.subject.id === fId), 'All should match feedId');
+    expect(attestations.length).toBe(2);
+    expect(attestations.every(a => a.subject.id === fId)).toBe(true);
   });
 
-  await test('storage.getAttestationsByAttester() filters by address', async () => {
+  it('storage.getAttestationsByAttester() filters by address', async () => {
     await storage.clearAll();
 
     const attesterAddr = createTestAddress();
@@ -794,11 +718,11 @@ async function runAttestationOperationTests(): Promise<void> {
 
     const attestations = await storage.getAttestationsByAttester(attesterAddr);
 
-    assert(attestations.length >= 1, 'Should find attestation');
-    assert(attestations.every(a => a.attester === attesterAddr), 'All should match attester');
+    expect(attestations.length >= 1).toBe(true);
+    expect(attestations.every(a => a.attester === attesterAddr)).toBe(true);
   });
 
-  await test('storage.getAttestationsForFeedsBatch() returns map of attestations', async () => {
+  it('storage.getAttestationsForFeedsBatch() returns map of attestations', async () => {
     await storage.clearAll();
 
     const fId1 = createTestFeedId();
@@ -812,18 +736,18 @@ async function runAttestationOperationTests(): Promise<void> {
 
     const attMap = await storage.getAttestationsForFeedsBatch([fId1, fId2]);
 
-    assert(attMap.has(fId1), 'Should have fId1');
-    assert(attMap.has(fId2), 'Should have fId2');
-    assertEqual(attMap.get(fId1)?.length, 2);
-    assertEqual(attMap.get(fId2)?.length, 1);
+    expect(attMap.has(fId1)).toBe(true);
+    expect(attMap.has(fId2)).toBe(true);
+    expect(attMap.get(fId1)?.length).toBe(2);
+    expect(attMap.get(fId2)?.length).toBe(1);
   });
 
-  await test('storage.getAttestationsForFeedsBatch() handles empty array', async () => {
+  it('storage.getAttestationsForFeedsBatch() handles empty array', async () => {
     const attMap = await storage.getAttestationsForFeedsBatch([]);
-    assertEqual(attMap.size, 0);
+    expect(attMap.size).toBe(0);
   });
 
-  await test('storage.revokeAttestation() revokes and emits event', async () => {
+  it('storage.revokeAttestation() revokes and emits event', async () => {
     let eventFired = false;
     const unsubscribe = storage.on('attestation:revoked', () => {
       eventFired = true;
@@ -834,171 +758,190 @@ async function runAttestationOperationTests(): Promise<void> {
 
     const revoked = await storage.revokeAttestation(attestation.id, 'Test revocation');
 
-    assert(revoked, 'revokeAttestation should return true');
-    assert(eventFired, 'attestation:revoked event should fire');
+    expect(revoked).toBe(true);
+    expect(eventFired).toBe(true);
 
     const retrieved = await storage.getAttestation(attestation.id);
-    assertExists(retrieved);
-    assertEqual(retrieved.valid, false);
-    assertEqual(retrieved.revocationReason, 'Test revocation');
+    expect(retrieved).toBeDefined();
+    expect(retrieved!.valid).toBe(false);
+    expect(retrieved!.revocationReason).toBe('Test revocation');
 
     unsubscribe();
   });
 
-  await test('storage.revokeAttestation() returns false for non-existent', async () => {
+  it('storage.revokeAttestation() returns false for non-existent', async () => {
     const revoked = await storage.revokeAttestation('non-existent', 'reason');
-    assertEqual(revoked, false);
+    expect(revoked).toBe(false);
   });
 
   // Cleanup
-  await storage.clearAll();
-  storage.close();
-}
+  it('cleanup attestation operations', async () => {
+    await storage.clearAll();
+    storage.close();
+  });
+});
 
 // =============================================================================
 // Meta Operations Tests (with IndexedDB)
 // =============================================================================
 
-async function runMetaOperationTests(): Promise<void> {
+describe('Meta Operation Tests', () => {
   if (!isIndexedDBAvailable()) {
-    console.log('Skipping Meta operation tests - IndexedDB not available');
+    it.skip('IndexedDB not available', () => {});
     return;
   }
 
   const storage = new CatalogStorage();
-  await storage.init();
 
-  await test('storage.setMeta() and getMeta() work with strings', async () => {
+  it('init storage for meta tests', async () => {
+    await storage.init();
+  });
+
+  it('storage.setMeta() and getMeta() work with strings', async () => {
     await storage.setMeta('testKey', 'testValue');
     const value = await storage.getMeta<string>('testKey');
 
-    assertEqual(value, 'testValue');
+    expect(value).toBe('testValue');
   });
 
-  await test('storage.setMeta() and getMeta() work with numbers', async () => {
+  it('storage.setMeta() and getMeta() work with numbers', async () => {
     await storage.setMeta('numberKey', 42);
     const value = await storage.getMeta<number>('numberKey');
 
-    assertEqual(value, 42);
+    expect(value).toBe(42);
   });
 
-  await test('storage.setMeta() and getMeta() work with objects', async () => {
+  it('storage.setMeta() and getMeta() work with objects', async () => {
     const obj = { foo: 'bar', num: 123 };
     await storage.setMeta('objectKey', obj);
     const value = await storage.getMeta<typeof obj>('objectKey');
 
-    assertExists(value);
-    assertEqual(value.foo, 'bar');
-    assertEqual(value.num, 123);
+    expect(value).toBeDefined();
+    expect(value!.foo).toBe('bar');
+    expect(value!.num).toBe(123);
   });
 
-  await test('storage.getMeta() returns null for non-existent key', async () => {
+  it('storage.getMeta() returns null for non-existent key', async () => {
     const value = await storage.getMeta('nonExistentKey');
-    assertEqual(value, null);
+    expect(value).toBeNull();
   });
 
-  await test('storage.setMeta() overwrites existing value', async () => {
+  it('storage.setMeta() overwrites existing value', async () => {
     await storage.setMeta('overwriteKey', 'first');
     await storage.setMeta('overwriteKey', 'second');
     const value = await storage.getMeta<string>('overwriteKey');
 
-    assertEqual(value, 'second');
+    expect(value).toBe('second');
   });
 
   // Cleanup
-  await storage.clearAll();
-  storage.close();
-}
+  it('cleanup meta operations', async () => {
+    await storage.clearAll();
+    storage.close();
+  });
+});
 
 // =============================================================================
 // Content-Addressed Storage Tests (with IndexedDB)
 // =============================================================================
 
-async function runContentAddressedStorageTests(): Promise<void> {
+// Helper to compute hash for tests
+async function computeTestHash(data: Uint8Array): Promise<Hash> {
+  const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
+  const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return hash(hashHex);
+}
+
+describe('Content-Addressed Storage Tests', () => {
   if (!isIndexedDBAvailable()) {
-    console.log('Skipping Content-addressed storage tests - IndexedDB not available');
+    it.skip('IndexedDB not available', () => {});
     return;
   }
 
   const storage = new CatalogStorage();
-  await storage.init();
 
-  await test('storage.storeByHash() stores data correctly', async () => {
+  it('init storage for content-addressed tests', async () => {
+    await storage.init();
+  });
+
+  it('storage.storeByHash() stores data correctly', async () => {
     const data = new TextEncoder().encode('test data');
     const dataHash = await computeTestHash(data);
 
     const result = await storage.storeByHash(dataHash, data);
 
-    assert(isOk(result), 'storeByHash should succeed');
+    expect(isOk(result)).toBe(true);
   });
 
-  await test('storage.storeByHash() is idempotent for same hash', async () => {
+  it('storage.storeByHash() is idempotent for same hash', async () => {
     const data = new TextEncoder().encode('idempotent test');
     const dataHash = await computeTestHash(data);
 
     const result1 = await storage.storeByHash(dataHash, data);
     const result2 = await storage.storeByHash(dataHash, data);
 
-    assert(isOk(result1), 'First store should succeed');
-    assert(isOk(result2), 'Second store should succeed (no-op)');
+    expect(isOk(result1)).toBe(true);
+    expect(isOk(result2)).toBe(true);
   });
 
-  await test('storage.storeByHash() returns error for hash mismatch', async () => {
+  it('storage.storeByHash() returns error for hash mismatch', async () => {
     const data = new TextEncoder().encode('mismatched data');
     const wrongHash = createTestHash(); // Random hash that won't match
 
     const result = await storage.storeByHash(wrongHash, data);
 
-    assert(isErr(result), 'Should return error for hash mismatch');
+    expect(isErr(result)).toBe(true);
     if (!result.ok) {
-      assertEqual(result.error.code, 'HASH_MISMATCH');
+      expect(result.error.code).toBe('HASH_MISMATCH');
     }
   });
 
-  await test('storage.getByHash() retrieves stored data', async () => {
+  it('storage.getByHash() retrieves stored data', async () => {
     const data = new TextEncoder().encode('retrievable data');
     const dataHash = await computeTestHash(data);
 
     await storage.storeByHash(dataHash, data);
     const result = await storage.getByHash(dataHash);
 
-    assert(isOk(result), 'getByHash should succeed');
+    expect(isOk(result)).toBe(true);
     if (result.ok) {
-      assertExists(result.value);
+      expect(result.value).toBeDefined();
       if (result.value) {
-        assertEqual(result.value.length, data.length);
+        expect(result.value.length).toBe(data.length);
       }
     }
   });
 
-  await test('storage.getByHash() returns null for non-existent hash', async () => {
+  it('storage.getByHash() returns null for non-existent hash', async () => {
     const nonExistentHash = createTestHash();
     const result = await storage.getByHash(nonExistentHash);
 
-    assert(isOk(result), 'Should return ok with null');
+    expect(isOk(result)).toBe(true);
     if (result.ok) {
-      assertEqual(result.value, null);
+      expect(result.value).toBeNull();
     }
   });
 
-  await test('storage.hasHash() returns true for existing hash', async () => {
+  it('storage.hasHash() returns true for existing hash', async () => {
     const data = new TextEncoder().encode('existence check');
     const dataHash = await computeTestHash(data);
 
     await storage.storeByHash(dataHash, data);
     const exists = await storage.hasHash(dataHash);
 
-    assertEqual(exists, true);
+    expect(exists).toBe(true);
   });
 
-  await test('storage.hasHash() returns false for non-existent hash', async () => {
+  it('storage.hasHash() returns false for non-existent hash', async () => {
     const nonExistentHash = createTestHash();
     const exists = await storage.hasHash(nonExistentHash);
 
-    assertEqual(exists, false);
+    expect(exists).toBe(false);
   });
 
-  await test('storage.listHashes() returns stored hashes', async () => {
+  it('storage.listHashes() returns stored hashes', async () => {
     await storage.clearAll();
 
     const data1 = new TextEncoder().encode('list test 1');
@@ -1011,21 +954,21 @@ async function runContentAddressedStorageTests(): Promise<void> {
 
     const hashes = await storage.listHashes();
 
-    assert(hashes.length >= 2, 'Should have at least 2 hashes');
-    assert(hashes.includes(hash1), 'Should include first hash');
-    assert(hashes.includes(hash2), 'Should include second hash');
+    expect(hashes.length >= 2).toBe(true);
+    expect(hashes.includes(hash1)).toBe(true);
+    expect(hashes.includes(hash2)).toBe(true);
   });
 
-  await test('storage.getStorageStats() returns stats', async () => {
+  it('storage.getStorageStats() returns stats', async () => {
     const stats = await storage.getStorageStats();
 
-    assert('totalItems' in stats, 'Stats should have totalItems');
-    assert('totalBytes' in stats, 'Stats should have totalBytes');
-    assert(stats.totalItems >= 0, 'totalItems should be non-negative');
-    assert(stats.totalBytes >= 0, 'totalBytes should be non-negative');
+    expect('totalItems' in stats).toBe(true);
+    expect('totalBytes' in stats).toBe(true);
+    expect(stats.totalItems >= 0).toBe(true);
+    expect(stats.totalBytes >= 0).toBe(true);
   });
 
-  await test('storage.cleanup() removes old items by maxAge', async () => {
+  it('storage.cleanup() removes old items by maxAge', async () => {
     await storage.clearAll();
 
     // Store some data
@@ -1037,10 +980,10 @@ async function runContentAddressedStorageTests(): Promise<void> {
     const removed = await storage.cleanup({ maxAge: 0 });
 
     // Should have removed at least the item we just stored
-    assert(removed >= 0, 'cleanup should return number of removed items');
+    expect(removed >= 0).toBe(true);
   });
 
-  await test('storage.cleanup() respects maxBytes limit', async () => {
+  it('storage.cleanup() respects maxBytes limit', async () => {
     await storage.clearAll();
 
     // Store some data
@@ -1054,37 +997,33 @@ async function runContentAddressedStorageTests(): Promise<void> {
     const removed = await storage.cleanup({ maxBytes: 50 });
 
     // Should have removed some items
-    assert(removed >= 0, 'cleanup should run without error');
+    expect(removed >= 0).toBe(true);
   });
 
   // Cleanup
-  await storage.clearAll();
-  storage.close();
-}
-
-// Helper to compute hash for tests
-async function computeTestHash(data: Uint8Array): Promise<Hash> {
-  const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
-  const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-  return hash(hashHex);
-}
+  it('cleanup content-addressed operations', async () => {
+    await storage.clearAll();
+    storage.close();
+  });
+});
 
 // =============================================================================
 // Bulk Operations Tests (with IndexedDB)
 // =============================================================================
 
-async function runBulkOperationTests(): Promise<void> {
+describe('Bulk Operation Tests', () => {
   if (!isIndexedDBAvailable()) {
-    console.log('Skipping Bulk operation tests - IndexedDB not available');
+    it.skip('IndexedDB not available', () => {});
     return;
   }
 
   const storage = new CatalogStorage();
-  await storage.init();
 
-  await test('storage.clearAll() removes all data', async () => {
+  it('init storage for bulk tests', async () => {
+    await storage.init();
+  });
+
+  it('storage.clearAll() removes all data', async () => {
     // Add some data
     await storage.putFeed(createTestFeed());
     await storage.putAttestation(createTestAttestation(createTestFeedId(), createTestCid()));
@@ -1095,10 +1034,10 @@ async function runBulkOperationTests(): Promise<void> {
 
     // Verify empty
     const feeds = await storage.getAllFeeds();
-    assertEqual(feeds.length, 0);
+    expect(feeds.length).toBe(0);
   });
 
-  await test('storage.exportAll() exports feeds and attestations', async () => {
+  it('storage.exportAll() exports feeds and attestations', async () => {
     await storage.clearAll();
 
     const feed = createTestFeed();
@@ -1108,12 +1047,12 @@ async function runBulkOperationTests(): Promise<void> {
 
     const exported = await storage.exportAll();
 
-    assert(exported.feeds.length >= 1, 'Should export feeds');
-    assert(exported.attestations.length >= 1, 'Should export attestations');
-    assert('meta' in exported, 'Should have meta in export');
+    expect(exported.feeds.length >= 1).toBe(true);
+    expect(exported.attestations.length >= 1).toBe(true);
+    expect('meta' in exported).toBe(true);
   });
 
-  await test('storage.importAll() imports feeds and attestations', async () => {
+  it('storage.importAll() imports feeds and attestations', async () => {
     await storage.clearAll();
 
     const feed = createTestFeed();
@@ -1124,21 +1063,21 @@ async function runBulkOperationTests(): Promise<void> {
       attestations: [attestation],
     });
 
-    assertEqual(result.feedsImported, 1);
-    assertEqual(result.attestationsImported, 1);
+    expect(result.feedsImported).toBe(1);
+    expect(result.attestationsImported).toBe(1);
 
     const retrievedFeed = await storage.getFeed(feed.id);
-    assertExists(retrievedFeed);
+    expect(retrievedFeed).toBeDefined();
   });
 
-  await test('storage.importAll() handles empty import', async () => {
+  it('storage.importAll() handles empty import', async () => {
     const result = await storage.importAll({});
 
-    assertEqual(result.feedsImported, 0);
-    assertEqual(result.attestationsImported, 0);
+    expect(result.feedsImported).toBe(0);
+    expect(result.attestationsImported).toBe(0);
   });
 
-  await test('export/import roundtrip preserves data', async () => {
+  it('export/import roundtrip preserves data', async () => {
     await storage.clearAll();
 
     // Create and store data
@@ -1161,30 +1100,32 @@ async function runBulkOperationTests(): Promise<void> {
 
     // Verify
     const retrievedFeed = await storage.getFeed(feed.id);
-    assertExists(retrievedFeed);
-    assertEqual(retrievedFeed.name, feed.name);
+    expect(retrievedFeed).toBeDefined();
+    expect(retrievedFeed!.name).toBe(feed.name);
 
     const retrievedAttestation = await storage.getAttestation(attestation.id);
-    assertExists(retrievedAttestation);
-    assertEqual(retrievedAttestation.attester, attestation.attester);
+    expect(retrievedAttestation).toBeDefined();
+    expect(retrievedAttestation!.attester).toBe(attestation.attester);
   });
 
   // Cleanup
-  await storage.clearAll();
-  storage.close();
-}
+  it('cleanup bulk operations', async () => {
+    await storage.clearAll();
+    storage.close();
+  });
+});
 
 // =============================================================================
 // Initialization and Lifecycle Tests (with IndexedDB)
 // =============================================================================
 
-async function runLifecycleTests(): Promise<void> {
+describe('Lifecycle Tests', () => {
   if (!isIndexedDBAvailable()) {
-    console.log('Skipping Lifecycle tests - IndexedDB not available');
+    it.skip('IndexedDB not available', () => {});
     return;
   }
 
-  await test('storage.init() is idempotent', async () => {
+  it('storage.init() is idempotent', async () => {
     const storage = new CatalogStorage();
 
     await storage.init();
@@ -1195,7 +1136,7 @@ async function runLifecycleTests(): Promise<void> {
     storage.close();
   });
 
-  await test('storage.close() closes connection', async () => {
+  it('storage.close() closes connection', async () => {
     const storage = new CatalogStorage();
     await storage.init();
 
@@ -1206,25 +1147,25 @@ async function runLifecycleTests(): Promise<void> {
     storage.close();
   });
 
-  await test('storage.close() can be called without init', async () => {
+  it('storage.close() can be called without init', () => {
     const storage = new CatalogStorage();
 
     // Should not throw even if not initialized
     storage.close();
   });
 
-  await test('storage operations auto-initialize', async () => {
+  it('storage operations auto-initialize', async () => {
     const storage = new CatalogStorage();
 
     // Should auto-init when operation is called
     const count = await storage.countFeeds();
 
-    assert(count >= 0, 'Should return count');
+    expect(count >= 0).toBe(true);
 
     storage.close();
   });
 
-  await test('multiple storage instances work independently', async () => {
+  it('multiple storage instances work independently', async () => {
     const storage1 = new CatalogStorage();
     const storage2 = new CatalogStorage();
 
@@ -1235,27 +1176,30 @@ async function runLifecycleTests(): Promise<void> {
     const count1 = await storage1.countFeeds();
     const count2 = await storage2.countFeeds();
 
-    assertEqual(count1, count2, 'Both should see same data');
+    expect(count1).toBe(count2);
 
     storage1.close();
     storage2.close();
   });
-}
+});
 
 // =============================================================================
 // Wildcard Event Tests (with IndexedDB)
 // =============================================================================
 
-async function runWildcardEventTests(): Promise<void> {
+describe('Wildcard Event Tests', () => {
   if (!isIndexedDBAvailable()) {
-    console.log('Skipping Wildcard event tests - IndexedDB not available');
+    it.skip('IndexedDB not available', () => {});
     return;
   }
 
   const storage = new CatalogStorage();
-  await storage.init();
 
-  await test('wildcard listener receives all events', async () => {
+  it('init storage for wildcard tests', async () => {
+    await storage.init();
+  });
+
+  it('wildcard listener receives all events', async () => {
     await storage.clearAll();
 
     const events: CatalogEvent[] = [];
@@ -1270,12 +1214,12 @@ async function runWildcardEventTests(): Promise<void> {
     await storage.deleteFeed(feed.id);
 
     // Should have received feed:created, feed:updated, feed:deleted
-    assert(events.length >= 3, `Should have received at least 3 events, got ${events.length}`);
+    expect(events.length >= 3).toBe(true);
 
     unsubscribe();
   });
 
-  await test('specific and wildcard listeners both receive events', async () => {
+  it('specific and wildcard listeners both receive events', async () => {
     await storage.clearAll();
 
     let specificFired = false;
@@ -1290,24 +1234,26 @@ async function runWildcardEventTests(): Promise<void> {
 
     await storage.putFeed(createTestFeed());
 
-    assert(specificFired, 'Specific listener should fire');
-    assert(wildcardFired, 'Wildcard listener should fire');
+    expect(specificFired).toBe(true);
+    expect(wildcardFired).toBe(true);
 
     unsub1();
     unsub2();
   });
 
   // Cleanup
-  await storage.clearAll();
-  storage.close();
-}
+  it('cleanup wildcard tests', async () => {
+    await storage.clearAll();
+    storage.close();
+  });
+});
 
 // =============================================================================
 // Edge Cases and Error Handling Tests
 // =============================================================================
 
-async function runEdgeCaseTests(): Promise<void> {
-  await test('storage handles special characters in feed names', async () => {
+describe('Edge Case Tests', () => {
+  it('storage handles special characters in feed names', async () => {
     if (!isIndexedDBAvailable()) {
       return;
     }
@@ -1322,14 +1268,14 @@ async function runEdgeCaseTests(): Promise<void> {
     await storage.putFeed(feed);
     const retrieved = await storage.getFeed(feed.id);
 
-    assertExists(retrieved);
-    assertEqual(retrieved.name, feed.name);
+    expect(retrieved).toBeDefined();
+    expect(retrieved!.name).toBe(feed.name);
 
     await storage.clearAll();
     storage.close();
   });
 
-  await test('storage handles unicode in feed descriptions', async () => {
+  it('storage handles unicode in feed descriptions', async () => {
     if (!isIndexedDBAvailable()) {
       return;
     }
@@ -1343,14 +1289,14 @@ async function runEdgeCaseTests(): Promise<void> {
     await storage.putFeed(feed);
     const retrieved = await storage.getFeed(feed.id);
 
-    assertExists(retrieved);
-    assert(retrieved.description.includes('unicode'), 'Description should be preserved');
+    expect(retrieved).toBeDefined();
+    expect(retrieved!.description).toContain('unicode');
 
     await storage.clearAll();
     storage.close();
   });
 
-  await test('storage handles large number of feeds', async () => {
+  it('storage handles large number of feeds', async () => {
     if (!isIndexedDBAvailable()) {
       return;
     }
@@ -1365,16 +1311,16 @@ async function runEdgeCaseTests(): Promise<void> {
     }
 
     const count = await storage.countFeeds();
-    assertEqual(count, 50);
+    expect(count).toBe(50);
 
     const allFeeds = await storage.getAllFeeds();
-    assertEqual(allFeeds.length, 50);
+    expect(allFeeds.length).toBe(50);
 
     await storage.clearAll();
     storage.close();
   });
 
-  await test('storage handles concurrent operations', async () => {
+  it('storage handles concurrent operations', async () => {
     if (!isIndexedDBAvailable()) {
       return;
     }
@@ -1391,90 +1337,14 @@ async function runEdgeCaseTests(): Promise<void> {
     await Promise.all(promises);
 
     const count = await storage.countFeeds();
-    assertEqual(count, 10);
+    expect(count).toBe(10);
 
     await storage.clearAll();
     storage.close();
   });
 
-  await test('catalogStorage singleton is available', async () => {
+  it('catalogStorage singleton is available', () => {
     // Test that the singleton export works
-    assert(catalogStorage instanceof CatalogStorage, 'catalogStorage should be CatalogStorage instance');
+    expect(catalogStorage instanceof CatalogStorage).toBe(true);
   });
-}
-
-// =============================================================================
-// Test Runner
-// =============================================================================
-
-export async function runAllStorageTests(): Promise<{
-  passed: number;
-  failed: number;
-  results: TestResult[];
-}> {
-  // Reset results
-  results.length = 0;
-
-  console.log('=== D4DA CatalogStorage Tests ===\n');
-
-  console.log('--- Event System Tests ---');
-  await runEventSystemTests();
-
-  console.log('\n--- Storage Stats Structure Tests ---');
-  await runStorageStatsTests();
-
-  console.log('\n--- Storage Error Type Tests ---');
-  await runStorageErrorTests();
-
-  console.log('\n--- Hash Validation Logic Tests ---');
-  await runHashValidationTests();
-
-  console.log('\n--- Result Type Integration Tests ---');
-  await runResultTypeTests();
-
-  console.log('\n--- Feed Operation Tests ---');
-  await runFeedOperationTests();
-
-  console.log('\n--- Attestation Operation Tests ---');
-  await runAttestationOperationTests();
-
-  console.log('\n--- Meta Operation Tests ---');
-  await runMetaOperationTests();
-
-  console.log('\n--- Content-Addressed Storage Tests ---');
-  await runContentAddressedStorageTests();
-
-  console.log('\n--- Bulk Operation Tests ---');
-  await runBulkOperationTests();
-
-  console.log('\n--- Lifecycle Tests ---');
-  await runLifecycleTests();
-
-  console.log('\n--- Wildcard Event Tests ---');
-  await runWildcardEventTests();
-
-  console.log('\n--- Edge Case Tests ---');
-  await runEdgeCaseTests();
-
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed).length;
-
-  console.log('\n=== CatalogStorage Test Summary ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-  console.log(`IndexedDB Available: ${isIndexedDBAvailable()}`);
-
-  if (failed > 0) {
-    console.log('\nFailed tests:');
-    results.filter((r) => !r.passed).forEach((r) => {
-      console.log(`  - ${r.name}: ${r.error}`);
-    });
-  }
-
-  return { passed, failed, results };
-}
-
-// Auto-run if loaded directly in browser
-if (typeof window !== 'undefined') {
-  (window as any).runStorageTests = runAllStorageTests;
-}
+});

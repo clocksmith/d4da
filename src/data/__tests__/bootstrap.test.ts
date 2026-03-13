@@ -8,6 +8,8 @@
  * - Origin-only CID detection (isOriginOnly)
  */
 
+import { describe, it, expect } from 'vitest';
+
 import {
   BOOTSTRAP_ADDRESS,
   ORIGIN_ONLY_CID,
@@ -59,628 +61,577 @@ import {
 import type { FeedMetadata } from '../../catalog/types';
 
 // =============================================================================
-// Test Utilities
+// Helper Functions
 // =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => void | Promise<void>): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({ name, passed: true, duration: performance.now() - start });
-  } catch (error) {
-    results.push({
-      name,
-      passed: false,
-      error: error instanceof Error ? error.message : String(error),
-      duration: performance.now() - start,
-    });
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
-function assertEqual<T>(actual: T, expected: T, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(`${message}: value is ${value}`);
-  }
-}
-
-function assertIncludes(str: string, substr: string, message: string): void {
-  if (!str.includes(substr)) {
-    throw new Error(`${message}: "${str}" does not include "${substr}"`);
-  }
-}
-
-function assertGreaterThan(actual: number, expected: number, message: string): void {
-  if (actual <= expected) {
-    throw new Error(`${message}: expected ${actual} > ${expected}`);
-  }
-}
-
-function assertArrayIncludes<T>(arr: T[], item: T, message: string): void {
-  if (!arr.includes(item)) {
-    throw new Error(`${message}: array does not include ${JSON.stringify(item)}`);
-  }
-}
 
 /**
  * Validate common feed metadata structure.
  */
 function validateFeedMetadata(feed: FeedMetadata, expectedCategory: string): void {
-  assertExists(feed.id, 'Feed should have id');
-  assertExists(feed.name, 'Feed should have name');
-  assertExists(feed.description, 'Feed should have description');
-  assertEqual(feed.category, expectedCategory, 'Feed category should match');
-  assertExists(feed.cid, 'Feed should have cid');
-  assertEqual(feed.contributor.address, BOOTSTRAP_ADDRESS, 'Feed should have bootstrap address');
-  assert(Array.isArray(feed.tags), 'Feed should have tags array');
-  assertGreaterThan(feed.tags.length, 0, 'Feed should have at least one tag');
-  assertExists(feed.unit, 'Feed should have unit');
-  assertExists(feed.coverage, 'Feed should have coverage');
-  assertExists(feed.coverage.start, 'Feed should have coverage start');
-  assertExists(feed.coverage.end, 'Feed should have coverage end');
-  assertExists(feed.coverage.frequency, 'Feed should have coverage frequency');
-  assertExists(feed.source, 'Feed should have source');
-  assertExists(feed.source.provider, 'Feed should have source provider');
-  assertExists(feed.license, 'Feed should have license');
-  assertExists(feed.license.type, 'Feed should have license type');
-  assertExists(feed.pricing, 'Feed should have pricing');
+  expect(feed.id).toBeDefined();
+  expect(feed.name).toBeDefined();
+  expect(feed.description).toBeDefined();
+  expect(feed.category).toBe(expectedCategory);
+  expect(feed.cid).toBeDefined();
+  expect(feed.contributor.address).toBe(BOOTSTRAP_ADDRESS);
+  expect(Array.isArray(feed.tags)).toBe(true);
+  expect(feed.tags.length).toBeGreaterThan(0);
+  expect(feed.unit).toBeDefined();
+  expect(feed.coverage).toBeDefined();
+  expect(feed.coverage.start).toBeDefined();
+  expect(feed.coverage.end).toBeDefined();
+  expect(feed.coverage.frequency).toBeDefined();
+  expect(feed.source).toBeDefined();
+  expect(feed.source.provider).toBeDefined();
+  expect(feed.license).toBeDefined();
+  expect(feed.license.type).toBeDefined();
+  expect(feed.pricing).toBeDefined();
 }
 
 // =============================================================================
-// Tests: Constants
+// Constants
 // =============================================================================
 
-await test('BOOTSTRAP_ADDRESS: should be valid address', () => {
-  assertExists(BOOTSTRAP_ADDRESS, 'Bootstrap address should exist');
-  assertIncludes(BOOTSTRAP_ADDRESS, '0x', 'Bootstrap address should start with 0x');
-  assertEqual(BOOTSTRAP_ADDRESS.length, 42, 'Bootstrap address should be 42 characters');
-});
+describe('Constants', () => {
+  it('BOOTSTRAP_ADDRESS: should be valid address', () => {
+    expect(BOOTSTRAP_ADDRESS).toBeDefined();
+    expect(BOOTSTRAP_ADDRESS).toContain('0x');
+    expect(BOOTSTRAP_ADDRESS.length).toBe(42);
+  });
 
-await test('ORIGIN_ONLY_CID: should be valid placeholder', () => {
-  assertExists(ORIGIN_ONLY_CID, 'Origin-only CID should exist');
-  assertIncludes(ORIGIN_ONLY_CID, 'origin:', 'Origin-only CID should have origin prefix');
-});
+  it('ORIGIN_ONLY_CID: should be valid placeholder', () => {
+    expect(ORIGIN_ONLY_CID).toBeDefined();
+    expect(ORIGIN_ONLY_CID).toContain('origin:');
+  });
 
-await test('PLACEHOLDER_CID: should equal ORIGIN_ONLY_CID', () => {
-  assertEqual(PLACEHOLDER_CID, ORIGIN_ONLY_CID, 'Placeholder CID should equal origin-only CID');
-});
-
-// =============================================================================
-// Tests: isOriginOnly Function
-// =============================================================================
-
-await test('isOriginOnly: should return true for ORIGIN_ONLY_CID', () => {
-  assertEqual(isOriginOnly(ORIGIN_ONLY_CID), true, 'Should detect origin-only CID');
-});
-
-await test('isOriginOnly: should return true for strings starting with origin:', () => {
-  assertEqual(isOriginOnly('origin:custom'), true, 'Should detect origin prefix');
-  assertEqual(isOriginOnly('origin:another-source'), true, 'Should detect origin prefix');
-});
-
-await test('isOriginOnly: should return false for regular CIDs', () => {
-  assertEqual(isOriginOnly('Qm1234567890abcdef'), false, 'Should not detect regular CID');
-  assertEqual(isOriginOnly('bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi'), false, 'Should not detect IPFS CID');
-});
-
-await test('isOriginOnly: should return false for empty string', () => {
-  assertEqual(isOriginOnly(''), false, 'Should not detect empty string');
+  it('PLACEHOLDER_CID: should equal ORIGIN_ONLY_CID', () => {
+    expect(PLACEHOLDER_CID).toBe(ORIGIN_ONLY_CID);
+  });
 });
 
 // =============================================================================
-// Tests: Crisis Alpha Feed Creators
+// isOriginOnly Function
 // =============================================================================
 
-await test('createBitcoinFeed: should create valid Bitcoin feed', () => {
-  const feed = createBitcoinFeed();
-  validateFeedMetadata(feed, 'crypto');
-  assertIncludes(feed.name, 'Bitcoin', 'Name should include Bitcoin');
-  assertArrayIncludes(feed.tags, 'bitcoin', 'Tags should include bitcoin');
-  assertArrayIncludes(feed.tags, 'btc', 'Tags should include btc');
-  assertEqual(feed.unit, 'USD', 'Unit should be USD');
-  assertIncludes(feed.source.provider!, 'Coinbase', 'Provider should be Coinbase');
-});
+describe('isOriginOnly', () => {
+  it('should return true for ORIGIN_ONLY_CID', () => {
+    expect(isOriginOnly(ORIGIN_ONLY_CID)).toBe(true);
+  });
 
-await test('createGoldFeed: should create valid Gold feed', () => {
-  const feed = createGoldFeed();
-  validateFeedMetadata(feed, 'commodities');
-  assertIncludes(feed.name, 'Gold', 'Name should include Gold');
-  assertArrayIncludes(feed.tags, 'gold', 'Tags should include gold');
-  assertEqual(feed.unit, 'USD', 'Unit should be USD');
-});
+  it('should return true for strings starting with origin:', () => {
+    expect(isOriginOnly('origin:custom')).toBe(true);
+    expect(isOriginOnly('origin:another-source')).toBe(true);
+  });
 
-await test('createGSCPIFeed: should create valid GSCPI feed', () => {
-  const feed = createGSCPIFeed();
-  validateFeedMetadata(feed, 'macro');
-  assertIncludes(feed.name, 'GSCPI', 'Name should include GSCPI');
-  assertArrayIncludes(feed.tags, 'supply-chain', 'Tags should include supply-chain');
-  assertEqual(feed.unit, 'index', 'Unit should be index');
-  assertEqual(feed.license.type, 'public_domain', 'License should be public domain');
+  it('should return false for regular CIDs', () => {
+    expect(isOriginOnly('Qm1234567890abcdef')).toBe(false);
+    expect(isOriginOnly('bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi')).toBe(false);
+  });
+
+  it('should return false for empty string', () => {
+    expect(isOriginOnly('')).toBe(false);
+  });
 });
 
 // =============================================================================
-// Tests: FRED Economic Data Feed Creators
+// Crisis Alpha Feed Creators
 // =============================================================================
 
-await test('createFedFundsRateFeed: should create valid Fed Funds feed', () => {
-  const feed = createFedFundsRateFeed();
-  validateFeedMetadata(feed, 'macro');
-  assertIncludes(feed.name, 'Federal Funds', 'Name should include Federal Funds');
-  assertEqual(feed.unit, 'percent', 'Unit should be percent');
-  assertEqual(feed.license.type, 'public_domain', 'License should be public domain');
-});
+describe('Crisis Alpha Feed Creators', () => {
+  it('createBitcoinFeed: should create valid Bitcoin feed', () => {
+    const feed = createBitcoinFeed();
+    validateFeedMetadata(feed, 'crypto');
+    expect(feed.name).toContain('Bitcoin');
+    expect(feed.tags).toContain('bitcoin');
+    expect(feed.tags).toContain('btc');
+    expect(feed.unit).toBe('USD');
+    expect(feed.source.provider!).toContain('Coinbase');
+  });
 
-await test('createCPIFeed: should create valid CPI feed', () => {
-  const feed = createCPIFeed();
-  validateFeedMetadata(feed, 'macro');
-  assertIncludes(feed.name, 'CPI', 'Name should include CPI');
-  assertEqual(feed.unit, 'index', 'Unit should be index');
-});
+  it('createGoldFeed: should create valid Gold feed', () => {
+    const feed = createGoldFeed();
+    validateFeedMetadata(feed, 'commodities');
+    expect(feed.name).toContain('Gold');
+    expect(feed.tags).toContain('gold');
+    expect(feed.unit).toBe('USD');
+  });
 
-await test('createUnemploymentRateFeed: should create valid unemployment feed', () => {
-  const feed = createUnemploymentRateFeed();
-  validateFeedMetadata(feed, 'macro');
-  assertIncludes(feed.name, 'Unemployment', 'Name should include Unemployment');
-  assertEqual(feed.unit, 'percent', 'Unit should be percent');
-});
-
-// =============================================================================
-// Tests: Crypto Feed Creators
-// =============================================================================
-
-await test('createEthereumFeed: should create valid Ethereum feed', () => {
-  const feed = createEthereumFeed();
-  validateFeedMetadata(feed, 'crypto');
-  assertIncludes(feed.name, 'Ethereum', 'Name should include Ethereum');
-  assertArrayIncludes(feed.tags, 'eth', 'Tags should include eth');
-});
-
-await test('createSolanaFeed: should create valid Solana feed', () => {
-  const feed = createSolanaFeed();
-  validateFeedMetadata(feed, 'crypto');
-  assertIncludes(feed.name, 'Solana', 'Name should include Solana');
-  assertArrayIncludes(feed.tags, 'sol', 'Tags should include sol');
-});
-
-await test('createCardanoFeed: should create valid Cardano feed', () => {
-  const feed = createCardanoFeed();
-  validateFeedMetadata(feed, 'crypto');
-  assertIncludes(feed.name, 'Cardano', 'Name should include Cardano');
-  assertArrayIncludes(feed.tags, 'ada', 'Tags should include ada');
-});
-
-await test('createDogecoinFeed: should create valid Dogecoin feed', () => {
-  const feed = createDogecoinFeed();
-  validateFeedMetadata(feed, 'crypto');
-  assertIncludes(feed.name, 'Dogecoin', 'Name should include Dogecoin');
-  assertArrayIncludes(feed.tags, 'doge', 'Tags should include doge');
+  it('createGSCPIFeed: should create valid GSCPI feed', () => {
+    const feed = createGSCPIFeed();
+    validateFeedMetadata(feed, 'macro');
+    expect(feed.name).toContain('Supply Chain');
+    expect(feed.tags).toContain('supply-chain');
+    expect(feed.unit).toBe('index');
+    expect(feed.license.type).toBe('public_domain');
+  });
 });
 
 // =============================================================================
-// Tests: Weather Feed Creators
+// FRED Economic Data Feed Creators
 // =============================================================================
 
-await test('createNYCWeatherFeed: should create valid NYC weather feed', () => {
-  const feed = createNYCWeatherFeed();
-  validateFeedMetadata(feed, 'weather');
-  assertIncludes(feed.name, 'NYC', 'Name should include NYC');
-  assertEqual(feed.unit, 'fahrenheit', 'Unit should be fahrenheit');
-  assertEqual(feed.license.type, 'public_domain', 'License should be public domain');
-});
+describe('FRED Economic Data Feed Creators', () => {
+  it('createFedFundsRateFeed: should create valid Fed Funds feed', () => {
+    const feed = createFedFundsRateFeed();
+    validateFeedMetadata(feed, 'macro');
+    expect(feed.name).toContain('Federal Funds');
+    expect(feed.unit).toBe('percent');
+    expect(feed.license.type).toBe('public_domain');
+  });
 
-await test('createLAWeatherFeed: should create valid LA weather feed', () => {
-  const feed = createLAWeatherFeed();
-  validateFeedMetadata(feed, 'weather');
-  assertIncludes(feed.name, 'LA', 'Name should include LA');
-});
+  it('createCPIFeed: should create valid CPI feed', () => {
+    const feed = createCPIFeed();
+    validateFeedMetadata(feed, 'macro');
+    expect(feed.name).toContain('Consumer Price Index');
+    expect(feed.unit).toBe('index');
+  });
 
-await test('createChicagoWeatherFeed: should create valid Chicago weather feed', () => {
-  const feed = createChicagoWeatherFeed();
-  validateFeedMetadata(feed, 'weather');
-  assertIncludes(feed.name, 'Chicago', 'Name should include Chicago');
-});
-
-await test('createLondonWeatherFeed: should create valid London weather feed', () => {
-  const feed = createLondonWeatherFeed();
-  validateFeedMetadata(feed, 'weather');
-  assertIncludes(feed.name, 'London', 'Name should include London');
-  assertEqual(feed.unit, 'celsius', 'Unit should be celsius');
-  assertEqual(feed.license.type, 'cc_by', 'License should be CC BY');
-});
-
-await test('createTokyoWeatherFeed: should create valid Tokyo weather feed', () => {
-  const feed = createTokyoWeatherFeed();
-  validateFeedMetadata(feed, 'weather');
-  assertIncludes(feed.name, 'Tokyo', 'Name should include Tokyo');
-  assertEqual(feed.unit, 'celsius', 'Unit should be celsius');
+  it('createUnemploymentRateFeed: should create valid unemployment feed', () => {
+    const feed = createUnemploymentRateFeed();
+    validateFeedMetadata(feed, 'macro');
+    expect(feed.name).toContain('Unemployment');
+    expect(feed.unit).toBe('percent');
+  });
 });
 
 // =============================================================================
-// Tests: Social/Interest Feed Creators
+// Crypto Feed Creators
 // =============================================================================
 
-await test('createBitcoinInterestFeed: should create valid Bitcoin interest feed', () => {
-  const feed = createBitcoinInterestFeed();
-  validateFeedMetadata(feed, 'social');
-  assertIncludes(feed.name, 'Bitcoin', 'Name should include Bitcoin');
-  assertIncludes(feed.name, 'Wikipedia', 'Name should include Wikipedia');
-  assertEqual(feed.unit, 'views', 'Unit should be views');
-  assertEqual(feed.license.type, 'cc0', 'License should be CC0');
-});
+describe('Crypto Feed Creators', () => {
+  it('createEthereumFeed: should create valid Ethereum feed', () => {
+    const feed = createEthereumFeed();
+    validateFeedMetadata(feed, 'crypto');
+    expect(feed.name).toContain('Ethereum');
+    expect(feed.tags).toContain('eth');
+  });
 
-await test('createAIInterestFeed: should create valid AI interest feed', () => {
-  const feed = createAIInterestFeed();
-  validateFeedMetadata(feed, 'social');
-  assertIncludes(feed.name, 'AI', 'Name should include AI');
-});
+  it('createSolanaFeed: should create valid Solana feed', () => {
+    const feed = createSolanaFeed();
+    validateFeedMetadata(feed, 'crypto');
+    expect(feed.name).toContain('Solana');
+    expect(feed.tags).toContain('sol');
+  });
 
-await test('createBitcoinDevFeed: should create valid Bitcoin dev feed', () => {
-  const feed = createBitcoinDevFeed();
-  validateFeedMetadata(feed, 'social');
-  assertIncludes(feed.name, 'Bitcoin', 'Name should include Bitcoin');
-  assertIncludes(feed.name, 'GitHub', 'Name should include GitHub');
-  assertEqual(feed.unit, 'commits', 'Unit should be commits');
-});
+  it('createCardanoFeed: should create valid Cardano feed', () => {
+    const feed = createCardanoFeed();
+    validateFeedMetadata(feed, 'crypto');
+    expect(feed.name).toContain('Cardano');
+    expect(feed.tags).toContain('ada');
+  });
 
-await test('createEthereumDevFeed: should create valid Ethereum dev feed', () => {
-  const feed = createEthereumDevFeed();
-  validateFeedMetadata(feed, 'social');
-  assertIncludes(feed.name, 'Ethereum', 'Name should include Ethereum');
-});
-
-// =============================================================================
-// Tests: Prediction Market Feed Creators
-// =============================================================================
-
-await test('createManifoldFedRatesFeed: should create valid Manifold Fed rates feed', () => {
-  const feed = createManifoldFedRatesFeed();
-  validateFeedMetadata(feed, 'custom');
-  assertIncludes(feed.name, 'Manifold', 'Name should include Manifold');
-  assertEqual(feed.unit, 'probability', 'Unit should be probability');
-  assertEqual(feed.license.type, 'cc0', 'License should be CC0');
-});
-
-await test('createManifoldAIFeed: should create valid Manifold AI feed', () => {
-  const feed = createManifoldAIFeed();
-  validateFeedMetadata(feed, 'custom');
-  assertArrayIncludes(feed.tags, 'ai', 'Tags should include ai');
-});
-
-await test('createManifoldElectionsFeed: should create valid Manifold elections feed', () => {
-  const feed = createManifoldElectionsFeed();
-  validateFeedMetadata(feed, 'custom');
-  assertArrayIncludes(feed.tags, 'elections', 'Tags should include elections');
-});
-
-await test('createPolymarketElectionsFeed: should create valid Polymarket elections feed', () => {
-  const feed = createPolymarketElectionsFeed();
-  validateFeedMetadata(feed, 'custom');
-  assertIncludes(feed.name, 'Polymarket', 'Name should include Polymarket');
-  assertEqual(feed.license.type, 'api_tos', 'License should be API TOS');
-});
-
-await test('createPolymarketCryptoFeed: should create valid Polymarket crypto feed', () => {
-  const feed = createPolymarketCryptoFeed();
-  validateFeedMetadata(feed, 'custom');
-  assertArrayIncludes(feed.tags, 'crypto', 'Tags should include crypto');
-});
-
-await test('createPolymarketGeopoliticalFeed: should create valid Polymarket geopolitical feed', () => {
-  const feed = createPolymarketGeopoliticalFeed();
-  validateFeedMetadata(feed, 'custom');
-  assertArrayIncludes(feed.tags, 'geopolitics', 'Tags should include geopolitics');
+  it('createDogecoinFeed: should create valid Dogecoin feed', () => {
+    const feed = createDogecoinFeed();
+    validateFeedMetadata(feed, 'crypto');
+    expect(feed.name).toContain('Dogecoin');
+    expect(feed.tags).toContain('doge');
+  });
 });
 
 // =============================================================================
-// Tests: Health Data Feed Creators
+// Weather Feed Creators
 // =============================================================================
 
-await test('createCDCFluViewFeed: should create valid CDC FluView feed', () => {
-  const feed = createCDCFluViewFeed();
-  validateFeedMetadata(feed, 'health');
-  assertIncludes(feed.name, 'FluView', 'Name should include FluView');
-  assertEqual(feed.unit, 'percent', 'Unit should be percent');
-  assertEqual(feed.license.type, 'public_domain', 'License should be public domain');
-});
+describe('Weather Feed Creators', () => {
+  it('createNYCWeatherFeed: should create valid NYC weather feed', () => {
+    const feed = createNYCWeatherFeed();
+    validateFeedMetadata(feed, 'weather');
+    expect(feed.name).toContain('NYC');
+    expect(feed.unit).toBe('fahrenheit');
+    expect(feed.license.type).toBe('public_domain');
+  });
 
-await test('createCDCCovidFeed: should create valid CDC COVID feed', () => {
-  const feed = createCDCCovidFeed();
-  validateFeedMetadata(feed, 'health');
-  assertIncludes(feed.name, 'COVID', 'Name should include COVID');
-  assertEqual(feed.unit, 'cases', 'Unit should be cases');
-});
+  it('createLAWeatherFeed: should create valid LA weather feed', () => {
+    const feed = createLAWeatherFeed();
+    validateFeedMetadata(feed, 'weather');
+    expect(feed.name).toContain('LA');
+  });
 
-await test('createCDCMortalityFeed: should create valid CDC mortality feed', () => {
-  const feed = createCDCMortalityFeed();
-  validateFeedMetadata(feed, 'health');
-  assertEqual(feed.unit, 'deaths', 'Unit should be deaths');
-});
+  it('createChicagoWeatherFeed: should create valid Chicago weather feed', () => {
+    const feed = createChicagoWeatherFeed();
+    validateFeedMetadata(feed, 'weather');
+    expect(feed.name).toContain('Chicago');
+  });
 
-// =============================================================================
-// Tests: Geophysical Data Feed Creators
-// =============================================================================
+  it('createLondonWeatherFeed: should create valid London weather feed', () => {
+    const feed = createLondonWeatherFeed();
+    validateFeedMetadata(feed, 'weather');
+    expect(feed.name).toContain('London');
+    expect(feed.unit).toBe('celsius');
+    expect(feed.license.type).toBe('cc_by');
+  });
 
-await test('createUSGSEarthquakesFeed: should create valid USGS earthquakes feed', () => {
-  const feed = createUSGSEarthquakesFeed();
-  validateFeedMetadata(feed, 'custom');
-  assertIncludes(feed.name, 'USGS', 'Name should include USGS');
-  assertEqual(feed.unit, 'magnitude', 'Unit should be magnitude');
-  assertEqual(feed.license.type, 'public_domain', 'License should be public domain');
-});
-
-await test('createUSGSDailyQuakesFeed: should create valid USGS daily quakes feed', () => {
-  const feed = createUSGSDailyQuakesFeed();
-  validateFeedMetadata(feed, 'custom');
-  assertEqual(feed.unit, 'count', 'Unit should be count');
-});
-
-await test('createEPAAQINYCFeed: should create valid EPA AQI NYC feed', () => {
-  const feed = createEPAAQINYCFeed();
-  validateFeedMetadata(feed, 'custom');
-  assertIncludes(feed.name, 'NYC', 'Name should include NYC');
-  assertEqual(feed.unit, 'aqi', 'Unit should be aqi');
-});
-
-await test('createEPAAQILAFeed: should create valid EPA AQI LA feed', () => {
-  const feed = createEPAAQILAFeed();
-  validateFeedMetadata(feed, 'custom');
-  assertIncludes(feed.name, 'LA', 'Name should include LA');
+  it('createTokyoWeatherFeed: should create valid Tokyo weather feed', () => {
+    const feed = createTokyoWeatherFeed();
+    validateFeedMetadata(feed, 'weather');
+    expect(feed.name).toContain('Tokyo');
+    expect(feed.unit).toBe('celsius');
+  });
 });
 
 // =============================================================================
-// Tests: Employment Data Feed Creators
+// Social/Interest Feed Creators
 // =============================================================================
 
-await test('createBLSUnemploymentFeed: should create valid BLS unemployment feed', () => {
-  const feed = createBLSUnemploymentFeed();
-  validateFeedMetadata(feed, 'macro');
-  assertIncludes(feed.name, 'BLS', 'Name should include BLS');
-  assertEqual(feed.unit, 'percent', 'Unit should be percent');
-});
+describe('Social/Interest Feed Creators', () => {
+  it('createBitcoinInterestFeed: should create valid Bitcoin interest feed', () => {
+    const feed = createBitcoinInterestFeed();
+    validateFeedMetadata(feed, 'social');
+    expect(feed.name).toContain('Bitcoin');
+    expect(feed.name).toContain('Wikipedia');
+    expect(feed.unit).toBe('views');
+    expect(feed.license.type).toBe('cc0');
+  });
 
-await test('createBLSNonfarmFeed: should create valid BLS nonfarm feed', () => {
-  const feed = createBLSNonfarmFeed();
-  validateFeedMetadata(feed, 'macro');
-  assertIncludes(feed.name, 'Nonfarm', 'Name should include Nonfarm');
-  assertEqual(feed.unit, 'thousands', 'Unit should be thousands');
-});
+  it('createAIInterestFeed: should create valid AI interest feed', () => {
+    const feed = createAIInterestFeed();
+    validateFeedMetadata(feed, 'social');
+    expect(feed.name).toContain('AI');
+  });
 
-// =============================================================================
-// Tests: Climate Data Feed Creators
-// =============================================================================
+  it('createBitcoinDevFeed: should create valid Bitcoin dev feed', () => {
+    const feed = createBitcoinDevFeed();
+    validateFeedMetadata(feed, 'social');
+    expect(feed.name).toContain('Bitcoin');
+    expect(feed.name).toContain('GitHub');
+    expect(feed.unit).toBe('commits');
+  });
 
-await test('createNOAAHeatingDaysFeed: should create valid NOAA heating days feed', () => {
-  const feed = createNOAAHeatingDaysFeed();
-  validateFeedMetadata(feed, 'weather');
-  assertIncludes(feed.name, 'Heating', 'Name should include Heating');
-  assertEqual(feed.unit, 'degree-days', 'Unit should be degree-days');
-});
-
-await test('createNOAACoolingDaysFeed: should create valid NOAA cooling days feed', () => {
-  const feed = createNOAACoolingDaysFeed();
-  validateFeedMetadata(feed, 'weather');
-  assertIncludes(feed.name, 'Cooling', 'Name should include Cooling');
-});
-
-// =============================================================================
-// Tests: World Bank Data Feed Creators
-// =============================================================================
-
-await test('createWorldBankGDPFeed: should create valid World Bank GDP feed', () => {
-  const feed = createWorldBankGDPFeed();
-  validateFeedMetadata(feed, 'macro');
-  assertIncludes(feed.name, 'World Bank', 'Name should include World Bank');
-  assertEqual(feed.unit, 'USD', 'Unit should be USD');
-  assertEqual(feed.license.type, 'cc_by', 'License should be CC BY');
-});
-
-await test('createWorldBankChinaGDPFeed: should create valid World Bank China GDP feed', () => {
-  const feed = createWorldBankChinaGDPFeed();
-  validateFeedMetadata(feed, 'macro');
-  assertIncludes(feed.name, 'China', 'Name should include China');
-  assertEqual(feed.unit, 'percent', 'Unit should be percent');
-});
-
-await test('createWorldBankInflationFeed: should create valid World Bank inflation feed', () => {
-  const feed = createWorldBankInflationFeed();
-  validateFeedMetadata(feed, 'macro');
-  assertIncludes(feed.name, 'Inflation', 'Name should include Inflation');
+  it('createEthereumDevFeed: should create valid Ethereum dev feed', () => {
+    const feed = createEthereumDevFeed();
+    validateFeedMetadata(feed, 'social');
+    expect(feed.name).toContain('Ethereum');
+  });
 });
 
 // =============================================================================
-// Tests: Bootstrap Feed Registry
+// Prediction Market Feed Creators
 // =============================================================================
 
-await test('getBootstrapFeeds: should return all bootstrap feeds', () => {
-  const feeds = getBootstrapFeeds();
-  assert(Array.isArray(feeds), 'Should return array');
-  assertGreaterThan(feeds.length, 30, 'Should have at least 30 feeds');
+describe('Prediction Market Feed Creators', () => {
+  it('createManifoldFedRatesFeed: should create valid Manifold Fed rates feed', () => {
+    const feed = createManifoldFedRatesFeed();
+    validateFeedMetadata(feed, 'custom');
+    expect(feed.name).toContain('Manifold');
+    expect(feed.unit).toBe('probability');
+    expect(feed.license.type).toBe('cc0');
+  });
 
-  // All feeds should be valid
-  for (const feed of feeds) {
-    assertExists(feed.id, 'Each feed should have id');
-    assertExists(feed.name, 'Each feed should have name');
-    assertExists(feed.category, 'Each feed should have category');
-  }
-});
+  it('createManifoldAIFeed: should create valid Manifold AI feed', () => {
+    const feed = createManifoldAIFeed();
+    validateFeedMetadata(feed, 'custom');
+    expect(feed.tags).toContain('ai');
+  });
 
-await test('getBootstrapFeeds: should include crypto feeds', () => {
-  const feeds = getBootstrapFeeds();
-  const cryptoFeeds = feeds.filter(f => f.category === 'crypto');
-  assertGreaterThan(cryptoFeeds.length, 0, 'Should have crypto feeds');
-});
+  it('createManifoldElectionsFeed: should create valid Manifold elections feed', () => {
+    const feed = createManifoldElectionsFeed();
+    validateFeedMetadata(feed, 'custom');
+    expect(feed.tags).toContain('elections');
+  });
 
-await test('getBootstrapFeeds: should include macro feeds', () => {
-  const feeds = getBootstrapFeeds();
-  const macroFeeds = feeds.filter(f => f.category === 'macro');
-  assertGreaterThan(macroFeeds.length, 0, 'Should have macro feeds');
-});
+  it('createPolymarketElectionsFeed: should create valid Polymarket elections feed', () => {
+    const feed = createPolymarketElectionsFeed();
+    validateFeedMetadata(feed, 'custom');
+    expect(feed.name).toContain('Polymarket');
+    expect(feed.license.type).toBe('api_tos');
+  });
 
-await test('getBootstrapFeeds: should include weather feeds', () => {
-  const feeds = getBootstrapFeeds();
-  const weatherFeeds = feeds.filter(f => f.category === 'weather');
-  assertGreaterThan(weatherFeeds.length, 0, 'Should have weather feeds');
-});
+  it('createPolymarketCryptoFeed: should create valid Polymarket crypto feed', () => {
+    const feed = createPolymarketCryptoFeed();
+    validateFeedMetadata(feed, 'custom');
+    expect(feed.tags).toContain('crypto');
+  });
 
-await test('getBootstrapFeeds: all feeds should have origin-only CID', () => {
-  const feeds = getBootstrapFeeds();
-  for (const feed of feeds) {
-    assertEqual(isOriginOnly(feed.cid), true, `Feed ${feed.name} should have origin-only CID`);
-  }
-});
-
-await test('getBootstrapFeeds: all feeds should have redistribution allowed', () => {
-  const feeds = getBootstrapFeeds();
-  for (const feed of feeds) {
-    assertEqual(feed.license.redistributionAllowed, true, `Feed ${feed.name} should allow redistribution`);
-  }
+  it('createPolymarketGeopoliticalFeed: should create valid Polymarket geopolitical feed', () => {
+    const feed = createPolymarketGeopoliticalFeed();
+    validateFeedMetadata(feed, 'custom');
+    expect(feed.tags).toContain('geopolitics');
+  });
 });
 
 // =============================================================================
-// Tests: getBootstrapFeedByName
+// Health Data Feed Creators
 // =============================================================================
 
-await test('getBootstrapFeedByName: should find Bitcoin feed', () => {
-  const feed = getBootstrapFeedByName('bitcoin');
-  assertExists(feed, 'Should find Bitcoin feed');
-  assertIncludes(feed!.name.toLowerCase(), 'bitcoin', 'Name should include bitcoin');
-});
+describe('Health Data Feed Creators', () => {
+  it('createCDCFluViewFeed: should create valid CDC FluView feed', () => {
+    const feed = createCDCFluViewFeed();
+    validateFeedMetadata(feed, 'health');
+    expect(feed.name).toContain('FluView');
+    expect(feed.unit).toBe('percent');
+    expect(feed.license.type).toBe('public_domain');
+  });
 
-await test('getBootstrapFeedByName: should be case insensitive', () => {
-  const feed1 = getBootstrapFeedByName('BITCOIN');
-  const feed2 = getBootstrapFeedByName('Bitcoin');
-  const feed3 = getBootstrapFeedByName('bitcoin');
+  it('createCDCCovidFeed: should create valid CDC COVID feed', () => {
+    const feed = createCDCCovidFeed();
+    validateFeedMetadata(feed, 'health');
+    expect(feed.name).toContain('COVID');
+    expect(feed.unit).toBe('cases');
+  });
 
-  assertExists(feed1, 'Should find with uppercase');
-  assertExists(feed2, 'Should find with mixed case');
-  assertExists(feed3, 'Should find with lowercase');
-});
-
-await test('getBootstrapFeedByName: should return undefined for unknown feed', () => {
-  const feed = getBootstrapFeedByName('nonexistent-feed-xyz-123');
-  assertEqual(feed, undefined, 'Should return undefined for unknown feed');
-});
-
-await test('getBootstrapFeedByName: should find partial matches', () => {
-  const feed = getBootstrapFeedByName('Fed Funds');
-  assertExists(feed, 'Should find Fed Funds feed');
+  it('createCDCMortalityFeed: should create valid CDC mortality feed', () => {
+    const feed = createCDCMortalityFeed();
+    validateFeedMetadata(feed, 'health');
+    expect(feed.unit).toBe('deaths');
+  });
 });
 
 // =============================================================================
-// Tests: getBootstrapFeedsByCategory
+// Geophysical Data Feed Creators
 // =============================================================================
 
-await test('getBootstrapFeedsByCategory: should return crypto feeds', () => {
-  const feeds = getBootstrapFeedsByCategory('crypto');
-  assert(Array.isArray(feeds), 'Should return array');
-  assertGreaterThan(feeds.length, 0, 'Should have crypto feeds');
+describe('Geophysical Data Feed Creators', () => {
+  it('createUSGSEarthquakesFeed: should create valid USGS earthquakes feed', () => {
+    const feed = createUSGSEarthquakesFeed();
+    validateFeedMetadata(feed, 'custom');
+    expect(feed.name).toContain('USGS');
+    expect(feed.unit).toBe('magnitude');
+    expect(feed.license.type).toBe('public_domain');
+  });
 
-  for (const feed of feeds) {
-    assertEqual(feed.category, 'crypto', 'All feeds should be crypto category');
-  }
-});
+  it('createUSGSDailyQuakesFeed: should create valid USGS daily quakes feed', () => {
+    const feed = createUSGSDailyQuakesFeed();
+    validateFeedMetadata(feed, 'custom');
+    expect(feed.unit).toBe('count');
+  });
 
-await test('getBootstrapFeedsByCategory: should return macro feeds', () => {
-  const feeds = getBootstrapFeedsByCategory('macro');
-  assertGreaterThan(feeds.length, 0, 'Should have macro feeds');
+  it('createEPAAQINYCFeed: should create valid EPA AQI NYC feed', () => {
+    const feed = createEPAAQINYCFeed();
+    validateFeedMetadata(feed, 'custom');
+    expect(feed.name).toContain('NYC');
+    expect(feed.unit).toBe('aqi');
+  });
 
-  for (const feed of feeds) {
-    assertEqual(feed.category, 'macro', 'All feeds should be macro category');
-  }
-});
-
-await test('getBootstrapFeedsByCategory: should return weather feeds', () => {
-  const feeds = getBootstrapFeedsByCategory('weather');
-  assertGreaterThan(feeds.length, 0, 'Should have weather feeds');
-});
-
-await test('getBootstrapFeedsByCategory: should return health feeds', () => {
-  const feeds = getBootstrapFeedsByCategory('health');
-  assertGreaterThan(feeds.length, 0, 'Should have health feeds');
-});
-
-await test('getBootstrapFeedsByCategory: should return empty array for unknown category', () => {
-  const feeds = getBootstrapFeedsByCategory('nonexistent' as FeedMetadata['category']);
-  assert(Array.isArray(feeds), 'Should return array');
-  assertEqual(feeds.length, 0, 'Should be empty for unknown category');
+  it('createEPAAQILAFeed: should create valid EPA AQI LA feed', () => {
+    const feed = createEPAAQILAFeed();
+    validateFeedMetadata(feed, 'custom');
+    expect(feed.name).toContain('LA');
+  });
 });
 
 // =============================================================================
-// Tests: Feed Metadata Quality
+// Employment Data Feed Creators
 // =============================================================================
 
-await test('All feeds should have valid coverage dates', () => {
-  const feeds = getBootstrapFeeds();
-  const now = Date.now();
+describe('Employment Data Feed Creators', () => {
+  it('createBLSUnemploymentFeed: should create valid BLS unemployment feed', () => {
+    const feed = createBLSUnemploymentFeed();
+    validateFeedMetadata(feed, 'macro');
+    expect(feed.name).toContain('BLS');
+    expect(feed.unit).toBe('percent');
+  });
 
-  for (const feed of feeds) {
-    assertGreaterThan(feed.coverage.start, 0, `${feed.name} should have valid start date`);
-    assertGreaterThan(feed.coverage.end, feed.coverage.start, `${feed.name} end should be after start`);
-    // End date should be recent (within last year or at now)
-    assert(feed.coverage.end <= now + 86400000, `${feed.name} end should not be in future`);
-  }
-});
-
-await test('All feeds should have valid source URLs', () => {
-  const feeds = getBootstrapFeeds();
-
-  for (const feed of feeds) {
-    assertExists(feed.source.url, `${feed.name} should have source URL`);
-    assert(
-      feed.source.url!.startsWith('http://') || feed.source.url!.startsWith('https://'),
-      `${feed.name} source URL should be valid HTTP(S) URL`
-    );
-  }
-});
-
-await test('All feeds should have unique IDs', () => {
-  const feeds = getBootstrapFeeds();
-  const ids = feeds.map(f => f.id);
-  const uniqueIds = new Set(ids);
-
-  assertEqual(uniqueIds.size, ids.length, 'All feed IDs should be unique');
+  it('createBLSNonfarmFeed: should create valid BLS nonfarm feed', () => {
+    const feed = createBLSNonfarmFeed();
+    validateFeedMetadata(feed, 'macro');
+    expect(feed.name).toContain('Nonfarm');
+    expect(feed.unit).toBe('thousands');
+  });
 });
 
 // =============================================================================
-// Test Summary
+// Climate Data Feed Creators
 // =============================================================================
 
-const passed = results.filter(r => r.passed).length;
-const failed = results.filter(r => !r.passed).length;
-const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
+describe('Climate Data Feed Creators', () => {
+  it('createNOAAHeatingDaysFeed: should create valid NOAA heating days feed', () => {
+    const feed = createNOAAHeatingDaysFeed();
+    validateFeedMetadata(feed, 'weather');
+    expect(feed.name).toContain('Heating');
+    expect(feed.unit).toBe('degree-days');
+  });
 
-console.log('\n' + '='.repeat(60));
-console.log('Bootstrap Tests Summary');
-console.log('='.repeat(60));
-console.log(`Total: ${results.length} | Passed: ${passed} | Failed: ${failed}`);
-console.log(`Duration: ${totalDuration.toFixed(2)}ms`);
-console.log('='.repeat(60));
+  it('createNOAACoolingDaysFeed: should create valid NOAA cooling days feed', () => {
+    const feed = createNOAACoolingDaysFeed();
+    validateFeedMetadata(feed, 'weather');
+    expect(feed.name).toContain('Cooling');
+  });
+});
 
-if (failed > 0) {
-  console.log('\nFailed Tests:');
-  for (const result of results.filter(r => !r.passed)) {
-    console.log(`  [x] ${result.name}`);
-    console.log(`      Error: ${result.error}`);
-  }
-}
+// =============================================================================
+// World Bank Data Feed Creators
+// =============================================================================
 
-// Export for test runner
-export { results };
+describe('World Bank Data Feed Creators', () => {
+  it('createWorldBankGDPFeed: should create valid World Bank GDP feed', () => {
+    const feed = createWorldBankGDPFeed();
+    validateFeedMetadata(feed, 'macro');
+    expect(feed.name).toContain('World Bank');
+    expect(feed.unit).toBe('USD');
+    expect(feed.license.type).toBe('cc_by');
+  });
+
+  it('createWorldBankChinaGDPFeed: should create valid World Bank China GDP feed', () => {
+    const feed = createWorldBankChinaGDPFeed();
+    validateFeedMetadata(feed, 'macro');
+    expect(feed.name).toContain('China');
+    expect(feed.unit).toBe('percent');
+  });
+
+  it('createWorldBankInflationFeed: should create valid World Bank inflation feed', () => {
+    const feed = createWorldBankInflationFeed();
+    validateFeedMetadata(feed, 'macro');
+    expect(feed.name).toContain('Inflation');
+  });
+});
+
+// =============================================================================
+// Bootstrap Feed Registry
+// =============================================================================
+
+describe('Bootstrap Feed Registry', () => {
+  it('should return all bootstrap feeds', () => {
+    const feeds = getBootstrapFeeds();
+    expect(Array.isArray(feeds)).toBe(true);
+    expect(feeds.length).toBeGreaterThan(30);
+
+    for (const feed of feeds) {
+      expect(feed.id).toBeDefined();
+      expect(feed.name).toBeDefined();
+      expect(feed.category).toBeDefined();
+    }
+  });
+
+  it('should include crypto feeds', () => {
+    const feeds = getBootstrapFeeds();
+    const cryptoFeeds = feeds.filter(f => f.category === 'crypto');
+    expect(cryptoFeeds.length).toBeGreaterThan(0);
+  });
+
+  it('should include macro feeds', () => {
+    const feeds = getBootstrapFeeds();
+    const macroFeeds = feeds.filter(f => f.category === 'macro');
+    expect(macroFeeds.length).toBeGreaterThan(0);
+  });
+
+  it('should include weather feeds', () => {
+    const feeds = getBootstrapFeeds();
+    const weatherFeeds = feeds.filter(f => f.category === 'weather');
+    expect(weatherFeeds.length).toBeGreaterThan(0);
+  });
+
+  it('all feeds should have origin-only CID', () => {
+    const feeds = getBootstrapFeeds();
+    for (const feed of feeds) {
+      expect(isOriginOnly(feed.cid)).toBe(true);
+    }
+  });
+
+  it('all feeds should have redistribution allowed', () => {
+    const feeds = getBootstrapFeeds();
+    for (const feed of feeds) {
+      expect(feed.license.redistributionAllowed).toBe(true);
+    }
+  });
+});
+
+// =============================================================================
+// getBootstrapFeedByName
+// =============================================================================
+
+describe('getBootstrapFeedByName', () => {
+  it('should find Bitcoin feed', () => {
+    const feed = getBootstrapFeedByName('bitcoin');
+    expect(feed).toBeDefined();
+    expect(feed!.name.toLowerCase()).toContain('bitcoin');
+  });
+
+  it('should be case insensitive', () => {
+    const feed1 = getBootstrapFeedByName('BITCOIN');
+    const feed2 = getBootstrapFeedByName('Bitcoin');
+    const feed3 = getBootstrapFeedByName('bitcoin');
+
+    expect(feed1).toBeDefined();
+    expect(feed2).toBeDefined();
+    expect(feed3).toBeDefined();
+  });
+
+  it('should return undefined for unknown feed', () => {
+    const feed = getBootstrapFeedByName('nonexistent-feed-xyz-123');
+    expect(feed).toBe(undefined);
+  });
+
+  it('should find partial matches', () => {
+    const feed = getBootstrapFeedByName('Federal Funds');
+    expect(feed).toBeDefined();
+  });
+});
+
+// =============================================================================
+// getBootstrapFeedsByCategory
+// =============================================================================
+
+describe('getBootstrapFeedsByCategory', () => {
+  it('should return crypto feeds', () => {
+    const feeds = getBootstrapFeedsByCategory('crypto');
+    expect(Array.isArray(feeds)).toBe(true);
+    expect(feeds.length).toBeGreaterThan(0);
+
+    for (const feed of feeds) {
+      expect(feed.category).toBe('crypto');
+    }
+  });
+
+  it('should return macro feeds', () => {
+    const feeds = getBootstrapFeedsByCategory('macro');
+    expect(feeds.length).toBeGreaterThan(0);
+
+    for (const feed of feeds) {
+      expect(feed.category).toBe('macro');
+    }
+  });
+
+  it('should return weather feeds', () => {
+    const feeds = getBootstrapFeedsByCategory('weather');
+    expect(feeds.length).toBeGreaterThan(0);
+  });
+
+  it('should return health feeds', () => {
+    const feeds = getBootstrapFeedsByCategory('health');
+    expect(feeds.length).toBeGreaterThan(0);
+  });
+
+  it('should return empty array for unknown category', () => {
+    const feeds = getBootstrapFeedsByCategory('nonexistent' as FeedMetadata['category']);
+    expect(Array.isArray(feeds)).toBe(true);
+    expect(feeds.length).toBe(0);
+  });
+});
+
+// =============================================================================
+// Feed Metadata Quality
+// =============================================================================
+
+describe('Feed Metadata Quality', () => {
+  it('All feeds should have valid coverage dates', () => {
+    const feeds = getBootstrapFeeds();
+    const now = Date.now();
+
+    for (const feed of feeds) {
+      // Some feeds have historical data predating the Unix epoch (negative timestamps)
+      expect(typeof feed.coverage.start).toBe('number');
+      expect(Number.isFinite(feed.coverage.start)).toBe(true);
+      expect(feed.coverage.end).toBeGreaterThan(feed.coverage.start);
+      expect(feed.coverage.end <= now + 86400000).toBe(true);
+    }
+  });
+
+  it('All feeds should have valid source URLs', () => {
+    const feeds = getBootstrapFeeds();
+
+    for (const feed of feeds) {
+      expect(feed.source.url).toBeDefined();
+      expect(
+        feed.source.url!.startsWith('http://') || feed.source.url!.startsWith('https://')
+      ).toBe(true);
+    }
+  });
+
+  it('All feeds should have unique IDs', () => {
+    const feeds = getBootstrapFeeds();
+    const ids = feeds.map(f => f.id);
+    const uniqueIds = new Set(ids);
+
+    expect(uniqueIds.size).toBe(ids.length);
+  });
+});

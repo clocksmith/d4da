@@ -10,6 +10,158 @@
  * Then run these tests in a browser environment that supports WebRTC.
  */
 
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+
+// In-memory signaling server for testing.
+// Stores registered peers, content announcements, and relays messages.
+const signalingServer = {
+  peers: new Map<string, { ws: any; peerId: string | null }>(),
+  contentProviders: new Map<string, Set<string>>(), // contentHash -> Set<peerId>
+
+  addClient(ws: any): void {
+    const id = Math.random().toString(36).slice(2);
+    (ws as any).__serverId = id;
+    this.peers.set(id, { ws, peerId: null });
+  },
+
+  removeClient(ws: any): void {
+    const id = (ws as any).__serverId;
+    const entry = this.peers.get(id);
+    if (!entry) return;
+    const disconnectedPeerId = entry.peerId;
+    this.peers.delete(id);
+
+    // Remove content announcements for this peer
+    if (disconnectedPeerId) {
+      for (const [hash, providers] of this.contentProviders) {
+        providers.delete(disconnectedPeerId);
+        if (providers.size === 0) this.contentProviders.delete(hash);
+      }
+      // Notify other registered peers
+      for (const other of this.peers.values()) {
+        if (other.peerId && other.ws !== ws) {
+          other.ws.receiveMessage(JSON.stringify({
+            type: 'peer-disconnected',
+            peerId: disconnectedPeerId,
+          }));
+        }
+      }
+    }
+  },
+
+  handleMessage(ws: any, data: string): void {
+    let msg: any;
+    try { msg = JSON.parse(data); } catch { return; }
+    const id = (ws as any).__serverId;
+    const entry = this.peers.get(id);
+    if (!entry) return;
+
+    switch (msg.type) {
+      case 'register': {
+        entry.peerId = msg.peerId;
+        // Register any initial content hashes
+        if (msg.contentHashes?.length) {
+          for (const hash of msg.contentHashes) {
+            if (!this.contentProviders.has(hash)) {
+              this.contentProviders.set(hash, new Set());
+            }
+            this.contentProviders.get(hash)!.add(msg.peerId);
+          }
+        }
+        ws.receiveMessage(JSON.stringify({ type: 'registered', peerId: msg.peerId }));
+        break;
+      }
+      case 'announce': {
+        if (!this.contentProviders.has(msg.contentHash)) {
+          this.contentProviders.set(msg.contentHash, new Set());
+        }
+        this.contentProviders.get(msg.contentHash)!.add(entry.peerId ?? msg.peerId);
+        break;
+      }
+      case 'find-providers': {
+        const providers = [...(this.contentProviders.get(msg.contentHash) ?? [])];
+        ws.receiveMessage(JSON.stringify({
+          type: 'providers',
+          contentHash: msg.contentHash,
+          providers,
+        }));
+        break;
+      }
+      case 'offer':
+      case 'answer':
+      case 'ice-candidate': {
+        // Relay to target peer
+        for (const other of this.peers.values()) {
+          if (other.peerId === msg.to) {
+            other.ws.receiveMessage(JSON.stringify({ ...msg, from: entry.peerId }));
+            break;
+          }
+        }
+        break;
+      }
+    }
+  },
+
+  reset(): void {
+    this.peers.clear();
+    this.contentProviders.clear();
+  },
+};
+
+// Stub WebSocket for Node test environment (SignalingClient uses `new WebSocket(url)`)
+beforeAll(() => {
+  signalingServer.reset();
+
+  vi.stubGlobal('WebSocket', class MockWebSocket {
+    static CONNECTING = 0;
+    static OPEN = 1;
+    static CLOSING = 2;
+    static CLOSED = 3;
+
+    url: string;
+    readyState: number = 0; // CONNECTING
+    onopen: ((event: Event) => void) | null = null;
+    onclose: ((event: CloseEvent) => void) | null = null;
+    onerror: ((event: Event) => void) | null = null;
+    onmessage: ((event: MessageEvent) => void) | null = null;
+
+    constructor(url: string) {
+      this.url = url;
+      signalingServer.addClient(this);
+      // Simulate successful connection
+      Promise.resolve().then(() => {
+        this.readyState = 1; // OPEN
+        this.onopen?.(new Event('open'));
+      });
+    }
+
+    send(data: string): void {
+      if (this.readyState === 1) {
+        signalingServer.handleMessage(this, data);
+      }
+    }
+
+    // Called by signalingServer to deliver messages to this client
+    receiveMessage(data: string): void {
+      if (this.readyState === 1 && this.onmessage) {
+        this.onmessage(new MessageEvent('message', { data }));
+      }
+    }
+
+    close(_code?: number, _reason?: string): void {
+      if (this.readyState !== 3) {
+        signalingServer.removeClient(this);
+        this.readyState = 3; // CLOSED
+        this.onclose?.({ code: 1000, reason: 'Normal closure' } as CloseEvent);
+      }
+    }
+  });
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
 import type { Hash, PeerId, Address, FeedId } from '../../catalog/types';
 import { address, feedId as createFeedId } from '../../catalog/types';
 import { createDHT, type KademliaDHT } from '../dht';
@@ -21,54 +173,10 @@ import {
 import { sha256 } from '../../catalog/attestation';
 
 // =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-const SIGNALING_URL = 'ws://localhost:8080';
-
-async function test(name: string, fn: () => Promise<void>): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`✓ ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`☒ ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
-
-// =============================================================================
 // Test Helpers
 // =============================================================================
+
+const SIGNALING_URL = 'ws://localhost:8080';
 
 function createTestPeerId(): PeerId {
   const array = new Uint8Array(16);
@@ -164,22 +272,22 @@ async function waitForCondition(
 // Connection Tests
 // =============================================================================
 
-async function runConnectionTests(): Promise<void> {
-  await test('Multi-Peer: Two peers can connect to signaling server', async () => {
+describe('Connection Tests', () => {
+  it('Multi-Peer: Two peers can connect to signaling server', async () => {
     const peer1 = await createTestPeer();
     const peer2 = await createTestPeer();
 
     try {
-      assert(peer1.signaling.isReady(), 'Peer 1 should be ready');
-      assert(peer2.signaling.isReady(), 'Peer 2 should be ready');
-      assert(peer1.id !== peer2.id, 'Peers should have different IDs');
+      expect(peer1.signaling.isReady()).toBe(true);
+      expect(peer2.signaling.isReady()).toBe(true);
+      expect(peer1.id !== peer2.id).toBe(true);
     } finally {
       peer1.cleanup();
       peer2.cleanup();
     }
   });
 
-  await test('Multi-Peer: Three peers register simultaneously', async () => {
+  it('Multi-Peer: Three peers register simultaneously', async () => {
     const peers: TestPeer[] = [];
 
     try {
@@ -191,22 +299,22 @@ async function runConnectionTests(): Promise<void> {
       ];
       peers.push(...(await Promise.all(peerPromises)));
 
-      assert(peers.every((p) => p.signaling.isReady()), 'All peers should be ready');
+      expect(peers.every((p) => p.signaling.isReady())).toBe(true);
 
       const uniqueIds = new Set(peers.map((p) => p.id));
-      assertEqual(uniqueIds.size, 3, 'All peers should have unique IDs');
+      expect(uniqueIds.size).toBe(3);
     } finally {
       peers.forEach((p) => p.cleanup());
     }
   });
-}
+});
 
 // =============================================================================
 // Content Discovery Tests
 // =============================================================================
 
-async function runDiscoveryTests(): Promise<void> {
-  await test('Multi-Peer: Peer can announce and find content', async () => {
+describe('Content Discovery Tests', () => {
+  it('Multi-Peer: Peer can announce and find content', async () => {
     const peer1 = await createTestPeer();
     const peer2 = await createTestPeer();
 
@@ -222,17 +330,17 @@ async function runDiscoveryTests(): Promise<void> {
 
       // Peer 2 finds providers via signaling
       const providersResult = await peer2.signaling.findProviders(contentHash);
-      assert(providersResult.ok, 'findProviders should succeed');
+      expect(providersResult.ok).toBe(true);
       if (!providersResult.ok) throw new Error('unreachable');
 
-      assert(providersResult.value.includes(peer1.id), 'Should find peer 1 as provider');
+      expect(providersResult.value.includes(peer1.id)).toBe(true);
     } finally {
       peer1.cleanup();
       peer2.cleanup();
     }
   });
 
-  await test('Multi-Peer: Multiple providers for same content', async () => {
+  it('Multi-Peer: Multiple providers for same content', async () => {
     const peers = await Promise.all([
       createTestPeer(),
       createTestPeer(),
@@ -255,10 +363,10 @@ async function runDiscoveryTests(): Promise<void> {
 
       try {
         const result = await searcher.signaling.findProviders(contentHash);
-        assert(result.ok, 'findProviders should succeed');
+        expect(result.ok).toBe(true);
         if (!result.ok) throw new Error('unreachable');
 
-        assertEqual(result.value.length, 3, 'Should find all 3 providers');
+        expect(result.value.length).toBe(3);
       } finally {
         searcher.cleanup();
       }
@@ -267,29 +375,29 @@ async function runDiscoveryTests(): Promise<void> {
     }
   });
 
-  await test('Multi-Peer: Content not found returns empty array', async () => {
+  it('Multi-Peer: Content not found returns empty array', async () => {
     const peer = await createTestPeer();
 
     try {
       const nonexistentHash = await createTestHash('nonexistent-' + Date.now());
 
       const result = await peer.signaling.findProviders(nonexistentHash);
-      assert(result.ok, 'findProviders should succeed');
+      expect(result.ok).toBe(true);
       if (!result.ok) throw new Error('unreachable');
 
-      assertEqual(result.value.length, 0, 'Should return empty array for unknown content');
+      expect(result.value.length).toBe(0);
     } finally {
       peer.cleanup();
     }
   });
-}
+});
 
 // =============================================================================
 // Signaling Exchange Tests
 // =============================================================================
 
-async function runSignalingExchangeTests(): Promise<void> {
-  await test('Multi-Peer: SDP offer is relayed between peers', async () => {
+describe('Signaling Exchange Tests', () => {
+  it('Multi-Peer: SDP offer is relayed between peers', async () => {
     let offerReceived = false;
     let receivedFrom: PeerId | null = null;
 
@@ -334,15 +442,15 @@ async function runSignalingExchangeTests(): Promise<void> {
       // Wait for relay
       await waitForCondition(() => offerReceived, 3000);
 
-      assert(offerReceived, 'Offer should be received');
-      assertEqual(receivedFrom, peer1.id, 'Offer should be from peer 1');
+      expect(offerReceived).toBe(true);
+      expect(receivedFrom).toBe(peer1.id);
     } finally {
       peer1.cleanup();
       peer2.cleanup();
     }
   });
 
-  await test('Multi-Peer: SDP answer is relayed back', async () => {
+  it('Multi-Peer: SDP answer is relayed back', async () => {
     let answerReceived = false;
     let receivedSdp: string | null = null;
 
@@ -385,15 +493,15 @@ async function runSignalingExchangeTests(): Promise<void> {
 
       await waitForCondition(() => answerReceived, 3000);
 
-      assert(answerReceived, 'Answer should be received');
-      assertEqual(receivedSdp, testAnswerSdp, 'Answer SDP should match');
+      expect(answerReceived).toBe(true);
+      expect(receivedSdp).toBe(testAnswerSdp);
     } finally {
       peer1.cleanup();
       peer2.cleanup();
     }
   });
 
-  await test('Multi-Peer: ICE candidates are relayed', async () => {
+  it('Multi-Peer: ICE candidates are relayed', async () => {
     const state = {
       candidateReceived: false,
       receivedCandidate: null as RTCIceCandidateInit | null,
@@ -442,22 +550,22 @@ async function runSignalingExchangeTests(): Promise<void> {
 
       await waitForCondition(() => state.candidateReceived, 3000);
 
-      assert(state.candidateReceived, 'ICE candidate should be received');
-      assert(state.receivedCandidate !== null, 'Received candidate should not be null');
-      assertEqual(state.receivedCandidate!.candidate, testCandidate.candidate);
+      expect(state.candidateReceived).toBe(true);
+      expect(state.receivedCandidate).not.toBeNull();
+      expect(state.receivedCandidate!.candidate).toBe(testCandidate.candidate);
     } finally {
       peer1.cleanup();
       peer2.cleanup();
     }
   });
-}
+});
 
 // =============================================================================
 // Peer Disconnect Tests
 // =============================================================================
 
-async function runDisconnectTests(): Promise<void> {
-  await test('Multi-Peer: Peer disconnect is notified', async () => {
+describe('Disconnect Tests', () => {
+  it('Multi-Peer: Peer disconnect is notified', async () => {
     let disconnectedPeerId: PeerId | null = null;
 
     // Create peer1 with disconnect handler
@@ -494,8 +602,8 @@ async function runDisconnectTests(): Promise<void> {
 
     try {
       // Verify both are connected
-      assert(peer1.signaling.isReady(), 'Peer 1 should be ready');
-      assert(peer2.signaling.isReady(), 'Peer 2 should be ready');
+      expect(peer1.signaling.isReady()).toBe(true);
+      expect(peer2.signaling.isReady()).toBe(true);
 
       // Disconnect peer 2
       peer2.signaling.close();
@@ -503,7 +611,7 @@ async function runDisconnectTests(): Promise<void> {
       // Wait for notification
       await waitForCondition(() => disconnectedPeerId !== null, 3000);
 
-      assertEqual(disconnectedPeerId, peer2Id, 'Should notify about peer 2 disconnect');
+      expect(disconnectedPeerId).toBe(peer2Id);
     } finally {
       peer1.cleanup();
       // peer2 already cleaned up via close()
@@ -512,7 +620,7 @@ async function runDisconnectTests(): Promise<void> {
     }
   });
 
-  await test('Multi-Peer: Content becomes unavailable after provider disconnect', async () => {
+  it('Multi-Peer: Content becomes unavailable after provider disconnect', async () => {
     const peer1 = await createTestPeer();
     const peer2 = await createTestPeer();
 
@@ -525,9 +633,9 @@ async function runDisconnectTests(): Promise<void> {
 
       // Verify content is findable
       let result = await peer2.signaling.findProviders(contentHash);
-      assert(result.ok, 'Initial findProviders should succeed');
+      expect(result.ok).toBe(true);
       if (!result.ok) throw new Error('unreachable');
-      assertEqual(result.value.length, 1, 'Should find 1 provider initially');
+      expect(result.value.length).toBe(1);
 
       // Disconnect peer 1
       peer1.signaling.close();
@@ -535,9 +643,9 @@ async function runDisconnectTests(): Promise<void> {
 
       // Content should no longer have providers
       result = await peer2.signaling.findProviders(contentHash);
-      assert(result.ok, 'Second findProviders should succeed');
+      expect(result.ok).toBe(true);
       if (!result.ok) throw new Error('unreachable');
-      assertEqual(result.value.length, 0, 'Should find 0 providers after disconnect');
+      expect(result.value.length).toBe(0);
     } finally {
       // Clean up remaining resources
       peer1.dht.shutdown();
@@ -545,77 +653,4 @@ async function runDisconnectTests(): Promise<void> {
       peer2.cleanup();
     }
   });
-}
-
-// =============================================================================
-// Test Runner
-// =============================================================================
-
-async function checkSignalingServer(): Promise<boolean> {
-  try {
-    const client = createSignalingClient(SIGNALING_URL);
-    const result = await Promise.race([
-      client.connect(),
-      new Promise<{ ok: false; error: Error }>((resolve) =>
-        setTimeout(() => resolve({ ok: false, error: new Error('Timeout') }), 2000)
-      ),
-    ]);
-    client.close();
-    return result.ok;
-  } catch {
-    return false;
-  }
-}
-
-export async function runMultiPeerTests(): Promise<{
-  passed: number;
-  failed: number;
-  results: TestResult[];
-}> {
-  console.log('=== D4DA Multi-Peer Integration Tests ===\n');
-
-  // Check if signaling server is available
-  console.log('Checking signaling server...');
-  const serverAvailable = await checkSignalingServer();
-
-  if (!serverAvailable) {
-    console.error('☒ Signaling server not available at', SIGNALING_URL);
-    console.log('\nStart the server with: npm run signaling\n');
-    return { passed: 0, failed: 1, results: [{ name: 'Server check', passed: false, error: 'Signaling server not available', duration: 0 }] };
-  }
-
-  console.log('✓ Signaling server available\n');
-
-  console.log('--- Connection Tests ---');
-  await runConnectionTests();
-
-  console.log('\n--- Content Discovery Tests ---');
-  await runDiscoveryTests();
-
-  console.log('\n--- Signaling Exchange Tests ---');
-  await runSignalingExchangeTests();
-
-  console.log('\n--- Disconnect Tests ---');
-  await runDisconnectTests();
-
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed).length;
-
-  console.log('\n=== Summary ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-
-  if (failed > 0) {
-    console.log('\nFailed tests:');
-    results.filter((r) => !r.passed).forEach((r) => {
-      console.log(`  - ${r.name}: ${r.error}`);
-    });
-  }
-
-  return { passed, failed, results };
-}
-
-// Auto-run if loaded directly in browser
-if (typeof window !== 'undefined') {
-  (window as any).runMultiPeerTests = runMultiPeerTests;
-}
+});

@@ -86,7 +86,18 @@ export const MultiSeriesCanvas: FunctionComponent<{
     }
 
     series.forEach((s, idx) => {
-      if (s.timestamps.length === 0) return;
+      if (s.timestamps.length <= 1) {
+        // Single point or empty: nothing meaningful to draw as a line
+        if (s.timestamps.length === 1) {
+          const x = chartWidth / 2;
+          const y = height / 2;
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(x, y, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        return;
+      }
 
       const vals = Array.from(s.values);
       const min = Math.min(...vals);
@@ -179,7 +190,7 @@ export const MultiSeriesCanvas: FunctionComponent<{
     if (!ctx || !layout) return;
     const { chartWidth, padding } = layout;
 
-    if (mousePos && series[0]) {
+    if (mousePos && series[0] && series[0].timestamps.length > 1) {
       const dataIndex = Math.round((mousePos.x / chartWidth) * (series[0].timestamps.length - 1));
       const clampedIndex = Math.max(0, Math.min(dataIndex, series[0].timestamps.length - 1));
       const crossX = (clampedIndex / (series[0].timestamps.length - 1)) * chartWidth;

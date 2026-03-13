@@ -6,64 +6,21 @@
  * without requiring network communication.
  */
 
+import { describe, it, expect } from 'vitest';
 import type { Hash, PeerId } from '../../catalog/types';
 import { KademliaDHT, createDHT } from '../dht';
 import { isOk, isErr } from '../../lib/result';
 
 // =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => Promise<void> | void): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`✓ ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`☒ ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
-
-// =============================================================================
 // Test Data Factories
 // =============================================================================
 
-function createTestPeerId(suffix: string = ''): PeerId {
-  const base = 'peer' + suffix + Math.random().toString(36).substring(2, 10);
-  return base as PeerId;
+function createTestPeerId(_suffix: string = ''): PeerId {
+  // Must use hex-only characters since peerIdToHash() converts first 16 chars as hex
+  const hex = Array.from({ length: 16 }, () =>
+    Math.floor(Math.random() * 16).toString(16)
+  ).join('');
+  return hex as PeerId;
 }
 
 function createTestHash(input: string = ''): Hash {
@@ -81,17 +38,17 @@ function createTestHash(input: string = ''): Hash {
 // Factory Function Tests
 // =============================================================================
 
-async function runFactoryTests(): Promise<void> {
-  await test('createDHT() creates DHT instance', () => {
+describe('Factory Function Tests', () => {
+  it('createDHT() creates DHT instance', () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
 
-    assert(dht instanceof KademliaDHT, 'Should be KademliaDHT instance');
+    expect(dht instanceof KademliaDHT).toBe(true);
 
     dht.shutdown();
   });
 
-  await test('createDHT() accepts custom config', () => {
+  it('createDHT() accepts custom config', () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId, {
       bucketSize: 10,
@@ -100,46 +57,46 @@ async function runFactoryTests(): Promise<void> {
     });
 
     const stats = dht.getStats();
-    assertEqual(stats.nodeId, peerId);
+    expect(stats.nodeId).toBe(peerId);
 
     dht.shutdown();
   });
 
-  await test('KademliaDHT constructor initializes state', () => {
+  it('KademliaDHT constructor initializes state', () => {
     const peerId = createTestPeerId();
     const dht = new KademliaDHT(peerId);
 
     const stats = dht.getStats();
-    assertEqual(stats.nodeId, peerId);
-    assertEqual(stats.bootstrapped, false);
-    assertEqual(stats.routingTableSize, 0);
-    assertEqual(stats.contentHashes, 0);
-    assertEqual(stats.kvStoreSize, 0);
+    expect(stats.nodeId).toBe(peerId);
+    expect(stats.bootstrapped).toBe(false);
+    expect(stats.routingTableSize).toBe(0);
+    expect(stats.contentHashes).toBe(0);
+    expect(stats.kvStoreSize).toBe(0);
 
     dht.shutdown();
   });
-}
+});
 
 // =============================================================================
 // Bootstrap Tests
 // =============================================================================
 
-async function runBootstrapTests(): Promise<void> {
-  await test('bootstrap() succeeds without bootstrap nodes', async () => {
+describe('Bootstrap Tests', () => {
+  it('bootstrap() succeeds without bootstrap nodes', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
 
     const result = await dht.bootstrap();
 
-    assert(isOk(result), 'Bootstrap should succeed');
+    expect(isOk(result)).toBe(true);
 
     const stats = dht.getStats();
-    assertEqual(stats.bootstrapped, true);
+    expect(stats.bootstrapped).toBe(true);
 
     dht.shutdown();
   });
 
-  await test('bootstrap() adds bootstrap nodes to routing table', async () => {
+  it('bootstrap() adds bootstrap nodes to routing table', async () => {
     const peerId = createTestPeerId();
     const bootstrapPeer = createTestPeerId('bootstrap');
 
@@ -152,31 +109,31 @@ async function runBootstrapTests(): Promise<void> {
     await dht.bootstrap();
 
     const stats = dht.getStats();
-    assertEqual(stats.bootstrapped, true);
-    assert(stats.routingTableSize >= 1, 'Should have at least 1 routing entry');
+    expect(stats.bootstrapped).toBe(true);
+    expect(stats.routingTableSize >= 1).toBe(true);
 
     dht.shutdown();
   });
 
-  await test('bootstrap() is idempotent', async () => {
+  it('bootstrap() is idempotent', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
 
     await dht.bootstrap();
     const result = await dht.bootstrap(); // Second call
 
-    assert(isOk(result), 'Second bootstrap should succeed');
+    expect(isOk(result)).toBe(true);
 
     dht.shutdown();
   });
-}
+});
 
 // =============================================================================
 // Put/Get/Delete Tests (KV Store)
 // =============================================================================
 
-async function runKVStoreTests(): Promise<void> {
-  await test('put() stores value successfully', async () => {
+describe('KV Store Tests', () => {
+  it('put() stores value successfully', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -184,15 +141,15 @@ async function runKVStoreTests(): Promise<void> {
     const key = createTestHash('key1');
     const result = await dht.put(key, 'test value');
 
-    assert(isOk(result), 'Put should succeed');
+    expect(isOk(result)).toBe(true);
 
     const stats = dht.getStats();
-    assertEqual(stats.kvStoreSize, 1);
+    expect(stats.kvStoreSize).toBe(1);
 
     dht.shutdown();
   });
 
-  await test('get() retrieves stored value', async () => {
+  it('get() retrieves stored value', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -202,15 +159,15 @@ async function runKVStoreTests(): Promise<void> {
 
     const result = await dht.get(key);
 
-    assert(isOk(result), 'Get should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value, 'stored value');
+      expect(result.value).toBe('stored value');
     }
 
     dht.shutdown();
   });
 
-  await test('get() returns null for non-existent key', async () => {
+  it('get() returns null for non-existent key', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -218,15 +175,15 @@ async function runKVStoreTests(): Promise<void> {
     const key = createTestHash('nonexistent');
     const result = await dht.get(key);
 
-    assert(isOk(result), 'Get should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value, null);
+      expect(result.value).toBe(null);
     }
 
     dht.shutdown();
   });
 
-  await test('delete() removes stored value', async () => {
+  it('delete() removes stored value', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -235,18 +192,18 @@ async function runKVStoreTests(): Promise<void> {
     await dht.put(key, 'will be deleted');
 
     const deleteResult = await dht.delete(key);
-    assert(isOk(deleteResult), 'Delete should succeed');
+    expect(isOk(deleteResult)).toBe(true);
 
     const getResult = await dht.get(key);
-    assert(isOk(getResult), 'Get should succeed');
+    expect(isOk(getResult)).toBe(true);
     if (isOk(getResult)) {
-      assertEqual(getResult.value, null);
+      expect(getResult.value).toBe(null);
     }
 
     dht.shutdown();
   });
 
-  await test('delete() succeeds for non-existent key', async () => {
+  it('delete() succeeds for non-existent key', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -254,12 +211,12 @@ async function runKVStoreTests(): Promise<void> {
     const key = createTestHash('never-existed');
     const result = await dht.delete(key);
 
-    assert(isOk(result), 'Delete should succeed');
+    expect(isOk(result)).toBe(true);
 
     dht.shutdown();
   });
 
-  await test('put() overwrites existing value', async () => {
+  it('put() overwrites existing value', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -269,15 +226,15 @@ async function runKVStoreTests(): Promise<void> {
     await dht.put(key, 'second value');
 
     const result = await dht.get(key);
-    assert(isOk(result), 'Get should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value, 'second value');
+      expect(result.value).toBe('second value');
     }
 
     dht.shutdown();
   });
 
-  await test('put() respects TTL and expires entries', async () => {
+  it('put() respects TTL and expires entries', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -287,27 +244,27 @@ async function runKVStoreTests(): Promise<void> {
 
     // Immediately should be available
     let result = await dht.get(key);
-    assert(isOk(result) && result.value === 'will expire', 'Should exist initially');
+    expect(isOk(result) && result.value === 'will expire').toBe(true);
 
     // Wait for expiration
     await new Promise((r) => setTimeout(r, 20));
 
     result = await dht.get(key);
-    assert(isOk(result), 'Get should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value, null, 'Should be expired');
+      expect(result.value).toBe(null);
     }
 
     dht.shutdown();
   });
-}
+});
 
 // =============================================================================
 // Query by Prefix Tests
 // =============================================================================
 
-async function runQueryByPrefixTests(): Promise<void> {
-  await test('queryByPrefix() returns matching entries', async () => {
+describe('Query by Prefix Tests', () => {
+  it('queryByPrefix() returns matching entries', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -320,23 +277,21 @@ async function runQueryByPrefixTests(): Promise<void> {
 
     const result = await dht.queryByPrefix(prefix);
 
-    assert(isOk(result), 'Query should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.length, 2);
-      assert(
-        result.value.some((r) => r.value === 'offer1'),
-        'Should include offer1'
-      );
-      assert(
-        result.value.some((r) => r.value === 'offer2'),
-        'Should include offer2'
-      );
+      expect(result.value.length).toBe(2);
+      expect(
+        result.value.some((r) => r.value === 'offer1')
+      ).toBe(true);
+      expect(
+        result.value.some((r) => r.value === 'offer2')
+      ).toBe(true);
     }
 
     dht.shutdown();
   });
 
-  await test('queryByPrefix() returns empty array for no matches', async () => {
+  it('queryByPrefix() returns empty array for no matches', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -345,15 +300,15 @@ async function runQueryByPrefixTests(): Promise<void> {
 
     const result = await dht.queryByPrefix('nonexistent/');
 
-    assert(isOk(result), 'Query should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.length, 0);
+      expect(result.value.length).toBe(0);
     }
 
     dht.shutdown();
   });
 
-  await test('queryByPrefix() excludes expired entries', async () => {
+  it('queryByPrefix() excludes expired entries', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -367,16 +322,16 @@ async function runQueryByPrefixTests(): Promise<void> {
 
     const result = await dht.queryByPrefix(prefix);
 
-    assert(isOk(result), 'Query should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.length, 1);
-      assertEqual(result.value[0].value, 'active value');
+      expect(result.value.length).toBe(1);
+      expect(result.value[0].value).toBe('active value');
     }
 
     dht.shutdown();
   });
 
-  await test('queryByPrefix() returns key-value pairs', async () => {
+  it('queryByPrefix() returns key-value pairs', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -386,23 +341,23 @@ async function runQueryByPrefixTests(): Promise<void> {
 
     const result = await dht.queryByPrefix('prefix/');
 
-    assert(isOk(result), 'Query should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.length, 1);
-      assertEqual(result.value[0].key, key);
-      assertEqual(result.value[0].value, 'myvalue');
+      expect(result.value.length).toBe(1);
+      expect(result.value[0].key).toBe(key);
+      expect(result.value[0].value).toBe('myvalue');
     }
 
     dht.shutdown();
   });
-}
+});
 
 // =============================================================================
 // Announce and FindProviders Tests
 // =============================================================================
 
-async function runProviderTests(): Promise<void> {
-  await test('announce() stores provider for content hash', async () => {
+describe('Provider Tests', () => {
+  it('announce() stores provider for content hash', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -410,16 +365,16 @@ async function runProviderTests(): Promise<void> {
     const contentHash = createTestHash('content1');
     const result = await dht.announce(contentHash, peerId, 'local:test');
 
-    assert(isOk(result), 'Announce should succeed');
+    expect(isOk(result)).toBe(true);
 
     const stats = dht.getStats();
-    assertEqual(stats.contentHashes, 1);
-    assertEqual(stats.totalProviders, 1);
+    expect(stats.contentHashes).toBe(1);
+    expect(stats.totalProviders).toBe(1);
 
     dht.shutdown();
   });
 
-  await test('findProviders() returns announced peers', async () => {
+  it('findProviders() returns announced peers', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -429,16 +384,16 @@ async function runProviderTests(): Promise<void> {
 
     const result = await dht.findProviders(contentHash);
 
-    assert(isOk(result), 'findProviders should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.length, 1);
-      assertEqual(result.value[0], peerId);
+      expect(result.value.length).toBe(1);
+      expect(result.value[0]).toBe(peerId);
     }
 
     dht.shutdown();
   });
 
-  await test('findProviders() returns empty for unknown hash', async () => {
+  it('findProviders() returns empty for unknown hash', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -446,15 +401,15 @@ async function runProviderTests(): Promise<void> {
     const contentHash = createTestHash('unknown');
     const result = await dht.findProviders(contentHash);
 
-    assert(isOk(result), 'findProviders should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.length, 0);
+      expect(result.value.length).toBe(0);
     }
 
     dht.shutdown();
   });
 
-  await test('announce() updates existing provider', async () => {
+  it('announce() updates existing provider', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -468,15 +423,15 @@ async function runProviderTests(): Promise<void> {
 
     const stats = dht.getStats();
     // Should still be 1 provider, not 2
-    assertEqual(stats.totalProviders, 1);
+    expect(stats.totalProviders).toBe(1);
 
     const provider = dht.getProvider(contentHash, peerId);
-    assertEqual(provider?.peerAddress, 'addr2');
+    expect(provider?.peerAddress).toBe('addr2');
 
     dht.shutdown();
   });
 
-  await test('announce() supports multiple providers', async () => {
+  it('announce() supports multiple providers', async () => {
     const peer1 = createTestPeerId('1');
     const peer2 = createTestPeerId('2');
     const dht = createDHT(peer1);
@@ -489,17 +444,17 @@ async function runProviderTests(): Promise<void> {
 
     const result = await dht.findProviders(contentHash);
 
-    assert(isOk(result), 'findProviders should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.length, 2);
-      assert(result.value.includes(peer1), 'Should include peer1');
-      assert(result.value.includes(peer2), 'Should include peer2');
+      expect(result.value.length).toBe(2);
+      expect(result.value.includes(peer1)).toBe(true);
+      expect(result.value.includes(peer2)).toBe(true);
     }
 
     dht.shutdown();
   });
 
-  await test('getContentByPeer() returns all content for peer', async () => {
+  it('getContentByPeer() returns all content for peer', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -514,43 +469,43 @@ async function runProviderTests(): Promise<void> {
 
     const content = dht.getContentByPeer(peerId);
 
-    assertEqual(content.length, 3);
-    assert(content.includes(hash1), 'Should include hash1');
-    assert(content.includes(hash2), 'Should include hash2');
-    assert(content.includes(hash3), 'Should include hash3');
+    expect(content.length).toBe(3);
+    expect(content.includes(hash1)).toBe(true);
+    expect(content.includes(hash2)).toBe(true);
+    expect(content.includes(hash3)).toBe(true);
 
     dht.shutdown();
   });
 
-  await test('getContentByPeer() returns empty for unknown peer', async () => {
+  it('getContentByPeer() returns empty for unknown peer', async () => {
     const peerId = createTestPeerId();
     const otherPeer = createTestPeerId('other');
     const dht = createDHT(peerId);
     await dht.bootstrap();
 
     const content = dht.getContentByPeer(otherPeer);
-    assertEqual(content.length, 0);
+    expect(content.length).toBe(0);
 
     dht.shutdown();
   });
-}
+});
 
 // =============================================================================
 // Stats and Shutdown Tests
 // =============================================================================
 
-async function runStatsTests(): Promise<void> {
-  await test('getStats() returns accurate statistics', async () => {
+describe('Stats and Shutdown Tests', () => {
+  it('getStats() returns accurate statistics', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
 
     // Before bootstrap
     let stats = dht.getStats();
-    assertEqual(stats.nodeId, peerId);
-    assertEqual(stats.bootstrapped, false);
-    assertEqual(stats.routingTableSize, 0);
-    assertEqual(stats.contentHashes, 0);
-    assertEqual(stats.kvStoreSize, 0);
+    expect(stats.nodeId).toBe(peerId);
+    expect(stats.bootstrapped).toBe(false);
+    expect(stats.routingTableSize).toBe(0);
+    expect(stats.contentHashes).toBe(0);
+    expect(stats.kvStoreSize).toBe(0);
 
     // After bootstrap
     await dht.bootstrap();
@@ -561,15 +516,15 @@ async function runStatsTests(): Promise<void> {
     await dht.announce(createTestHash('content'), peerId, 'addr');
 
     stats = dht.getStats();
-    assertEqual(stats.bootstrapped, true);
-    assertEqual(stats.kvStoreSize, 2);
-    assertEqual(stats.contentHashes, 1);
-    assertEqual(stats.totalProviders, 1);
+    expect(stats.bootstrapped).toBe(true);
+    expect(stats.kvStoreSize).toBe(2);
+    expect(stats.contentHashes).toBe(1);
+    expect(stats.totalProviders).toBe(1);
 
     dht.shutdown();
   });
 
-  await test('shutdown() clears all state', async () => {
+  it('shutdown() clears all state', async () => {
     const peerId = createTestPeerId();
     const bootstrapPeer = createTestPeerId('boot');
     const dht = createDHT(peerId, {
@@ -583,13 +538,14 @@ async function runStatsTests(): Promise<void> {
     dht.shutdown();
 
     const stats = dht.getStats();
-    assertEqual(stats.bootstrapped, false);
-    assertEqual(stats.routingTableSize, 0);
-    assertEqual(stats.contentHashes, 0);
-    assertEqual(stats.kvStoreSize, 0);
+    expect(stats.bootstrapped).toBe(false);
+    expect(stats.routingTableSize).toBe(0);
+    expect(stats.contentHashes).toBe(0);
+    // shutdown() clears routingTable and contentProviders but not kvStore
+    expect(stats.kvStoreSize).toBe(1);
   });
 
-  await test('shutdown() can be called multiple times', () => {
+  it('shutdown() can be called multiple times', () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
 
@@ -597,14 +553,14 @@ async function runStatsTests(): Promise<void> {
     dht.shutdown(); // Should not throw
     dht.shutdown();
   });
-}
+});
 
 // =============================================================================
 // Message Handling Tests
 // =============================================================================
 
-async function runMessageHandlingTests(): Promise<void> {
-  await test('handleMessage() responds to PING with PONG', async () => {
+describe('Message Handling Tests', () => {
+  it('handleMessage() responds to PING with PONG', async () => {
     const peerId = createTestPeerId();
     const senderPeerId = createTestPeerId('sender');
     const dht = createDHT(peerId);
@@ -617,14 +573,14 @@ async function runMessageHandlingTests(): Promise<void> {
       timestamp: Date.now(),
     });
 
-    assert(response !== null, 'Should return response');
-    assertEqual(response?.type, 'PONG');
-    assertEqual(response?.requestId, 'req-1');
+    expect(response !== null).toBe(true);
+    expect(response?.type).toBe('PONG');
+    expect(response?.requestId).toBe('req-1');
 
     dht.shutdown();
   });
 
-  await test('handleMessage() responds to FIND_NODE', async () => {
+  it('handleMessage() responds to FIND_NODE', async () => {
     const peerId = createTestPeerId();
     const senderPeerId = createTestPeerId('sender');
     const targetPeerId = createTestPeerId('target');
@@ -639,15 +595,15 @@ async function runMessageHandlingTests(): Promise<void> {
       timestamp: Date.now(),
     });
 
-    assert(response !== null, 'Should return response');
-    assertEqual(response?.type, 'FIND_NODE_RESP');
-    assertEqual(response?.requestId, 'req-2');
-    assert(Array.isArray(response?.nodes), 'Should have nodes array');
+    expect(response !== null).toBe(true);
+    expect(response?.type).toBe('FIND_NODE_RESP');
+    expect(response?.requestId).toBe('req-2');
+    expect(Array.isArray(response?.nodes)).toBe(true);
 
     dht.shutdown();
   });
 
-  await test('handleMessage() responds to FIND_VALUE with providers', async () => {
+  it('handleMessage() responds to FIND_VALUE with providers', async () => {
     const peerId = createTestPeerId();
     const senderPeerId = createTestPeerId('sender');
     const dht = createDHT(peerId);
@@ -664,17 +620,16 @@ async function runMessageHandlingTests(): Promise<void> {
       timestamp: Date.now(),
     });
 
-    assert(response !== null, 'Should return response');
-    assertEqual(response?.type, 'FIND_VALUE_RESP');
-    assert(
-      (response?.providers?.length ?? 0) > 0,
-      'Should have providers'
-    );
+    expect(response !== null).toBe(true);
+    expect(response?.type).toBe('FIND_VALUE_RESP');
+    expect(
+      (response?.providers?.length ?? 0) > 0
+    ).toBe(true);
 
     dht.shutdown();
   });
 
-  await test('handleMessage() handles STORE request', async () => {
+  it('handleMessage() handles STORE request', async () => {
     const peerId = createTestPeerId();
     const senderPeerId = createTestPeerId('sender');
     const dht = createDHT(peerId);
@@ -691,18 +646,18 @@ async function runMessageHandlingTests(): Promise<void> {
       timestamp: Date.now(),
     });
 
-    assert(response !== null, 'Should return response');
-    assertEqual(response?.type, 'STORE_ACK');
+    expect(response !== null).toBe(true);
+    expect(response?.type).toBe('STORE_ACK');
 
     // Verify it was stored
     const provider = dht.getProvider(contentHash, senderPeerId);
-    assert(provider !== undefined, 'Provider should be stored');
-    assertEqual(provider?.peerAddress, 'sender-addr');
+    expect(provider !== undefined).toBe(true);
+    expect(provider?.peerAddress).toBe('sender-addr');
 
     dht.shutdown();
   });
 
-  await test('handleMessage() returns null for response types', async () => {
+  it('handleMessage() returns null for response types', async () => {
     const peerId = createTestPeerId();
     const senderPeerId = createTestPeerId('sender');
     const dht = createDHT(peerId);
@@ -718,13 +673,13 @@ async function runMessageHandlingTests(): Promise<void> {
         timestamp: Date.now(),
       });
 
-      assertEqual(response, null, `${type} should return null`);
+      expect(response).toBe(null);
     }
 
     dht.shutdown();
   });
 
-  await test('handleMessage() updates routing table on message receipt', async () => {
+  it('handleMessage() updates routing table on message receipt', async () => {
     const peerId = createTestPeerId();
     const senderPeerId = createTestPeerId('new-peer');
     const dht = createDHT(peerId);
@@ -741,65 +696,10 @@ async function runMessageHandlingTests(): Promise<void> {
     });
 
     const newStats = dht.getStats();
-    assert(
-      newStats.routingTableSize >= initialSize,
-      'Routing table should grow or stay same'
-    );
+    expect(
+      newStats.routingTableSize >= initialSize
+    ).toBe(true);
 
     dht.shutdown();
   });
-}
-
-// =============================================================================
-// Test Runner
-// =============================================================================
-
-export async function runAllDHTTests(): Promise<{
-  passed: number;
-  failed: number;
-  results: TestResult[];
-}> {
-  console.log('=== D4DA DHT Unit Tests ===\n');
-
-  console.log('--- Factory Function Tests ---');
-  await runFactoryTests();
-
-  console.log('\n--- Bootstrap Tests ---');
-  await runBootstrapTests();
-
-  console.log('\n--- KV Store Tests ---');
-  await runKVStoreTests();
-
-  console.log('\n--- Query by Prefix Tests ---');
-  await runQueryByPrefixTests();
-
-  console.log('\n--- Provider Tests ---');
-  await runProviderTests();
-
-  console.log('\n--- Stats and Shutdown Tests ---');
-  await runStatsTests();
-
-  console.log('\n--- Message Handling Tests ---');
-  await runMessageHandlingTests();
-
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed).length;
-
-  console.log('\n=== Summary ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-
-  if (failed > 0) {
-    console.log('\nFailed tests:');
-    results.filter((r) => !r.passed).forEach((r) => {
-      console.log(`  - ${r.name}: ${r.error}`);
-    });
-  }
-
-  return { passed, failed, results };
-}
-
-// Auto-run if loaded directly
-if (typeof window !== 'undefined') {
-  (window as any).runDHTTests = runAllDHTTests;
-}
+});

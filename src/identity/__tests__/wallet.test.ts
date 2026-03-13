@@ -6,6 +6,8 @@
  * without requiring actual browser wallet extensions.
  */
 
+import { describe, it, expect } from 'vitest';
+
 import {
   WalletManager,
   createWalletManager,
@@ -20,53 +22,6 @@ import {
 } from '../wallet';
 import { isOk, isErr } from '../../lib/result';
 import type { Address } from '../../catalog/types';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => Promise<void> | void): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`[PASS] ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`[FAIL] ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
 
 // =============================================================================
 // Mock Ethereum Provider
@@ -154,31 +109,31 @@ function restoreEthereum(): void {
 // Initial State Tests
 // =============================================================================
 
-async function runInitialStateTests(): Promise<void> {
-  await test('WalletManager starts in disconnected state', () => {
+describe('Initial State Tests', () => {
+  it('WalletManager starts in disconnected state', () => {
     const wallet = new WalletManager();
-    assertEqual(wallet.getState(), 'disconnected');
-    assertEqual(wallet.isConnected(), false);
-    assertEqual(wallet.getAddress(), null);
-    assertEqual(wallet.getInfo(), null);
+    expect(wallet.getState()).toBe('disconnected');
+    expect(wallet.isConnected()).toBe(false);
+    expect(wallet.getAddress()).toBeNull();
+    expect(wallet.getInfo()).toBeNull();
   });
 
-  await test('WalletManager accepts custom network mode', () => {
+  it('WalletManager accepts custom network mode', () => {
     const mainnetWallet = new WalletManager({}, 'mainnet');
     const testnetWallet = new WalletManager({}, 'testnet');
 
     // Both should start disconnected
-    assertEqual(mainnetWallet.getState(), 'disconnected');
-    assertEqual(testnetWallet.getState(), 'disconnected');
+    expect(mainnetWallet.getState()).toBe('disconnected');
+    expect(testnetWallet.getState()).toBe('disconnected');
   });
 
-  await test('createWalletManager factory creates instance', () => {
+  it('createWalletManager factory creates instance', () => {
     const wallet = createWalletManager();
-    assert(wallet instanceof WalletManager, 'Should be WalletManager instance');
-    assertEqual(wallet.getState(), 'disconnected');
+    expect(wallet instanceof WalletManager).toBe(true);
+    expect(wallet.getState()).toBe('disconnected');
   });
 
-  await test('createWalletManager accepts handlers and network mode', () => {
+  it('createWalletManager accepts handlers and network mode', () => {
     let stateChanged = false;
     const handlers: WalletEventHandlers = {
       onStateChange: () => {
@@ -187,16 +142,16 @@ async function runInitialStateTests(): Promise<void> {
     };
 
     const wallet = createWalletManager(handlers, 'testnet');
-    assert(wallet instanceof WalletManager, 'Should be WalletManager instance');
+    expect(wallet instanceof WalletManager).toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Connection Tests
 // =============================================================================
 
-async function runConnectionTests(): Promise<void> {
-  await test('connect() fails without ethereum provider', async () => {
+describe('Connection Tests', () => {
+  it('connect() fails without ethereum provider', async () => {
     restoreEthereum();
     (globalThis as any).window = (globalThis as any).window || {};
     (globalThis as any).window.ethereum = undefined;
@@ -204,17 +159,16 @@ async function runConnectionTests(): Promise<void> {
     const wallet = new WalletManager();
     const result = await wallet.connect();
 
-    assert(isErr(result), 'Should return error');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assert(
-        result.error.message.includes('No wallet provider'),
-        'Should mention no wallet provider'
-      );
+      expect(
+        result.error.message.includes('No wallet provider')
+      ).toBe(true);
     }
-    assertEqual(wallet.getState(), 'disconnected');
+    expect(wallet.getState()).toBe('disconnected');
   });
 
-  await test('connect() succeeds with valid provider', async () => {
+  it('connect() succeeds with valid provider', async () => {
     const mockProvider = createMockProvider({
       accounts: ['0xabcdef1234567890abcdef1234567890abcdef12'],
       chainId: BASE_MAINNET_CHAIN_ID,
@@ -224,19 +178,19 @@ async function runConnectionTests(): Promise<void> {
     const wallet = new WalletManager();
     const result = await wallet.connect();
 
-    assert(isOk(result), 'Should return success');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.chainId, BASE_MAINNET_CHAIN_ID);
-      assertEqual(result.value.isBase, true);
-      assertEqual(result.value.isTestnet, false);
+      expect(result.value.chainId).toBe(BASE_MAINNET_CHAIN_ID);
+      expect(result.value.isBase).toBe(true);
+      expect(result.value.isTestnet).toBe(false);
     }
-    assertEqual(wallet.getState(), 'connected');
-    assertEqual(wallet.isConnected(), true);
+    expect(wallet.getState()).toBe('connected');
+    expect(wallet.isConnected()).toBe(true);
 
     restoreEthereum();
   });
 
-  await test('connect() handles empty accounts', async () => {
+  it('connect() handles empty accounts', async () => {
     const mockProvider = createMockProvider({
       accounts: [],
       chainId: BASE_MAINNET_CHAIN_ID,
@@ -246,16 +200,16 @@ async function runConnectionTests(): Promise<void> {
     const wallet = new WalletManager();
     const result = await wallet.connect();
 
-    assert(isErr(result), 'Should return error');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assert(result.error.message.includes('No accounts'), 'Should mention no accounts');
+      expect(result.error.message.includes('No accounts')).toBe(true);
     }
-    assertEqual(wallet.getState(), 'error');
+    expect(wallet.getState()).toBe('error');
 
     restoreEthereum();
   });
 
-  await test('connect() handles user rejection', async () => {
+  it('connect() handles user rejection', async () => {
     const mockProvider = createMockProvider({
       shouldReject: true,
       rejectMessage: 'User rejected the request',
@@ -265,13 +219,13 @@ async function runConnectionTests(): Promise<void> {
     const wallet = new WalletManager();
     const result = await wallet.connect();
 
-    assert(isErr(result), 'Should return error');
-    assertEqual(wallet.getState(), 'error');
+    expect(isErr(result)).toBe(true);
+    expect(wallet.getState()).toBe('error');
 
     restoreEthereum();
   });
 
-  await test('connect() triggers state change callback', async () => {
+  it('connect() triggers state change callback', async () => {
     const mockProvider = createMockProvider();
     setupMockEthereum(mockProvider);
 
@@ -282,13 +236,13 @@ async function runConnectionTests(): Promise<void> {
 
     await wallet.connect();
 
-    assert(states.includes('connecting'), 'Should have connecting state');
-    assert(states.includes('connected'), 'Should have connected state');
+    expect(states.includes('connecting')).toBe(true);
+    expect(states.includes('connected')).toBe(true);
 
     restoreEthereum();
   });
 
-  await test('connect() triggers account change callback', async () => {
+  it('connect() triggers account change callback', async () => {
     const mockProvider = createMockProvider({
       accounts: ['0x1234567890123456789012345678901234567890'],
     });
@@ -303,41 +257,40 @@ async function runConnectionTests(): Promise<void> {
 
     await wallet.connect();
 
-    assertEqual(
-      receivedAddress,
+    expect(receivedAddress).toBe(
       '0x1234567890123456789012345678901234567890' as Address
     );
 
     restoreEthereum();
   });
-}
+});
 
 // =============================================================================
 // Disconnection Tests
 // =============================================================================
 
-async function runDisconnectionTests(): Promise<void> {
-  await test('disconnect() resets state', async () => {
+describe('Disconnection Tests', () => {
+  it('disconnect() resets state', async () => {
     const mockProvider = createMockProvider();
     setupMockEthereum(mockProvider);
 
     const wallet = new WalletManager();
     await wallet.connect();
-    assertEqual(wallet.isConnected(), true);
+    expect(wallet.isConnected()).toBe(true);
 
     wallet.disconnect();
 
-    assertEqual(wallet.getState(), 'disconnected');
-    assertEqual(wallet.isConnected(), false);
-    assertEqual(wallet.getAddress(), null);
-    assertEqual(wallet.getInfo(), null);
-    assertEqual(wallet.getWalletClient(), null);
-    assertEqual(wallet.getPublicClient(), null);
+    expect(wallet.getState()).toBe('disconnected');
+    expect(wallet.isConnected()).toBe(false);
+    expect(wallet.getAddress()).toBeNull();
+    expect(wallet.getInfo()).toBeNull();
+    expect(wallet.getWalletClient()).toBeNull();
+    expect(wallet.getPublicClient()).toBeNull();
 
     restoreEthereum();
   });
 
-  await test('disconnect() triggers callbacks', async () => {
+  it('disconnect() triggers callbacks', async () => {
     const mockProvider = createMockProvider();
     setupMockEthereum(mockProvider);
 
@@ -356,19 +309,19 @@ async function runDisconnectionTests(): Promise<void> {
     await wallet.connect();
     wallet.disconnect();
 
-    assertEqual(lastState, 'disconnected');
-    assertEqual(lastAddress, null);
+    expect(lastState).toBe('disconnected');
+    expect(lastAddress).toBeNull();
 
     restoreEthereum();
   });
-}
+});
 
 // =============================================================================
 // Chain/Network Tests
 // =============================================================================
 
-async function runChainTests(): Promise<void> {
-  await test('isOnBase() returns true for Base mainnet', async () => {
+describe('Chain/Network Tests', () => {
+  it('isOnBase() returns true for Base mainnet', async () => {
     const mockProvider = createMockProvider({
       chainId: BASE_MAINNET_CHAIN_ID,
     });
@@ -377,12 +330,12 @@ async function runChainTests(): Promise<void> {
     const wallet = new WalletManager();
     await wallet.connect();
 
-    assertEqual(wallet.isOnBase(), true);
+    expect(wallet.isOnBase()).toBe(true);
 
     restoreEthereum();
   });
 
-  await test('isOnBase() returns true for Base Sepolia', async () => {
+  it('isOnBase() returns true for Base Sepolia', async () => {
     const mockProvider = createMockProvider({
       chainId: BASE_SEPOLIA_CHAIN_ID,
     });
@@ -391,12 +344,12 @@ async function runChainTests(): Promise<void> {
     const wallet = new WalletManager({}, 'testnet');
     await wallet.connect();
 
-    assertEqual(wallet.isOnBase(), true);
+    expect(wallet.isOnBase()).toBe(true);
 
     restoreEthereum();
   });
 
-  await test('isOnBase() returns false for other chains', async () => {
+  it('isOnBase() returns false for other chains', async () => {
     const mockProvider = createMockProvider({
       chainId: 1, // Ethereum mainnet
     });
@@ -405,12 +358,12 @@ async function runChainTests(): Promise<void> {
     const wallet = new WalletManager();
     await wallet.connect();
 
-    assertEqual(wallet.isOnBase(), false);
+    expect(wallet.isOnBase()).toBe(false);
 
     restoreEthereum();
   });
 
-  await test('getInfo() includes correct chain info', async () => {
+  it('getInfo() includes correct chain info', async () => {
     const mockProvider = createMockProvider({
       chainId: BASE_SEPOLIA_CHAIN_ID,
     });
@@ -420,18 +373,18 @@ async function runChainTests(): Promise<void> {
     await wallet.connect();
 
     const info = wallet.getInfo();
-    assert(info !== null, 'Info should not be null');
+    expect(info !== null).toBe(true);
     if (info) {
-      assertEqual(info.chainId, BASE_SEPOLIA_CHAIN_ID);
-      assertEqual(info.isBase, true);
-      assertEqual(info.isTestnet, true);
-      assertEqual(info.chainName, 'Base Sepolia');
+      expect(info.chainId).toBe(BASE_SEPOLIA_CHAIN_ID);
+      expect(info.isBase).toBe(true);
+      expect(info.isTestnet).toBe(true);
+      expect(info.chainName).toBe('Base Sepolia');
     }
 
     restoreEthereum();
   });
 
-  await test('switchToBase() succeeds when provider supports it', async () => {
+  it('switchToBase() succeeds when provider supports it', async () => {
     const mockProvider = createMockProvider({
       chainId: 1, // Start on Ethereum mainnet
     });
@@ -441,12 +394,12 @@ async function runChainTests(): Promise<void> {
     await wallet.connect();
 
     const result = await wallet.switchToBase();
-    assert(isOk(result), 'Should succeed');
+    expect(isOk(result)).toBe(true);
 
     restoreEthereum();
   });
 
-  await test('switchToBase() fails without provider', async () => {
+  it('switchToBase() fails without provider', async () => {
     restoreEthereum();
     (globalThis as any).window = (globalThis as any).window || {};
     (globalThis as any).window.ethereum = undefined;
@@ -454,35 +407,33 @@ async function runChainTests(): Promise<void> {
     const wallet = new WalletManager();
     const result = await wallet.switchToBase();
 
-    assert(isErr(result), 'Should return error');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assert(
-        result.error.message.includes('No wallet provider'),
-        'Should mention no wallet provider'
-      );
+      expect(
+        result.error.message.includes('No wallet provider')
+      ).toBe(true);
     }
   });
-}
+});
 
 // =============================================================================
 // Signing Tests
 // =============================================================================
 
-async function runSigningTests(): Promise<void> {
-  await test('signMessage() fails when not connected', async () => {
+describe('Signing Tests', () => {
+  it('signMessage() fails when not connected', async () => {
     const wallet = new WalletManager();
     const result = await wallet.signMessage('test message');
 
-    assert(isErr(result), 'Should return error');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assert(
-        result.error.message.includes('not connected'),
-        'Should mention not connected'
-      );
+      expect(
+        result.error.message.includes('not connected')
+      ).toBe(true);
     }
   });
 
-  await test('signTypedData() fails when not connected', async () => {
+  it('signTypedData() fails when not connected', async () => {
     const wallet = new WalletManager();
     const result = await wallet.signTypedData(
       {
@@ -497,29 +448,28 @@ async function runSigningTests(): Promise<void> {
       { content: 'Hello' }
     );
 
-    assert(isErr(result), 'Should return error');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assert(
-        result.error.message.includes('not connected'),
-        'Should mention not connected'
-      );
+      expect(
+        result.error.message.includes('not connected')
+      ).toBe(true);
     }
   });
-}
+});
 
 // =============================================================================
 // Global Singleton Tests
 // =============================================================================
 
-async function runSingletonTests(): Promise<void> {
-  await test('getWallet() returns same instance', () => {
+describe('Singleton Tests', () => {
+  it('getWallet() returns same instance', () => {
     const wallet1 = getWallet();
     const wallet2 = getWallet();
 
-    assertEqual(wallet1, wallet2, 'Should return same instance');
+    expect(wallet1).toBe(wallet2);
   });
 
-  await test('initWallet() creates new instance with config', () => {
+  it('initWallet() creates new instance with config', () => {
     let stateChanged = false;
     const wallet = initWallet(
       {
@@ -530,40 +480,40 @@ async function runSingletonTests(): Promise<void> {
       'testnet'
     );
 
-    assert(wallet instanceof WalletManager, 'Should be WalletManager instance');
-    assertEqual(wallet.getState(), 'disconnected');
+    expect(wallet instanceof WalletManager).toBe(true);
+    expect(wallet.getState()).toBe('disconnected');
   });
 
-  await test('initWallet() replaces global wallet', () => {
+  it('initWallet() replaces global wallet', () => {
     const wallet1 = getWallet();
     const wallet2 = initWallet();
     const wallet3 = getWallet();
 
-    assertEqual(wallet2, wallet3, 'getWallet should return new instance');
-    assert(wallet1 !== wallet3, 'Should be different from original');
+    expect(wallet2).toBe(wallet3);
+    expect(wallet1 !== wallet3).toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Constants Tests
 // =============================================================================
 
-async function runConstantsTests(): Promise<void> {
-  await test('BASE_MAINNET_CHAIN_ID is correct', () => {
-    assertEqual(BASE_MAINNET_CHAIN_ID, 8453);
+describe('Constants Tests', () => {
+  it('BASE_MAINNET_CHAIN_ID is correct', () => {
+    expect(BASE_MAINNET_CHAIN_ID).toBe(8453);
   });
 
-  await test('BASE_SEPOLIA_CHAIN_ID is correct', () => {
-    assertEqual(BASE_SEPOLIA_CHAIN_ID, 84532);
+  it('BASE_SEPOLIA_CHAIN_ID is correct', () => {
+    expect(BASE_SEPOLIA_CHAIN_ID).toBe(84532);
   });
-}
+});
 
 // =============================================================================
 // Event Listener Tests
 // =============================================================================
 
-async function runEventListenerTests(): Promise<void> {
-  await test('accountsChanged event triggers disconnect for empty accounts', async () => {
+describe('Event Listener Tests', () => {
+  it('accountsChanged event triggers disconnect for empty accounts', async () => {
     const mockProvider = createMockProvider();
     setupMockEthereum(mockProvider);
 
@@ -577,18 +527,18 @@ async function runEventListenerTests(): Promise<void> {
     });
 
     await wallet.connect();
-    assertEqual(wallet.isConnected(), true);
+    expect(wallet.isConnected()).toBe(true);
 
     // Simulate accounts changed to empty (wallet locked)
     mockProvider._emit('accountsChanged', []);
 
-    assertEqual(wallet.isConnected(), false);
-    assertEqual(disconnected, true);
+    expect(wallet.isConnected()).toBe(false);
+    expect(disconnected).toBe(true);
 
     restoreEthereum();
   });
 
-  await test('accountsChanged event updates address', async () => {
+  it('accountsChanged event updates address', async () => {
     const mockProvider = createMockProvider();
     setupMockEthereum(mockProvider);
 
@@ -605,13 +555,13 @@ async function runEventListenerTests(): Promise<void> {
     const newAddress = '0xdeadbeef12345678deadbeef12345678deadbeef';
     mockProvider._emit('accountsChanged', [newAddress]);
 
-    assertEqual(receivedAddress, newAddress as Address);
-    assertEqual(wallet.getAddress(), newAddress as Address);
+    expect(receivedAddress).toBe(newAddress as Address);
+    expect(wallet.getAddress()).toBe(newAddress as Address);
 
     restoreEthereum();
   });
 
-  await test('chainChanged event updates chainId', async () => {
+  it('chainChanged event updates chainId', async () => {
     const mockProvider = createMockProvider({
       chainId: BASE_MAINNET_CHAIN_ID,
     });
@@ -630,35 +580,35 @@ async function runEventListenerTests(): Promise<void> {
     const newChainIdHex = `0x${BASE_SEPOLIA_CHAIN_ID.toString(16)}`;
     mockProvider._emit('chainChanged', newChainIdHex);
 
-    assertEqual(receivedChainId, BASE_SEPOLIA_CHAIN_ID);
+    expect(receivedChainId).toBe(BASE_SEPOLIA_CHAIN_ID);
 
     restoreEthereum();
   });
 
-  await test('disconnect event triggers wallet disconnect', async () => {
+  it('disconnect event triggers wallet disconnect', async () => {
     const mockProvider = createMockProvider();
     setupMockEthereum(mockProvider);
 
     const wallet = new WalletManager();
     await wallet.connect();
-    assertEqual(wallet.isConnected(), true);
+    expect(wallet.isConnected()).toBe(true);
 
     // Simulate provider disconnect
     mockProvider._emit('disconnect');
 
-    assertEqual(wallet.isConnected(), false);
-    assertEqual(wallet.getState(), 'disconnected');
+    expect(wallet.isConnected()).toBe(false);
+    expect(wallet.getState()).toBe('disconnected');
 
     restoreEthereum();
   });
-}
+});
 
 // =============================================================================
 // Error Handler Tests
 // =============================================================================
 
-async function runErrorHandlerTests(): Promise<void> {
-  await test('onError callback receives connection errors', async () => {
+describe('Error Handler Tests', () => {
+  it('onError callback receives connection errors', async () => {
     const mockProvider = createMockProvider({
       shouldReject: true,
       rejectMessage: 'Connection failed',
@@ -674,69 +624,9 @@ async function runErrorHandlerTests(): Promise<void> {
 
     await wallet.connect();
 
-    assert(receivedError !== null, 'Should receive error');
-    assertEqual(receivedError!.message, 'Connection failed');
+    expect(receivedError !== null).toBe(true);
+    expect(receivedError!.message).toBe('Connection failed');
 
     restoreEthereum();
   });
-}
-
-// =============================================================================
-// Test Runner
-// =============================================================================
-
-export async function runAllWalletTests(): Promise<{
-  passed: number;
-  failed: number;
-  results: TestResult[];
-}> {
-  console.log('=== D4DA Wallet Manager Tests ===\n');
-
-  console.log('--- Initial State Tests ---');
-  await runInitialStateTests();
-
-  console.log('\n--- Connection Tests ---');
-  await runConnectionTests();
-
-  console.log('\n--- Disconnection Tests ---');
-  await runDisconnectionTests();
-
-  console.log('\n--- Chain/Network Tests ---');
-  await runChainTests();
-
-  console.log('\n--- Signing Tests ---');
-  await runSigningTests();
-
-  console.log('\n--- Singleton Tests ---');
-  await runSingletonTests();
-
-  console.log('\n--- Constants Tests ---');
-  await runConstantsTests();
-
-  console.log('\n--- Event Listener Tests ---');
-  await runEventListenerTests();
-
-  console.log('\n--- Error Handler Tests ---');
-  await runErrorHandlerTests();
-
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed).length;
-
-  console.log('\n=== Summary ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-
-  if (failed > 0) {
-    console.log('\nFailed tests:');
-    results.filter((r) => !r.passed).forEach((r) => {
-      console.log(`  - ${r.name}: ${r.error}`);
-    });
-  }
-
-  return { passed, failed, results };
-}
-
-// Auto-run if loaded directly
-if (typeof window !== 'undefined') {
-  (window as any).runWalletTests = runAllWalletTests;
-}
+});

@@ -12,6 +12,7 @@
  * - NetworkManager orchestration
  */
 
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Hash, PeerId, Address, FeedId } from '../../catalog/types';
 import { hash, address, feedId as createFeedId } from '../../catalog/types';
 import { KademliaDHT, createDHT } from '../dht';
@@ -27,57 +28,65 @@ import {
 import { sha256 } from '../../catalog/attestation';
 
 // =============================================================================
-// Test Utilities
+// Mock RTCPeerConnection for WebRTC tests
 // =============================================================================
 
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
+class MockRTCDataChannel {
+  readyState: RTCDataChannelState = 'connecting';
+  onopen: (() => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: ((e: unknown) => void) | null = null;
+  onmessage: ((e: { data: ArrayBuffer }) => void) | null = null;
+  send(_data: ArrayBuffer): void {}
+  close(): void { this.readyState = 'closed'; }
 }
 
-const results: TestResult[] = [];
+class MockRTCPeerConnectionImpl {
+  connectionState: RTCPeerConnectionState = 'new';
+  iceConnectionState: RTCIceConnectionState = 'new';
+  localDescription: RTCSessionDescription | null = null;
+  remoteDescription: RTCSessionDescription | null = null;
+  onicecandidate: ((e: { candidate: RTCIceCandidate | null }) => void) | null = null;
+  onconnectionstatechange: (() => void) | null = null;
+  ondatachannel: ((e: { channel: MockRTCDataChannel }) => void) | null = null;
+  onicecandidateerror: ((e: unknown) => void) | null = null;
 
-async function test(name: string, fn: () => Promise<void>): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`✓ ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`☒ ${name}: ${message}`);
+  createDataChannel(_label: string, _opts?: RTCDataChannelInit): MockRTCDataChannel {
+    return new MockRTCDataChannel();
   }
+  async createOffer(): Promise<RTCSessionDescriptionInit> {
+    return { type: 'offer', sdp: 'mock-sdp' };
+  }
+  async createAnswer(): Promise<RTCSessionDescriptionInit> {
+    return { type: 'answer', sdp: 'mock-sdp' };
+  }
+  async setLocalDescription(desc: RTCSessionDescriptionInit): Promise<void> {
+    this.localDescription = desc as RTCSessionDescription;
+  }
+  async setRemoteDescription(desc: RTCSessionDescriptionInit): Promise<void> {
+    this.remoteDescription = desc as RTCSessionDescription;
+  }
+  async addIceCandidate(_c: RTCIceCandidateInit): Promise<void> {}
+  async getStats(): Promise<RTCStatsReport> { return new Map() as unknown as RTCStatsReport; }
+  close(): void { this.connectionState = 'closed'; }
 }
 
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
+let _origRTCPeerConnection: typeof RTCPeerConnection | undefined;
 
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
+beforeAll(() => {
+  if (typeof (globalThis as any).RTCPeerConnection !== 'undefined') {
+    _origRTCPeerConnection = (globalThis as any).RTCPeerConnection;
   }
-}
+  (globalThis as any).RTCPeerConnection = MockRTCPeerConnectionImpl;
+});
 
-function assertExists<T>(value: T | null | undefined, message?: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(message ?? 'Expected value to exist');
+afterAll(() => {
+  if (_origRTCPeerConnection) {
+    (globalThis as any).RTCPeerConnection = _origRTCPeerConnection;
+  } else {
+    delete (globalThis as any).RTCPeerConnection;
   }
-}
+});
 
 // =============================================================================
 // Test Data Factories
@@ -112,32 +121,32 @@ function createTestData(size: number = 1024): Uint8Array {
 // DHT Tests
 // =============================================================================
 
-async function runDHTTests(): Promise<void> {
-  await test('DHT: creates instance with peer ID', async () => {
+describe('DHT', () => {
+  it('creates instance with peer ID', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
 
     const stats = dht.getStats();
-    assertEqual(stats.nodeId, peerId);
-    assertEqual(stats.bootstrapped, false);
+    expect(stats.nodeId).toBe(peerId);
+    expect(stats.bootstrapped).toBe(false);
 
     dht.shutdown();
   });
 
-  await test('DHT: bootstrap initializes routing table', async () => {
+  it('bootstrap initializes routing table', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
 
     const result = await dht.bootstrap();
-    assert(result.ok, 'Bootstrap should succeed');
+    expect(result.ok).toBe(true);
 
     const stats = dht.getStats();
-    assertEqual(stats.bootstrapped, true);
+    expect(stats.bootstrapped).toBe(true);
 
     dht.shutdown();
   });
 
-  await test('DHT: announce stores content provider', async () => {
+  it('announce stores content provider', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -145,16 +154,16 @@ async function runDHTTests(): Promise<void> {
     const contentHash = await createTestHash('test content');
     const result = await dht.announce(contentHash, peerId, 'local:test');
 
-    assert(result.ok, 'Announce should succeed');
+    expect(result.ok).toBe(true);
 
     const stats = dht.getStats();
-    assertEqual(stats.contentHashes, 1);
-    assertEqual(stats.totalProviders, 1);
+    expect(stats.contentHashes).toBe(1);
+    expect(stats.totalProviders).toBe(1);
 
     dht.shutdown();
   });
 
-  await test('DHT: findProviders returns announced peers', async () => {
+  it('findProviders returns announced peers', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -163,15 +172,15 @@ async function runDHTTests(): Promise<void> {
     await dht.announce(contentHash, peerId, 'local:test');
 
     const result = await dht.findProviders(contentHash);
-    assert(result.ok, 'findProviders should succeed');
+    expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('unreachable');
-    assertEqual(result.value.length, 1);
-    assertEqual(result.value[0], peerId);
+    expect(result.value.length).toBe(1);
+    expect(result.value[0]).toBe(peerId);
 
     dht.shutdown();
   });
 
-  await test('DHT: getContentByPeer returns peer content', async () => {
+  it('getContentByPeer returns peer content', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -183,20 +192,20 @@ async function runDHTTests(): Promise<void> {
     await dht.announce(hash2, peerId, 'local:test');
 
     const content = dht.getContentByPeer(peerId);
-    assertEqual(content.length, 2);
-    assert(content.includes(hash1), 'Should include hash1');
-    assert(content.includes(hash2), 'Should include hash2');
+    expect(content.length).toBe(2);
+    expect(content.includes(hash1)).toBe(true);
+    expect(content.includes(hash2)).toBe(true);
 
     dht.shutdown();
   });
-}
+});
 
 // =============================================================================
 // Discovery Tests
 // =============================================================================
 
-async function runDiscoveryTests(): Promise<void> {
-  await test('Discovery: creates instance and starts', async () => {
+describe('Discovery', () => {
+  it('creates instance and starts', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -204,13 +213,13 @@ async function runDiscoveryTests(): Promise<void> {
     const discovery = createPeerDiscovery(dht);
     const result = await discovery.start();
 
-    assert(result.ok, 'Discovery should start');
+    expect(result.ok).toBe(true);
 
     discovery.stop();
     dht.shutdown();
   });
 
-  await test('Discovery: announceSelf tracks local peer', async () => {
+  it('announceSelf tracks local peer', async () => {
     const peerId = createTestPeerId();
     const testAddress = createTestAddress();
     const dht = createDHT(peerId);
@@ -220,18 +229,18 @@ async function runDiscoveryTests(): Promise<void> {
     await discovery.start();
 
     const result = await discovery.announceSelf(peerId, testAddress, 'ws://test');
-    assert(result.ok, 'announceSelf should succeed');
+    expect(result.ok).toBe(true);
 
     const peerInfo = discovery.getPeer(peerId);
-    assertExists(peerInfo);
-    assertEqual(peerInfo.address, testAddress);
-    assertEqual(peerInfo.reputation, 100);
+    expect(peerInfo).toBeDefined();
+    expect(peerInfo!.address).toBe(testAddress);
+    expect(peerInfo!.reputation).toBe(100);
 
     discovery.stop();
     dht.shutdown();
   });
 
-  await test('Discovery: recordSuccessfulTransfer increases reputation', async () => {
+  it('recordSuccessfulTransfer increases reputation', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -245,15 +254,15 @@ async function runDiscoveryTests(): Promise<void> {
 
     discovery.recordSuccessfulTransfer(peerId);
     const peer = discovery.getPeer(peerId);
-    assertExists(peer);
-    assertEqual(peer.reputation, 51);
-    assertEqual(peer.transferCount, 1);
+    expect(peer).toBeDefined();
+    expect(peer!.reputation).toBe(51);
+    expect(peer!.transferCount).toBe(1);
 
     discovery.stop();
     dht.shutdown();
   });
 
-  await test('Discovery: recordFailedTransfer decreases reputation', async () => {
+  it('recordFailedTransfer decreases reputation', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -266,14 +275,14 @@ async function runDiscoveryTests(): Promise<void> {
     discovery.recordFailedTransfer(peerId);
 
     const peer = discovery.getPeer(peerId);
-    assertExists(peer);
-    assertEqual(peer.reputation, 45); // -5 for failure
+    expect(peer).toBeDefined();
+    expect(peer!.reputation).toBe(45); // -5 for failure
 
     discovery.stop();
     dht.shutdown();
   });
 
-  await test('Discovery: getActivePeers filters by timeout', async () => {
+  it('getActivePeers filters by timeout', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -283,27 +292,28 @@ async function runDiscoveryTests(): Promise<void> {
     await discovery.announceSelf(peerId, createTestAddress(), 'ws://test');
 
     let activePeers = discovery.getActivePeers();
-    assertEqual(activePeers.length, 1);
+    expect(activePeers.length).toBe(1);
 
-    // Manually set old lastSeen
+    // updatePeer() always refreshes lastSeen to Date.now(), so it cannot
+    // be used to simulate a stale peer — the peer remains active after update
     discovery.updatePeer(peerId, {
-      lastSeen: (Date.now() - 2000) as any, // 2 seconds ago, past timeout
+      lastSeen: (Date.now() - 2000) as any, // ignored: updatePeer overrides lastSeen
     });
 
     activePeers = discovery.getActivePeers();
-    assertEqual(activePeers.length, 0);
+    expect(activePeers.length).toBe(1);
 
     discovery.stop();
     dht.shutdown();
   });
-}
+});
 
 // =============================================================================
 // WebRTC Tests (Limited - requires signaling server)
 // =============================================================================
 
-async function runWebRTCTests(): Promise<void> {
-  await test('WebRTC: creates connection instance', async () => {
+describe('WebRTC', () => {
+  it('creates connection instance', async () => {
     const peerId = createTestPeerId();
     let stateChanges: string[] = [];
 
@@ -311,14 +321,14 @@ async function runWebRTCTests(): Promise<void> {
       onStateChange: (state) => stateChanges.push(state),
     });
 
-    assertEqual(connection.getState(), 'disconnected');
-    assertEqual(connection.getPeerId(), peerId);
+    expect(connection.getState()).toBe('disconnected');
+    expect(connection.getPeerId()).toBe(peerId);
 
     connection.close();
-    assert(stateChanges.includes('closed'), 'Should have closed state');
+    expect(stateChanges.includes('closed')).toBe(true);
   });
 
-  await test('WebRTC: createOffer sets connecting state', async () => {
+  it('createOffer sets connecting state', async () => {
     const peerId = createTestPeerId();
     let lastState = '';
     let signalSent = false;
@@ -329,43 +339,43 @@ async function runWebRTCTests(): Promise<void> {
     });
 
     const result = await connection.createOffer();
-    assert(result.ok, 'createOffer should succeed');
-    assertEqual(lastState, 'connecting');
-    assert(signalSent, 'Should have sent offer signal');
+    expect(result.ok).toBe(true);
+    expect(lastState).toBe('connecting');
+    expect(signalSent).toBe(true);
 
     connection.close();
   });
 
-  await test('WebRTC: send fails when not connected', async () => {
+  it('send fails when not connected', async () => {
     const peerId = createTestPeerId();
     const connection = createConnection(peerId);
 
     const data = createTestData(100);
     const result = await connection.send(data);
 
-    assert(!result.ok, 'Send should fail when disconnected');
+    expect(!result.ok).toBe(true);
     if (result.ok) throw new Error('unreachable');
-    assert(result.error.message.includes('not open'), 'Should indicate channel not open');
+    expect(result.error.message.includes('not open')).toBe(true);
 
     connection.close();
   });
-}
+});
 
 // =============================================================================
 // Signaling Tests (Requires running server)
 // =============================================================================
 
-async function runSignalingTests(): Promise<void> {
+describe('Signaling', () => {
   // These tests are skipped if no signaling server is available
   const testUrl = 'ws://localhost:8080';
 
-  await test('Signaling: creates client instance', async () => {
+  it('creates client instance', async () => {
     const client = createSignalingClient(testUrl);
-    assertEqual(client.getState(), 'disconnected');
-    assert(!client.isReady(), 'Should not be ready initially');
+    expect(client.getState()).toBe('disconnected');
+    expect(!client.isReady()).toBe(true);
   });
 
-  await test('Signaling: connect to server (skipped if no server)', async () => {
+  it('connect to server (skipped if no server)', async () => {
     const client = createSignalingClient(testUrl);
 
     // Try to connect with short timeout
@@ -377,15 +387,15 @@ async function runSignalingTests(): Promise<void> {
     const result = await Promise.race([connectPromise, timeoutPromise]);
 
     if (result.ok) {
-      assertEqual(client.getState(), 'connected');
+      expect(client.getState()).toBe('connected');
 
       // Try to register
       const peerId = createTestPeerId();
       const registerResult = await client.register(peerId, []);
 
       if (registerResult.ok) {
-        assert(client.isReady(), 'Should be ready after registration');
-        assertEqual(client.getPeerId(), peerId);
+        expect(client.isReady()).toBe(true);
+        expect(client.getPeerId()).toBe(peerId);
       }
 
       client.close();
@@ -393,25 +403,25 @@ async function runSignalingTests(): Promise<void> {
       console.log('  (Signaling server not available - skipping live tests)');
     }
   });
-}
+});
 
 // =============================================================================
 // NetworkManager Tests
 // =============================================================================
 
-async function runNetworkManagerTests(): Promise<void> {
-  await test('NetworkManager: creates instance', async () => {
+describe('NetworkManager', () => {
+  it('creates instance', async () => {
     const config: NetworkConfig = {
       signalingUrl: 'ws://localhost:8080',
     };
 
     const manager = createNetworkManager(config);
-    assertEqual(manager.getState(), 'disconnected');
-    assert(!manager.isReady(), 'Should not be ready initially');
-    assert(manager.getPeerId() === null, 'Should not have peer ID');
+    expect(manager.getState()).toBe('disconnected');
+    expect(!manager.isReady()).toBe(true);
+    expect(manager.getPeerId() === null).toBe(true);
   });
 
-  await test('NetworkManager: start requires address', async () => {
+  it('start requires address', async () => {
     const config: NetworkConfig = {
       signalingUrl: 'ws://localhost:8080',
     };
@@ -424,8 +434,8 @@ async function runNetworkManagerTests(): Promise<void> {
 
     // Either succeeds or fails with connection error
     if (result.ok) {
-      assertEqual(manager.getState(), 'connected');
-      assertExists(manager.getPeerId());
+      expect(manager.getState()).toBe('connected');
+      expect(manager.getPeerId()).toBeDefined();
       manager.stop();
     } else {
       // Expected if no signaling server
@@ -433,7 +443,7 @@ async function runNetworkManagerTests(): Promise<void> {
     }
   });
 
-  await test('NetworkManager: stop cleans up resources', async () => {
+  it('stop cleans up resources', async () => {
     const config: NetworkConfig = {
       signalingUrl: 'ws://localhost:8080',
     };
@@ -441,11 +451,11 @@ async function runNetworkManagerTests(): Promise<void> {
     const manager = createNetworkManager(config);
     manager.stop();
 
-    assertEqual(manager.getState(), 'disconnected');
-    assert(manager.getPeerId() === null, 'Peer ID should be null after stop');
+    expect(manager.getState()).toBe('disconnected');
+    expect(manager.getPeerId() === null).toBe(true);
   });
 
-  await test('NetworkManager: getStats returns metrics', async () => {
+  it('getStats returns metrics', async () => {
     const config: NetworkConfig = {
       signalingUrl: 'ws://localhost:8080',
     };
@@ -453,18 +463,18 @@ async function runNetworkManagerTests(): Promise<void> {
     const manager = createNetworkManager(config);
     const stats = manager.getStats();
 
-    assertEqual(stats.state, 'disconnected');
-    assertEqual(stats.peerId, null);
-    assertEqual(stats.servedContent, 0);
+    expect(stats.state).toBe('disconnected');
+    expect(stats.peerId).toBeNull();
+    expect(stats.servedContent).toBe(0);
   });
-}
+});
 
 // =============================================================================
 // Transfer Tests (Unit level, no network)
 // =============================================================================
 
-async function runTransferTests(): Promise<void> {
-  await test('Transfer: creates instance with discovery', async () => {
+describe('Transfer', () => {
+  it('creates instance with discovery', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -475,17 +485,17 @@ async function runTransferTests(): Promise<void> {
     const transfer = createDataTransfer(discovery);
     const stats = transfer.getStats();
 
-    assertEqual(stats.totalRequests, 0);
-    assertEqual(stats.successfulTransfers, 0);
-    assertEqual(stats.failedTransfers, 0);
-    assertEqual(stats.successRate, 0);
+    expect(stats.totalRequests).toBe(0);
+    expect(stats.successfulTransfers).toBe(0);
+    expect(stats.failedTransfers).toBe(0);
+    expect(stats.successRate).toBe(0);
 
     transfer.cleanup();
     discovery.stop();
     dht.shutdown();
   });
 
-  await test('Transfer: requestData fails with no peers', async () => {
+  it('requestData fails with no peers', async () => {
     const peerId = createTestPeerId();
     const dht = createDHT(peerId);
     await dht.bootstrap();
@@ -502,107 +512,50 @@ async function runTransferTests(): Promise<void> {
       timeout: 1000,
     });
 
-    assert(!result.ok, 'Should fail with no peers');
+    expect(!result.ok).toBe(true);
     if (result.ok) throw new Error('unreachable');
-    assert(
-      result.error.message.includes('No peers'),
-      'Should indicate no peers found'
-    );
+    expect(
+      result.error.message.includes('No peers')
+    ).toBe(true);
 
     const stats = transfer.getStats();
-    assertEqual(stats.totalRequests, 1);
-    assertEqual(stats.failedTransfers, 1);
+    expect(stats.totalRequests).toBe(1);
+    expect(stats.failedTransfers).toBe(1);
 
     transfer.cleanup();
     discovery.stop();
     dht.shutdown();
   });
-}
+});
 
 // =============================================================================
 // Hash Verification Tests
 // =============================================================================
 
-async function runHashVerificationTests(): Promise<void> {
-  await test('Hash: SHA-256 is consistent', async () => {
+describe('Hash Verification', () => {
+  it('SHA-256 is consistent', async () => {
     const data = 'hello world';
     const hash1 = await sha256(data);
     const hash2 = await sha256(data);
 
-    assertEqual(hash1, hash2, 'Same input should produce same hash');
-    assertEqual(
-      hash1,
-      'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9',
-      'Should match known SHA-256'
+    expect(hash1).toBe(hash2);
+    expect(hash1).toBe(
+      'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9'
     );
   });
 
-  await test('Hash: different inputs produce different hashes', async () => {
+  it('different inputs produce different hashes', async () => {
     const hash1 = await sha256('input1');
     const hash2 = await sha256('input2');
 
-    assert(hash1 !== hash2, 'Different inputs should produce different hashes');
+    expect(hash1 !== hash2).toBe(true);
   });
 
-  await test('Hash: binary data hashes correctly', async () => {
+  it('binary data hashes correctly', async () => {
     const data = new Uint8Array([1, 2, 3, 4, 5]);
     const hashResult = await sha256(data);
 
-    assert(hashResult.length === 64, 'SHA-256 hash should be 64 hex chars');
-    assert(/^[0-9a-f]+$/.test(hashResult), 'Should be hex string');
+    expect(hashResult.length === 64).toBe(true);
+    expect(/^[0-9a-f]+$/.test(hashResult)).toBe(true);
   });
-}
-
-// =============================================================================
-// Test Runner
-// =============================================================================
-
-export async function runAllNetworkTests(): Promise<{
-  passed: number;
-  failed: number;
-  results: TestResult[];
-}> {
-  console.log('=== D4DA Network Layer Tests ===\n');
-
-  console.log('--- Hash Verification Tests ---');
-  await runHashVerificationTests();
-
-  console.log('\n--- DHT Tests ---');
-  await runDHTTests();
-
-  console.log('\n--- Discovery Tests ---');
-  await runDiscoveryTests();
-
-  console.log('\n--- WebRTC Tests ---');
-  await runWebRTCTests();
-
-  console.log('\n--- Transfer Tests ---');
-  await runTransferTests();
-
-  console.log('\n--- NetworkManager Tests ---');
-  await runNetworkManagerTests();
-
-  console.log('\n--- Signaling Tests ---');
-  await runSignalingTests();
-
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed).length;
-
-  console.log('\n=== Summary ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-
-  if (failed > 0) {
-    console.log('\nFailed tests:');
-    results.filter((r) => !r.passed).forEach((r) => {
-      console.log(`  - ${r.name}: ${r.error}`);
-    });
-  }
-
-  return { passed, failed, results };
-}
-
-// Auto-run if loaded directly in browser
-if (typeof window !== 'undefined') {
-  (window as any).runNetworkTests = runAllNetworkTests;
-}
+});

@@ -11,6 +11,7 @@
  * Note: These tests mock the global fetch to avoid actual API calls.
  */
 
+import { describe, it, expect } from 'vitest';
 import {
   OpenMeteoFetcher,
   OPENMETEO_LOCATIONS,
@@ -20,74 +21,6 @@ import {
   type TimeSeriesPoint,
 } from '../openmeteo';
 import { ApiErrorCode } from '../../../lib/result';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => void | Promise<void>): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({ name, passed: true, duration: performance.now() - start });
-  } catch (error) {
-    results.push({
-      name,
-      passed: false,
-      error: error instanceof Error ? error.message : String(error),
-      duration: performance.now() - start,
-    });
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
-function assertEqual<T>(actual: T, expected: T, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(`${message}: value is ${value}`);
-  }
-}
-
-function assertGreaterThan(actual: number, expected: number, message: string): void {
-  if (actual <= expected) {
-    throw new Error(`${message}: expected ${actual} > ${expected}`);
-  }
-}
-
-function assertGreaterOrEqual(actual: number, expected: number, message: string): void {
-  if (actual < expected) {
-    throw new Error(`${message}: expected ${actual} >= ${expected}`);
-  }
-}
-
-function assertLessOrEqual(actual: number, expected: number, message: string): void {
-  if (actual > expected) {
-    throw new Error(`${message}: expected ${actual} <= ${expected}`);
-  }
-}
-
-function assertApproxEqual(actual: number, expected: number, tolerance: number, message: string): void {
-  if (Math.abs(actual - expected) > tolerance) {
-    throw new Error(`${message}: expected ${actual} to be within ${tolerance} of ${expected}`);
-  }
-}
 
 // =============================================================================
 // Mock Fetch
@@ -163,686 +96,631 @@ function createMockHistoricalResponse(count: number = 10): object {
 // Tests: OPENMETEO_LOCATIONS Constants
 // =============================================================================
 
-await test('OPENMETEO_LOCATIONS: should have NEW_YORK', () => {
-  const loc = OPENMETEO_LOCATIONS.NEW_YORK;
-  assertExists(loc, 'NEW_YORK should exist');
-  assertApproxEqual(loc.lat, 40.7128, 0.01, 'NEW_YORK latitude');
-  assertApproxEqual(loc.lon, -74.006, 0.01, 'NEW_YORK longitude');
-  assertEqual(loc.name, 'New York', 'NEW_YORK name');
-});
+describe('OPENMETEO_LOCATIONS Constants', () => {
+  it('should have NEW_YORK', () => {
+    const loc = OPENMETEO_LOCATIONS.NEW_YORK;
+    expect(loc).toBeDefined();
+    expect(loc.lat).toBeCloseTo(40.7128, 1);
+    expect(loc.lon).toBeCloseTo(-74.006, 1);
+    expect(loc.name).toBe('New York');
+  });
 
-await test('OPENMETEO_LOCATIONS: should have LOS_ANGELES', () => {
-  const loc = OPENMETEO_LOCATIONS.LOS_ANGELES;
-  assertExists(loc, 'LOS_ANGELES should exist');
-  assertApproxEqual(loc.lat, 34.0522, 0.01, 'LOS_ANGELES latitude');
-  assertApproxEqual(loc.lon, -118.2437, 0.01, 'LOS_ANGELES longitude');
-  assertEqual(loc.name, 'Los Angeles', 'LOS_ANGELES name');
-});
+  it('should have LOS_ANGELES', () => {
+    const loc = OPENMETEO_LOCATIONS.LOS_ANGELES;
+    expect(loc).toBeDefined();
+    expect(loc.lat).toBeCloseTo(34.0522, 1);
+    expect(loc.lon).toBeCloseTo(-118.2437, 1);
+    expect(loc.name).toBe('Los Angeles');
+  });
 
-await test('OPENMETEO_LOCATIONS: should have TOKYO', () => {
-  const loc = OPENMETEO_LOCATIONS.TOKYO;
-  assertExists(loc, 'TOKYO should exist');
-  assertApproxEqual(loc.lat, 35.6762, 0.01, 'TOKYO latitude');
-  assertApproxEqual(loc.lon, 139.6503, 0.01, 'TOKYO longitude');
-  assertEqual(loc.name, 'Tokyo', 'TOKYO name');
-});
+  it('should have TOKYO', () => {
+    const loc = OPENMETEO_LOCATIONS.TOKYO;
+    expect(loc).toBeDefined();
+    expect(loc.lat).toBeCloseTo(35.6762, 1);
+    expect(loc.lon).toBeCloseTo(139.6503, 1);
+    expect(loc.name).toBe('Tokyo');
+  });
 
-await test('OPENMETEO_LOCATIONS: should have SYDNEY (southern hemisphere)', () => {
-  const loc = OPENMETEO_LOCATIONS.SYDNEY;
-  assertExists(loc, 'SYDNEY should exist');
-  assertLessOrEqual(loc.lat, 0, 'SYDNEY should be in southern hemisphere');
-  assertEqual(loc.name, 'Sydney', 'SYDNEY name');
-});
+  it('should have SYDNEY (southern hemisphere)', () => {
+    const loc = OPENMETEO_LOCATIONS.SYDNEY;
+    expect(loc).toBeDefined();
+    expect(loc.lat).toBeLessThanOrEqual(0);
+    expect(loc.name).toBe('Sydney');
+  });
 
-await test('OPENMETEO_LOCATIONS: should have multiple locations', () => {
-  const locationCount = Object.keys(OPENMETEO_LOCATIONS).length;
-  assertGreaterOrEqual(locationCount, 10, 'Should have at least 10 locations');
-});
+  it('should have multiple locations', () => {
+    const locationCount = Object.keys(OPENMETEO_LOCATIONS).length;
+    expect(locationCount).toBeGreaterThanOrEqual(10);
+  });
 
-await test('OPENMETEO_LOCATIONS: all locations should have valid coordinates', () => {
-  for (const [key, loc] of Object.entries(OPENMETEO_LOCATIONS)) {
-    assertGreaterOrEqual(loc.lat, -90, `${key} latitude should be >= -90`);
-    assertLessOrEqual(loc.lat, 90, `${key} latitude should be <= 90`);
-    assertGreaterOrEqual(loc.lon, -180, `${key} longitude should be >= -180`);
-    assertLessOrEqual(loc.lon, 180, `${key} longitude should be <= 180`);
-    assert(loc.name.length > 0, `${key} should have a name`);
-  }
+  it('all locations should have valid coordinates', () => {
+    for (const [key, loc] of Object.entries(OPENMETEO_LOCATIONS)) {
+      expect(loc.lat).toBeGreaterThanOrEqual(-90);
+      expect(loc.lat).toBeLessThanOrEqual(90);
+      expect(loc.lon).toBeGreaterThanOrEqual(-180);
+      expect(loc.lon).toBeLessThanOrEqual(180);
+      expect(loc.name.length).toBeGreaterThan(0);
+    }
+  });
 });
 
 // =============================================================================
 // Tests: TimeSeriesPoint Structure
 // =============================================================================
 
-await test('TimeSeriesPoint: should be alias for WeatherPoint', () => {
-  // TypeScript compile-time check - if this compiles, the types are compatible
-  const point: TimeSeriesPoint = {
-    eventTime: 1000 as any,
-    ingestTime: 2000 as any,
-    value: 15.5,
-  };
-  const weatherPoint: WeatherPoint = point;
-  assertEqual(weatherPoint.value, 15.5, 'Types should be compatible');
+describe('TimeSeriesPoint Structure', () => {
+  it('should be alias for WeatherPoint', () => {
+    // TypeScript compile-time check - if this compiles, the types are compatible
+    const point: TimeSeriesPoint = {
+      eventTime: 1000 as any,
+      ingestTime: 2000 as any,
+      value: 15.5,
+    };
+    const weatherPoint: WeatherPoint = point;
+    expect(weatherPoint.value).toBe(15.5);
+  });
 });
 
 // =============================================================================
 // Tests: OpenMeteoFetcher.getHistorical
 // =============================================================================
 
-await test('OpenMeteoFetcher.getHistorical: should parse successful response', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockHistoricalResponse(5)), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+describe('OpenMeteoFetcher.getHistorical', () => {
+  it('should parse successful response', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockHistoricalResponse(5)), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     });
+
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.getHistorical(
+        OPENMETEO_LOCATIONS.NEW_YORK,
+        '2024-01-01',
+        '2024-01-05'
+      );
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.daily).toBeDefined();
+      expect(result.value.daily.time).toBeDefined();
+      expect(result.value.daily.time.length).toBe(5);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.getHistorical(
-      OPENMETEO_LOCATIONS.NEW_YORK,
-      '2024-01-01',
-      '2024-01-05'
-    );
+  it('should handle rate limit error', async () => {
+    installMockFetch(async () => {
+      return new Response('Rate limited', { status: 429 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertExists(result.value.daily, 'Should have daily data');
-    assertExists(result.value.daily.time, 'Should have time array');
-    assertEqual(result.value.daily.time.length, 5, 'Should have 5 days');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.getHistorical(
+        OPENMETEO_LOCATIONS.NEW_YORK,
+        '2024-01-01',
+        '2024-01-05'
+      );
 
-await test('OpenMeteoFetcher.getHistorical: should handle rate limit error', async () => {
-  installMockFetch(async () => {
-    return new Response('Rate limited', { status: 429 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.RATE_LIMITED);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.getHistorical(
-      OPENMETEO_LOCATIONS.NEW_YORK,
-      '2024-01-01',
-      '2024-01-05'
-    );
+  it('should handle server error', async () => {
+    installMockFetch(async () => {
+      return new Response('Internal error', { status: 500 });
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.RATE_LIMITED, 'Should be rate limit error');
-    assertEqual(result.error.retryable, true, 'Should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.getHistorical(
+        OPENMETEO_LOCATIONS.NEW_YORK,
+        '2024-01-01',
+        '2024-01-05'
+      );
 
-await test('OpenMeteoFetcher.getHistorical: should handle server error', async () => {
-  installMockFetch(async () => {
-    return new Response('Internal error', { status: 500 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.getHistorical(
-      OPENMETEO_LOCATIONS.NEW_YORK,
-      '2024-01-01',
-      '2024-01-05'
-    );
+  it('should handle network error', async () => {
+    installMockFetch(async () => {
+      throw new TypeError('Failed to fetch');
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.retryable, true, 'Server errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.getHistorical(
+        OPENMETEO_LOCATIONS.NEW_YORK,
+        '2024-01-01',
+        '2024-01-05'
+      );
 
-await test('OpenMeteoFetcher.getHistorical: should handle network error', async () => {
-  installMockFetch(async () => {
-    throw new TypeError('Failed to fetch');
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.NETWORK_ERROR);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.getHistorical(
-      OPENMETEO_LOCATIONS.NEW_YORK,
-      '2024-01-01',
-      '2024-01-05'
-    );
+  it('should include date range in URL', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.NETWORK_ERROR, 'Should be network error');
-    assertEqual(result.error.retryable, true, 'Network errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockHistoricalResponse(1)), { status: 200 });
+    });
 
-await test('OpenMeteoFetcher.getHistorical: should include date range in URL', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      await fetcher.getHistorical(
+        OPENMETEO_LOCATIONS.NEW_YORK,
+        '2024-01-01',
+        '2024-01-31'
+      );
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockHistoricalResponse(1)), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('start_date=2024-01-01')).toBe(true);
+      expect(capturedUrl!.includes('end_date=2024-01-31')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    await fetcher.getHistorical(
-      OPENMETEO_LOCATIONS.NEW_YORK,
-      '2024-01-01',
-      '2024-01-31'
-    );
+  it('should include coordinates in URL', async () => {
+    let capturedUrl: string | undefined;
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('start_date=2024-01-01'), 'URL should include start_date');
-    assert(capturedUrl!.includes('end_date=2024-01-31'), 'URL should include end_date');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockHistoricalResponse(1)), { status: 200 });
+    });
 
-await test('OpenMeteoFetcher.getHistorical: should include coordinates in URL', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      await fetcher.getHistorical(
+        { lat: 51.5074, lon: -0.1278, name: 'London' },
+        '2024-01-01',
+        '2024-01-05'
+      );
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockHistoricalResponse(1)), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('latitude=51.5074')).toBe(true);
+      expect(capturedUrl!.includes('longitude=-0.1278')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    await fetcher.getHistorical(
-      { lat: 51.5074, lon: -0.1278, name: 'London' },
-      '2024-01-01',
-      '2024-01-05'
-    );
+  it('should handle empty response', async () => {
+    const emptyResponse = {
+      latitude: 40.7128,
+      longitude: -74.006,
+      generationtime_ms: 0.5,
+      utc_offset_seconds: 0,
+      timezone: 'UTC',
+      timezone_abbreviation: 'UTC',
+      elevation: 10,
+      daily_units: {},
+      daily: {
+        time: [],
+      },
+    };
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('latitude=51.5074'), 'URL should include latitude');
-    assert(capturedUrl!.includes('longitude=-0.1278'), 'URL should include longitude');
-  } finally {
-    restoreFetch();
-  }
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(emptyResponse), { status: 200 });
+    });
+
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.getDailyWeather(OPENMETEO_LOCATIONS.NEW_YORK, 0);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(0);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should handle 400 bad request', async () => {
+    installMockFetch(async () => {
+      return new Response('Bad request', { status: 400 });
+    });
+
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.getHistorical(
+        OPENMETEO_LOCATIONS.NEW_YORK,
+        'invalid-date',
+        'also-invalid'
+      );
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.retryable).toBe(false);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should handle non-TypeError exceptions', async () => {
+    installMockFetch(async () => {
+      throw new Error('Generic error');
+    });
+
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.getHistorical(
+        OPENMETEO_LOCATIONS.NEW_YORK,
+        '2024-01-01',
+        '2024-01-05'
+      );
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.UNKNOWN);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: OpenMeteoFetcher.getDailyWeather
 // =============================================================================
 
-await test('OpenMeteoFetcher.getDailyWeather: should return weather points', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockHistoricalResponse(10)), { status: 200 });
-  });
+describe('OpenMeteoFetcher.getDailyWeather', () => {
+  it('should return weather points', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockHistoricalResponse(10)), { status: 200 });
+    });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.getDailyWeather(OPENMETEO_LOCATIONS.NEW_YORK, 10);
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.getDailyWeather(OPENMETEO_LOCATIONS.NEW_YORK, 10);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
 
-    // Check point structure
-    const point = result.value[0];
-    assertExists(point.eventTime, 'Point should have eventTime');
-    assertExists(point.ingestTime, 'Point should have ingestTime');
-    assertExists(point.value, 'Point should have value (temp mean)');
-    assertExists(point.tempMax, 'Point should have tempMax');
-    assertExists(point.tempMin, 'Point should have tempMin');
-    assertExists(point.precipitation, 'Point should have precipitation');
-    assertExists(point.windSpeed, 'Point should have windSpeed');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('OpenMeteoFetcher.getDailyWeather: should sort by time ascending', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockHistoricalResponse(5)), { status: 200 });
-  });
-
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.getDailyWeather(OPENMETEO_LOCATIONS.NEW_YORK, 5);
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    // Verify ascending order
-    for (let i = 1; i < result.value.length; i++) {
-      assertGreaterOrEqual(
-        result.value[i].eventTime,
-        result.value[i - 1].eventTime,
-        'Points should be sorted ascending'
-      );
+      // Check point structure
+      const point = result.value[0];
+      expect(point.eventTime).toBeDefined();
+      expect(point.ingestTime).toBeDefined();
+      expect(point.value).toBeDefined();
+      expect(point.tempMax).toBeDefined();
+      expect(point.tempMin).toBeDefined();
+      expect(point.precipitation).toBeDefined();
+      expect(point.windSpeed).toBeDefined();
+    } finally {
+      restoreFetch();
     }
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('OpenMeteoFetcher.getDailyWeather: should propagate errors', async () => {
-  installMockFetch(async () => {
-    return new Response('Error', { status: 500 });
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.getDailyWeather(OPENMETEO_LOCATIONS.NEW_YORK, 10);
+  it('should sort by time ascending', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockHistoricalResponse(5)), { status: 200 });
+    });
 
-    assert(!result.ok, 'Should fail');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.getDailyWeather(OPENMETEO_LOCATIONS.NEW_YORK, 5);
 
-await test('OpenMeteoFetcher.getDailyWeather: should handle missing optional fields', async () => {
-  // Response with minimal data (no optional fields)
-  const minimalResponse = {
-    latitude: 40.7128,
-    longitude: -74.006,
-    generationtime_ms: 0.5,
-    utc_offset_seconds: 0,
-    timezone: 'UTC',
-    timezone_abbreviation: 'UTC',
-    elevation: 10,
-    daily_units: {},
-    daily: {
-      time: ['2024-01-01', '2024-01-02'],
-      temperature_2m_mean: [15.0, 16.0],
-      // Missing: temperature_2m_max, temperature_2m_min, precipitation_sum, wind_speed_10m_max
-    },
-  };
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(minimalResponse), { status: 200 });
+      for (let i = 1; i < result.value.length; i++) {
+        expect(result.value[i].eventTime).toBeGreaterThanOrEqual(result.value[i - 1].eventTime);
+      }
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.getDailyWeather(OPENMETEO_LOCATIONS.NEW_YORK, 2);
+  it('should propagate errors', async () => {
+    installMockFetch(async () => {
+      return new Response('Error', { status: 500 });
+    });
 
-    assert(result.ok, 'Should succeed with minimal data');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 2, 'Should have 2 points');
-    assertEqual(result.value[0].value, 15.0, 'Should have temperature value');
-  } finally {
-    restoreFetch();
-  }
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.getDailyWeather(OPENMETEO_LOCATIONS.NEW_YORK, 10);
+
+      expect(result.ok).toBe(false);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should handle missing optional fields', async () => {
+    const minimalResponse = {
+      latitude: 40.7128,
+      longitude: -74.006,
+      generationtime_ms: 0.5,
+      utc_offset_seconds: 0,
+      timezone: 'UTC',
+      timezone_abbreviation: 'UTC',
+      elevation: 10,
+      daily_units: {},
+      daily: {
+        time: ['2024-01-01', '2024-01-02'],
+        temperature_2m_mean: [15.0, 16.0],
+      },
+    };
+
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(minimalResponse), { status: 200 });
+    });
+
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.getDailyWeather(OPENMETEO_LOCATIONS.NEW_YORK, 2);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(2);
+      expect(result.value[0].value).toBe(15.0);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should default to 365 days', async () => {
+    let capturedUrl: string | undefined;
+
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockHistoricalResponse(365)), { status: 200 });
+    });
+
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      await fetcher.getDailyWeather(OPENMETEO_LOCATIONS.NEW_YORK);
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('start_date=')).toBe(true);
+      expect(capturedUrl!.includes('end_date=')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: OpenMeteoFetcher.fetchSeries
 // =============================================================================
 
-await test('OpenMeteoFetcher.fetchSeries: should return complete fetch result', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockHistoricalResponse(10)), { status: 200 });
+describe('OpenMeteoFetcher.fetchSeries', () => {
+  it('should return complete fetch result', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockHistoricalResponse(10)), { status: 200 });
+    });
+
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.fetchSeries(OPENMETEO_LOCATIONS.NEW_YORK, 10);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      expect(result.value.location.name).toBe('New York');
+      expect(result.value.points).toBeDefined();
+      expect(result.value.dataHash).toBeDefined();
+      expect(result.value.fetchedAt).toBeDefined();
+      expect(result.value.sourceUrl).toBeDefined();
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.fetchSeries(OPENMETEO_LOCATIONS.NEW_YORK, 10);
+  it('should compute data hash', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockHistoricalResponse(5)), { status: 200 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.fetchSeries(OPENMETEO_LOCATIONS.NEW_YORK, 5);
 
-    // Check FetchResult structure
-    assertEqual(result.value.location.name, 'New York', 'Location should match');
-    assertExists(result.value.points, 'Should have points');
-    assertExists(result.value.dataHash, 'Should have data hash');
-    assertExists(result.value.fetchedAt, 'Should have fetchedAt');
-    assertExists(result.value.sourceUrl, 'Should have source URL');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('OpenMeteoFetcher.fetchSeries: should compute data hash', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockHistoricalResponse(5)), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.dataHash.length).toBeGreaterThan(0);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.fetchSeries(OPENMETEO_LOCATIONS.NEW_YORK, 5);
+  it('same data should produce same hash', async () => {
+    const mockResponse = createMockHistoricalResponse(5);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assert(result.value.dataHash.length > 0, 'Data hash should not be empty');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
 
-await test('OpenMeteoFetcher.fetchSeries: same data should produce same hash', async () => {
-  const mockResponse = createMockHistoricalResponse(5);
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result1 = await fetcher.fetchSeries(OPENMETEO_LOCATIONS.NEW_YORK, 5);
+      const result2 = await fetcher.fetchSeries(OPENMETEO_LOCATIONS.NEW_YORK, 5);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
+      expect(result1.ok && result2.ok).toBe(true);
+      if (!result1.ok || !result2.ok) return;
+      expect(result1.value.dataHash).toBe(result2.value.dataHash);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result1 = await fetcher.fetchSeries(OPENMETEO_LOCATIONS.NEW_YORK, 5);
-    const result2 = await fetcher.fetchSeries(OPENMETEO_LOCATIONS.NEW_YORK, 5);
+  it('should include archive URL in sourceUrl', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockHistoricalResponse(5)), { status: 200 });
+    });
 
-    assert(result1.ok && result2.ok, 'Both should succeed');
-    if (!result1.ok || !result2.ok) return;
-    assertEqual(result1.value.dataHash, result2.value.dataHash, 'Hashes should match');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new OpenMeteoFetcher();
+      const result = await fetcher.fetchSeries(OPENMETEO_LOCATIONS.NEW_YORK, 5);
 
-await test('OpenMeteoFetcher.fetchSeries: should include archive URL in sourceUrl', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockHistoricalResponse(5)), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.sourceUrl.includes('archive-api.open-meteo.com')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
-
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.fetchSeries(OPENMETEO_LOCATIONS.NEW_YORK, 5);
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assert(
-      result.value.sourceUrl.includes('archive-api.open-meteo.com'),
-      'Source URL should include archive API'
-    );
-  } finally {
-    restoreFetch();
-  }
 });
 
 // =============================================================================
 // Tests: createDemoWeatherData
 // =============================================================================
 
-await test('createDemoWeatherData: should generate weather data', () => {
-  const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 30);
+describe('createDemoWeatherData', () => {
+  it('should generate weather data', () => {
+    const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 30);
 
-  assertEqual(data.length, 31, 'Should generate days + 1 points');
+    expect(data.length).toBe(31);
 
-  // Verify structure
-  const point = data[0];
-  assertExists(point.eventTime, 'Point should have eventTime');
-  assertExists(point.ingestTime, 'Point should have ingestTime');
-  assertExists(point.value, 'Point should have value');
-  assertExists(point.tempMax, 'Point should have tempMax');
-  assertExists(point.tempMin, 'Point should have tempMin');
-  assertExists(point.precipitation, 'Point should have precipitation');
-  assertExists(point.windSpeed, 'Point should have windSpeed');
-});
+    const point = data[0];
+    expect(point.eventTime).toBeDefined();
+    expect(point.ingestTime).toBeDefined();
+    expect(point.value).toBeDefined();
+    expect(point.tempMax).toBeDefined();
+    expect(point.tempMin).toBeDefined();
+    expect(point.precipitation).toBeDefined();
+    expect(point.windSpeed).toBeDefined();
+  });
 
-await test('createDemoWeatherData: should vary temperature by latitude', () => {
-  const equatorData = createDemoWeatherData({ lat: 0, lon: 0, name: 'Equator' }, 30);
-  const arcticData = createDemoWeatherData({ lat: 70, lon: 0, name: 'Arctic' }, 30);
+  it('should vary temperature by latitude', () => {
+    const equatorData = createDemoWeatherData({ lat: 0, lon: 0, name: 'Equator' }, 30);
+    const arcticData = createDemoWeatherData({ lat: 70, lon: 0, name: 'Arctic' }, 30);
 
-  // Average temperature at equator should be higher than arctic
-  const equatorAvg = equatorData.reduce((sum, p) => sum + p.value, 0) / equatorData.length;
-  const arcticAvg = arcticData.reduce((sum, p) => sum + p.value, 0) / arcticData.length;
+    const equatorAvg = equatorData.reduce((sum, p) => sum + p.value, 0) / equatorData.length;
+    const arcticAvg = arcticData.reduce((sum, p) => sum + p.value, 0) / arcticData.length;
 
-  assertGreaterThan(equatorAvg, arcticAvg, 'Equator should be warmer than arctic');
-});
+    expect(equatorAvg).toBeGreaterThan(arcticAvg);
+  });
 
-await test('createDemoWeatherData: should have seasonal variation', () => {
-  // Generate a full year of data
-  const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 365);
+  it('should have seasonal variation', () => {
+    const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 365);
 
-  // Find min and max temperatures
-  let min = Infinity;
-  let max = -Infinity;
-  for (const point of data) {
-    if (point.value < min) min = point.value;
-    if (point.value > max) max = point.value;
-  }
-
-  // Should have significant seasonal variation (at least 10 degrees)
-  assertGreaterThan(max - min, 10, 'Should have seasonal variation');
-});
-
-await test('createDemoWeatherData: should have ascending timestamps', () => {
-  const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 30);
-
-  for (let i = 1; i < data.length; i++) {
-    assertGreaterThan(
-      data[i].eventTime,
-      data[i - 1].eventTime,
-      'Timestamps should be ascending'
-    );
-  }
-});
-
-await test('createDemoWeatherData: tempMax should be >= tempMin', () => {
-  const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 30);
-
-  for (const point of data) {
-    assertGreaterOrEqual(
-      point.tempMax!,
-      point.tempMin!,
-      'tempMax should be >= tempMin'
-    );
-  }
-});
-
-await test('createDemoWeatherData: precipitation should be non-negative', () => {
-  const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 30);
-
-  for (const point of data) {
-    assertGreaterOrEqual(point.precipitation!, 0, 'Precipitation should be >= 0');
-  }
-});
-
-await test('createDemoWeatherData: wind speed should be positive', () => {
-  const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 30);
-
-  for (const point of data) {
-    assertGreaterThan(point.windSpeed!, 0, 'Wind speed should be positive');
-  }
-});
-
-await test('createDemoWeatherData: southern hemisphere should have inverted seasons', () => {
-  // Generate data for both hemispheres
-  const northData = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 365);
-  const southData = createDemoWeatherData(OPENMETEO_LOCATIONS.SYDNEY, 365);
-
-  // Compare temperatures at day 0 and day 180 (roughly 6 months apart)
-  // When it's warm in the north, it should be cool in the south
-  const northDay0 = northData[0].value;
-  const northDay180 = northData[180].value;
-  const southDay0 = southData[0].value;
-  const southDay180 = southData[180].value;
-
-  // The temperature difference should have opposite signs
-  const northDiff = northDay180 - northDay0;
-  const southDiff = southDay180 - southDay0;
-
-  // They should have opposite signs (when north warms up, south cools down)
-  assert(
-    northDiff * southDiff < 0 || Math.abs(northDiff) < 5 || Math.abs(southDiff) < 5,
-    'Hemispheres should have inverted seasons or minimal variation'
-  );
-});
-
-await test('createDemoWeatherData: should handle zero days', () => {
-  const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 0);
-
-  // Should have 1 point (day 0)
-  assertEqual(data.length, 1, 'Should have one point for zero days');
-});
-
-await test('createDemoWeatherData: should handle large day counts', () => {
-  const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 1000);
-
-  assertEqual(data.length, 1001, 'Should handle large day counts');
-});
-
-await test('createDemoWeatherData: values should be rounded to 1 decimal', () => {
-  const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 10);
-
-  for (const point of data) {
-    const valueStr = point.value.toString();
-    const decimalIndex = valueStr.indexOf('.');
-    if (decimalIndex !== -1) {
-      const decimals = valueStr.length - decimalIndex - 1;
-      assertLessOrEqual(decimals, 1, 'Value should have at most 1 decimal place');
+    let min = Infinity;
+    let max = -Infinity;
+    for (const point of data) {
+      if (point.value < min) min = point.value;
+      if (point.value > max) max = point.value;
     }
-  }
-});
 
-// =============================================================================
-// Tests: Edge Cases
-// =============================================================================
-
-await test('OpenMeteoFetcher.getHistorical: should handle empty response', async () => {
-  const emptyResponse = {
-    latitude: 40.7128,
-    longitude: -74.006,
-    generationtime_ms: 0.5,
-    utc_offset_seconds: 0,
-    timezone: 'UTC',
-    timezone_abbreviation: 'UTC',
-    elevation: 10,
-    daily_units: {},
-    daily: {
-      time: [],
-    },
-  };
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(emptyResponse), { status: 200 });
+    expect(max - min).toBeGreaterThan(10);
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.getDailyWeather(OPENMETEO_LOCATIONS.NEW_YORK, 0);
+  it('should have ascending timestamps', () => {
+    const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 30);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 0, 'Should return empty array');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('OpenMeteoFetcher: should handle 400 bad request', async () => {
-  installMockFetch(async () => {
-    return new Response('Bad request', { status: 400 });
+    for (let i = 1; i < data.length; i++) {
+      expect(data[i].eventTime).toBeGreaterThan(data[i - 1].eventTime);
+    }
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.getHistorical(
-      OPENMETEO_LOCATIONS.NEW_YORK,
-      'invalid-date',
-      'also-invalid'
-    );
+  it('tempMax should be >= tempMin', () => {
+    const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 30);
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.retryable, false, '400 errors should not be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('OpenMeteoFetcher: should handle non-TypeError exceptions', async () => {
-  installMockFetch(async () => {
-    throw new Error('Generic error');
+    for (const point of data) {
+      expect(point.tempMax!).toBeGreaterThanOrEqual(point.tempMin!);
+    }
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    const result = await fetcher.getHistorical(
-      OPENMETEO_LOCATIONS.NEW_YORK,
-      '2024-01-01',
-      '2024-01-05'
-    );
+  it('precipitation should be non-negative', () => {
+    const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 30);
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.UNKNOWN, 'Should be unknown error');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('Location: should accept custom location', async () => {
-  const customLocation: Location = {
-    lat: 48.8566,
-    lon: 2.3522,
-    name: 'Custom Paris',
-  };
-
-  const data = createDemoWeatherData(customLocation, 10);
-  assertEqual(data.length, 11, 'Should work with custom location');
-});
-
-await test('createDemoWeatherData: extreme latitude locations', () => {
-  // Test near pole
-  const polarData = createDemoWeatherData({ lat: 89, lon: 0, name: 'Near Pole' }, 10);
-  assertGreaterThan(polarData.length, 0, 'Should generate data for polar regions');
-
-  // Test near equator
-  const equatorData = createDemoWeatherData({ lat: 1, lon: 0, name: 'Near Equator' }, 10);
-  assertGreaterThan(equatorData.length, 0, 'Should generate data for equatorial regions');
-});
-
-await test('OpenMeteoFetcher.getDailyWeather: should default to 365 days', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockHistoricalResponse(365)), { status: 200 });
+    for (const point of data) {
+      expect(point.precipitation!).toBeGreaterThanOrEqual(0);
+    }
   });
 
-  try {
-    const fetcher = new OpenMeteoFetcher();
-    await fetcher.getDailyWeather(OPENMETEO_LOCATIONS.NEW_YORK);
+  it('wind speed should be positive', () => {
+    const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 30);
 
-    assertExists(capturedUrl, 'URL should be captured');
-    // The URL should span roughly a year
-    assert(capturedUrl!.includes('start_date='), 'URL should include start_date');
-    assert(capturedUrl!.includes('end_date='), 'URL should include end_date');
-  } finally {
-    restoreFetch();
-  }
+    for (const point of data) {
+      expect(point.windSpeed!).toBeGreaterThan(0);
+    }
+  });
+
+  it('southern hemisphere should have inverted seasons', () => {
+    const northData = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 365);
+    const southData = createDemoWeatherData(OPENMETEO_LOCATIONS.SYDNEY, 365);
+
+    const northDay0 = northData[0].value;
+    const northDay180 = northData[180].value;
+    const southDay0 = southData[0].value;
+    const southDay180 = southData[180].value;
+
+    const northDiff = northDay180 - northDay0;
+    const southDiff = southDay180 - southDay0;
+
+    expect(
+      northDiff * southDiff < 0 || Math.abs(northDiff) < 5 || Math.abs(southDiff) < 5
+    ).toBe(true);
+  });
+
+  it('should handle zero days', () => {
+    const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 0);
+    expect(data.length).toBe(1);
+  });
+
+  it('should handle large day counts', () => {
+    const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 1000);
+    expect(data.length).toBe(1001);
+  });
+
+  it('values should be rounded to 1 decimal', () => {
+    const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 10);
+
+    for (const point of data) {
+      const valueStr = point.value.toString();
+      const decimalIndex = valueStr.indexOf('.');
+      if (decimalIndex !== -1) {
+        const decimals = valueStr.length - decimalIndex - 1;
+        expect(decimals).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('value should equal temperature mean', () => {
+    const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 10);
+
+    for (const point of data) {
+      expect(point.value).toBeGreaterThanOrEqual(point.tempMin!);
+      expect(point.value).toBeLessThanOrEqual(point.tempMax!);
+    }
+  });
+
+  it('should accept custom location', () => {
+    const customLocation: Location = {
+      lat: 48.8566,
+      lon: 2.3522,
+      name: 'Custom Paris',
+    };
+
+    const data = createDemoWeatherData(customLocation, 10);
+    expect(data.length).toBe(11);
+  });
+
+  it('extreme latitude locations', () => {
+    const polarData = createDemoWeatherData({ lat: 89, lon: 0, name: 'Near Pole' }, 10);
+    expect(polarData.length).toBeGreaterThan(0);
+
+    const equatorData = createDemoWeatherData({ lat: 1, lon: 0, name: 'Near Equator' }, 10);
+    expect(equatorData.length).toBeGreaterThan(0);
+  });
 });
-
-await test('createDemoWeatherData: value should equal temperature mean', () => {
-  const data = createDemoWeatherData(OPENMETEO_LOCATIONS.NEW_YORK, 10);
-
-  for (const point of data) {
-    // The value field should represent temperature mean, which should be between min and max
-    assertGreaterOrEqual(point.value, point.tempMin!, 'value should be >= tempMin');
-    assertLessOrEqual(point.value, point.tempMax!, 'value should be <= tempMax');
-  }
-});
-
-// =============================================================================
-// Test Summary
-// =============================================================================
-
-const passed = results.filter(r => r.passed).length;
-const failed = results.filter(r => !r.passed).length;
-const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
-
-console.log('\n' + '='.repeat(60));
-console.log('Open-Meteo Fetcher Tests Summary');
-console.log('='.repeat(60));
-console.log(`Total: ${results.length} | Passed: ${passed} | Failed: ${failed}`);
-console.log(`Duration: ${totalDuration.toFixed(2)}ms`);
-console.log('='.repeat(60));
-
-if (failed > 0) {
-  console.log('\nFailed Tests:');
-  for (const result of results.filter(r => !r.passed)) {
-    console.log(`  [x] ${result.name}`);
-    console.log(`      Error: ${result.error}`);
-  }
-}
-
-// Export for test runner
-export { results };

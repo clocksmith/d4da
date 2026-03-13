@@ -11,6 +11,7 @@
  * Note: These tests mock the global fetch to avoid actual API calls.
  */
 
+import { describe, it, expect } from 'vitest';
 import {
   NPMFetcher,
   NPM_PACKAGES,
@@ -19,68 +20,6 @@ import {
   type FetchResult,
 } from '../npm';
 import { ApiErrorCode } from '../../../lib/result';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => void | Promise<void>): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({ name, passed: true, duration: performance.now() - start });
-  } catch (error) {
-    results.push({
-      name,
-      passed: false,
-      error: error instanceof Error ? error.message : String(error),
-      duration: performance.now() - start,
-    });
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
-function assertEqual<T>(actual: T, expected: T, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(`${message}: value is ${value}`);
-  }
-}
-
-function assertGreaterThan(actual: number, expected: number, message: string): void {
-  if (actual <= expected) {
-    throw new Error(`${message}: expected ${actual} > ${expected}`);
-  }
-}
-
-function assertGreaterOrEqual(actual: number, expected: number, message: string): void {
-  if (actual < expected) {
-    throw new Error(`${message}: expected ${actual} >= ${expected}`);
-  }
-}
-
-function assertLessOrEqual(actual: number, expected: number, message: string): void {
-  if (actual > expected) {
-    throw new Error(`${message}: expected ${actual} <= ${expected}`);
-  }
-}
 
 // =============================================================================
 // Mock Fetch
@@ -129,506 +68,478 @@ function createMockNPMResponse(packageName: string, count: number = 10): {
 // Tests: NPM_PACKAGES Constants
 // =============================================================================
 
-await test('NPM_PACKAGES: should have react', () => {
-  assertEqual(NPM_PACKAGES.react, 'react', 'react should be react');
-});
+describe('NPM_PACKAGES Constants', () => {
+  it('should have react', () => {
+    expect(NPM_PACKAGES.react).toBe('react');
+  });
 
-await test('NPM_PACKAGES: should have typescript', () => {
-  assertEqual(NPM_PACKAGES.typescript, 'typescript', 'typescript should be typescript');
-});
+  it('should have typescript', () => {
+    expect(NPM_PACKAGES.typescript).toBe('typescript');
+  });
 
-await test('NPM_PACKAGES: should have angular as @angular/core', () => {
-  assertEqual(NPM_PACKAGES.angular, '@angular/core', 'angular should be @angular/core');
-});
+  it('should have angular as @angular/core', () => {
+    expect(NPM_PACKAGES.angular).toBe('@angular/core');
+  });
 
-await test('NPM_PACKAGES: should have openai', () => {
-  assertEqual(NPM_PACKAGES.openai, 'openai', 'openai should be openai');
-});
+  it('should have openai', () => {
+    expect(NPM_PACKAGES.openai).toBe('openai');
+  });
 
-await test('NPM_PACKAGES: should have multiple packages', () => {
-  const count = Object.keys(NPM_PACKAGES).length;
-  assertGreaterOrEqual(count, 15, 'Should have at least 15 packages');
+  it('should have multiple packages', () => {
+    const count = Object.keys(NPM_PACKAGES).length;
+    expect(count).toBeGreaterThanOrEqual(15);
+  });
 });
 
 // =============================================================================
 // Tests: NPMFetcher.getDownloads
 // =============================================================================
 
-await test('NPMFetcher.getDownloads: should parse successful response', async () => {
-  const mockData = createMockNPMResponse('react', 5);
+describe('NPMFetcher.getDownloads', () => {
+  it('should parse successful response', async () => {
+    const mockData = createMockNPMResponse('react', 5);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockData), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockData), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     });
+
+    try {
+      const fetcher = new NPMFetcher();
+      const result = await fetcher.getDownloads('react', '2025-01-01', '2025-01-05');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.package).toBe('react');
+      expect(result.value.downloads.length).toBe(5);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    const result = await fetcher.getDownloads('react', '2025-01-01', '2025-01-05');
+  it('should handle rate limit error', async () => {
+    installMockFetch(async () => {
+      return new Response('Rate limited', { status: 429 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.package, 'react', 'Package should be react');
-    assertEqual(result.value.downloads.length, 5, 'Should have 5 download points');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new NPMFetcher();
+      const result = await fetcher.getDownloads('react', '2025-01-01', '2025-01-05');
 
-await test('NPMFetcher.getDownloads: should handle rate limit error', async () => {
-  installMockFetch(async () => {
-    return new Response('Rate limited', { status: 429 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.RATE_LIMITED);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    const result = await fetcher.getDownloads('react', '2025-01-01', '2025-01-05');
+  it('should handle 404 error', async () => {
+    installMockFetch(async () => {
+      return new Response('Not found', { status: 404 });
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.RATE_LIMITED, 'Should be rate limit error');
-    assert(result.error.retryable === true, 'Should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new NPMFetcher();
+      const result = await fetcher.getDownloads('nonexistent-pkg-12345', '2025-01-01', '2025-01-05');
 
-await test('NPMFetcher.getDownloads: should handle 404 error', async () => {
-  installMockFetch(async () => {
-    return new Response('Not found', { status: 404 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.NOT_FOUND);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    const result = await fetcher.getDownloads('nonexistent-pkg-12345', '2025-01-01', '2025-01-05');
+  it('should handle server error', async () => {
+    installMockFetch(async () => {
+      return new Response('Internal error', { status: 500 });
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.NOT_FOUND, 'Should be not found error');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new NPMFetcher();
+      const result = await fetcher.getDownloads('react', '2025-01-01', '2025-01-05');
 
-await test('NPMFetcher.getDownloads: should handle server error', async () => {
-  installMockFetch(async () => {
-    return new Response('Internal error', { status: 500 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    const result = await fetcher.getDownloads('react', '2025-01-01', '2025-01-05');
+  it('should handle network error', async () => {
+    installMockFetch(async () => {
+      throw new TypeError('Failed to fetch');
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assert(result.error.retryable === true, 'Server errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new NPMFetcher();
+      const result = await fetcher.getDownloads('react', '2025-01-01', '2025-01-05');
 
-await test('NPMFetcher.getDownloads: should handle network error', async () => {
-  installMockFetch(async () => {
-    throw new TypeError('Failed to fetch');
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.NETWORK_ERROR);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    const result = await fetcher.getDownloads('react', '2025-01-01', '2025-01-05');
+  it('URL should include date range and package', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.NETWORK_ERROR, 'Should be network error');
-    assert(result.error.retryable === true, 'Network errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockNPMResponse('react', 1)), { status: 200 });
+    });
 
-await test('NPMFetcher.getDownloads: URL should include date range and package', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new NPMFetcher();
+      await fetcher.getDownloads('react', '2025-01-01', '2025-01-05');
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockNPMResponse('react', 1)), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('2025-01-01:2025-01-05')).toBe(true);
+      expect(capturedUrl!.includes('/react')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    await fetcher.getDownloads('react', '2025-01-01', '2025-01-05');
+  it('should handle scoped packages in URL', async () => {
+    let capturedUrl: string | undefined;
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('2025-01-01:2025-01-05'), 'URL should include date range');
-    assert(capturedUrl!.includes('/react'), 'URL should include package name');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockNPMResponse('@angular/core', 1)), { status: 200 });
+    });
 
-await test('NPMFetcher.getDownloads: should handle scoped packages in URL', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new NPMFetcher();
+      await fetcher.getDownloads('@angular/core', '2025-01-01', '2025-01-05');
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockNPMResponse('@angular/core', 1)), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('@angular/core')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    await fetcher.getDownloads('@angular/core', '2025-01-01', '2025-01-05');
+  it('should handle empty downloads array', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify({ package: 'react', downloads: [] }), { status: 200 });
+    });
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('@angular/core'), 'URL should include scoped package name');
-  } finally {
-    restoreFetch();
-  }
+    try {
+      const fetcher = new NPMFetcher();
+      const result = await fetcher.getDownloads('react', '2025-01-01', '2025-01-05');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.downloads.length).toBe(0);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: NPMFetcher.getDailyDownloads
 // =============================================================================
 
-await test('NPMFetcher.getDailyDownloads: should return time series points', async () => {
-  const mockData = createMockNPMResponse('react', 10);
+describe('NPMFetcher.getDailyDownloads', () => {
+  it('should return time series points', async () => {
+    const mockData = createMockNPMResponse('react', 10);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockData), { status: 200 });
-  });
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockData), { status: 200 });
+    });
 
-  try {
-    const fetcher = new NPMFetcher();
-    const result = await fetcher.getDailyDownloads('react', 10);
+    try {
+      const fetcher = new NPMFetcher();
+      const result = await fetcher.getDailyDownloads('react', 10);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
 
-    const point = result.value[0];
-    assertExists(point.eventTime, 'Point should have eventTime');
-    assertExists(point.ingestTime, 'Point should have ingestTime');
-    assertGreaterThan(point.value, 0, 'Downloads should be positive');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NPMFetcher.getDailyDownloads: should sort by time ascending', async () => {
-  const mockData = createMockNPMResponse('react', 10);
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockData), { status: 200 });
-  });
-
-  try {
-    const fetcher = new NPMFetcher();
-    const result = await fetcher.getDailyDownloads('react', 10);
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    for (let i = 1; i < result.value.length; i++) {
-      assertGreaterOrEqual(
-        result.value[i].eventTime,
-        result.value[i - 1].eventTime,
-        'Points should be sorted ascending'
-      );
+      const point = result.value[0];
+      expect(point.eventTime).toBeDefined();
+      expect(point.ingestTime).toBeDefined();
+      expect(point.value).toBeGreaterThan(0);
+    } finally {
+      restoreFetch();
     }
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NPMFetcher.getDailyDownloads: should propagate errors', async () => {
-  installMockFetch(async () => {
-    return new Response('Error', { status: 500 });
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    const result = await fetcher.getDailyDownloads('react', 10);
+  it('should sort by time ascending', async () => {
+    const mockData = createMockNPMResponse('react', 10);
 
-    assert(!result.ok, 'Should fail');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockData), { status: 200 });
+    });
 
-await test('NPMFetcher.getDailyDownloads: should chunk requests for large ranges', async () => {
-  let fetchCallCount = 0;
+    try {
+      const fetcher = new NPMFetcher();
+      const result = await fetcher.getDailyDownloads('react', 10);
 
-  installMockFetch(async () => {
-    fetchCallCount++;
-    return new Response(JSON.stringify(createMockNPMResponse('react', 100)), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      for (let i = 1; i < result.value.length; i++) {
+        expect(result.value[i].eventTime).toBeGreaterThanOrEqual(result.value[i - 1].eventTime);
+      }
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    // 600 days > 540 max chunk, so should make 2 requests
-    const result = await fetcher.getDailyDownloads('react', 600);
+  it('should propagate errors', async () => {
+    installMockFetch(async () => {
+      return new Response('Error', { status: 500 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    assertGreaterOrEqual(fetchCallCount, 2, 'Should make multiple fetch calls for large ranges');
-  } finally {
-    restoreFetch();
-  }
+    try {
+      const fetcher = new NPMFetcher();
+      const result = await fetcher.getDailyDownloads('react', 10);
+
+      expect(result.ok).toBe(false);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should chunk requests for large ranges', async () => {
+    let fetchCallCount = 0;
+
+    installMockFetch(async () => {
+      fetchCallCount++;
+      return new Response(JSON.stringify(createMockNPMResponse('react', 100)), { status: 200 });
+    });
+
+    try {
+      const fetcher = new NPMFetcher();
+      // 600 days > 540 max chunk, so should make 2 requests
+      const result = await fetcher.getDailyDownloads('react', 600);
+
+      expect(result.ok).toBe(true);
+      expect(fetchCallCount).toBeGreaterThanOrEqual(2);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('default days should be 365', async () => {
+    let capturedUrl: string | undefined;
+
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockNPMResponse('react', 5)), { status: 200 });
+    });
+
+    try {
+      const fetcher = new NPMFetcher();
+      await fetcher.getDailyDownloads('react');
+
+      expect(capturedUrl).toBeDefined();
+      // With 365 days, it's under 540 so single request
+      // Just verify the call was made
+      expect(capturedUrl!.includes('react')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: NPMFetcher.fetchSeries
 // =============================================================================
 
-await test('NPMFetcher.fetchSeries: should return complete fetch result', async () => {
-  const mockData = createMockNPMResponse('react', 10);
+describe('NPMFetcher.fetchSeries', () => {
+  it('should return complete fetch result', async () => {
+    const mockData = createMockNPMResponse('react', 10);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockData), { status: 200 });
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockData), { status: 200 });
+    });
+
+    try {
+      const fetcher = new NPMFetcher();
+      const result = await fetcher.fetchSeries('react', 10);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      expect(result.value.packageName).toBe('react');
+      expect(result.value.points).toBeDefined();
+      expect(result.value.dataHash).toBeDefined();
+      expect(result.value.fetchedAt).toBeDefined();
+      expect(result.value.sourceUrl).toBeDefined();
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    const result = await fetcher.fetchSeries('react', 10);
+  it('should compute data hash', async () => {
+    const mockData = createMockNPMResponse('react', 5);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockData), { status: 200 });
+    });
 
-    assertEqual(result.value.packageName, 'react', 'Package name should match');
-    assertExists(result.value.points, 'Should have points');
-    assertExists(result.value.dataHash, 'Should have data hash');
-    assertExists(result.value.fetchedAt, 'Should have fetchedAt');
-    assertExists(result.value.sourceUrl, 'Should have source URL');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new NPMFetcher();
+      const result = await fetcher.fetchSeries('react', 5);
 
-await test('NPMFetcher.fetchSeries: should compute data hash', async () => {
-  const mockData = createMockNPMResponse('react', 5);
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockData), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.dataHash.length).toBeGreaterThan(0);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    const result = await fetcher.fetchSeries('react', 5);
+  it('same data should produce same hash', async () => {
+    const mockData = createMockNPMResponse('react', 5);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assert(result.value.dataHash.length > 0, 'Data hash should not be empty');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockData), { status: 200 });
+    });
 
-await test('NPMFetcher.fetchSeries: same data should produce same hash', async () => {
-  const mockData = createMockNPMResponse('react', 5);
+    try {
+      const fetcher = new NPMFetcher();
+      const result1 = await fetcher.fetchSeries('react', 5);
+      const result2 = await fetcher.fetchSeries('react', 5);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockData), { status: 200 });
+      expect(result1.ok && result2.ok).toBe(true);
+      if (!result1.ok || !result2.ok) return;
+      expect(result1.value.dataHash).toBe(result2.value.dataHash);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    const result1 = await fetcher.fetchSeries('react', 5);
-    const result2 = await fetcher.fetchSeries('react', 5);
+  it('source URL should include package name', async () => {
+    const mockData = createMockNPMResponse('typescript', 5);
 
-    assert(result1.ok && result2.ok, 'Both should succeed');
-    if (!result1.ok || !result2.ok) return;
-    assertEqual(result1.value.dataHash, result2.value.dataHash, 'Hashes should match');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockData), { status: 200 });
+    });
 
-await test('NPMFetcher.fetchSeries: source URL should include package name', async () => {
-  const mockData = createMockNPMResponse('typescript', 5);
+    try {
+      const fetcher = new NPMFetcher();
+      const result = await fetcher.fetchSeries('typescript', 30);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockData), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.sourceUrl.includes('typescript')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
-
-  try {
-    const fetcher = new NPMFetcher();
-    const result = await fetcher.fetchSeries('typescript', 30);
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assert(result.value.sourceUrl.includes('typescript'), 'Source URL should include package name');
-  } finally {
-    restoreFetch();
-  }
 });
 
 // =============================================================================
 // Tests: createDemoNPMData
 // =============================================================================
 
-await test('createDemoNPMData: should generate react data', () => {
-  const data = createDemoNPMData('react', 30);
+describe('createDemoNPMData', () => {
+  it('should generate react data', () => {
+    const data = createDemoNPMData('react', 30);
 
-  assertEqual(data.length, 31, 'Should generate days + 1 points');
+    expect(data.length).toBe(31);
 
-  const point = data[0];
-  assertExists(point.eventTime, 'Point should have eventTime');
-  assertExists(point.ingestTime, 'Point should have ingestTime');
-  assertGreaterThan(point.value, 0, 'Downloads should be positive');
-});
+    const point = data[0];
+    expect(point.eventTime).toBeDefined();
+    expect(point.ingestTime).toBeDefined();
+    expect(point.value).toBeGreaterThan(0);
+  });
 
-await test('createDemoNPMData: react should have higher downloads than svelte', () => {
-  const reactData = createDemoNPMData('react', 10);
-  const svelteData = createDemoNPMData('svelte', 10);
+  it('react should have higher downloads than svelte', () => {
+    const reactData = createDemoNPMData('react', 10);
+    const svelteData = createDemoNPMData('svelte', 10);
 
-  const reactAvg = reactData.reduce((sum, p) => sum + p.value, 0) / reactData.length;
-  const svelteAvg = svelteData.reduce((sum, p) => sum + p.value, 0) / svelteData.length;
+    const reactAvg = reactData.reduce((sum, p) => sum + p.value, 0) / reactData.length;
+    const svelteAvg = svelteData.reduce((sum, p) => sum + p.value, 0) / svelteData.length;
 
-  assertGreaterThan(reactAvg, svelteAvg, 'React should have higher downloads than Svelte');
-});
+    expect(reactAvg).toBeGreaterThan(svelteAvg);
+  });
 
-await test('createDemoNPMData: should generate typescript data', () => {
-  const data = createDemoNPMData('typescript', 10);
-  assertGreaterThan(data.length, 0, 'Should generate data');
-  assertGreaterThan(data[0].value, 0, 'Value should be positive');
-});
+  it('should generate typescript data', () => {
+    const data = createDemoNPMData('typescript', 10);
+    expect(data.length).toBeGreaterThan(0);
+    expect(data[0].value).toBeGreaterThan(0);
+  });
 
-await test('createDemoNPMData: should generate openai data', () => {
-  const data = createDemoNPMData('openai', 10);
-  assertGreaterThan(data.length, 0, 'Should generate data');
-  assertGreaterThan(data[0].value, 0, 'Value should be positive');
-});
+  it('should generate openai data', () => {
+    const data = createDemoNPMData('openai', 10);
+    expect(data.length).toBeGreaterThan(0);
+    expect(data[0].value).toBeGreaterThan(0);
+  });
 
-await test('createDemoNPMData: should generate data for unknown packages', () => {
-  const data = createDemoNPMData('unknown-package', 10);
-  assertGreaterThan(data.length, 0, 'Should generate data even for unknown packages');
-});
+  it('should generate data for unknown packages', () => {
+    const data = createDemoNPMData('unknown-package', 10);
+    expect(data.length).toBeGreaterThan(0);
+  });
 
-await test('createDemoNPMData: should have ascending timestamps', () => {
-  const data = createDemoNPMData('react', 30);
+  it('should have ascending timestamps', () => {
+    const data = createDemoNPMData('react', 30);
 
-  for (let i = 1; i < data.length; i++) {
-    assertGreaterThan(
-      data[i].eventTime,
-      data[i - 1].eventTime,
-      'Timestamps should be ascending'
-    );
-  }
-});
-
-await test('createDemoNPMData: should show weekend dips', () => {
-  // Generate enough data that we can observe weekend patterns
-  const data = createDemoNPMData('react', 14);
-
-  // Find Saturday/Sunday indices and compare with weekday averages
-  let weekdayTotal = 0;
-  let weekdayCount = 0;
-  let weekendTotal = 0;
-  let weekendCount = 0;
-
-  for (const point of data) {
-    const date = new Date(point.eventTime);
-    const dow = date.getUTCDay();
-    if (dow === 0 || dow === 6) {
-      weekendTotal += point.value;
-      weekendCount++;
-    } else {
-      weekdayTotal += point.value;
-      weekdayCount++;
+    for (let i = 1; i < data.length; i++) {
+      expect(data[i].eventTime).toBeGreaterThan(data[i - 1].eventTime);
     }
-  }
-
-  if (weekendCount > 0 && weekdayCount > 0) {
-    const weekdayAvg = weekdayTotal / weekdayCount;
-    const weekendAvg = weekendTotal / weekendCount;
-    assertGreaterThan(weekdayAvg, weekendAvg, 'Weekday downloads should be higher than weekend');
-  }
-});
-
-await test('createDemoNPMData: values should be positive integers', () => {
-  const data = createDemoNPMData('react', 30);
-
-  for (const point of data) {
-    assertGreaterThan(point.value, 0, 'Value should be positive');
-    assertEqual(point.value, Math.round(point.value), 'Value should be an integer');
-  }
-});
-
-await test('createDemoNPMData: should handle zero days', () => {
-  const data = createDemoNPMData('react', 0);
-  assertEqual(data.length, 1, 'Should have one point for zero days');
-});
-
-await test('createDemoNPMData: should handle large day counts', () => {
-  const data = createDemoNPMData('react', 1000);
-  assertEqual(data.length, 1001, 'Should handle large day counts');
-
-  const avg = data.reduce((sum, p) => sum + p.value, 0) / data.length;
-  assertGreaterThan(avg, 1_000_000, 'Average should be in the millions for react');
-});
-
-// =============================================================================
-// Tests: Edge Cases
-// =============================================================================
-
-await test('NPMFetcher.getDownloads: should handle empty downloads array', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify({ package: 'react', downloads: [] }), { status: 200 });
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    const result = await fetcher.getDownloads('react', '2025-01-01', '2025-01-05');
+  it('should show weekend dips', () => {
+    // Generate enough data that we can observe weekend patterns
+    const data = createDemoNPMData('react', 14);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.downloads.length, 0, 'Should return empty downloads array');
-  } finally {
-    restoreFetch();
-  }
-});
+    // Find Saturday/Sunday indices and compare with weekday averages
+    let weekdayTotal = 0;
+    let weekdayCount = 0;
+    let weekendTotal = 0;
+    let weekendCount = 0;
 
-await test('NPMFetcher.getDailyDownloads: default days should be 365', async () => {
-  let capturedUrl: string | undefined;
+    for (const point of data) {
+      const date = new Date(point.eventTime);
+      const dow = date.getUTCDay();
+      if (dow === 0 || dow === 6) {
+        weekendTotal += point.value;
+        weekendCount++;
+      } else {
+        weekdayTotal += point.value;
+        weekdayCount++;
+      }
+    }
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockNPMResponse('react', 5)), { status: 200 });
+    if (weekendCount > 0 && weekdayCount > 0) {
+      const weekdayAvg = weekdayTotal / weekdayCount;
+      const weekendAvg = weekendTotal / weekendCount;
+      expect(weekdayAvg).toBeGreaterThan(weekendAvg);
+    }
   });
 
-  try {
-    const fetcher = new NPMFetcher();
-    await fetcher.getDailyDownloads('react');
+  it('values should be positive integers', () => {
+    const data = createDemoNPMData('react', 30);
 
-    assertExists(capturedUrl, 'URL should be captured');
-    // With 365 days, it's under 540 so single request
-    // Just verify the call was made
-    assert(capturedUrl!.includes('react'), 'URL should include package name');
-  } finally {
-    restoreFetch();
-  }
+    for (const point of data) {
+      expect(point.value).toBeGreaterThan(0);
+      expect(point.value).toBe(Math.round(point.value));
+    }
+  });
+
+  it('should handle zero days', () => {
+    const data = createDemoNPMData('react', 0);
+    expect(data.length).toBe(1);
+  });
+
+  it('should handle large day counts', () => {
+    const data = createDemoNPMData('react', 1000);
+    expect(data.length).toBe(1001);
+
+    const avg = data.reduce((sum, p) => sum + p.value, 0) / data.length;
+    expect(avg).toBeGreaterThan(1_000_000);
+  });
 });
-
-// =============================================================================
-// Test Summary
-// =============================================================================
-
-const passed = results.filter(r => r.passed).length;
-const failed = results.filter(r => !r.passed).length;
-const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
-
-console.log('\n' + '='.repeat(60));
-console.log('NPM Fetcher Tests Summary');
-console.log('='.repeat(60));
-console.log(`Total: ${results.length} | Passed: ${passed} | Failed: ${failed}`);
-console.log(`Duration: ${totalDuration.toFixed(2)}ms`);
-console.log('='.repeat(60));
-
-if (failed > 0) {
-  console.log('\nFailed Tests:');
-  for (const result of results.filter(r => !r.passed)) {
-    console.log(`  [x] ${result.name}`);
-    console.log(`      Error: ${result.error}`);
-  }
-}
-
-// Export for test runner
-export { results };

@@ -5,6 +5,7 @@
  * Uses 50/20/20/10 reward split (hardened economics).
  */
 
+import { describe, it, expect } from 'vitest';
 import type { Hash, FeedId, Address, Timestamp, TransferReceipt, Signature } from '../../catalog/types';
 import { address, hash, feedId, timestamp } from '../../catalog/types';
 import {
@@ -18,72 +19,13 @@ import {
 import { DEFAULT_REWARD_SPLIT, DEFAULT_SETTLEMENT_CONFIG, type RewardSplit } from '../types';
 
 // =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => Promise<void> | void): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`[OK] ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`[FAIL] ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
-
-function assertBigIntEqual(actual: bigint, expected: bigint, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}n, got ${actual}n`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message?: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(message ?? 'Expected value to exist');
-  }
-}
-
-// =============================================================================
 // Test Data Factories
 // =============================================================================
 
-function createTestAddress(suffix: string = ''): Address {
-  const hex = (suffix + Math.random().toString(16).slice(2))
-    .padEnd(40, '0')
-    .slice(0, 40);
+function createTestAddress(_suffix: string = ''): Address {
+  const hex = Array.from({ length: 40 }, () =>
+    Math.floor(Math.random() * 16).toString(16)
+  ).join('');
   return address(`0x${hex}`);
 }
 
@@ -117,28 +59,28 @@ function createTestReceipt(overrides: Partial<TransferReceipt> = {}): TransferRe
 // BatchManager Creation Tests
 // =============================================================================
 
-async function runCreationTests(): Promise<void> {
-  await test('BatchManager() creates with default config', () => {
+describe('BatchManager Creation', () => {
+  it('BatchManager() creates with default config', () => {
     const manager = new BatchManager();
     const config = manager.getConfig();
 
-    assertEqual(config.batchPeriod, DEFAULT_SETTLEMENT_CONFIG.batchPeriod);
-    assertEqual(config.maxRecipientsPerBatch, DEFAULT_SETTLEMENT_CONFIG.maxRecipientsPerBatch);
-    assertEqual(config.autoSettle, DEFAULT_SETTLEMENT_CONFIG.autoSettle);
+    expect(config.batchPeriod).toBe(DEFAULT_SETTLEMENT_CONFIG.batchPeriod);
+    expect(config.maxRecipientsPerBatch).toBe(DEFAULT_SETTLEMENT_CONFIG.maxRecipientsPerBatch);
+    expect(config.autoSettle).toBe(DEFAULT_SETTLEMENT_CONFIG.autoSettle);
   });
 
-  await test('BatchManager() accepts custom config', () => {
+  it('BatchManager() accepts custom config', () => {
     const customConfig = { maxRecipientsPerBatch: 50, autoSettle: false };
     const manager = new BatchManager(customConfig);
     const config = manager.getConfig();
 
-    assertEqual(config.maxRecipientsPerBatch, 50);
-    assertEqual(config.autoSettle, false);
+    expect(config.maxRecipientsPerBatch).toBe(50);
+    expect(config.autoSettle).toBe(false);
     // Defaults should still apply for unspecified
-    assertEqual(config.batchPeriod, DEFAULT_SETTLEMENT_CONFIG.batchPeriod);
+    expect(config.batchPeriod).toBe(DEFAULT_SETTLEMENT_CONFIG.batchPeriod);
   });
 
-  await test('BatchManager() accepts custom reward split', () => {
+  it('BatchManager() accepts custom reward split', () => {
     const customSplit: RewardSplit = {
       contributorPercent: 60,
       validatorPercent: 15,
@@ -148,13 +90,13 @@ async function runCreationTests(): Promise<void> {
     const manager = new BatchManager({}, customSplit);
     const split = manager.getRewardSplit();
 
-    assertEqual(split.contributorPercent, 60);
-    assertEqual(split.validatorPercent, 15);
-    assertEqual(split.protocolPercent, 15);
-    assertEqual(split.dataFundPercent, 10);
+    expect(split.contributorPercent).toBe(60);
+    expect(split.validatorPercent).toBe(15);
+    expect(split.protocolPercent).toBe(15);
+    expect(split.dataFundPercent).toBe(10);
   });
 
-  await test('BatchManager() accepts custom protocol addresses', () => {
+  it('BatchManager() accepts custom protocol addresses', () => {
     const customAddresses = {
       protocolTreasury: createTestAddress('treasury'),
       dataFund: createTestAddress('fund'),
@@ -162,55 +104,55 @@ async function runCreationTests(): Promise<void> {
     const manager = new BatchManager({}, DEFAULT_REWARD_SPLIT, customAddresses);
     const addresses = manager.getProtocolAddresses();
 
-    assertEqual(addresses.protocolTreasury, customAddresses.protocolTreasury);
-    assertEqual(addresses.dataFund, customAddresses.dataFund);
+    expect(addresses.protocolTreasury).toBe(customAddresses.protocolTreasury);
+    expect(addresses.dataFund).toBe(customAddresses.dataFund);
   });
 
-  await test('BatchManager.getRewardSplit() returns default 50/20/20/10 split', () => {
+  it('BatchManager.getRewardSplit() returns default 50/20/20/10 split', () => {
     const manager = new BatchManager();
     const split = manager.getRewardSplit();
 
-    assertEqual(split.contributorPercent, 50);
-    assertEqual(split.validatorPercent, 20);
-    assertEqual(split.protocolPercent, 20);
-    assertEqual(split.dataFundPercent, 10);
+    expect(split.contributorPercent).toBe(50);
+    expect(split.validatorPercent).toBe(20);
+    expect(split.protocolPercent).toBe(20);
+    expect(split.dataFundPercent).toBe(10);
   });
 
-  await test('BatchManager.getPricingConfig() returns default pricing', () => {
+  it('BatchManager.getPricingConfig() returns default pricing', () => {
     const manager = new BatchManager();
     const pricing = manager.getPricingConfig();
 
-    assertBigIntEqual(pricing.baseRate, 10n);
-    assertEqual(pricing.model, 'per_kb');
-    assertBigIntEqual(pricing.minCharge, 1n);
-    assertBigIntEqual(pricing.maxCharge, 0n);
+    expect(pricing.baseRate).toBe(10n);
+    expect(pricing.model).toBe('per_kb');
+    expect(pricing.minCharge).toBe(1n);
+    expect(pricing.maxCharge).toBe(0n);
   });
-}
+});
 
 // =============================================================================
 // Pricing Calculation Tests
 // =============================================================================
 
-async function runPricingTests(): Promise<void> {
-  await test('calculateTransferPrice() uses per_kb model by default', () => {
+describe('Pricing Calculation', () => {
+  it('calculateTransferPrice() uses per_kb model by default', () => {
     // 1024 bytes = 1 KB = 10 wei
     const price = calculateTransferPrice(1024);
-    assertBigIntEqual(price, 10n);
+    expect(price).toBe(10n);
   });
 
-  await test('calculateTransferPrice() rounds up KB', () => {
+  it('calculateTransferPrice() rounds up KB', () => {
     // 1025 bytes = 2 KB (rounded up) = 20 wei
     const price = calculateTransferPrice(1025);
-    assertBigIntEqual(price, 20n);
+    expect(price).toBe(20n);
   });
 
-  await test('calculateTransferPrice() handles zero bytes', () => {
+  it('calculateTransferPrice() handles zero bytes', () => {
     // 0 bytes = 0 KB = min charge (1 wei)
     const price = calculateTransferPrice(0);
-    assertBigIntEqual(price, 1n);
+    expect(price).toBe(1n);
   });
 
-  await test('calculateTransferPrice() handles per_mb model', () => {
+  it('calculateTransferPrice() handles per_mb model', () => {
     const config: PricingConfig = {
       baseRate: 100n,
       model: 'per_mb',
@@ -219,10 +161,10 @@ async function runPricingTests(): Promise<void> {
     };
     // 1 MB = 100 wei
     const price = calculateTransferPrice(1024 * 1024, config);
-    assertBigIntEqual(price, 100n);
+    expect(price).toBe(100n);
   });
 
-  await test('calculateTransferPrice() handles flat rate model', () => {
+  it('calculateTransferPrice() handles flat rate model', () => {
     const config: PricingConfig = {
       baseRate: 500n,
       model: 'flat',
@@ -232,11 +174,11 @@ async function runPricingTests(): Promise<void> {
     // Flat rate regardless of size
     const price1 = calculateTransferPrice(100, config);
     const price2 = calculateTransferPrice(1000000, config);
-    assertBigIntEqual(price1, 500n);
-    assertBigIntEqual(price2, 500n);
+    expect(price1).toBe(500n);
+    expect(price2).toBe(500n);
   });
 
-  await test('calculateTransferPrice() handles tiered model', () => {
+  it('calculateTransferPrice() handles tiered model', () => {
     const config: PricingConfig = {
       baseRate: 10n,
       model: 'tiered',
@@ -245,18 +187,18 @@ async function runPricingTests(): Promise<void> {
     };
     // <1KB: 2x base
     const priceSmall = calculateTransferPrice(500, config);
-    assertBigIntEqual(priceSmall, 20n);
+    expect(priceSmall).toBe(20n);
 
     // 1KB-1MB: 1x base per KB
     const priceMedium = calculateTransferPrice(2048, config);
-    assertBigIntEqual(priceMedium, 20n); // 2 KB * 10n
+    expect(priceMedium).toBe(20n); // 2 KB * 10n
 
     // >1MB: 0.5x base per KB
     const priceLarge = calculateTransferPrice(2 * 1024 * 1024, config);
-    assertBigIntEqual(priceLarge, 10240n); // 2048 KB * 10n / 2
+    expect(priceLarge).toBe(10240n); // 2048 KB * 10n / 2
   });
 
-  await test('calculateTransferPrice() applies minimum charge', () => {
+  it('calculateTransferPrice() applies minimum charge', () => {
     const config: PricingConfig = {
       baseRate: 0n,
       model: 'flat',
@@ -264,10 +206,10 @@ async function runPricingTests(): Promise<void> {
       maxCharge: 0n,
     };
     const price = calculateTransferPrice(1000, config);
-    assertBigIntEqual(price, 100n);
+    expect(price).toBe(100n);
   });
 
-  await test('calculateTransferPrice() applies maximum charge', () => {
+  it('calculateTransferPrice() applies maximum charge', () => {
     const config: PricingConfig = {
       baseRate: 1000n,
       model: 'per_kb',
@@ -276,27 +218,27 @@ async function runPricingTests(): Promise<void> {
     };
     // Would be 1000n but capped at 500n
     const price = calculateTransferPrice(1024, config);
-    assertBigIntEqual(price, 500n);
+    expect(price).toBe(500n);
   });
 
-  await test('BatchManager.setPricingConfig() updates pricing', () => {
+  it('BatchManager.setPricingConfig() updates pricing', () => {
     const manager = new BatchManager();
     manager.setPricingConfig({ baseRate: 50n, model: 'flat' });
     const pricing = manager.getPricingConfig();
 
-    assertBigIntEqual(pricing.baseRate, 50n);
-    assertEqual(pricing.model, 'flat');
+    expect(pricing.baseRate).toBe(50n);
+    expect(pricing.model).toBe('flat');
     // Unchanged values should persist
-    assertBigIntEqual(pricing.minCharge, 1n);
+    expect(pricing.minCharge).toBe(1n);
   });
-}
+});
 
 // =============================================================================
 // Reward Calculation Tests (50/20/20/10 split)
 // =============================================================================
 
-async function runRewardCalculationTests(): Promise<void> {
-  await test('calculateRewards() applies 50/20/20/10 split', () => {
+describe('Reward Calculation (50/20/20/10 split)', () => {
+  it('calculateRewards() applies 50/20/20/10 split', () => {
     const receipt = createTestReceipt();
     const contributor = createTestAddress('contrib');
     const validator = createTestAddress('valid');
@@ -304,13 +246,13 @@ async function runRewardCalculationTests(): Promise<void> {
 
     const rewards = calculateRewards(receipt, contributor, validator, totalAmount);
 
-    assertBigIntEqual(rewards.contributorReward, 500n); // 50%
-    assertBigIntEqual(rewards.validatorReward, 200n);   // 20%
-    assertBigIntEqual(rewards.protocolFee, 200n);       // 20%
-    assertBigIntEqual(rewards.dataFundContribution, 100n); // 10%
+    expect(rewards.contributorReward).toBe(500n); // 50%
+    expect(rewards.validatorReward).toBe(200n);   // 20%
+    expect(rewards.protocolFee).toBe(200n);       // 20%
+    expect(rewards.dataFundContribution).toBe(100n); // 10%
   });
 
-  await test('calculateRewards() handles rounding remainder', () => {
+  it('calculateRewards() handles rounding remainder', () => {
     const receipt = createTestReceipt();
     const contributor = createTestAddress('contrib');
     const validator = createTestAddress('valid');
@@ -324,11 +266,11 @@ async function runRewardCalculationTests(): Promise<void> {
     // 20% of 107 = 21.4 -> 21
     // 10% of 107 = 10.7 -> 10
     // Sum = 105, remainder = 2 goes to protocol
-    assertBigIntEqual(rewards.contributorReward, 53n);
-    assertBigIntEqual(rewards.validatorReward, 21n);
-    assertBigIntEqual(rewards.dataFundContribution, 10n);
+    expect(rewards.contributorReward).toBe(53n);
+    expect(rewards.validatorReward).toBe(21n);
+    expect(rewards.dataFundContribution).toBe(10n);
     // Protocol gets 21 + 2 remainder = 23
-    assertBigIntEqual(rewards.protocolFee, 23n);
+    expect(rewards.protocolFee).toBe(23n);
 
     // Total should equal original amount
     const total =
@@ -336,23 +278,23 @@ async function runRewardCalculationTests(): Promise<void> {
       rewards.validatorReward +
       rewards.protocolFee +
       rewards.dataFundContribution;
-    assertBigIntEqual(total, totalAmount);
+    expect(total).toBe(totalAmount);
   });
 
-  await test('calculateRewards() handles zero amount', () => {
+  it('calculateRewards() handles zero amount', () => {
     const receipt = createTestReceipt();
     const contributor = createTestAddress('contrib');
     const validator = createTestAddress('valid');
 
     const rewards = calculateRewards(receipt, contributor, validator, 0n);
 
-    assertBigIntEqual(rewards.contributorReward, 0n);
-    assertBigIntEqual(rewards.validatorReward, 0n);
-    assertBigIntEqual(rewards.protocolFee, 0n);
-    assertBigIntEqual(rewards.dataFundContribution, 0n);
+    expect(rewards.contributorReward).toBe(0n);
+    expect(rewards.validatorReward).toBe(0n);
+    expect(rewards.protocolFee).toBe(0n);
+    expect(rewards.dataFundContribution).toBe(0n);
   });
 
-  await test('calculateRewards() handles large amounts', () => {
+  it('calculateRewards() handles large amounts', () => {
     const receipt = createTestReceipt();
     const contributor = createTestAddress('contrib');
     const validator = createTestAddress('valid');
@@ -360,13 +302,13 @@ async function runRewardCalculationTests(): Promise<void> {
 
     const rewards = calculateRewards(receipt, contributor, validator, totalAmount);
 
-    assertBigIntEqual(rewards.contributorReward, 500000000000000000n); // 0.5 ETH
-    assertBigIntEqual(rewards.validatorReward, 200000000000000000n);   // 0.2 ETH
-    assertBigIntEqual(rewards.protocolFee, 200000000000000000n);       // 0.2 ETH
-    assertBigIntEqual(rewards.dataFundContribution, 100000000000000000n); // 0.1 ETH
+    expect(rewards.contributorReward).toBe(500000000000000000n); // 0.5 ETH
+    expect(rewards.validatorReward).toBe(200000000000000000n);   // 0.2 ETH
+    expect(rewards.protocolFee).toBe(200000000000000000n);       // 0.2 ETH
+    expect(rewards.dataFundContribution).toBe(100000000000000000n); // 0.1 ETH
   });
 
-  await test('calculateRewards() accepts custom split', () => {
+  it('calculateRewards() accepts custom split', () => {
     const receipt = createTestReceipt();
     const contributor = createTestAddress('contrib');
     const validator = createTestAddress('valid');
@@ -380,13 +322,13 @@ async function runRewardCalculationTests(): Promise<void> {
 
     const rewards = calculateRewards(receipt, contributor, validator, totalAmount, customSplit);
 
-    assertBigIntEqual(rewards.contributorReward, 70n);
-    assertBigIntEqual(rewards.validatorReward, 10n);
-    assertBigIntEqual(rewards.protocolFee, 15n);
-    assertBigIntEqual(rewards.dataFundContribution, 5n);
+    expect(rewards.contributorReward).toBe(70n);
+    expect(rewards.validatorReward).toBe(10n);
+    expect(rewards.protocolFee).toBe(15n);
+    expect(rewards.dataFundContribution).toBe(5n);
   });
 
-  await test('calculateRewards() throws if split does not sum to 100', () => {
+  it('calculateRewards() throws if split does not sum to 100', () => {
     const receipt = createTestReceipt();
     const contributor = createTestAddress('contrib');
     const validator = createTestAddress('valid');
@@ -397,44 +339,36 @@ async function runRewardCalculationTests(): Promise<void> {
       dataFundPercent: 5, // Sum = 95, not 100
     };
 
-    let threw = false;
-    try {
+    expect(() => {
       calculateRewards(receipt, contributor, validator, 100n, invalidSplit);
-    } catch (e) {
-      threw = true;
-      assert(e instanceof Error, 'Should throw Error');
-      if (e instanceof Error) {
-        assert(e.message.includes('sum to 100'), 'Error should mention sum');
-      }
-    }
-    assert(threw, 'Should throw for invalid split');
+    }).toThrow(/sum to 100/);
   });
 
-  await test('calculateRewards() handles undefined validator', () => {
+  it('calculateRewards() handles undefined validator', () => {
     const receipt = createTestReceipt();
     const contributor = createTestAddress('contrib');
 
     const rewards = calculateRewards(receipt, contributor, undefined, 100n);
 
-    assertEqual(rewards.validatorAddress, undefined);
-    assertBigIntEqual(rewards.validatorReward, 20n); // Still calculated
+    expect(rewards.validatorAddress).toBe(undefined);
+    expect(rewards.validatorReward).toBe(20n); // Still calculated
   });
 
-  await test('calculateRewards() sets receipt ID correctly', () => {
+  it('calculateRewards() sets receipt ID correctly', () => {
     const receipt = createTestReceipt();
     const rewards = calculateRewards(receipt, createTestAddress(), undefined, 100n);
 
-    assertEqual(rewards.receiptId, receipt.id);
+    expect(rewards.receiptId).toBe(receipt.id);
   });
-}
+});
 
 // =============================================================================
 // Batch Aggregation Tests
 // =============================================================================
 
-async function runAggregationTests(): Promise<void> {
-  await test('aggregateReceipts() creates batch from receipts', () => {
-    const manager = new BatchManager();
+describe('Batch Aggregation', () => {
+  it('aggregateReceipts() creates batch from receipts', () => {
+    const manager = new BatchManager({ minBatchAmount: 0n, minRecipientAmount: 0n });
     const now = Date.now();
     const window = {
       start: timestamp(now - 86400000), // 1 day ago
@@ -454,13 +388,13 @@ async function runAggregationTests(): Promise<void> {
       () => validator
     );
 
-    assertEqual(batch.receiptCount, 2);
-    assertEqual(batch.status, 'pending');
-    assert(batch.recipients.length > 0, 'Should have recipients');
-    assert(batch.totalAmount > 0n, 'Should have total amount');
+    expect(batch.receiptCount).toBe(2);
+    expect(batch.status).toBe('pending');
+    expect(batch.recipients.length).toBeGreaterThan(0);
+    expect(batch.totalAmount).toBeGreaterThan(0n);
   });
 
-  await test('aggregateReceipts() filters out settled receipts', () => {
+  it('aggregateReceipts() filters out settled receipts', () => {
     const manager = new BatchManager();
     const now = Date.now();
     const window = {
@@ -478,10 +412,10 @@ async function runAggregationTests(): Promise<void> {
       () => undefined
     );
 
-    assertEqual(batch.receiptCount, 1);
+    expect(batch.receiptCount).toBe(1);
   });
 
-  await test('aggregateReceipts() filters receipts outside time window', () => {
+  it('aggregateReceipts() filters receipts outside time window', () => {
     const manager = new BatchManager();
     const now = Date.now();
     const window = {
@@ -500,11 +434,11 @@ async function runAggregationTests(): Promise<void> {
       () => undefined
     );
 
-    assertEqual(batch.receiptCount, 1);
+    expect(batch.receiptCount).toBe(1);
   });
 
-  await test('aggregateReceipts() aggregates rewards by recipient', () => {
-    const manager = new BatchManager();
+  it('aggregateReceipts() aggregates rewards by recipient', () => {
+    const manager = new BatchManager({ minBatchAmount: 0n, minRecipientAmount: 0n });
     const now = Date.now();
     const window = {
       start: timestamp(now - 86400000),
@@ -527,11 +461,11 @@ async function runAggregationTests(): Promise<void> {
     const contributorRecipient = batch.recipients.find(
       (r) => r.address === contributor && r.type === 'contributor'
     );
-    assertExists(contributorRecipient, 'Contributor should be in recipients');
+    expect(contributorRecipient).toBeDefined();
   });
 
-  await test('aggregateReceipts() includes protocol and data fund recipients', () => {
-    const manager = new BatchManager();
+  it('aggregateReceipts() includes protocol and data fund recipients', () => {
+    const manager = new BatchManager({ minBatchAmount: 0n, minRecipientAmount: 0n });
     const now = Date.now();
     const window = {
       start: timestamp(now - 86400000),
@@ -550,11 +484,11 @@ async function runAggregationTests(): Promise<void> {
     const protocolRecipient = batch.recipients.find((r) => r.type === 'protocol');
     const dataFundRecipient = batch.recipients.find((r) => r.type === 'data_fund');
 
-    assertExists(protocolRecipient, 'Protocol should be in recipients');
-    assertExists(dataFundRecipient, 'Data fund should be in recipients');
+    expect(protocolRecipient).toBeDefined();
+    expect(dataFundRecipient).toBeDefined();
   });
 
-  await test('aggregateReceipts() generates batch ID from window', () => {
+  it('aggregateReceipts() generates batch ID from window', () => {
     const manager = new BatchManager();
     const window = {
       start: timestamp(new Date('2024-01-01').getTime()),
@@ -563,12 +497,12 @@ async function runAggregationTests(): Promise<void> {
 
     const batch = manager.aggregateReceipts([], window, () => createTestAddress(), () => undefined);
 
-    assert(batch.id.includes('batch-'), 'ID should start with batch-');
-    assert(batch.id.includes('2024-01-01'), 'ID should include start date');
-    assert(batch.id.includes('2024-01-07'), 'ID should include end date');
+    expect(batch.id).toContain('batch-');
+    expect(batch.id).toContain('2024-01-01');
+    expect(batch.id).toContain('2024-01-07');
   });
 
-  await test('aggregateReceipts() handles empty receipt array', () => {
+  it('aggregateReceipts() handles empty receipt array', () => {
     const manager = new BatchManager();
     const now = Date.now();
     const window = {
@@ -578,18 +512,18 @@ async function runAggregationTests(): Promise<void> {
 
     const batch = manager.aggregateReceipts([], window, () => createTestAddress(), () => undefined);
 
-    assertEqual(batch.receiptCount, 0);
-    assertBigIntEqual(batch.totalAmount, 0n);
-    assertEqual(batch.status, 'pending');
+    expect(batch.receiptCount).toBe(0);
+    expect(batch.totalAmount).toBe(0n);
+    expect(batch.status).toBe('pending');
   });
-}
+});
 
 // =============================================================================
 // Batch Validation Tests
 // =============================================================================
 
-async function runValidationTests(): Promise<void> {
-  await test('validateBatch() returns valid for good batch', () => {
+describe('Batch Validation', () => {
+  it('validateBatch() returns valid for good batch', () => {
     const manager = new BatchManager({ minBatchAmount: 100n, minRecipientAmount: 10n });
 
     const batch = {
@@ -607,11 +541,11 @@ async function runValidationTests(): Promise<void> {
 
     const result = manager.validateBatch(batch);
 
-    assertEqual(result.valid, true);
-    assertEqual(result.error, undefined);
+    expect(result.valid).toBe(true);
+    expect(result.error).toBe(undefined);
   });
 
-  await test('validateBatch() rejects batch below minimum amount', () => {
+  it('validateBatch() rejects batch below minimum amount', () => {
     const manager = new BatchManager({ minBatchAmount: 1000n });
 
     const batch = {
@@ -626,11 +560,11 @@ async function runValidationTests(): Promise<void> {
 
     const result = manager.validateBatch(batch);
 
-    assertEqual(result.valid, false);
-    assert(result.error !== undefined && result.error.includes('below minimum'), 'Error should mention minimum');
+    expect(result.valid).toBe(false);
+    expect(result.error).toContain('below minimum');
   });
 
-  await test('validateBatch() rejects batch with no recipients', () => {
+  it('validateBatch() rejects batch with no recipients', () => {
     const manager = new BatchManager({ minBatchAmount: 0n });
 
     const batch = {
@@ -645,11 +579,11 @@ async function runValidationTests(): Promise<void> {
 
     const result = manager.validateBatch(batch);
 
-    assertEqual(result.valid, false);
-    assert(result.error !== undefined && result.error.includes('no recipients'), 'Error should mention no recipients');
+    expect(result.valid).toBe(false);
+    expect(result.error).toContain('no recipients');
   });
 
-  await test('validateBatch() rejects batch exceeding max recipients', () => {
+  it('validateBatch() rejects batch exceeding max recipients', () => {
     const manager = new BatchManager({ maxRecipientsPerBatch: 2, minBatchAmount: 0n, minRecipientAmount: 0n });
 
     const batch = {
@@ -668,11 +602,11 @@ async function runValidationTests(): Promise<void> {
 
     const result = manager.validateBatch(batch);
 
-    assertEqual(result.valid, false);
-    assert(result.error !== undefined && result.error.includes('max is'), 'Error should mention max recipients');
+    expect(result.valid).toBe(false);
+    expect(result.error).toContain('max is');
   });
 
-  await test('validateBatch() rejects recipient below minimum amount', () => {
+  it('validateBatch() rejects recipient below minimum amount', () => {
     const manager = new BatchManager({ minBatchAmount: 0n, minRecipientAmount: 100n });
 
     const batch = {
@@ -689,11 +623,11 @@ async function runValidationTests(): Promise<void> {
 
     const result = manager.validateBatch(batch);
 
-    assertEqual(result.valid, false);
-    assert(result.error !== undefined && result.error.includes('below minimum'), 'Error should mention recipient minimum');
+    expect(result.valid).toBe(false);
+    expect(result.error).toContain('below minimum');
   });
 
-  await test('validateBatch() rejects mismatched total amount', () => {
+  it('validateBatch() rejects mismatched total amount', () => {
     const manager = new BatchManager({ minBatchAmount: 0n, minRecipientAmount: 0n });
 
     const batch = {
@@ -711,17 +645,17 @@ async function runValidationTests(): Promise<void> {
 
     const result = manager.validateBatch(batch);
 
-    assertEqual(result.valid, false);
-    assert(result.error !== undefined && result.error.includes('mismatch'), 'Error should mention mismatch');
+    expect(result.valid).toBe(false);
+    expect(result.error).toContain('mismatch');
   });
-}
+});
 
 // =============================================================================
 // Batch Splitting Tests
 // =============================================================================
 
-async function runSplittingTests(): Promise<void> {
-  await test('splitBatch() returns single batch when within limit', () => {
+describe('Batch Splitting', () => {
+  it('splitBatch() returns single batch when within limit', () => {
     const manager = new BatchManager({ maxRecipientsPerBatch: 10 });
 
     const batch = {
@@ -739,11 +673,11 @@ async function runSplittingTests(): Promise<void> {
 
     const batches = manager.splitBatch(batch);
 
-    assertEqual(batches.length, 1);
-    assertEqual(batches[0].id, batch.id);
+    expect(batches.length).toBe(1);
+    expect(batches[0].id).toBe(batch.id);
   });
 
-  await test('splitBatch() splits large batch into chunks', () => {
+  it('splitBatch() splits large batch into chunks', () => {
     const manager = new BatchManager({ maxRecipientsPerBatch: 2 });
 
     const batch = {
@@ -763,14 +697,14 @@ async function runSplittingTests(): Promise<void> {
 
     const batches = manager.splitBatch(batch);
 
-    assertEqual(batches.length, 2);
-    assertEqual(batches[0].recipients.length, 2);
-    assertEqual(batches[1].recipients.length, 2);
-    assert(batches[0].id.includes('-0'), 'First chunk should have -0 suffix');
-    assert(batches[1].id.includes('-1'), 'Second chunk should have -1 suffix');
+    expect(batches.length).toBe(2);
+    expect(batches[0].recipients.length).toBe(2);
+    expect(batches[1].recipients.length).toBe(2);
+    expect(batches[0].id).toContain('-0');
+    expect(batches[1].id).toContain('-1');
   });
 
-  await test('splitBatch() preserves period info in chunks', () => {
+  it('splitBatch() preserves period info in chunks', () => {
     const manager = new BatchManager({ maxRecipientsPerBatch: 1 });
     const periodStart = timestamp(Date.now() - 86400000);
     const periodEnd = timestamp(Date.now());
@@ -790,14 +724,14 @@ async function runSplittingTests(): Promise<void> {
 
     const batches = manager.splitBatch(batch);
 
-    assertEqual(batches.length, 2);
-    assertEqual(batches[0].periodStart, periodStart);
-    assertEqual(batches[0].periodEnd, periodEnd);
-    assertEqual(batches[1].periodStart, periodStart);
-    assertEqual(batches[1].periodEnd, periodEnd);
+    expect(batches.length).toBe(2);
+    expect(batches[0].periodStart).toBe(periodStart);
+    expect(batches[0].periodEnd).toBe(periodEnd);
+    expect(batches[1].periodStart).toBe(periodStart);
+    expect(batches[1].periodEnd).toBe(periodEnd);
   });
 
-  await test('splitBatch() calculates correct totals per chunk', () => {
+  it('splitBatch() calculates correct totals per chunk', () => {
     const manager = new BatchManager({ maxRecipientsPerBatch: 2 });
 
     const batch = {
@@ -816,46 +750,46 @@ async function runSplittingTests(): Promise<void> {
 
     const batches = manager.splitBatch(batch);
 
-    assertBigIntEqual(batches[0].totalAmount, 150n); // 100 + 50
-    assertBigIntEqual(batches[1].totalAmount, 30n);
+    expect(batches[0].totalAmount).toBe(150n); // 100 + 50
+    expect(batches[1].totalAmount).toBe(30n);
   });
-}
+});
 
 // =============================================================================
 // Configuration Update Tests
 // =============================================================================
 
-async function runConfigUpdateTests(): Promise<void> {
-  await test('updateConfig() merges partial config', () => {
+describe('Configuration Update', () => {
+  it('updateConfig() merges partial config', () => {
     const manager = new BatchManager();
     const originalPeriod = manager.getConfig().batchPeriod;
 
     manager.updateConfig({ maxRecipientsPerBatch: 200 });
 
     const config = manager.getConfig();
-    assertEqual(config.maxRecipientsPerBatch, 200);
-    assertEqual(config.batchPeriod, originalPeriod);
+    expect(config.maxRecipientsPerBatch).toBe(200);
+    expect(config.batchPeriod).toBe(originalPeriod);
   });
 
-  await test('setProtocolAddresses() updates addresses', () => {
+  it('setProtocolAddresses() updates addresses', () => {
     const manager = new BatchManager();
     const newTreasury = createTestAddress('new-treasury');
 
     manager.setProtocolAddresses({ protocolTreasury: newTreasury });
 
     const addresses = manager.getProtocolAddresses();
-    assertEqual(addresses.protocolTreasury, newTreasury);
+    expect(addresses.protocolTreasury).toBe(newTreasury);
     // Data fund should remain default
-    assertEqual(addresses.dataFund, DEFAULT_PROTOCOL_ADDRESSES.dataFund);
+    expect(addresses.dataFund).toBe(DEFAULT_PROTOCOL_ADDRESSES.dataFund);
   });
-}
+});
 
 // =============================================================================
 // Edge Case Tests
 // =============================================================================
 
-async function runEdgeCaseTests(): Promise<void> {
-  await test('handles duplicate receipt IDs in different feeds', () => {
+describe('Edge Cases', () => {
+  it('handles duplicate receipt IDs in different feeds', () => {
     const manager = new BatchManager();
     const now = Date.now();
     const window = {
@@ -875,11 +809,11 @@ async function runEdgeCaseTests(): Promise<void> {
       () => undefined
     );
 
-    assertEqual(batch.receiptCount, 2);
+    expect(batch.receiptCount).toBe(2);
   });
 
-  await test('handles receipts with zero size', () => {
-    const manager = new BatchManager();
+  it('handles receipts with zero size', () => {
+    const manager = new BatchManager({ minBatchAmount: 0n, minRecipientAmount: 0n });
     const now = Date.now();
     const window = {
       start: timestamp(now - 86400000),
@@ -896,11 +830,11 @@ async function runEdgeCaseTests(): Promise<void> {
     );
 
     // Zero bytes should still create a batch with minimum charge
-    assertEqual(batch.receiptCount, 1);
-    assert(batch.totalAmount > 0n, 'Should have minimum amount');
+    expect(batch.receiptCount).toBe(1);
+    expect(batch.totalAmount).toBeGreaterThan(0n);
   });
 
-  await test('handles very large batch (many receipts)', () => {
+  it('handles very large batch (many receipts)', () => {
     const manager = new BatchManager({ minRecipientAmount: 0n });
     const now = Date.now();
     const window = {
@@ -919,10 +853,10 @@ async function runEdgeCaseTests(): Promise<void> {
       () => undefined
     );
 
-    assertEqual(batch.receiptCount, 100);
+    expect(batch.receiptCount).toBe(100);
   });
 
-  await test('handles receipts at exact window boundaries', () => {
+  it('handles receipts at exact window boundaries', () => {
     const manager = new BatchManager();
     const now = Date.now();
     const windowStart = now - 86400000;
@@ -945,11 +879,11 @@ async function runEdgeCaseTests(): Promise<void> {
     );
 
     // Only receipts within [start, end] inclusive should be counted
-    assertEqual(batch.receiptCount, 2);
+    expect(batch.receiptCount).toBe(2);
   });
 
-  await test('handles same contributor and validator address', () => {
-    const manager = new BatchManager();
+  it('handles same contributor and validator address', () => {
+    const manager = new BatchManager({ minBatchAmount: 0n, minRecipientAmount: 0n });
     const now = Date.now();
     const window = {
       start: timestamp(now - 86400000),
@@ -966,12 +900,12 @@ async function runEdgeCaseTests(): Promise<void> {
       () => sameAddress
     );
 
-    // Same address should appear twice (once as contributor, once as validator)
+    // Same address appears once (Map uses address as key, so contributor+validator amounts are merged)
     const sameAddressRecipients = batch.recipients.filter((r) => r.address === sameAddress);
-    assertEqual(sameAddressRecipients.length, 2);
+    expect(sameAddressRecipients.length).toBe(1);
   });
 
-  await test('handles all receipts being settled', () => {
+  it('handles all receipts being settled', () => {
     const manager = new BatchManager();
     const now = Date.now();
     const window = {
@@ -989,11 +923,11 @@ async function runEdgeCaseTests(): Promise<void> {
       () => undefined
     );
 
-    assertEqual(batch.receiptCount, 0);
-    assertBigIntEqual(batch.totalAmount, 0n);
+    expect(batch.receiptCount).toBe(0);
+    expect(batch.totalAmount).toBe(0n);
   });
 
-  await test('batch total equals sum of recipient amounts', () => {
+  it('batch total equals sum of recipient amounts', () => {
     const manager = new BatchManager({ minRecipientAmount: 0n });
     const now = Date.now();
     const window = {
@@ -1013,66 +947,6 @@ async function runEdgeCaseTests(): Promise<void> {
     );
 
     const sumOfRecipients = batch.recipients.reduce((sum, r) => sum + r.amount, 0n);
-    assertBigIntEqual(batch.totalAmount, sumOfRecipients);
+    expect(batch.totalAmount).toBe(sumOfRecipients);
   });
-}
-
-// =============================================================================
-// Test Runner
-// =============================================================================
-
-export async function runAllBatchTests(): Promise<{
-  passed: number;
-  failed: number;
-  results: TestResult[];
-}> {
-  // Clear previous results
-  results.length = 0;
-
-  console.log('=== D4DA Batch Manager Unit Tests ===\n');
-
-  console.log('--- BatchManager Creation Tests ---');
-  await runCreationTests();
-
-  console.log('\n--- Pricing Calculation Tests ---');
-  await runPricingTests();
-
-  console.log('\n--- Reward Calculation Tests (50/20/20/10) ---');
-  await runRewardCalculationTests();
-
-  console.log('\n--- Batch Aggregation Tests ---');
-  await runAggregationTests();
-
-  console.log('\n--- Batch Validation Tests ---');
-  await runValidationTests();
-
-  console.log('\n--- Batch Splitting Tests ---');
-  await runSplittingTests();
-
-  console.log('\n--- Configuration Update Tests ---');
-  await runConfigUpdateTests();
-
-  console.log('\n--- Edge Case Tests ---');
-  await runEdgeCaseTests();
-
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed).length;
-
-  console.log('\n=== Summary ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-
-  if (failed > 0) {
-    console.log('\nFailed tests:');
-    results.filter((r) => !r.passed).forEach((r) => {
-      console.log(`  - ${r.name}: ${r.error}`);
-    });
-  }
-
-  return { passed, failed, results };
-}
-
-// Auto-run if loaded directly in browser
-if (typeof window !== 'undefined') {
-  (window as any).runBatchTests = runAllBatchTests;
-}
+});

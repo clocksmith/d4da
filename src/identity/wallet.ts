@@ -107,6 +107,7 @@ export class WalletManager {
   private handlers: WalletEventHandlers;
   private state: WalletState = 'disconnected';
   private walletClient: WalletClient | null = null;
+  private boundListeners: Array<{ event: string; handler: (...args: any[]) => void }> = [];
   private publicClient: PublicClient | null = null;
   private address: Address | null = null;
   private chainId: number | null = null;
@@ -183,12 +184,21 @@ export class WalletManager {
    * Disconnect wallet.
    */
   disconnect(): void {
+    this.removeEventListeners();
     this.walletClient = null;
     this.publicClient = null;
     this.address = null;
     this.chainId = null;
     this.setState('disconnected');
     this.handlers.onAccountChange?.(null);
+  }
+
+  private removeEventListeners(): void {
+    if (!window.ethereum?.removeListener) return;
+    for (const { event, handler } of this.boundListeners) {
+      window.ethereum.removeListener(event, handler);
+    }
+    this.boundListeners = [];
   }
 
   /**
@@ -411,20 +421,25 @@ export class WalletManager {
    * Setup event listeners for wallet changes.
    */
   private setupEventListeners(): void {
-    if (!window.ethereum) return;
+    if (!window.ethereum?.on) return;
+
+    // Remove any previously attached listeners first
+    this.removeEventListeners();
 
     // Account changed
-    window.ethereum.on?.('accountsChanged', (accounts: string[]) => {
+    const onAccountsChanged = (accounts: string[]) => {
       if (accounts.length === 0) {
         this.disconnect();
       } else {
         this.address = accounts[0] as Address;
         this.handlers.onAccountChange?.(this.address);
       }
-    });
+    };
+    window.ethereum.on('accountsChanged', onAccountsChanged);
+    this.boundListeners.push({ event: 'accountsChanged', handler: onAccountsChanged });
 
     // Chain changed
-    window.ethereum.on?.('chainChanged', (chainIdHex: string) => {
+    const onChainChanged = (chainIdHex: string) => {
       this.chainId = parseInt(chainIdHex, 16);
       this.handlers.onChainChange?.(this.chainId);
 
@@ -440,12 +455,16 @@ export class WalletManager {
           transport: custom(window.ethereum!),
         });
       }
-    });
+    };
+    window.ethereum.on('chainChanged', onChainChanged);
+    this.boundListeners.push({ event: 'chainChanged', handler: onChainChanged });
 
     // Disconnect
-    window.ethereum.on?.('disconnect', () => {
+    const onDisconnect = () => {
       this.disconnect();
-    });
+    };
+    window.ethereum.on('disconnect', onDisconnect);
+    this.boundListeners.push({ event: 'disconnect', handler: onDisconnect });
   }
 }
 

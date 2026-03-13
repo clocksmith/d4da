@@ -10,6 +10,7 @@
  * Note: These tests mock WebRTC and browser APIs.
  */
 
+import { describe, it, expect } from 'vitest';
 import {
   MeshSignaling,
   getMeshSignaling,
@@ -20,59 +21,6 @@ import {
   type MeshNetworkStats,
 } from '../mesh-signaling';
 import type { PeerId } from '../../catalog/types';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => Promise<void> | void): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`[PASS] ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`[FAIL] ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message?: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(message ?? 'Expected value to exist');
-  }
-}
 
 // =============================================================================
 // Mock RTCPeerConnection
@@ -258,357 +206,345 @@ function resetMocks(): void {
 // Tests: MeshSignaling Class
 // =============================================================================
 
-await test('MeshSignaling: should create instance with peer ID', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
+describe('MeshSignaling', () => {
+  it('should create instance with peer ID', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
 
-  assertExists(mesh, 'Mesh should be created');
-  assertEqual(mesh.isRunning(), false, 'Should not be running initially');
-  assertEqual(mesh.isReady(), false, 'Should not be ready initially');
-});
-
-await test('MeshSignaling: should return empty stats initially', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
-
-  const stats = mesh.getStats();
-
-  assertEqual(stats.directPeers, 0, 'Should have no direct peers');
-  assertEqual(stats.knownPeers, 0, 'Should have no known peers');
-  assertEqual(stats.messagesRelayed, 0, 'Should have no relayed messages');
-  assertEqual(stats.isBootstrapped, false, 'Should not be bootstrapped');
-});
-
-await test('MeshSignaling: should return empty peer list initially', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
-
-  const peers = mesh.getConnectedPeers();
-
-  assertEqual(peers.length, 0, 'Should have no connected peers');
-});
-
-await test('MeshSignaling: should stop gracefully when not started', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
-
-  // Should not throw
-  mesh.stop();
-  assertEqual(mesh.isRunning(), false, 'Should not be running');
-});
-
-await test('MeshSignaling: should handle sendToPeer when no peer connected', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const targetPeerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
-
-  const result = mesh.sendToPeer(targetPeerId, 'test message');
-
-  assertEqual(result, false, 'Should return false when peer not connected');
-});
-
-await test('MeshSignaling: should handle broadcast with no peers', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
-
-  const sent = mesh.broadcast('test message');
-
-  assertEqual(sent, 0, 'Should send to zero peers');
-});
-
-await test('MeshSignaling: should generate request ID for data requests', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
-
-  const msgId = mesh.requestData('test-series');
-
-  assertExists(msgId, 'Should return message ID');
-  assert(msgId.length > 0, 'Message ID should not be empty');
-});
-
-await test('MeshSignaling: should announce data to all peers', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
-
-  // Should not throw with no peers
-  mesh.announceData(['series-1', 'series-2']);
-});
-
-await test('MeshSignaling: should return null for unknown peer info', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const unknownPeerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
-
-  const info = mesh.getPeerInfo(unknownPeerId);
-
-  assertEqual(info, null, 'Should return null for unknown peer');
-});
-
-await test('MeshSignaling: should accept handlers in constructor', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  let connected = false;
-
-  const mesh = new MeshSignaling(peerId, {
-    onPeerConnected: () => { connected = true; },
+    expect(mesh).toBeDefined();
+    expect(mesh.isRunning()).toBe(false);
+    expect(mesh.isReady()).toBe(false);
   });
 
-  assertExists(mesh, 'Should create mesh with handlers');
-});
+  it('should return empty stats initially', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
 
-await test('MeshSignaling: connectToPeer should return true for already pending', async () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const targetPeerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
+    const stats = mesh.getStats();
 
-  // First connect starts the connection
-  const first = await mesh.connectToPeer(targetPeerId);
-  // Second should return true since pending
-  const second = await mesh.connectToPeer(targetPeerId);
-
-  assertEqual(first, true, 'First connect should succeed');
-  assertEqual(second, true, 'Second connect should return true (pending)');
-
-  mesh.stop();
-});
-
-await test('MeshSignaling: sendDataResponse should send to peer', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const targetPeerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
-
-  // Should not throw even with no peer
-  mesh.sendDataResponse(targetPeerId, 'series-1', 'msg-123', {
-    timestamps: [1, 2, 3],
-    values: [10, 20, 30],
+    expect(stats.directPeers).toBe(0);
+    expect(stats.knownPeers).toBe(0);
+    expect(stats.messagesRelayed).toBe(0);
+    expect(stats.isBootstrapped).toBe(false);
   });
-});
 
-await test('MeshSignaling: should handle null data response', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const targetPeerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
+  it('should return empty peer list initially', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
 
-  // Should not throw with null data
-  mesh.sendDataResponse(targetPeerId, 'series-1', 'msg-123', null);
+    const peers = mesh.getConnectedPeers();
+
+    expect(peers.length).toBe(0);
+  });
+
+  it('should stop gracefully when not started', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
+
+    // Should not throw
+    mesh.stop();
+    expect(mesh.isRunning()).toBe(false);
+  });
+
+  it('should handle sendToPeer when no peer connected', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const targetPeerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
+
+    const result = mesh.sendToPeer(targetPeerId, 'test message');
+
+    expect(result).toBe(false);
+  });
+
+  it('should handle broadcast with no peers', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
+
+    const sent = mesh.broadcast('test message');
+
+    expect(sent).toBe(0);
+  });
+
+  it('should generate request ID for data requests', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
+
+    const msgId = mesh.requestData('test-series');
+
+    expect(msgId).toBeDefined();
+    expect(msgId.length > 0).toBe(true);
+  });
+
+  it('should announce data to all peers', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
+
+    // Should not throw with no peers
+    mesh.announceData(['series-1', 'series-2']);
+  });
+
+  it('should return null for unknown peer info', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const unknownPeerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
+
+    const info = mesh.getPeerInfo(unknownPeerId);
+
+    expect(info).toBeNull();
+  });
+
+  it('should accept handlers in constructor', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    let connected = false;
+
+    const mesh = new MeshSignaling(peerId, {
+      onPeerConnected: () => { connected = true; },
+    });
+
+    expect(mesh).toBeDefined();
+  });
+
+  it('connectToPeer should return true for already pending', async () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const targetPeerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
+
+    // First connect starts the connection
+    const first = await mesh.connectToPeer(targetPeerId);
+    // Second should return true since pending
+    const second = await mesh.connectToPeer(targetPeerId);
+
+    expect(first).toBe(true);
+    expect(second).toBe(true);
+
+    mesh.stop();
+  });
+
+  it('sendDataResponse should send to peer', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const targetPeerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
+
+    // Should not throw even with no peer
+    mesh.sendDataResponse(targetPeerId, 'series-1', 'msg-123', {
+      timestamps: [1, 2, 3],
+      values: [10, 20, 30],
+    });
+  });
+
+  it('should handle null data response', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const targetPeerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
+
+    // Should not throw with null data
+    mesh.sendDataResponse(targetPeerId, 'series-1', 'msg-123', null);
+  });
 });
 
 // =============================================================================
 // Tests: Message Types
 // =============================================================================
 
-await test('MeshSignaling: data-have message should include series IDs', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
+describe('Message Types', () => {
+  it('data-have message should include series IDs', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
 
-  const seriesIds = ['series-a', 'series-b', 'series-c'];
-  mesh.announceData(seriesIds);
+    const seriesIds = ['series-a', 'series-b', 'series-c'];
+    mesh.announceData(seriesIds);
 
-  // With no peers, this should complete without error
-  assertExists(mesh, 'Mesh should exist after announce');
+    // With no peers, this should complete without error
+    expect(mesh).toBeDefined();
+  });
 });
 
 // =============================================================================
 // Tests: Network Stats
 // =============================================================================
 
-await test('MeshSignaling: stats should update after operations', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const statsUpdates: MeshNetworkStats[] = [];
+describe('Network Stats', () => {
+  it('stats should update after operations', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const statsUpdates: MeshNetworkStats[] = [];
 
-  const mesh = new MeshSignaling(peerId, {
-    onNetworkStats: (stats) => statsUpdates.push(stats),
+    const mesh = new MeshSignaling(peerId, {
+      onNetworkStats: (stats) => statsUpdates.push(stats),
+    });
+
+    const initialStats = mesh.getStats();
+    expect(initialStats.directPeers).toBe(0);
+
+    mesh.stop();
   });
-
-  const initialStats = mesh.getStats();
-  assertEqual(initialStats.directPeers, 0, 'Initial direct peers should be 0');
-
-  mesh.stop();
 });
 
 // =============================================================================
 // Tests: Handler Callbacks
 // =============================================================================
 
-await test('MeshSignaling: should call onPeerDisconnected handler', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const disconnected: PeerId[] = [];
+describe('Handler Callbacks', () => {
+  it('should call onPeerDisconnected handler', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const disconnected: PeerId[] = [];
 
-  const mesh = new MeshSignaling(peerId, {
-    onPeerDisconnected: (peer) => disconnected.push(peer),
+    const mesh = new MeshSignaling(peerId, {
+      onPeerDisconnected: (peer) => disconnected.push(peer),
+    });
+
+    expect(mesh).toBeDefined();
   });
 
-  assertExists(mesh, 'Mesh should be created with disconnect handler');
-});
+  it('should call onError handler', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const errors: Error[] = [];
 
-await test('MeshSignaling: should call onError handler', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const errors: Error[] = [];
+    const mesh = new MeshSignaling(peerId, {
+      onError: (err) => errors.push(err),
+    });
 
-  const mesh = new MeshSignaling(peerId, {
-    onError: (err) => errors.push(err),
+    expect(mesh).toBeDefined();
   });
 
-  assertExists(mesh, 'Mesh should be created with error handler');
-});
+  it('should call onMessage handler', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const messages: Array<{ from: PeerId; data: string }> = [];
 
-await test('MeshSignaling: should call onMessage handler', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const messages: Array<{ from: PeerId; data: string }> = [];
+    const mesh = new MeshSignaling(peerId, {
+      onMessage: (from, data) => messages.push({ from, data: data as string }),
+    });
 
-  const mesh = new MeshSignaling(peerId, {
-    onMessage: (from, data) => messages.push({ from, data: data as string }),
+    expect(mesh).toBeDefined();
   });
 
-  assertExists(mesh, 'Mesh should be created with message handler');
-});
+  it('should call onDataRequest handler', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const requests: Array<{ from: PeerId; seriesId: string; msgId: string }> = [];
 
-await test('MeshSignaling: should call onDataRequest handler', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const requests: Array<{ from: PeerId; seriesId: string; msgId: string }> = [];
+    const mesh = new MeshSignaling(peerId, {
+      onDataRequest: (from, seriesId, msgId) => requests.push({ from, seriesId, msgId }),
+    });
 
-  const mesh = new MeshSignaling(peerId, {
-    onDataRequest: (from, seriesId, msgId) => requests.push({ from, seriesId, msgId }),
+    expect(mesh).toBeDefined();
   });
 
-  assertExists(mesh, 'Mesh should be created with data request handler');
-});
+  it('should call onDataResponse handler', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const responses: Array<{ from: PeerId; seriesId: string }> = [];
 
-await test('MeshSignaling: should call onDataResponse handler', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const responses: Array<{ from: PeerId; seriesId: string }> = [];
+    const mesh = new MeshSignaling(peerId, {
+      onDataResponse: (from, seriesId) => responses.push({ from, seriesId }),
+    });
 
-  const mesh = new MeshSignaling(peerId, {
-    onDataResponse: (from, seriesId) => responses.push({ from, seriesId }),
+    expect(mesh).toBeDefined();
   });
 
-  assertExists(mesh, 'Mesh should be created with data response handler');
-});
+  it('should call onDataHave handler', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const haves: Array<{ from: PeerId; seriesIds: string[] }> = [];
 
-await test('MeshSignaling: should call onDataHave handler', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const haves: Array<{ from: PeerId; seriesIds: string[] }> = [];
+    const mesh = new MeshSignaling(peerId, {
+      onDataHave: (from, seriesIds) => haves.push({ from, seriesIds }),
+    });
 
-  const mesh = new MeshSignaling(peerId, {
-    onDataHave: (from, seriesIds) => haves.push({ from, seriesIds }),
+    expect(mesh).toBeDefined();
   });
-
-  assertExists(mesh, 'Mesh should be created with data have handler');
 });
 
 // =============================================================================
 // Tests: Module Functions
 // =============================================================================
 
-await test('getMeshSignaling: should return null when not initialized', () => {
-  const mesh = getMeshSignaling();
-  // May or may not be null depending on prior tests
-  // Just verify it doesn't throw
-  assert(mesh === null || mesh !== null, 'Should return value');
+describe('Module Functions', () => {
+  it('getMeshSignaling: should return null when not initialized', () => {
+    const mesh = getMeshSignaling();
+    // May or may not be null depending on prior tests
+    // Just verify it doesn't throw
+    expect(mesh === null || mesh !== null).toBe(true);
+  });
 });
 
 // =============================================================================
 // Tests: Edge Cases
 // =============================================================================
 
-await test('MeshSignaling: should handle empty series ID list', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
+describe('Edge Cases', () => {
+  it('should handle empty series ID list', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
 
-  // Should not throw
-  mesh.announceData([]);
-});
+    // Should not throw
+    mesh.announceData([]);
+  });
 
-await test('MeshSignaling: should handle large data payload', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const targetPeerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
+  it('should handle large data payload', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const targetPeerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
 
-  const largeTimestamps = Array.from({ length: 10000 }, (_, i) => i);
-  const largeValues = Array.from({ length: 10000 }, (_, i) => Math.random());
+    const largeTimestamps = Array.from({ length: 10000 }, (_, i) => i);
+    const largeValues = Array.from({ length: 10000 }, (_, i) => Math.random());
 
-  // Should not throw
-  mesh.sendDataResponse(targetPeerId, 'large-series', 'msg-large', {
-    timestamps: largeTimestamps,
-    values: largeValues,
+    // Should not throw
+    mesh.sendDataResponse(targetPeerId, 'large-series', 'msg-large', {
+      timestamps: largeTimestamps,
+      values: largeValues,
+    });
+  });
+
+  it('should handle special characters in series ID', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
+
+    const specialSeriesIds = [
+      'series/with/slashes',
+      'series:with:colons',
+      'series with spaces',
+      'series-with-unicode-\u00e9',
+    ];
+
+    // Should not throw
+    mesh.announceData(specialSeriesIds);
+  });
+
+  it('requestData should return unique IDs', () => {
+    resetMocks();
+    const peerId = generatePeerId();
+    const mesh = new MeshSignaling(peerId);
+
+    const ids = new Set<string>();
+    for (let i = 0; i < 100; i++) {
+      const id = mesh.requestData(`series-${i}`);
+      ids.add(id);
+    }
+
+    expect(ids.size).toBe(100);
   });
 });
-
-await test('MeshSignaling: should handle special characters in series ID', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
-
-  const specialSeriesIds = [
-    'series/with/slashes',
-    'series:with:colons',
-    'series with spaces',
-    'series-with-unicode-\u00e9',
-  ];
-
-  // Should not throw
-  mesh.announceData(specialSeriesIds);
-});
-
-await test('MeshSignaling: requestData should return unique IDs', () => {
-  resetMocks();
-  const peerId = generatePeerId();
-  const mesh = new MeshSignaling(peerId);
-
-  const ids = new Set<string>();
-  for (let i = 0; i < 100; i++) {
-    const id = mesh.requestData(`series-${i}`);
-    ids.add(id);
-  }
-
-  assertEqual(ids.size, 100, 'All request IDs should be unique');
-});
-
-// =============================================================================
-// Test Summary
-// =============================================================================
-
-console.log('\n========================================');
-console.log('MeshSignaling Test Results');
-console.log('========================================');
-
-const passed = results.filter(r => r.passed).length;
-const failed = results.filter(r => !r.passed).length;
-const total = results.length;
-
-console.log(`\nTotal: ${total} | Passed: ${passed} | Failed: ${failed}`);
-
-if (failed > 0) {
-  console.log('\nFailed tests:');
-  for (const result of results.filter(r => !r.passed)) {
-    console.log(`  - ${result.name}: ${result.error}`);
-  }
-}
-
-const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
-console.log(`\nTotal duration: ${totalDuration.toFixed(2)}ms`);
 
 // Restore original constructors
 if (originalRTCPeerConnection) {
@@ -617,5 +553,3 @@ if (originalRTCPeerConnection) {
 if (originalBroadcastChannel) {
   (globalThis as unknown as { BroadcastChannel: typeof BroadcastChannel }).BroadcastChannel = originalBroadcastChannel;
 }
-
-export { results };

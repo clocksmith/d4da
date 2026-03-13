@@ -5,6 +5,28 @@
  * These tests use mock DOM elements and events to verify interaction handling.
  */
 
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+
+// Stub browser globals for Node test environment
+// interactions.ts accesses window.addEventListener/removeEventListener directly,
+// and startMomentum() uses requestAnimationFrame / cancelAnimationFrame
+beforeAll(() => {
+  vi.stubGlobal('window', {
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  });
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    return setTimeout(() => cb(performance.now()), 16) as unknown as number;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+    clearTimeout(id);
+  });
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
 import {
   InteractionController,
   createInteractionController,
@@ -12,59 +34,6 @@ import {
   type ViewportChangeEvent,
   type InteractionOptions,
 } from '../interactions';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => Promise<void> | void): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`✓ ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`☒ ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
-
-function assertApproxEqual(actual: number, expected: number, tolerance = 0.001, message?: string): void {
-  if (Math.abs(actual - expected) > tolerance) {
-    throw new Error(message ?? `Expected ~${expected}, got ${actual} (tolerance: ${tolerance})`);
-  }
-}
 
 // =============================================================================
 // Mock DOM Utilities
@@ -247,20 +216,20 @@ function dispatchWindowEvent(event: Event): void {
 // Constructor Tests
 // =============================================================================
 
-async function runConstructorTests(): Promise<void> {
-  await test('InteractionController initializes with default viewport', () => {
+describe('Constructor', () => {
+  it('InteractionController initializes with default viewport', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
     const viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 0);
-    assertEqual(viewport.offsetY, 0);
-    assertEqual(viewport.zoom, 1);
+    expect(viewport.offsetX).toBe(0);
+    expect(viewport.offsetY).toBe(0);
+    expect(viewport.zoom).toBe(1);
 
     controller.destroy();
   });
 
-  await test('InteractionController accepts custom options', () => {
+  it('InteractionController accepts custom options', () => {
     const element = createMockElement();
     const options: InteractionOptions = {
       wheelZoom: false,
@@ -276,131 +245,122 @@ async function runConstructorTests(): Promise<void> {
 
     const controller = new InteractionController(element, options);
 
-    // Options are internal, but we can verify behavior indirectly
     const viewport = controller.getViewport();
-    assertEqual(viewport.zoom, 1);
+    expect(viewport.zoom).toBe(1);
 
     controller.destroy();
   });
 
-  await test('createInteractionController factory creates controller', () => {
+  it('createInteractionController factory creates controller', () => {
     const element = createMockElement();
     const controller = createInteractionController(element);
 
-    assert(controller instanceof InteractionController, 'Should be an InteractionController instance');
+    expect(controller instanceof InteractionController).toBe(true);
 
     const viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 0);
-    assertEqual(viewport.offsetY, 0);
-    assertEqual(viewport.zoom, 1);
+    expect(viewport.offsetX).toBe(0);
+    expect(viewport.offsetY).toBe(0);
+    expect(viewport.zoom).toBe(1);
 
     controller.destroy();
   });
 
-  await test('InteractionController binds events on creation', () => {
+  it('InteractionController binds events on creation', () => {
     const element = createMockElement();
     setupWindowMock();
 
     const controller = new InteractionController(element);
 
-    // Check that wheel listener was added
-    assert(element._listeners.has('wheel'), 'Should have wheel listener');
-    assert(element._listeners.get('wheel')!.size > 0, 'Should have at least one wheel listener');
+    expect(element._listeners.has('wheel')).toBe(true);
+    expect(element._listeners.get('wheel')!.size).toBeGreaterThan(0);
 
-    // Check that mousedown listener was added
-    assert(element._listeners.has('mousedown'), 'Should have mousedown listener');
+    expect(element._listeners.has('mousedown')).toBe(true);
 
-    // Check that touch listeners were added
-    assert(element._listeners.has('touchstart'), 'Should have touchstart listener');
-    assert(element._listeners.has('touchmove'), 'Should have touchmove listener');
-    assert(element._listeners.has('touchend'), 'Should have touchend listener');
+    expect(element._listeners.has('touchstart')).toBe(true);
+    expect(element._listeners.has('touchmove')).toBe(true);
+    expect(element._listeners.has('touchend')).toBe(true);
 
     controller.destroy();
     teardownWindowMock();
   });
-}
+});
 
 // =============================================================================
 // Viewport API Tests
 // =============================================================================
 
-async function runViewportTests(): Promise<void> {
-  await test('getViewport returns a copy of viewport state', () => {
+describe('Viewport API', () => {
+  it('getViewport returns a copy of viewport state', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
     const viewport1 = controller.getViewport();
     const viewport2 = controller.getViewport();
 
-    // Should be equal values
-    assertEqual(viewport1.offsetX, viewport2.offsetX);
-    assertEqual(viewport1.offsetY, viewport2.offsetY);
-    assertEqual(viewport1.zoom, viewport2.zoom);
+    expect(viewport1.offsetX).toBe(viewport2.offsetX);
+    expect(viewport1.offsetY).toBe(viewport2.offsetY);
+    expect(viewport1.zoom).toBe(viewport2.zoom);
 
-    // But not the same object
-    assert(viewport1 !== viewport2, 'Should return new object each time');
+    expect(viewport1 !== viewport2).toBe(true);
 
     controller.destroy();
   });
 
-  await test('setViewport updates viewport state', () => {
+  it('setViewport updates viewport state', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
     controller.setViewport({ offsetX: 100, offsetY: 50, zoom: 2 });
 
     const viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 100);
-    assertEqual(viewport.offsetY, 50);
-    assertEqual(viewport.zoom, 2);
+    expect(viewport.offsetX).toBe(100);
+    expect(viewport.offsetY).toBe(50);
+    expect(viewport.zoom).toBe(2);
 
     controller.destroy();
   });
 
-  await test('setViewport accepts partial updates', () => {
+  it('setViewport accepts partial updates', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
     controller.setViewport({ offsetX: 100 });
     let viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 100);
-    assertEqual(viewport.offsetY, 0);
-    assertEqual(viewport.zoom, 1);
+    expect(viewport.offsetX).toBe(100);
+    expect(viewport.offsetY).toBe(0);
+    expect(viewport.zoom).toBe(1);
 
     controller.setViewport({ zoom: 2 });
     viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 100);
-    assertEqual(viewport.zoom, 2);
+    expect(viewport.offsetX).toBe(100);
+    expect(viewport.zoom).toBe(2);
 
     controller.destroy();
   });
 
-  await test('setViewport clamps zoom to min/max', () => {
+  it('setViewport clamps zoom to min/max', () => {
     const element = createMockElement();
     const controller = new InteractionController(element, {
       minZoom: 0.5,
       maxZoom: 5,
     });
 
-    // Try to set zoom below minimum
     controller.setViewport({ zoom: 0.1 });
     let viewport = controller.getViewport();
-    assertEqual(viewport.zoom, 0.5);
+    expect(viewport.zoom).toBe(0.5);
 
-    // Try to set zoom above maximum
     controller.setViewport({ zoom: 10 });
     viewport = controller.getViewport();
-    assertEqual(viewport.zoom, 5);
+    expect(viewport.zoom).toBe(5);
 
-    // Set zoom within range
     controller.setViewport({ zoom: 2 });
     viewport = controller.getViewport();
-    assertEqual(viewport.zoom, 2);
+    expect(viewport.zoom).toBe(2);
 
     controller.destroy();
   });
 
-  await test('reset restores default viewport', () => {
+  it('reset restores default viewport', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
@@ -408,20 +368,20 @@ async function runViewportTests(): Promise<void> {
     controller.reset(false);
 
     const viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 0);
-    assertEqual(viewport.offsetY, 0);
-    assertEqual(viewport.zoom, 1);
+    expect(viewport.offsetX).toBe(0);
+    expect(viewport.offsetY).toBe(0);
+    expect(viewport.zoom).toBe(1);
 
     controller.destroy();
   });
-}
+});
 
 // =============================================================================
 // Change Callback Tests
 // =============================================================================
 
-async function runCallbackTests(): Promise<void> {
-  await test('onViewportChange registers callback', () => {
+describe('Change Callbacks', () => {
+  it('onViewportChange registers callback', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
@@ -435,15 +395,15 @@ async function runCallbackTests(): Promise<void> {
 
     controller.setViewport({ offsetX: 100 });
 
-    assertEqual(callCount, 1);
-    assert(lastEvent !== null, 'Should have received event');
-    assertEqual(lastEvent!.viewport.offsetX, 100);
-    assertEqual(lastEvent!.source, 'animation');
+    expect(callCount).toBe(1);
+    expect(lastEvent).not.toBeNull();
+    expect(lastEvent!.viewport.offsetX).toBe(100);
+    expect(lastEvent!.source).toBe('animation');
 
     controller.destroy();
   });
 
-  await test('onViewportChange returns unsubscribe function', () => {
+  it('onViewportChange returns unsubscribe function', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
@@ -454,17 +414,17 @@ async function runCallbackTests(): Promise<void> {
     });
 
     controller.setViewport({ offsetX: 100 });
-    assertEqual(callCount, 1);
+    expect(callCount).toBe(1);
 
     unsubscribe();
 
     controller.setViewport({ offsetX: 200 });
-    assertEqual(callCount, 1); // Should not increment
+    expect(callCount).toBe(1);
 
     controller.destroy();
   });
 
-  await test('callback receives correct source for wheel events', () => {
+  it('callback receives correct source for wheel events', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
@@ -474,16 +434,15 @@ async function runCallbackTests(): Promise<void> {
       lastSource = event.source;
     });
 
-    // Dispatch wheel event
     const wheelEvent = createWheelEvent(-100, 400, 300);
     element.dispatchEvent(wheelEvent);
 
-    assertEqual(lastSource, 'wheel');
+    expect(lastSource).toBe('wheel');
 
     controller.destroy();
   });
 
-  await test('callback receives correct source for drag events', () => {
+  it('callback receives correct source for drag events', () => {
     const element = createMockElement();
     setupWindowMock();
     const controller = new InteractionController(element);
@@ -494,158 +453,141 @@ async function runCallbackTests(): Promise<void> {
       lastSource = event.source;
     });
 
-    // Start drag
     const mouseDown = createMouseEvent('mousedown', 100, 100);
     element.dispatchEvent(mouseDown);
 
-    // Move mouse
     const mouseMove = createMouseEvent('mousemove', 150, 120);
     dispatchWindowEvent(mouseMove);
 
-    assertEqual(lastSource, 'drag');
+    expect(lastSource).toBe('drag');
 
-    // End drag
     const mouseUp = createMouseEvent('mouseup', 150, 120);
     dispatchWindowEvent(mouseUp);
 
     controller.destroy();
     teardownWindowMock();
   });
-}
+});
 
 // =============================================================================
 // Wheel Zoom Tests
 // =============================================================================
 
-async function runWheelTests(): Promise<void> {
-  await test('wheel scroll zooms viewport', () => {
+describe('Wheel Zoom', () => {
+  it('wheel scroll zooms viewport', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
     const initialViewport = controller.getViewport();
-    assertEqual(initialViewport.zoom, 1);
+    expect(initialViewport.zoom).toBe(1);
 
-    // Scroll up (negative deltaY = zoom in)
     const wheelEvent = createWheelEvent(-100, 400, 300);
     element.dispatchEvent(wheelEvent);
 
     const newViewport = controller.getViewport();
-    assert(newViewport.zoom > 1, 'Should zoom in on negative deltaY');
+    expect(newViewport.zoom).toBeGreaterThan(1);
 
     controller.destroy();
   });
 
-  await test('wheel scroll zooms out on positive deltaY', () => {
+  it('wheel scroll zooms out on positive deltaY', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
-    // Scroll down (positive deltaY = zoom out)
     const wheelEvent = createWheelEvent(100, 400, 300);
     element.dispatchEvent(wheelEvent);
 
     const viewport = controller.getViewport();
-    assert(viewport.zoom < 1, 'Should zoom out on positive deltaY');
+    expect(viewport.zoom).toBeLessThan(1);
 
     controller.destroy();
   });
 
-  await test('wheel zoom is centered on cursor position', () => {
+  it('wheel zoom is centered on cursor position', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
-    // Set initial offset
     controller.setViewport({ offsetX: 0, offsetY: 0, zoom: 1 });
 
-    // Zoom at center of element (400, 300 with 800x600 bounds)
     const wheelEvent = createWheelEvent(-100, 400, 300);
     element.dispatchEvent(wheelEvent);
 
     const viewport = controller.getViewport();
-
-    // When zooming at the visual center with zero offset,
-    // the offset should change based on cursor position and zoom factor
-    assert(viewport.zoom > 1, 'Should have zoomed in');
+    expect(viewport.zoom).toBeGreaterThan(1);
 
     controller.destroy();
   });
 
-  await test('wheel zoom respects minZoom', () => {
+  it('wheel zoom respects minZoom', () => {
     const element = createMockElement();
     const controller = new InteractionController(element, {
       minZoom: 0.5,
-      zoomSpeed: 0.1, // Very fast zoom to hit limits quickly
+      zoomSpeed: 0.1,
     });
 
-    // Zoom out aggressively
     for (let i = 0; i < 50; i++) {
       const wheelEvent = createWheelEvent(100, 400, 300);
       element.dispatchEvent(wheelEvent);
     }
 
     const viewport = controller.getViewport();
-    assertApproxEqual(viewport.zoom, 0.5, 0.01, 'Zoom should not go below minZoom');
+    expect(Math.abs(viewport.zoom - 0.5)).toBeLessThanOrEqual(0.01);
 
     controller.destroy();
   });
 
-  await test('wheel zoom respects maxZoom', () => {
+  it('wheel zoom respects maxZoom', () => {
     const element = createMockElement();
     const controller = new InteractionController(element, {
       maxZoom: 5,
-      zoomSpeed: 0.1, // Very fast zoom to hit limits quickly
+      zoomSpeed: 0.1,
     });
 
-    // Zoom in aggressively
     for (let i = 0; i < 50; i++) {
       const wheelEvent = createWheelEvent(-100, 400, 300);
       element.dispatchEvent(wheelEvent);
     }
 
     const viewport = controller.getViewport();
-    assertApproxEqual(viewport.zoom, 5, 0.01, 'Zoom should not exceed maxZoom');
+    expect(Math.abs(viewport.zoom - 5)).toBeLessThanOrEqual(0.01);
 
     controller.destroy();
   });
 
-  await test('wheel zoom disabled when wheelZoom option is false', () => {
+  it('wheel zoom disabled when wheelZoom option is false', () => {
     const element = createMockElement();
     const controller = new InteractionController(element, {
       wheelZoom: false,
     });
 
-    // Wheel listener should not be registered
-    assert(
-      !element._listeners.has('wheel') || element._listeners.get('wheel')!.size === 0,
-      'Should not have wheel listener when disabled'
-    );
+    expect(
+      !element._listeners.has('wheel') || element._listeners.get('wheel')!.size === 0
+    ).toBe(true);
 
     controller.destroy();
   });
-}
+});
 
 // =============================================================================
 // Mouse Drag Tests
 // =============================================================================
 
-async function runDragTests(): Promise<void> {
-  await test('mouse drag pans viewport', () => {
+describe('Mouse Drag', () => {
+  it('mouse drag pans viewport', () => {
     const element = createMockElement();
     setupWindowMock();
     const controller = new InteractionController(element);
 
-    // Start drag
     const mouseDown = createMouseEvent('mousedown', 100, 100);
     element.dispatchEvent(mouseDown);
 
-    // Move mouse
     const mouseMove = createMouseEvent('mousemove', 150, 120);
     dispatchWindowEvent(mouseMove);
 
     const viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 50); // 150 - 100
-    assertEqual(viewport.offsetY, 20); // 120 - 100
+    expect(viewport.offsetX).toBe(50);
+    expect(viewport.offsetY).toBe(20);
 
-    // End drag
     const mouseUp = createMouseEvent('mouseup', 150, 120);
     dispatchWindowEvent(mouseUp);
 
@@ -653,71 +595,64 @@ async function runDragTests(): Promise<void> {
     teardownWindowMock();
   });
 
-  await test('mouse drag only responds to left button', () => {
+  it('mouse drag only responds to left button', () => {
     const element = createMockElement();
     setupWindowMock();
     const controller = new InteractionController(element);
 
-    // Try right-click (button = 2)
     const mouseDown = createMouseEvent('mousedown', 100, 100, 2);
     element.dispatchEvent(mouseDown);
 
-    // Move mouse
     const mouseMove = createMouseEvent('mousemove', 150, 120);
     dispatchWindowEvent(mouseMove);
 
     const viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 0); // Should not have moved
-    assertEqual(viewport.offsetY, 0);
+    expect(viewport.offsetX).toBe(0);
+    expect(viewport.offsetY).toBe(0);
 
     controller.destroy();
     teardownWindowMock();
   });
 
-  await test('mouse drag sets cursor style', () => {
+  it('mouse drag sets cursor style', () => {
     const element = createMockElement();
     setupWindowMock();
     const controller = new InteractionController(element);
 
-    // Start drag
     const mouseDown = createMouseEvent('mousedown', 100, 100);
     element.dispatchEvent(mouseDown);
 
-    assertEqual(element.style.cursor, 'grabbing');
+    expect(element.style.cursor).toBe('grabbing');
 
-    // End drag
     const mouseUp = createMouseEvent('mouseup', 100, 100);
     dispatchWindowEvent(mouseUp);
 
-    assertEqual(element.style.cursor, '');
+    expect(element.style.cursor).toBe('');
 
     controller.destroy();
     teardownWindowMock();
   });
 
-  await test('mouse drag disabled when dragPan option is false', () => {
+  it('mouse drag disabled when dragPan option is false', () => {
     const element = createMockElement();
     setupWindowMock();
     const controller = new InteractionController(element, {
       dragPan: false,
     });
 
-    // Mousedown listener should not be registered
-    assert(
-      !element._listeners.has('mousedown') || element._listeners.get('mousedown')!.size === 0,
-      'Should not have mousedown listener when disabled'
-    );
+    expect(
+      !element._listeners.has('mousedown') || element._listeners.get('mousedown')!.size === 0
+    ).toBe(true);
 
     controller.destroy();
     teardownWindowMock();
   });
 
-  await test('continuous dragging accumulates offset', () => {
+  it('continuous dragging accumulates offset', () => {
     const element = createMockElement();
     setupWindowMock();
     const controller = new InteractionController(element);
 
-    // First drag
     const mouseDown1 = createMouseEvent('mousedown', 100, 100);
     element.dispatchEvent(mouseDown1);
 
@@ -728,10 +663,9 @@ async function runDragTests(): Promise<void> {
     dispatchWindowEvent(mouseUp1);
 
     let viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 50);
-    assertEqual(viewport.offsetY, 50);
+    expect(viewport.offsetX).toBe(50);
+    expect(viewport.offsetY).toBe(50);
 
-    // Second drag
     const mouseDown2 = createMouseEvent('mousedown', 200, 200);
     element.dispatchEvent(mouseDown2);
 
@@ -742,109 +676,101 @@ async function runDragTests(): Promise<void> {
     dispatchWindowEvent(mouseUp2);
 
     viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 100); // 50 + 50
-    assertEqual(viewport.offsetY, 80);  // 50 + 30
+    expect(viewport.offsetX).toBe(100);
+    expect(viewport.offsetY).toBe(80);
 
     controller.destroy();
     teardownWindowMock();
   });
-}
+});
 
 // =============================================================================
 // Touch Tests
 // =============================================================================
 
-async function runTouchTests(): Promise<void> {
-  await test('single touch drag pans viewport', () => {
+describe('Touch', () => {
+  it('single touch drag pans viewport', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
-    // Start touch
     const touch1 = createMockTouch(1, 100, 100);
     const touchStart = createTouchEvent('touchstart', [touch1]);
     element.dispatchEvent(touchStart);
 
-    // Move touch
     const touch1Moved = createMockTouch(1, 150, 120);
     const touchMove = createTouchEvent('touchmove', [touch1Moved]);
     element.dispatchEvent(touchMove);
 
     const viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 50);
-    assertEqual(viewport.offsetY, 20);
+    expect(viewport.offsetX).toBe(50);
+    expect(viewport.offsetY).toBe(20);
 
-    // End touch
     const touchEnd = createTouchEvent('touchend', [touch1Moved]);
     element.dispatchEvent(touchEnd);
 
     controller.destroy();
   });
 
-  await test('two-finger pinch zooms viewport', () => {
+  it('two-finger pinch zooms viewport', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
-    // Start with two touches (distance = 100)
     const touch1Start = createMockTouch(1, 350, 300);
     const touch2Start = createMockTouch(2, 450, 300);
     const touchStart = createTouchEvent('touchstart', [touch1Start, touch2Start]);
     element.dispatchEvent(touchStart);
 
     const initialViewport = controller.getViewport();
-    assertEqual(initialViewport.zoom, 1);
+    expect(initialViewport.zoom).toBe(1);
 
-    // Move touches apart (distance = 200, so scale = 2)
     const touch1Moved = createMockTouch(1, 300, 300);
     const touch2Moved = createMockTouch(2, 500, 300);
     const touchMove = createTouchEvent('touchmove', [touch1Moved, touch2Moved]);
     element.dispatchEvent(touchMove);
 
     const newViewport = controller.getViewport();
-    assertApproxEqual(newViewport.zoom, 2, 0.01, 'Zoom should double when pinch distance doubles');
+    expect(Math.abs(newViewport.zoom - 2)).toBeLessThanOrEqual(0.01);
 
     controller.destroy();
   });
 
-  await test('pinch zoom respects min/max zoom', () => {
+  it('pinch zoom respects min/max zoom', () => {
     const element = createMockElement();
     const controller = new InteractionController(element, {
       minZoom: 0.5,
       maxZoom: 3,
     });
 
-    // Start with two touches
     const touch1Start = createMockTouch(1, 350, 300);
     const touch2Start = createMockTouch(2, 450, 300);
     const touchStart = createTouchEvent('touchstart', [touch1Start, touch2Start]);
     element.dispatchEvent(touchStart);
 
-    // Move touches very far apart (would be 10x zoom)
     const touch1Moved = createMockTouch(1, 0, 300);
     const touch2Moved = createMockTouch(2, 1000, 300);
     const touchMove = createTouchEvent('touchmove', [touch1Moved, touch2Moved]);
     element.dispatchEvent(touchMove);
 
     const viewport = controller.getViewport();
-    assertEqual(viewport.zoom, 3); // Should be clamped to maxZoom
+    expect(viewport.zoom).toBe(3);
 
     controller.destroy();
   });
 
-  await test('touch disabled when touchEnabled option is false', () => {
+  it('touch disabled when touchEnabled option is false', () => {
     const element = createMockElement();
     const controller = new InteractionController(element, {
       touchEnabled: false,
     });
 
-    assert(
-      !element._listeners.has('touchstart') || element._listeners.get('touchstart')!.size === 0,
-      'Should not have touchstart listener when disabled'
-    );
+    expect(
+      !element._listeners.has('touchstart') || element._listeners.get('touchstart')!.size === 0
+    ).toBe(true);
 
     controller.destroy();
   });
 
-  await test('context menu is prevented', () => {
+  it('context menu is prevented', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
@@ -856,52 +782,46 @@ async function runTouchTests(): Promise<void> {
 
     element.dispatchEvent(contextMenuEvent);
 
-    assert(defaultPrevented, 'Context menu should be prevented');
+    expect(defaultPrevented).toBe(true);
 
     controller.destroy();
   });
-}
+});
 
 // =============================================================================
 // Destroy Tests
 // =============================================================================
 
-async function runDestroyTests(): Promise<void> {
-  await test('destroy removes event listeners from element', () => {
+describe('Destroy', () => {
+  it('destroy removes event listeners from element', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
-    // Verify listeners exist
-    assert(element._listeners.has('wheel'), 'Should have wheel listener before destroy');
+    expect(element._listeners.has('wheel')).toBe(true);
 
     controller.destroy();
-
-    // Note: Our mock doesn't actually track removed listeners perfectly,
-    // but we can verify the destroy method doesn't throw
   });
 
-  await test('destroy can be called multiple times safely', () => {
+  it('destroy can be called multiple times safely', () => {
     const element = createMockElement();
     const controller = new InteractionController(element);
 
-    // Should not throw
     controller.destroy();
     controller.destroy();
     controller.destroy();
   });
-}
+});
 
 // =============================================================================
 // Integration Tests
 // =============================================================================
 
-async function runIntegrationTests(): Promise<void> {
-  await test('zoom and pan work together', () => {
+describe('Integration', () => {
+  it('zoom and pan work together', () => {
     const element = createMockElement();
     setupWindowMock();
     const controller = new InteractionController(element);
 
-    // Pan first
     const mouseDown = createMouseEvent('mousedown', 100, 100);
     element.dispatchEvent(mouseDown);
 
@@ -912,49 +832,45 @@ async function runIntegrationTests(): Promise<void> {
     dispatchWindowEvent(mouseUp);
 
     let viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 100);
-    assertEqual(viewport.offsetY, 100);
+    expect(viewport.offsetX).toBe(100);
+    expect(viewport.offsetY).toBe(100);
 
-    // Then zoom
     const wheelEvent = createWheelEvent(-100, 400, 300);
     element.dispatchEvent(wheelEvent);
 
     viewport = controller.getViewport();
-    assert(viewport.zoom > 1, 'Should have zoomed in');
+    expect(viewport.zoom).toBeGreaterThan(1);
 
-    // Offsets will have changed due to zoom centering
-    assert(viewport.offsetX !== 100 || viewport.offsetY !== 100, 'Offsets should adjust with zoom');
+    expect(viewport.offsetX !== 100 || viewport.offsetY !== 100).toBe(true);
 
     controller.destroy();
     teardownWindowMock();
   });
 
-  await test('reset clears zoom and pan', () => {
+  it('reset clears zoom and pan', () => {
     const element = createMockElement();
     setupWindowMock();
     const controller = new InteractionController(element);
 
-    // Apply changes
     controller.setViewport({ offsetX: 100, offsetY: 50, zoom: 2 });
 
     let viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 100);
-    assertEqual(viewport.offsetY, 50);
-    assertEqual(viewport.zoom, 2);
+    expect(viewport.offsetX).toBe(100);
+    expect(viewport.offsetY).toBe(50);
+    expect(viewport.zoom).toBe(2);
 
-    // Reset
     controller.reset(false);
 
     viewport = controller.getViewport();
-    assertEqual(viewport.offsetX, 0);
-    assertEqual(viewport.offsetY, 0);
-    assertEqual(viewport.zoom, 1);
+    expect(viewport.offsetX).toBe(0);
+    expect(viewport.offsetY).toBe(0);
+    expect(viewport.zoom).toBe(1);
 
     controller.destroy();
     teardownWindowMock();
   });
 
-  await test('multiple controllers on different elements are independent', () => {
+  it('multiple controllers on different elements are independent', () => {
     const element1 = createMockElement();
     const element2 = createMockElement();
 
@@ -967,70 +883,10 @@ async function runIntegrationTests(): Promise<void> {
     const viewport1 = controller1.getViewport();
     const viewport2 = controller2.getViewport();
 
-    assertEqual(viewport1.offsetX, 100);
-    assertEqual(viewport2.offsetX, 200);
+    expect(viewport1.offsetX).toBe(100);
+    expect(viewport2.offsetX).toBe(200);
 
     controller1.destroy();
     controller2.destroy();
   });
-}
-
-// =============================================================================
-// Test Runner
-// =============================================================================
-
-export async function runAllInteractionsTests(): Promise<{
-  passed: number;
-  failed: number;
-  results: TestResult[];
-}> {
-  // Clear previous results
-  results.length = 0;
-
-  console.log('=== D4DA Interaction Controller Tests ===\n');
-
-  console.log('--- Constructor Tests ---');
-  await runConstructorTests();
-
-  console.log('\n--- Viewport API Tests ---');
-  await runViewportTests();
-
-  console.log('\n--- Change Callback Tests ---');
-  await runCallbackTests();
-
-  console.log('\n--- Wheel Zoom Tests ---');
-  await runWheelTests();
-
-  console.log('\n--- Mouse Drag Tests ---');
-  await runDragTests();
-
-  console.log('\n--- Touch Tests ---');
-  await runTouchTests();
-
-  console.log('\n--- Destroy Tests ---');
-  await runDestroyTests();
-
-  console.log('\n--- Integration Tests ---');
-  await runIntegrationTests();
-
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed).length;
-
-  console.log('\n=== Summary ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-
-  if (failed > 0) {
-    console.log('\nFailed tests:');
-    results.filter((r) => !r.passed).forEach((r) => {
-      console.log(`  - ${r.name}: ${r.error}`);
-    });
-  }
-
-  return { passed, failed, results };
-}
-
-// Auto-run if loaded directly
-if (typeof window !== 'undefined') {
-  (window as any).runInteractionsTests = runAllInteractionsTests;
-}
+});
