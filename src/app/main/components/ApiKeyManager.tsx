@@ -71,14 +71,9 @@ export const ApiKeyManager: FunctionComponent<{ onKeysChange?: () => void }> = (
               {configuredCount}/{PROVIDERS.length} set
             </span>
           )}
-          {configuredCount === 0 && (
-            <span className="d4-badge d4-badge--neutral" style={{ marginLeft: 'var(--d4-space-4)' }}>
-              none set
-            </span>
-          )}
         </span>
         <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
-          {open ? '▲ hide' : '▼ show'}
+          {open ? '▲ collapse' : '▼ show all'}
         </span>
       </div>
 
@@ -97,10 +92,8 @@ export const ApiKeyManager: FunctionComponent<{ onKeysChange?: () => void }> = (
                 <div className="d4-flex d4-items-center d4-justify-between">
                   <div className="d4-flex d4-items-center" style={{ gap: 'var(--d4-space-4)' }}>
                     <span style={{ color: 'var(--d4-text-primary)', fontWeight: 600 }}>{def.label}</span>
-                    {row.saved ? (
+                    {row.saved && (
                       <span className="d4-badge d4-badge--success">configured</span>
-                    ) : (
-                      <span className="d4-badge d4-badge--warning">demo mode</span>
                     )}
                   </div>
                   <a

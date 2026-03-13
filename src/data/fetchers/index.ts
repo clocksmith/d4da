@@ -148,6 +148,30 @@ export type { TimeSeriesPoint as IMFTimeSeriesPoint, FetchResult as IMFFetchResu
 export { CratesFetcher, RUST_CRATES, createDemoCratesData } from './crates';
 export type { TimeSeriesPoint as CratesTimeSeriesPoint, FetchResult as CratesFetchResult } from './crates';
 
+// Yahoo Finance
+export { YahooFinanceFetcher, createDemoYahooData } from './yahoo';
+export type { FetchResult as YahooFetchResult } from './yahoo';
+
+// EIA Energy
+export { EIAFetcher, EIA_FUEL_TYPES, createDemoEIAData } from './eia';
+export type { FetchResult as EIAFetchResult } from './eia';
+
+// Methane (NOAA GML)
+export { MethaneFetcher, createDemoCH4Data } from './methane';
+export type { FetchResult as MethaneFetchResult } from './methane';
+
+// NYC MTA Ridership
+export { MTAFetcher, createDemoMTAData } from './mta';
+export type { FetchResult as MTAFetchResult, MTASeries } from './mta';
+
+// Kp Geomagnetic Index
+export { KpIndexFetcher, createDemoKpData } from './kpindex';
+export type { FetchResult as KpFetchResult } from './kpindex';
+
+// FAO Agricultural Commodities
+export { FAOFetcher, FAO_COMMODITIES, createDemoFAOData } from './fao';
+export type { FetchResult as FAOFetchResult } from './fao';
+
 // Re-export Result types and retry utilities for consumers
 export type { Result, ApiError, Ok, Err, RetryOptions } from '../../lib/result';
 export { ok, err, isOk, isErr, unwrap, unwrapOr, apiError, ApiErrorCode, retry, retryAsync } from '../../lib/result';

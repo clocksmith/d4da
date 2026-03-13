@@ -349,6 +349,123 @@ async function fetchBlsUnemployment(seriesId: string): Promise<Point[]> {
     .sort((a, b) => a.t - b.t);
 }
 
+async function fetchYahoo(symbol: string, days: number): Promise<Point[]> {
+  const range = days <= 30 ? '1mo' : days <= 90 ? '3mo' : days <= 180 ? '6mo' : '1y';
+  const encoded = encodeURIComponent(symbol);
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encoded}?interval=1d&range=${range}`;
+  const data = (await fetchJSON(url)) as {
+    chart: { result: Array<{ timestamp: number[]; indicators: { quote: Array<{ close: (number | null)[] }> } }> };
+  };
+  const result = data.chart?.result?.[0];
+  if (!result) return [];
+  const timestamps = result.timestamp ?? [];
+  const closes = result.indicators?.quote?.[0]?.close ?? [];
+  return timestamps
+    .map((t, i) => ({ t: t * 1000, v: closes[i] ?? 0 }))
+    .filter((p) => p.v !== 0);
+}
+
+async function fetchKpIndex(years: number): Promise<Point[]> {
+  const end = new Date();
+  const start = new Date(end.getTime() - years * 365.25 * 86_400_000);
+
+  // Try JSON API first, fall back to the historical text file if the API is down.
+  try {
+    const fmt = (d: Date) => d.toISOString().slice(0, 10);
+    const url = `https://kp.gfz-potsdam.de/app/json/?start=${fmt(start)}&end=${fmt(end)}&index=Kp`;
+    const data = (await fetchJSON(url)) as Array<{ datetime: string; Kp: number }>;
+    if (Array.isArray(data) && data.length > 0) {
+      const daily = new Map<string, number>();
+      for (const d of data) {
+        const day = d.datetime.slice(0, 10);
+        daily.set(day, Math.max(daily.get(day) ?? 0, d.Kp));
+      }
+      return Array.from(daily.entries())
+        .map(([day, v]) => ({ t: new Date(day).getTime(), v }))
+        .sort((a, b) => a.t - b.t);
+    }
+  } catch { /* JSON API down — try text file fallback */ }
+
+  // Fallback: parse the full historical text file (CC BY 4.0, GFZ Potsdam)
+  const resp = await fetch('https://kp.gfz-potsdam.de/app/files/Kp_ap_Ap_SN_F107_since_1932.txt', {
+    headers: { 'User-Agent': 'd4da-seed/1.0' },
+  });
+  if (!resp.ok) return [];
+  const text = await resp.text();
+  const startMs = start.getTime();
+  const daily = new Map<string, number>();
+  for (const line of text.split('\n')) {
+    if (line.startsWith('#') || line.trim() === '') continue;
+    const parts = line.trim().split(/\s+/);
+    if (parts.length < 22) continue;
+    const y = parseInt(parts[0]!, 10);
+    const m = parseInt(parts[1]!, 10) - 1;
+    const d = parseInt(parts[2]!, 10);
+    const dt = new Date(Date.UTC(y, m, d));
+    if (dt.getTime() < startMs) continue;
+    // Kp1..Kp8 are columns index 5..12 (0-based after YYYY MM DD days days_m Bsr dB)
+    // Actually: YYYY MM DD days days_m Bsr dB Kp1 Kp2 ... Kp8
+    // indices:  0    1  2  3    4      5   6  7   8       14
+    let maxKp = -1;
+    for (let i = 7; i <= 14; i++) {
+      const kp = parseFloat(parts[i] ?? '-1');
+      if (kp >= 0 && kp > maxKp) maxKp = kp;
+    }
+    if (maxKp >= 0) {
+      const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      daily.set(key, maxKp);
+    }
+  }
+  return Array.from(daily.entries())
+    .map(([day, v]) => ({ t: new Date(day).getTime(), v }))
+    .sort((a, b) => a.t - b.t);
+}
+
+async function fetchMTA(series: string): Promise<Point[]> {
+  const datasetId = 'vxuj-8kew';
+  const url = `https://data.ny.gov/resource/${datasetId}.json?$order=date DESC&$limit=2000`;
+  const data = (await fetchJSON(url)) as Array<Record<string, string>>;
+  const key = series === 'subway' ? 'subways_total_estimated_ridership'
+    : series === 'bus' ? 'buses_total_estimated_ridership'
+    : 'subways_total_estimated_ridership';
+  return data
+    .map((d) => ({ t: new Date(d.date ?? '').getTime(), v: parseFloat(d[key] ?? '0') }))
+    .filter((p) => !isNaN(p.t) && p.v > 0)
+    .sort((a, b) => a.t - b.t);
+}
+
+async function fetchArXiv(category: string, months: number): Promise<Point[]> {
+  // arXiv OAI-PMH is very slow for bulk. Use the search API with date ranges.
+  const points: Point[] = [];
+  const now = new Date();
+  for (let i = months - 1; i >= 0; i--) {
+    const start = new Date(now.getFullYear(), now.getMonth() - i - 1, 1);
+    const end = new Date(now.getFullYear(), now.getMonth() - i, 0);
+    const startStr = start.toISOString().slice(0, 10).replace(/-/g, '');
+    const endStr = end.toISOString().slice(0, 10).replace(/-/g, '');
+    const url = `https://export.arxiv.org/api/query?search_query=cat:${category}+AND+submittedDate:[${startStr}+TO+${endStr}]&max_results=0`;
+    const resp = await fetch(url, { headers: { 'User-Agent': 'd4da-seed/1.0' } });
+    if (!resp.ok) continue;
+    const text = await resp.text();
+    const match = text.match(/<opensearch:totalResults[^>]*>(\d+)/);
+    const count = match ? parseInt(match[1]!, 10) : 0;
+    points.push({ t: start.getTime(), v: count });
+    if (i > 0) await new Promise((r) => setTimeout(r, 3000)); // arxiv rate limit: 1 req/3s
+  }
+  return points;
+}
+
+async function fetchFAO(commodity: string): Promise<Point[]> {
+  const codes: Record<string, number> = { wheat: 15, maize: 56, rice: 27, coffee: 667, cocoa: 661, sugar: 161, soybean: 236 };
+  const code = codes[commodity] ?? 15;
+  const url = `https://fenixservices.fao.org/faostat/api/v1/en/data/PP?area=5000&item=${code}&element=5532&year_start=1991&output_type=objects`;
+  const data = (await fetchJSON(url)) as { data: Array<{ Year: number; Value: number | null }> };
+  return (data.data ?? [])
+    .filter((d) => d.Value !== null)
+    .map((d) => ({ t: new Date(Date.UTC(d.Year, 0, 1)).getTime(), v: d.Value as number }))
+    .sort((a, b) => a.t - b.t);
+}
+
 // ---------------------------------------------------------------------------
 // Series manifest — maps ID → fetch function
 // ID is the slug produced by buildDataSources() from the feed name.
@@ -359,79 +476,88 @@ const SERIES: Array<{
   label: string;
   fetch: () => Promise<Point[]>;
 }> = [
-  // Q1: crypto fear vs BTC price
-  { id: 'bitcoin_usd_coinbase',       label: 'Bitcoin USD (Coinbase)',          fetch: () => fetchCoinbase('BTC-USD', 365) },
-  { id: 'crypto_fear_greed_index',    label: 'Crypto Fear & Greed Index',       fetch: () => fetchFearGreed(365) },
-  { id: 'defi_global_tvl_defi_llama', label: 'DeFi Global TVL (DeFi Llama)',    fetch: () => fetchDefiLlamaTVL() },
+  // ===== Autoplay Q1-Q4 (key-free, must all succeed) =====
 
-  // Q2: Fed vs currencies + unemployment
-  { id: 'federal_funds_effective_rate_fr', label: 'Federal Funds Effective Rate (FRED)', fetch: () => fetchFred('DFF', 365) },
-  { id: 'eur_usd_exchange_rate_ecb',   label: 'EUR/USD Exchange Rate (ECB)',     fetch: () => fetchFrankfurter('EUR', 365) },
-  { id: 'jpy_usd_exchange_rate_ecb',   label: 'JPY/USD Exchange Rate (ECB)',     fetch: () => fetchFrankfurter('JPY', 365) },
-  { id: 'gbp_usd_exchange_rate_ecb',   label: 'GBP/USD Exchange Rate (ECB)',     fetch: () => fetchFrankfurter('GBP', 365) },
-  { id: 'unemployment_rate_bls',       label: 'Unemployment Rate (BLS)',         fetch: () => fetchBlsUnemployment('LNS14000000') },
+  // Q1: AI attention -> semis
+  { id: 'ai_interest_wikipedia',         label: 'AI Interest (Wikipedia)',            fetch: () => fetchWikipedia('Artificial intelligence', 365) },
+  { id: 'npm_downloads_openai_sdk',      label: 'NPM Downloads: OpenAI SDK',         fetch: () => fetchNpm('openai', 365) },
+  { id: 's_p_500_index_yahoo_finance',   label: 'S&P 500 Index (Yahoo Finance)',     fetch: () => fetchYahoo('^GSPC', 365) },
 
-  // Q3: AI hype vs adoption
-  { id: 'ai_interest_wikipedia',      label: 'AI Interest (Wikipedia)',         fetch: () => fetchWikipedia('Artificial intelligence', 365) },
-  { id: 'npm_downloads_openai_sdk',   label: 'NPM Downloads: OpenAI SDK',       fetch: () => fetchNpm('openai', 365) },
+  // Q2: geomagnetic stress -> safe havens
+  { id: 'kp_geomagnetic_index_gfz_potsd', label: 'Kp Geomagnetic Index (GFZ)',      fetch: () => fetchKpIndex(5) },
+  { id: 'gold_futures_yahoo_finance',     label: 'Gold Futures (Yahoo Finance)',     fetch: () => fetchYahoo('GC=F', 365) },
+  { id: 'jpy_usd_exchange_rate_ecb',      label: 'JPY/USD Exchange Rate (ECB)',     fetch: () => fetchFrankfurter('JPY', 365) },
 
-  // Q4: weather + health + air
-  { id: 'nyc_daily_temperature_noaa', label: 'NYC Daily Temperature (NOAA)',    fetch: () => fetchNoaaTemperature('GHCND:USW00094728', 365) },
-  { id: 'fluview_ili_rates_cdc',      label: 'FluView ILI Rates (CDC)',         fetch: () => fetchCdcFluView() },
+  // Q3: commuter flows -> market risk
+  { id: 'nyc_subway_daily_ridership_mta', label: 'NYC Subway Daily Ridership (MTA)', fetch: () => fetchMTA('subway') },
+  { id: 'cboe_vix_volatility_index_yaho', label: 'CBOE VIX (Yahoo Finance)',        fetch: () => fetchYahoo('^VIX', 365) },
+  { id: 'eur_usd_exchange_rate_ecb',      label: 'EUR/USD Exchange Rate (ECB)',     fetch: () => fetchFrankfurter('EUR', 365) },
 
-
-  // Q5: dev ecosystem
-  { id: 'npm_downloads_react',        label: 'NPM Downloads: React',            fetch: () => fetchNpm('react', 365) },
-  { id: 'npm_downloads_typescript',   label: 'NPM Downloads: TypeScript',       fetch: () => fetchNpm('typescript', 365) },
-  { id: 'ethereum_usd_coinbase',      label: 'Ethereum USD (Coinbase)',         fetch: () => fetchCoinbase('ETH-USD', 365) },
-
-  // Q6: quakes + markets
-  { id: 'daily_earthquake_count_usgs', label: 'Daily Earthquake Count (USGS)', fetch: () => fetchUsgsEarthquakeCount(365) },
-
-  // Q7: open source builders — BTC dev + ETH dev + BTC price (ETH dev new)
-  { id: 'bitcoin_core_development_githu', label: 'Bitcoin Core Development (GitHub)', fetch: () => fetchGitHubCommitActivity('bitcoin/bitcoin') },
-  { id: 'ethereum_development_github',    label: 'Ethereum Development (GitHub)',      fetch: () => fetchGitHubCommitActivity('ethereum/go-ethereum') },
-
-  // Q8: zero-correlation baseline — quakes already seeded above; add EUR/JPY already seeded above
-
-  // New catalog entries (not in any question but useful for exploration)
+  // Q4: weather anomalies -> traded assets
   { id: 'nyc_daily_temperature_open_met', label: 'NYC Daily Temperature (Open-Meteo)', fetch: () => fetchOpenMeteo(40.7128, -74.0060, 365) },
-  { id: 'npm_downloads_langchain',        label: 'NPM Downloads: LangChain',           fetch: () => fetchNpm('langchain', 365) },
-  { id: 'ethereum_interest_wikipedia',    label: 'Ethereum Interest (Wikipedia)',       fetch: () => fetchWikipedia('Ethereum', 365) },
+  { id: 'wti_crude_oil_futures_yahoo_fi', label: 'WTI Crude Oil (Yahoo Finance)',      fetch: () => fetchYahoo('CL=F', 365) },
+  { id: 'gbp_usd_exchange_rate_ecb',      label: 'GBP/USD Exchange Rate (ECB)',       fetch: () => fetchFrankfurter('GBP', 365) },
+
+  // ===== Q5-Q6 (free but not autoplay) =====
+
+  // Q5: research + builder signals -> software repricing
+  { id: 'arxiv_monthly_papers_cs_ai',    label: 'arXiv CS.AI Papers',               fetch: () => fetchArXiv('cs.AI', 24) },
+  { id: 'pypi_downloads_pytorch',        label: 'PyPI Downloads: PyTorch',           fetch: () => fetchPyPI('torch') },
+  // S&P 500 already seeded above
+
+  // Q6: food stress -> currencies + risk
+  { id: 'wheat_producer_prices_fao_faos', label: 'Wheat Producer Prices (FAO)',      fetch: () => fetchFAO('wheat') },
+  // EUR/USD and WTI Oil already seeded above
+
+  // ===== Q7-Q8 (key-required, may skip) =====
+
+  // Q7: heat -> power + inflation
+  { id: 'nyc_daily_temperature_noaa',    label: 'NYC Daily Temperature (NOAA)',     fetch: () => fetchNoaaTemperature('GHCND:USW00094728', 365) },
+  // EIA solar requires EIA_API_KEY
+  { id: 'consumer_price_index_fred',     label: 'Consumer Price Index (FRED)',       fetch: () => fetchFred('CPIAUCSL', 1825) },
+
+  // Q8: labor -> policy -> markets
+  { id: 'unemployment_rate_bls',         label: 'Unemployment Rate (BLS)',           fetch: () => fetchBlsUnemployment('LNS14000000') },
+  { id: 'federal_funds_effective_rate_f', label: 'Federal Funds Rate (FRED)',        fetch: () => fetchFred('DFF', 365) },
+  // S&P 500 already seeded above
+
+  // ===== Catalog extras (not in any question but useful for exploration) =====
+
+  // Crypto
+  { id: 'bitcoin_usd_coinbase',          label: 'Bitcoin USD (Coinbase)',            fetch: () => fetchCoinbase('BTC-USD', 365) },
+  { id: 'ethereum_usd_coinbase',         label: 'Ethereum USD (Coinbase)',           fetch: () => fetchCoinbase('ETH-USD', 365) },
+  { id: 'crypto_fear_greed_index',       label: 'Crypto Fear & Greed Index',        fetch: () => fetchFearGreed(365) },
+  { id: 'defi_global_tvl_defi_llama',    label: 'DeFi Global TVL (DeFi Llama)',     fetch: () => fetchDefiLlamaTVL() },
 
   // Blockchain.info
   { id: 'bitcoin_hash_rate_blockchain_i', label: 'Bitcoin Hash Rate (blockchain.info)',          fetch: () => fetchBlockchain('hash-rate') },
   { id: 'bitcoin_daily_transactions_blo', label: 'Bitcoin Daily Transactions (blockchain.info)', fetch: () => fetchBlockchain('n-transactions') },
-  { id: 'bitcoin_mining_difficulty_bloc', label: 'Bitcoin Mining Difficulty (blockchain.info)',  fetch: () => fetchBlockchain('difficulty') },
+
+  // NPM
+  { id: 'npm_downloads_react',           label: 'NPM Downloads: React',             fetch: () => fetchNpm('react', 365) },
+  { id: 'npm_downloads_typescript',      label: 'NPM Downloads: TypeScript',        fetch: () => fetchNpm('typescript', 365) },
 
   // PyPI
-  { id: 'pypi_downloads_pytorch',         label: 'PyPI Downloads: PyTorch',            fetch: () => fetchPyPI('torch') },
-  { id: 'pypi_downloads_numpy',           label: 'PyPI Downloads: NumPy',              fetch: () => fetchPyPI('numpy') },
-  { id: 'pypi_downloads_openai_sdk',      label: 'PyPI Downloads: OpenAI SDK',         fetch: () => fetchPyPI('openai') },
+  { id: 'pypi_downloads_numpy',          label: 'PyPI Downloads: NumPy',             fetch: () => fetchPyPI('numpy') },
+  { id: 'pypi_downloads_openai_sdk',     label: 'PyPI Downloads: OpenAI SDK',        fetch: () => fetchPyPI('openai') },
 
-  // CO2
-  { id: 'mauna_loa_co2_noaa_gml',         label: 'Mauna Loa CO2 (NOAA GML)',           fetch: () => fetchCO2() },
+  // CO2 + Solar + ECB
+  { id: 'mauna_loa_co2_noaa_gml',        label: 'Mauna Loa CO2 (NOAA GML)',         fetch: () => fetchCO2() },
+  { id: 'solar_activity_sunspot_number_', label: 'Solar Activity: Sunspot Number',   fetch: () => fetchSolar() },
+  { id: 'ecb_deposit_facility_rate',     label: 'ECB Deposit Facility Rate',         fetch: () => fetchECB('FM/B.U2.EUR.1M_RATE.MR.A') },
 
-  // ECB
-  { id: 'ecb_deposit_facility_rate',      label: 'ECB Deposit Facility Rate',          fetch: () => fetchECB('FM/B.U2.EUR.1M_RATE.MR.A') },
-  { id: 'euribor_3_month_rate_ecb',       label: 'EURIBOR 3-Month Rate (ECB)',         fetch: () => fetchECB('FM/B.U2.EUR.3M_EURIBOR3MD_.R.A') },
-
-  // Solar
-  { id: 'solar_activity_sunspot_number_', label: 'Solar Activity: Sunspot Number (NOAA SWPC)', fetch: () => fetchSolar() },
+  // GitHub
+  { id: 'bitcoin_core_development_githu', label: 'Bitcoin Core Development (GitHub)', fetch: () => fetchGitHubCommitActivity('bitcoin/bitcoin') },
 
   // HackerNews
-  { id: 'hn_stories_bitcoin_algolia',     label: 'HN Stories: Bitcoin (Algolia)',      fetch: () => fetchHackerNews('bitcoin', 52) },
-  { id: 'hn_stories_openai_algolia',      label: 'HN Stories: OpenAI (Algolia)',       fetch: () => fetchHackerNews('openai', 52) },
-  { id: 'hn_stories_rust_language_algol', label: 'HN Stories: Rust Language (Algolia)', fetch: () => fetchHackerNews('rust', 52) },
+  { id: 'hn_stories_openai_algolia',     label: 'HN Stories: OpenAI (Algolia)',      fetch: () => fetchHackerNews('openai', 52) },
 
   // IMF
-  { id: 'us_real_gdp_growth_imf',         label: 'US Real GDP Growth (IMF)',           fetch: () => fetchIMF('NGDP_RPCH', 'USA') },
-  { id: 'china_real_gdp_growth_imf',      label: 'China Real GDP Growth (IMF)',        fetch: () => fetchIMF('NGDP_RPCH', 'CHN') },
-  { id: 'world_inflation_rate_imf',       label: 'World Inflation Rate (IMF)',         fetch: () => fetchIMF('PCPIPCH', 'WORLD') },
+  { id: 'us_real_gdp_growth_imf',        label: 'US Real GDP Growth (IMF)',          fetch: () => fetchIMF('NGDP_RPCH', 'USA') },
+  { id: 'world_inflation_rate_imf',      label: 'World Inflation Rate (IMF)',        fetch: () => fetchIMF('PCPIPCH', 'WORLD') },
 
   // Crates.io
-  { id: 'crates_io_downloads_tokio',      label: 'Crates.io Downloads: Tokio',        fetch: () => fetchCrates('tokio') },
-  { id: 'crates_io_downloads_serde',      label: 'Crates.io Downloads: Serde',        fetch: () => fetchCrates('serde') },
+  { id: 'crates_io_downloads_tokio',     label: 'Crates.io Downloads: Tokio',        fetch: () => fetchCrates('tokio') },
 ];
 
 // ---------------------------------------------------------------------------

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { DatabaseService, type NetworkStatsSnapshot, type PeerHistoryRecord } from '../../lib/db';
 import { attachContentDatabase } from '../../lib/content-store';
 import { pluginHost } from '../../plugins/host';
-import { preventDefaults, handleFileDrop, generateDemoData, DEMO_WAVEFORMS, WAVEFORM_LABELS } from '../../lib/ingest';
+import { preventDefaults, handleFileDrop } from '../../lib/ingest';
 import { generateTransitionDelays, type TransitionState } from '../../lib/renderer';
 import { bootstrapNetwork, exposeNetworkForDashboard, getNetworkManagerInstance, getNetworkMesh, getNetworkPeerId, getNetworkSignaling, type PeerId } from '../../network';
 import { getWallet, type WalletInfo, type WalletState } from '../../identity/wallet';
@@ -36,6 +36,14 @@ import {
   HackerNewsFetcher,
   IMFFetcher,
   CratesFetcher,
+  YahooFinanceFetcher,
+  EIAFetcher,
+  MethaneFetcher,
+  MTAFetcher,
+  KpIndexFetcher,
+  FAOFetcher,
+  FAO_COMMODITIES,
+  type MTASeries,
 } from '../../data/fetchers';
 import { createVerifiedData, serializeForTransfer, verifyDataPacket, verifiedDataRegistry, type VerifiedDataPacket } from '../../network/verified-data';
 import { getApiKey } from '../../lib/api-keys';
@@ -151,82 +159,117 @@ const PROVIDER_LICENSES: Record<string, LicenseInfo> = {
   hackernews: { type: 'cc0', shareable: true, url: 'https://hn.algolia.com/api' },
   imf: { type: 'public_domain', shareable: true, url: 'https://www.imf.org/en/Publications/WEO' },
   crates: { type: 'public_domain', shareable: true, url: 'https://crates.io/data-access' },
+  yahoo: { type: 'api_tos', shareable: true, url: 'https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html' },
+  eia: { type: 'public_domain', shareable: true, url: 'https://www.eia.gov/about/copyrights_reuse.php' },
+  methane: { type: 'public_domain', shareable: true, url: 'https://gml.noaa.gov/ccgg/trends/ch4/' },
+  mta: { type: 'public_domain', shareable: true, url: 'https://data.ny.gov/Transportation/MTA-Daily-Ridership-Data-Beginning-2020/vxuj-8kew' },
+  kpindex: { type: 'cc_by', shareable: true, url: 'https://kp.gfz-potsdam.de/' },
+  fao: { type: 'cc_by', shareable: true, url: 'https://www.fao.org/contact-us/terms/en/' },
 };
 
 // Example QUESTIONS: 8 correlation queries — free first, FRED-required last.
 // Free questions (Q1-Q4) each use 3 sources for richer cross-category exploration.
 // FRED key-required (Q5-Q8) unlocked when API key is configured.
-const EXAMPLE_QUESTIONS = [
+const FREE_DEMO_COUNT = 4;
+const EXAMPLE_QUESTIONS: Array<{
+  question: string;
+  description: string;
+  datasets: { id: string; label: string; provider: string; params: Record<string, unknown> }[];
+}> = [
   // --- Free sources (no API key needed), 3 sources each ---
+  // First 4 = autoplay demo rotation
   {
-    question: 'Does crypto fear hit Bitcoin and DeFi in sync?',
-    description: 'Fear & Greed + BTC price + DeFi TVL — do sentiment, price, and locked capital crash together?',
-    datasets: [
-      { id: 'crypto_fear_greed_index', label: 'Fear & Greed Index', provider: 'feargreed', params: {} },
-      { id: 'bitcoin_usd_coinbase', label: 'Bitcoin (Coinbase)', provider: 'coinbase', params: { productId: 'BTC-USD', days: 365 } },
-      { id: 'defi_global_tvl_defi_llama', label: 'DeFi Global TVL', provider: 'defillama', params: {} },
-    ],
-  },
-  {
-    question: 'Did AI hype and crypto mania share a cycle?',
-    description: 'Wikipedia AI interest + OpenAI SDK downloads + ETH price — same risk-on wave or independent?',
+    question: 'Does AI attention reprice semis before fundamentals?',
+    description: 'Wikipedia AI interest + OpenAI SDK adoption + S&P 500 — does attention lead equity repricing?',
     datasets: [
       { id: 'ai_interest_wikipedia', label: 'AI Wikipedia Views', provider: 'wikipedia', params: { article: 'Artificial intelligence', days: 90 } },
       { id: 'npm_downloads_openai_sdk', label: 'OpenAI SDK Downloads', provider: 'npm', params: { packageName: 'openai' } },
-      { id: 'ethereum_usd_coinbase', label: 'Ethereum (Coinbase)', provider: 'coinbase', params: { productId: 'ETH-USD', days: 365 } },
+      { id: 's_p_500_index_yahoo_finance', label: 'S&P 500 (Yahoo)', provider: 'yahoo', params: { symbol: '^GSPC', days: 365 } },
     ],
   },
   {
-    question: 'Do open source builders lead or lag the market?',
-    description: 'Bitcoin Core + Ethereum dev commits vs BTC price — do builders ignore bear markets?',
+    question: 'Does geomagnetic stress trigger safe-haven rotation?',
+    description: 'Kp geomagnetic index + gold futures + JPY/USD — does space weather move risk-off assets?',
     datasets: [
-      { id: 'bitcoin_core_development_githu', label: 'Bitcoin Core Dev', provider: 'github', params: { repoPath: 'bitcoin/bitcoin' } },
-      { id: 'ethereum_development_github', label: 'Ethereum Dev (go-ethereum)', provider: 'github', params: { repoPath: 'ethereum/go-ethereum' } },
-      { id: 'bitcoin_usd_coinbase', label: 'Bitcoin (Coinbase)', provider: 'coinbase', params: { productId: 'BTC-USD', days: 365 } },
-    ],
-  },
-  {
-    question: 'Can earthquakes predict currency markets?',
-    description: 'USGS daily quake count vs EUR/USD + JPY/USD — zero-correlation baseline: what no relationship looks like',
-    datasets: [
-      { id: 'daily_earthquake_count_usgs', label: 'Earthquake Count (USGS)', provider: 'usgs', params: { queryType: 'daily_count', minMagnitude: 4.5 } },
-      { id: 'eur_usd_exchange_rate_ecb', label: 'EUR/USD (ECB)', provider: 'frankfurter', params: { currency: 'EUR', days: 365 } },
+      { id: 'kp_geomagnetic_index_gfz_potsd', label: 'Kp Index (GFZ)', provider: 'kpindex', params: { years: 5 } },
+      { id: 'gold_futures_yahoo_finance', label: 'Gold Futures (Yahoo)', provider: 'yahoo', params: { symbol: 'GC=F', days: 365 } },
       { id: 'jpy_usd_exchange_rate_ecb', label: 'JPY/USD (ECB)', provider: 'frankfurter', params: { currency: 'JPY', days: 365 } },
     ],
   },
-  // --- FRED key-required ---
   {
-    question: 'Does gold rally when the dollar weakens?',
-    description: 'London gold fix vs broad USD index — the classic inverse',
+    question: 'Do commuter flows act as a live pulse for market risk?',
+    description: 'NYC subway ridership + VIX volatility + EUR/USD — does mobility predict risk appetite?',
     datasets: [
-      { id: 'gold_price_london_fix_fred', label: 'Gold (FRED)', provider: 'fred', params: { seriesId: 'GOLDAMGBD228NLBM' } },
-      { id: 'us_dollar_index_fred', label: 'Dollar Index (FRED)', provider: 'fred', params: { seriesId: 'DTWEXBGS' } },
+      { id: 'nyc_subway_daily_ridership_mta', label: 'NYC Subway (MTA)', provider: 'mta', params: { series: 'subway' } },
+      { id: 'cboe_vix_volatility_index_yaho', label: 'VIX (Yahoo)', provider: 'yahoo', params: { symbol: '^VIX', days: 365 } },
+      { id: 'eur_usd_exchange_rate_ecb', label: 'EUR/USD (ECB)', provider: 'frankfurter', params: { currency: 'EUR', days: 365 } },
     ],
   },
   {
-    question: 'Did rate hikes crater equities?',
-    description: 'Fed Funds Rate vs S&P 500 — monetary policy meets the stock market',
+    question: 'Do weather anomalies hit traded assets before narratives?',
+    description: 'NYC temperature + crude oil futures + GBP/USD — do physical shocks outrun macro stories?',
     datasets: [
-      { id: 'federal_funds_effective_rate_f', label: 'Fed Funds Rate (FRED)', provider: 'fred', params: { seriesId: 'DFF' } },
-      { id: 's_p_500_index_fred', label: 'S&P 500 (FRED)', provider: 'fred', params: { seriesId: 'SP500' } },
+      { id: 'nyc_daily_temperature_open_met', label: 'NYC Temp (Open-Meteo)', provider: 'openmeteo', params: { location: { lat: 40.7128, lon: -74.006, name: 'New York City' }, days: 365 } },
+      { id: 'wti_crude_oil_futures_yahoo_fi', label: 'WTI Oil (Yahoo)', provider: 'yahoo', params: { symbol: 'CL=F', days: 365 } },
+      { id: 'gbp_usd_exchange_rate_ecb', label: 'GBP/USD (ECB)', provider: 'frankfurter', params: { currency: 'GBP', days: 365 } },
+    ],
+  },
+  // --- Free but not autoplay ---
+  {
+    question: 'Do research and builder signals precede software repricing?',
+    description: 'arXiv CS.AI papers + PyTorch downloads + S&P 500 — does research output lead equity moves?',
+    datasets: [
+      { id: 'arxiv_monthly_papers_cs_ai', label: 'arXiv CS.AI Papers', provider: 'arxiv', params: { category: 'cs.AI' } },
+      { id: 'pypi_downloads_pytorch', label: 'PyTorch Downloads (PyPI)', provider: 'pypi', params: { packageName: 'torch' } },
+      { id: 's_p_500_index_yahoo_finance', label: 'S&P 500 (Yahoo)', provider: 'yahoo', params: { symbol: '^GSPC', days: 365 } },
     ],
   },
   {
-    question: 'Do rate hikes kill DeFi?',
-    description: 'Fed Funds Rate vs DeFi TVL — the 2022 rate-hike exodus',
+    question: 'Does food stress transmit into currencies and risk assets?',
+    description: 'FAO wheat prices + EUR/USD + crude oil — does agricultural stress ripple into FX and commodities?',
     datasets: [
-      { id: 'federal_funds_effective_rate_f', label: 'Fed Funds Rate (FRED)', provider: 'fred', params: { seriesId: 'DFF' } },
-      { id: 'defi_global_tvl_defi_llama', label: 'DeFi Global TVL', provider: 'defillama', params: {} },
+      { id: 'wheat_producer_prices_fao_faos', label: 'Wheat Price (FAO)', provider: 'fao', params: { commodity: 'wheat' } },
+      { id: 'eur_usd_exchange_rate_ecb', label: 'EUR/USD (ECB)', provider: 'frankfurter', params: { currency: 'EUR', days: 365 } },
+      { id: 'wti_crude_oil_futures_yahoo_fi', label: 'WTI Oil (Yahoo)', provider: 'yahoo', params: { symbol: 'CL=F', days: 365 } },
     ],
   },
+  // --- Key-required ---
   {
-    question: 'Does oil drive inflation?',
-    description: 'WTI crude oil vs Consumer Price Index — energy as the inflation accelerant',
+    question: 'Do heat shocks show up in power and inflation?',
+    description: 'NOAA temperature + EIA energy generation + FRED CPI — the strongest cross-domain macro card',
     datasets: [
-      { id: 'wti_crude_oil_price_fred', label: 'WTI Oil (FRED)', provider: 'fred', params: { seriesId: 'DCOILWTICO' } },
+      { id: 'nyc_daily_temperature_noaa', label: 'NYC Temp (NOAA)', provider: 'noaa', params: { queryType: 'temperature', stationId: 'USW00094728' } },
+      { id: 'us_solar_electricity_generatio', label: 'US Solar Gen (EIA)', provider: 'eia', params: { fuelType: 'solar' } },
       { id: 'consumer_price_index_fred', label: 'CPI (FRED)', provider: 'fred', params: { seriesId: 'CPIAUCSL' } },
     ],
   },
+  {
+    question: 'Do labor shocks reach markets through policy or before?',
+    description: 'BLS unemployment + Fed Funds Rate + S&P 500 — labor, policy, and equity pricing',
+    datasets: [
+      { id: 'unemployment_rate_bls', label: 'Unemployment (BLS)', provider: 'bls', params: { seriesId: 'LNS14000000' } },
+      { id: 'federal_funds_effective_rate_f', label: 'Fed Funds Rate (FRED)', provider: 'fred', params: { seriesId: 'DFF' } },
+      { id: 's_p_500_index_yahoo_finance', label: 'S&P 500 (Yahoo)', provider: 'yahoo', params: { symbol: '^GSPC', days: 365 } },
+    ],
+  },
+];
+
+// Search placeholder hints — cycle in sync with the tagline/demo clock.
+const SEARCH_PLACEHOLDERS = [
+  // Thematic — echoes the 4 autoplay questions
+  'AI attention vs semiconductors...',
+  'geomagnetic stress vs gold...',
+  'subway ridership vs volatility...',
+  'weather anomalies vs crude oil...',
+  // General exploration
+  'arxiv papers vs stock market...',
+  'wheat prices vs exchange rates...',
+  'npm downloads vs equities...',
+  'temperature vs energy prices...',
+  'developer adoption vs repricing...',
+  'commuter flows vs risk appetite...',
+  'food stress vs currencies...',
+  'research signals vs software stocks...',
 ];
 
 // Taglines (kept lightweight; main UI shows only one at a time)
@@ -432,6 +475,9 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
         supported: true,
       };
     }
+    if (provider.includes('noaa gml') && (provider.includes('ch4') || provider.includes('methane'))) {
+      return { id, label: feed.name, provider: 'methane', params: { months: meta.months ?? 0 }, category: feed.category, tags: feed.tags, supported: true };
+    }
     if (provider.includes('noaa gml') || provider.includes('mauna loa')) {
       return { id, label: feed.name, provider: 'co2', params: { days: meta.days ?? 365 }, category: feed.category, tags: feed.tags, supported: true };
     }
@@ -627,6 +673,22 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
     if (provider === 'crates.io' || provider.includes('crates.io')) {
       return { id, label: feed.name, provider: 'crates', params: { crateName: meta.crateName ?? 'tokio' }, category: feed.category, tags: feed.tags, supported: true };
     }
+    if (provider.includes('yahoo finance') || provider === 'yahoo') {
+      const symbol = (meta.symbol as string | undefined) ?? 'GC=F';
+      return { id, label: feed.name, provider: 'yahoo', params: { symbol, days: meta.days ?? 365 }, category: feed.category, tags: feed.tags, supported: true };
+    }
+    if (provider.includes('eia') || provider.includes('energy information')) {
+      return { id, label: feed.name, provider: 'eia', params: { fuelType: meta.fuelType ?? 'SUN' }, category: feed.category, tags: feed.tags, supported: true };
+    }
+    if (provider.includes('nyc mta') || provider === 'nyc mta' || provider.includes('data.ny.gov')) {
+      return { id, label: feed.name, provider: 'mta', params: { series: meta.series ?? 'subway' }, category: feed.category, tags: feed.tags, supported: true };
+    }
+    if (provider.includes('kp') || provider.includes('gfz') || provider.includes('geomagnetic')) {
+      return { id, label: feed.name, provider: 'kpindex', params: { years: meta.years ?? 5 }, category: feed.category, tags: feed.tags, supported: true };
+    }
+    if (provider.includes('fao') || provider.includes('faostat')) {
+      return { id, label: feed.name, provider: 'fao', params: { commodity: meta.commodity ?? 'wheat' }, category: feed.category, tags: feed.tags, supported: true };
+    }
 
     // Keep everything visible in the UI (do not drop catalog entries)
     return {
@@ -747,24 +809,20 @@ export function useMainController() {
   const [taglineVisible, setTaglineVisible] = useState(true);
   const [fourAnimKey, setFourAnimKey] = useState(0);
   const taglineHistoryRef = useRef<number[]>([0]);
+  const [searchPlaceholder, setSearchPlaceholder] = useState(SEARCH_PLACEHOLDERS[0]!);
 
-  // Demo waveform cycling
-  const [waveformIndex, setWaveformIndex] = useState(0);
-  const [isDemo, setIsDemo] = useState(false);
+  // Demo question cycling — monotonic tick counter (never wraps to 0 after first tick).
+  // The question index is derived as (demoCycleTick - 1) % FREE_DEMO_COUNT after first tick.
+  const [demoCycleTick, setDemoCycleTick] = useState(0);
+  const [isDemo, setIsDemo] = useState(true);
+  const [seedReady, setSeedReady] = useState(false);
 
   // Transition animation state
   const [transition, setTransition] = useState<TransitionState | null>(null);
   const seriesValuesRef = useRef<Float64Array>(new Float64Array(0));
-  const demoRunIdRef = useRef(0);
-  const demoTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   useEffect(() => {
     if (series.length > 0 && series[0]?.values) seriesValuesRef.current = series[0].values;
   }, [series]);
-
-  const clearDemoTimeouts = useCallback(() => {
-    demoTimeoutsRef.current.forEach((t) => clearTimeout(t));
-    demoTimeoutsRef.current = [];
-  }, []);
 
   const animRunIdRef = useRef(0);
   const animTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
@@ -858,11 +916,10 @@ export function useMainController() {
   }, [clearAnimTimeouts]);
 
   const stopDemo = useCallback(() => {
-    demoRunIdRef.current += 1;
-    clearDemoTimeouts();
+    clearAnimTimeouts();
     setTransition(null);
     setIsDemo(false);
-  }, [clearDemoTimeouts]);
+  }, [clearAnimTimeouts]);
 
   // Wallet state
   const [walletState, setWalletState] = useState<WalletState>('disconnected');
@@ -879,11 +936,8 @@ export function useMainController() {
     networkPeerList: [],
   });
 
-  const [showPeerList, setShowPeerList] = useState(false);
-
   // Fetch activity log
   const [fetchLog, setFetchLog] = useState<FetchLogEntry[]>([]);
-  const [showFetchLog, setShowFetchLog] = useState(false);
   const [p2pAvailableIds, setP2PAvailableIds] = useState<Set<string>>(new Set());
 
   const logFetch = useCallback((entry: Omit<FetchLogEntry, 'id' | 'timestamp'>) => {
@@ -999,6 +1053,10 @@ export function useMainController() {
   useEffect(() => {
     seriesRef.current = series;
   }, [series]);
+
+  // Stable ref for runQuestion so the demo cycling effect can call it without
+  // creating a circular dependency (runQuestion is defined after the effect).
+  const runQuestionRef = useRef<(q: typeof EXAMPLE_QUESTIONS[0], sel?: Set<string>, opts?: { autoplay?: boolean }) => Promise<void>>();
 
   // Track peer->content map (for replication heuristics)
   const peerDataMapRef = useRef<Map<string, Set<string>>>(new Map());
@@ -1277,102 +1335,81 @@ export function useMainController() {
     };
   }, [db, recordNetworkStats]);
 
-  // Tagline cycling + demo waveform animation
+  // Tagline cycling + demo chart animation (synchronized on the same 4444ms clock)
   useEffect(() => {
-    let taglineIdx = taglineIndex;
-    let waveformIdx = waveformIndex;
-    const runId = demoRunIdRef.current;
+    let typewriterInterval: ReturnType<typeof setInterval> | null = null;
+    let demoBusy = false;
+    let localTickCount = 0; // local counter for placeholder cycling
+    let demoQuestionIdx = 0; // which question to show next (0..FREE_DEMO_COUNT-1)
 
-    const cycleInterval = setInterval(async () => {
-      if (document.hidden) return; // skip while tab is in background — prevents queued callback storm on return
-      taglineIdx = pickNextTagline(taglineHistoryRef.current);
-      taglineHistoryRef.current = [...taglineHistoryRef.current, taglineIdx].slice(-TAGLINE_NO_REPEAT);
-      setTaglineIndex(taglineIdx);
-      const tagline = D4DA_TAGLINES[taglineIdx]!;
-      const newText = tagline.text;
+    const tick = async () => {
+      if (document.hidden) return;
+
+      // --- Tagline + search placeholder (always runs, even if demo data isn't ready yet) ---
+      const nextIdx = pickNextTagline(taglineHistoryRef.current);
+      taglineHistoryRef.current = [...taglineHistoryRef.current, nextIdx].slice(-TAGLINE_NO_REPEAT);
+      setTaglineIndex(nextIdx);
       setFourAnimKey((prev) => prev + 1);
 
-      if (isDemo) {
-        waveformIdx = (waveformIdx + 1) % DEMO_WAVEFORMS.length;
-        setWaveformIndex(waveformIdx);
-        const waveform = DEMO_WAVEFORMS[waveformIdx]!;
-
-        const currentValues = seriesValuesRef.current;
-        const demoSeriesId = `demo_${waveform}`;
-        await db.clearSeries(demoSeriesId);
-        const points = generateDemoData(1000, waveform);
-        await db.insertPoints(points, demoSeriesId);
-        const res = await db.querySeries(demoSeriesId);
-
-        const animPoints = Math.min(2000, Math.max(currentValues.length, res.values.length, 100));
-        const delays = generateTransitionDelays(animPoints);
-        const fromSampled = new Float64Array(animPoints);
-        const toSampled = new Float64Array(animPoints);
-        for (let i = 0; i < animPoints; i++) {
-          const fromIdx = Math.min(Math.floor((i / animPoints) * currentValues.length), currentValues.length - 1);
-          fromSampled[i] = currentValues[fromIdx] || 0;
-          const toIdx = Math.min(Math.floor((i / animPoints) * res.values.length), res.values.length - 1);
-          toSampled[i] = res.values[toIdx] || 0;
-        }
-
-        const dropDuration = 433;
-        const riseDuration = 433;
-
-        if (demoRunIdRef.current !== runId) return;
-        const dropData = { fromValues: fromSampled, toValues: new Float64Array(animPoints) };
-        const riseData = { fromValues: new Float64Array(animPoints), toValues: toSampled };
-        setTransition({ progress: 0, phase: 'drop', delays, perSeries: [dropData] });
-        const dropTimeout = setTimeout(() => {
-          if (demoRunIdRef.current !== runId) return;
-          setSeries([
-            {
-              id: demoSeriesId,
-              label: WAVEFORM_LABELS[waveform] ?? waveform,
-              timestamps: res.timestamps,
-              values: res.values,
-              color: SERIES_COLORS[0]!,
-              source: 'demo',
-              provider: 'demo',
-              license: { type: 'public_domain', shareable: true },
-              pointCount: res.timestamps.length,
-              note: '☛ Demo data',
-            },
-          ]);
-          setTransition({ progress: 0, phase: 'rise', delays, perSeries: [riseData] });
-        }, dropDuration);
-        demoTimeoutsRef.current.push(dropTimeout);
-
-        const doneTimeout = setTimeout(() => {
-          if (demoRunIdRef.current !== runId) return;
-          setTransition(null);
-        }, dropDuration + riseDuration);
-        demoTimeoutsRef.current.push(doneTimeout);
-      }
-
-      // Typewriter effect
+      // Typewriter — both tagline and placeholder type in sync on the same 30ms clock
+      if (typewriterInterval) clearInterval(typewriterInterval);
+      const newText = D4DA_TAGLINES[nextIdx]!.text;
+      const newPlaceholder = SEARCH_PLACEHOLDERS[localTickCount % SEARCH_PLACEHOLDERS.length]!;
+      localTickCount++;
       let charIndex = 0;
       setDisplayedText('');
       setTaglineVisible(true);
-      const typeInterval = setInterval(() => {
+      setSearchPlaceholder('');
+      typewriterInterval = setInterval(() => {
         charIndex++;
         setDisplayedText(newText.slice(0, charIndex));
-        if (charIndex >= newText.length) clearInterval(typeInterval);
+        setSearchPlaceholder(newPlaceholder.slice(0, charIndex));
+        if (charIndex >= newText.length && charIndex >= newPlaceholder.length) {
+          clearInterval(typewriterInterval!);
+          typewriterInterval = null;
+        }
       }, 30);
-    }, 4444);
+
+      // --- Demo chart cycling (only after seed data is loaded, guarded against overlapping async) ---
+      if (!isDemo || !seedReady || demoBusy) return;
+      demoBusy = true;
+
+      try {
+        const question = EXAMPLE_QUESTIONS[demoQuestionIdx]!;
+        demoQuestionIdx = (demoQuestionIdx + 1) % FREE_DEMO_COUNT;
+        // Monotonically increasing tick so MainApp carousel sync never has a 0-ambiguity
+        setDemoCycleTick((prev) => prev + 1);
+
+        await runQuestionRef.current?.(question, undefined, { autoplay: true });
+      } finally {
+        demoBusy = false;
+      }
+    };
+
+    // Fire immediately on mount (shows first chart without waiting 4444ms)
+    if (seedReady && isDemo) tick();
+
+    const cycleInterval = setInterval(tick, 4444);
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden) setFourAnimKey((prev) => prev + 1);
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       clearInterval(cycleInterval);
-      demoRunIdRef.current += 1;
-      clearDemoTimeouts();
+      if (typewriterInterval) clearInterval(typewriterInterval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [db, isDemo]);
+  }, [isDemo, seedReady]);
 
-  // DB init
+  // DB init + seed
   useEffect(() => {
     db.init()
-      .then(() => {
+      .then(async () => {
         setStatus('Ready');
-        seedIfNeeded(db).catch(() => {}); // fire-and-forget, non-critical
+        await seedIfNeeded(db).catch(() => {});
+        setSeedReady(true);
       })
       .catch((err) => {
         console.error('Initialization failed:', err);
@@ -1406,13 +1443,16 @@ export function useMainController() {
       return;
     }
 
-    // First real user interaction should stop demo waveform cycling immediately.
-    stopDemo();
+    // Direct UI click (no onResult) should stop demo; batch calls from runQuestion skip this
+    // since runQuestion handles stopDemo itself.
+    if (!onResult) {
+      stopDemo();
+      setSeries((prev) => prev.filter((s) => s.source !== 'demo'));
+    }
 
     const startTime = performance.now();
     setLoadingIds((prev) => new Set([...prev, query.id]));
     setCurrentQuery(query.id);
-    setSeries((prev) => prev.filter((s) => s.source !== 'demo'));
 
     // 1) Cache
     try {
@@ -1516,7 +1556,7 @@ export function useMainController() {
             points = createDemoCryptoData(query.params.productId as string, query.params.days as number ?? 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1565,7 +1605,7 @@ export function useMainController() {
             points = createDemoManifoldData(query.id, 180, 0.5).map((p) => ({ timestamp: Number(p.eventTime), value: p.value * 100 }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1574,7 +1614,7 @@ export function useMainController() {
           points = createDemoPolymarketData(query.id, 180, 0.5).map((p) => ({ timestamp: Number(p.eventTime), value: p.value * 100 }));
           source = 'demo';
           note = '☡ Demo mode (browser CORS blocks Polymarket API)';
-          addNotice('☡ Polymarket runs in demo mode in-browser (CORS)');
+          // demo fallback — note on series card is sufficient
           break;
         }
         case 'fred': {
@@ -1591,7 +1631,7 @@ export function useMainController() {
             points = createDemoFREDData(seriesId, 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (rate limits / browser restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1613,7 +1653,7 @@ export function useMainController() {
             points = createDemoCDCData(datasetType, datasetType === 'covid' ? 365 : 104).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1633,7 +1673,7 @@ export function useMainController() {
             points = createDemoUSGSData(queryType, 180).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1653,7 +1693,7 @@ export function useMainController() {
             points = createDemoEPAData(queryType, 30).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (AirNow key / browser restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1669,7 +1709,7 @@ export function useMainController() {
             points = createDemoBLSData(query.params.seriesId as string, 120).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (rate limits / browser restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1689,7 +1729,7 @@ export function useMainController() {
             points = createDemoNOAAData(queryType, 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (NOAA token / browser restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1709,7 +1749,7 @@ export function useMainController() {
             points = createDemoWorldBankData(indicatorType, 30).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1725,7 +1765,7 @@ export function useMainController() {
             points = createDemoFrankfurterData(query.params.currency as string, query.params.days as number ?? 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1741,7 +1781,7 @@ export function useMainController() {
             points = createDemoFearGreedData(query.params.days as number ?? 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1757,7 +1797,7 @@ export function useMainController() {
             points = createDemoDefiLlamaData(query.params.target as string ?? 'global', 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1773,7 +1813,7 @@ export function useMainController() {
             points = createDemoNPMData(query.params.packageName as string, query.params.days as number ?? 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1789,7 +1829,7 @@ export function useMainController() {
             points = createDemoBlockchainData(query.params.metric as string ?? 'hash-rate').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1805,7 +1845,7 @@ export function useMainController() {
             points = createDemoPyPIData(query.params.packageName as string ?? 'numpy').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1821,7 +1861,7 @@ export function useMainController() {
             points = createDemoArXivData(query.params.category as string ?? 'cs.AI').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (arXiv requires many requests; use seed data for best results)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1837,7 +1877,7 @@ export function useMainController() {
             points = createDemoCO2Data(query.params.days as number ?? 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1853,7 +1893,7 @@ export function useMainController() {
             points = createDemoECBData(query.params.seriesKey as string ?? 'deposit_rate').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1869,7 +1909,7 @@ export function useMainController() {
             points = createDemoSolarData().map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1885,7 +1925,7 @@ export function useMainController() {
             points = createDemoHackerNewsData(query.params.keyword as string ?? 'bitcoin', query.params.weeks as number ?? 52).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1901,7 +1941,7 @@ export function useMainController() {
             points = createDemoIMFData(query.params.indicator as string ?? 'NGDP_RPCH', query.params.countryCode as string ?? 'USA').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -1917,7 +1957,105 @@ export function useMainController() {
             points = createDemoCratesData(query.params.crateName as string ?? 'tokio').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
             source = 'demo';
             note = '☡ Demo fallback (browser/network restrictions)';
-            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+            // demo fallback — note on series card is sufficient
+          }
+          break;
+        }
+        case 'yahoo': {
+          try {
+            const fetcher = new YahooFinanceFetcher();
+            const result = await fetcher.fetchSeries(query.params.symbol as string, query.params.days as number);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[Yahoo Finance] API failed, using demo data:', e);
+            const { createDemoYahooData } = await import('../../data/fetchers/yahoo');
+            points = createDemoYahooData(query.params.symbol as string ?? 'GC=F', query.params.days as number ?? 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            // demo fallback — note on series card is sufficient
+          }
+          break;
+        }
+        case 'eia': {
+          try {
+            const apiKey = getApiKey('eia');
+            if (!apiKey) throw new Error('No EIA API key');
+            const fetcher = new EIAFetcher();
+            const result = await fetcher.fetchSeries(query.params.fuelType as string, apiKey);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[EIA] API failed, using demo data:', e);
+            const { createDemoEIAData } = await import('../../data/fetchers/eia');
+            points = createDemoEIAData(query.params.fuelType as string ?? 'SUN').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (EIA key required for real data)';
+            // demo fallback — note on series card is sufficient
+          }
+          break;
+        }
+        case 'methane': {
+          try {
+            const fetcher = new MethaneFetcher();
+            const result = await fetcher.fetchSeries(query.params.months as number);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[Methane] API failed, using demo data:', e);
+            const { createDemoCH4Data } = await import('../../data/fetchers/methane');
+            points = createDemoCH4Data(query.params.months as number ?? 120).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            // demo fallback — note on series card is sufficient
+          }
+          break;
+        }
+        case 'mta': {
+          try {
+            const fetcher = new MTAFetcher();
+            const result = await fetcher.fetchSeries(query.params.series as MTASeries);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[MTA] API failed, using demo data:', e);
+            const { createDemoMTAData } = await import('../../data/fetchers/mta');
+            points = createDemoMTAData(query.params.series as MTASeries ?? 'subway').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            // demo fallback — note on series card is sufficient
+          }
+          break;
+        }
+        case 'kpindex': {
+          try {
+            const fetcher = new KpIndexFetcher();
+            const result = await fetcher.fetchSeries(query.params.years as number);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[KpIndex] API failed, using demo data:', e);
+            const { createDemoKpData } = await import('../../data/fetchers/kpindex');
+            points = createDemoKpData(query.params.years as number ?? 5).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            // demo fallback — note on series card is sufficient
+          }
+          break;
+        }
+        case 'fao': {
+          try {
+            const fetcher = new FAOFetcher();
+            const result = await fetcher.fetchSeries(query.params.commodity as keyof typeof FAO_COMMODITIES);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[FAO] API failed, using demo data:', e);
+            const { createDemoFAOData } = await import('../../data/fetchers/fao');
+            points = createDemoFAOData(query.params.commodity as string ?? 'wheat').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            // demo fallback — note on series card is sufficient
           }
           break;
         }
@@ -2053,6 +2191,12 @@ export function useMainController() {
           return src.params.indicator === dataset.params.indicator && src.params.countryCode === dataset.params.countryCode;
         case 'crates':
           return src.params.crateName === dataset.params.crateName;
+        case 'yahoo': return src.params.symbol === dataset.params.symbol;
+        case 'eia': return src.params.fuelType === dataset.params.fuelType;
+        case 'methane': return true; // Single global series
+        case 'mta': return src.params.series === dataset.params.series;
+        case 'kpindex': return true; // Single global series
+        case 'fao': return src.params.commodity === dataset.params.commodity;
         default: return false;
       }
     }) ?? null;
@@ -2122,19 +2266,53 @@ export function useMainController() {
     return available.slice(0, 3);
   }, [searchIndex, dataSources]);
 
-  const runQuestion = useCallback(async (question: (typeof EXAMPLE_QUESTIONS)[0], selectedIds?: Set<string>) => {
-    setSeries([]);
-    stopDemo();
-    setStatus(`Loading: ${question.question}`);
+  const runQuestion = useCallback(async (question: (typeof EXAMPLE_QUESTIONS)[0], selectedIds?: Set<string>, { autoplay = false }: { autoplay?: boolean } = {}) => {
+    if (!autoplay) {
+      setSeries([]);
+      stopDemo();
+    }
 
     let matchedSources = getQuestionSources(question);
-    // Filter to only selected datasets if provided
     if (selectedIds && selectedIds.size > 0) {
       matchedSources = matchedSources.filter((s) => selectedIds.has(s.id));
     }
     if (matchedSources.length === 0) return;
 
-    setHighlightedSourceIds(new Set(matchedSources.map((s) => s.id)));
+    const newHighlightIds = new Set(matchedSources.map((s) => s.id));
+    setHighlightedSourceIds(newHighlightIds);
+
+    // Autoplay: read directly from cache (seed data), skip loading UI and fetch pipeline
+    if (autoplay) {
+      setNotices([]);
+      const collected: SeriesData[] = [];
+      for (let i = 0; i < matchedSources.length; i++) {
+        const src = matchedSources[i]!;
+        try {
+          const cached = await db.querySeries(src.id);
+          if (cached.timestamps.length > 0) {
+            const license = PROVIDER_LICENSES[src.provider] || { type: 'unknown' as const, shareable: false };
+            collected.push({
+              id: src.id,
+              label: src.label,
+              timestamps: cached.timestamps,
+              values: cached.values,
+              color: SERIES_COLORS[i % SERIES_COLORS.length]!,
+              source: 'cache',
+              provider: src.provider,
+              license,
+              pointCount: cached.timestamps.length,
+              note: question.question,
+            });
+          }
+        } catch { /* skip missing */ }
+      }
+      if (collected.length > 0) replaceSeriesAnimated(collected);
+      setStatus(`★ ${question.question}`);
+      return;
+    }
+
+    // Normal path: full fetch with loading UI
+    setStatus(`Loading: ${question.question}`);
     const ids = matchedSources.map((s) => s.id);
     setLoadingIds((prev) => new Set([...prev, ...ids]));
 
@@ -2142,12 +2320,10 @@ export function useMainController() {
     const t0 = performance.now();
     await Promise.allSettled(
       matchedSources.map((source, i) => fetchSeries(source, i, (entry) => {
-        console.log(`[Anim] onResult: ${entry.label} at +${Math.round(performance.now() - t0)}ms (${entry.pointCount} pts, src=${entry.source})`);
         collected.push(entry);
       }))
     );
 
-    console.log(`[Anim] All fetches done: ${collected.length}/${matchedSources.length} at +${Math.round(performance.now() - t0)}ms`);
     if (collected.length > 0) {
       replaceSeriesAnimated(collected);
     }
@@ -2158,7 +2334,10 @@ export function useMainController() {
       return next;
     });
     setStatus(`★ ${question.question}`);
-  }, [fetchSeries, getQuestionSources, replaceSeriesAnimated, stopDemo]);
+  }, [db, fetchSeries, getQuestionSources, replaceSeriesAnimated, stopDemo]);
+
+  // Keep ref in sync so the demo cycling effect always has the latest runQuestion
+  runQuestionRef.current = runQuestion;
 
   /**
    * Run a free-text query as if it were a question card.
@@ -2216,14 +2395,13 @@ export function useMainController() {
     displayedText,
     fourAnimKey,
     handleLogoClick,
+    searchPlaceholder,
+    demoCycleTick,
+    isDemo,
 
     peerStatus,
-    showPeerList,
-    setShowPeerList,
 
     fetchLog,
-    showFetchLog,
-    setShowFetchLog,
     clearFetchLog: () => setFetchLog([]),
     p2pAvailableIds,
     clearNotices: () => setNotices([]),
@@ -2238,5 +2416,6 @@ export function useMainController() {
     searchDatasets,
     runSearchQuery,
     searchIndex,
+    stopDemo,
   };
 }

@@ -9,7 +9,7 @@
 
 const STORAGE_KEY = 'd4da_api_keys';
 
-export type ApiKeyProvider = 'noaa' | 'epa' | 'fred' | 'bls';
+export type ApiKeyProvider = 'noaa' | 'epa' | 'fred' | 'bls' | 'eia';
 
 export interface ApiKeyDef {
   label: string;
@@ -43,6 +43,12 @@ export const API_KEY_DEFS: Record<ApiKeyProvider, ApiKeyDef> = {
     registrationUrl: 'https://data.bls.gov/registrationEngine/',
     hint: 'Free registration — raises request limits',
     unlocks: ['Nonfarm Payrolls', 'BLS Unemployment'],
+  },
+  eia: {
+    label: 'EIA (Energy)',
+    registrationUrl: 'https://www.eia.gov/opendata/register.php',
+    hint: 'Free key — instant, no approval needed',
+    unlocks: ['US Solar Generation', 'Wind Generation', 'Coal', 'Natural Gas', 'Nuclear'],
   },
 };
 

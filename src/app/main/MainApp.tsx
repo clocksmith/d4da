@@ -5,10 +5,11 @@ import { MultiSeriesCanvas } from './components/MultiSeriesCanvas';
 import { SeriesTable } from './components/SeriesTable';
 import { CorrelationPanel } from './components/CorrelationPanel';
 import { ApiKeyManager } from './components/ApiKeyManager';
+import { NetworkPanel } from '../../dash/NetworkPanel';
 import { getApiKey, type ApiKeyProvider } from '../../lib/api-keys';
 import { formatDate, formatValue } from './format';
 
-const KEY_REQUIRED_PROVIDERS = new Set<string>(['noaa', 'epa', 'fred', 'bls']);
+const KEY_REQUIRED_PROVIDERS = new Set<string>(['noaa', 'epa', 'fred', 'bls', 'eia']);
 
 function getSourceBadgeClass(source: string) {
   switch (source) {
@@ -26,6 +27,7 @@ function getSourceBadgeClass(source: string) {
 }
 
 type ExampleQuestion = { question: string; description: string; datasets: { id: string; label: string; provider: string; params: Record<string, unknown> }[] };
+const FREE_DEMO_COUNT = 4;
 
 function QuestionCard({
   question,
@@ -37,6 +39,7 @@ function QuestionCard({
   loadingIds,
   loadedSeriesIds,
   missingKeyProviders,
+  isDemoActive,
 }: {
   question: ExampleQuestion;
   getQuestionSources: (q: ExampleQuestion) => { id: string; label: string; provider: string }[];
@@ -47,10 +50,11 @@ function QuestionCard({
   loadingIds: Set<string>;
   loadedSeriesIds: Set<string>;
   missingKeyProviders: Set<string>;
+  isDemoActive?: boolean;
 }) {
   const allSources = useMemo(() => getQuestionSources(question), [question, getQuestionSources]);
   const isCardLoading = allSources.some((s) => loadingIds.has(s.id));
-  const isCardDone = allSources.length > 0 && allSources.every((s) => loadedSeriesIds.has(s.id));
+  const isCardDone = isDemoActive || (allSources.length > 0 && allSources.every((s) => loadedSeriesIds.has(s.id)));
   const isDisabled = isAnyLoading && !isCardLoading;
 
   return (
@@ -124,30 +128,29 @@ export function MainApp() {
     displayedText,
     fourAnimKey,
     handleLogoClick,
+    searchPlaceholder,
+    demoCycleTick,
+    isDemo,
 
     peerStatus,
-    showPeerList,
-    setShowPeerList,
 
     fetchLog,
-    showFetchLog,
-    setShowFetchLog,
     clearFetchLog,
     p2pAvailableIds,
     clearNotices,
 
-    walletState,
-    walletInfo,
-    connectWallet,
-    disconnectWallet,
 
     fetchSeries,
     runQuestion,
     runSearchQuery,
     searchDatasets,
+    stopDemo,
   } = useMainController();
 
   const isLoadingAny = loadingIds.size > 0;
+
+  // Slide-out panel: null = closed, 'network' = monitor, 'log' = fetch log
+  const [panelView, setPanelView] = useState<'network' | 'log' | null>(null);
 
   // Sources list: hide key-required sources by default
   const [showAllSources, setShowAllSources] = useState(false);
@@ -178,7 +181,7 @@ export function MainApp() {
       const isPriority =
         isActive ||
         loadingIds.has(src.id) ||
-        highlightedSourceIds.has(src.id) ||
+        (!isDemo && highlightedSourceIds.has(src.id)) ||
         previewSourceIds.has(src.id) ||
         searchMatchIds.has(src.id);
       if (isPriority) {
@@ -193,7 +196,7 @@ export function MainApp() {
       }
     }
     return { prioritySources: priority, collapsedCount: collapsed };
-  }, [dataSources, series, loadingIds, highlightedSourceIds, previewSourceIds, searchMatchIds, showAllSources, missingKeyProviders]);
+  }, [dataSources, series, loadingIds, highlightedSourceIds, previewSourceIds, searchMatchIds, showAllSources, missingKeyProviders, isDemo]);
 
   // Sort questions: fully-available first, key-gated last (re-sorts when keys are added)
   const sortedQuestions = useMemo(() => {
@@ -226,6 +229,7 @@ export function MainApp() {
 
   // Free-text search — live debounced handlers
   const handleSearchInput = useCallback((value: string) => {
+    if (isDemo) stopDemo();
     setSearchText(value);
     if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
     const q = value.trim();
@@ -237,7 +241,7 @@ export function MainApp() {
       const results = searchDatasets(q);
       setSearchMatchIds(new Set(results.map(r => r.entry.id)));
     }, 150);
-  }, [searchDatasets]);
+  }, [searchDatasets, isDemo, stopDemo]);
 
   const handleSearchSubmit = useCallback((e: Event) => {
     e.preventDefault();
@@ -265,6 +269,29 @@ export function MainApp() {
     track.scrollTo({ left: item.offsetLeft, behavior: 'smooth' });
     setCarouselIndex(index);
   }, []);
+
+  // Sync carousel to demo cycle.
+  // demoCycleTick is monotonically increasing (1, 2, 3, ...). 0 = no tick yet.
+  // The question shown is (tick - 1) % 4 (same formula the controller uses).
+  useEffect(() => {
+    if (!isDemo || demoCycleTick === 0) return;
+    const showing = (demoCycleTick - 1) % FREE_DEMO_COUNT;
+    scrollToCard(showing);
+  }, [demoCycleTick, isDemo, scrollToCard]);
+
+  // Stop demo on direct user interaction with the carousel track
+  // (pointer/touch/wheel events only fire from real user input, never from scrollToCard)
+  useEffect(() => {
+    const track = carouselTrackRef.current;
+    if (!track || !isDemo) return;
+    const stop = () => stopDemo();
+    track.addEventListener('pointerdown', stop);
+    track.addEventListener('wheel', stop, { passive: true });
+    return () => {
+      track.removeEventListener('pointerdown', stop);
+      track.removeEventListener('wheel', stop);
+    };
+  }, [isDemo, stopDemo]);
 
   const handleCarouselScroll = useCallback(() => {
     const track = carouselTrackRef.current;
@@ -311,118 +338,25 @@ export function MainApp() {
 
           <div className="d4-flex d4-items-center d4-gap-6" style={{ flexWrap: 'wrap' }}>
             <div className="d4-flex d4-items-center d4-gap-4">
-              <div className="d4-flex d4-items-center d4-gap-2" style={{ position: 'relative' }}>
-                <button
-                  className="d4-btn d4-btn--sm d4-btn--ghost"
-                  onClick={() => peerStatus.networkPeerList.length > 0 && setShowPeerList(!showPeerList)}
-                  title="Peers"
-                  disabled={peerStatus.networkPeerList.length === 0}
-                >
-                  ☍ {peerStatus.meshPeers || peerStatus.networkPeers} peers
-                </button>
-                {showPeerList && peerStatus.networkPeerList.length > 0 && (
-                  <div className="d4-main-popover">
-                    <div style={{ padding: 'var(--d4-space-4) var(--d4-space-6)', borderBottom: '1px solid var(--d4-border-subtle)' }}>
-                      <span className="d4-text-muted">Network Peers ({peerStatus.networkPeerList.length})</span>
-                    </div>
-                    {peerStatus.networkPeerList.map((peer) => (
-                      <div key={peer} style={{ padding: 'var(--d4-space-4) var(--d4-space-6)' }}>
-                        <span className="d4-td--peer">{peer.length > 16 ? `${peer.slice(0, 8)}...${peer.slice(-4)}` : peer}</span>
-                        {peer === peerStatus.peerId && <span className="d4-text-muted" style={{ marginLeft: '8px' }}>(you)</span>}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <button
+                className="d4-btn d4-btn--sm d4-btn--ghost"
+                onClick={() => setPanelView(v => v === 'network' ? null : 'network')}
+                style={{ borderColor: panelView === 'network' ? 'var(--d4-color-lime)' : undefined }}
+              >
+                ☍ Network{(peerStatus.meshPeers || peerStatus.networkPeers) > 0
+                  ? ` · ${peerStatus.meshPeers || peerStatus.networkPeers} peer${(peerStatus.meshPeers || peerStatus.networkPeers) === 1 ? '' : 's'}`
+                  : ''}
+              </button>
 
-              <a className="d4-btn d4-btn--sm d4-btn--ghost" href="/dash/">
-                ☙ Monitor
-              </a>
-
-              <div style={{ position: 'relative' }}>
-                <button className="d4-btn d4-btn--sm d4-btn--ghost" onClick={() => setShowFetchLog(!showFetchLog)}>
-                  ☙ Log {fetchLog.length > 0 ? `(${fetchLog.length})` : ''}
-                </button>
-                {showFetchLog && (
-                  <div className="d4-main-popover">
-                    <div className="d4-flex d4-items-center d4-justify-between" style={{ padding: 'var(--d4-space-4) var(--d4-space-6)', borderBottom: '1px solid var(--d4-border-subtle)' }}>
-                      <span className="d4-text-muted">Fetch Activity Log</span>
-                      {p2pAvailableIds.size > 0 && (
-                        <span className="d4-badge d4-badge--success">
-                          ☍ P2P READY ({p2pAvailableIds.size})
-                        </span>
-                      )}
-                      {fetchLog.length > 0 && (
-                        <button className="d4-btn d4-btn--sm d4-btn--ghost" onClick={clearFetchLog}>
-                          ☈ Clear
-                        </button>
-                      )}
-                    </div>
-                    {fetchLog.length === 0 ? (
-                      <div className="d4-text-muted" style={{ padding: 'var(--d4-space-8)', textAlign: 'center' }}>
-                        No fetches yet
-                      </div>
-                    ) : (
-                      fetchLog.map((entry) => (
-                        <div key={entry.id} style={{ padding: 'var(--d4-space-4) var(--d4-space-6)', borderBottom: '1px solid var(--d4-border-subtle)' }}>
-                          <div className="d4-flex d4-justify-between d4-items-center" style={{ marginBottom: 'var(--d4-space-2)' }}>
-                            <span style={{ color: 'var(--d4-text-primary)', fontWeight: 600 }}>{entry.label}</span>
-                            <span
-                              className={`d4-badge ${
-                                entry.source === 'p2p'
-                                  ? 'd4-badge--success'
-                                  : entry.source === 'api'
-                                    ? 'd4-badge--cyan'
-                                    : entry.source === 'demo'
-                                      ? 'd4-badge--warning'
-                                      : 'd4-badge--neutral'
-                              }`}
-                            >
-                              {entry.source.toUpperCase()}
-                            </span>
-                          </div>
-                          <div className="d4-flex d4-justify-between d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
-                            <span>
-                              {entry.points.toLocaleString()} pts
-                              {entry.peerId ? ` | peer ${entry.peerId.slice(0, 8)}` : ''}
-                            </span>
-                            <span className={entry.latencyMs < 100 ? 'd4-text-success' : entry.latencyMs < 500 ? 'd4-text-warning' : 'd4-text-error'}>
-                              {entry.latencyMs}ms
-                              <span className="d4-text-muted"> | </span>
-                              <span className="d4-text-muted">
-                                {entry.sizeBytes > 1024 ? `${(entry.sizeBytes / 1024).toFixed(1)}KB` : `${entry.sizeBytes}B`}
-                              </span>
-                            </span>
-                          </div>
-                          {entry.note && (
-                            <div className="d4-text-warning" style={{ fontSize: 'var(--d4-text-sm)', marginTop: 'var(--d4-space-2)' }}>
-                              {entry.note}
-                            </div>
-                          )}
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
+              <button
+                className="d4-btn d4-btn--sm d4-btn--ghost"
+                onClick={() => setPanelView(v => v === 'log' ? null : 'log')}
+                style={{ borderColor: panelView === 'log' ? 'var(--d4-color-lime)' : undefined }}
+              >
+                ☷ Log{fetchLog.length > 0 ? ` (${fetchLog.length})` : ''}
+              </button>
             </div>
 
-            <div>
-              {walletState === 'connected' && walletInfo ? (
-                <div className="d4-flex d4-items-center d4-gap-4">
-                  <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
-                    ⚿ {walletInfo.address.slice(0, 6)}...{walletInfo.address.slice(-4)} ({walletInfo.chainName})
-                  </span>
-                  <button className="d4-btn d4-btn--sm d4-btn--ghost" onClick={disconnectWallet}>
-                    Disconnect
-                  </button>
-                </div>
-              ) : (
-                <button className="d4-btn d4-btn--sm d4-btn--primary" onClick={connectWallet} disabled={walletState === 'connecting'}>
-                  {walletState === 'connecting' ? 'Connecting...' : 'Connect Wallet'}
-                </button>
-              )}
-            </div>
           </div>
         </header>
 
@@ -459,13 +393,13 @@ export function MainApp() {
               </span>
               <button
                 className="d4-btn d4-btn--sm d4-btn--ghost"
-                onClick={() => scrollToCard(Math.max(0, carouselIndex - 1))}
+                onClick={() => { stopDemo(); scrollToCard(Math.max(0, carouselIndex - 1)); }}
                 disabled={carouselIndex === 0}
                 aria-label="Previous query"
               >◂</button>
               <button
                 className="d4-btn d4-btn--sm d4-btn--ghost"
-                onClick={() => scrollToCard(Math.min(sortedQuestions.length - 1, carouselIndex + 1))}
+                onClick={() => { stopDemo(); scrollToCard(Math.min(sortedQuestions.length - 1, carouselIndex + 1)); }}
                 disabled={carouselIndex === sortedQuestions.length - 1}
                 aria-label="Next query"
               >▸</button>
@@ -476,7 +410,7 @@ export function MainApp() {
             <input
               className="d4-input"
               type="text"
-              placeholder="oil vs inflation, bitcoin vs developer activity..."
+              placeholder={searchPlaceholder}
               value={searchText}
               onInput={(e) => handleSearchInput((e.target as HTMLInputElement).value)}
               disabled={isLoadingAny}
@@ -521,7 +455,7 @@ export function MainApp() {
             className="d4-carousel__track"
             onScroll={handleCarouselScroll}
           >
-            {sortedQuestions.map((q) => (
+            {sortedQuestions.map((q, i) => (
               <div key={q.question} className="d4-carousel__item">
                 <QuestionCard
                   question={q}
@@ -533,6 +467,7 @@ export function MainApp() {
                   loadingIds={loadingIds}
                   loadedSeriesIds={loadedSeriesIds}
                   missingKeyProviders={missingKeyProviders}
+                  isDemoActive={isDemo && demoCycleTick > 0 && i === (demoCycleTick - 1) % FREE_DEMO_COUNT}
                 />
               </div>
             ))}
@@ -546,30 +481,27 @@ export function MainApp() {
                 aria-selected={i === carouselIndex}
                 aria-label={`Card ${i + 1}`}
                 className={`d4-carousel__dot${i === carouselIndex ? ' d4-carousel__dot--active' : ''}`}
-                onClick={() => scrollToCard(i)}
+                onClick={() => { stopDemo(); scrollToCard(i); }}
               />
             ))}
           </div>
 
           <div
             className="d4-section-title"
-            style={{ marginTop: 'var(--d4-space-10)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', userSelect: 'none' }}
-            onClick={() => setShowAllSources((v) => !v)}
+            style={{ marginTop: 'var(--d4-space-10)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: collapsedCount > 0 ? 'pointer' : 'default', userSelect: 'none' }}
+            onClick={() => collapsedCount > 0 && setShowAllSources((v) => !v)}
           >
             <span>
               <span className="d4-text-lime">$</span> sources --add
-              {collapsedCount > 0 && (
-                <span className="d4-badge d4-badge--neutral" style={{ marginLeft: 'var(--d4-space-4)' }}>
-                  +{collapsedCount} more
-                </span>
-              )}
             </span>
-            <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
-              {showAllSources ? '▲ collapse' : '▼ show all'}
-            </span>
+            {collapsedCount > 0 && (
+              <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
+                {showAllSources ? '▲ collapse' : '▼ show all'}
+              </span>
+            )}
           </div>
 
-          <div className="d4-flex" style={{ flexWrap: 'wrap', gap: 'var(--d4-space-4)' }}>
+          <div className="d4-flex" style={{ flexWrap: 'wrap', gap: 'var(--d4-space-4)', minHeight: '2rem' }}>
             {prioritySources.map((src) => {
               const isActive = series.some((s) => s.id === src.id);
               const isLoading = loadingIds.has(src.id);
@@ -579,10 +511,10 @@ export function MainApp() {
               const isPreview = !activeSeries && previewSourceIds.has(src.id);
               const isSearchMatch = !activeSeries && searchMatchIds.has(src.id);
               const needsKey = KEY_REQUIRED_PROVIDERS.has(src.provider) && missingKeyProviders.has(src.provider);
-              const disabled = !src.supported || isLoading;
+              const disabled = !src.supported || isLoading || needsKey;
               const titleParts = [
                 !src.supported ? 'Not supported in client' : null,
-                needsKey ? 'No API key — will use demo data. Add key in $ keys --configure.' : null,
+                needsKey ? 'Requires API key — add in $ keys --configure' : null,
                 ...(src.limitations ?? []),
               ].filter(Boolean);
               return (
@@ -636,6 +568,8 @@ export function MainApp() {
         </div>
 
         <div className="d4-card" style={{ marginTop: 'var(--d4-space-10)' }}>
+          {/* Always-mounted width probe — ResizeObserver must attach at mount, not after series load */}
+          <div ref={canvasContainerRef} style={{ width: '100%' }} />
           {series.length > 0 ? (
             <>
               <div className="d4-flex d4-justify-between" style={{ flexWrap: 'wrap', gap: 'var(--d4-space-6)' }}>
@@ -694,11 +628,11 @@ export function MainApp() {
                 </div>
               </div>
 
-              <div className="d4-text-muted" style={{ marginTop: 'var(--d4-space-6)', minHeight: '18px' }}>
-                {hoverData ? `☛ ${hoverData.date}` : ''}
+              <div className="d4-text-muted" style={{ marginTop: 'var(--d4-space-6)', height: '1.5em', lineHeight: '1.5em' }}>
+                {hoverData ? `☛ ${hoverData.date}` : '\u00A0'}
               </div>
 
-              <div ref={canvasContainerRef} style={{ marginTop: 'var(--d4-space-8)', width: '100%' }}>
+              <div style={{ marginTop: 'var(--d4-space-8)', width: '100%' }}>
                 {viewMode === 'chart' ? (
                   <>
                     <MultiSeriesCanvas width={canvasWidth} height={400} series={series} onHover={setHoverData} transition={transition} emphasizedIds={emphasizedIds} />
@@ -752,8 +686,123 @@ export function MainApp() {
         Drag-and-drop a <code className="d4-text-cyan">.csv</code> / <code className="d4-text-cyan">.parquet</code> file to ingest locally.
         <span style={{ margin: '0 12px', color: 'var(--d4-border-default)' }}>|</span>
         Check <a href="/bench/" className="d4-text-success">benchmarks</a>
-        <span style={{ margin: '0 12px', color: 'var(--d4-border-default)' }}>|</span>
-        See <a href="/dash/" className="d4-text-cyan">network monitor</a>.
+      </div>
+
+      {/* Slide-out panel (Network / Log) */}
+      {panelView && (
+        <div
+          style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(0,0,0,0.5)' }}
+          onClick={() => setPanelView(null)}
+        />
+      )}
+      <div
+        style={{
+          position: 'fixed',
+          top: 0,
+          right: 0,
+          bottom: 0,
+          width: 'min(520px, 90vw)',
+          zIndex: 901,
+          background: 'var(--d4-bg-surface, #0f0f0f)',
+          borderLeft: '1px solid var(--d4-border-subtle)',
+          boxShadow: panelView ? '-4px 0 24px rgba(0,0,0,0.3)' : 'none',
+          transform: panelView ? 'translateX(0)' : 'translateX(100%)',
+          transition: 'transform 0.25s ease',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        {/* Panel tab bar */}
+        {panelView && (
+          <div className="d4-flex d4-items-center" style={{ borderBottom: '1px solid var(--d4-border-subtle)', flexShrink: 0 }}>
+            <button
+              className={`d4-tab ${panelView === 'network' ? 'd4-tab--active' : ''}`}
+              onClick={() => setPanelView('network')}
+              style={{ fontSize: 'var(--d4-text-sm)', padding: 'var(--d4-space-4) var(--d4-space-8)' }}
+            >
+              ☍ Network
+            </button>
+            <button
+              className={`d4-tab ${panelView === 'log' ? 'd4-tab--active' : ''}`}
+              onClick={() => setPanelView('log')}
+              style={{ fontSize: 'var(--d4-text-sm)', padding: 'var(--d4-space-4) var(--d4-space-8)' }}
+            >
+              ☷ Log{fetchLog.length > 0 ? ` (${fetchLog.length})` : ''}
+            </button>
+            <div style={{ flex: 1 }} />
+            <button
+              className="d4-btn d4-btn--sm d4-btn--ghost"
+              onClick={() => setPanelView(null)}
+              style={{ marginRight: 'var(--d4-space-4)' }}
+              title="Close panel"
+            >
+              ✗
+            </button>
+          </div>
+        )}
+
+        {/* Network Monitor */}
+        {panelView === 'network' && (
+          <div style={{ flex: 1, overflow: 'hidden' }}>
+            <NetworkPanel />
+          </div>
+        )}
+
+        {/* Fetch Log */}
+        {panelView === 'log' && (
+          <div style={{ flex: 1, overflow: 'auto' }}>
+            <div className="d4-flex d4-items-center d4-justify-between" style={{ padding: 'var(--d4-space-6) var(--d4-space-8)', borderBottom: '1px solid var(--d4-border-subtle)', flexShrink: 0 }}>
+              <span style={{ fontWeight: 700, color: 'var(--d4-text-primary)' }}>Fetch Activity</span>
+              <div className="d4-flex d4-items-center d4-gap-3">
+                {p2pAvailableIds.size > 0 && (
+                  <span className="d4-badge d4-badge--success">
+                    ☍ P2P READY ({p2pAvailableIds.size})
+                  </span>
+                )}
+                {fetchLog.length > 0 && (
+                  <button className="d4-btn d4-btn--sm d4-btn--ghost" onClick={clearFetchLog}>
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+            {fetchLog.length === 0 ? (
+              <div className="d4-text-muted" style={{ padding: 'var(--d4-space-12)', textAlign: 'center' }}>
+                No fetches yet — click a source or run a query.
+              </div>
+            ) : (
+              fetchLog.map((entry) => (
+                <div key={entry.id} style={{ padding: 'var(--d4-space-4) var(--d4-space-8)', borderBottom: '1px solid var(--d4-border-subtle)' }}>
+                  <div className="d4-flex d4-justify-between d4-items-center" style={{ marginBottom: 'var(--d4-space-2)' }}>
+                    <span style={{ color: 'var(--d4-text-primary)', fontWeight: 600 }}>{entry.label}</span>
+                    <span className={getSourceBadgeClass(entry.source)}>
+                      {entry.source.toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="d4-flex d4-justify-between d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
+                    <span>
+                      {entry.points.toLocaleString()} pts
+                      {entry.peerId ? ` | peer ${entry.peerId.slice(0, 8)}` : ''}
+                    </span>
+                    <span className={entry.latencyMs < 100 ? 'd4-text-success' : entry.latencyMs < 500 ? 'd4-text-warning' : 'd4-text-error'}>
+                      {entry.latencyMs}ms
+                      <span className="d4-text-muted"> | </span>
+                      <span className="d4-text-muted">
+                        {entry.sizeBytes > 1024 ? `${(entry.sizeBytes / 1024).toFixed(1)}KB` : `${entry.sizeBytes}B`}
+                      </span>
+                    </span>
+                  </div>
+                  {entry.note && (
+                    <div className="d4-text-warning" style={{ fontSize: 'var(--d4-text-sm)', marginTop: 'var(--d4-space-2)' }}>
+                      {entry.note}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
