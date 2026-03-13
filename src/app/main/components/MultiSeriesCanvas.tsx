@@ -64,7 +64,7 @@ export const MultiSeriesCanvas: FunctionComponent<{
     const padding = 20;
     const chartHeight = height - padding * 2;
     const leftMargin = 56;
-    const rightMargin = series.length >= 2 ? 52 : 8;
+    const rightMargin = 52;
     const chartLeft = leftMargin;
     const chartWidth = width - leftMargin - rightMargin;
 
@@ -166,22 +166,34 @@ export const MultiSeriesCanvas: FunctionComponent<{
         let value = vals[i];
         const seriesVectors = animVectorsPerSeriesRef.current[idx];
         if (currentTransition && seriesVectors) {
-          const animIdx = Math.floor((i / s.timestamps.length) * numAnimPoints);
-          const clampedAnimIdx = Math.min(animIdx, numAnimPoints - 1);
+          // Map data index to a fractional position in animation-vector space
+          // and linearly interpolate to avoid nearest-neighbor quantization error.
+          const animPos = s.timestamps.length > 1
+            ? (i / (s.timestamps.length - 1)) * (numAnimPoints - 1)
+            : 0;
+          const lo = animPos | 0; // fast floor
+          const hi = Math.min(lo + 1, numAnimPoints - 1);
+          const frac = animPos - lo;
 
           const isDropPhase = currentTransition.phase === 'drop';
           const easeLut = isDropPhase ? EASE_IN_LUT : EASE_OUT_LUT;
 
-          const rawProgress = currentTransition.progress * seriesVectors.speeds[clampedAnimIdx]! + seriesVectors.offsets[clampedAnimIdx]!;
+          const rawProgress = currentTransition.progress
+            * (seriesVectors.speeds[lo]! * (1 - frac) + seriesVectors.speeds[hi]! * frac)
+            + (seriesVectors.offsets[lo]! * (1 - frac) + seriesVectors.offsets[hi]! * frac);
           const adjustedProgress = rawProgress < 0 ? 0 : rawProgress > 1 ? 1 : rawProgress;
-          const easedProgress = easeLut[(adjustedProgress * 255) | 0]!;
 
-          if (isDropPhase) {
-            const fromVal = seriesVectors.fromValues[clampedAnimIdx]!;
-            value = fromVal + (min - fromVal) * easedProgress;
+          if (adjustedProgress >= 1) {
+            value = isDropPhase ? min : (vals[i] ?? min);
           } else {
-            const toVal = seriesVectors.toValues[clampedAnimIdx]!;
-            value = min + (toVal - min) * easedProgress;
+            const easedProgress = easeLut[(adjustedProgress * 255) | 0]!;
+            if (isDropPhase) {
+              const fromVal = seriesVectors.fromValues[lo]! * (1 - frac) + seriesVectors.fromValues[hi]! * frac;
+              value = fromVal + (min - fromVal) * easedProgress;
+            } else {
+              const toVal = seriesVectors.toValues[lo]! * (1 - frac) + seriesVectors.toValues[hi]! * frac;
+              value = min + (toVal - min) * easedProgress;
+            }
           }
         }
 
