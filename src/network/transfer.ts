@@ -345,8 +345,12 @@ export class DataTransfer {
     for (const conn of this.activeConnections.values()) {
       conn.close();
     }
+    for (const conn of this.pendingOffers.values()) {
+      conn.close();
+    }
 
     this.activeConnections.clear();
+    this.pendingOffers.clear();
     this.pendingRequests.clear();
   }
 
@@ -470,7 +474,15 @@ export class DataTransfer {
 
     return new Promise((resolve) => {
       let resolved = false;
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
       const targetPeerId = peerId as PeerId;
+
+      const cleanup = () => {
+        if (timeoutId !== undefined) {
+          clearTimeout(timeoutId);
+          timeoutId = undefined;
+        }
+      };
 
       const connection = createConnection(targetPeerId, {
         onStateChange: (state) => {
@@ -478,11 +490,13 @@ export class DataTransfer {
 
           if (state === 'connected') {
             resolved = true;
+            cleanup();
             this.pendingOffers.delete(peerId);
             this.activeConnections.set(peerId, connection);
             resolve(ok(connection));
           } else if (state === 'failed' || state === 'closed') {
             resolved = true;
+            cleanup();
             this.pendingOffers.delete(peerId);
             resolve(err(new Error(`Connection ${state}`)));
           }
@@ -490,6 +504,7 @@ export class DataTransfer {
         onError: (error) => {
           if (!resolved) {
             resolved = true;
+            cleanup();
             this.pendingOffers.delete(peerId);
             resolve(err(error));
           }
@@ -522,13 +537,14 @@ export class DataTransfer {
       connection.createOffer().then((result) => {
         if (!result.ok && !resolved) {
           resolved = true;
+          cleanup();
           this.pendingOffers.delete(peerId);
           resolve(err(result.error));
         }
       });
 
       // Timeout
-      setTimeout(() => {
+      timeoutId = setTimeout(() => {
         if (!resolved) {
           resolved = true;
           this.pendingOffers.delete(peerId);
@@ -550,6 +566,16 @@ export class DataTransfer {
     return new Promise((resolve) => {
       let resolved = false;
       let receivedData: Uint8Array | null = null;
+      let checkInterval: ReturnType<typeof setInterval> | undefined;
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+      const finish = (result: Result<Uint8Array, Error>) => {
+        if (resolved) return;
+        resolved = true;
+        if (checkInterval !== undefined) clearInterval(checkInterval);
+        if (timeoutId !== undefined) clearTimeout(timeoutId);
+        resolve(result);
+      };
 
       // Setup data handler
       const originalOnData = connection['handlers'].onData;
@@ -567,27 +593,20 @@ export class DataTransfer {
       const requestData = new TextEncoder().encode(JSON.stringify(request));
 
       connection.send(requestData).then((result) => {
-        if (!result.ok && !resolved) {
-          resolved = true;
-          resolve(err(result.error));
+        if (!result.ok) {
+          finish(err(result.error));
         }
       });
 
       // Wait for response or timeout
-      const checkInterval = setInterval(() => {
-        if (receivedData && !resolved) {
-          resolved = true;
-          clearInterval(checkInterval);
-          resolve(ok(receivedData));
+      checkInterval = setInterval(() => {
+        if (receivedData) {
+          finish(ok(receivedData));
         }
       }, 100);
 
-      setTimeout(() => {
-        if (!resolved) {
-          resolved = true;
-          clearInterval(checkInterval);
-          resolve(err(new Error('Request timeout')));
-        }
+      timeoutId = setTimeout(() => {
+        finish(err(new Error('Request timeout')));
       }, timeout || this.config.requestTimeout);
     });
   }

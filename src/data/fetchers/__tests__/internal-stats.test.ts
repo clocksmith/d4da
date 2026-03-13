@@ -13,6 +13,7 @@
  * Note: These tests use a mock DatabaseService to avoid actual DuckDB operations.
  */
 
+import { describe, it, expect } from 'vitest';
 import {
   InternalStatsFetcher,
   STATS_METRICS,
@@ -23,74 +24,6 @@ import {
 } from '../internal-stats';
 import { ApiErrorCode } from '../../../lib/result';
 import type { NetworkStatsSnapshot } from '../../../lib/db';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => void | Promise<void>): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({ name, passed: true, duration: performance.now() - start });
-  } catch (error) {
-    results.push({
-      name,
-      passed: false,
-      error: error instanceof Error ? error.message : String(error),
-      duration: performance.now() - start,
-    });
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
-function assertEqual<T>(actual: T, expected: T, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(`${message}: value is ${value}`);
-  }
-}
-
-function assertGreaterThan(actual: number, expected: number, message: string): void {
-  if (actual <= expected) {
-    throw new Error(`${message}: expected ${actual} > ${expected}`);
-  }
-}
-
-function assertGreaterOrEqual(actual: number, expected: number, message: string): void {
-  if (actual < expected) {
-    throw new Error(`${message}: expected ${actual} >= ${expected}`);
-  }
-}
-
-function assertLessOrEqual(actual: number, expected: number, message: string): void {
-  if (actual > expected) {
-    throw new Error(`${message}: expected ${actual} <= ${expected}`);
-  }
-}
-
-function assertIncludes(str: string, substring: string, message: string): void {
-  if (!str.includes(substring)) {
-    throw new Error(`${message}: "${str}" does not include "${substring}"`);
-  }
-}
 
 // =============================================================================
 // Mock Database Service
@@ -139,829 +72,790 @@ function createMockDatabaseService(config: MockDatabaseConfig = {}) {
 // Tests: STATS_METRICS Constants
 // =============================================================================
 
-await test('STATS_METRICS: should have exactly 17 metrics', () => {
-  assertEqual(STATS_METRICS.length, 17, 'Should have 17 metrics');
-});
+describe('STATS_METRICS', () => {
+  it('should have exactly 17 metrics', () => {
+    expect(STATS_METRICS.length).toBe(17);
+  });
 
-await test('STATS_METRICS: should have peers.total metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'peers.total');
-  assertExists(metric, 'peers.total metric should exist');
-  assertEqual(metric.label, 'Total Peers', 'Label should match');
-  assertEqual(metric.unit, 'peers', 'Unit should be peers');
-});
+  it('should have peers.total metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'peers.total');
+    expect(metric).toBeDefined();
+    expect(metric!.label).toBe('Total Peers');
+    expect(metric!.unit).toBe('peers');
+  });
 
-await test('STATS_METRICS: should have peers.active metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'peers.active');
-  assertExists(metric, 'peers.active metric should exist');
-  assertEqual(metric.label, 'Active Peers', 'Label should match');
-});
+  it('should have peers.active metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'peers.active');
+    expect(metric).toBeDefined();
+    expect(metric!.label).toBe('Active Peers');
+  });
 
-await test('STATS_METRICS: should have peers.connected metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'peers.connected');
-  assertExists(metric, 'peers.connected metric should exist');
-  assertEqual(metric.label, 'Connected Peers', 'Label should match');
-});
+  it('should have peers.connected metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'peers.connected');
+    expect(metric).toBeDefined();
+    expect(metric!.label).toBe('Connected Peers');
+  });
 
-await test('STATS_METRICS: should have dht.routingSize metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'dht.routingSize');
-  assertExists(metric, 'dht.routingSize metric should exist');
-  assertEqual(metric.unit, 'entries', 'Unit should be entries');
-});
+  it('should have dht.routingSize metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'dht.routingSize');
+    expect(metric).toBeDefined();
+    expect(metric!.unit).toBe('entries');
+  });
 
-await test('STATS_METRICS: should have dht.contentHashes metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'dht.contentHashes');
-  assertExists(metric, 'dht.contentHashes metric should exist');
-  assertEqual(metric.unit, 'hashes', 'Unit should be hashes');
-});
+  it('should have dht.contentHashes metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'dht.contentHashes');
+    expect(metric).toBeDefined();
+    expect(metric!.unit).toBe('hashes');
+  });
 
-await test('STATS_METRICS: should have dht.providers metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'dht.providers');
-  assertExists(metric, 'dht.providers metric should exist');
-  assertEqual(metric.unit, 'providers', 'Unit should be providers');
-});
+  it('should have dht.providers metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'dht.providers');
+    expect(metric).toBeDefined();
+    expect(metric!.unit).toBe('providers');
+  });
 
-await test('STATS_METRICS: should have mesh.direct metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'mesh.direct');
-  assertExists(metric, 'mesh.direct metric should exist');
-});
+  it('should have mesh.direct metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'mesh.direct');
+    expect(metric).toBeDefined();
+  });
 
-await test('STATS_METRICS: should have mesh.known metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'mesh.known');
-  assertExists(metric, 'mesh.known metric should exist');
-});
+  it('should have mesh.known metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'mesh.known');
+    expect(metric).toBeDefined();
+  });
 
-await test('STATS_METRICS: should have mesh.relayed metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'mesh.relayed');
-  assertExists(metric, 'mesh.relayed metric should exist');
-  assertEqual(metric.unit, 'messages', 'Unit should be messages');
-});
+  it('should have mesh.relayed metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'mesh.relayed');
+    expect(metric).toBeDefined();
+    expect(metric!.unit).toBe('messages');
+  });
 
-await test('STATS_METRICS: should have transfer.requests metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'transfer.requests');
-  assertExists(metric, 'transfer.requests metric should exist');
-  assertEqual(metric.unit, 'requests', 'Unit should be requests');
-});
+  it('should have transfer.requests metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'transfer.requests');
+    expect(metric).toBeDefined();
+    expect(metric!.unit).toBe('requests');
+  });
 
-await test('STATS_METRICS: should have transfer.success metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'transfer.success');
-  assertExists(metric, 'transfer.success metric should exist');
-  assertEqual(metric.unit, 'transfers', 'Unit should be transfers');
-});
+  it('should have transfer.success metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'transfer.success');
+    expect(metric).toBeDefined();
+    expect(metric!.unit).toBe('transfers');
+  });
 
-await test('STATS_METRICS: should have transfer.failed metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'transfer.failed');
-  assertExists(metric, 'transfer.failed metric should exist');
-});
+  it('should have transfer.failed metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'transfer.failed');
+    expect(metric).toBeDefined();
+  });
 
-await test('STATS_METRICS: should have transfer.bytes metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'transfer.bytes');
-  assertExists(metric, 'transfer.bytes metric should exist');
-  assertEqual(metric.unit, 'bytes', 'Unit should be bytes');
-});
+  it('should have transfer.bytes metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'transfer.bytes');
+    expect(metric).toBeDefined();
+    expect(metric!.unit).toBe('bytes');
+  });
 
-await test('STATS_METRICS: should have storage.items metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'storage.items');
-  assertExists(metric, 'storage.items metric should exist');
-  assertEqual(metric.unit, 'items', 'Unit should be items');
-});
+  it('should have storage.items metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'storage.items');
+    expect(metric).toBeDefined();
+    expect(metric!.unit).toBe('items');
+  });
 
-await test('STATS_METRICS: should have storage.bytes metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'storage.bytes');
-  assertExists(metric, 'storage.bytes metric should exist');
-  assertEqual(metric.unit, 'bytes', 'Unit should be bytes');
-});
+  it('should have storage.bytes metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'storage.bytes');
+    expect(metric).toBeDefined();
+    expect(metric!.unit).toBe('bytes');
+  });
 
-await test('STATS_METRICS: should have receipts.total metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'receipts.total');
-  assertExists(metric, 'receipts.total metric should exist');
-  assertEqual(metric.unit, 'receipts', 'Unit should be receipts');
-});
+  it('should have receipts.total metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'receipts.total');
+    expect(metric).toBeDefined();
+    expect(metric!.unit).toBe('receipts');
+  });
 
-await test('STATS_METRICS: should have receipts.settled metric', () => {
-  const metric = STATS_METRICS.find(m => m.id === 'receipts.settled');
-  assertExists(metric, 'receipts.settled metric should exist');
-  assertEqual(metric.unit, 'receipts', 'Unit should be receipts');
-});
+  it('should have receipts.settled metric', () => {
+    const metric = STATS_METRICS.find(m => m.id === 'receipts.settled');
+    expect(metric).toBeDefined();
+    expect(metric!.unit).toBe('receipts');
+  });
 
-await test('STATS_METRICS: all metrics should have required fields', () => {
-  for (const metric of STATS_METRICS) {
-    assertExists(metric.id, `Metric should have id`);
-    assertExists(metric.label, `Metric ${metric.id} should have label`);
-    assertExists(metric.description, `Metric ${metric.id} should have description`);
-    assertExists(metric.unit, `Metric ${metric.id} should have unit`);
-  }
-});
+  it('all metrics should have required fields', () => {
+    for (const metric of STATS_METRICS) {
+      expect(metric.id).toBeDefined();
+      expect(metric.label).toBeDefined();
+      expect(metric.description).toBeDefined();
+      expect(metric.unit).toBeDefined();
+    }
+  });
 
-await test('STATS_METRICS: all metric IDs should be unique', () => {
-  const ids = STATS_METRICS.map(m => m.id);
-  const uniqueIds = new Set(ids);
-  assertEqual(uniqueIds.size, ids.length, 'All metric IDs should be unique');
+  it('all metric IDs should be unique', () => {
+    const ids = STATS_METRICS.map(m => m.id);
+    const uniqueIds = new Set(ids);
+    expect(uniqueIds.size).toBe(ids.length);
+  });
 });
 
 // =============================================================================
 // Tests: StatsMetric Type Coverage
 // =============================================================================
 
-await test('StatsMetric: should include all peer metrics', () => {
-  const peerMetrics: StatsMetric[] = ['peers.total', 'peers.active', 'peers.connected'];
-  for (const metric of peerMetrics) {
-    const found = STATS_METRICS.find(m => m.id === metric);
-    assertExists(found, `Peer metric ${metric} should exist`);
-  }
-});
+describe('StatsMetric Type Coverage', () => {
+  it('should include all peer metrics', () => {
+    const peerMetrics: StatsMetric[] = ['peers.total', 'peers.active', 'peers.connected'];
+    for (const metric of peerMetrics) {
+      const found = STATS_METRICS.find(m => m.id === metric);
+      expect(found).toBeDefined();
+    }
+  });
 
-await test('StatsMetric: should include all DHT metrics', () => {
-  const dhtMetrics: StatsMetric[] = ['dht.routingSize', 'dht.contentHashes', 'dht.providers'];
-  for (const metric of dhtMetrics) {
-    const found = STATS_METRICS.find(m => m.id === metric);
-    assertExists(found, `DHT metric ${metric} should exist`);
-  }
-});
+  it('should include all DHT metrics', () => {
+    const dhtMetrics: StatsMetric[] = ['dht.routingSize', 'dht.contentHashes', 'dht.providers'];
+    for (const metric of dhtMetrics) {
+      const found = STATS_METRICS.find(m => m.id === metric);
+      expect(found).toBeDefined();
+    }
+  });
 
-await test('StatsMetric: should include all mesh metrics', () => {
-  const meshMetrics: StatsMetric[] = ['mesh.direct', 'mesh.known', 'mesh.relayed'];
-  for (const metric of meshMetrics) {
-    const found = STATS_METRICS.find(m => m.id === metric);
-    assertExists(found, `Mesh metric ${metric} should exist`);
-  }
-});
+  it('should include all mesh metrics', () => {
+    const meshMetrics: StatsMetric[] = ['mesh.direct', 'mesh.known', 'mesh.relayed'];
+    for (const metric of meshMetrics) {
+      const found = STATS_METRICS.find(m => m.id === metric);
+      expect(found).toBeDefined();
+    }
+  });
 
-await test('StatsMetric: should include all transfer metrics', () => {
-  const transferMetrics: StatsMetric[] = ['transfer.requests', 'transfer.success', 'transfer.failed', 'transfer.bytes'];
-  for (const metric of transferMetrics) {
-    const found = STATS_METRICS.find(m => m.id === metric);
-    assertExists(found, `Transfer metric ${metric} should exist`);
-  }
-});
+  it('should include all transfer metrics', () => {
+    const transferMetrics: StatsMetric[] = ['transfer.requests', 'transfer.success', 'transfer.failed', 'transfer.bytes'];
+    for (const metric of transferMetrics) {
+      const found = STATS_METRICS.find(m => m.id === metric);
+      expect(found).toBeDefined();
+    }
+  });
 
-await test('StatsMetric: should include all storage metrics', () => {
-  const storageMetrics: StatsMetric[] = ['storage.items', 'storage.bytes'];
-  for (const metric of storageMetrics) {
-    const found = STATS_METRICS.find(m => m.id === metric);
-    assertExists(found, `Storage metric ${metric} should exist`);
-  }
-});
+  it('should include all storage metrics', () => {
+    const storageMetrics: StatsMetric[] = ['storage.items', 'storage.bytes'];
+    for (const metric of storageMetrics) {
+      const found = STATS_METRICS.find(m => m.id === metric);
+      expect(found).toBeDefined();
+    }
+  });
 
-await test('StatsMetric: should include all receipt metrics', () => {
-  const receiptMetrics: StatsMetric[] = ['receipts.total', 'receipts.settled'];
-  for (const metric of receiptMetrics) {
-    const found = STATS_METRICS.find(m => m.id === metric);
-    assertExists(found, `Receipt metric ${metric} should exist`);
-  }
+  it('should include all receipt metrics', () => {
+    const receiptMetrics: StatsMetric[] = ['receipts.total', 'receipts.settled'];
+    for (const metric of receiptMetrics) {
+      const found = STATS_METRICS.find(m => m.id === metric);
+      expect(found).toBeDefined();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: InternalStatsFetcher.fetchSeries
 // =============================================================================
 
-await test('fetchSeries: should return empty points for empty database', async () => {
-  const mockDb = createMockDatabaseService({ snapshots: [] });
-  const fetcher = new InternalStatsFetcher(mockDb);
+describe('InternalStatsFetcher.fetchSeries', () => {
+  it('should return empty points for empty database', async () => {
+    const mockDb = createMockDatabaseService({ snapshots: [] });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchSeries('peers.total', 7);
+    const result = await fetcher.fetchSeries('peers.total', 7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.points.length, 0, 'Should have no points');
-  assertEqual(result.value.metadata.sampleCount, 0, 'Sample count should be 0');
-  assertEqual(result.value.metadata.metric, 'peers.total', 'Metric should match');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.points.length).toBe(0);
+    expect(result.value.metadata.sampleCount).toBe(0);
+    expect(result.value.metadata.metric).toBe('peers.total');
+  });
 
-await test('fetchSeries: should return points for peers.total', async () => {
-  const now = Date.now();
-  const snapshots = [
-    createMockSnapshot(now - 86400000, { peers: { total: 10, active: 5, connected: 3 } }),
-    createMockSnapshot(now, { peers: { total: 15, active: 8, connected: 5 } }),
-  ];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should return points for peers.total', async () => {
+    const now = Date.now();
+    const snapshots = [
+      createMockSnapshot(now - 86400000, { peers: { total: 10, active: 5, connected: 3 } }),
+      createMockSnapshot(now, { peers: { total: 15, active: 8, connected: 5 } }),
+    ];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchSeries('peers.total', 7);
+    const result = await fetcher.fetchSeries('peers.total', 7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.points.length, 2, 'Should have 2 points');
-  assertEqual(result.value.points[0].value, 10, 'First value should be 10');
-  assertEqual(result.value.points[1].value, 15, 'Second value should be 15');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.points.length).toBe(2);
+    expect(result.value.points[0].value).toBe(10);
+    expect(result.value.points[1].value).toBe(15);
+  });
 
-await test('fetchSeries: should return points for peers.active', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now, { peers: { total: 10, active: 7, connected: 3 } })];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should return points for peers.active', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now, { peers: { total: 10, active: 7, connected: 3 } })];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchSeries('peers.active', 7);
+    const result = await fetcher.fetchSeries('peers.active', 7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.points[0].value, 7, 'Value should be 7');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.points[0].value).toBe(7);
+  });
 
-await test('fetchSeries: should return points for dht.routingSize', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now, { dht: { routingSize: 256, contentHashes: 100, providers: 50 } })];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should return points for dht.routingSize', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now, { dht: { routingSize: 256, contentHashes: 100, providers: 50 } })];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchSeries('dht.routingSize', 7);
+    const result = await fetcher.fetchSeries('dht.routingSize', 7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.points[0].value, 256, 'Value should be 256');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.points[0].value).toBe(256);
+  });
 
-await test('fetchSeries: should return points for transfer.bytes', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now, { transfer: { requests: 100, success: 90, failed: 10, bytes: 5000000 } })];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should return points for transfer.bytes', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now, { transfer: { requests: 100, success: 90, failed: 10, bytes: 5000000 } })];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchSeries('transfer.bytes', 7);
+    const result = await fetcher.fetchSeries('transfer.bytes', 7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.points[0].value, 5000000, 'Value should be 5000000');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.points[0].value).toBe(5000000);
+  });
 
-await test('fetchSeries: should return points for storage.items', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now, { storage: { items: 1000, bytes: 100000000 } })];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should return points for storage.items', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now, { storage: { items: 1000, bytes: 100000000 } })];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchSeries('storage.items', 7);
+    const result = await fetcher.fetchSeries('storage.items', 7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.points[0].value, 1000, 'Value should be 1000');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.points[0].value).toBe(1000);
+  });
 
-await test('fetchSeries: should return points for receipts.settled', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now, { receipts: { total: 500, settled: 400 } })];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should return points for receipts.settled', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now, { receipts: { total: 500, settled: 400 } })];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchSeries('receipts.settled', 7);
+    const result = await fetcher.fetchSeries('receipts.settled', 7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.points[0].value, 400, 'Value should be 400');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.points[0].value).toBe(400);
+  });
 
-await test('fetchSeries: should include correct metadata', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now)];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should include correct metadata', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now)];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchSeries('mesh.direct', 14);
+    const result = await fetcher.fetchSeries('mesh.direct', 14);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.metadata.metric, 'mesh.direct', 'Metric should match');
-  assertEqual(result.value.metadata.sampleCount, 1, 'Sample count should be 1');
-  assertExists(result.value.metadata.fromTime, 'Should have fromTime');
-  assertExists(result.value.metadata.toTime, 'Should have toTime');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.metadata.metric).toBe('mesh.direct');
+    expect(result.value.metadata.sampleCount).toBe(1);
+    expect(result.value.metadata.fromTime).toBeDefined();
+    expect(result.value.metadata.toTime).toBeDefined();
+  });
 
-await test('fetchSeries: should handle database errors', async () => {
-  const mockDb = createMockDatabaseService({ throwOnQuery: true });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should handle database errors', async () => {
+    const mockDb = createMockDatabaseService({ throwOnQuery: true });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchSeries('peers.total', 7);
+    const result = await fetcher.fetchSeries('peers.total', 7);
 
-  assert(!result.ok, 'Should fail');
-  if (result.ok) return;
-  assertEqual(result.error.code, ApiErrorCode.UNKNOWN, 'Should be UNKNOWN error');
-  assert(result.error.retryable === true, 'Should be retryable');
-  assertIncludes(result.error.message, 'Database query failed', 'Message should indicate failure');
-});
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.code).toBe(ApiErrorCode.UNKNOWN);
+    expect(result.error.retryable === true).toBe(true);
+    expect(result.error.message).toContain('Database query failed');
+  });
 
-await test('fetchSeries: should use default days parameter', async () => {
-  const now = Date.now();
-  const oldSnapshot = createMockSnapshot(now - 10 * 24 * 60 * 60 * 1000); // 10 days ago
-  const recentSnapshot = createMockSnapshot(now - 3 * 24 * 60 * 60 * 1000); // 3 days ago
-  const mockDb = createMockDatabaseService({ snapshots: [oldSnapshot, recentSnapshot] });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should use default days parameter', async () => {
+    const now = Date.now();
+    const oldSnapshot = createMockSnapshot(now - 10 * 24 * 60 * 60 * 1000);
+    const recentSnapshot = createMockSnapshot(now - 3 * 24 * 60 * 60 * 1000);
+    const mockDb = createMockDatabaseService({ snapshots: [oldSnapshot, recentSnapshot] });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  // Default is 7 days, so only recentSnapshot should be included
-  const result = await fetcher.fetchSeries('peers.total');
+    const result = await fetcher.fetchSeries('peers.total');
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.points.length, 1, 'Should have 1 point (within 7 days)');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.points.length).toBe(1);
+  });
 });
 
 // =============================================================================
 // Tests: InternalStatsFetcher.fetchAllMetrics
 // =============================================================================
 
-await test('fetchAllMetrics: should return all snapshots', async () => {
-  const now = Date.now();
-  const snapshots = [
-    createMockSnapshot(now - 86400000),
-    createMockSnapshot(now - 43200000),
-    createMockSnapshot(now),
-  ];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+describe('InternalStatsFetcher.fetchAllMetrics', () => {
+  it('should return all snapshots', async () => {
+    const now = Date.now();
+    const snapshots = [
+      createMockSnapshot(now - 86400000),
+      createMockSnapshot(now - 43200000),
+      createMockSnapshot(now),
+    ];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchAllMetrics(7);
+    const result = await fetcher.fetchAllMetrics(7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.length, 3, 'Should have 3 snapshots');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.length).toBe(3);
+  });
 
-await test('fetchAllMetrics: should return empty array for empty database', async () => {
-  const mockDb = createMockDatabaseService({ snapshots: [] });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should return empty array for empty database', async () => {
+    const mockDb = createMockDatabaseService({ snapshots: [] });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchAllMetrics(7);
+    const result = await fetcher.fetchAllMetrics(7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.length, 0, 'Should have 0 snapshots');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.length).toBe(0);
+  });
 
-await test('fetchAllMetrics: should handle database errors', async () => {
-  const mockDb = createMockDatabaseService({ throwOnQuery: true });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should handle database errors', async () => {
+    const mockDb = createMockDatabaseService({ throwOnQuery: true });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchAllMetrics(7);
+    const result = await fetcher.fetchAllMetrics(7);
 
-  assert(!result.ok, 'Should fail');
-  if (result.ok) return;
-  assertEqual(result.error.code, ApiErrorCode.UNKNOWN, 'Should be UNKNOWN error');
-});
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.code).toBe(ApiErrorCode.UNKNOWN);
+  });
 
-await test('fetchAllMetrics: should respect days parameter', async () => {
-  const now = Date.now();
-  const oldSnapshot = createMockSnapshot(now - 5 * 24 * 60 * 60 * 1000); // 5 days ago
-  const veryOldSnapshot = createMockSnapshot(now - 10 * 24 * 60 * 60 * 1000); // 10 days ago
-  const mockDb = createMockDatabaseService({ snapshots: [veryOldSnapshot, oldSnapshot] });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should respect days parameter', async () => {
+    const now = Date.now();
+    const oldSnapshot = createMockSnapshot(now - 5 * 24 * 60 * 60 * 1000);
+    const veryOldSnapshot = createMockSnapshot(now - 10 * 24 * 60 * 60 * 1000);
+    const mockDb = createMockDatabaseService({ snapshots: [veryOldSnapshot, oldSnapshot] });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchAllMetrics(7);
+    const result = await fetcher.fetchAllMetrics(7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.length, 1, 'Should have 1 snapshot (within 7 days)');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.length).toBe(1);
+  });
 });
 
 // =============================================================================
 // Tests: InternalStatsFetcher.getCurrentStats
 // =============================================================================
 
-await test('getCurrentStats: should return latest snapshot', async () => {
-  const now = Date.now();
-  const snapshot = createMockSnapshot(now, { peers: { total: 25, active: 15, connected: 10 } });
-  const mockDb = createMockDatabaseService({ latestSnapshot: snapshot });
-  const fetcher = new InternalStatsFetcher(mockDb);
+describe('InternalStatsFetcher.getCurrentStats', () => {
+  it('should return latest snapshot', async () => {
+    const now = Date.now();
+    const snapshot = createMockSnapshot(now, { peers: { total: 25, active: 15, connected: 10 } });
+    const mockDb = createMockDatabaseService({ latestSnapshot: snapshot });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.getCurrentStats();
+    const result = await fetcher.getCurrentStats();
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertExists(result.value, 'Should have a snapshot');
-  assertEqual(result.value!.peers.total, 25, 'Total peers should be 25');
-  assertEqual(result.value!.peers.active, 15, 'Active peers should be 15');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toBeDefined();
+    expect(result.value!.peers.total).toBe(25);
+    expect(result.value!.peers.active).toBe(15);
+  });
 
-await test('getCurrentStats: should return null for empty database', async () => {
-  const mockDb = createMockDatabaseService({ latestSnapshot: null });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should return null for empty database', async () => {
+    const mockDb = createMockDatabaseService({ latestSnapshot: null });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.getCurrentStats();
+    const result = await fetcher.getCurrentStats();
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value, null, 'Should be null');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toBe(null);
+  });
 
-await test('getCurrentStats: should handle database errors', async () => {
-  const mockDb = createMockDatabaseService({ throwOnLatest: true });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should handle database errors', async () => {
+    const mockDb = createMockDatabaseService({ throwOnLatest: true });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.getCurrentStats();
+    const result = await fetcher.getCurrentStats();
 
-  assert(!result.ok, 'Should fail');
-  if (result.ok) return;
-  assertEqual(result.error.code, ApiErrorCode.UNKNOWN, 'Should be UNKNOWN error');
-  assertIncludes(result.error.message, 'Failed to fetch current stats', 'Message should indicate failure');
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.code).toBe(ApiErrorCode.UNKNOWN);
+    expect(result.error.message).toContain('Failed to get latest stats');
+  });
 });
 
 // =============================================================================
 // Tests: InternalStatsFetcher.exportAsJSON
 // =============================================================================
 
-await test('exportAsJSON: should return valid JSON string', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now)];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+describe('InternalStatsFetcher.exportAsJSON', () => {
+  it('should return valid JSON string', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now)];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.exportAsJSON(7);
+    const result = await fetcher.exportAsJSON(7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
 
-  // Parse the JSON to verify it's valid
-  const parsed = JSON.parse(result.value);
-  assertExists(parsed.exportedAt, 'Should have exportedAt');
-  assertExists(parsed.nodeId, 'Should have nodeId');
-  assertEqual(parsed.periodDays, 7, 'Period should be 7 days');
-  assertEqual(parsed.sampleCount, 1, 'Sample count should be 1');
-  assertExists(parsed.snapshots, 'Should have snapshots array');
-  assertEqual(parsed.snapshots.length, 1, 'Should have 1 snapshot');
-});
+    const parsed = JSON.parse(result.value);
+    expect(parsed.exportedAt).toBeDefined();
+    expect(parsed.nodeId).toBeDefined();
+    expect(parsed.periodDays).toBe(7);
+    expect(parsed.sampleCount).toBe(1);
+    expect(parsed.snapshots).toBeDefined();
+    expect(parsed.snapshots.length).toBe(1);
+  });
 
-await test('exportAsJSON: should include all snapshot fields', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now, {
-    peers: { total: 10, active: 5, connected: 3 },
-    dht: { routingSize: 100, contentHashes: 50, providers: 25 },
-    transfer: { requests: 200, success: 180, failed: 20, bytes: 1000000 },
-  })];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should include all snapshot fields', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now, {
+      peers: { total: 10, active: 5, connected: 3 },
+      dht: { routingSize: 100, contentHashes: 50, providers: 25 },
+      transfer: { requests: 200, success: 180, failed: 20, bytes: 1000000 },
+    })];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.exportAsJSON(7);
+    const result = await fetcher.exportAsJSON(7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
 
-  const parsed = JSON.parse(result.value);
-  const snapshot = parsed.snapshots[0];
-  assertEqual(snapshot.peers.total, 10, 'Peers total should match');
-  assertEqual(snapshot.dht.routingSize, 100, 'DHT routing size should match');
-  assertEqual(snapshot.transfer.requests, 200, 'Transfer requests should match');
-});
+    const parsed = JSON.parse(result.value);
+    const snapshot = parsed.snapshots[0];
+    expect(snapshot.peers.total).toBe(10);
+    expect(snapshot.dht.routingSize).toBe(100);
+    expect(snapshot.transfer.requests).toBe(200);
+  });
 
-await test('exportAsJSON: should handle empty database', async () => {
-  const mockDb = createMockDatabaseService({ snapshots: [] });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should handle empty database', async () => {
+    const mockDb = createMockDatabaseService({ snapshots: [] });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.exportAsJSON(7);
+    const result = await fetcher.exportAsJSON(7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
 
-  const parsed = JSON.parse(result.value);
-  assertEqual(parsed.sampleCount, 0, 'Sample count should be 0');
-  assertEqual(parsed.snapshots.length, 0, 'Should have 0 snapshots');
-});
+    const parsed = JSON.parse(result.value);
+    expect(parsed.sampleCount).toBe(0);
+    expect(parsed.snapshots.length).toBe(0);
+  });
 
-await test('exportAsJSON: should propagate database errors', async () => {
-  const mockDb = createMockDatabaseService({ throwOnQuery: true });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should propagate database errors', async () => {
+    const mockDb = createMockDatabaseService({ throwOnQuery: true });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.exportAsJSON(7);
+    const result = await fetcher.exportAsJSON(7);
 
-  assert(!result.ok, 'Should fail');
-});
+    expect(result.ok).toBe(false);
+  });
 
-await test('exportAsJSON: should use pretty formatting', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now)];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should use pretty formatting', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now)];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.exportAsJSON(7);
+    const result = await fetcher.exportAsJSON(7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
 
-  // Pretty-printed JSON should have newlines
-  assert(result.value.includes('\n'), 'Should have newlines for pretty formatting');
+    expect(result.value.includes('\n')).toBe(true);
+  });
 });
 
 // =============================================================================
 // Tests: InternalStatsFetcher.exportAsCSV
 // =============================================================================
 
-await test('exportAsCSV: should return valid CSV string', async () => {
-  const now = Date.now();
-  const snapshots = [
-    createMockSnapshot(now - 86400000, { peers: { total: 10, active: 5, connected: 3 } }),
-    createMockSnapshot(now, { peers: { total: 15, active: 8, connected: 5 } }),
-  ];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+describe('InternalStatsFetcher.exportAsCSV', () => {
+  it('should return valid CSV string', async () => {
+    const now = Date.now();
+    const snapshots = [
+      createMockSnapshot(now - 86400000, { peers: { total: 10, active: 5, connected: 3 } }),
+      createMockSnapshot(now, { peers: { total: 15, active: 8, connected: 5 } }),
+    ];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.exportAsCSV('peers.total', 7);
+    const result = await fetcher.exportAsCSV('peers.total', 7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
 
-  // Check header
-  assert(result.value.startsWith('timestamp,value\n'), 'Should start with header');
+    expect(result.value.startsWith('timestamp,value\n')).toBe(true);
 
-  // Check rows
-  const lines = result.value.trim().split('\n');
-  assertEqual(lines.length, 3, 'Should have header + 2 data rows');
-  assertIncludes(lines[1], ',10', 'First row should have value 10');
-  assertIncludes(lines[2], ',15', 'Second row should have value 15');
-});
+    const lines = result.value.trim().split('\n');
+    expect(lines.length).toBe(3);
+    expect(lines[1]).toContain(',10');
+    expect(lines[2]).toContain(',15');
+  });
 
-await test('exportAsCSV: should export different metrics', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now, { transfer: { requests: 100, success: 90, failed: 10, bytes: 5000000 } })];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should export different metrics', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now, { transfer: { requests: 100, success: 90, failed: 10, bytes: 5000000 } })];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.exportAsCSV('transfer.bytes', 7);
+    const result = await fetcher.exportAsCSV('transfer.bytes', 7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
 
-  assertIncludes(result.value, ',5000000', 'Should have transfer bytes value');
-});
+    expect(result.value).toContain(',5000000');
+  });
 
-await test('exportAsCSV: should handle empty data', async () => {
-  const mockDb = createMockDatabaseService({ snapshots: [] });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should handle empty data', async () => {
+    const mockDb = createMockDatabaseService({ snapshots: [] });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.exportAsCSV('peers.total', 7);
+    const result = await fetcher.exportAsCSV('peers.total', 7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value, 'timestamp,value\n', 'Should have only header');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toBe('timestamp,value\n');
+  });
 
-await test('exportAsCSV: should propagate database errors', async () => {
-  const mockDb = createMockDatabaseService({ throwOnQuery: true });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should propagate database errors', async () => {
+    const mockDb = createMockDatabaseService({ throwOnQuery: true });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.exportAsCSV('peers.total', 7);
+    const result = await fetcher.exportAsCSV('peers.total', 7);
 
-  assert(!result.ok, 'Should fail');
-});
+    expect(result.ok).toBe(false);
+  });
 
-await test('exportAsCSV: should include timestamps', async () => {
-  const now = Date.now();
-  const timestamp = now - 3600000; // 1 hour ago
-  const snapshots = [createMockSnapshot(timestamp)];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('should include timestamps', async () => {
+    const now = Date.now();
+    const timestamp = now - 3600000;
+    const snapshots = [createMockSnapshot(timestamp)];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.exportAsCSV('peers.total', 7);
+    const result = await fetcher.exportAsCSV('peers.total', 7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
 
-  assertIncludes(result.value, String(timestamp), 'Should include the timestamp');
+    expect(result.value).toContain(String(timestamp));
+  });
 });
 
 // =============================================================================
 // Tests: Edge Cases
 // =============================================================================
 
-await test('fetchSeries: should handle zero value metrics', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now, { transfer: { requests: 0, success: 0, failed: 0, bytes: 0 } })];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+describe('Edge Cases', () => {
+  it('fetchSeries: should handle zero value metrics', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now, { transfer: { requests: 0, success: 0, failed: 0, bytes: 0 } })];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchSeries('transfer.failed', 7);
+    const result = await fetcher.fetchSeries('transfer.failed', 7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.points[0].value, 0, 'Value should be 0');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.points[0].value).toBe(0);
+  });
 
-await test('fetchSeries: should handle large values', async () => {
-  const now = Date.now();
-  const largeBytes = 1099511627776; // 1 TB
-  const snapshots = [createMockSnapshot(now, { storage: { items: 1000000, bytes: largeBytes } })];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('fetchSeries: should handle large values', async () => {
+    const now = Date.now();
+    const largeBytes = 1099511627776;
+    const snapshots = [createMockSnapshot(now, { storage: { items: 1000000, bytes: largeBytes } })];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchSeries('storage.bytes', 7);
+    const result = await fetcher.fetchSeries('storage.bytes', 7);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertEqual(result.value.points[0].value, largeBytes, 'Value should handle large numbers');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.points[0].value).toBe(largeBytes);
+  });
 
-await test('fetchSeries: should handle many data points', async () => {
-  const now = Date.now();
-  const snapshots: NetworkStatsSnapshot[] = [];
-  for (let i = 0; i < 100; i++) {
-    snapshots.push(createMockSnapshot(now - i * 3600000, { peers: { total: 10 + i, active: 5, connected: 3 } }));
-  }
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
-
-  const result = await fetcher.fetchSeries('peers.total', 7);
-
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-  assertGreaterThan(result.value.points.length, 0, 'Should have points');
-  assertLessOrEqual(result.value.points.length, 100, 'Should have at most 100 points');
-});
-
-await test('fetchSeries: should preserve timestamp order', async () => {
-  const now = Date.now();
-  const snapshots = [
-    createMockSnapshot(now - 3 * 3600000),
-    createMockSnapshot(now - 2 * 3600000),
-    createMockSnapshot(now - 1 * 3600000),
-    createMockSnapshot(now),
-  ];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
-
-  const result = await fetcher.fetchSeries('peers.total', 7);
-
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
-
-  // Verify timestamps are in order
-  for (let i = 1; i < result.value.points.length; i++) {
-    assertGreaterOrEqual(
-      result.value.points[i].timestamp,
-      result.value.points[i - 1].timestamp,
-      'Timestamps should be ordered'
-    );
-  }
-});
-
-await test('InternalStatsFetcher: should extract nested metrics correctly', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now, {
-    peers: { total: 10, active: 5, connected: 3 },
-    dht: { routingSize: 100, contentHashes: 50, providers: 25 },
-    mesh: { direct: 3, known: 8, relayed: 15 },
-    transfer: { requests: 200, success: 180, failed: 20, bytes: 1000000 },
-    storage: { items: 500, bytes: 50000000 },
-    receipts: { total: 300, settled: 250 },
-  })];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
-
-  // Test various nested metrics
-  const tests: Array<{ metric: StatsMetric; expected: number }> = [
-    { metric: 'peers.total', expected: 10 },
-    { metric: 'peers.active', expected: 5 },
-    { metric: 'peers.connected', expected: 3 },
-    { metric: 'dht.routingSize', expected: 100 },
-    { metric: 'dht.contentHashes', expected: 50 },
-    { metric: 'dht.providers', expected: 25 },
-    { metric: 'mesh.direct', expected: 3 },
-    { metric: 'mesh.known', expected: 8 },
-    { metric: 'mesh.relayed', expected: 15 },
-    { metric: 'transfer.requests', expected: 200 },
-    { metric: 'transfer.success', expected: 180 },
-    { metric: 'transfer.failed', expected: 20 },
-    { metric: 'transfer.bytes', expected: 1000000 },
-    { metric: 'storage.items', expected: 500 },
-    { metric: 'storage.bytes', expected: 50000000 },
-    { metric: 'receipts.total', expected: 300 },
-    { metric: 'receipts.settled', expected: 250 },
-  ];
-
-  for (const { metric, expected } of tests) {
-    const result = await fetcher.fetchSeries(metric, 7);
-    assert(result.ok, `${metric} should succeed`);
-    if (result.ok) {
-      assertEqual(result.value.points[0].value, expected, `${metric} value should be ${expected}`);
+  it('fetchSeries: should handle many data points', async () => {
+    const now = Date.now();
+    const snapshots: NetworkStatsSnapshot[] = [];
+    for (let i = 0; i < 100; i++) {
+      snapshots.push(createMockSnapshot(now - i * 3600000, { peers: { total: 10 + i, active: 5, connected: 3 } }));
     }
-  }
-});
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-await test('exportAsJSON: should handle different day ranges', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now)];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+    const result = await fetcher.fetchSeries('peers.total', 7);
 
-  const result1 = await fetcher.exportAsJSON(1);
-  const result30 = await fetcher.exportAsJSON(30);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.points.length).toBeGreaterThan(0);
+    expect(result.value.points.length).toBeLessThanOrEqual(100);
+  });
 
-  assert(result1.ok && result30.ok, 'Both should succeed');
-  if (!result1.ok || !result30.ok) return;
+  it('fetchSeries: should preserve timestamp order', async () => {
+    const now = Date.now();
+    const snapshots = [
+      createMockSnapshot(now - 3 * 3600000),
+      createMockSnapshot(now - 2 * 3600000),
+      createMockSnapshot(now - 1 * 3600000),
+      createMockSnapshot(now),
+    ];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const parsed1 = JSON.parse(result1.value);
-  const parsed30 = JSON.parse(result30.value);
+    const result = await fetcher.fetchSeries('peers.total', 7);
 
-  assertEqual(parsed1.periodDays, 1, 'Period should be 1 day');
-  assertEqual(parsed30.periodDays, 30, 'Period should be 30 days');
-});
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
 
-await test('exportAsCSV: should handle special numeric values', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now, { transfer: { requests: 0, success: 0, failed: 0, bytes: 0 } })];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+    for (let i = 1; i < result.value.points.length; i++) {
+      expect(result.value.points[i].timestamp).toBeGreaterThanOrEqual(result.value.points[i - 1].timestamp);
+    }
+  });
 
-  const result = await fetcher.exportAsCSV('transfer.bytes', 7);
+  it('should extract nested metrics correctly', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now, {
+      peers: { total: 10, active: 5, connected: 3 },
+      dht: { routingSize: 100, contentHashes: 50, providers: 25 },
+      mesh: { direct: 3, known: 8, relayed: 15 },
+      transfer: { requests: 200, success: 180, failed: 20, bytes: 1000000 },
+      storage: { items: 500, bytes: 50000000 },
+      receipts: { total: 300, settled: 250 },
+    })];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
+    const tests: Array<{ metric: StatsMetric; expected: number }> = [
+      { metric: 'peers.total', expected: 10 },
+      { metric: 'peers.active', expected: 5 },
+      { metric: 'peers.connected', expected: 3 },
+      { metric: 'dht.routingSize', expected: 100 },
+      { metric: 'dht.contentHashes', expected: 50 },
+      { metric: 'dht.providers', expected: 25 },
+      { metric: 'mesh.direct', expected: 3 },
+      { metric: 'mesh.known', expected: 8 },
+      { metric: 'mesh.relayed', expected: 15 },
+      { metric: 'transfer.requests', expected: 200 },
+      { metric: 'transfer.success', expected: 180 },
+      { metric: 'transfer.failed', expected: 20 },
+      { metric: 'transfer.bytes', expected: 1000000 },
+      { metric: 'storage.items', expected: 500 },
+      { metric: 'storage.bytes', expected: 50000000 },
+      { metric: 'receipts.total', expected: 300 },
+      { metric: 'receipts.settled', expected: 250 },
+    ];
 
-  // Should handle zero values properly
-  assertIncludes(result.value, ',0', 'Should include zero value');
-});
+    for (const { metric, expected } of tests) {
+      const result = await fetcher.fetchSeries(metric, 7);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.points[0].value).toBe(expected);
+      }
+    }
+  });
 
-await test('StatsTimeSeriesPoint: should have correct structure', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now)];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+  it('exportAsJSON: should handle different day ranges', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now)];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  const result = await fetcher.fetchSeries('peers.total', 7);
+    const result1 = await fetcher.exportAsJSON(1);
+    const result30 = await fetcher.exportAsJSON(30);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
+    expect(result1.ok && result30.ok).toBe(true);
+    if (!result1.ok || !result30.ok) return;
 
-  const point: StatsTimeSeriesPoint = result.value.points[0];
-  assertExists(point.timestamp, 'Point should have timestamp');
-  assertExists(point.value, 'Point should have value');
-  assertEqual(typeof point.timestamp, 'number', 'Timestamp should be number');
-  assertEqual(typeof point.value, 'number', 'Value should be number');
-});
+    const parsed1 = JSON.parse(result1.value);
+    const parsed30 = JSON.parse(result30.value);
 
-await test('StatsFetchResult: should have correct structure', async () => {
-  const now = Date.now();
-  const snapshots = [createMockSnapshot(now)];
-  const mockDb = createMockDatabaseService({ snapshots });
-  const fetcher = new InternalStatsFetcher(mockDb);
+    expect(parsed1.periodDays).toBe(1);
+    expect(parsed30.periodDays).toBe(30);
+  });
 
-  const result = await fetcher.fetchSeries('peers.total', 7);
+  it('exportAsCSV: should handle special numeric values', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now, { transfer: { requests: 0, success: 0, failed: 0, bytes: 0 } })];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
 
-  assert(result.ok, 'Should succeed');
-  if (!result.ok) return;
+    const result = await fetcher.exportAsCSV('transfer.bytes', 7);
 
-  const fetchResult: StatsFetchResult = result.value;
-  assert(Array.isArray(fetchResult.points), 'Points should be an array');
-  assertEqual(typeof fetchResult.metadata.metric, 'string', 'Metric should be string');
-  assertEqual(typeof fetchResult.metadata.fromTime, 'number', 'fromTime should be number');
-  assertEqual(typeof fetchResult.metadata.toTime, 'number', 'toTime should be number');
-  assertEqual(typeof fetchResult.metadata.sampleCount, 'number', 'sampleCount should be number');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.value).toContain(',0');
+  });
+
+  it('StatsTimeSeriesPoint: should have correct structure', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now)];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
+
+    const result = await fetcher.fetchSeries('peers.total', 7);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const point: StatsTimeSeriesPoint = result.value.points[0];
+    expect(point.timestamp).toBeDefined();
+    expect(point.value).toBeDefined();
+    expect(typeof point.timestamp).toBe('number');
+    expect(typeof point.value).toBe('number');
+  });
+
+  it('StatsFetchResult: should have correct structure', async () => {
+    const now = Date.now();
+    const snapshots = [createMockSnapshot(now)];
+    const mockDb = createMockDatabaseService({ snapshots });
+    const fetcher = new InternalStatsFetcher(mockDb);
+
+    const result = await fetcher.fetchSeries('peers.total', 7);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const fetchResult: StatsFetchResult = result.value;
+    expect(Array.isArray(fetchResult.points)).toBe(true);
+    expect(typeof fetchResult.metadata.metric).toBe('string');
+    expect(typeof fetchResult.metadata.fromTime).toBe('number');
+    expect(typeof fetchResult.metadata.toTime).toBe('number');
+    expect(typeof fetchResult.metadata.sampleCount).toBe('number');
+  });
 });
 
 // =============================================================================
 // Tests: Singleton Factory
 // =============================================================================
 
-await test('getInternalStatsFetcher: should create instance', () => {
-  const mockDb = createMockDatabaseService();
-  const fetcher = getInternalStatsFetcher(mockDb);
-  assertExists(fetcher, 'Should return a fetcher instance');
-  assert(fetcher instanceof InternalStatsFetcher, 'Should be InternalStatsFetcher instance');
+describe('Singleton Factory', () => {
+  it('getInternalStatsFetcher: should create instance', () => {
+    const mockDb = createMockDatabaseService();
+    const fetcher = getInternalStatsFetcher(mockDb);
+    expect(fetcher).toBeDefined();
+    expect(fetcher instanceof InternalStatsFetcher).toBe(true);
+  });
+
+  it('getInternalStatsFetcher: should return same instance', () => {
+    const mockDb = createMockDatabaseService();
+    const fetcher1 = getInternalStatsFetcher(mockDb);
+    const fetcher2 = getInternalStatsFetcher(mockDb);
+    expect(fetcher1).toBe(fetcher2);
+  });
 });
-
-await test('getInternalStatsFetcher: should return same instance', () => {
-  const mockDb = createMockDatabaseService();
-  const fetcher1 = getInternalStatsFetcher(mockDb);
-  const fetcher2 = getInternalStatsFetcher(mockDb);
-  // Note: Due to module singleton, these should be the same
-  assertEqual(fetcher1, fetcher2, 'Should return same instance');
-});
-
-// =============================================================================
-// Test Summary
-// =============================================================================
-
-const passed = results.filter(r => r.passed).length;
-const failed = results.filter(r => !r.passed).length;
-const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
-
-console.log('\n' + '='.repeat(60));
-console.log('Internal Stats Fetcher Tests Summary');
-console.log('='.repeat(60));
-console.log(`Total: ${results.length} | Passed: ${passed} | Failed: ${failed}`);
-console.log(`Duration: ${totalDuration.toFixed(2)}ms`);
-console.log('='.repeat(60));
-
-if (failed > 0) {
-  console.log('\nFailed Tests:');
-  for (const result of results.filter(r => !r.passed)) {
-    console.log(`  [x] ${result.name}`);
-    console.log(`      Error: ${result.error}`);
-  }
-}
-
-console.log('\nTest Categories:');
-console.log(`  - STATS_METRICS constants: ${results.filter(r => r.name.startsWith('STATS_METRICS')).length} tests`);
-console.log(`  - StatsMetric type: ${results.filter(r => r.name.startsWith('StatsMetric')).length} tests`);
-console.log(`  - fetchSeries: ${results.filter(r => r.name.startsWith('fetchSeries')).length} tests`);
-console.log(`  - fetchAllMetrics: ${results.filter(r => r.name.startsWith('fetchAllMetrics')).length} tests`);
-console.log(`  - getCurrentStats: ${results.filter(r => r.name.startsWith('getCurrentStats')).length} tests`);
-console.log(`  - exportAsJSON: ${results.filter(r => r.name.startsWith('exportAsJSON')).length} tests`);
-console.log(`  - exportAsCSV: ${results.filter(r => r.name.startsWith('exportAsCSV')).length} tests`);
-console.log(`  - Edge cases and other: ${results.filter(r =>
-    !r.name.startsWith('STATS_METRICS') &&
-    !r.name.startsWith('StatsMetric') &&
-    !r.name.startsWith('fetchSeries') &&
-    !r.name.startsWith('fetchAllMetrics') &&
-    !r.name.startsWith('getCurrentStats') &&
-    !r.name.startsWith('exportAsJSON') &&
-    !r.name.startsWith('exportAsCSV')
-  ).length} tests`);
-
-// Export for test runner
-export { results };

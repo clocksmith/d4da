@@ -71,6 +71,11 @@ export class DatabaseService {
 
     this.worker.onerror = (err) => {
       console.error('Worker error:', err);
+      // Reject all pending promises so callers don't hang forever
+      for (const [id, p] of this.pending) {
+        p.reject(new Error('Worker error'));
+      }
+      this.pending.clear();
     };
   }
 
@@ -78,7 +83,12 @@ export class DatabaseService {
     const id = crypto.randomUUID();
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
-      this.worker.postMessage({ id, type, payload }, transfer as any);
+      try {
+        this.worker.postMessage({ id, type, payload }, transfer as any);
+      } catch (e) {
+        this.pending.delete(id);
+        reject(e instanceof Error ? e : new Error(String(e)));
+      }
     });
   }
 

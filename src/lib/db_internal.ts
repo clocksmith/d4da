@@ -731,9 +731,12 @@ export class DatabaseInternal {
   async pruneNetworkStats(olderThan: number): Promise<number> {
     if (!this.conn) throw new Error('DB not connected');
 
-    await this.conn.query(`DELETE FROM network_stats WHERE timestamp < ${olderThan};`);
-    await this.conn.query(`DELETE FROM peer_history WHERE timestamp < ${olderThan};`);
-    await this.conn.query(`DELETE FROM transfer_log WHERE timestamp < ${olderThan};`);
+    const stmt1 = await this.conn.prepare(`DELETE FROM network_stats WHERE timestamp < ?;`);
+    await stmt1.query(olderThan);
+    const stmt2 = await this.conn.prepare(`DELETE FROM peer_history WHERE timestamp < ?;`);
+    await stmt2.query(olderThan);
+    const stmt3 = await this.conn.prepare(`DELETE FROM transfer_log WHERE timestamp < ?;`);
+    await stmt3.query(olderThan);
 
     return 0; // DuckDB doesn't easily return affected rows
   }

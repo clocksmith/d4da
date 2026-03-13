@@ -11,6 +11,7 @@
  * Note: These tests mock the global fetch to avoid actual API calls.
  */
 
+import { describe, it, expect } from 'vitest';
 import {
   EPAFetcher,
   EPA_LOCATIONS,
@@ -21,78 +22,14 @@ import {
 import { ApiErrorCode } from '../../../lib/result';
 
 // =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => void | Promise<void>): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({ name, passed: true, duration: performance.now() - start });
-  } catch (error) {
-    results.push({
-      name,
-      passed: false,
-      error: error instanceof Error ? error.message : String(error),
-      duration: performance.now() - start,
-    });
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
-function assertEqual<T>(actual: T, expected: T, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(`${message}: value is ${value}`);
-  }
-}
-
-function assertGreaterThan(actual: number, expected: number, message: string): void {
-  if (actual <= expected) {
-    throw new Error(`${message}: expected ${actual} > ${expected}`);
-  }
-}
-
-function assertGreaterOrEqual(actual: number, expected: number, message: string): void {
-  if (actual < expected) {
-    throw new Error(`${message}: expected ${actual} >= ${expected}`);
-  }
-}
-
-function assertLessOrEqual(actual: number, expected: number, message: string): void {
-  if (actual > expected) {
-    throw new Error(`${message}: expected ${actual} <= ${expected}`);
-  }
-}
-
-// =============================================================================
 // Mock Fetch
 // =============================================================================
 
 type FetchFn = typeof globalThis.fetch;
 let originalFetch: FetchFn | undefined;
-let mockFetch: FetchFn | undefined;
 
 function installMockFetch(handler: FetchFn): void {
   originalFetch = globalThis.fetch;
-  mockFetch = handler;
   (globalThis as unknown as { fetch: FetchFn }).fetch = handler;
 }
 
@@ -101,7 +38,6 @@ function restoreFetch(): void {
     (globalThis as unknown as { fetch: FetchFn }).fetch = originalFetch;
     originalFetch = undefined;
   }
-  mockFetch = undefined;
 }
 
 /**
@@ -193,823 +129,800 @@ function createMockForecastResponse(count: number = 3): object[] {
 // Tests: EPA_LOCATIONS Constants
 // =============================================================================
 
-await test('EPA_LOCATIONS: should have NEW_YORK', () => {
-  assertEqual(EPA_LOCATIONS.NEW_YORK.zipCode, '10001', 'NEW_YORK zipCode should be 10001');
-  assertEqual(EPA_LOCATIONS.NEW_YORK.name, 'New York, NY', 'NEW_YORK name should match');
-});
+describe('EPA_LOCATIONS Constants', () => {
+  it('should have NEW_YORK', () => {
+    expect(EPA_LOCATIONS.NEW_YORK.zipCode).toBe('10001');
+    expect(EPA_LOCATIONS.NEW_YORK.name).toBe('New York, NY');
+  });
 
-await test('EPA_LOCATIONS: should have LOS_ANGELES', () => {
-  assertEqual(EPA_LOCATIONS.LOS_ANGELES.zipCode, '90001', 'LOS_ANGELES zipCode should be 90001');
-  assertEqual(EPA_LOCATIONS.LOS_ANGELES.name, 'Los Angeles, CA', 'LOS_ANGELES name should match');
-});
+  it('should have LOS_ANGELES', () => {
+    expect(EPA_LOCATIONS.LOS_ANGELES.zipCode).toBe('90001');
+    expect(EPA_LOCATIONS.LOS_ANGELES.name).toBe('Los Angeles, CA');
+  });
 
-await test('EPA_LOCATIONS: should have SAN_FRANCISCO', () => {
-  assertEqual(EPA_LOCATIONS.SAN_FRANCISCO.zipCode, '94102', 'SAN_FRANCISCO zipCode should be 94102');
-  assertEqual(EPA_LOCATIONS.SAN_FRANCISCO.name, 'San Francisco, CA', 'SAN_FRANCISCO name should match');
-});
+  it('should have SAN_FRANCISCO', () => {
+    expect(EPA_LOCATIONS.SAN_FRANCISCO.zipCode).toBe('94102');
+    expect(EPA_LOCATIONS.SAN_FRANCISCO.name).toBe('San Francisco, CA');
+  });
 
-await test('EPA_LOCATIONS: should have multiple locations', () => {
-  const locationCount = Object.keys(EPA_LOCATIONS).length;
-  assertGreaterOrEqual(locationCount, 10, 'Should have at least 10 locations');
-});
+  it('should have multiple locations', () => {
+    const locationCount = Object.keys(EPA_LOCATIONS).length;
+    expect(locationCount).toBeGreaterThanOrEqual(10);
+  });
 
-await test('EPA_LOCATIONS: all locations should have valid ZIP codes', () => {
-  for (const [key, location] of Object.entries(EPA_LOCATIONS)) {
-    assert(location.zipCode.length === 5, `${key} should have 5-digit ZIP code`);
-    assert(/^\d{5}$/.test(location.zipCode), `${key} ZIP code should be numeric`);
-  }
+  it('all locations should have valid ZIP codes', () => {
+    for (const [key, location] of Object.entries(EPA_LOCATIONS)) {
+      expect(location.zipCode.length).toBe(5);
+      expect(/^\d{5}$/.test(location.zipCode)).toBe(true);
+    }
+  });
 });
 
 // =============================================================================
 // Tests: AQI_CATEGORIES Constants
 // =============================================================================
 
-await test('AQI_CATEGORIES: should have GOOD category', () => {
-  assertEqual(AQI_CATEGORIES.GOOD.min, 0, 'GOOD min should be 0');
-  assertEqual(AQI_CATEGORIES.GOOD.max, 50, 'GOOD max should be 50');
-  assertEqual(AQI_CATEGORIES.GOOD.name, 'Good', 'GOOD name should match');
-  assert(AQI_CATEGORIES.GOOD.color.startsWith('#'), 'GOOD should have hex color');
-});
+describe('AQI_CATEGORIES Constants', () => {
+  it('should have GOOD category', () => {
+    expect(AQI_CATEGORIES.GOOD.min).toBe(0);
+    expect(AQI_CATEGORIES.GOOD.max).toBe(50);
+    expect(AQI_CATEGORIES.GOOD.name).toBe('Good');
+    expect(AQI_CATEGORIES.GOOD.color.startsWith('#')).toBe(true);
+  });
 
-await test('AQI_CATEGORIES: should have MODERATE category', () => {
-  assertEqual(AQI_CATEGORIES.MODERATE.min, 51, 'MODERATE min should be 51');
-  assertEqual(AQI_CATEGORIES.MODERATE.max, 100, 'MODERATE max should be 100');
-  assertEqual(AQI_CATEGORIES.MODERATE.name, 'Moderate', 'MODERATE name should match');
-});
+  it('should have MODERATE category', () => {
+    expect(AQI_CATEGORIES.MODERATE.min).toBe(51);
+    expect(AQI_CATEGORIES.MODERATE.max).toBe(100);
+    expect(AQI_CATEGORIES.MODERATE.name).toBe('Moderate');
+  });
 
-await test('AQI_CATEGORIES: should have HAZARDOUS category', () => {
-  assertEqual(AQI_CATEGORIES.HAZARDOUS.min, 301, 'HAZARDOUS min should be 301');
-  assertEqual(AQI_CATEGORIES.HAZARDOUS.max, 500, 'HAZARDOUS max should be 500');
-  assertEqual(AQI_CATEGORIES.HAZARDOUS.name, 'Hazardous', 'HAZARDOUS name should match');
-});
+  it('should have HAZARDOUS category', () => {
+    expect(AQI_CATEGORIES.HAZARDOUS.min).toBe(301);
+    expect(AQI_CATEGORIES.HAZARDOUS.max).toBe(500);
+    expect(AQI_CATEGORIES.HAZARDOUS.name).toBe('Hazardous');
+  });
 
-await test('AQI_CATEGORIES: should have contiguous ranges', () => {
-  const categories = [
-    AQI_CATEGORIES.GOOD,
-    AQI_CATEGORIES.MODERATE,
-    AQI_CATEGORIES.UNHEALTHY_SENSITIVE,
-    AQI_CATEGORIES.UNHEALTHY,
-    AQI_CATEGORIES.VERY_UNHEALTHY,
-    AQI_CATEGORIES.HAZARDOUS,
-  ];
+  it('should have contiguous ranges', () => {
+    const categories = [
+      AQI_CATEGORIES.GOOD,
+      AQI_CATEGORIES.MODERATE,
+      AQI_CATEGORIES.UNHEALTHY_SENSITIVE,
+      AQI_CATEGORIES.UNHEALTHY,
+      AQI_CATEGORIES.VERY_UNHEALTHY,
+      AQI_CATEGORIES.HAZARDOUS,
+    ];
 
-  for (let i = 1; i < categories.length; i++) {
-    assertEqual(
-      categories[i].min,
-      categories[i - 1].max + 1,
-      `Category ranges should be contiguous at index ${i}`
-    );
-  }
-});
+    for (let i = 1; i < categories.length; i++) {
+      expect(categories[i].min).toBe(categories[i - 1].max + 1);
+    }
+  });
 
-await test('AQI_CATEGORIES: all categories should have valid colors', () => {
-  for (const [key, category] of Object.entries(AQI_CATEGORIES)) {
-    assert(
-      /^#[0-9a-fA-F]{6}$/.test(category.color),
-      `${key} should have valid hex color`
-    );
-  }
+  it('all categories should have valid colors', () => {
+    for (const [key, category] of Object.entries(AQI_CATEGORIES)) {
+      expect(/^#[0-9a-fA-F]{6}$/.test(category.color)).toBe(true);
+    }
+  });
 });
 
 // =============================================================================
 // Tests: TimeSeriesPoint Structure
 // =============================================================================
 
-await test('TimeSeriesPoint: should have required fields', () => {
-  const point: TimeSeriesPoint = {
-    eventTime: 1704067200000 as number & { readonly __brand: 'Timestamp' },
-    ingestTime: 1704067200000 as number & { readonly __brand: 'Timestamp' },
-    value: 45,
-  };
+describe('TimeSeriesPoint Structure', () => {
+  it('should have required fields', () => {
+    const point: TimeSeriesPoint = {
+      eventTime: 1704067200000 as number & { readonly __brand: 'Timestamp' },
+      ingestTime: 1704067200000 as number & { readonly __brand: 'Timestamp' },
+      value: 45,
+    };
 
-  assertExists(point.eventTime, 'Point should have eventTime');
-  assertExists(point.ingestTime, 'Point should have ingestTime');
-  assertExists(point.value, 'Point should have value');
-});
+    expect(point.eventTime).toBeDefined();
+    expect(point.ingestTime).toBeDefined();
+    expect(point.value).toBeDefined();
+  });
 
-await test('TimeSeriesPoint: should support optional fields', () => {
-  const point: TimeSeriesPoint = {
-    eventTime: 1704067200000 as number & { readonly __brand: 'Timestamp' },
-    ingestTime: 1704067200000 as number & { readonly __brand: 'Timestamp' },
-    value: 45,
-    pollutant: 'PM2.5',
-    category: 'Good',
-    location: 'Test City, NY',
-  };
+  it('should support optional fields', () => {
+    const point: TimeSeriesPoint = {
+      eventTime: 1704067200000 as number & { readonly __brand: 'Timestamp' },
+      ingestTime: 1704067200000 as number & { readonly __brand: 'Timestamp' },
+      value: 45,
+      pollutant: 'PM2.5',
+      category: 'Good',
+      location: 'Test City, NY',
+    };
 
-  assertEqual(point.pollutant, 'PM2.5', 'Pollutant should match');
-  assertEqual(point.category, 'Good', 'Category should match');
-  assertEqual(point.location, 'Test City, NY', 'Location should match');
+    expect(point.pollutant).toBe('PM2.5');
+    expect(point.category).toBe('Good');
+    expect(point.location).toBe('Test City, NY');
+  });
 });
 
 // =============================================================================
 // Tests: EPAFetcher.getCurrentByZip
 // =============================================================================
 
-await test('EPAFetcher.getCurrentByZip: should parse successful response', async () => {
-  const mockObservations = createMockObservationResponse(3);
+describe('EPAFetcher.getCurrentByZip', () => {
+  it('should parse successful response', async () => {
+    const mockObservations = createMockObservationResponse(3);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockObservations), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockObservations), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     });
+
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.getCurrentByZip('10001');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(3);
+
+      // Verify point structure
+      const point = result.value[0];
+      expect(point.eventTime).toBeDefined();
+      expect(point.ingestTime).toBeDefined();
+      expect(point.value).toBeDefined();
+      expect(point.pollutant).toBeDefined();
+      expect(point.category).toBeDefined();
+      expect(point.location).toBeDefined();
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.getCurrentByZip('10001');
+  it('should handle rate limit error', async () => {
+    installMockFetch(async () => {
+      return new Response('Rate limited', { status: 429 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 3, 'Should have 3 observations');
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.getCurrentByZip('10001');
 
-    // Verify point structure
-    const point = result.value[0];
-    assertExists(point.eventTime, 'Point should have eventTime');
-    assertExists(point.ingestTime, 'Point should have ingestTime');
-    assertExists(point.value, 'Point should have value');
-    assertExists(point.pollutant, 'Point should have pollutant');
-    assertExists(point.category, 'Point should have category');
-    assertExists(point.location, 'Point should have location');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('EPAFetcher.getCurrentByZip: should handle rate limit error', async () => {
-  installMockFetch(async () => {
-    return new Response('Rate limited', { status: 429 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.RATE_LIMITED);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.getCurrentByZip('10001');
+  it('should handle unauthorized error (401)', async () => {
+    installMockFetch(async () => {
+      return new Response('Unauthorized', { status: 401 });
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.RATE_LIMITED, 'Should be rate limit error');
-    assertEqual(result.error.retryable, true, 'Should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new EPAFetcher('INVALID_KEY');
+      const result = await fetcher.getCurrentByZip('10001');
 
-await test('EPAFetcher.getCurrentByZip: should handle unauthorized error (401)', async () => {
-  installMockFetch(async () => {
-    return new Response('Unauthorized', { status: 401 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.UNAUTHORIZED);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('INVALID_KEY');
-    const result = await fetcher.getCurrentByZip('10001');
+  it('should handle forbidden error (403)', async () => {
+    installMockFetch(async () => {
+      return new Response('Forbidden', { status: 403 });
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.UNAUTHORIZED, 'Should be unauthorized error');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new EPAFetcher('INVALID_KEY');
+      const result = await fetcher.getCurrentByZip('10001');
 
-await test('EPAFetcher.getCurrentByZip: should handle forbidden error (403)', async () => {
-  installMockFetch(async () => {
-    return new Response('Forbidden', { status: 403 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.UNAUTHORIZED);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('INVALID_KEY');
-    const result = await fetcher.getCurrentByZip('10001');
+  it('should handle server error', async () => {
+    installMockFetch(async () => {
+      return new Response('Internal error', { status: 500 });
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.UNAUTHORIZED, 'Should be unauthorized error');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.getCurrentByZip('10001');
 
-await test('EPAFetcher.getCurrentByZip: should handle server error', async () => {
-  installMockFetch(async () => {
-    return new Response('Internal error', { status: 500 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.getCurrentByZip('10001');
+  it('should handle network error', async () => {
+    installMockFetch(async () => {
+      throw new TypeError('Failed to fetch');
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.retryable, true, 'Server errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.getCurrentByZip('10001');
 
-await test('EPAFetcher.getCurrentByZip: should handle network error', async () => {
-  installMockFetch(async () => {
-    throw new TypeError('Failed to fetch');
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.NETWORK_ERROR);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.getCurrentByZip('10001');
+  it('should include ZIP code and distance in URL', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.NETWORK_ERROR, 'Should be network error');
-    assertEqual(result.error.retryable, true, 'Network errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
 
-await test('EPAFetcher.getCurrentByZip: should include ZIP code and distance in URL', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      await fetcher.getCurrentByZip('90210', 50);
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify([]), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!).toContain('zipCode=90210');
+      expect(capturedUrl!).toContain('distance=50');
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    await fetcher.getCurrentByZip('90210', 50);
+  it('should handle empty response', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('zipCode=90210'), 'URL should include ZIP code');
-    assert(capturedUrl!.includes('distance=50'), 'URL should include distance');
-  } finally {
-    restoreFetch();
-  }
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.getCurrentByZip('00000');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(0);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: EPAFetcher.getCurrentByCoords
 // =============================================================================
 
-await test('EPAFetcher.getCurrentByCoords: should parse successful response', async () => {
-  const mockObservations = createMockObservationResponse(2);
+describe('EPAFetcher.getCurrentByCoords', () => {
+  it('should parse successful response', async () => {
+    const mockObservations = createMockObservationResponse(2);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockObservations), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockObservations), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     });
+
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.getCurrentByCoords(40.7128, -74.0060);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(2);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.getCurrentByCoords(40.7128, -74.0060);
+  it('should include coordinates in URL', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 2, 'Should have 2 observations');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
 
-await test('EPAFetcher.getCurrentByCoords: should include coordinates in URL', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      await fetcher.getCurrentByCoords(34.0522, -118.2437, 30);
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify([]), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!).toContain('latitude=34.0522');
+      expect(capturedUrl!).toContain('longitude=-118.2437');
+      expect(capturedUrl!).toContain('distance=30');
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    await fetcher.getCurrentByCoords(34.0522, -118.2437, 30);
+  it('should handle errors', async () => {
+    installMockFetch(async () => {
+      return new Response('Error', { status: 500 });
+    });
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('latitude=34.0522'), 'URL should include latitude');
-    assert(capturedUrl!.includes('longitude=-118.2437'), 'URL should include longitude');
-    assert(capturedUrl!.includes('distance=30'), 'URL should include distance');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.getCurrentByCoords(0, 0);
 
-await test('EPAFetcher.getCurrentByCoords: should handle errors', async () => {
-  installMockFetch(async () => {
-    return new Response('Error', { status: 500 });
+      expect(result.ok).toBe(false);
+    } finally {
+      restoreFetch();
+    }
   });
-
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.getCurrentByCoords(0, 0);
-
-    assert(!result.ok, 'Should fail');
-  } finally {
-    restoreFetch();
-  }
 });
 
 // =============================================================================
 // Tests: EPAFetcher.getHistoricalByZip
 // =============================================================================
 
-await test('EPAFetcher.getHistoricalByZip: should parse successful response', async () => {
-  const mockHistorical = createMockHistoricalResponse(5);
+describe('EPAFetcher.getHistoricalByZip', () => {
+  it('should parse successful response', async () => {
+    const mockHistorical = createMockHistoricalResponse(5);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockHistorical), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockHistorical), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     });
-  });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.getHistoricalByZip('10001', '2024-01-01', '2024-01-07');
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.getHistoricalByZip('10001', '2024-01-01', '2024-01-07');
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 5, 'Should have 5 records');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('EPAFetcher.getHistoricalByZip: should sort by time ascending', async () => {
-  const mockHistorical = createMockHistoricalResponse(5);
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockHistorical), { status: 200 });
-  });
-
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.getHistoricalByZip('10001', '2024-01-01', '2024-01-07');
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    // Verify ascending order
-    for (let i = 1; i < result.value.length; i++) {
-      assertGreaterOrEqual(
-        result.value[i].eventTime,
-        result.value[i - 1].eventTime,
-        'Points should be sorted ascending'
-      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(5);
+    } finally {
+      restoreFetch();
     }
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('EPAFetcher.getHistoricalByZip: should include date in URL', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify([]), { status: 200 });
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    await fetcher.getHistoricalByZip('10001', '2024-01-15', '2024-01-20');
+  it('should sort by time ascending', async () => {
+    const mockHistorical = createMockHistoricalResponse(5);
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('date=2024-01-15'), 'URL should include start date');
-  } finally {
-    restoreFetch();
-  }
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockHistorical), { status: 200 });
+    });
+
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.getHistoricalByZip('10001', '2024-01-01', '2024-01-07');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      for (let i = 1; i < result.value.length; i++) {
+        expect(result.value[i].eventTime).toBeGreaterThanOrEqual(result.value[i - 1].eventTime);
+      }
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should include date in URL', async () => {
+    let capturedUrl: string | undefined;
+
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
+
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      await fetcher.getHistoricalByZip('10001', '2024-01-15', '2024-01-20');
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!).toContain('date=2024-01-15');
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: EPAFetcher.getForecastByZip
 // =============================================================================
 
-await test('EPAFetcher.getForecastByZip: should parse successful response', async () => {
-  const mockForecast = createMockForecastResponse(3);
+describe('EPAFetcher.getForecastByZip', () => {
+  it('should parse successful response', async () => {
+    const mockForecast = createMockForecastResponse(3);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockForecast), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockForecast), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     });
-  });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.getForecastByZip('10001');
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.getForecastByZip('10001');
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 3, 'Should have 3 forecasts');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('EPAFetcher.getForecastByZip: should sort by time ascending', async () => {
-  const mockForecast = createMockForecastResponse(3);
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockForecast), { status: 200 });
-  });
-
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.getForecastByZip('10001');
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    for (let i = 1; i < result.value.length; i++) {
-      assertGreaterOrEqual(
-        result.value[i].eventTime,
-        result.value[i - 1].eventTime,
-        'Forecasts should be sorted ascending'
-      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(3);
+    } finally {
+      restoreFetch();
     }
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('EPAFetcher.getForecastByZip: should handle errors', async () => {
-  installMockFetch(async () => {
-    return new Response('Error', { status: 429 });
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.getForecastByZip('10001');
+  it('should sort by time ascending', async () => {
+    const mockForecast = createMockForecastResponse(3);
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.RATE_LIMITED, 'Should be rate limit error');
-  } finally {
-    restoreFetch();
-  }
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockForecast), { status: 200 });
+    });
+
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.getForecastByZip('10001');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      for (let i = 1; i < result.value.length; i++) {
+        expect(result.value[i].eventTime).toBeGreaterThanOrEqual(result.value[i - 1].eventTime);
+      }
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should handle errors', async () => {
+    installMockFetch(async () => {
+      return new Response('Error', { status: 429 });
+    });
+
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.getForecastByZip('10001');
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.RATE_LIMITED);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: EPAFetcher.fetchSeries
 // =============================================================================
 
-await test('EPAFetcher.fetchSeries: should return complete fetch result for current', async () => {
-  const mockObservations = createMockObservationResponse(3);
+describe('EPAFetcher.fetchSeries', () => {
+  it('should return complete fetch result for current', async () => {
+    const mockObservations = createMockObservationResponse(3);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockObservations), { status: 200 });
-  });
-
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.fetchSeries('current', { zipCode: '10001' });
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    // Check FetchResult structure
-    assertEqual(result.value.queryType, 'current', 'Query type should match');
-    assertEqual(result.value.location, '10001', 'Location should match');
-    assertExists(result.value.points, 'Should have points');
-    assertExists(result.value.dataHash, 'Should have data hash');
-    assertExists(result.value.fetchedAt, 'Should have fetchedAt');
-    assertExists(result.value.sourceUrl, 'Should have source URL');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('EPAFetcher.fetchSeries: should use coords when provided for current', async () => {
-  const mockObservations = createMockObservationResponse(2);
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(mockObservations), { status: 200 });
-  });
-
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.fetchSeries('current', {
-      latitude: 40.7128,
-      longitude: -74.0060,
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockObservations), { status: 200 });
     });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assert(capturedUrl!.includes('latLong'), 'Should use latLong endpoint');
-    assertEqual(result.value.location, '40.7128,-74.006', 'Location should be coords');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.fetchSeries('current', { zipCode: '10001' });
 
-await test('EPAFetcher.fetchSeries: should fetch historical data', async () => {
-  const mockHistorical = createMockHistoricalResponse(5);
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockHistorical), { status: 200 });
+      expect(result.value.queryType).toBe('current');
+      expect(result.value.location).toBe('10001');
+      expect(result.value.points).toBeDefined();
+      expect(result.value.dataHash).toBeDefined();
+      expect(result.value.fetchedAt).toBeDefined();
+      expect(result.value.sourceUrl).toBeDefined();
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.fetchSeries('historical', { zipCode: '10001' });
+  it('should use coords when provided for current', async () => {
+    const mockObservations = createMockObservationResponse(2);
+    let capturedUrl: string | undefined;
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.queryType, 'historical', 'Query type should be historical');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(mockObservations), { status: 200 });
+    });
 
-await test('EPAFetcher.fetchSeries: should fetch forecast data', async () => {
-  const mockForecast = createMockForecastResponse(3);
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.fetchSeries('current', {
+        latitude: 40.7128,
+        longitude: -74.0060,
+      });
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockForecast), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(capturedUrl!).toContain('latLong');
+      expect(result.value.location).toBe('40.7128,-74.006');
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.fetchSeries('forecast', { zipCode: '10001' });
+  it('should fetch historical data', async () => {
+    const mockHistorical = createMockHistoricalResponse(5);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.queryType, 'forecast', 'Query type should be forecast');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockHistorical), { status: 200 });
+    });
 
-await test('EPAFetcher.fetchSeries: should compute data hash', async () => {
-  const mockObservations = createMockObservationResponse(3);
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.fetchSeries('historical', { zipCode: '10001' });
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockObservations), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.queryType).toBe('historical');
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.fetchSeries('current', { zipCode: '10001' });
+  it('should fetch forecast data', async () => {
+    const mockForecast = createMockForecastResponse(3);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assert(result.value.dataHash.length > 0, 'Data hash should not be empty');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockForecast), { status: 200 });
+    });
 
-await test('EPAFetcher.fetchSeries: should default to NYC ZIP code', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.fetchSeries('forecast', { zipCode: '10001' });
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify([]), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.queryType).toBe('forecast');
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    await fetcher.fetchSeries('current');
+  it('should compute data hash', async () => {
+    const mockObservations = createMockObservationResponse(3);
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('zipCode=10001'), 'Should default to NYC ZIP code');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockObservations), { status: 200 });
+    });
 
-await test('EPAFetcher.fetchSeries: should propagate errors', async () => {
-  installMockFetch(async () => {
-    return new Response('Error', { status: 500 });
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.fetchSeries('current', { zipCode: '10001' });
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.dataHash.length).toBeGreaterThan(0);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.fetchSeries('current', { zipCode: '10001' });
+  it('should default to NYC ZIP code', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(!result.ok, 'Should fail');
-  } finally {
-    restoreFetch();
-  }
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
+
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      await fetcher.fetchSeries('current');
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!).toContain('zipCode=10001');
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should propagate errors', async () => {
+    installMockFetch(async () => {
+      return new Response('Error', { status: 500 });
+    });
+
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.fetchSeries('current', { zipCode: '10001' });
+
+      expect(result.ok).toBe(false);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should handle unknown query type', async () => {
+    const fetcher = new EPAFetcher('TEST_KEY');
+    // @ts-expect-error - testing invalid query type
+    const result = await fetcher.fetchSeries('invalid');
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.message).toContain('Unknown query type');
+    expect(result.error.retryable).toBe(false);
+  });
 });
 
 // =============================================================================
 // Tests: createDemoEPAData
 // =============================================================================
 
-await test('createDemoEPAData: should generate current data', () => {
-  const data = createDemoEPAData('current');
+describe('createDemoEPAData', () => {
+  it('should generate current data', () => {
+    const data = createDemoEPAData('current');
 
-  // Current generates 24 hours + 1
-  assertEqual(data.length, 25, 'Should generate 25 points for current');
+    // Current generates 24 hours + 1
+    expect(data.length).toBe(25);
 
-  // Verify structure
-  const point = data[0];
-  assertExists(point.eventTime, 'Point should have eventTime');
-  assertExists(point.ingestTime, 'Point should have ingestTime');
-  assertExists(point.value, 'Point should have value');
-  assertExists(point.pollutant, 'Point should have pollutant');
-  assertExists(point.category, 'Point should have category');
-  assertExists(point.location, 'Point should have location');
-});
+    // Verify structure
+    const point = data[0];
+    expect(point.eventTime).toBeDefined();
+    expect(point.ingestTime).toBeDefined();
+    expect(point.value).toBeDefined();
+    expect(point.pollutant).toBeDefined();
+    expect(point.category).toBeDefined();
+    expect(point.location).toBeDefined();
+  });
 
-await test('createDemoEPAData: should generate historical data', () => {
-  const data = createDemoEPAData('historical', 30);
+  it('should generate historical data', () => {
+    const data = createDemoEPAData('historical', 30);
 
-  // Historical generates days * 24 hours + 1
-  assertEqual(data.length, 30 * 24 + 1, 'Should generate hourly points for 30 days');
-});
+    // Historical generates days * 24 hours + 1
+    expect(data.length).toBe(30 * 24 + 1);
+  });
 
-await test('createDemoEPAData: should have realistic AQI values', () => {
-  const data = createDemoEPAData('historical', 7);
+  it('should have realistic AQI values', () => {
+    const data = createDemoEPAData('historical', 7);
 
-  for (const point of data) {
-    assertGreaterOrEqual(point.value, 0, 'AQI should be >= 0');
-    assertLessOrEqual(point.value, 200, 'AQI should be <= 200');
-  }
-});
-
-await test('createDemoEPAData: should assign correct categories', () => {
-  const data = createDemoEPAData('historical', 30);
-
-  for (const point of data) {
-    if (point.value <= 50) {
-      assertEqual(point.category, 'Good', 'Category should be Good for AQI <= 50');
-    } else if (point.value <= 100) {
-      assertEqual(point.category, 'Moderate', 'Category should be Moderate for AQI 51-100');
-    } else if (point.value <= 150) {
-      assertEqual(
-        point.category,
-        'Unhealthy for Sensitive Groups',
-        'Category should be Unhealthy for Sensitive Groups for AQI 101-150'
-      );
+    for (const point of data) {
+      expect(point.value).toBeGreaterThanOrEqual(0);
+      expect(point.value).toBeLessThanOrEqual(200);
     }
-  }
-});
+  });
 
-await test('createDemoEPAData: should have PM2.5 as pollutant', () => {
-  const data = createDemoEPAData('current');
+  it('should assign correct categories', () => {
+    const data = createDemoEPAData('historical', 30);
 
-  for (const point of data) {
-    assertEqual(point.pollutant, 'PM2.5', 'Pollutant should be PM2.5');
-  }
-});
+    for (const point of data) {
+      // Category is assigned from the raw (unrounded) value, but point.value
+      // is Math.round(rawValue). At boundaries, rounding can shift the stored
+      // value by 0.5, causing apparent mismatches. Use strict bounds (< not <=).
+      if (point.value < 50) {
+        expect(point.category).toBe('Good');
+      } else if (point.value > 50 && point.value < 100) {
+        expect(point.category).toBe('Moderate');
+      } else if (point.value > 100 && point.value < 150) {
+        expect(point.category).toBe('Unhealthy for Sensitive Groups');
+      }
+      // Boundary values (50, 100, 150) are skipped due to rounding ambiguity
+    }
+  });
 
-await test('createDemoEPAData: should have Demo City location', () => {
-  const data = createDemoEPAData('current');
+  it('should have PM2.5 as pollutant', () => {
+    const data = createDemoEPAData('current');
 
-  for (const point of data) {
-    assertEqual(point.location, 'Demo City, US', 'Location should be Demo City, US');
-  }
-});
+    for (const point of data) {
+      expect(point.pollutant).toBe('PM2.5');
+    }
+  });
 
-await test('createDemoEPAData: should have integer AQI values', () => {
-  const data = createDemoEPAData('historical', 30);
+  it('should have Demo City location', () => {
+    const data = createDemoEPAData('current');
 
-  for (const point of data) {
-    assertEqual(point.value, Math.round(point.value), 'AQI should be integer');
-  }
-});
+    for (const point of data) {
+      expect(point.location).toBe('Demo City, US');
+    }
+  });
 
-await test('createDemoEPAData: ingestTime should be consistent', () => {
-  const data = createDemoEPAData('current');
+  it('should have integer AQI values', () => {
+    const data = createDemoEPAData('historical', 30);
 
-  const ingestTime = data[0].ingestTime;
-  for (const point of data) {
-    assertEqual(point.ingestTime, ingestTime, 'All points should have same ingestTime');
-  }
+    for (const point of data) {
+      expect(point.value).toBe(Math.round(point.value));
+    }
+  });
+
+  it('ingestTime should be consistent', () => {
+    const data = createDemoEPAData('current');
+
+    const ingestTime = data[0].ingestTime;
+    for (const point of data) {
+      expect(point.ingestTime).toBe(ingestTime);
+    }
+  });
+
+  it('should handle zero days', () => {
+    const data = createDemoEPAData('historical', 0);
+
+    // Should have 1 point (hour 0)
+    expect(data.length).toBe(1);
+  });
+
+  it('should have pattern variations (rush hour)', () => {
+    const data = createDemoEPAData('historical', 7);
+
+    // Rush hour data should show some variation
+    // Just verify data exists for all hours
+    expect(data.length).toBeGreaterThan(100);
+  });
 });
 
 // =============================================================================
-// Tests: Edge Cases
+// Tests: EPAFetcher Edge Cases
 // =============================================================================
 
-await test('EPAFetcher.getCurrentByZip: should handle empty response', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify([]), { status: 200 });
+describe('EPAFetcher Edge Cases', () => {
+  it('should use default DEMO_KEY', () => {
+    const fetcher = new EPAFetcher();
+    // Just verify it constructs without error
+    expect(fetcher).toBeInstanceOf(EPAFetcher);
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.getCurrentByZip('00000');
+  it('should use custom distance', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 0, 'Should return empty array');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
 
-await test('EPAFetcher: should use default DEMO_KEY', () => {
-  const fetcher = new EPAFetcher();
-  // Just verify it constructs without error
-  assert(fetcher instanceof EPAFetcher, 'Should create fetcher with default key');
-});
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      await fetcher.getCurrentByZip('10001', 100);
 
-await test('EPAFetcher: should use custom distance', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify([]), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!).toContain('distance=100');
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    await fetcher.getCurrentByZip('10001', 100);
+  it('API key should be included in requests', async () => {
+    let capturedUrl: string | undefined;
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('distance=100'), 'Should use custom distance');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
 
-await test('createDemoEPAData: should handle zero days', () => {
-  const data = createDemoEPAData('historical', 0);
+    try {
+      const fetcher = new EPAFetcher('MY_SECRET_KEY');
+      await fetcher.getCurrentByZip('10001');
 
-  // Should have 1 point (hour 0)
-  assertEqual(data.length, 1, 'Should have one point for zero days');
-});
-
-await test('createDemoEPAData: should have pattern variations (rush hour)', () => {
-  const data = createDemoEPAData('historical', 7);
-
-  // Rush hour data should show some variation
-  // Just verify data exists for all hours
-  assertGreaterThan(data.length, 100, 'Should have substantial data');
-});
-
-await test('EPAFetcher: API key should be included in requests', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify([]), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!).toContain('API_KEY=MY_SECRET_KEY');
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new EPAFetcher('MY_SECRET_KEY');
-    await fetcher.getCurrentByZip('10001');
+  it('non-TypeError exceptions should not be network errors', async () => {
+    installMockFetch(async () => {
+      throw new Error('Some other error');
+    });
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('API_KEY=MY_SECRET_KEY'), 'URL should include API key');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new EPAFetcher('TEST_KEY');
+      const result = await fetcher.getCurrentByZip('10001');
 
-await test('EPAFetcher.fetchSeries: should handle unknown query type', async () => {
-  const fetcher = new EPAFetcher('TEST_KEY');
-  // @ts-expect-error - testing invalid query type
-  const result = await fetcher.fetchSeries('invalid');
-
-  assert(!result.ok, 'Should fail');
-  if (result.ok) return;
-  assert(result.error.message.includes('Unknown query type'), 'Error should mention unknown type');
-  assertEqual(result.error.retryable, false, 'Should not be retryable');
-});
-
-await test('EPAFetcher: non-TypeError exceptions should not be network errors', async () => {
-  installMockFetch(async () => {
-    throw new Error('Some other error');
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.UNKNOWN);
+    } finally {
+      restoreFetch();
+    }
   });
-
-  try {
-    const fetcher = new EPAFetcher('TEST_KEY');
-    const result = await fetcher.getCurrentByZip('10001');
-
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.UNKNOWN, 'Should be unknown error');
-  } finally {
-    restoreFetch();
-  }
 });
-
-// =============================================================================
-// Test Summary
-// =============================================================================
-
-const passed = results.filter(r => r.passed).length;
-const failed = results.filter(r => !r.passed).length;
-const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
-
-console.log('\n' + '='.repeat(60));
-console.log('EPA Fetcher Tests Summary');
-console.log('='.repeat(60));
-console.log(`Total: ${results.length} | Passed: ${passed} | Failed: ${failed}`);
-console.log(`Duration: ${totalDuration.toFixed(2)}ms`);
-console.log('='.repeat(60));
-
-if (failed > 0) {
-  console.log('\nFailed Tests:');
-  for (const result of results.filter(r => !r.passed)) {
-    console.log(`  [x] ${result.name}`);
-    console.log(`      Error: ${result.error}`);
-  }
-}
-
-// Export for test runner
-export { results };

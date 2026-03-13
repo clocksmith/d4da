@@ -10,6 +10,7 @@
  * Note: These tests mock RTCPeerConnection since no browser API is available.
  */
 
+import { describe, it, expect } from 'vitest';
 import {
   WebRTCConnector,
   createWebRTCConnector,
@@ -18,59 +19,6 @@ import {
 } from '../webrtc-connector';
 import type { PeerId } from '../../catalog/types';
 import { isOk, isErr } from '../../lib/result';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => Promise<void> | void): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`[PASS] ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`[FAIL] ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message?: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(message ?? 'Expected value to exist');
-  }
-}
 
 // =============================================================================
 // Mock RTCDataChannel
@@ -255,467 +203,441 @@ function resetMocks(): void {
 // Tests: WebRTCConnector Class
 // =============================================================================
 
-await test('WebRTCConnector: should create instance with peer ID', () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
+describe('WebRTCConnector', () => {
+  it('should create instance with peer ID', () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
 
-  const connector = new WebRTCConnector(localPeerId);
+    const connector = new WebRTCConnector(localPeerId);
 
-  assertExists(connector, 'Connector should be created');
-});
-
-await test('WebRTCConnector: should accept handlers in constructor', () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  let channelOpened = false;
-
-  const connector = new WebRTCConnector(localPeerId, {
-    onDataChannelOpen: () => { channelOpened = true; },
+    expect(connector).toBeDefined();
   });
 
-  assertExists(connector, 'Connector should be created with handlers');
-});
+  it('should accept handlers in constructor', () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    let channelOpened = false;
 
-await test('WebRTCConnector: should return empty connected peers initially', () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
+    const connector = new WebRTCConnector(localPeerId, {
+      onDataChannelOpen: () => { channelOpened = true; },
+    });
 
-  const connector = new WebRTCConnector(localPeerId);
-  const peers = connector.getConnectedPeers();
+    expect(connector).toBeDefined();
+  });
 
-  assertEqual(peers.length, 0, 'Should have no connected peers');
-});
+  it('should return empty connected peers initially', () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
 
-await test('WebRTCConnector: should return null for unknown peer state', () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const unknownPeerId = generatePeerId();
+    const connector = new WebRTCConnector(localPeerId);
+    const peers = connector.getConnectedPeers();
 
-  const connector = new WebRTCConnector(localPeerId);
-  const state = connector.getConnectionState(unknownPeerId);
+    expect(peers.length).toBe(0);
+  });
 
-  assertEqual(state, null, 'Should return null for unknown peer');
-});
+  it('should return null for unknown peer state', () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const unknownPeerId = generatePeerId();
 
-await test('WebRTCConnector: createOffer should create peer connection and offer', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
+    const connector = new WebRTCConnector(localPeerId);
+    const state = connector.getConnectionState(unknownPeerId);
 
-  const connector = new WebRTCConnector(localPeerId);
-  const result = await connector.createOffer(remotePeerId);
+    expect(state).toBe(null);
+  });
 
-  assert(isOk(result), 'Should create offer successfully');
-  if (!isOk(result)) return;
-  assertExists(result.value, 'Should return SDP');
-  assert(result.value.includes('mock-offer-sdp'), 'SDP should contain offer');
-  assertEqual(MockRTCPeerConnection.instances.length, 1, 'Should create one peer connection');
-});
+  it('createOffer should create peer connection and offer', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
 
-await test('WebRTCConnector: createOffer should fail for existing connection', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
+    const connector = new WebRTCConnector(localPeerId);
+    const result = await connector.createOffer(remotePeerId);
 
-  const connector = new WebRTCConnector(localPeerId);
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result)) return;
+    expect(result.value).toBeDefined();
+    expect(result.value.includes('mock-offer-sdp')).toBe(true);
+    expect(MockRTCPeerConnection.instances.length).toBe(1);
+  });
 
-  const first = await connector.createOffer(remotePeerId);
-  assert(isOk(first), 'First offer should succeed');
+  it('createOffer should fail for existing connection', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
 
-  const second = await connector.createOffer(remotePeerId);
-  assert(isErr(second), 'Second offer should fail');
-  if (!isErr(second)) return;
-  assert(second.error.message.includes('Already connected'), 'Should report already connected');
-});
+    const connector = new WebRTCConnector(localPeerId);
 
-await test('WebRTCConnector: handleOffer should create answer', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
+    const first = await connector.createOffer(remotePeerId);
+    expect(isOk(first)).toBe(true);
 
-  const connector = new WebRTCConnector(localPeerId);
-  const result = await connector.handleOffer(remotePeerId, 'remote-offer-sdp');
+    const second = await connector.createOffer(remotePeerId);
+    expect(isErr(second)).toBe(true);
+    if (!isErr(second)) return;
+    expect(second.error.message.includes('Already connected')).toBe(true);
+  });
 
-  assert(isOk(result), 'Should handle offer successfully');
-  if (!isOk(result)) return;
-  assertExists(result.value, 'Should return SDP answer');
-  assert(result.value.includes('mock-answer-sdp'), 'SDP should contain answer');
-});
+  it('handleOffer should create answer', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
 
-await test('WebRTCConnector: handleOffer should fail for existing connection', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
+    const connector = new WebRTCConnector(localPeerId);
+    const result = await connector.handleOffer(remotePeerId, 'remote-offer-sdp');
 
-  const connector = new WebRTCConnector(localPeerId);
+    expect(isOk(result)).toBe(true);
+    if (!isOk(result)) return;
+    expect(result.value).toBeDefined();
+    expect(result.value.includes('mock-answer-sdp')).toBe(true);
+  });
 
-  const first = await connector.handleOffer(remotePeerId, 'offer-1');
-  assert(isOk(first), 'First offer should succeed');
+  it('handleOffer should fail for existing connection', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
 
-  const second = await connector.handleOffer(remotePeerId, 'offer-2');
-  assert(isErr(second), 'Second offer should fail');
-});
+    const connector = new WebRTCConnector(localPeerId);
 
-await test('WebRTCConnector: handleAnswer should set remote description', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
+    const first = await connector.handleOffer(remotePeerId, 'offer-1');
+    expect(isOk(first)).toBe(true);
 
-  const connector = new WebRTCConnector(localPeerId);
+    const second = await connector.handleOffer(remotePeerId, 'offer-2');
+    expect(isErr(second)).toBe(true);
+  });
 
-  // First create offer
-  await connector.createOffer(remotePeerId);
+  it('handleAnswer should set remote description', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
 
-  // Then handle answer
-  const result = await connector.handleAnswer(remotePeerId, 'remote-answer-sdp');
+    const connector = new WebRTCConnector(localPeerId);
 
-  assert(isOk(result), 'Should handle answer successfully');
+    // First create offer
+    await connector.createOffer(remotePeerId);
 
-  const pc = MockRTCPeerConnection.instances[0];
-  assertExists(pc.remoteDescription, 'Should set remote description');
-  assertEqual(pc.remoteDescription.sdp, 'remote-answer-sdp', 'SDP should match');
-});
+    // Then handle answer
+    const result = await connector.handleAnswer(remotePeerId, 'remote-answer-sdp');
 
-await test('WebRTCConnector: handleAnswer should fail without prior offer', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
+    expect(isOk(result)).toBe(true);
 
-  const connector = new WebRTCConnector(localPeerId);
-  const result = await connector.handleAnswer(remotePeerId, 'answer-sdp');
+    const pc = MockRTCPeerConnection.instances[0];
+    expect(pc.remoteDescription).toBeDefined();
+    expect(pc.remoteDescription!.sdp).toBe('remote-answer-sdp');
+  });
 
-  assert(isErr(result), 'Should fail without prior offer');
-  if (!isErr(result)) return;
-  assert(result.error.message.includes('No connection found'), 'Should report no connection');
-});
+  it('handleAnswer should fail without prior offer', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
 
-await test('WebRTCConnector: handleIceCandidate should add candidate', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
+    const connector = new WebRTCConnector(localPeerId);
+    const result = await connector.handleAnswer(remotePeerId, 'answer-sdp');
 
-  const connector = new WebRTCConnector(localPeerId);
+    expect(isErr(result)).toBe(true);
+    if (!isErr(result)) return;
+    expect(result.error.message.includes('No connection found')).toBe(true);
+  });
 
-  // Create offer first to establish connection
-  await connector.createOffer(remotePeerId);
+  it('handleIceCandidate should add candidate', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
 
-  // Set remote description (needed for adding candidates)
-  const pc = MockRTCPeerConnection.instances[0];
-  pc.remoteDescription = { type: 'answer', sdp: 'sdp' };
+    const connector = new WebRTCConnector(localPeerId);
 
-  const candidate: RTCIceCandidateInit = {
-    candidate: 'candidate:1 1 UDP 2130706431 192.168.1.1 12345 typ host',
-    sdpMid: '0',
-    sdpMLineIndex: 0,
-  };
+    // Create offer first to establish connection
+    await connector.createOffer(remotePeerId);
 
-  const result = await connector.handleIceCandidate(remotePeerId, candidate);
+    // Set remote description (needed for adding candidates)
+    const pc = MockRTCPeerConnection.instances[0];
+    pc.remoteDescription = { type: 'answer', sdp: 'sdp' };
 
-  assert(isOk(result), 'Should handle ICE candidate');
-  assertEqual(pc.addedCandidates.length, 1, 'Should add one candidate');
-});
+    const candidate: RTCIceCandidateInit = {
+      candidate: 'candidate:1 1 UDP 2130706431 192.168.1.1 12345 typ host',
+      sdpMid: '0',
+      sdpMLineIndex: 0,
+    };
 
-await test('WebRTCConnector: handleIceCandidate should queue for pending connection', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
+    const result = await connector.handleIceCandidate(remotePeerId, candidate);
 
-  const connector = new WebRTCConnector(localPeerId);
+    expect(isOk(result)).toBe(true);
+    expect(pc.addedCandidates.length).toBe(1);
+  });
 
-  // Handle ICE without connection - should queue
-  const candidate: RTCIceCandidateInit = {
-    candidate: 'candidate:1 1 UDP 2130706431 192.168.1.1 12345 typ host',
-    sdpMid: '0',
-    sdpMLineIndex: 0,
-  };
+  it('handleIceCandidate should queue for pending connection', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
 
-  const result = await connector.handleIceCandidate(remotePeerId, candidate);
+    const connector = new WebRTCConnector(localPeerId);
 
-  assert(isOk(result), 'Should queue ICE candidate');
-});
+    // Handle ICE without connection - should queue
+    const candidate: RTCIceCandidateInit = {
+      candidate: 'candidate:1 1 UDP 2130706431 192.168.1.1 12345 typ host',
+      sdpMid: '0',
+      sdpMLineIndex: 0,
+    };
 
-await test('WebRTCConnector: send should fail without data channel', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
+    const result = await connector.handleIceCandidate(remotePeerId, candidate);
 
-  const connector = new WebRTCConnector(localPeerId);
+    expect(isOk(result)).toBe(true);
+  });
 
-  // Create offer but data channel not open
-  await connector.createOffer(remotePeerId);
+  it('send should fail without data channel', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
 
-  const result = await connector.send(remotePeerId, 'test message');
+    const connector = new WebRTCConnector(localPeerId);
 
-  assert(isErr(result), 'Should fail without open data channel');
-});
+    // Create offer but data channel not open
+    await connector.createOffer(remotePeerId);
 
-await test('WebRTCConnector: send should send data via open channel', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
+    const result = await connector.send(remotePeerId, 'test message');
 
-  const connector = new WebRTCConnector(localPeerId);
-  await connector.createOffer(remotePeerId);
+    expect(isErr(result)).toBe(true);
+  });
 
-  // Simulate channel opening
-  const pc = MockRTCPeerConnection.instances[0];
-  const channel = pc.dataChannels[0];
-  channel.simulateOpen();
+  it('send should send data via open channel', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
 
-  const result = await connector.send(remotePeerId, 'test message');
+    const connector = new WebRTCConnector(localPeerId);
+    await connector.createOffer(remotePeerId);
 
-  assert(isOk(result), 'Should send successfully');
-  assertEqual(channel.sentMessages.length, 1, 'Should send one message');
-  assertEqual(channel.sentMessages[0], 'test message', 'Message should match');
-});
+    // Simulate channel opening
+    const pc = MockRTCPeerConnection.instances[0];
+    const channel = pc.dataChannels[0];
+    channel.simulateOpen();
 
-await test('WebRTCConnector: closeConnection should close peer connection', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
+    const result = await connector.send(remotePeerId, 'test message');
 
-  const connector = new WebRTCConnector(localPeerId);
-  await connector.createOffer(remotePeerId);
+    expect(isOk(result)).toBe(true);
+    expect(channel.sentMessages.length).toBe(1);
+    expect(channel.sentMessages[0]).toBe('test message');
+  });
 
-  connector.closeConnection(remotePeerId);
+  it('closeConnection should close peer connection', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
 
-  const pc = MockRTCPeerConnection.instances[0];
-  assertEqual(pc.connectionState, 'closed', 'Connection should be closed');
-});
+    const connector = new WebRTCConnector(localPeerId);
+    await connector.createOffer(remotePeerId);
 
-await test('WebRTCConnector: cleanup should close all connections', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
+    connector.closeConnection(remotePeerId);
 
-  const connector = new WebRTCConnector(localPeerId);
+    const pc = MockRTCPeerConnection.instances[0];
+    expect(pc.connectionState).toBe('closed');
+  });
 
-  await connector.createOffer(generatePeerId());
-  await connector.handleOffer(generatePeerId(), 'offer-sdp');
+  it('cleanup should close all connections', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
 
-  assertEqual(MockRTCPeerConnection.instances.length, 2, 'Should have two connections');
+    const connector = new WebRTCConnector(localPeerId);
 
-  connector.cleanup();
+    await connector.createOffer(generatePeerId());
+    await connector.handleOffer(generatePeerId(), 'offer-sdp');
 
-  for (const pc of MockRTCPeerConnection.instances) {
-    assertEqual(pc.connectionState, 'closed', 'All connections should be closed');
-  }
+    expect(MockRTCPeerConnection.instances.length).toBe(2);
+
+    connector.cleanup();
+
+    for (const pc of MockRTCPeerConnection.instances) {
+      expect(pc.connectionState).toBe('closed');
+    }
+  });
 });
 
 // =============================================================================
 // Tests: Event Handlers
 // =============================================================================
 
-await test('WebRTCConnector: should call onDataChannelOpen handler', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
-  const opened: Array<{ peerId: PeerId; channel: RTCDataChannel }> = [];
+describe('WebRTCConnector Event Handlers', () => {
+  it('should call onDataChannelOpen handler', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
+    const opened: Array<{ peerId: PeerId; channel: RTCDataChannel }> = [];
 
-  const connector = new WebRTCConnector(localPeerId, {
-    onDataChannelOpen: (peerId, channel) => opened.push({ peerId, channel }),
+    const connector = new WebRTCConnector(localPeerId, {
+      onDataChannelOpen: (peerId, channel) => opened.push({ peerId, channel }),
+    });
+
+    await connector.createOffer(remotePeerId);
+
+    const pc = MockRTCPeerConnection.instances[0];
+    const channel = pc.dataChannels[0];
+    channel.simulateOpen();
+
+    expect(opened.length).toBe(1);
+    expect(opened[0].peerId).toBe(remotePeerId);
   });
 
-  await connector.createOffer(remotePeerId);
+  it('should call onDataChannelClose handler', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
+    const closed: PeerId[] = [];
 
-  const pc = MockRTCPeerConnection.instances[0];
-  const channel = pc.dataChannels[0];
-  channel.simulateOpen();
+    const connector = new WebRTCConnector(localPeerId, {
+      onDataChannelClose: (peerId) => closed.push(peerId),
+    });
 
-  assertEqual(opened.length, 1, 'Should call handler');
-  assertEqual(opened[0].peerId, remotePeerId, 'Peer ID should match');
-});
+    await connector.createOffer(remotePeerId);
 
-await test('WebRTCConnector: should call onDataChannelClose handler', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
-  const closed: PeerId[] = [];
+    const pc = MockRTCPeerConnection.instances[0];
+    const channel = pc.dataChannels[0];
+    channel.simulateOpen();
+    channel.close();
 
-  const connector = new WebRTCConnector(localPeerId, {
-    onDataChannelClose: (peerId) => closed.push(peerId),
+    expect(closed.length).toBe(1);
+    expect(closed[0]).toBe(remotePeerId);
   });
 
-  await connector.createOffer(remotePeerId);
+  it('should call onMessage handler', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
+    const messages: Array<{ peerId: PeerId; data: string }> = [];
 
-  const pc = MockRTCPeerConnection.instances[0];
-  const channel = pc.dataChannels[0];
-  channel.simulateOpen();
-  channel.close();
+    const connector = new WebRTCConnector(localPeerId, {
+      onMessage: (peerId, data) => messages.push({ peerId, data }),
+    });
 
-  assertEqual(closed.length, 1, 'Should call handler');
-  assertEqual(closed[0], remotePeerId, 'Peer ID should match');
-});
+    await connector.createOffer(remotePeerId);
 
-await test('WebRTCConnector: should call onMessage handler', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
-  const messages: Array<{ peerId: PeerId; data: string }> = [];
+    const pc = MockRTCPeerConnection.instances[0];
+    const channel = pc.dataChannels[0];
+    channel.simulateOpen();
+    channel.simulateMessage('test message');
 
-  const connector = new WebRTCConnector(localPeerId, {
-    onMessage: (peerId, data) => messages.push({ peerId, data }),
+    expect(messages.length).toBe(1);
+    expect(messages[0].peerId).toBe(remotePeerId);
+    expect(messages[0].data).toBe('test message');
   });
 
-  await connector.createOffer(remotePeerId);
+  it('should call onConnectionStateChange handler', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
+    const states: Array<{ peerId: PeerId; state: RTCPeerConnectionState }> = [];
 
-  const pc = MockRTCPeerConnection.instances[0];
-  const channel = pc.dataChannels[0];
-  channel.simulateOpen();
-  channel.simulateMessage('test message');
+    const connector = new WebRTCConnector(localPeerId, {
+      onConnectionStateChange: (peerId, state) => states.push({ peerId, state }),
+    });
 
-  assertEqual(messages.length, 1, 'Should call handler');
-  assertEqual(messages[0].peerId, remotePeerId, 'Peer ID should match');
-  assertEqual(messages[0].data, 'test message', 'Data should match');
-});
+    await connector.createOffer(remotePeerId);
 
-await test('WebRTCConnector: should call onConnectionStateChange handler', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
-  const states: Array<{ peerId: PeerId; state: RTCPeerConnectionState }> = [];
+    const pc = MockRTCPeerConnection.instances[0];
+    pc.simulateConnectionStateChange('connected');
 
-  const connector = new WebRTCConnector(localPeerId, {
-    onConnectionStateChange: (peerId, state) => states.push({ peerId, state }),
+    expect(states.length).toBe(1);
+    expect(states[0].state).toBe('connected');
   });
 
-  await connector.createOffer(remotePeerId);
+  it('should call onError handler', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
+    const errors: Array<{ peerId: PeerId; error: Error }> = [];
 
-  const pc = MockRTCPeerConnection.instances[0];
-  pc.simulateConnectionStateChange('connected');
+    const connector = new WebRTCConnector(localPeerId, {
+      onError: (peerId, error) => errors.push({ peerId, error }),
+    });
 
-  assertEqual(states.length, 1, 'Should call handler');
-  assertEqual(states[0].state, 'connected', 'State should match');
-});
+    await connector.createOffer(remotePeerId);
 
-await test('WebRTCConnector: should call onError handler', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
-  const errors: Array<{ peerId: PeerId; error: Error }> = [];
+    const pc = MockRTCPeerConnection.instances[0];
+    const channel = pc.dataChannels[0];
+    channel.simulateOpen();
+    channel.simulateError();
 
-  const connector = new WebRTCConnector(localPeerId, {
-    onError: (peerId, error) => errors.push({ peerId, error }),
+    expect(errors.length).toBe(1);
+    expect(errors[0].peerId).toBe(remotePeerId);
   });
 
-  await connector.createOffer(remotePeerId);
+  it('should auto-close on failed connection', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const remotePeerId = generatePeerId();
 
-  const pc = MockRTCPeerConnection.instances[0];
-  const channel = pc.dataChannels[0];
-  channel.simulateOpen();
-  channel.simulateError();
+    const connector = new WebRTCConnector(localPeerId);
+    await connector.createOffer(remotePeerId);
 
-  assertEqual(errors.length, 1, 'Should call handler');
-  assertEqual(errors[0].peerId, remotePeerId, 'Peer ID should match');
-});
+    const pc = MockRTCPeerConnection.instances[0];
+    pc.simulateConnectionStateChange('failed');
 
-await test('WebRTCConnector: should auto-close on failed connection', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const remotePeerId = generatePeerId();
-
-  const connector = new WebRTCConnector(localPeerId);
-  await connector.createOffer(remotePeerId);
-
-  const pc = MockRTCPeerConnection.instances[0];
-  pc.simulateConnectionStateChange('failed');
-
-  assertEqual(pc.connectionState, 'closed', 'Connection should be closed');
+    expect(pc.connectionState).toBe('closed');
+  });
 });
 
 // =============================================================================
 // Tests: Factory Function
 // =============================================================================
 
-await test('createWebRTCConnector: should create instance', () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
+describe('createWebRTCConnector', () => {
+  it('should create instance', () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
 
-  const connector = createWebRTCConnector(localPeerId);
+    const connector = createWebRTCConnector(localPeerId);
 
-  assertExists(connector, 'Should create connector');
-});
-
-await test('createWebRTCConnector: should accept handlers', () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-
-  const connector = createWebRTCConnector(localPeerId, {
-    onDataChannelOpen: () => {},
+    expect(connector).toBeDefined();
   });
 
-  assertExists(connector, 'Should create connector with handlers');
+  it('should accept handlers', () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+
+    const connector = createWebRTCConnector(localPeerId, {
+      onDataChannelOpen: () => {},
+    });
+
+    expect(connector).toBeDefined();
+  });
 });
 
 // =============================================================================
 // Tests: Edge Cases
 // =============================================================================
 
-await test('WebRTCConnector: closeConnection on non-existent peer should not throw', () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const unknownPeerId = generatePeerId();
+describe('WebRTCConnector Edge Cases', () => {
+  it('closeConnection on non-existent peer should not throw', () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const unknownPeerId = generatePeerId();
 
-  const connector = new WebRTCConnector(localPeerId);
+    const connector = new WebRTCConnector(localPeerId);
 
-  // Should not throw
-  connector.closeConnection(unknownPeerId);
+    // Should not throw
+    connector.closeConnection(unknownPeerId);
+  });
+
+  it('send to non-existent peer should fail', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+    const unknownPeerId = generatePeerId();
+
+    const connector = new WebRTCConnector(localPeerId);
+    const result = await connector.send(unknownPeerId, 'test');
+
+    expect(isErr(result)).toBe(true);
+  });
+
+  it('cleanup should be idempotent', async () => {
+    resetMocks();
+    const localPeerId = generatePeerId();
+
+    const connector = new WebRTCConnector(localPeerId);
+    await connector.createOffer(generatePeerId());
+
+    connector.cleanup();
+    connector.cleanup();
+    connector.cleanup();
+
+    expect(connector.getConnectedPeers().length).toBe(0);
+  });
 });
-
-await test('WebRTCConnector: send to non-existent peer should fail', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-  const unknownPeerId = generatePeerId();
-
-  const connector = new WebRTCConnector(localPeerId);
-  const result = await connector.send(unknownPeerId, 'test');
-
-  assert(isErr(result), 'Should fail for non-existent peer');
-});
-
-await test('WebRTCConnector: cleanup should be idempotent', async () => {
-  resetMocks();
-  const localPeerId = generatePeerId();
-
-  const connector = new WebRTCConnector(localPeerId);
-  await connector.createOffer(generatePeerId());
-
-  connector.cleanup();
-  connector.cleanup();
-  connector.cleanup();
-
-  assertEqual(connector.getConnectedPeers().length, 0, 'Should have no peers');
-});
-
-// =============================================================================
-// Test Summary
-// =============================================================================
-
-console.log('\n========================================');
-console.log('WebRTCConnector Test Results');
-console.log('========================================');
-
-const passed = results.filter(r => r.passed).length;
-const failed = results.filter(r => !r.passed).length;
-const total = results.length;
-
-console.log(`\nTotal: ${total} | Passed: ${passed} | Failed: ${failed}`);
-
-if (failed > 0) {
-  console.log('\nFailed tests:');
-  for (const result of results.filter(r => !r.passed)) {
-    console.log(`  - ${result.name}: ${result.error}`);
-  }
-}
-
-const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
-console.log(`\nTotal duration: ${totalDuration.toFixed(2)}ms`);
-
-// Restore original constructors
-if (originalRTCPeerConnection) {
-  (globalThis as unknown as { RTCPeerConnection: typeof RTCPeerConnection }).RTCPeerConnection = originalRTCPeerConnection;
-}
-if (originalRTCIceCandidate) {
-  (globalThis as unknown as { RTCIceCandidate: typeof RTCIceCandidate }).RTCIceCandidate = originalRTCIceCandidate;
-}
-
-export { results };

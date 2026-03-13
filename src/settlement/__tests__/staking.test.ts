@@ -6,6 +6,7 @@
  * without requiring network communication or blockchain interaction.
  */
 
+import { describe, it, expect } from 'vitest';
 import type { Address, Hash, FeedId, Timestamp } from '../../catalog/types';
 import type { TransferReceipt } from '../../catalog/types';
 import {
@@ -26,65 +27,6 @@ import {
   type StakingConfig,
 } from '../staking';
 import { isOk, isErr } from '../../lib/result';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => Promise<void> | void): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`[PASS] ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`[FAIL] ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
-
-function assertGreaterThan(actual: number | bigint, expected: number | bigint, message?: string): void {
-  if (actual <= expected) {
-    throw new Error(message ?? `Expected ${actual} > ${expected}`);
-  }
-}
-
-function assertLessThan(actual: number | bigint, expected: number | bigint, message?: string): void {
-  if (actual >= expected) {
-    throw new Error(message ?? `Expected ${actual} < ${expected}`);
-  }
-}
 
 // =============================================================================
 // Test Data Factories
@@ -140,16 +82,16 @@ function createTestReceipt(overrides: Partial<TransferReceipt> = {}): TransferRe
 // Factory Function Tests
 // =============================================================================
 
-async function runFactoryTests(): Promise<void> {
-  await test('createValidatorRegistry() creates registry instance', () => {
+describe('Factory Functions', () => {
+  it('createValidatorRegistry() creates registry instance', () => {
     const registry = createValidatorRegistry();
 
-    assert(registry instanceof InMemoryValidatorRegistry, 'Should be InMemoryValidatorRegistry instance');
+    expect(registry).toBeInstanceOf(InMemoryValidatorRegistry);
 
     registry.clear();
   });
 
-  await test('createValidatorRegistry() accepts custom config', async () => {
+  it('createValidatorRegistry() accepts custom config', async () => {
     const customMinStake = 500000000000000000n; // 0.5 ETH
     const registry = createValidatorRegistry({
       minimumStake: customMinStake,
@@ -157,91 +99,91 @@ async function runFactoryTests(): Promise<void> {
     });
 
     const minStakeResult = await registry.getMinimumStake();
-    assert(isOk(minStakeResult), 'getMinimumStake should succeed');
+    expect(isOk(minStakeResult)).toBe(true);
     if (isOk(minStakeResult)) {
-      assertEqual(minStakeResult.value, customMinStake);
+      expect(minStakeResult.value).toBe(customMinStake);
     }
 
     registry.clear();
   });
 
-  await test('InMemoryValidatorRegistry constructor uses default config', async () => {
+  it('InMemoryValidatorRegistry constructor uses default config', async () => {
     const registry = new InMemoryValidatorRegistry();
 
     const minStakeResult = await registry.getMinimumStake();
-    assert(isOk(minStakeResult), 'getMinimumStake should succeed');
+    expect(isOk(minStakeResult)).toBe(true);
     if (isOk(minStakeResult)) {
-      assertEqual(minStakeResult.value, DEFAULT_STAKING_CONFIG.minimumStake);
+      expect(minStakeResult.value).toBe(DEFAULT_STAKING_CONFIG.minimumStake);
     }
 
     registry.clear();
   });
 
-  await test('createSlashingConditions() creates conditions with default severity', () => {
+  it('createSlashingConditions() creates conditions with default severity', () => {
     const conditions = createSlashingConditions('invalid_data', {
       type: 'hash_mismatch',
       expected: 'hash1',
       actual: 'hash2',
     });
 
-    assertEqual(conditions.reason, 'invalid_data');
-    assertEqual(conditions.severity, DEFAULT_SEVERITY.invalid_data);
-    assertEqual(conditions.evidence.type, 'hash_mismatch');
-    assert(conditions.timestamp > 0, 'Should have timestamp');
+    expect(conditions.reason).toBe('invalid_data');
+    expect(conditions.severity).toBe(DEFAULT_SEVERITY.invalid_data);
+    expect(conditions.evidence.type).toBe('hash_mismatch');
+    expect(conditions.timestamp).toBeGreaterThan(0);
   });
 
-  await test('createSlashingConditions() accepts custom severity', () => {
+  it('createSlashingConditions() accepts custom severity', () => {
     const conditions = createSlashingConditions(
       'unavailable_content',
       { type: 'timeout' },
       'critical'
     );
 
-    assertEqual(conditions.reason, 'unavailable_content');
-    assertEqual(conditions.severity, 'critical');
+    expect(conditions.reason).toBe('unavailable_content');
+    expect(conditions.severity).toBe('critical');
   });
-}
+});
 
 // =============================================================================
 // Validator Registration Tests
 // =============================================================================
 
-async function runRegistrationTests(): Promise<void> {
-  await test('register() creates new validator with valid stake', async () => {
+describe('Validator Registration', () => {
+  it('register() creates new validator with valid stake', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('validator1');
     const stakeAmount = DEFAULT_STAKING_CONFIG.minimumStake;
 
     const result = await registry.register(address, { amount: stakeAmount });
 
-    assert(isOk(result), 'Registration should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.address, address);
-      assertEqual(result.value.stakeAmount, stakeAmount);
-      assertEqual(result.value.status, 'active');
-      assertEqual(result.value.totalSlashed, 0n);
-      assertEqual(result.value.slashingHistory.length, 0);
+      expect(result.value.address).toBe(address);
+      expect(result.value.stakeAmount).toBe(stakeAmount);
+      expect(result.value.status).toBe('active');
+      expect(result.value.totalSlashed).toBe(0n);
+      expect(result.value.slashingHistory.length).toBe(0);
     }
 
     registry.clear();
   });
 
-  await test('register() fails with insufficient stake', async () => {
+  it('register() fails with insufficient stake', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('validator2');
     const insufficientStake = DEFAULT_STAKING_CONFIG.minimumStake - 1n;
 
     const result = await registry.register(address, { amount: insufficientStake });
 
-    assert(isErr(result), 'Registration should fail');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assertEqual(result.error.code, 'INSUFFICIENT_STAKE');
+      expect(result.error.code).toBe('INSUFFICIENT_STAKE');
     }
 
     registry.clear();
   });
 
-  await test('register() fails for already registered validator', async () => {
+  it('register() fails for already registered validator', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('validator3');
     const stakeAmount = DEFAULT_STAKING_CONFIG.minimumStake;
@@ -249,15 +191,15 @@ async function runRegistrationTests(): Promise<void> {
     await registry.register(address, { amount: stakeAmount });
     const result = await registry.register(address, { amount: stakeAmount });
 
-    assert(isErr(result), 'Second registration should fail');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assertEqual(result.error.code, 'ALREADY_REGISTERED');
+      expect(result.error.code).toBe('ALREADY_REGISTERED');
     }
 
     registry.clear();
   });
 
-  await test('register() stores assigned feeds', async () => {
+  it('register() stores assigned feeds', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('validator4');
     const feed1 = createTestFeedId();
@@ -268,17 +210,17 @@ async function runRegistrationTests(): Promise<void> {
       feeds: [feed1, feed2],
     });
 
-    assert(isOk(result), 'Registration should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.assignedFeeds?.length, 2);
-      assert(result.value.assignedFeeds?.includes(feed1) === true, 'Should include feed1');
-      assert(result.value.assignedFeeds?.includes(feed2) === true, 'Should include feed2');
+      expect(result.value.assignedFeeds?.length).toBe(2);
+      expect(result.value.assignedFeeds?.includes(feed1)).toBe(true);
+      expect(result.value.assignedFeeds?.includes(feed2)).toBe(true);
     }
 
     registry.clear();
   });
 
-  await test('register() stores metadata', async () => {
+  it('register() stores metadata', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('validator5');
     const metadata = { name: 'Test Validator', url: 'https://example.com' };
@@ -288,22 +230,22 @@ async function runRegistrationTests(): Promise<void> {
       metadata,
     });
 
-    assert(isOk(result), 'Registration should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.metadata?.name, 'Test Validator');
-      assertEqual(result.value.metadata?.url, 'https://example.com');
+      expect(result.value.metadata?.name).toBe('Test Validator');
+      expect(result.value.metadata?.url).toBe('https://example.com');
     }
 
     registry.clear();
   });
-}
+});
 
 // =============================================================================
 // Staking and Unstaking Tests
 // =============================================================================
 
-async function runStakingTests(): Promise<void> {
-  await test('stake() adds to existing validator stake', async () => {
+describe('Staking and Unstaking', () => {
+  it('stake() adds to existing validator stake', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('staker1');
     const initialStake = DEFAULT_STAKING_CONFIG.minimumStake;
@@ -312,29 +254,29 @@ async function runStakingTests(): Promise<void> {
     await registry.register(address, { amount: initialStake });
     const result = await registry.stake(address, additionalStake);
 
-    assert(isOk(result), 'Stake should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.stakeAmount, initialStake + additionalStake);
+      expect(result.value.stakeAmount).toBe(initialStake + additionalStake);
     }
 
     registry.clear();
   });
 
-  await test('stake() fails for unregistered validator', async () => {
+  it('stake() fails for unregistered validator', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('unknown');
 
     const result = await registry.stake(address, 1000000000000000000n);
 
-    assert(isErr(result), 'Stake should fail');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assertEqual(result.error.code, 'NOT_FOUND');
+      expect(result.error.code).toBe('NOT_FOUND');
     }
 
     registry.clear();
   });
 
-  await test('stake() fails for ejected validator', async () => {
+  it('stake() fails for ejected validator', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('ejected');
 
@@ -344,15 +286,15 @@ async function runStakingTests(): Promise<void> {
 
     const result = await registry.stake(address, 1000000000000000000n);
 
-    assert(isErr(result), 'Stake should fail for ejected validator');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assertEqual(result.error.code, 'EJECTED');
+      expect(result.error.code).toBe('EJECTED');
     }
 
     registry.clear();
   });
 
-  await test('stake() reactivates jailed validator meeting minimum', async () => {
+  it('stake() reactivates jailed validator meeting minimum', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('jailed');
     const minStake = DEFAULT_STAKING_CONFIG.minimumStake;
@@ -365,20 +307,20 @@ async function runStakingTests(): Promise<void> {
 
     // Verify jailed status
     let validatorResult = await registry.getValidator(address);
-    assert(isOk(validatorResult) && validatorResult.value?.status === 'jailed', 'Should be jailed');
+    expect(isOk(validatorResult) && validatorResult.value?.status === 'jailed').toBe(true);
 
     // Stake enough to meet minimum
     const result = await registry.stake(address, minStake);
 
-    assert(isOk(result), 'Stake should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.status, 'active');
+      expect(result.value.status).toBe('active');
     }
 
     registry.clear();
   });
 
-  await test('unstake() reduces validator stake', async () => {
+  it('unstake() reduces validator stake', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('unstaker1');
     const initialStake = DEFAULT_STAKING_CONFIG.minimumStake * 2n;
@@ -387,30 +329,30 @@ async function runStakingTests(): Promise<void> {
     await registry.register(address, { amount: initialStake });
     const result = await registry.unstake(address, { amount: unstakeAmount });
 
-    assert(isOk(result), 'Unstake should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.stakeAmount, initialStake - unstakeAmount);
-      assertEqual(result.value.status, 'active'); // Still above minimum
+      expect(result.value.stakeAmount).toBe(initialStake - unstakeAmount);
+      expect(result.value.status).toBe('active'); // Still above minimum
     }
 
     registry.clear();
   });
 
-  await test('unstake() fails for unregistered validator', async () => {
+  it('unstake() fails for unregistered validator', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('unknown2');
 
     const result = await registry.unstake(address, { amount: 1n });
 
-    assert(isErr(result), 'Unstake should fail');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assertEqual(result.error.code, 'NOT_FOUND');
+      expect(result.error.code).toBe('NOT_FOUND');
     }
 
     registry.clear();
   });
 
-  await test('unstake() fails if amount exceeds stake', async () => {
+  it('unstake() fails if amount exceeds stake', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('unstaker2');
     const initialStake = DEFAULT_STAKING_CONFIG.minimumStake;
@@ -418,15 +360,15 @@ async function runStakingTests(): Promise<void> {
     await registry.register(address, { amount: initialStake });
     const result = await registry.unstake(address, { amount: initialStake + 1n });
 
-    assert(isErr(result), 'Unstake should fail');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assertEqual(result.error.code, 'INSUFFICIENT_STAKE');
+      expect(result.error.code).toBe('INSUFFICIENT_STAKE');
     }
 
     registry.clear();
   });
 
-  await test('unstake() jails validator when below minimum', async () => {
+  it('unstake() jails validator when below minimum', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('unstaker3');
     const initialStake = DEFAULT_STAKING_CONFIG.minimumStake;
@@ -434,21 +376,21 @@ async function runStakingTests(): Promise<void> {
     await registry.register(address, { amount: initialStake });
     const result = await registry.unstake(address, { amount: initialStake / 2n + 1n });
 
-    assert(isOk(result), 'Unstake should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.status, 'jailed');
+      expect(result.value.status).toBe('jailed');
     }
 
     registry.clear();
   });
-}
+});
 
 // =============================================================================
 // Slashing Tests
 // =============================================================================
 
-async function runSlashingTests(): Promise<void> {
-  await test('slash() applies minor severity correctly (1%)', async () => {
+describe('Slashing', () => {
+  it('slash() applies minor severity correctly (1%)', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('slash1');
     const initialStake = 1000000000000000000n; // 1 ETH
@@ -458,23 +400,23 @@ async function runSlashingTests(): Promise<void> {
     const conditions = createSlashingConditions('prolonged_unavailability', { type: 'timeout' }, 'minor');
     const result = await registry.slash(address, conditions);
 
-    assert(isOk(result), 'Slash should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
       const expectedSlash = initialStake / 100n; // 1%
-      assertEqual(result.value.amount, expectedSlash);
+      expect(result.value.amount).toBe(expectedSlash);
     }
 
     const validatorResult = await registry.getValidator(address);
     if (isOk(validatorResult) && validatorResult.value) {
       const expectedRemaining = initialStake - initialStake / 100n;
-      assertEqual(validatorResult.value.stakeAmount, expectedRemaining);
-      assertEqual(validatorResult.value.status, 'slashed');
+      expect(validatorResult.value.stakeAmount).toBe(expectedRemaining);
+      expect(validatorResult.value.status).toBe('slashed');
     }
 
     registry.clear();
   });
 
-  await test('slash() applies moderate severity correctly (5%)', async () => {
+  it('slash() applies moderate severity correctly (5%)', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('slash2');
     const initialStake = 1000000000000000000n; // 1 ETH
@@ -484,16 +426,16 @@ async function runSlashingTests(): Promise<void> {
     const conditions = createSlashingConditions('unavailable_content', { type: 'timeout' }, 'moderate');
     const result = await registry.slash(address, conditions);
 
-    assert(isOk(result), 'Slash should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
       const expectedSlash = (initialStake * 5n) / 100n; // 5%
-      assertEqual(result.value.amount, expectedSlash);
+      expect(result.value.amount).toBe(expectedSlash);
     }
 
     registry.clear();
   });
 
-  await test('slash() applies severe severity correctly (25%)', async () => {
+  it('slash() applies severe severity correctly (25%)', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('slash3');
     const initialStake = 1000000000000000000n; // 1 ETH
@@ -503,16 +445,16 @@ async function runSlashingTests(): Promise<void> {
     const conditions = createSlashingConditions('invalid_data', { type: 'hash_mismatch' }, 'severe');
     const result = await registry.slash(address, conditions);
 
-    assert(isOk(result), 'Slash should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
       const expectedSlash = (initialStake * 25n) / 100n; // 25%
-      assertEqual(result.value.amount, expectedSlash);
+      expect(result.value.amount).toBe(expectedSlash);
     }
 
     registry.clear();
   });
 
-  await test('slash() applies critical severity and ejects (100%)', async () => {
+  it('slash() applies critical severity and ejects (100%)', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('slash4');
     const initialStake = DEFAULT_STAKING_CONFIG.minimumStake;
@@ -522,36 +464,36 @@ async function runSlashingTests(): Promise<void> {
     const conditions = createSlashingConditions('collusion', { type: 'other' }, 'critical');
     const result = await registry.slash(address, conditions);
 
-    assert(isOk(result), 'Slash should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.amount, initialStake); // 100%
+      expect(result.value.amount).toBe(initialStake); // 100%
     }
 
     const validatorResult = await registry.getValidator(address);
     if (isOk(validatorResult) && validatorResult.value) {
-      assertEqual(validatorResult.value.stakeAmount, 0n);
-      assertEqual(validatorResult.value.status, 'ejected');
+      expect(validatorResult.value.stakeAmount).toBe(0n);
+      expect(validatorResult.value.status).toBe('ejected');
     }
 
     registry.clear();
   });
 
-  await test('slash() fails for unregistered validator', async () => {
+  it('slash() fails for unregistered validator', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('unknown3');
 
     const conditions = createSlashingConditions('invalid_data', { type: 'hash_mismatch' });
     const result = await registry.slash(address, conditions);
 
-    assert(isErr(result), 'Slash should fail');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assertEqual(result.error.code, 'NOT_FOUND');
+      expect(result.error.code).toBe('NOT_FOUND');
     }
 
     registry.clear();
   });
 
-  await test('slash() fails when slashing is disabled', async () => {
+  it('slash() fails when slashing is disabled', async () => {
     const registry = createValidatorRegistry({ slashingEnabled: false });
     const address = createTestAddress('slash5');
 
@@ -560,15 +502,15 @@ async function runSlashingTests(): Promise<void> {
     const conditions = createSlashingConditions('invalid_data', { type: 'hash_mismatch' });
     const result = await registry.slash(address, conditions);
 
-    assert(isErr(result), 'Slash should fail when disabled');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assertEqual(result.error.code, 'SLASHING_DISABLED');
+      expect(result.error.code).toBe('SLASHING_DISABLED');
     }
 
     registry.clear();
   });
 
-  await test('slash() records slashing history', async () => {
+  it('slash() records slashing history', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('slash6');
 
@@ -580,15 +522,15 @@ async function runSlashingTests(): Promise<void> {
 
     const validatorResult = await registry.getValidator(address);
     if (isOk(validatorResult) && validatorResult.value) {
-      assertEqual(validatorResult.value.slashingHistory.length, 2);
-      assertEqual(validatorResult.value.failedValidations, 2);
-      assertGreaterThan(validatorResult.value.totalSlashed, 0n);
+      expect(validatorResult.value.slashingHistory.length).toBe(2);
+      expect(validatorResult.value.failedValidations).toBe(2);
+      expect(validatorResult.value.totalSlashed).toBeGreaterThan(0n);
     }
 
     registry.clear();
   });
 
-  await test('slash() ejects when stake falls below minimum', async () => {
+  it('slash() ejects when stake falls below minimum', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('slash7');
     // Just above minimum so severe slash drops below
@@ -602,60 +544,60 @@ async function runSlashingTests(): Promise<void> {
 
     const validatorResult = await registry.getValidator(address);
     if (isOk(validatorResult) && validatorResult.value) {
-      assertEqual(validatorResult.value.status, 'ejected');
+      expect(validatorResult.value.status).toBe('ejected');
     }
 
     registry.clear();
   });
 
-  await test('SLASH_PERCENTAGES has correct values', () => {
-    assertEqual(SLASH_PERCENTAGES.minor, 1);
-    assertEqual(SLASH_PERCENTAGES.moderate, 5);
-    assertEqual(SLASH_PERCENTAGES.severe, 25);
-    assertEqual(SLASH_PERCENTAGES.critical, 100);
+  it('SLASH_PERCENTAGES has correct values', () => {
+    expect(SLASH_PERCENTAGES.minor).toBe(1);
+    expect(SLASH_PERCENTAGES.moderate).toBe(5);
+    expect(SLASH_PERCENTAGES.severe).toBe(25);
+    expect(SLASH_PERCENTAGES.critical).toBe(100);
   });
 
-  await test('DEFAULT_SEVERITY has correct mappings', () => {
-    assertEqual(DEFAULT_SEVERITY.invalid_data, 'severe');
-    assertEqual(DEFAULT_SEVERITY.unavailable_content, 'moderate');
-    assertEqual(DEFAULT_SEVERITY.conflicting_attestation, 'critical');
-    assertEqual(DEFAULT_SEVERITY.prolonged_unavailability, 'minor');
-    assertEqual(DEFAULT_SEVERITY.invalid_receipt, 'severe');
-    assertEqual(DEFAULT_SEVERITY.collusion, 'critical');
+  it('DEFAULT_SEVERITY has correct mappings', () => {
+    expect(DEFAULT_SEVERITY.invalid_data).toBe('severe');
+    expect(DEFAULT_SEVERITY.unavailable_content).toBe('moderate');
+    expect(DEFAULT_SEVERITY.conflicting_attestation).toBe('critical');
+    expect(DEFAULT_SEVERITY.prolonged_unavailability).toBe('minor');
+    expect(DEFAULT_SEVERITY.invalid_receipt).toBe('severe');
+    expect(DEFAULT_SEVERITY.collusion).toBe('critical');
   });
-}
+});
 
 // =============================================================================
 // Detection Hook Tests
 // =============================================================================
 
-async function runDetectionHookTests(): Promise<void> {
-  await test('detectInvalidDataSlash() returns null when hashes match', () => {
+describe('Detection Hooks', () => {
+  it('detectInvalidDataSlash() returns null when hashes match', () => {
     const receipt = createTestReceipt();
     const hash = createTestHash('same');
 
     const conditions = detectInvalidDataSlash(receipt, hash, hash);
 
-    assertEqual(conditions, null);
+    expect(conditions).toBeNull();
   });
 
-  await test('detectInvalidDataSlash() returns conditions when hashes differ', () => {
+  it('detectInvalidDataSlash() returns conditions when hashes differ', () => {
     const receipt = createTestReceipt();
     const expectedHash = createTestHash('expected');
     const actualHash = createTestHash('actual');
 
     const conditions = detectInvalidDataSlash(receipt, expectedHash, actualHash);
 
-    assert(conditions !== null, 'Should return conditions');
-    assertEqual(conditions!.reason, 'invalid_data');
-    assertEqual(conditions!.severity, 'severe');
-    assertEqual(conditions!.evidence.type, 'hash_mismatch');
-    assertEqual(conditions!.evidence.expected, expectedHash);
-    assertEqual(conditions!.evidence.actual, actualHash);
-    assert(conditions!.evidence.relatedIds?.includes(receipt.id) === true, 'Should include receipt ID');
+    expect(conditions).not.toBeNull();
+    expect(conditions!.reason).toBe('invalid_data');
+    expect(conditions!.severity).toBe('severe');
+    expect(conditions!.evidence.type).toBe('hash_mismatch');
+    expect(conditions!.evidence.expected).toBe(expectedHash);
+    expect(conditions!.evidence.actual).toBe(actualHash);
+    expect(conditions!.evidence.relatedIds?.includes(receipt.id)).toBe(true);
   });
 
-  await test('detectUnavailableContentSlash() returns null within grace period', () => {
+  it('detectUnavailableContentSlash() returns null within grace period', () => {
     const validatorAddress = createTestAddress('validator');
     const contentHash = createTestHash('content');
     const feedId = createTestFeedId();
@@ -668,10 +610,10 @@ async function runDetectionHookTests(): Promise<void> {
       announcedAt
     );
 
-    assertEqual(conditions, null);
+    expect(conditions).toBeNull();
   });
 
-  await test('detectUnavailableContentSlash() returns conditions after grace period', () => {
+  it('detectUnavailableContentSlash() returns conditions after grace period', () => {
     const validatorAddress = createTestAddress('validator');
     const contentHash = createTestHash('content');
     const feedId = createTestFeedId();
@@ -685,13 +627,13 @@ async function runDetectionHookTests(): Promise<void> {
       announcedAt
     );
 
-    assert(conditions !== null, 'Should return conditions');
-    assertEqual(conditions!.reason, 'unavailable_content');
-    assertEqual(conditions!.severity, 'moderate');
-    assertEqual(conditions!.evidence.type, 'timeout');
+    expect(conditions).not.toBeNull();
+    expect(conditions!.reason).toBe('unavailable_content');
+    expect(conditions!.severity).toBe('moderate');
+    expect(conditions!.evidence.type).toBe('timeout');
   });
 
-  await test('detectUnavailableContentSlash() respects custom config grace period', () => {
+  it('detectUnavailableContentSlash() respects custom config grace period', () => {
     const validatorAddress = createTestAddress('validator');
     const contentHash = createTestHash('content');
     const feedId = createTestFeedId();
@@ -706,10 +648,10 @@ async function runDetectionHookTests(): Promise<void> {
       { ...DEFAULT_STAKING_CONFIG, unavailabilityGracePeriod: customGrace }
     );
 
-    assert(conditions !== null, 'Should return conditions with custom grace period');
+    expect(conditions).not.toBeNull();
   });
 
-  await test('detectConflictingAttestationSlash() returns critical conditions', () => {
+  it('detectConflictingAttestationSlash() returns critical conditions', () => {
     const validatorAddress = createTestAddress('validator');
     const feedId = createTestFeedId();
     const hash1 = createTestHash('hash1');
@@ -724,33 +666,33 @@ async function runDetectionHookTests(): Promise<void> {
       attestationIds
     );
 
-    assertEqual(conditions.reason, 'conflicting_attestation');
-    assertEqual(conditions.severity, 'critical');
-    assertEqual(conditions.evidence.type, 'conflicting_signatures');
-    assert(conditions.evidence.relatedIds?.includes('att1') === true, 'Should include first attestation');
-    assert(conditions.evidence.relatedIds?.includes('att2') === true, 'Should include second attestation');
+    expect(conditions.reason).toBe('conflicting_attestation');
+    expect(conditions.severity).toBe('critical');
+    expect(conditions.evidence.type).toBe('conflicting_signatures');
+    expect(conditions.evidence.relatedIds?.includes('att1')).toBe(true);
+    expect(conditions.evidence.relatedIds?.includes('att2')).toBe(true);
   });
 
-  await test('detectInvalidReceiptSlash() returns severe conditions', () => {
+  it('detectInvalidReceiptSlash() returns severe conditions', () => {
     const receipt = createTestReceipt();
     const reason = 'Invalid signature';
 
     const conditions = detectInvalidReceiptSlash(receipt, reason);
 
-    assertEqual(conditions.reason, 'invalid_receipt');
-    assertEqual(conditions.severity, 'severe');
-    assertEqual(conditions.evidence.type, 'receipt_fraud');
-    assertEqual(conditions.evidence.actual, reason);
-    assert(conditions.evidence.relatedIds?.includes(receipt.id) === true, 'Should include receipt ID');
+    expect(conditions.reason).toBe('invalid_receipt');
+    expect(conditions.severity).toBe('severe');
+    expect(conditions.evidence.type).toBe('receipt_fraud');
+    expect(conditions.evidence.actual).toBe(reason);
+    expect(conditions.evidence.relatedIds?.includes(receipt.id)).toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Query Tests
 // =============================================================================
 
-async function runQueryTests(): Promise<void> {
-  await test('getActiveValidators() returns only active validators', async () => {
+describe('Query', () => {
+  it('getActiveValidators() returns only active validators', async () => {
     const registry = createValidatorRegistry();
 
     // Register multiple validators with different states
@@ -767,18 +709,18 @@ async function runQueryTests(): Promise<void> {
 
     const result = await registry.getActiveValidators();
 
-    assert(isOk(result), 'getActiveValidators should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.length, 2);
-      assert(result.value.some((v) => v.address === active1), 'Should include active1');
-      assert(result.value.some((v) => v.address === active2), 'Should include active2');
-      assert(!result.value.some((v) => v.address === jailed), 'Should not include jailed');
+      expect(result.value.length).toBe(2);
+      expect(result.value.some((v) => v.address === active1)).toBe(true);
+      expect(result.value.some((v) => v.address === active2)).toBe(true);
+      expect(result.value.some((v) => v.address === jailed)).toBe(false);
     }
 
     registry.clear();
   });
 
-  await test('isActiveValidator() returns true for active validator', async () => {
+  it('isActiveValidator() returns true for active validator', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('active');
 
@@ -786,15 +728,15 @@ async function runQueryTests(): Promise<void> {
 
     const result = await registry.isActiveValidator(address);
 
-    assert(isOk(result), 'isActiveValidator should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value, true);
+      expect(result.value).toBe(true);
     }
 
     registry.clear();
   });
 
-  await test('isActiveValidator() returns false for jailed validator', async () => {
+  it('isActiveValidator() returns false for jailed validator', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('jailed');
 
@@ -803,29 +745,29 @@ async function runQueryTests(): Promise<void> {
 
     const result = await registry.isActiveValidator(address);
 
-    assert(isOk(result), 'isActiveValidator should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value, false);
+      expect(result.value).toBe(false);
     }
 
     registry.clear();
   });
 
-  await test('isActiveValidator() returns false for unregistered address', async () => {
+  it('isActiveValidator() returns false for unregistered address', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('unknown');
 
     const result = await registry.isActiveValidator(address);
 
-    assert(isOk(result), 'isActiveValidator should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value, false);
+      expect(result.value).toBe(false);
     }
 
     registry.clear();
   });
 
-  await test('getValidator() returns validator info', async () => {
+  it('getValidator() returns validator info', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('validator');
 
@@ -833,30 +775,30 @@ async function runQueryTests(): Promise<void> {
 
     const result = await registry.getValidator(address);
 
-    assert(isOk(result), 'getValidator should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assert(result.value !== null, 'Should return validator');
-      assertEqual(result.value!.address, address);
+      expect(result.value).not.toBeNull();
+      expect(result.value!.address).toBe(address);
     }
 
     registry.clear();
   });
 
-  await test('getValidator() returns null for unknown address', async () => {
+  it('getValidator() returns null for unknown address', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('unknown');
 
     const result = await registry.getValidator(address);
 
-    assert(isOk(result), 'getValidator should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value, null);
+      expect(result.value).toBeNull();
     }
 
     registry.clear();
   });
 
-  await test('getValidatorsForFeed() returns validators assigned to feed', async () => {
+  it('getValidatorsForFeed() returns validators assigned to feed', async () => {
     const registry = createValidatorRegistry();
     const feed1 = createTestFeedId();
     const feed2 = createTestFeedId();
@@ -870,21 +812,21 @@ async function runQueryTests(): Promise<void> {
     await registry.register(validator3, { amount: DEFAULT_STAKING_CONFIG.minimumStake, feeds: [feed2] });
 
     const result1 = await registry.getValidatorsForFeed(feed1);
-    assert(isOk(result1), 'getValidatorsForFeed should succeed');
+    expect(isOk(result1)).toBe(true);
     if (isOk(result1)) {
-      assertEqual(result1.value.length, 2);
+      expect(result1.value.length).toBe(2);
     }
 
     const result2 = await registry.getValidatorsForFeed(feed2);
-    assert(isOk(result2), 'getValidatorsForFeed should succeed');
+    expect(isOk(result2)).toBe(true);
     if (isOk(result2)) {
-      assertEqual(result2.value.length, 2);
+      expect(result2.value.length).toBe(2);
     }
 
     registry.clear();
   });
 
-  await test('getValidatorsForFeed() excludes non-active validators', async () => {
+  it('getValidatorsForFeed() excludes non-active validators', async () => {
     const registry = createValidatorRegistry();
     const feedId = createTestFeedId();
 
@@ -899,30 +841,30 @@ async function runQueryTests(): Promise<void> {
 
     const result = await registry.getValidatorsForFeed(feedId);
 
-    assert(isOk(result), 'getValidatorsForFeed should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.length, 1);
-      assertEqual(result.value[0].address, active);
+      expect(result.value.length).toBe(1);
+      expect(result.value[0].address).toBe(active);
     }
 
     registry.clear();
   });
 
-  await test('getValidatorsForFeed() returns empty for unknown feed', async () => {
+  it('getValidatorsForFeed() returns empty for unknown feed', async () => {
     const registry = createValidatorRegistry();
     const feedId = createTestFeedId();
 
     const result = await registry.getValidatorsForFeed(feedId);
 
-    assert(isOk(result), 'getValidatorsForFeed should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value.length, 0);
+      expect(result.value.length).toBe(0);
     }
 
     registry.clear();
   });
 
-  await test('getTotalStaked() returns sum of all stakes', async () => {
+  it('getTotalStaked() returns sum of all stakes', async () => {
     const registry = createValidatorRegistry();
 
     const v1 = createTestAddress('v1');
@@ -935,34 +877,34 @@ async function runQueryTests(): Promise<void> {
 
     const result = await registry.getTotalStaked();
 
-    assert(isOk(result), 'getTotalStaked should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value, stake1 + stake2);
+      expect(result.value).toBe(stake1 + stake2);
     }
 
     registry.clear();
   });
 
-  await test('getTotalStaked() returns 0 with no validators', async () => {
+  it('getTotalStaked() returns 0 with no validators', async () => {
     const registry = createValidatorRegistry();
 
     const result = await registry.getTotalStaked();
 
-    assert(isOk(result), 'getTotalStaked should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value, 0n);
+      expect(result.value).toBe(0n);
     }
 
     registry.clear();
   });
-}
+});
 
 // =============================================================================
 // Receipt Verification Tests
 // =============================================================================
 
-async function runReceiptVerificationTests(): Promise<void> {
-  await test('verifyReceiptForSlashing() returns null for non-validator sender', async () => {
+describe('Receipt Verification', () => {
+  it('verifyReceiptForSlashing() returns null for non-validator sender', async () => {
     const registry = createValidatorRegistry();
     const receipt = createTestReceipt();
 
@@ -970,15 +912,15 @@ async function runReceiptVerificationTests(): Promise<void> {
       signatureValid: true,
     });
 
-    assert(isOk(result), 'Verification should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value, null);
+      expect(result.value).toBeNull();
     }
 
     registry.clear();
   });
 
-  await test('verifyReceiptForSlashing() returns conditions for invalid signature', async () => {
+  it('verifyReceiptForSlashing() returns conditions for invalid signature', async () => {
     const registry = createValidatorRegistry();
     const validatorAddress = createTestAddress('validator');
 
@@ -990,15 +932,15 @@ async function runReceiptVerificationTests(): Promise<void> {
       signatureValid: false,
     });
 
-    assert(isOk(result), 'Verification should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result) && result.value) {
-      assertEqual(result.value.reason, 'invalid_receipt');
+      expect(result.value.reason).toBe('invalid_receipt');
     }
 
     registry.clear();
   });
 
-  await test('verifyReceiptForSlashing() returns conditions for hash mismatch', async () => {
+  it('verifyReceiptForSlashing() returns conditions for hash mismatch', async () => {
     const registry = createValidatorRegistry();
     const validatorAddress = createTestAddress('validator');
 
@@ -1014,15 +956,15 @@ async function runReceiptVerificationTests(): Promise<void> {
       actualHash,
     });
 
-    assert(isOk(result), 'Verification should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result) && result.value) {
-      assertEqual(result.value.reason, 'invalid_data');
+      expect(result.value.reason).toBe('invalid_data');
     }
 
     registry.clear();
   });
 
-  await test('verifyReceiptForSlashing() returns null for valid receipt', async () => {
+  it('verifyReceiptForSlashing() returns null for valid receipt', async () => {
     const registry = createValidatorRegistry();
     const validatorAddress = createTestAddress('validator');
     const hash = createTestHash('same');
@@ -1037,21 +979,21 @@ async function runReceiptVerificationTests(): Promise<void> {
       actualHash: hash,
     });
 
-    assert(isOk(result), 'Verification should succeed');
+    expect(isOk(result)).toBe(true);
     if (isOk(result)) {
-      assertEqual(result.value, null);
+      expect(result.value).toBeNull();
     }
 
     registry.clear();
   });
-}
+});
 
 // =============================================================================
 // Slashing Record Tests
 // =============================================================================
 
-async function runSlashingRecordTests(): Promise<void> {
-  await test('getSlashingRecord() returns stored record', async () => {
+describe('Slashing Records', () => {
+  it('getSlashingRecord() returns stored record', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('validator');
 
@@ -1059,26 +1001,26 @@ async function runSlashingRecordTests(): Promise<void> {
 
     const slashResult = await registry.slash(address, createSlashingConditions('invalid_data', { type: 'hash_mismatch' }));
 
-    assert(isOk(slashResult), 'Slash should succeed');
+    expect(isOk(slashResult)).toBe(true);
     if (isOk(slashResult)) {
       const record = registry.getSlashingRecord(slashResult.value.id);
-      assert(record !== undefined, 'Should find record');
-      assertEqual(record?.id, slashResult.value.id);
+      expect(record).not.toBe(undefined);
+      expect(record?.id).toBe(slashResult.value.id);
     }
 
     registry.clear();
   });
 
-  await test('getSlashingRecord() returns undefined for unknown ID', () => {
+  it('getSlashingRecord() returns undefined for unknown ID', () => {
     const registry = createValidatorRegistry();
 
     const record = registry.getSlashingRecord('unknown-id');
-    assertEqual(record, undefined);
+    expect(record).toBe(undefined);
 
     registry.clear();
   });
 
-  await test('getAllSlashingRecords() returns all records', async () => {
+  it('getAllSlashingRecords() returns all records', async () => {
     const registry = createValidatorRegistry();
 
     const v1 = createTestAddress('v1');
@@ -1092,12 +1034,12 @@ async function runSlashingRecordTests(): Promise<void> {
     await registry.slash(v1, createSlashingConditions('invalid_receipt', { type: 'receipt_fraud' }, 'minor'));
 
     const records = registry.getAllSlashingRecords();
-    assertEqual(records.length, 3);
+    expect(records.length).toBe(3);
 
     registry.clear();
   });
 
-  await test('clear() removes all data', async () => {
+  it('clear() removes all data', async () => {
     const registry = createValidatorRegistry();
     const address = createTestAddress('validator');
 
@@ -1107,69 +1049,9 @@ async function runSlashingRecordTests(): Promise<void> {
     registry.clear();
 
     const validatorResult = await registry.getValidator(address);
-    assert(isOk(validatorResult) && validatorResult.value === null, 'Validator should be cleared');
+    expect(isOk(validatorResult) && validatorResult.value === null).toBe(true);
 
     const records = registry.getAllSlashingRecords();
-    assertEqual(records.length, 0);
+    expect(records.length).toBe(0);
   });
-}
-
-// =============================================================================
-// Test Runner
-// =============================================================================
-
-export async function runAllStakingTests(): Promise<{
-  passed: number;
-  failed: number;
-  results: TestResult[];
-}> {
-  // Clear results from any previous run
-  results.length = 0;
-
-  console.log('=== D4DA Staking Unit Tests ===\n');
-
-  console.log('--- Factory Function Tests ---');
-  await runFactoryTests();
-
-  console.log('\n--- Validator Registration Tests ---');
-  await runRegistrationTests();
-
-  console.log('\n--- Staking and Unstaking Tests ---');
-  await runStakingTests();
-
-  console.log('\n--- Slashing Tests ---');
-  await runSlashingTests();
-
-  console.log('\n--- Detection Hook Tests ---');
-  await runDetectionHookTests();
-
-  console.log('\n--- Query Tests ---');
-  await runQueryTests();
-
-  console.log('\n--- Receipt Verification Tests ---');
-  await runReceiptVerificationTests();
-
-  console.log('\n--- Slashing Record Tests ---');
-  await runSlashingRecordTests();
-
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed).length;
-
-  console.log('\n=== Summary ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-
-  if (failed > 0) {
-    console.log('\nFailed tests:');
-    results.filter((r) => !r.passed).forEach((r) => {
-      console.log(`  - ${r.name}: ${r.error}`);
-    });
-  }
-
-  return { passed, failed, results };
-}
-
-// Auto-run if loaded directly
-if (typeof window !== 'undefined') {
-  (window as any).runStakingTests = runAllStakingTests;
-}
+});

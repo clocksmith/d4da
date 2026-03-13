@@ -724,6 +724,12 @@ export class KademliaDHT {
       this.refreshTimer = undefined;
     }
 
+    // Clear all pending request timeouts to prevent post-shutdown firing
+    for (const req of this.pendingRequests.values()) {
+      clearTimeout(req.timeout);
+    }
+    this.pendingRequests.clear();
+
     this.routingTable.clear();
     this.contentProviders.clear();
     this.bootstrapped = false;

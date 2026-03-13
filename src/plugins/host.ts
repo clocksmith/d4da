@@ -775,6 +775,14 @@ send('ready', { pluginId: initData.pluginId });
       case 'ui.prompt':
         return this.handlePrompt(args[0] as PromptOptions);
 
+      case 'ui.modal':
+        // Reject modal content - modal rendering must be handled by the host UI
+        // Plugin-supplied HTML is not rendered to prevent XSS
+        return { id: args[0], status: 'rejected', reason: 'Modal rendering not supported' };
+
+      case 'ui.modal.close':
+        return null;
+
       case 'ui.hideLoading':
         return null;
 

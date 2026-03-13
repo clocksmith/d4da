@@ -11,6 +11,28 @@
  * Note: These tests mock WebSocket since no network is available.
  */
 
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+
+// Stub CloseEvent for Node test environment (MockWebSocket calls `new CloseEvent('close')`)
+beforeAll(() => {
+  vi.stubGlobal('CloseEvent', class CloseEvent {
+    type: string;
+    code: number;
+    reason: string;
+    wasClean: boolean;
+    constructor(type: string, init?: { code?: number; reason?: string; wasClean?: boolean }) {
+      this.type = type;
+      this.code = init?.code ?? 1000;
+      this.reason = init?.reason ?? '';
+      this.wasClean = init?.wasClean ?? true;
+    }
+  });
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
 import {
   SignalingClient,
   createSignalingClient,
@@ -22,59 +44,6 @@ import {
 } from '../signaling';
 import type { Hash, PeerId } from '../../catalog/types';
 import { isOk, isErr } from '../../lib/result';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => Promise<void> | void): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`[PASS] ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`[FAIL] ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message?: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(message ?? 'Expected value to exist');
-  }
-}
 
 // =============================================================================
 // Mock WebSocket
@@ -231,14 +200,14 @@ function createTestUrl(): string {
 // SignalingClient Instantiation Tests
 // =============================================================================
 
-async function runInstantiationTests(): Promise<void> {
-  await test('SignalingClient can be instantiated with URL only', () => {
+describe('Instantiation Tests', () => {
+  it('SignalingClient can be instantiated with URL only', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assert(client !== undefined, 'Should create SignalingClient instance');
-    assert(client instanceof SignalingClient, 'Should be SignalingClient instance');
+    expect(client !== undefined).toBe(true);
+    expect(client instanceof SignalingClient).toBe(true);
   });
 
-  await test('SignalingClient can be instantiated with URL and handlers', () => {
+  it('SignalingClient can be instantiated with URL and handlers', () => {
     const handlers: SignalingEventHandlers = {
       onOffer: () => {},
       onAnswer: () => {},
@@ -246,41 +215,40 @@ async function runInstantiationTests(): Promise<void> {
     };
 
     const client = new SignalingClient('ws://localhost:8080', handlers);
-    assert(client !== undefined, 'Should create SignalingClient with handlers');
+    expect(client !== undefined).toBe(true);
   });
 
-  await test('SignalingClient initial state is disconnected', () => {
+  it('SignalingClient initial state is disconnected', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assertEqual(client.getState(), 'disconnected', 'Initial state should be disconnected');
+    expect(client.getState()).toBe('disconnected');
   });
 
-  await test('SignalingClient initial peerId is null', () => {
+  it('SignalingClient initial peerId is null', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assertEqual(client.getPeerId(), null, 'Initial peerId should be null');
+    expect(client.getPeerId()).toBe(null);
   });
 
-  await test('SignalingClient isReady() returns false initially', () => {
+  it('SignalingClient isReady() returns false initially', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assertEqual(client.isReady(), false, 'Should not be ready initially');
+    expect(client.isReady()).toBe(false);
   });
-}
+});
 
 // =============================================================================
 // State Management Tests
 // =============================================================================
 
-async function runStateManagementTests(): Promise<void> {
-  await test('getState() returns current state', () => {
+describe('State Management Tests', () => {
+  it('getState() returns current state', () => {
     const client = new SignalingClient('ws://localhost:8080');
     const state = client.getState();
 
-    assert(
-      ['disconnected', 'connecting', 'connected', 'registered'].includes(state),
-      'State should be valid SignalingState'
-    );
+    expect(
+      ['disconnected', 'connecting', 'connected', 'registered'].includes(state)
+    ).toBe(true);
   });
 
-  await test('state transitions from disconnected to connecting on connect()', async () => {
+  it('state transitions from disconnected to connecting on connect()', async () => {
     installMockWebSocket();
 
     try {
@@ -294,26 +262,26 @@ async function runStateManagementTests(): Promise<void> {
       await connectPromise;
 
       // After successful connection, state should be connected
-      assertEqual(client.getState(), 'connected', 'Should be connected after connect()');
+      expect(client.getState()).toBe('connected');
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('state transitions to connected on successful WebSocket open', async () => {
+  it('state transitions to connected on successful WebSocket open', async () => {
     installMockWebSocket();
 
     try {
       const client = new SignalingClient(createTestUrl());
       await client.connect();
 
-      assertEqual(client.getState(), 'connected', 'State should be connected');
+      expect(client.getState()).toBe('connected');
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('state transitions to registered after successful registration', async () => {
+  it('state transitions to registered after successful registration', async () => {
     installMockWebSocket();
 
     try {
@@ -331,13 +299,13 @@ async function runStateManagementTests(): Promise<void> {
 
       await registerPromise;
 
-      assertEqual(client.getState(), 'registered', 'State should be registered');
+      expect(client.getState()).toBe('registered');
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('state transitions to disconnected on close()', async () => {
+  it('state transitions to disconnected on close()', async () => {
     installMockWebSocket();
 
     try {
@@ -346,22 +314,22 @@ async function runStateManagementTests(): Promise<void> {
 
       client.close();
 
-      assertEqual(client.getState(), 'disconnected', 'State should be disconnected after close');
+      expect(client.getState()).toBe('disconnected');
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('isReady() returns true only when registered', async () => {
+  it('isReady() returns true only when registered', async () => {
     installMockWebSocket();
 
     try {
       const client = new SignalingClient(createTestUrl());
 
-      assertEqual(client.isReady(), false, 'Should not be ready when disconnected');
+      expect(client.isReady()).toBe(false);
 
       await client.connect();
-      assertEqual(client.isReady(), false, 'Should not be ready when just connected');
+      expect(client.isReady()).toBe(false);
 
       const peerId = createTestPeerId('test');
       const registerPromise = client.register(peerId);
@@ -370,85 +338,85 @@ async function runStateManagementTests(): Promise<void> {
       mock?.simulateMessage({ type: 'registered', peerId: peerId });
 
       await registerPromise;
-      assertEqual(client.isReady(), true, 'Should be ready when registered');
+      expect(client.isReady()).toBe(true);
     } finally {
       restoreMockWebSocket();
     }
   });
-}
+});
 
 // =============================================================================
 // API Methods Tests
 // =============================================================================
 
-async function runApiMethodsTests(): Promise<void> {
-  await test('SignalingClient has connect method', () => {
+describe('API Methods Tests', () => {
+  it('SignalingClient has connect method', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assert(typeof client.connect === 'function', 'Should have connect method');
+    expect(typeof client.connect === 'function').toBe(true);
   });
 
-  await test('SignalingClient has register method', () => {
+  it('SignalingClient has register method', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assert(typeof client.register === 'function', 'Should have register method');
+    expect(typeof client.register === 'function').toBe(true);
   });
 
-  await test('SignalingClient has announce method', () => {
+  it('SignalingClient has announce method', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assert(typeof client.announce === 'function', 'Should have announce method');
+    expect(typeof client.announce === 'function').toBe(true);
   });
 
-  await test('SignalingClient has findProviders method', () => {
+  it('SignalingClient has findProviders method', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assert(typeof client.findProviders === 'function', 'Should have findProviders method');
+    expect(typeof client.findProviders === 'function').toBe(true);
   });
 
-  await test('SignalingClient has sendOffer method', () => {
+  it('SignalingClient has sendOffer method', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assert(typeof client.sendOffer === 'function', 'Should have sendOffer method');
+    expect(typeof client.sendOffer === 'function').toBe(true);
   });
 
-  await test('SignalingClient has sendAnswer method', () => {
+  it('SignalingClient has sendAnswer method', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assert(typeof client.sendAnswer === 'function', 'Should have sendAnswer method');
+    expect(typeof client.sendAnswer === 'function').toBe(true);
   });
 
-  await test('SignalingClient has sendIceCandidate method', () => {
+  it('SignalingClient has sendIceCandidate method', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assert(typeof client.sendIceCandidate === 'function', 'Should have sendIceCandidate method');
+    expect(typeof client.sendIceCandidate === 'function').toBe(true);
   });
 
-  await test('SignalingClient has getState method', () => {
+  it('SignalingClient has getState method', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assert(typeof client.getState === 'function', 'Should have getState method');
+    expect(typeof client.getState === 'function').toBe(true);
   });
 
-  await test('SignalingClient has getPeerId method', () => {
+  it('SignalingClient has getPeerId method', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assert(typeof client.getPeerId === 'function', 'Should have getPeerId method');
+    expect(typeof client.getPeerId === 'function').toBe(true);
   });
 
-  await test('SignalingClient has isReady method', () => {
+  it('SignalingClient has isReady method', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assert(typeof client.isReady === 'function', 'Should have isReady method');
+    expect(typeof client.isReady === 'function').toBe(true);
   });
 
-  await test('SignalingClient has close method', () => {
+  it('SignalingClient has close method', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assert(typeof client.close === 'function', 'Should have close method');
+    expect(typeof client.close === 'function').toBe(true);
   });
 
-  await test('SignalingClient has stopReconnecting method', () => {
+  it('SignalingClient has stopReconnecting method', () => {
     const client = new SignalingClient('ws://localhost:8080');
-    assert(typeof client.stopReconnecting === 'function', 'Should have stopReconnecting method');
+    expect(typeof client.stopReconnecting === 'function').toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Event Handler Tests
 // =============================================================================
 
-async function runEventHandlerTests(): Promise<void> {
-  await test('onOffer handler is called on offer message', async () => {
+describe('Event Handler Tests', () => {
+  it('onOffer handler is called on offer message', async () => {
     installMockWebSocket();
 
     try {
@@ -473,14 +441,14 @@ async function runEventHandlerTests(): Promise<void> {
         sdp: 'v=0\r\n...',
       });
 
-      assertEqual(receivedFrom, 'peer-sender' as PeerId, 'Should receive correct from');
-      assertEqual(receivedSdp, 'v=0\r\n...', 'Should receive correct SDP');
+      expect(receivedFrom).toBe('peer-sender' as PeerId);
+      expect(receivedSdp).toBe('v=0\r\n...');
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('onAnswer handler is called on answer message', async () => {
+  it('onAnswer handler is called on answer message', async () => {
     installMockWebSocket();
 
     try {
@@ -505,14 +473,14 @@ async function runEventHandlerTests(): Promise<void> {
         sdp: 'v=0\r\nanswer...',
       });
 
-      assertEqual(receivedFrom, 'peer-answerer' as PeerId, 'Should receive correct from');
-      assertEqual(receivedSdp, 'v=0\r\nanswer...', 'Should receive correct SDP');
+      expect(receivedFrom).toBe('peer-answerer' as PeerId);
+      expect(receivedSdp).toBe('v=0\r\nanswer...');
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('onIceCandidate handler is called on ice-candidate message', async () => {
+  it('onIceCandidate handler is called on ice-candidate message', async () => {
     installMockWebSocket();
 
     try {
@@ -543,15 +511,15 @@ async function runEventHandlerTests(): Promise<void> {
         candidate: testCandidate,
       });
 
-      assertEqual(receivedFrom, 'peer-ice' as PeerId, 'Should receive correct from');
-      assertExists(receivedCandidate, 'Should receive candidate');
-      assertEqual(receivedCandidate!.sdpMid, '0', 'Should have correct sdpMid');
+      expect(receivedFrom).toBe('peer-ice' as PeerId);
+      expect(receivedCandidate).toBeDefined();
+      expect(receivedCandidate!.sdpMid).toBe('0');
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('onRegistered handler is called on registered message', async () => {
+  it('onRegistered handler is called on registered message', async () => {
     installMockWebSocket();
 
     try {
@@ -572,13 +540,13 @@ async function runEventHandlerTests(): Promise<void> {
         peerId: 'peer-registered-123',
       });
 
-      assertEqual(registeredPeerId, 'peer-registered-123' as PeerId, 'Should receive registered peerId');
+      expect(registeredPeerId).toBe('peer-registered-123' as PeerId);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('onProviders handler is called on providers message', async () => {
+  it('onProviders handler is called on providers message', async () => {
     installMockWebSocket();
 
     try {
@@ -603,15 +571,15 @@ async function runEventHandlerTests(): Promise<void> {
         providers: ['peer-1', 'peer-2', 'peer-3'],
       });
 
-      assertEqual(receivedHash, testHash, 'Should receive correct hash');
-      assertExists(receivedProviders, 'Should receive providers');
-      assertEqual(receivedProviders!.length, 3, 'Should have 3 providers');
+      expect(receivedHash).toBe(testHash);
+      expect(receivedProviders).toBeDefined();
+      expect(receivedProviders!.length).toBe(3);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('onPeerDisconnected handler is called on peer-disconnected message', async () => {
+  it('onPeerDisconnected handler is called on peer-disconnected message', async () => {
     installMockWebSocket();
 
     try {
@@ -632,13 +600,13 @@ async function runEventHandlerTests(): Promise<void> {
         peerId: 'peer-gone',
       });
 
-      assertEqual(disconnectedPeerId, 'peer-gone' as PeerId, 'Should receive disconnected peerId');
+      expect(disconnectedPeerId).toBe('peer-gone' as PeerId);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('onConnectionChange handler is called on connect', async () => {
+  it('onConnectionChange handler is called on connect', async () => {
     installMockWebSocket();
 
     try {
@@ -653,13 +621,13 @@ async function runEventHandlerTests(): Promise<void> {
       const client = new SignalingClient(createTestUrl(), handlers);
       await client.connect();
 
-      assertEqual(connectionState, true, 'Should receive connected=true');
+      expect(connectionState).toBe(true);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('onConnectionChange handler is called on disconnect', async () => {
+  it('onConnectionChange handler is called on disconnect', async () => {
     installMockWebSocket();
 
     try {
@@ -680,13 +648,13 @@ async function runEventHandlerTests(): Promise<void> {
       const mock = getMockWebSocket();
       mock?.simulateClose();
 
-      assertEqual(connectionState, false, 'Should receive connected=false on close');
+      expect(connectionState).toBe(false);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('onError handler is called on error message', async () => {
+  it('onError handler is called on error message', async () => {
     installMockWebSocket();
 
     try {
@@ -707,80 +675,80 @@ async function runEventHandlerTests(): Promise<void> {
         message: 'Test error message',
       });
 
-      assertExists(receivedError, 'Should receive error');
-      assertEqual(receivedError!.message, 'Test error message', 'Should have correct error message');
+      expect(receivedError).toBeDefined();
+      expect(receivedError!.message).toBe('Test error message');
     } finally {
       restoreMockWebSocket();
     }
   });
-}
+});
 
 // =============================================================================
 // Factory Function Tests
 // =============================================================================
 
-async function runFactoryFunctionTests(): Promise<void> {
-  await test('createSignalingClient() creates SignalingClient instance', () => {
+describe('Factory Function Tests', () => {
+  it('createSignalingClient() creates SignalingClient instance', () => {
     const client = createSignalingClient('ws://localhost:8080');
 
-    assert(client !== undefined, 'Should create client');
-    assert(client instanceof SignalingClient, 'Should be SignalingClient instance');
+    expect(client !== undefined).toBe(true);
+    expect(client instanceof SignalingClient).toBe(true);
   });
 
-  await test('createSignalingClient() accepts URL only', () => {
+  it('createSignalingClient() accepts URL only', () => {
     const client = createSignalingClient('ws://localhost:8080');
 
-    assert(client !== undefined, 'Should create client with URL only');
+    expect(client !== undefined).toBe(true);
   });
 
-  await test('createSignalingClient() accepts URL and handlers', () => {
+  it('createSignalingClient() accepts URL and handlers', () => {
     const handlers: SignalingEventHandlers = {
       onOffer: () => {},
     };
 
     const client = createSignalingClient('ws://localhost:8080', handlers);
 
-    assert(client !== undefined, 'Should create client with handlers');
+    expect(client !== undefined).toBe(true);
   });
 
-  await test('createSignalingClient() creates independent instances', () => {
+  it('createSignalingClient() creates independent instances', () => {
     const client1 = createSignalingClient('ws://localhost:8080');
     const client2 = createSignalingClient('ws://localhost:8080');
 
-    assert(client1 !== client2, 'Should be different instances');
+    expect(client1 !== client2).toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Singleton Function Tests
 // =============================================================================
 
-async function runSingletonTests(): Promise<void> {
-  await test('getSignalingClient() returns null initially', () => {
+describe('Singleton Tests', () => {
+  it('getSignalingClient() returns null initially', () => {
     // Note: This test assumes the singleton hasn't been initialized
     // In a real test environment, we'd need to reset the singleton
     const client = getSignalingClient();
 
     // Could be null or a previous instance depending on test order
-    assert(client === null || client instanceof SignalingClient, 'Should be null or SignalingClient');
+    expect(client === null || client instanceof SignalingClient).toBe(true);
   });
 
-  await test('initSignalingClient() creates and returns client', async () => {
+  it('initSignalingClient() creates and returns client', async () => {
     installMockWebSocket();
 
     try {
       const result = await initSignalingClient(createTestUrl());
 
-      assert(isOk(result), 'Should succeed');
+      expect(isOk(result)).toBe(true);
       if (isOk(result)) {
-        assert(result.value instanceof SignalingClient, 'Should return SignalingClient');
+        expect(result.value instanceof SignalingClient).toBe(true);
       }
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('initSignalingClient() accepts handlers', async () => {
+  it('initSignalingClient() accepts handlers', async () => {
     installMockWebSocket();
 
     try {
@@ -793,60 +761,60 @@ async function runSingletonTests(): Promise<void> {
 
       const result = await initSignalingClient(createTestUrl(), handlers);
 
-      assert(isOk(result), 'Should succeed');
-      assertEqual(handlerCalled, true, 'Handler should be called');
+      expect(isOk(result)).toBe(true);
+      expect(handlerCalled).toBe(true);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('getSignalingClient() returns initialized client', async () => {
+  it('getSignalingClient() returns initialized client', async () => {
     installMockWebSocket();
 
     try {
       const initResult = await initSignalingClient(createTestUrl());
-      assert(isOk(initResult), 'Init should succeed');
+      expect(isOk(initResult)).toBe(true);
 
       const client = getSignalingClient();
 
-      assertExists(client, 'Should return client');
-      assert(client instanceof SignalingClient, 'Should be SignalingClient');
+      expect(client).toBeDefined();
+      expect(client instanceof SignalingClient).toBe(true);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('initSignalingClient() closes previous client', async () => {
+  it('initSignalingClient() closes previous client', async () => {
     installMockWebSocket();
 
     try {
       // Initialize first client
       const result1 = await initSignalingClient(createTestUrl());
-      assert(isOk(result1), 'First init should succeed');
+      expect(isOk(result1)).toBe(true);
 
       // Initialize second client (should close first)
       const result2 = await initSignalingClient(createTestUrl());
-      assert(isOk(result2), 'Second init should succeed');
+      expect(isOk(result2)).toBe(true);
 
       // Get should return second client
       const current = getSignalingClient();
-      assertExists(current, 'Should have current client');
+      expect(current).toBeDefined();
 
       if (isOk(result2)) {
-        assertEqual(current, result2.value, 'Should be the second client');
+        expect(current).toBe(result2.value);
       }
     } finally {
       restoreMockWebSocket();
     }
   });
-}
+});
 
 // =============================================================================
 // Message Type Tests
 // =============================================================================
 
-async function runMessageTypeTests(): Promise<void> {
-  await test('register message is sent correctly', async () => {
+describe('Message Type Tests', () => {
+  it('register message is sent correctly', async () => {
     installMockWebSocket();
 
     try {
@@ -862,16 +830,16 @@ async function runMessageTypeTests(): Promise<void> {
       const mock = getMockWebSocket();
       const lastMessage = mock?.getLastSentMessage();
 
-      assertExists(lastMessage, 'Should send message');
-      assertEqual(lastMessage.type, 'register', 'Should be register type');
-      assertEqual((lastMessage as any).peerId, peerId, 'Should have correct peerId');
-      assertEqual((lastMessage as any).contentHashes?.length, 2, 'Should have content hashes');
+      expect(lastMessage).toBeDefined();
+      expect(lastMessage!.type).toBe('register');
+      expect((lastMessage as any).peerId).toBe(peerId);
+      expect((lastMessage as any).contentHashes?.length).toBe(2);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('announce message is sent correctly', async () => {
+  it('announce message is sent correctly', async () => {
     installMockWebSocket();
 
     try {
@@ -890,15 +858,15 @@ async function runMessageTypeTests(): Promise<void> {
 
       const lastMessage = mock?.getLastSentMessage();
 
-      assertExists(lastMessage, 'Should send message');
-      assertEqual(lastMessage.type, 'announce', 'Should be announce type');
-      assertEqual((lastMessage as any).contentHash, contentHash, 'Should have correct hash');
+      expect(lastMessage).toBeDefined();
+      expect(lastMessage!.type).toBe('announce');
+      expect((lastMessage as any).contentHash).toBe(contentHash);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('find-providers message is sent correctly', async () => {
+  it('find-providers message is sent correctly', async () => {
     installMockWebSocket();
 
     try {
@@ -917,15 +885,15 @@ async function runMessageTypeTests(): Promise<void> {
 
       const lastMessage = mock?.getLastSentMessage();
 
-      assertExists(lastMessage, 'Should send message');
-      assertEqual(lastMessage.type, 'find-providers', 'Should be find-providers type');
-      assertEqual((lastMessage as any).contentHash, contentHash, 'Should have correct hash');
+      expect(lastMessage).toBeDefined();
+      expect(lastMessage!.type).toBe('find-providers');
+      expect((lastMessage as any).contentHash).toBe(contentHash);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('offer message is sent correctly', async () => {
+  it('offer message is sent correctly', async () => {
     installMockWebSocket();
 
     try {
@@ -945,17 +913,17 @@ async function runMessageTypeTests(): Promise<void> {
 
       const lastMessage = mock?.getLastSentMessage();
 
-      assertExists(lastMessage, 'Should send message');
-      assertEqual(lastMessage.type, 'offer', 'Should be offer type');
-      assertEqual((lastMessage as any).from, peerId, 'Should have correct from');
-      assertEqual((lastMessage as any).to, toPeerId, 'Should have correct to');
-      assertEqual((lastMessage as any).sdp, sdp, 'Should have correct SDP');
+      expect(lastMessage).toBeDefined();
+      expect(lastMessage!.type).toBe('offer');
+      expect((lastMessage as any).from).toBe(peerId);
+      expect((lastMessage as any).to).toBe(toPeerId);
+      expect((lastMessage as any).sdp).toBe(sdp);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('answer message is sent correctly', async () => {
+  it('answer message is sent correctly', async () => {
     installMockWebSocket();
 
     try {
@@ -975,17 +943,17 @@ async function runMessageTypeTests(): Promise<void> {
 
       const lastMessage = mock?.getLastSentMessage();
 
-      assertExists(lastMessage, 'Should send message');
-      assertEqual(lastMessage.type, 'answer', 'Should be answer type');
-      assertEqual((lastMessage as any).from, peerId, 'Should have correct from');
-      assertEqual((lastMessage as any).to, toPeerId, 'Should have correct to');
-      assertEqual((lastMessage as any).sdp, sdp, 'Should have correct SDP');
+      expect(lastMessage).toBeDefined();
+      expect(lastMessage!.type).toBe('answer');
+      expect((lastMessage as any).from).toBe(peerId);
+      expect((lastMessage as any).to).toBe(toPeerId);
+      expect((lastMessage as any).sdp).toBe(sdp);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('ice-candidate message is sent correctly', async () => {
+  it('ice-candidate message is sent correctly', async () => {
     installMockWebSocket();
 
     try {
@@ -1009,36 +977,36 @@ async function runMessageTypeTests(): Promise<void> {
 
       const lastMessage = mock?.getLastSentMessage();
 
-      assertExists(lastMessage, 'Should send message');
-      assertEqual(lastMessage.type, 'ice-candidate', 'Should be ice-candidate type');
-      assertEqual((lastMessage as any).from, peerId, 'Should have correct from');
-      assertEqual((lastMessage as any).to, toPeerId, 'Should have correct to');
-      assertExists((lastMessage as any).candidate, 'Should have candidate');
+      expect(lastMessage).toBeDefined();
+      expect(lastMessage!.type).toBe('ice-candidate');
+      expect((lastMessage as any).from).toBe(peerId);
+      expect((lastMessage as any).to).toBe(toPeerId);
+      expect((lastMessage as any).candidate).toBeDefined();
     } finally {
       restoreMockWebSocket();
     }
   });
-}
+});
 
 // =============================================================================
 // Connection Logic Tests
 // =============================================================================
 
-async function runConnectionLogicTests(): Promise<void> {
-  await test('connect() returns ok on successful connection', async () => {
+describe('Connection Logic Tests', () => {
+  it('connect() returns ok on successful connection', async () => {
     installMockWebSocket();
 
     try {
       const client = new SignalingClient(createTestUrl());
       const result = await client.connect();
 
-      assert(isOk(result), 'Should return ok result');
+      expect(isOk(result)).toBe(true);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('connect() returns ok if already connected', async () => {
+  it('connect() returns ok if already connected', async () => {
     installMockWebSocket();
 
     try {
@@ -1048,28 +1016,27 @@ async function runConnectionLogicTests(): Promise<void> {
       // Second connect should return ok immediately
       const result = await client.connect();
 
-      assert(isOk(result), 'Should return ok when already connected');
+      expect(isOk(result)).toBe(true);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('register() returns error if not connected', async () => {
+  it('register() returns error if not connected', async () => {
     const client = new SignalingClient(createTestUrl());
     const peerId = createTestPeerId('unreg');
 
     const result = await client.register(peerId);
 
-    assert(isErr(result), 'Should return error');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assert(
-        result.error.message.includes('Not connected'),
-        'Error should mention not connected'
-      );
+      expect(
+        result.error.message.includes('Not connected')
+      ).toBe(true);
     }
   });
 
-  await test('register() sets peerId on success', async () => {
+  it('register() sets peerId on success', async () => {
     installMockWebSocket();
 
     try {
@@ -1084,13 +1051,13 @@ async function runConnectionLogicTests(): Promise<void> {
 
       await registerPromise;
 
-      assertEqual(client.getPeerId(), peerId, 'Should have correct peerId');
+      expect(client.getPeerId()).toBe(peerId);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('findProviders() returns error if not registered', async () => {
+  it('findProviders() returns error if not registered', async () => {
     installMockWebSocket();
 
     try {
@@ -1100,19 +1067,18 @@ async function runConnectionLogicTests(): Promise<void> {
       // Not registered yet
       const result = await client.findProviders(createTestHash());
 
-      assert(isErr(result), 'Should return error');
+      expect(isErr(result)).toBe(true);
       if (isErr(result)) {
-        assert(
-          result.error.message.includes('Not registered'),
-          'Error should mention not registered'
-        );
+        expect(
+          result.error.message.includes('Not registered')
+        ).toBe(true);
       }
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('findProviders() returns providers on success', async () => {
+  it('findProviders() returns providers on success', async () => {
     installMockWebSocket();
 
     try {
@@ -1138,16 +1104,16 @@ async function runConnectionLogicTests(): Promise<void> {
 
       const result = await findPromise;
 
-      assert(isOk(result), 'Should return ok');
+      expect(isOk(result)).toBe(true);
       if (isOk(result)) {
-        assertEqual(result.value.length, 2, 'Should have 2 providers');
+        expect(result.value.length).toBe(2);
       }
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('close() clears peerId', async () => {
+  it('close() clears peerId', async () => {
     installMockWebSocket();
 
     try {
@@ -1161,23 +1127,23 @@ async function runConnectionLogicTests(): Promise<void> {
       mock?.simulateMessage({ type: 'registered', peerId: peerId });
       await registerPromise;
 
-      assertEqual(client.getPeerId(), peerId, 'Should have peerId before close');
+      expect(client.getPeerId()).toBe(peerId);
 
       client.close();
 
-      assertEqual(client.getPeerId(), null, 'Should clear peerId on close');
+      expect(client.getPeerId()).toBe(null);
     } finally {
       restoreMockWebSocket();
     }
   });
-}
+});
 
 // =============================================================================
 // Reconnection Logic Tests
 // =============================================================================
 
-async function runReconnectionTests(): Promise<void> {
-  await test('stopReconnecting() prevents reconnection attempts', async () => {
+describe('Reconnection Tests', () => {
+  it('stopReconnecting() prevents reconnection attempts', async () => {
     installMockWebSocket();
 
     try {
@@ -1190,18 +1156,18 @@ async function runReconnectionTests(): Promise<void> {
       mock?.simulateClose();
 
       // State should be disconnected and no reconnection attempt
-      assertEqual(client.getState(), 'disconnected', 'Should be disconnected');
+      expect(client.getState()).toBe('disconnected');
 
       // Wait a bit to ensure no reconnection
       await new Promise((resolve) => setTimeout(resolve, 100));
 
-      assertEqual(client.getState(), 'disconnected', 'Should remain disconnected');
+      expect(client.getState()).toBe('disconnected');
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('close() prevents reconnection attempts', async () => {
+  it('close() prevents reconnection attempts', async () => {
     installMockWebSocket();
 
     try {
@@ -1210,24 +1176,24 @@ async function runReconnectionTests(): Promise<void> {
 
       client.close();
 
-      assertEqual(client.getState(), 'disconnected', 'Should be disconnected');
+      expect(client.getState()).toBe('disconnected');
 
       // Wait a bit to ensure no reconnection
       await new Promise((resolve) => setTimeout(resolve, 100));
 
-      assertEqual(client.getState(), 'disconnected', 'Should remain disconnected after close');
+      expect(client.getState()).toBe('disconnected');
     } finally {
       restoreMockWebSocket();
     }
   });
-}
+});
 
 // =============================================================================
 // Edge Case Tests
 // =============================================================================
 
-async function runEdgeCaseTests(): Promise<void> {
-  await test('announce() does nothing if not registered', async () => {
+describe('Edge Case Tests', () => {
+  it('announce() does nothing if not registered', async () => {
     installMockWebSocket();
 
     try {
@@ -1249,13 +1215,13 @@ async function runEdgeCaseTests(): Promise<void> {
         }
       });
 
-      assertEqual(announceMessages.length, 0, 'Should not send announce when not registered');
+      expect(announceMessages.length).toBe(0);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('sendOffer() does nothing if not registered', async () => {
+  it('sendOffer() does nothing if not registered', async () => {
     installMockWebSocket();
 
     try {
@@ -1276,13 +1242,13 @@ async function runEdgeCaseTests(): Promise<void> {
         }
       });
 
-      assertEqual(offerMessages.length, 0, 'Should not send offer when not registered');
+      expect(offerMessages.length).toBe(0);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('sendAnswer() does nothing if not registered', async () => {
+  it('sendAnswer() does nothing if not registered', async () => {
     installMockWebSocket();
 
     try {
@@ -1302,13 +1268,13 @@ async function runEdgeCaseTests(): Promise<void> {
         }
       });
 
-      assertEqual(answerMessages.length, 0, 'Should not send answer when not registered');
+      expect(answerMessages.length).toBe(0);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('sendIceCandidate() does nothing if not registered', async () => {
+  it('sendIceCandidate() does nothing if not registered', async () => {
     installMockWebSocket();
 
     try {
@@ -1328,13 +1294,13 @@ async function runEdgeCaseTests(): Promise<void> {
         }
       });
 
-      assertEqual(iceMessages.length, 0, 'Should not send ICE candidate when not registered');
+      expect(iceMessages.length).toBe(0);
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('handles malformed message gracefully', async () => {
+  it('handles malformed message gracefully', async () => {
     installMockWebSocket();
 
     try {
@@ -1356,13 +1322,13 @@ async function runEdgeCaseTests(): Promise<void> {
 
       // Should not crash, and error handler may or may not be called
       // (implementation catches parse errors internally)
-      assertEqual(client.getState(), 'connected', 'Should remain connected');
+      expect(client.getState()).toBe('connected');
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('handles unknown message type gracefully', async () => {
+  it('handles unknown message type gracefully', async () => {
     installMockWebSocket();
 
     try {
@@ -1375,13 +1341,13 @@ async function runEdgeCaseTests(): Promise<void> {
       mock?.simulateMessage({ type: 'unknown-type' } as any);
 
       // Should not crash
-      assertEqual(client.getState(), 'connected', 'Should remain connected');
+      expect(client.getState()).toBe('connected');
     } finally {
       restoreMockWebSocket();
     }
   });
 
-  await test('register() with empty contentHashes array', async () => {
+  it('register() with empty contentHashes array', async () => {
     installMockWebSocket();
 
     try {
@@ -1394,30 +1360,30 @@ async function runEdgeCaseTests(): Promise<void> {
       const mock = getMockWebSocket();
       const lastMessage = mock?.getLastSentMessage();
 
-      assertExists(lastMessage, 'Should send message');
-      assertEqual((lastMessage as any).contentHashes?.length, 0, 'Should have empty contentHashes');
+      expect(lastMessage).toBeDefined();
+      expect((lastMessage as any).contentHashes?.length).toBe(0);
     } finally {
       restoreMockWebSocket();
     }
   });
-}
+});
 
 // =============================================================================
 // Type Safety Tests
 // =============================================================================
 
-async function runTypeSafetyTests(): Promise<void> {
-  await test('SignalingState type includes all valid states', () => {
+describe('Type Safety Tests', () => {
+  it('SignalingState type includes all valid states', () => {
     const validStates: SignalingState[] = ['disconnected', 'connecting', 'connected', 'registered'];
 
     validStates.forEach((state) => {
-      assert(typeof state === 'string', `${state} should be string`);
+      expect(typeof state === 'string').toBe(true);
     });
 
-    assertEqual(validStates.length, 4, 'Should have 4 valid states');
+    expect(validStates.length).toBe(4);
   });
 
-  await test('ServerMessage type is discriminated union', () => {
+  it('ServerMessage type is discriminated union', () => {
     // Type check - if these compile, the types are correct
     const registerMsg: ServerMessage = { type: 'register', peerId: 'p1' };
     const announceMsg: ServerMessage = { type: 'announce', peerId: 'p1', contentHash: 'h1' };
@@ -1436,19 +1402,19 @@ async function runTypeSafetyTests(): Promise<void> {
     const disconnectedMsg: ServerMessage = { type: 'peer-disconnected', peerId: 'p1' };
 
     // All should be defined
-    assert(registerMsg !== undefined, 'register message type works');
-    assert(announceMsg !== undefined, 'announce message type works');
-    assert(findMsg !== undefined, 'find-providers message type works');
-    assert(providersMsg !== undefined, 'providers message type works');
-    assert(offerMsg !== undefined, 'offer message type works');
-    assert(answerMsg !== undefined, 'answer message type works');
-    assert(iceMsg !== undefined, 'ice-candidate message type works');
-    assert(errorMsg !== undefined, 'error message type works');
-    assert(registeredMsg !== undefined, 'registered message type works');
-    assert(disconnectedMsg !== undefined, 'peer-disconnected message type works');
+    expect(registerMsg !== undefined).toBe(true);
+    expect(announceMsg !== undefined).toBe(true);
+    expect(findMsg !== undefined).toBe(true);
+    expect(providersMsg !== undefined).toBe(true);
+    expect(offerMsg !== undefined).toBe(true);
+    expect(answerMsg !== undefined).toBe(true);
+    expect(iceMsg !== undefined).toBe(true);
+    expect(errorMsg !== undefined).toBe(true);
+    expect(registeredMsg !== undefined).toBe(true);
+    expect(disconnectedMsg !== undefined).toBe(true);
   });
 
-  await test('SignalingEventHandlers interface allows optional handlers', () => {
+  it('SignalingEventHandlers interface allows optional handlers', () => {
     // All handlers are optional
     const emptyHandlers: SignalingEventHandlers = {};
     const partialHandlers: SignalingEventHandlers = { onOffer: () => {} };
@@ -1463,77 +1429,8 @@ async function runTypeSafetyTests(): Promise<void> {
       onError: () => {},
     };
 
-    assert(emptyHandlers !== undefined, 'Empty handlers work');
-    assert(partialHandlers !== undefined, 'Partial handlers work');
-    assert(fullHandlers !== undefined, 'Full handlers work');
+    expect(emptyHandlers !== undefined).toBe(true);
+    expect(partialHandlers !== undefined).toBe(true);
+    expect(fullHandlers !== undefined).toBe(true);
   });
-}
-
-// =============================================================================
-// Test Runner
-// =============================================================================
-
-export async function runAllSignalingTests(): Promise<{
-  passed: number;
-  failed: number;
-  results: TestResult[];
-}> {
-  // Clear results from any previous runs
-  results.length = 0;
-
-  console.log('=== D4DA Signaling Client Tests ===\n');
-
-  console.log('--- Instantiation Tests ---');
-  await runInstantiationTests();
-
-  console.log('\n--- State Management Tests ---');
-  await runStateManagementTests();
-
-  console.log('\n--- API Methods Tests ---');
-  await runApiMethodsTests();
-
-  console.log('\n--- Event Handler Tests ---');
-  await runEventHandlerTests();
-
-  console.log('\n--- Factory Function Tests ---');
-  await runFactoryFunctionTests();
-
-  console.log('\n--- Singleton Tests ---');
-  await runSingletonTests();
-
-  console.log('\n--- Message Type Tests ---');
-  await runMessageTypeTests();
-
-  console.log('\n--- Connection Logic Tests ---');
-  await runConnectionLogicTests();
-
-  console.log('\n--- Reconnection Tests ---');
-  await runReconnectionTests();
-
-  console.log('\n--- Edge Case Tests ---');
-  await runEdgeCaseTests();
-
-  console.log('\n--- Type Safety Tests ---');
-  await runTypeSafetyTests();
-
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed).length;
-
-  console.log('\n=== Summary ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-
-  if (failed > 0) {
-    console.log('\nFailed tests:');
-    results.filter((r) => !r.passed).forEach((r) => {
-      console.log(`  - ${r.name}: ${r.error}`);
-    });
-  }
-
-  return { passed, failed, results };
-}
-
-// Auto-run if loaded directly in browser
-if (typeof window !== 'undefined') {
-  (window as any).runSignalingTests = runAllSignalingTests;
-}
+});

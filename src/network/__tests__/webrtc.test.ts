@@ -8,6 +8,7 @@
  * available in all test environments.
  */
 
+import { describe, it, expect } from 'vitest';
 import {
   WebRTCConnection,
   createConnection,
@@ -17,71 +18,6 @@ import {
 import type { PeerId } from '../../catalog/types';
 import type { PeerConnectionState, WebRTCConfig } from '../types';
 import { createDefaultWebRTCConfig } from '../types';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => Promise<void> | void): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`[PASS] ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`[FAIL] ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message?: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(message ?? 'Expected value to exist');
-  }
-}
-
-function assertThrows(fn: () => void, message?: string): void {
-  let threw = false;
-  try {
-    fn();
-  } catch {
-    threw = true;
-  }
-  if (!threw) {
-    throw new Error(message ?? 'Expected function to throw');
-  }
-}
 
 // =============================================================================
 // Mock RTCPeerConnection
@@ -102,7 +38,7 @@ class MockRTCPeerConnection {
   ondatachannel: ((event: { channel: MockRTCDataChannel }) => void) | null = null;
   onicecandidateerror: ((event: unknown) => void) | null = null;
 
-  private dataChannels: MockRTCDataChannel[] = [];
+  dataChannels: MockRTCDataChannel[] = [];
 
   constructor(_config?: RTCConfiguration) {
     // Configuration is received but not used in mock
@@ -341,26 +277,26 @@ function createTestHandlers(): WebRTCEventHandlers & {
 // Instantiation Tests
 // =============================================================================
 
-async function runInstantiationTests(): Promise<void> {
-  await test('WebRTCConnection can be instantiated with peerId only', () => {
+describe('Instantiation Tests', () => {
+  it('WebRTCConnection can be instantiated with peerId only', () => {
     const peerId = createTestPeerId('basic');
     const conn = new WebRTCConnection(peerId);
 
-    assertExists(conn);
-    assertEqual(conn.getPeerId(), peerId);
-    assertEqual(conn.getState(), 'disconnected');
+    expect(conn).toBeDefined();
+    expect(conn.getPeerId()).toBe(peerId);
+    expect(conn.getState()).toBe('disconnected');
   });
 
-  await test('WebRTCConnection can be instantiated with handlers', () => {
+  it('WebRTCConnection can be instantiated with handlers', () => {
     const peerId = createTestPeerId('handlers');
     const handlers = createTestHandlers();
     const conn = new WebRTCConnection(peerId, handlers);
 
-    assertExists(conn);
-    assertEqual(conn.getPeerId(), peerId);
+    expect(conn).toBeDefined();
+    expect(conn.getPeerId()).toBe(peerId);
   });
 
-  await test('WebRTCConnection can be instantiated with custom config', () => {
+  it('WebRTCConnection can be instantiated with custom config', () => {
     const peerId = createTestPeerId('config');
     const handlers = createTestHandlers();
     const config: Partial<WebRTCConfig> = {
@@ -370,65 +306,64 @@ async function runInstantiationTests(): Promise<void> {
     };
     const conn = new WebRTCConnection(peerId, handlers, config);
 
-    assertExists(conn);
-    assertEqual(conn.getPeerId(), peerId);
+    expect(conn).toBeDefined();
+    expect(conn.getPeerId()).toBe(peerId);
   });
 
-  await test('createConnection() factory creates WebRTCConnection', () => {
+  it('createConnection() factory creates WebRTCConnection', () => {
     const peerId = createTestPeerId('factory');
     const conn = createConnection(peerId);
 
-    assert(conn instanceof WebRTCConnection, 'Should be WebRTCConnection instance');
-    assertEqual(conn.getPeerId(), peerId);
+    expect(conn instanceof WebRTCConnection).toBe(true);
+    expect(conn.getPeerId()).toBe(peerId);
   });
 
-  await test('createConnection() with handlers', () => {
+  it('createConnection() with handlers', () => {
     const peerId = createTestPeerId('factory-handlers');
     const handlers = createTestHandlers();
     const conn = createConnection(peerId, handlers);
 
-    assert(conn instanceof WebRTCConnection, 'Should be WebRTCConnection instance');
-    assertEqual(conn.getPeerId(), peerId);
+    expect(conn instanceof WebRTCConnection).toBe(true);
+    expect(conn.getPeerId()).toBe(peerId);
   });
 
-  await test('createConnection() with config', () => {
+  it('createConnection() with config', () => {
     const peerId = createTestPeerId('factory-config');
     const handlers = createTestHandlers();
     const config: Partial<WebRTCConfig> = { maxMessageSize: 16384 };
     const conn = createConnection(peerId, handlers, config);
 
-    assert(conn instanceof WebRTCConnection, 'Should be WebRTCConnection instance');
+    expect(conn instanceof WebRTCConnection).toBe(true);
   });
-}
+});
 
 // =============================================================================
 // State Management Tests
 // =============================================================================
 
-async function runStateManagementTests(): Promise<void> {
-  await test('initial state is disconnected', () => {
+describe('State Management Tests', () => {
+  it('initial state is disconnected', () => {
     const conn = new WebRTCConnection(createTestPeerId());
-    assertEqual(conn.getState(), 'disconnected');
+    expect(conn.getState()).toBe('disconnected');
   });
 
-  await test('getState() returns current connection state', () => {
+  it('getState() returns current connection state', () => {
     const conn = new WebRTCConnection(createTestPeerId());
     const state = conn.getState();
 
-    assert(
-      ['disconnected', 'connecting', 'connected', 'failed', 'closed'].includes(state),
-      'Should be valid PeerConnectionState'
-    );
+    expect(
+      ['disconnected', 'connecting', 'connected', 'failed', 'closed'].includes(state)
+    ).toBe(true);
   });
 
-  await test('getPeerId() returns the peer ID', () => {
+  it('getPeerId() returns the peer ID', () => {
     const peerId = createTestPeerId('get-peer');
     const conn = new WebRTCConnection(peerId);
 
-    assertEqual(conn.getPeerId(), peerId);
+    expect(conn.getPeerId()).toBe(peerId);
   });
 
-  await test('close() transitions to closed state', () => {
+  it('close() transitions to closed state', () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -436,14 +371,14 @@ async function runStateManagementTests(): Promise<void> {
 
       conn.close();
 
-      assertEqual(conn.getState(), 'closed');
-      assert(handlers.stateChanges.includes('closed'), 'Should emit closed state');
+      expect(conn.getState()).toBe('closed');
+      expect(handlers.stateChanges.includes('closed')).toBe(true);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('state changes trigger onStateChange handler', async () => {
+  it('state changes trigger onStateChange handler', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -451,70 +386,70 @@ async function runStateManagementTests(): Promise<void> {
 
       await conn.createOffer();
 
-      assert(handlers.stateChanges.includes('connecting'), 'Should emit connecting state');
+      expect(handlers.stateChanges.includes('connecting')).toBe(true);
     } finally {
       teardownMocks();
     }
   });
-}
+});
 
 // =============================================================================
 // API Method Tests
 // =============================================================================
 
-async function runApiMethodTests(): Promise<void> {
-  await test('WebRTCConnection has createOffer method', () => {
+describe('API Method Tests', () => {
+  it('WebRTCConnection has createOffer method', () => {
     const conn = new WebRTCConnection(createTestPeerId());
-    assert(typeof conn.createOffer === 'function', 'Should have createOffer method');
+    expect(typeof conn.createOffer === 'function').toBe(true);
   });
 
-  await test('WebRTCConnection has handleOffer method', () => {
+  it('WebRTCConnection has handleOffer method', () => {
     const conn = new WebRTCConnection(createTestPeerId());
-    assert(typeof conn.handleOffer === 'function', 'Should have handleOffer method');
+    expect(typeof conn.handleOffer === 'function').toBe(true);
   });
 
-  await test('WebRTCConnection has handleAnswer method', () => {
+  it('WebRTCConnection has handleAnswer method', () => {
     const conn = new WebRTCConnection(createTestPeerId());
-    assert(typeof conn.handleAnswer === 'function', 'Should have handleAnswer method');
+    expect(typeof conn.handleAnswer === 'function').toBe(true);
   });
 
-  await test('WebRTCConnection has handleIceCandidate method', () => {
+  it('WebRTCConnection has handleIceCandidate method', () => {
     const conn = new WebRTCConnection(createTestPeerId());
-    assert(typeof conn.handleIceCandidate === 'function', 'Should have handleIceCandidate method');
+    expect(typeof conn.handleIceCandidate === 'function').toBe(true);
   });
 
-  await test('WebRTCConnection has send method', () => {
+  it('WebRTCConnection has send method', () => {
     const conn = new WebRTCConnection(createTestPeerId());
-    assert(typeof conn.send === 'function', 'Should have send method');
+    expect(typeof conn.send === 'function').toBe(true);
   });
 
-  await test('WebRTCConnection has getState method', () => {
+  it('WebRTCConnection has getState method', () => {
     const conn = new WebRTCConnection(createTestPeerId());
-    assert(typeof conn.getState === 'function', 'Should have getState method');
+    expect(typeof conn.getState === 'function').toBe(true);
   });
 
-  await test('WebRTCConnection has getPeerId method', () => {
+  it('WebRTCConnection has getPeerId method', () => {
     const conn = new WebRTCConnection(createTestPeerId());
-    assert(typeof conn.getPeerId === 'function', 'Should have getPeerId method');
+    expect(typeof conn.getPeerId === 'function').toBe(true);
   });
 
-  await test('WebRTCConnection has getStats method', () => {
+  it('WebRTCConnection has getStats method', () => {
     const conn = new WebRTCConnection(createTestPeerId());
-    assert(typeof conn.getStats === 'function', 'Should have getStats method');
+    expect(typeof conn.getStats === 'function').toBe(true);
   });
 
-  await test('WebRTCConnection has close method', () => {
+  it('WebRTCConnection has close method', () => {
     const conn = new WebRTCConnection(createTestPeerId());
-    assert(typeof conn.close === 'function', 'Should have close method');
+    expect(typeof conn.close === 'function').toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Event Handler Tests
 // =============================================================================
 
-async function runEventHandlerTests(): Promise<void> {
-  await test('onStateChange is called on state transitions', async () => {
+describe('Event Handler Tests', () => {
+  it('onStateChange is called on state transitions', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -522,14 +457,14 @@ async function runEventHandlerTests(): Promise<void> {
 
       await conn.createOffer();
 
-      assert(handlers.stateChanges.length > 0, 'Should have state changes');
-      assertEqual(handlers.stateChanges[0], 'connecting');
+      expect(handlers.stateChanges.length > 0).toBe(true);
+      expect(handlers.stateChanges[0]).toBe('connecting');
     } finally {
       teardownMocks();
     }
   });
 
-  await test('onSignal is called when offer is created', async () => {
+  it('onSignal is called when offer is created', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -537,18 +472,18 @@ async function runEventHandlerTests(): Promise<void> {
 
       await conn.createOffer();
 
-      assert(handlers.signals.length > 0, 'Should have signals');
-      assertEqual(handlers.signals[0].type, 'offer');
+      expect(handlers.signals.length > 0).toBe(true);
+      expect(handlers.signals[0].type).toBe('offer');
       const offerSignal = handlers.signals[0];
       if (offerSignal.type === 'offer') {
-        assertExists(offerSignal.sdp);
+        expect(offerSignal.sdp).toBeDefined();
       }
     } finally {
       teardownMocks();
     }
   });
 
-  await test('onSignal is called when answer is created', async () => {
+  it('onSignal is called when answer is created', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -557,14 +492,14 @@ async function runEventHandlerTests(): Promise<void> {
       await conn.handleOffer('remote-offer-sdp');
 
       const answerSignals = handlers.signals.filter((s) => s.type === 'answer');
-      assert(answerSignals.length > 0, 'Should have answer signal');
-      assertEqual(answerSignals[0].type, 'answer');
+      expect(answerSignals.length > 0).toBe(true);
+      expect(answerSignals[0].type).toBe('answer');
     } finally {
       teardownMocks();
     }
   });
 
-  await test('onSignal is called for ICE candidates', async () => {
+  it('onSignal is called for ICE candidates', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -573,22 +508,22 @@ async function runEventHandlerTests(): Promise<void> {
       await conn.createOffer();
 
       const mockPc = getLatestMockPeerConnection();
-      assertExists(mockPc);
+      expect(mockPc).toBeDefined();
 
-      mockPc.simulateIceCandidate({
+      mockPc!.simulateIceCandidate({
         candidate: 'candidate:123',
         sdpMid: '0',
         sdpMLineIndex: 0,
       });
 
       const iceSignals = handlers.signals.filter((s) => s.type === 'ice-candidate');
-      assert(iceSignals.length > 0, 'Should have ICE candidate signal');
+      expect(iceSignals.length > 0).toBe(true);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('onError is called on connection failure', async () => {
+  it('onError is called on connection failure', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -597,62 +532,62 @@ async function runEventHandlerTests(): Promise<void> {
       await conn.createOffer();
 
       const mockPc = getLatestMockPeerConnection();
-      assertExists(mockPc);
-      mockPc.simulateFailed();
+      expect(mockPc).toBeDefined();
+      mockPc!.simulateFailed();
 
-      assert(handlers.errors.length > 0, 'Should have errors');
-      assert(handlers.stateChanges.includes('failed'), 'Should have failed state');
+      expect(handlers.errors.length > 0).toBe(true);
+      expect(handlers.stateChanges.includes('failed')).toBe(true);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('connection works without handlers', async () => {
+  it('connection works without handlers', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
       const result = await conn.createOffer();
 
       // Should not throw
-      assert(result.ok, 'Should succeed even without handlers');
+      expect(result.ok).toBe(true);
     } finally {
       teardownMocks();
     }
   });
-}
+});
 
 // =============================================================================
 // Offer/Answer/ICE Handling Tests
 // =============================================================================
 
-async function runOfferAnswerTests(): Promise<void> {
-  await test('createOffer() returns success result', async () => {
+describe('Offer/Answer/ICE Tests', () => {
+  it('createOffer() returns success result', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
       const result = await conn.createOffer();
 
-      assert(result.ok, 'createOffer should succeed');
-      assertEqual(conn.getState(), 'connecting');
+      expect(result.ok).toBe(true);
+      expect(conn.getState()).toBe('connecting');
     } finally {
       teardownMocks();
     }
   });
 
-  await test('handleOffer() returns success result', async () => {
+  it('handleOffer() returns success result', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
       const result = await conn.handleOffer('remote-sdp');
 
-      assert(result.ok, 'handleOffer should succeed');
-      assertEqual(conn.getState(), 'connecting');
+      expect(result.ok).toBe(true);
+      expect(conn.getState()).toBe('connecting');
     } finally {
       teardownMocks();
     }
   });
 
-  await test('handleAnswer() requires existing peer connection', async () => {
+  it('handleAnswer() requires existing peer connection', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
@@ -660,16 +595,16 @@ async function runOfferAnswerTests(): Promise<void> {
       // Try to handle answer without creating offer first
       const result = await conn.handleAnswer('answer-sdp');
 
-      assert(!result.ok, 'handleAnswer should fail without peer connection');
+      expect(!result.ok).toBe(true);
       if (!result.ok) {
-        assert(result.error.message.includes('No peer connection'), 'Should mention no peer connection');
+        expect(result.error.message.includes('No peer connection')).toBe(true);
       }
     } finally {
       teardownMocks();
     }
   });
 
-  await test('handleAnswer() succeeds after createOffer()', async () => {
+  it('handleAnswer() succeeds after createOffer()', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
@@ -677,13 +612,13 @@ async function runOfferAnswerTests(): Promise<void> {
       await conn.createOffer();
       const result = await conn.handleAnswer('answer-sdp');
 
-      assert(result.ok, 'handleAnswer should succeed after createOffer');
+      expect(result.ok).toBe(true);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('handleIceCandidate() requires existing peer connection', async () => {
+  it('handleIceCandidate() requires existing peer connection', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
@@ -694,13 +629,13 @@ async function runOfferAnswerTests(): Promise<void> {
         sdpMLineIndex: 0,
       });
 
-      assert(!result.ok, 'handleIceCandidate should fail without peer connection');
+      expect(!result.ok).toBe(true);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('handleIceCandidate() succeeds after createOffer()', async () => {
+  it('handleIceCandidate() succeeds after createOffer()', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
@@ -712,13 +647,13 @@ async function runOfferAnswerTests(): Promise<void> {
         sdpMLineIndex: 0,
       });
 
-      assert(result.ok, 'handleIceCandidate should succeed');
+      expect(result.ok).toBe(true);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('offer includes peerId in from field', async () => {
+  it('offer includes peerId in from field', async () => {
     setupMocks();
     try {
       const peerId = createTestPeerId('from-test');
@@ -728,14 +663,14 @@ async function runOfferAnswerTests(): Promise<void> {
       await conn.createOffer();
 
       const offer = handlers.signals.find((s) => s.type === 'offer');
-      assertExists(offer);
-      assertEqual(offer.from, peerId);
+      expect(offer).toBeDefined();
+      expect(offer!.from).toBe(peerId);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('answer includes peerId in from field', async () => {
+  it('answer includes peerId in from field', async () => {
     setupMocks();
     try {
       const peerId = createTestPeerId('from-test');
@@ -745,20 +680,20 @@ async function runOfferAnswerTests(): Promise<void> {
       await conn.handleOffer('offer-sdp');
 
       const answer = handlers.signals.find((s) => s.type === 'answer');
-      assertExists(answer);
-      assertEqual(answer.from, peerId);
+      expect(answer).toBeDefined();
+      expect(answer!.from).toBe(peerId);
     } finally {
       teardownMocks();
     }
   });
-}
+});
 
 // =============================================================================
 // Data Channel Send Tests
 // =============================================================================
 
-async function runSendTests(): Promise<void> {
-  await test('send() fails when data channel not open', async () => {
+describe('Send Tests', () => {
+  it('send() fails when data channel not open', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
@@ -766,16 +701,16 @@ async function runSendTests(): Promise<void> {
 
       const result = await conn.send(data);
 
-      assert(!result.ok, 'send should fail without open data channel');
+      expect(!result.ok).toBe(true);
       if (!result.ok) {
-        assert(result.error.message.includes('not open'), 'Should mention channel not open');
+        expect(result.error.message.includes('not open')).toBe(true);
       }
     } finally {
       teardownMocks();
     }
   });
 
-  await test('send() fails for oversized messages', async () => {
+  it('send() fails for oversized messages', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -784,25 +719,30 @@ async function runSendTests(): Promise<void> {
 
       await conn.createOffer();
 
-      // Simulate open data channel
+      // Simulate open data channel: first open the data channel itself,
+      // then simulate the peer connection becoming connected
       const mockPc = getLatestMockPeerConnection();
-      assertExists(mockPc);
-      mockPc.simulateConnected();
+      expect(mockPc).toBeDefined();
+      // Open the data channel so readyState becomes 'open'
+      if (mockPc!.dataChannels.length > 0) {
+        mockPc!.dataChannels[0].simulateOpen();
+      }
+      mockPc!.simulateConnected();
 
       // Try to send oversized data
       const largeData = new Uint8Array(200);
       const result = await conn.send(largeData);
 
-      assert(!result.ok, 'send should fail for oversized message');
+      expect(!result.ok).toBe(true);
       if (!result.ok) {
-        assert(result.error.message.includes('exceeds maximum'), 'Should mention size limit');
+        expect(result.error.message.includes('exceeds maximum')).toBe(true);
       }
     } finally {
       teardownMocks();
     }
   });
 
-  await test('send() validates message size against default config', async () => {
+  it('send() validates message size against default config', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
@@ -815,13 +755,13 @@ async function runSendTests(): Promise<void> {
 
       const result = await conn.send(oversizedData);
 
-      assert(!result.ok, 'send should fail for message exceeding default limit');
+      expect(!result.ok).toBe(true);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('send() with empty data', async () => {
+  it('send() with empty data', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
@@ -830,27 +770,27 @@ async function runSendTests(): Promise<void> {
       const emptyData = new Uint8Array(0);
       const result = await conn.send(emptyData);
 
-      assert(!result.ok, 'send should fail without open channel');
+      expect(!result.ok).toBe(true);
     } finally {
       teardownMocks();
     }
   });
-}
+});
 
 // =============================================================================
 // Connection Timeout Tests
 // =============================================================================
 
-async function runTimeoutTests(): Promise<void> {
-  await test('connection timeout is configurable', () => {
+describe('Timeout Tests', () => {
+  it('connection timeout is configurable', () => {
     const config = createDefaultWebRTCConfig();
-    assertEqual(config.connectionTimeout, 30000, 'Default timeout should be 30s');
+    expect(config.connectionTimeout).toBe(30000);
 
     const customConfig = createDefaultWebRTCConfig({ connectionTimeout: 5000 });
-    assertEqual(customConfig.connectionTimeout, 5000, 'Custom timeout should be 5s');
+    expect(customConfig.connectionTimeout).toBe(5000);
   });
 
-  await test('connection timeout triggers failed state', async () => {
+  it('connection timeout triggers failed state', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -864,14 +804,14 @@ async function runTimeoutTests(): Promise<void> {
       // Wait for timeout
       await new Promise((resolve) => setTimeout(resolve, 100));
 
-      assert(handlers.stateChanges.includes('failed'), 'Should have failed state after timeout');
-      assert(handlers.errors.some((e) => e.message.includes('timeout')), 'Should have timeout error');
+      expect(handlers.stateChanges.includes('failed')).toBe(true);
+      expect(handlers.errors.some((e) => e.message.includes('timeout'))).toBe(true);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('successful connection clears timeout', async () => {
+  it('successful connection clears timeout', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -882,27 +822,27 @@ async function runTimeoutTests(): Promise<void> {
       await conn.createOffer();
 
       const mockPc = getLatestMockPeerConnection();
-      assertExists(mockPc);
-      mockPc.simulateConnected();
+      expect(mockPc).toBeDefined();
+      mockPc!.simulateConnected();
 
       // Wait past the timeout
       await new Promise((resolve) => setTimeout(resolve, 150));
 
       // Should still be connected, not failed
-      assertEqual(conn.getState(), 'connected');
-      assert(!handlers.errors.some((e) => e.message.includes('timeout')), 'Should not have timeout error');
+      expect(conn.getState()).toBe('connected');
+      expect(!handlers.errors.some((e) => e.message.includes('timeout'))).toBe(true);
     } finally {
       teardownMocks();
     }
   });
-}
+});
 
 // =============================================================================
 // Cleanup Tests
 // =============================================================================
 
-async function runCleanupTests(): Promise<void> {
-  await test('close() cleans up peer connection', async () => {
+describe('Cleanup Tests', () => {
+  it('close() cleans up peer connection', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
@@ -910,36 +850,36 @@ async function runCleanupTests(): Promise<void> {
       await conn.createOffer();
 
       const mockPc = getLatestMockPeerConnection();
-      assertExists(mockPc);
+      expect(mockPc).toBeDefined();
 
       conn.close();
 
-      assertEqual(mockPc.connectionState, 'closed');
-      assertEqual(conn.getState(), 'closed');
+      expect(mockPc!.connectionState).toBe('closed');
+      expect(conn.getState()).toBe('closed');
     } finally {
       teardownMocks();
     }
   });
 
-  await test('close() can be called multiple times', () => {
+  it('close() can be called multiple times', () => {
     const conn = new WebRTCConnection(createTestPeerId());
 
     conn.close();
     conn.close();
     conn.close();
 
-    assertEqual(conn.getState(), 'closed');
+    expect(conn.getState()).toBe('closed');
   });
 
-  await test('close() can be called without creating connection', () => {
+  it('close() can be called without creating connection', () => {
     const conn = new WebRTCConnection(createTestPeerId());
 
     // Should not throw
     conn.close();
-    assertEqual(conn.getState(), 'closed');
+    expect(conn.getState()).toBe('closed');
   });
 
-  await test('close() emits state change once', async () => {
+  it('close() emits state change once', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -949,13 +889,13 @@ async function runCleanupTests(): Promise<void> {
       conn.close();
 
       const closedCount = handlers.stateChanges.filter((s) => s === 'closed').length;
-      assertEqual(closedCount, 1, 'Should only emit closed state once');
+      expect(closedCount).toBe(1);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('getStats() returns null after close', async () => {
+  it('getStats() returns null after close', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
@@ -965,33 +905,33 @@ async function runCleanupTests(): Promise<void> {
 
       const result = await conn.getStats();
 
-      assert(result.ok, 'getStats should succeed');
+      expect(result.ok).toBe(true);
       if (result.ok) {
-        assertEqual(result.value, null, 'Stats should be null after close');
+        expect(result.value).toBe(null);
       }
     } finally {
       teardownMocks();
     }
   });
-}
+});
 
 // =============================================================================
 // Stats Tests
 // =============================================================================
 
-async function runStatsTests(): Promise<void> {
-  await test('getStats() returns null without connection', async () => {
+describe('Stats Tests', () => {
+  it('getStats() returns null without connection', async () => {
     const conn = new WebRTCConnection(createTestPeerId());
 
     const result = await conn.getStats();
 
-    assert(result.ok, 'getStats should succeed');
+    expect(result.ok).toBe(true);
     if (result.ok) {
-      assertEqual(result.value, null, 'Stats should be null without connection');
+      expect(result.value).toBe(null);
     }
   });
 
-  await test('getStats() returns stats with active connection', async () => {
+  it('getStats() returns stats with active connection', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
@@ -1000,22 +940,22 @@ async function runStatsTests(): Promise<void> {
 
       const result = await conn.getStats();
 
-      assert(result.ok, 'getStats should succeed');
+      expect(result.ok).toBe(true);
       if (result.ok) {
-        assertExists(result.value);
+        expect(result.value).toBeDefined();
       }
     } finally {
       teardownMocks();
     }
   });
-}
+});
 
 // =============================================================================
 // Type Safety Tests
 // =============================================================================
 
-async function runTypeSafetyTests(): Promise<void> {
-  await test('SignalingMessage type covers all cases', () => {
+describe('Type Safety Tests', () => {
+  it('SignalingMessage type covers all cases', () => {
     const offer: SignalingMessage = {
       type: 'offer',
       sdp: 'sdp',
@@ -1032,21 +972,21 @@ async function runTypeSafetyTests(): Promise<void> {
       from: 'peer' as PeerId,
     };
 
-    assertEqual(offer.type, 'offer');
-    assertEqual(answer.type, 'answer');
-    assertEqual(ice.type, 'ice-candidate');
+    expect(offer.type).toBe('offer');
+    expect(answer.type).toBe('answer');
+    expect(ice.type).toBe('ice-candidate');
   });
 
-  await test('WebRTCEventHandlers properties are optional', () => {
+  it('WebRTCEventHandlers properties are optional', () => {
     const handlers: WebRTCEventHandlers = {};
 
-    assertEqual(handlers.onStateChange, undefined);
-    assertEqual(handlers.onData, undefined);
-    assertEqual(handlers.onError, undefined);
-    assertEqual(handlers.onSignal, undefined);
+    expect(handlers.onStateChange).toBe(undefined);
+    expect(handlers.onData).toBe(undefined);
+    expect(handlers.onError).toBe(undefined);
+    expect(handlers.onSignal).toBe(undefined);
   });
 
-  await test('PeerConnectionState type is valid', () => {
+  it('PeerConnectionState type is valid', () => {
     const states: PeerConnectionState[] = [
       'disconnected',
       'connecting',
@@ -1055,41 +995,41 @@ async function runTypeSafetyTests(): Promise<void> {
       'closed',
     ];
 
-    assertEqual(states.length, 5);
-    assert(states.every((s) => typeof s === 'string'), 'All states should be strings');
+    expect(states.length).toBe(5);
+    expect(states.every((s) => typeof s === 'string')).toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Config Tests
 // =============================================================================
 
-async function runConfigTests(): Promise<void> {
-  await test('createDefaultWebRTCConfig() returns valid config', () => {
+describe('Config Tests', () => {
+  it('createDefaultWebRTCConfig() returns valid config', () => {
     const config = createDefaultWebRTCConfig();
 
-    assert(Array.isArray(config.iceServers), 'Should have iceServers array');
-    assert(config.iceServers.length > 0, 'Should have at least one ICE server');
-    assertEqual(config.iceTransportPolicy, 'all');
-    assertEqual(config.maxMessageSize, 65536);
-    assertEqual(config.connectionTimeout, 30000);
-    assertEqual(config.ordered, false);
-    assertEqual(config.maxRetransmits, 0);
+    expect(Array.isArray(config.iceServers)).toBe(true);
+    expect(config.iceServers.length > 0).toBe(true);
+    expect(config.iceTransportPolicy).toBe('all');
+    expect(config.maxMessageSize).toBe(65536);
+    expect(config.connectionTimeout).toBe(30000);
+    expect(config.ordered).toBe(false);
+    expect(config.maxRetransmits).toBe(0);
   });
 
-  await test('createDefaultWebRTCConfig() accepts overrides', () => {
+  it('createDefaultWebRTCConfig() accepts overrides', () => {
     const config = createDefaultWebRTCConfig({
       maxMessageSize: 32768,
       ordered: true,
     });
 
-    assertEqual(config.maxMessageSize, 32768);
-    assertEqual(config.ordered, true);
+    expect(config.maxMessageSize).toBe(32768);
+    expect(config.ordered).toBe(true);
     // Other values should be defaults
-    assertEqual(config.connectionTimeout, 30000);
+    expect(config.connectionTimeout).toBe(30000);
   });
 
-  await test('WebRTCConnection uses provided config', async () => {
+  it('WebRTCConnection uses provided config', async () => {
     setupMocks();
     try {
       const config: Partial<WebRTCConfig> = {
@@ -1103,19 +1043,19 @@ async function runConfigTests(): Promise<void> {
       const largeData = new Uint8Array(2048);
       const result = await conn.send(largeData);
 
-      assert(!result.ok, 'Should reject data larger than config limit');
+      expect(!result.ok).toBe(true);
     } finally {
       teardownMocks();
     }
   });
-}
+});
 
 // =============================================================================
 // Edge Case Tests
 // =============================================================================
 
-async function runEdgeCaseTests(): Promise<void> {
-  await test('handles connection state transitions correctly', async () => {
+describe('Edge Case Tests', () => {
+  it('handles connection state transitions correctly', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -1124,20 +1064,20 @@ async function runEdgeCaseTests(): Promise<void> {
       await conn.createOffer();
 
       const mockPc = getLatestMockPeerConnection();
-      assertExists(mockPc);
+      expect(mockPc).toBeDefined();
 
       // Simulate state transitions
-      mockPc.simulateConnected();
-      assert(handlers.stateChanges.includes('connected'), 'Should have connected');
+      mockPc!.simulateConnected();
+      expect(handlers.stateChanges.includes('connected')).toBe(true);
 
-      mockPc.simulateDisconnected();
-      assert(handlers.stateChanges.includes('disconnected'), 'Should have disconnected');
+      mockPc!.simulateDisconnected();
+      expect(handlers.stateChanges.includes('disconnected')).toBe(true);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('handles rapid state changes', async () => {
+  it('handles rapid state changes', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -1146,22 +1086,22 @@ async function runEdgeCaseTests(): Promise<void> {
       await conn.createOffer();
 
       const mockPc = getLatestMockPeerConnection();
-      assertExists(mockPc);
+      expect(mockPc).toBeDefined();
 
       // Rapid state changes
-      mockPc.simulateConnected();
-      mockPc.simulateDisconnected();
-      mockPc.simulateConnected();
-      mockPc.simulateFailed();
+      mockPc!.simulateConnected();
+      mockPc!.simulateDisconnected();
+      mockPc!.simulateConnected();
+      mockPc!.simulateFailed();
 
       // Should not throw, all states should be recorded
-      assert(handlers.stateChanges.length >= 4, 'Should record all state changes');
+      expect(handlers.stateChanges.length >= 4).toBe(true);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('same state change does not trigger duplicate handler call', async () => {
+  it('same state change does not trigger duplicate handler call', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -1170,20 +1110,20 @@ async function runEdgeCaseTests(): Promise<void> {
       await conn.createOffer();
 
       const mockPc = getLatestMockPeerConnection();
-      assertExists(mockPc);
+      expect(mockPc).toBeDefined();
 
-      mockPc.simulateConnected();
-      mockPc.simulateConnected();
-      mockPc.simulateConnected();
+      mockPc!.simulateConnected();
+      mockPc!.simulateConnected();
+      mockPc!.simulateConnected();
 
       const connectedCount = handlers.stateChanges.filter((s) => s === 'connected').length;
-      assertEqual(connectedCount, 1, 'Should only emit connected once');
+      expect(connectedCount).toBe(1);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('handles ondatachannel for responder', async () => {
+  it('handles ondatachannel for responder', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -1192,22 +1132,22 @@ async function runEdgeCaseTests(): Promise<void> {
       await conn.handleOffer('offer-sdp');
 
       const mockPc = getLatestMockPeerConnection();
-      assertExists(mockPc);
+      expect(mockPc).toBeDefined();
 
       // Simulate incoming data channel (for responder)
       const incomingChannel = new MockRTCDataChannel('incoming');
-      mockPc.simulateDataChannel(incomingChannel);
+      mockPc!.simulateDataChannel(incomingChannel);
 
       // Simulate channel open
       incomingChannel.simulateOpen();
 
-      assert(handlers.stateChanges.includes('connected'), 'Should be connected after channel opens');
+      expect(handlers.stateChanges.includes('connected')).toBe(true);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('handles data channel messages', async () => {
+  it('handles data channel messages', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -1216,24 +1156,24 @@ async function runEdgeCaseTests(): Promise<void> {
       await conn.handleOffer('offer-sdp');
 
       const mockPc = getLatestMockPeerConnection();
-      assertExists(mockPc);
+      expect(mockPc).toBeDefined();
 
       const incomingChannel = new MockRTCDataChannel('data');
-      mockPc.simulateDataChannel(incomingChannel);
+      mockPc!.simulateDataChannel(incomingChannel);
       incomingChannel.simulateOpen();
 
       // Simulate incoming message
       const testData = new Uint8Array([1, 2, 3, 4, 5]);
       incomingChannel.simulateMessage(testData);
 
-      assertEqual(handlers.receivedData.length, 1, 'Should receive data');
-      assertEqual(handlers.receivedData[0].length, 5, 'Should receive correct data length');
+      expect(handlers.receivedData.length).toBe(1);
+      expect(handlers.receivedData[0].length).toBe(5);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('handles data channel errors', async () => {
+  it('handles data channel errors', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -1242,20 +1182,20 @@ async function runEdgeCaseTests(): Promise<void> {
       await conn.handleOffer('offer-sdp');
 
       const mockPc = getLatestMockPeerConnection();
-      assertExists(mockPc);
+      expect(mockPc).toBeDefined();
 
       const incomingChannel = new MockRTCDataChannel('data');
-      mockPc.simulateDataChannel(incomingChannel);
+      mockPc!.simulateDataChannel(incomingChannel);
       incomingChannel.simulateOpen();
       incomingChannel.simulateError();
 
-      assert(handlers.errors.length > 0, 'Should have error');
+      expect(handlers.errors.length > 0).toBe(true);
     } finally {
       teardownMocks();
     }
   });
 
-  await test('handles data channel close', async () => {
+  it('handles data channel close', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -1264,88 +1204,16 @@ async function runEdgeCaseTests(): Promise<void> {
       await conn.handleOffer('offer-sdp');
 
       const mockPc = getLatestMockPeerConnection();
-      assertExists(mockPc);
+      expect(mockPc).toBeDefined();
 
       const incomingChannel = new MockRTCDataChannel('data');
-      mockPc.simulateDataChannel(incomingChannel);
+      mockPc!.simulateDataChannel(incomingChannel);
       incomingChannel.simulateOpen();
       incomingChannel.simulateClose();
 
-      assert(handlers.stateChanges.includes('disconnected'), 'Should be disconnected after channel closes');
+      expect(handlers.stateChanges.includes('disconnected')).toBe(true);
     } finally {
       teardownMocks();
     }
   });
-}
-
-// =============================================================================
-// Test Runner
-// =============================================================================
-
-export async function runAllWebRTCTests(): Promise<{
-  passed: number;
-  failed: number;
-  results: TestResult[];
-}> {
-  // Reset results
-  results.length = 0;
-
-  console.log('=== D4DA WebRTC Unit Tests ===\n');
-
-  console.log('--- Instantiation Tests ---');
-  await runInstantiationTests();
-
-  console.log('\n--- State Management Tests ---');
-  await runStateManagementTests();
-
-  console.log('\n--- API Method Tests ---');
-  await runApiMethodTests();
-
-  console.log('\n--- Event Handler Tests ---');
-  await runEventHandlerTests();
-
-  console.log('\n--- Offer/Answer/ICE Tests ---');
-  await runOfferAnswerTests();
-
-  console.log('\n--- Send Tests ---');
-  await runSendTests();
-
-  console.log('\n--- Timeout Tests ---');
-  await runTimeoutTests();
-
-  console.log('\n--- Cleanup Tests ---');
-  await runCleanupTests();
-
-  console.log('\n--- Stats Tests ---');
-  await runStatsTests();
-
-  console.log('\n--- Type Safety Tests ---');
-  await runTypeSafetyTests();
-
-  console.log('\n--- Config Tests ---');
-  await runConfigTests();
-
-  console.log('\n--- Edge Case Tests ---');
-  await runEdgeCaseTests();
-
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed).length;
-
-  console.log('\n=== Summary ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-
-  if (failed > 0) {
-    console.log('\nFailed tests:');
-    results.filter((r) => !r.passed).forEach((r) => {
-      console.log(`  - ${r.name}: ${r.error}`);
-    });
-  }
-
-  return { passed, failed, results };
-}
-
-// Auto-run if loaded directly in browser
-if (typeof window !== 'undefined') {
-  (window as any).runWebRTCTests = runAllWebRTCTests;
-}
+});

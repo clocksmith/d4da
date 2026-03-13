@@ -11,6 +11,7 @@
  * Note: These tests mock the global fetch to avoid actual API calls.
  */
 
+import { describe, it, expect } from 'vitest';
 import {
   NOAAFetcher,
   NOAA_STATIONS,
@@ -19,68 +20,6 @@ import {
   type TimeSeriesPoint,
 } from '../noaa';
 import { ApiErrorCode } from '../../../lib/result';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => void | Promise<void>): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({ name, passed: true, duration: performance.now() - start });
-  } catch (error) {
-    results.push({
-      name,
-      passed: false,
-      error: error instanceof Error ? error.message : String(error),
-      duration: performance.now() - start,
-    });
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
-function assertEqual<T>(actual: T, expected: T, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(`${message}: value is ${value}`);
-  }
-}
-
-function assertGreaterThan(actual: number, expected: number, message: string): void {
-  if (actual <= expected) {
-    throw new Error(`${message}: expected ${actual} > ${expected}`);
-  }
-}
-
-function assertGreaterOrEqual(actual: number, expected: number, message: string): void {
-  if (actual < expected) {
-    throw new Error(`${message}: expected ${actual} >= ${expected}`);
-  }
-}
-
-function assertLessOrEqual(actual: number, expected: number, message: string): void {
-  if (actual > expected) {
-    throw new Error(`${message}: expected ${actual} <= ${expected}`);
-  }
-}
 
 // =============================================================================
 // Mock Fetch
@@ -141,836 +80,715 @@ function createMockNOAAResponse(count: number = 10, datatype: string = 'TMAX'): 
 // Tests: NOAA_STATIONS Constants
 // =============================================================================
 
-await test('NOAA_STATIONS: should have NYC_CENTRAL_PARK', () => {
-  assertEqual(NOAA_STATIONS.NYC_CENTRAL_PARK.id, 'GHCND:USW00094728', 'NYC Central Park ID should match');
-  assertEqual(NOAA_STATIONS.NYC_CENTRAL_PARK.name, 'Central Park, NY', 'NYC Central Park name should match');
-});
+describe('NOAA_STATIONS', () => {
+  it('should have NYC_CENTRAL_PARK', () => {
+    expect(NOAA_STATIONS.NYC_CENTRAL_PARK.id).toBe('GHCND:USW00094728');
+    expect(NOAA_STATIONS.NYC_CENTRAL_PARK.name).toBe('Central Park, NY');
+  });
 
-await test('NOAA_STATIONS: should have LA_DOWNTOWN', () => {
-  assertEqual(NOAA_STATIONS.LA_DOWNTOWN.id, 'GHCND:USW00023174', 'LA Downtown ID should match');
-});
+  it('should have LA_DOWNTOWN', () => {
+    expect(NOAA_STATIONS.LA_DOWNTOWN.id).toBe('GHCND:USW00023174');
+  });
 
-await test('NOAA_STATIONS: should have CHICAGO_OHARE', () => {
-  assertEqual(NOAA_STATIONS.CHICAGO_OHARE.id, 'GHCND:USW00094846', 'Chicago OHare ID should match');
-});
+  it('should have CHICAGO_OHARE', () => {
+    expect(NOAA_STATIONS.CHICAGO_OHARE.id).toBe('GHCND:USW00094846');
+  });
 
-await test('NOAA_STATIONS: should have multiple stations', () => {
-  const stationCount = Object.keys(NOAA_STATIONS).length;
-  assertGreaterOrEqual(stationCount, 10, 'Should have at least 10 stations');
-});
+  it('should have multiple stations', () => {
+    const stationCount = Object.keys(NOAA_STATIONS).length;
+    expect(stationCount).toBeGreaterThanOrEqual(10);
+  });
 
-await test('NOAA_STATIONS: all stations should have id and name', () => {
-  for (const [key, station] of Object.entries(NOAA_STATIONS)) {
-    assertExists(station.id, `Station ${key} should have id`);
-    assertExists(station.name, `Station ${key} should have name`);
-    assert(station.id.startsWith('GHCND:'), `Station ${key} ID should start with GHCND:`);
-  }
+  it('all stations should have id and name', () => {
+    for (const [key, station] of Object.entries(NOAA_STATIONS)) {
+      expect(station.id).toBeDefined();
+      expect(station.name).toBeDefined();
+      expect(station.id.startsWith('GHCND:')).toBe(true);
+    }
+  });
 });
 
 // =============================================================================
 // Tests: NOAA_DATATYPES Constants
 // =============================================================================
 
-await test('NOAA_DATATYPES: should have temperature types', () => {
-  assertEqual(NOAA_DATATYPES.TMAX, 'Maximum temperature', 'TMAX description should match');
-  assertEqual(NOAA_DATATYPES.TMIN, 'Minimum temperature', 'TMIN description should match');
-  assertEqual(NOAA_DATATYPES.TAVG, 'Average temperature', 'TAVG description should match');
-});
+describe('NOAA_DATATYPES', () => {
+  it('should have temperature types', () => {
+    expect(NOAA_DATATYPES.TMAX).toBe('Maximum temperature');
+    expect(NOAA_DATATYPES.TMIN).toBe('Minimum temperature');
+    expect(NOAA_DATATYPES.TAVG).toBe('Average temperature');
+  });
 
-await test('NOAA_DATATYPES: should have degree day types', () => {
-  assertEqual(NOAA_DATATYPES.HTDD, 'Heating Degree Days', 'HTDD description should match');
-  assertEqual(NOAA_DATATYPES.CLDD, 'Cooling Degree Days', 'CLDD description should match');
-});
+  it('should have degree day types', () => {
+    expect(NOAA_DATATYPES.HTDD).toBe('Heating Degree Days');
+    expect(NOAA_DATATYPES.CLDD).toBe('Cooling Degree Days');
+  });
 
-await test('NOAA_DATATYPES: should have precipitation types', () => {
-  assertEqual(NOAA_DATATYPES.PRCP, 'Precipitation', 'PRCP description should match');
-  assertEqual(NOAA_DATATYPES.SNOW, 'Snowfall', 'SNOW description should match');
-  assertEqual(NOAA_DATATYPES.SNWD, 'Snow depth', 'SNWD description should match');
-});
+  it('should have precipitation types', () => {
+    expect(NOAA_DATATYPES.PRCP).toBe('Precipitation');
+    expect(NOAA_DATATYPES.SNOW).toBe('Snowfall');
+    expect(NOAA_DATATYPES.SNWD).toBe('Snow depth');
+  });
 
-await test('NOAA_DATATYPES: should have wind types', () => {
-  assertEqual(NOAA_DATATYPES.AWND, 'Average wind speed', 'AWND description should match');
-});
+  it('should have wind types', () => {
+    expect(NOAA_DATATYPES.AWND).toBe('Average wind speed');
+  });
 
-await test('NOAA_DATATYPES: should have multiple datatypes', () => {
-  const datatypeCount = Object.keys(NOAA_DATATYPES).length;
-  assertGreaterOrEqual(datatypeCount, 10, 'Should have at least 10 datatypes');
+  it('should have multiple datatypes', () => {
+    const datatypeCount = Object.keys(NOAA_DATATYPES).length;
+    expect(datatypeCount).toBeGreaterThanOrEqual(10);
+  });
 });
 
 // =============================================================================
 // Tests: NOAAFetcher.getStationData
 // =============================================================================
 
-await test('NOAAFetcher.getStationData: should parse successful response', async () => {
-  const mockResponse = createMockNOAAResponse(5, 'TMAX');
+describe('NOAAFetcher.getStationData', () => {
+  it('should parse successful response', async () => {
+    const mockResponse = createMockNOAAResponse(5, 'TMAX');
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     });
-  });
 
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getStationData(
-      'GHCND:USW00094728',
-      ['TMAX'],
-      '2024-01-01',
-      '2024-01-31'
-    );
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 5, 'Should have 5 points');
-
-    // Verify point structure
-    const point = result.value[0];
-    assertExists(point.eventTime, 'Point should have eventTime');
-    assertExists(point.ingestTime, 'Point should have ingestTime');
-    assertExists(point.value, 'Point should have value');
-    assertExists(point.datatype, 'Point should have datatype');
-    assertExists(point.station, 'Point should have station');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher.getStationData: should handle rate limit error', async () => {
-  installMockFetch(async () => {
-    return new Response('Rate limited', { status: 429 });
-  });
-
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getStationData(
-      'GHCND:USW00094728',
-      ['TMAX'],
-      '2024-01-01',
-      '2024-01-31'
-    );
-
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.RATE_LIMITED, 'Should be rate limit error');
-    assertEqual(result.error.retryable, true, 'Should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher.getStationData: should handle unauthorized error', async () => {
-  installMockFetch(async () => {
-    return new Response('Unauthorized', { status: 401 });
-  });
-
-  try {
-    const fetcher = new NOAAFetcher('INVALID_TOKEN');
-    const result = await fetcher.getStationData(
-      'GHCND:USW00094728',
-      ['TMAX'],
-      '2024-01-01',
-      '2024-01-31'
-    );
-
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.UNAUTHORIZED, 'Should be unauthorized error');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher.getStationData: should handle server error', async () => {
-  installMockFetch(async () => {
-    return new Response('Internal error', { status: 500 });
-  });
-
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getStationData(
-      'GHCND:USW00094728',
-      ['TMAX'],
-      '2024-01-01',
-      '2024-01-31'
-    );
-
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.retryable, true, 'Server errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher.getStationData: should handle network error', async () => {
-  installMockFetch(async () => {
-    throw new TypeError('Failed to fetch');
-  });
-
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getStationData(
-      'GHCND:USW00094728',
-      ['TMAX'],
-      '2024-01-01',
-      '2024-01-31'
-    );
-
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.NETWORK_ERROR, 'Should be network error');
-    assertEqual(result.error.retryable, true, 'Network errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher.getStationData: should sort by time ascending', async () => {
-  const mockResponse = createMockNOAAResponse(10, 'TMAX');
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
-  });
-
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getStationData(
-      'GHCND:USW00094728',
-      ['TMAX'],
-      '2024-01-01',
-      '2024-01-31'
-    );
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    // Verify ascending order
-    for (let i = 1; i < result.value.length; i++) {
-      assertGreaterOrEqual(
-        result.value[i].eventTime,
-        result.value[i - 1].eventTime,
-        'Points should be sorted ascending'
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getStationData(
+        'GHCND:USW00094728',
+        ['TMAX'],
+        '2024-01-01',
+        '2024-01-31'
       );
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(5);
+
+      const point = result.value[0];
+      expect(point.eventTime).toBeDefined();
+      expect(point.ingestTime).toBeDefined();
+      expect(point.value).toBeDefined();
+      expect(point.datatype).toBeDefined();
+      expect(point.station).toBeDefined();
+    } finally {
+      restoreFetch();
     }
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher.getStationData: should include token in request header', async () => {
-  let capturedHeaders: Headers | undefined;
-
-  installMockFetch(async (url, init) => {
-    capturedHeaders = new Headers((init as RequestInit)?.headers);
-    return new Response(JSON.stringify(createMockNOAAResponse(1)), { status: 200 });
   });
 
-  try {
-    const fetcher = new NOAAFetcher('MY_TEST_TOKEN');
-    await fetcher.getStationData(
-      'GHCND:USW00094728',
-      ['TMAX'],
-      '2024-01-01',
-      '2024-01-31'
-    );
+  it('should handle rate limit error', async () => {
+    installMockFetch(async () => {
+      return new Response('Rate limited', { status: 429 });
+    });
 
-    assertExists(capturedHeaders, 'Headers should be captured');
-    assertEqual(capturedHeaders!.get('token'), 'MY_TEST_TOKEN', 'Token header should be set');
-  } finally {
-    restoreFetch();
-  }
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getStationData('GHCND:USW00094728', ['TMAX'], '2024-01-01', '2024-01-31');
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.RATE_LIMITED);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should handle unauthorized error', async () => {
+    installMockFetch(async () => {
+      return new Response('Unauthorized', { status: 401 });
+    });
+
+    try {
+      const fetcher = new NOAAFetcher('INVALID_TOKEN');
+      const result = await fetcher.getStationData('GHCND:USW00094728', ['TMAX'], '2024-01-01', '2024-01-31');
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.UNAUTHORIZED);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should handle server error', async () => {
+    installMockFetch(async () => {
+      return new Response('Internal error', { status: 500 });
+    });
+
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getStationData('GHCND:USW00094728', ['TMAX'], '2024-01-01', '2024-01-31');
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should handle network error', async () => {
+    installMockFetch(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getStationData('GHCND:USW00094728', ['TMAX'], '2024-01-01', '2024-01-31');
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.NETWORK_ERROR);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should sort by time ascending', async () => {
+    const mockResponse = createMockNOAAResponse(10, 'TMAX');
+
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
+
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getStationData('GHCND:USW00094728', ['TMAX'], '2024-01-01', '2024-01-31');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      for (let i = 1; i < result.value.length; i++) {
+        expect(result.value[i].eventTime).toBeGreaterThanOrEqual(result.value[i - 1].eventTime);
+      }
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should include token in request header', async () => {
+    let capturedHeaders: Headers | undefined;
+
+    installMockFetch(async (url, init) => {
+      capturedHeaders = new Headers((init as RequestInit)?.headers);
+      return new Response(JSON.stringify(createMockNOAAResponse(1)), { status: 200 });
+    });
+
+    try {
+      const fetcher = new NOAAFetcher('MY_TEST_TOKEN');
+      await fetcher.getStationData('GHCND:USW00094728', ['TMAX'], '2024-01-01', '2024-01-31');
+
+      expect(capturedHeaders).toBeDefined();
+      expect(capturedHeaders!.get('token')).toBe('MY_TEST_TOKEN');
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: NOAAFetcher Specialized Methods
 // =============================================================================
 
-await test('NOAAFetcher.getHeatingDegreeDays: should request HTDD datatype', async () => {
-  let capturedUrl: string | undefined;
+describe('NOAAFetcher Specialized Methods', () => {
+  it('getHeatingDegreeDays: should request HTDD datatype', async () => {
+    let capturedUrl: string | undefined;
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockNOAAResponse(5, 'HTDD')), { status: 200 });
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockNOAAResponse(5, 'HTDD')), { status: 200 });
+    });
+
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getHeatingDegreeDays('GHCND:USW00094728', '2024-01-01', '2024-01-31');
+
+      expect(result.ok).toBe(true);
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('datatypeid=HTDD')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getHeatingDegreeDays(
-      'GHCND:USW00094728',
-      '2024-01-01',
-      '2024-01-31'
-    );
+  it('getCoolingDegreeDays: should request CLDD datatype', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(result.ok, 'Should succeed');
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('datatypeid=HTDD'), 'URL should include HTDD datatype');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockNOAAResponse(5, 'CLDD')), { status: 200 });
+    });
 
-await test('NOAAFetcher.getCoolingDegreeDays: should request CLDD datatype', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getCoolingDegreeDays('GHCND:USW00094728', '2024-06-01', '2024-06-30');
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockNOAAResponse(5, 'CLDD')), { status: 200 });
+      expect(result.ok).toBe(true);
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('datatypeid=CLDD')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getCoolingDegreeDays(
-      'GHCND:USW00094728',
-      '2024-06-01',
-      '2024-06-30'
-    );
+  it('getTemperature: should request TMAX,TMIN,TAVG datatypes', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(result.ok, 'Should succeed');
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('datatypeid=CLDD'), 'URL should include CLDD datatype');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockNOAAResponse(5, 'TAVG')), { status: 200 });
+    });
 
-await test('NOAAFetcher.getTemperature: should request TMAX,TMIN,TAVG datatypes', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getTemperature('GHCND:USW00094728', '2024-01-01', '2024-01-31');
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockNOAAResponse(5, 'TAVG')), { status: 200 });
+      expect(result.ok).toBe(true);
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('TMAX')).toBe(true);
+      expect(capturedUrl!.includes('TMIN')).toBe(true);
+      expect(capturedUrl!.includes('TAVG')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getTemperature(
-      'GHCND:USW00094728',
-      '2024-01-01',
-      '2024-01-31'
-    );
+  it('getPrecipitation: should request PRCP,SNOW,SNWD datatypes', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(result.ok, 'Should succeed');
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('TMAX'), 'URL should include TMAX');
-    assert(capturedUrl!.includes('TMIN'), 'URL should include TMIN');
-    assert(capturedUrl!.includes('TAVG'), 'URL should include TAVG');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockNOAAResponse(5, 'PRCP')), { status: 200 });
+    });
 
-await test('NOAAFetcher.getPrecipitation: should request PRCP,SNOW,SNWD datatypes', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getPrecipitation('GHCND:USW00094728', '2024-01-01', '2024-01-31');
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockNOAAResponse(5, 'PRCP')), { status: 200 });
+      expect(result.ok).toBe(true);
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('PRCP')).toBe(true);
+      expect(capturedUrl!.includes('SNOW')).toBe(true);
+      expect(capturedUrl!.includes('SNWD')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getPrecipitation(
-      'GHCND:USW00094728',
-      '2024-01-01',
-      '2024-01-31'
-    );
+  it('getClimateNormals: should use NORMAL_MLY dataset', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(result.ok, 'Should succeed');
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('PRCP'), 'URL should include PRCP');
-    assert(capturedUrl!.includes('SNOW'), 'URL should include SNOW');
-    assert(capturedUrl!.includes('SNWD'), 'URL should include SNWD');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockNOAAResponse(12, 'MLY-TAVG-NORMAL')), { status: 200 });
+    });
 
-await test('NOAAFetcher.getClimateNormals: should use NORMAL_MLY dataset', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getClimateNormals('GHCND:USW00094728');
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockNOAAResponse(12, 'MLY-TAVG-NORMAL')), { status: 200 });
+      expect(result.ok).toBe(true);
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('datasetid=NORMAL_MLY')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
-
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getClimateNormals('GHCND:USW00094728');
-
-    assert(result.ok, 'Should succeed');
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('datasetid=NORMAL_MLY'), 'URL should use NORMAL_MLY dataset');
-  } finally {
-    restoreFetch();
-  }
 });
 
 // =============================================================================
 // Tests: NOAAFetcher.fetchSeries
 // =============================================================================
 
-await test('NOAAFetcher.fetchSeries: should return complete fetch result for hdd', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockNOAAResponse(10, 'HTDD')), { status: 200 });
-  });
-
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.fetchSeries('hdd', {
-      stationId: 'GHCND:USW00094728',
-      startDate: '2024-01-01',
-      endDate: '2024-01-31',
+describe('NOAAFetcher.fetchSeries', () => {
+  it('should return complete fetch result for hdd', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockNOAAResponse(10, 'HTDD')), { status: 200 });
     });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.fetchSeries('hdd', { stationId: 'GHCND:USW00094728', startDate: '2024-01-01', endDate: '2024-01-31' });
 
-    assertEqual(result.value.datasetId, 'heating-degree-days', 'Dataset ID should match');
-    assertEqual(result.value.stationId, 'GHCND:USW00094728', 'Station ID should match');
-    assertExists(result.value.points, 'Should have points');
-    assertExists(result.value.dataHash, 'Should have data hash');
-    assertExists(result.value.fetchedAt, 'Should have fetchedAt');
-    assertExists(result.value.sourceUrl, 'Should have source URL');
-  } finally {
-    restoreFetch();
-  }
-});
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
 
-await test('NOAAFetcher.fetchSeries: should return complete fetch result for cdd', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockNOAAResponse(10, 'CLDD')), { status: 200 });
+      expect(result.value.datasetId).toBe('heating-degree-days');
+      expect(result.value.stationId).toBe('GHCND:USW00094728');
+      expect(result.value.points).toBeDefined();
+      expect(result.value.dataHash).toBeDefined();
+      expect(result.value.fetchedAt).toBeDefined();
+      expect(result.value.sourceUrl).toBeDefined();
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.fetchSeries('cdd');
+  it('should return complete fetch result for cdd', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockNOAAResponse(10, 'CLDD')), { status: 200 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.fetchSeries('cdd');
 
-    assertEqual(result.value.datasetId, 'cooling-degree-days', 'Dataset ID should match');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher.fetchSeries: should return complete fetch result for temperature', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockNOAAResponse(10, 'TAVG')), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.datasetId).toBe('cooling-degree-days');
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.fetchSeries('temperature');
+  it('should return complete fetch result for temperature', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockNOAAResponse(10, 'TAVG')), { status: 200 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.fetchSeries('temperature');
 
-    assertEqual(result.value.datasetId, 'temperature', 'Dataset ID should match');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher.fetchSeries: should return complete fetch result for precipitation', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockNOAAResponse(10, 'PRCP')), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.datasetId).toBe('temperature');
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.fetchSeries('precipitation');
+  it('should return complete fetch result for precipitation', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockNOAAResponse(10, 'PRCP')), { status: 200 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.fetchSeries('precipitation');
 
-    assertEqual(result.value.datasetId, 'precipitation', 'Dataset ID should match');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher.fetchSeries: should return complete fetch result for normals', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockNOAAResponse(12, 'MLY-TAVG-NORMAL')), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.datasetId).toBe('precipitation');
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.fetchSeries('normals');
+  it('should return complete fetch result for normals', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockNOAAResponse(12, 'MLY-TAVG-NORMAL')), { status: 200 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.fetchSeries('normals');
 
-    assertEqual(result.value.datasetId, 'climate-normals', 'Dataset ID should match');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher.fetchSeries: should compute data hash', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockNOAAResponse(5, 'HTDD')), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.datasetId).toBe('climate-normals');
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.fetchSeries('hdd');
+  it('should compute data hash', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockNOAAResponse(5, 'HTDD')), { status: 200 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assert(result.value.dataHash.length > 0, 'Data hash should not be empty');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.fetchSeries('hdd');
 
-await test('NOAAFetcher.fetchSeries: same data should produce same hash', async () => {
-  const mockResponse = createMockNOAAResponse(5, 'HTDD');
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.dataHash.length > 0).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result1 = await fetcher.fetchSeries('hdd');
-    const result2 = await fetcher.fetchSeries('hdd');
+  it('same data should produce same hash', async () => {
+    const mockResponse = createMockNOAAResponse(5, 'HTDD');
 
-    assert(result1.ok && result2.ok, 'Both should succeed');
-    if (!result1.ok || !result2.ok) return;
-    assertEqual(result1.value.dataHash, result2.value.dataHash, 'Hashes should match');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
 
-await test('NOAAFetcher.fetchSeries: should use default station if not provided', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result1 = await fetcher.fetchSeries('hdd');
+      const result2 = await fetcher.fetchSeries('hdd');
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockNOAAResponse(5, 'HTDD')), { status: 200 });
+      expect(result1.ok && result2.ok).toBe(true);
+      if (!result1.ok || !result2.ok) return;
+      expect(result1.value.dataHash).toBe(result2.value.dataHash);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    await fetcher.fetchSeries('hdd');
+  it('should use default station if not provided', async () => {
+    let capturedUrl: string | undefined;
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('GHCND:USW00094728'), 'Should use default NYC Central Park station');
-  } finally {
-    restoreFetch();
-  }
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockNOAAResponse(5, 'HTDD')), { status: 200 });
+    });
+
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      await fetcher.fetchSeries('hdd');
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('GHCND:USW00094728')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: TimeSeriesPoint Structure
 // =============================================================================
 
-await test('TimeSeriesPoint: should have required fields', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockNOAAResponse(1, 'TMAX')), { status: 200 });
+describe('TimeSeriesPoint Structure', () => {
+  it('should have required fields', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockNOAAResponse(1, 'TMAX')), { status: 200 });
+    });
+
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getStationData('GHCND:USW00094728', ['TMAX'], '2024-01-01', '2024-01-31');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      const point: TimeSeriesPoint = result.value[0];
+
+      expect(typeof point.eventTime === 'number').toBe(true);
+      expect(typeof point.ingestTime === 'number').toBe(true);
+      expect(typeof point.value === 'number').toBe(true);
+      expect(point.datatype === undefined || typeof point.datatype === 'string').toBe(true);
+      expect(point.station === undefined || typeof point.station === 'string').toBe(true);
+      expect(point.attributes === undefined || typeof point.attributes === 'string').toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getStationData(
-      'GHCND:USW00094728',
-      ['TMAX'],
-      '2024-01-01',
-      '2024-01-31'
-    );
+  it('eventTime should be valid timestamp', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockNOAAResponse(1, 'TMAX')), { status: 200 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getStationData('GHCND:USW00094728', ['TMAX'], '2024-01-01', '2024-01-31');
 
-    const point: TimeSeriesPoint = result.value[0];
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
 
-    // Required fields
-    assert(typeof point.eventTime === 'number', 'eventTime should be a number');
-    assert(typeof point.ingestTime === 'number', 'ingestTime should be a number');
-    assert(typeof point.value === 'number', 'value should be a number');
-
-    // Optional fields
-    assert(point.datatype === undefined || typeof point.datatype === 'string', 'datatype should be string or undefined');
-    assert(point.station === undefined || typeof point.station === 'string', 'station should be string or undefined');
-    assert(point.attributes === undefined || typeof point.attributes === 'string', 'attributes should be string or undefined');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('TimeSeriesPoint: eventTime should be valid timestamp', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockNOAAResponse(1, 'TMAX')), { status: 200 });
+      const point = result.value[0];
+      expect(point.eventTime).toBeGreaterThan(0);
+      expect(point.eventTime).toBeGreaterThan(946684800000);
+    } finally {
+      restoreFetch();
+    }
   });
-
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getStationData(
-      'GHCND:USW00094728',
-      ['TMAX'],
-      '2024-01-01',
-      '2024-01-31'
-    );
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    const point = result.value[0];
-    assertGreaterThan(point.eventTime, 0, 'eventTime should be positive');
-    // Should be a reasonable timestamp (after year 2000)
-    assertGreaterThan(point.eventTime, 946684800000, 'eventTime should be after year 2000');
-  } finally {
-    restoreFetch();
-  }
 });
 
 // =============================================================================
 // Tests: createDemoNOAAData
 // =============================================================================
 
-await test('createDemoNOAAData: should generate HDD data', () => {
-  const data = createDemoNOAAData('hdd', 30);
+describe('createDemoNOAAData', () => {
+  it('should generate HDD data', () => {
+    const data = createDemoNOAAData('hdd', 30);
 
-  assertEqual(data.length, 31, 'Should generate days + 1 points');
+    expect(data.length).toBe(31);
 
-  // Verify structure
-  const point = data[0];
-  assertExists(point.eventTime, 'Point should have eventTime');
-  assertExists(point.ingestTime, 'Point should have ingestTime');
-  assertExists(point.value, 'Point should have value');
-  assertEqual(point.datatype, 'HTDD', 'HDD datatype should be HTDD');
-});
+    const point = data[0];
+    expect(point.eventTime).toBeDefined();
+    expect(point.ingestTime).toBeDefined();
+    expect(point.value).toBeDefined();
+    expect(point.datatype).toBe('HTDD');
+  });
 
-await test('createDemoNOAAData: should generate CDD data', () => {
-  const data = createDemoNOAAData('cdd', 30);
+  it('should generate CDD data', () => {
+    const data = createDemoNOAAData('cdd', 30);
 
-  assertEqual(data.length, 31, 'Should generate days + 1 points');
+    expect(data.length).toBe(31);
+    expect(data[0].datatype).toBe('CLDD');
+  });
 
-  const point = data[0];
-  assertEqual(point.datatype, 'CLDD', 'CDD datatype should be CLDD');
-});
+  it('should generate temperature data', () => {
+    const data = createDemoNOAAData('temperature', 30);
 
-await test('createDemoNOAAData: should generate temperature data', () => {
-  const data = createDemoNOAAData('temperature', 30);
+    expect(data.length).toBe(31);
+    expect(data[0].datatype).toBe('TAVG');
+  });
 
-  assertEqual(data.length, 31, 'Should generate days + 1 points');
+  it('HDD values should be non-negative', () => {
+    const data = createDemoNOAAData('hdd', 365);
 
-  const point = data[0];
-  assertEqual(point.datatype, 'TAVG', 'Temperature datatype should be TAVG');
-});
+    for (const point of data) {
+      expect(point.value).toBeGreaterThanOrEqual(0);
+    }
+  });
 
-await test('createDemoNOAAData: HDD values should be non-negative', () => {
-  const data = createDemoNOAAData('hdd', 365);
+  it('CDD values should be non-negative', () => {
+    const data = createDemoNOAAData('cdd', 365);
 
-  for (const point of data) {
-    assertGreaterOrEqual(point.value, 0, 'HDD values should be >= 0');
-  }
-});
+    for (const point of data) {
+      expect(point.value).toBeGreaterThanOrEqual(0);
+    }
+  });
 
-await test('createDemoNOAAData: CDD values should be non-negative', () => {
-  const data = createDemoNOAAData('cdd', 365);
+  it('should have ascending timestamps', () => {
+    const data = createDemoNOAAData('temperature', 30);
 
-  for (const point of data) {
-    assertGreaterOrEqual(point.value, 0, 'CDD values should be >= 0');
-  }
-});
+    for (let i = 1; i < data.length; i++) {
+      expect(data[i].eventTime).toBeGreaterThan(data[i - 1].eventTime);
+    }
+  });
 
-await test('createDemoNOAAData: should have ascending timestamps', () => {
-  const data = createDemoNOAAData('temperature', 30);
+  it('should handle zero days', () => {
+    const data = createDemoNOAAData('temperature', 0);
+    expect(data.length).toBe(1);
+  });
 
-  for (let i = 1; i < data.length; i++) {
-    assertGreaterThan(
-      data[i].eventTime,
-      data[i - 1].eventTime,
-      'Timestamps should be ascending'
-    );
-  }
-});
+  it('should handle large day counts', () => {
+    const data = createDemoNOAAData('temperature', 1000);
+    expect(data.length).toBe(1001);
+  });
 
-await test('createDemoNOAAData: should handle zero days', () => {
-  const data = createDemoNOAAData('temperature', 0);
+  it('temperature should show seasonal variation', () => {
+    const data = createDemoNOAAData('temperature', 365);
 
-  // Should have 1 point (day 0)
-  assertEqual(data.length, 1, 'Should have one point for zero days');
-});
+    const winterIndices = data.filter((_, i) => i >= 270 && i < 360);
+    const summerIndices = data.filter((_, i) => i >= 90 && i < 180);
 
-await test('createDemoNOAAData: should handle large day counts', () => {
-  const data = createDemoNOAAData('temperature', 1000);
+    const winterAvg = winterIndices.reduce((sum, p) => sum + p.value, 0) / winterIndices.length;
+    const summerAvg = summerIndices.reduce((sum, p) => sum + p.value, 0) / summerIndices.length;
 
-  assertEqual(data.length, 1001, 'Should handle large day counts');
-});
+    expect(
+      Math.abs(summerAvg - winterAvg) > 5 || summerAvg > winterAvg - 10
+    ).toBe(true);
+  });
 
-await test('createDemoNOAAData: temperature should show seasonal variation', () => {
-  const data = createDemoNOAAData('temperature', 365);
-
-  // Find winter and summer values (rough approximation)
-  // Data is generated backward from now, so index 0 is most recent
-  const winterIndices = data.filter((_, i) => i >= 270 && i < 360); // roughly winter months
-  const summerIndices = data.filter((_, i) => i >= 90 && i < 180); // roughly summer months
-
-  const winterAvg = winterIndices.reduce((sum, p) => sum + p.value, 0) / winterIndices.length;
-  const summerAvg = summerIndices.reduce((sum, p) => sum + p.value, 0) / summerIndices.length;
-
-  // Summer should generally be warmer than winter (with some tolerance for randomness)
-  // Note: due to random variation, we use a generous margin
-  assert(
-    Math.abs(summerAvg - winterAvg) > 5 || summerAvg > winterAvg - 10,
-    `Should show seasonal variation (winter: ${winterAvg.toFixed(1)}, summer: ${summerAvg.toFixed(1)})`
-  );
-});
-
-await test('createDemoNOAAData: default days should be 365', () => {
-  const data = createDemoNOAAData('temperature');
-
-  assertEqual(data.length, 366, 'Default should generate 366 points (365 days + 1)');
+  it('default days should be 365', () => {
+    const data = createDemoNOAAData('temperature');
+    expect(data.length).toBe(366);
+  });
 });
 
 // =============================================================================
 // Tests: Edge Cases
 // =============================================================================
 
-await test('NOAAFetcher: should handle empty results array', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify({
-      metadata: { resultset: { offset: 1, count: 0, limit: 1000 } },
-      results: [],
-    }), { status: 200 });
-  });
-
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getStationData(
-      'GHCND:USW00094728',
-      ['TMAX'],
-      '2024-01-01',
-      '2024-01-31'
-    );
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 0, 'Should return empty array');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher: should handle undefined results', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify({
-      metadata: { resultset: { offset: 1, count: 0, limit: 1000 } },
-    }), { status: 200 });
-  });
-
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.getStationData(
-      'GHCND:USW00094728',
-      ['TMAX'],
-      '2024-01-01',
-      '2024-01-31'
-    );
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 0, 'Should return empty array for undefined results');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher: should use default token', () => {
-  const fetcher = new NOAAFetcher();
-  // The default token is 'DEMO_TOKEN' - we can't directly access it,
-  // but we can verify the fetcher is created without error
-  assert(fetcher !== null, 'Should create fetcher with default token');
-});
-
-await test('NOAAFetcher: should handle multiple datatypes in single request', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockNOAAResponse(10, 'TMAX')), { status: 200 });
-  });
-
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    await fetcher.getStationData(
-      'GHCND:USW00094728',
-      ['TMAX', 'TMIN', 'PRCP'],
-      '2024-01-01',
-      '2024-01-31'
-    );
-
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('TMAX,TMIN,PRCP'), 'URL should include all datatypes');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher: should propagate errors from fetchSeries', async () => {
-  installMockFetch(async () => {
-    return new Response('Error', { status: 500 });
-  });
-
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.fetchSeries('hdd');
-
-    assert(!result.ok, 'Should fail');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('NOAAFetcher: source URL should be well-formed', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockNOAAResponse(5, 'HTDD')), { status: 200 });
-  });
-
-  try {
-    const fetcher = new NOAAFetcher('TEST_TOKEN');
-    const result = await fetcher.fetchSeries('hdd', {
-      stationId: 'GHCND:USW00094728',
+describe('Edge Cases', () => {
+  it('should handle empty results array', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify({
+        metadata: { resultset: { offset: 1, count: 0, limit: 1000 } },
+        results: [],
+      }), { status: 200 });
     });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getStationData('GHCND:USW00094728', ['TMAX'], '2024-01-01', '2024-01-31');
 
-    assert(result.value.sourceUrl.includes('ncdc.noaa.gov'), 'Source URL should include NOAA domain');
-    assert(result.value.sourceUrl.includes('stationid=GHCND:USW00094728'), 'Source URL should include station ID');
-  } finally {
-    restoreFetch();
-  }
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(0);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should handle undefined results', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify({
+        metadata: { resultset: { offset: 1, count: 0, limit: 1000 } },
+      }), { status: 200 });
+    });
+
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.getStationData('GHCND:USW00094728', ['TMAX'], '2024-01-01', '2024-01-31');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(0);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should use default token', () => {
+    const fetcher = new NOAAFetcher();
+    expect(fetcher !== null).toBe(true);
+  });
+
+  it('should handle multiple datatypes in single request', async () => {
+    let capturedUrl: string | undefined;
+
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockNOAAResponse(10, 'TMAX')), { status: 200 });
+    });
+
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      await fetcher.getStationData('GHCND:USW00094728', ['TMAX', 'TMIN', 'PRCP'], '2024-01-01', '2024-01-31');
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('TMAX,TMIN,PRCP')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should propagate errors from fetchSeries', async () => {
+    installMockFetch(async () => {
+      return new Response('Error', { status: 500 });
+    });
+
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.fetchSeries('hdd');
+
+      expect(result.ok).toBe(false);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('source URL should be well-formed', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockNOAAResponse(5, 'HTDD')), { status: 200 });
+    });
+
+    try {
+      const fetcher = new NOAAFetcher('TEST_TOKEN');
+      const result = await fetcher.fetchSeries('hdd', { stationId: 'GHCND:USW00094728' });
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      expect(result.value.sourceUrl.includes('ncdc.noaa.gov')).toBe(true);
+      expect(result.value.sourceUrl.includes('stationid=GHCND:USW00094728')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
-
-// =============================================================================
-// Test Summary
-// =============================================================================
-
-const passed = results.filter(r => r.passed).length;
-const failed = results.filter(r => !r.passed).length;
-const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
-
-console.log('\n' + '='.repeat(60));
-console.log('NOAA Fetcher Tests Summary');
-console.log('='.repeat(60));
-console.log(`Total: ${results.length} | Passed: ${passed} | Failed: ${failed}`);
-console.log(`Duration: ${totalDuration.toFixed(2)}ms`);
-console.log('='.repeat(60));
-
-if (failed > 0) {
-  console.log('\nFailed Tests:');
-  for (const result of results.filter(r => !r.passed)) {
-    console.log(`  [x] ${result.name}`);
-    console.log(`      Error: ${result.error}`);
-  }
-}
-
-// Export for test runner
-export { results };

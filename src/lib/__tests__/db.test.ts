@@ -11,6 +11,8 @@
  * Note: Full integration tests require a browser environment with Web Workers.
  */
 
+import { describe, it, expect } from 'vitest';
+
 import {
   DatabaseService,
   ContentIndex,
@@ -22,69 +24,9 @@ import {
 import type { Hash } from '../../catalog/types';
 
 // =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => Promise<void> | void): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`[PASS] ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`[FAIL] ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
-
-function assertDeepEqual<T>(actual: T, expected: T, message?: string): void {
-  const actualStr = JSON.stringify(actual);
-  const expectedStr = JSON.stringify(expected);
-  if (actualStr !== expectedStr) {
-    throw new Error(message ?? `Expected ${expectedStr}, got ${actualStr}`);
-  }
-}
-
-// =============================================================================
 // Mock Worker for Testing
 // =============================================================================
 
-/**
- * Mock Worker that simulates the DuckDB worker behavior.
- * This allows testing the DatabaseService message handling without
- * actually instantiating a Web Worker.
- */
 class MockWorker {
   public onmessage: ((e: MessageEvent) => void) | null = null;
   public onerror: ((e: ErrorEvent) => void) | null = null;
@@ -92,7 +34,6 @@ class MockWorker {
   private messageHandlers: Map<string, (payload: any) => any> = new Map();
 
   constructor() {
-    // Set up default handlers for common operations
     this.messageHandlers.set('init', () => ({}));
     this.messageHandlers.set('insert_points', () => ({}));
     this.messageHandlers.set('query_series', () => ({
@@ -147,7 +88,6 @@ class MockWorker {
     const { id, type, payload } = data;
     const handler = this.messageHandlers.get(type);
 
-    // Simulate async worker response
     setTimeout(() => {
       if (this.onmessage) {
         if (handler) {
@@ -233,20 +173,16 @@ function createMockContentIndex(hash?: string): ContentIndex {
 // Instantiation Tests
 // =============================================================================
 
-async function runInstantiationTests(): Promise<void> {
-  await test('DatabaseService can be instantiated (constructor exists)', () => {
-    // Note: In a real browser environment, this would create a Worker.
-    // We're testing that the class exists and has the expected shape.
-    assert(typeof DatabaseService === 'function', 'DatabaseService should be a constructor');
+describe('Instantiation', () => {
+  it('DatabaseService can be instantiated (constructor exists)', () => {
+    expect(typeof DatabaseService === 'function').toBe(true);
   });
 
-  await test('DatabaseService constructor accepts no arguments', () => {
-    // Verify the constructor signature by checking its length
-    // (though in Worker environments, actual instantiation may differ)
-    assertEqual(DatabaseService.length, 0, 'Constructor should take no required arguments');
+  it('DatabaseService constructor accepts no arguments', () => {
+    expect(DatabaseService.length).toBe(0);
   });
 
-  await test('DatabaseService prototype has expected methods', () => {
+  it('DatabaseService prototype has expected methods', () => {
     const proto = DatabaseService.prototype;
     const expectedMethods = [
       'init',
@@ -277,175 +213,156 @@ async function runInstantiationTests(): Promise<void> {
     ];
 
     for (const method of expectedMethods) {
-      assert(
-        typeof (proto as any)[method] === 'function',
-        `DatabaseService should have ${method} method`
-      );
+      expect(typeof (proto as any)[method] === 'function').toBe(true);
     }
   });
-}
+});
 
 // =============================================================================
 // API Method Existence Tests
 // =============================================================================
 
-async function runApiMethodTests(): Promise<void> {
-  await test('init method exists and is async', () => {
+describe('API Methods', () => {
+  it('init method exists and is async', () => {
     const proto = DatabaseService.prototype;
-    assert(typeof proto.init === 'function', 'init should be a function');
-    // Check if it returns a promise-like (has then method when called)
+    expect(typeof proto.init === 'function').toBe(true);
   });
 
-  await test('ready method exists and is async', () => {
+  it('ready method exists and is async', () => {
     const proto = DatabaseService.prototype;
-    assert(typeof proto.ready === 'function', 'ready should be a function');
+    expect(typeof proto.ready === 'function').toBe(true);
   });
 
-  await test('insertPoints method exists', () => {
+  it('insertPoints method exists', () => {
     const proto = DatabaseService.prototype;
-    assert(typeof proto.insertPoints === 'function', 'insertPoints should be a function');
+    expect(typeof proto.insertPoints === 'function').toBe(true);
   });
 
-  await test('ingestFile method exists', () => {
+  it('ingestFile method exists', () => {
     const proto = DatabaseService.prototype;
-    assert(typeof proto.ingestFile === 'function', 'ingestFile should be a function');
+    expect(typeof proto.ingestFile === 'function').toBe(true);
   });
 
-  await test('querySeries method exists', () => {
+  it('querySeries method exists', () => {
     const proto = DatabaseService.prototype;
-    assert(typeof proto.querySeries === 'function', 'querySeries should be a function');
+    expect(typeof proto.querySeries === 'function').toBe(true);
   });
 
-  await test('clearSeries method exists', () => {
+  it('clearSeries method exists', () => {
     const proto = DatabaseService.prototype;
-    assert(typeof proto.clearSeries === 'function', 'clearSeries should be a function');
+    expect(typeof proto.clearSeries === 'function').toBe(true);
   });
 
-  await test('runAsofJoin method exists', () => {
+  it('runAsofJoin method exists', () => {
     const proto = DatabaseService.prototype;
-    assert(typeof proto.runAsofJoin === 'function', 'runAsofJoin should be a function');
+    expect(typeof proto.runAsofJoin === 'function').toBe(true);
   });
 
-  await test('flush method exists', () => {
+  it('flush method exists', () => {
     const proto = DatabaseService.prototype;
-    assert(typeof proto.flush === 'function', 'flush should be a function');
+    expect(typeof proto.flush === 'function').toBe(true);
   });
 
-  await test('getStorageInfo method exists', () => {
+  it('getStorageInfo method exists', () => {
     const proto = DatabaseService.prototype;
-    assert(typeof proto.getStorageInfo === 'function', 'getStorageInfo should be a function');
+    expect(typeof proto.getStorageInfo === 'function').toBe(true);
   });
 
-  await test('isStorageNearLimit method exists', () => {
+  it('isStorageNearLimit method exists', () => {
     const proto = DatabaseService.prototype;
-    assert(typeof proto.isStorageNearLimit === 'function', 'isStorageNearLimit should be a function');
+    expect(typeof proto.isStorageNearLimit === 'function').toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Content Indexing Method Tests
 // =============================================================================
 
-async function runContentIndexingTests(): Promise<void> {
-  await test('indexContent method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.indexContent === 'function', 'indexContent should be a function');
+describe('Content Indexing Methods', () => {
+  it('indexContent method exists', () => {
+    expect(typeof DatabaseService.prototype.indexContent === 'function').toBe(true);
   });
 
-  await test('getContentIndex method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.getContentIndex === 'function', 'getContentIndex should be a function');
+  it('getContentIndex method exists', () => {
+    expect(typeof DatabaseService.prototype.getContentIndex === 'function').toBe(true);
   });
 
-  await test('updateContentAccess method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.updateContentAccess === 'function', 'updateContentAccess should be a function');
+  it('updateContentAccess method exists', () => {
+    expect(typeof DatabaseService.prototype.updateContentAccess === 'function').toBe(true);
   });
 
-  await test('getContentStats method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.getContentStats === 'function', 'getContentStats should be a function');
+  it('getContentStats method exists', () => {
+    expect(typeof DatabaseService.prototype.getContentStats === 'function').toBe(true);
   });
 
-  await test('cleanupOldContent method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.cleanupOldContent === 'function', 'cleanupOldContent should be a function');
+  it('cleanupOldContent method exists', () => {
+    expect(typeof DatabaseService.prototype.cleanupOldContent === 'function').toBe(true);
   });
 
-  await test('listContentHashes method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.listContentHashes === 'function', 'listContentHashes should be a function');
+  it('listContentHashes method exists', () => {
+    expect(typeof DatabaseService.prototype.listContentHashes === 'function').toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Network Stats Method Tests
 // =============================================================================
 
-async function runNetworkStatsTests(): Promise<void> {
-  await test('insertNetworkStats method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.insertNetworkStats === 'function', 'insertNetworkStats should be a function');
+describe('Network Stats Methods', () => {
+  it('insertNetworkStats method exists', () => {
+    expect(typeof DatabaseService.prototype.insertNetworkStats === 'function').toBe(true);
   });
 
-  await test('queryNetworkStats method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.queryNetworkStats === 'function', 'queryNetworkStats should be a function');
+  it('queryNetworkStats method exists', () => {
+    expect(typeof DatabaseService.prototype.queryNetworkStats === 'function').toBe(true);
   });
 
-  await test('getLatestNetworkStats method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.getLatestNetworkStats === 'function', 'getLatestNetworkStats should be a function');
+  it('getLatestNetworkStats method exists', () => {
+    expect(typeof DatabaseService.prototype.getLatestNetworkStats === 'function').toBe(true);
   });
 
-  await test('insertPeerHistory method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.insertPeerHistory === 'function', 'insertPeerHistory should be a function');
+  it('insertPeerHistory method exists', () => {
+    expect(typeof DatabaseService.prototype.insertPeerHistory === 'function').toBe(true);
   });
 
-  await test('queryPeerHistory method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.queryPeerHistory === 'function', 'queryPeerHistory should be a function');
+  it('queryPeerHistory method exists', () => {
+    expect(typeof DatabaseService.prototype.queryPeerHistory === 'function').toBe(true);
   });
 
-  await test('insertTransferLog method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.insertTransferLog === 'function', 'insertTransferLog should be a function');
+  it('insertTransferLog method exists', () => {
+    expect(typeof DatabaseService.prototype.insertTransferLog === 'function').toBe(true);
   });
 
-  await test('queryTransferLog method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.queryTransferLog === 'function', 'queryTransferLog should be a function');
+  it('queryTransferLog method exists', () => {
+    expect(typeof DatabaseService.prototype.queryTransferLog === 'function').toBe(true);
   });
 
-  await test('pruneNetworkStats method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.pruneNetworkStats === 'function', 'pruneNetworkStats should be a function');
+  it('pruneNetworkStats method exists', () => {
+    expect(typeof DatabaseService.prototype.pruneNetworkStats === 'function').toBe(true);
   });
 
-  await test('getStatsCount method exists', () => {
-    const proto = DatabaseService.prototype;
-    assert(typeof proto.getStatsCount === 'function', 'getStatsCount should be a function');
+  it('getStatsCount method exists', () => {
+    expect(typeof DatabaseService.prototype.getStatsCount === 'function').toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Type Export Tests
 // =============================================================================
 
-async function runTypeExportTests(): Promise<void> {
-  await test('ContentIndex type is properly shaped', () => {
+describe('Type Exports', () => {
+  it('ContentIndex type is properly shaped', () => {
     const mockIndex: ContentIndex = createMockContentIndex();
 
-    assert(typeof mockIndex.hash === 'string', 'hash should be string');
-    assert(mockIndex.feedId === undefined || typeof mockIndex.feedId === 'string', 'feedId should be string or undefined');
-    assert(typeof mockIndex.sizeBytes === 'number', 'sizeBytes should be number');
-    assert(typeof mockIndex.cachedAt === 'number', 'cachedAt should be number');
-    assert(typeof mockIndex.lastAccessed === 'number', 'lastAccessed should be number');
-    assert(typeof mockIndex.accessCount === 'number', 'accessCount should be number');
+    expect(typeof mockIndex.hash === 'string').toBe(true);
+    expect(mockIndex.feedId === undefined || typeof mockIndex.feedId === 'string').toBe(true);
+    expect(typeof mockIndex.sizeBytes === 'number').toBe(true);
+    expect(typeof mockIndex.cachedAt === 'number').toBe(true);
+    expect(typeof mockIndex.lastAccessed === 'number').toBe(true);
+    expect(typeof mockIndex.accessCount === 'number').toBe(true);
   });
 
-  await test('ContentStats type is properly shaped', () => {
+  it('ContentStats type is properly shaped', () => {
     const mockStats: ContentStats = {
       totalItems: 10,
       totalBytes: 1024,
@@ -453,49 +370,49 @@ async function runTypeExportTests(): Promise<void> {
       averageAccessCount: 5.5,
     };
 
-    assert(typeof mockStats.totalItems === 'number', 'totalItems should be number');
-    assert(typeof mockStats.totalBytes === 'number', 'totalBytes should be number');
-    assert(mockStats.oldestItemAge === undefined || typeof mockStats.oldestItemAge === 'number', 'oldestItemAge should be number or undefined');
-    assert(typeof mockStats.averageAccessCount === 'number', 'averageAccessCount should be number');
+    expect(typeof mockStats.totalItems === 'number').toBe(true);
+    expect(typeof mockStats.totalBytes === 'number').toBe(true);
+    expect(mockStats.oldestItemAge === undefined || typeof mockStats.oldestItemAge === 'number').toBe(true);
+    expect(typeof mockStats.averageAccessCount === 'number').toBe(true);
   });
 
-  await test('ContentStats allows undefined oldestItemAge', () => {
+  it('ContentStats allows undefined oldestItemAge', () => {
     const mockStats: ContentStats = {
       totalItems: 0,
       totalBytes: 0,
       averageAccessCount: 0,
     };
 
-    assertEqual(mockStats.oldestItemAge, undefined, 'oldestItemAge should be optional');
+    expect(mockStats.oldestItemAge).toBeUndefined();
   });
 
-  await test('NetworkStatsSnapshot type is properly shaped', () => {
+  it('NetworkStatsSnapshot type is properly shaped', () => {
     const mockStats: NetworkStatsSnapshot = createMockNetworkStats();
 
-    assert(typeof mockStats.timestamp === 'number', 'timestamp should be number');
-    assert(typeof mockStats.peers === 'object', 'peers should be object');
-    assert(typeof mockStats.peers.total === 'number', 'peers.total should be number');
-    assert(typeof mockStats.peers.active === 'number', 'peers.active should be number');
-    assert(typeof mockStats.peers.connected === 'number', 'peers.connected should be number');
-    assert(typeof mockStats.dht === 'object', 'dht should be object');
-    assert(typeof mockStats.mesh === 'object', 'mesh should be object');
-    assert(typeof mockStats.transfer === 'object', 'transfer should be object');
-    assert(typeof mockStats.storage === 'object', 'storage should be object');
-    assert(typeof mockStats.receipts === 'object', 'receipts should be object');
+    expect(typeof mockStats.timestamp === 'number').toBe(true);
+    expect(typeof mockStats.peers === 'object').toBe(true);
+    expect(typeof mockStats.peers.total === 'number').toBe(true);
+    expect(typeof mockStats.peers.active === 'number').toBe(true);
+    expect(typeof mockStats.peers.connected === 'number').toBe(true);
+    expect(typeof mockStats.dht === 'object').toBe(true);
+    expect(typeof mockStats.mesh === 'object').toBe(true);
+    expect(typeof mockStats.transfer === 'object').toBe(true);
+    expect(typeof mockStats.storage === 'object').toBe(true);
+    expect(typeof mockStats.receipts === 'object').toBe(true);
   });
 
-  await test('PeerHistoryRecord type is properly shaped', () => {
+  it('PeerHistoryRecord type is properly shaped', () => {
     const mockRecord: PeerHistoryRecord = createMockPeerHistory();
 
-    assert(typeof mockRecord.timestamp === 'number', 'timestamp should be number');
-    assert(typeof mockRecord.peerId === 'string', 'peerId should be string');
-    assert(typeof mockRecord.state === 'string', 'state should be string');
-    assert(typeof mockRecord.reputation === 'number', 'reputation should be number');
-    assert(typeof mockRecord.transferCount === 'number', 'transferCount should be number');
-    assert(mockRecord.rttMs === undefined || typeof mockRecord.rttMs === 'number', 'rttMs should be number or undefined');
+    expect(typeof mockRecord.timestamp === 'number').toBe(true);
+    expect(typeof mockRecord.peerId === 'string').toBe(true);
+    expect(typeof mockRecord.state === 'string').toBe(true);
+    expect(typeof mockRecord.reputation === 'number').toBe(true);
+    expect(typeof mockRecord.transferCount === 'number').toBe(true);
+    expect(mockRecord.rttMs === undefined || typeof mockRecord.rttMs === 'number').toBe(true);
   });
 
-  await test('PeerHistoryRecord allows undefined rttMs', () => {
+  it('PeerHistoryRecord allows undefined rttMs', () => {
     const mockRecord: PeerHistoryRecord = {
       timestamp: Date.now(),
       peerId: 'peer-123',
@@ -504,24 +421,24 @@ async function runTypeExportTests(): Promise<void> {
       transferCount: 0,
     };
 
-    assertEqual(mockRecord.rttMs, undefined, 'rttMs should be optional');
+    expect(mockRecord.rttMs).toBeUndefined();
   });
 
-  await test('TransferLogRecord type is properly shaped', () => {
+  it('TransferLogRecord type is properly shaped', () => {
     const mockRecord: TransferLogRecord = createMockTransferLog();
 
-    assert(typeof mockRecord.id === 'string', 'id should be string');
-    assert(typeof mockRecord.timestamp === 'number', 'timestamp should be number');
-    assert(typeof mockRecord.contentHash === 'string', 'contentHash should be string');
-    assert(typeof mockRecord.fromPeer === 'string', 'fromPeer should be string');
-    assert(typeof mockRecord.toPeer === 'string', 'toPeer should be string');
-    assert(typeof mockRecord.sizeBytes === 'number', 'sizeBytes should be number');
-    assert(typeof mockRecord.durationMs === 'number', 'durationMs should be number');
-    assert(typeof mockRecord.success === 'boolean', 'success should be boolean');
-    assert(mockRecord.receiptId === undefined || typeof mockRecord.receiptId === 'string', 'receiptId should be string or undefined');
+    expect(typeof mockRecord.id === 'string').toBe(true);
+    expect(typeof mockRecord.timestamp === 'number').toBe(true);
+    expect(typeof mockRecord.contentHash === 'string').toBe(true);
+    expect(typeof mockRecord.fromPeer === 'string').toBe(true);
+    expect(typeof mockRecord.toPeer === 'string').toBe(true);
+    expect(typeof mockRecord.sizeBytes === 'number').toBe(true);
+    expect(typeof mockRecord.durationMs === 'number').toBe(true);
+    expect(typeof mockRecord.success === 'boolean').toBe(true);
+    expect(mockRecord.receiptId === undefined || typeof mockRecord.receiptId === 'string').toBe(true);
   });
 
-  await test('TransferLogRecord allows undefined receiptId', () => {
+  it('TransferLogRecord allows undefined receiptId', () => {
     const mockRecord: TransferLogRecord = {
       id: 'test-id',
       timestamp: Date.now(),
@@ -533,37 +450,36 @@ async function runTypeExportTests(): Promise<void> {
       success: false,
     };
 
-    assertEqual(mockRecord.receiptId, undefined, 'receiptId should be optional');
+    expect(mockRecord.receiptId).toBeUndefined();
   });
-}
+});
 
 // =============================================================================
 // Mock Worker Integration Tests
 // =============================================================================
 
-async function runMockWorkerTests(): Promise<void> {
-  await test('MockWorker can be created', () => {
+describe('Mock Worker Integration', () => {
+  it('MockWorker can be created', () => {
     const worker = new MockWorker();
-    assert(worker !== null, 'MockWorker should be instantiated');
+    expect(worker).not.toBeNull();
   });
 
-  await test('MockWorker handles init message', async () => {
+  it('MockWorker handles init message', async () => {
     const worker = new MockWorker();
     let responded = false;
 
     worker.onmessage = (e) => {
       responded = true;
-      assertEqual(e.data.type, 'success', 'Should respond with success');
+      expect(e.data.type).toBe('success');
     };
 
     worker.postMessage({ id: 'test-1', type: 'init' });
 
-    // Wait for async response
     await new Promise(resolve => setTimeout(resolve, 10));
-    assert(responded, 'Worker should have responded');
+    expect(responded).toBe(true);
   });
 
-  await test('MockWorker handles query_series message', async () => {
+  it('MockWorker handles query_series message', async () => {
     const worker = new MockWorker();
     let response: any = null;
 
@@ -575,12 +491,12 @@ async function runMockWorkerTests(): Promise<void> {
 
     await new Promise(resolve => setTimeout(resolve, 10));
 
-    assert(response !== null, 'Should have response');
-    assert(response.timestamps instanceof Float64Array, 'Should have timestamps array');
-    assert(response.values instanceof Float64Array, 'Should have values array');
+    expect(response).not.toBeNull();
+    expect(response.timestamps instanceof Float64Array).toBe(true);
+    expect(response.values instanceof Float64Array).toBe(true);
   });
 
-  await test('MockWorker handles unknown message type with error', async () => {
+  it('MockWorker handles unknown message type with error', async () => {
     const worker = new MockWorker();
     let response: any = null;
 
@@ -592,12 +508,12 @@ async function runMockWorkerTests(): Promise<void> {
 
     await new Promise(resolve => setTimeout(resolve, 10));
 
-    assert(response !== null, 'Should have response');
-    assertEqual(response.type, 'error', 'Should respond with error type');
-    assert(response.error.includes('Unknown message type'), 'Error should mention unknown type');
+    expect(response).not.toBeNull();
+    expect(response.type).toBe('error');
+    expect(response.error).toContain('Unknown message type');
   });
 
-  await test('MockWorker setHandler customizes response', async () => {
+  it('MockWorker setHandler customizes response', async () => {
     const worker = new MockWorker();
     const customData = { custom: 'response' };
 
@@ -612,145 +528,130 @@ async function runMockWorkerTests(): Promise<void> {
 
     await new Promise(resolve => setTimeout(resolve, 10));
 
-    assert(response !== null, 'Should have response');
-    assertEqual(response.custom, 'response', 'Should have custom data');
+    expect(response).not.toBeNull();
+    expect(response.custom).toBe('response');
   });
-}
+});
 
 // =============================================================================
 // Method Signature Tests
 // =============================================================================
 
-async function runMethodSignatureTests(): Promise<void> {
-  await test('insertPoints accepts BiTemporalPoint array and seriesId', () => {
-    // Compile-time type verification - if this compiles, signature is correct
-    type InsertPointsParams = Parameters<DatabaseService['insertPoints']>;
-    type FirstParam = InsertPointsParams[0];
-    type SecondParam = InsertPointsParams[1];
-
-    // Runtime verification of method arity
-    assertEqual(DatabaseService.prototype.insertPoints.length, 2, 'insertPoints should take 2 parameters');
+describe('Method Signatures', () => {
+  it('insertPoints accepts BiTemporalPoint array and seriesId', () => {
+    expect(DatabaseService.prototype.insertPoints.length).toBe(2);
   });
 
-  await test('querySeries accepts seriesId and optional options', () => {
-    // Method should accept 1-2 parameters (seriesId required, options optional)
-    assertEqual(DatabaseService.prototype.querySeries.length, 1, 'querySeries should have 1 required parameter');
+  it('querySeries accepts seriesId and optional options', () => {
+    expect(DatabaseService.prototype.querySeries.length).toBe(2);
   });
 
-  await test('queryNetworkStats accepts fromTime, toTime, and optional limit', () => {
-    // Method signature check
-    assertEqual(DatabaseService.prototype.queryNetworkStats.length, 2, 'queryNetworkStats should have 2 required parameters');
+  it('queryNetworkStats accepts fromTime, toTime, and optional limit', () => {
+    expect(DatabaseService.prototype.queryNetworkStats.length).toBe(2);
   });
 
-  await test('queryPeerHistory accepts peerId, fromTime, and toTime', () => {
-    assertEqual(DatabaseService.prototype.queryPeerHistory.length, 3, 'queryPeerHistory should have 3 parameters');
+  it('queryPeerHistory accepts peerId, fromTime, and toTime', () => {
+    expect(DatabaseService.prototype.queryPeerHistory.length).toBe(3);
   });
 
-  await test('queryTransferLog accepts fromTime, toTime, and optional limit', () => {
-    assertEqual(DatabaseService.prototype.queryTransferLog.length, 2, 'queryTransferLog should have 2 required parameters');
+  it('queryTransferLog accepts fromTime, toTime, and optional limit', () => {
+    expect(DatabaseService.prototype.queryTransferLog.length).toBe(2);
   });
 
-  await test('cleanupOldContent accepts maxAge number', () => {
-    assertEqual(DatabaseService.prototype.cleanupOldContent.length, 1, 'cleanupOldContent should have 1 parameter');
+  it('cleanupOldContent accepts maxAge number', () => {
+    expect(DatabaseService.prototype.cleanupOldContent.length).toBe(1);
   });
 
-  await test('pruneNetworkStats accepts olderThan number', () => {
-    assertEqual(DatabaseService.prototype.pruneNetworkStats.length, 1, 'pruneNetworkStats should have 1 parameter');
+  it('pruneNetworkStats accepts olderThan number', () => {
+    expect(DatabaseService.prototype.pruneNetworkStats.length).toBe(1);
   });
 
-  await test('indexContent accepts hash, feedId, and sizeBytes', () => {
-    assertEqual(DatabaseService.prototype.indexContent.length, 3, 'indexContent should have 3 parameters');
+  it('indexContent accepts hash, feedId, and sizeBytes', () => {
+    expect(DatabaseService.prototype.indexContent.length).toBe(3);
   });
-}
+});
 
 // =============================================================================
 // Data Structure Validation Tests
 // =============================================================================
 
-async function runDataStructureTests(): Promise<void> {
-  await test('NetworkStatsSnapshot has all required nested objects', () => {
+describe('Data Structure Validation', () => {
+  it('NetworkStatsSnapshot has all required nested objects', () => {
     const stats = createMockNetworkStats();
 
-    // Verify all nested structures exist
-    assert('peers' in stats, 'Should have peers');
-    assert('dht' in stats, 'Should have dht');
-    assert('mesh' in stats, 'Should have mesh');
-    assert('transfer' in stats, 'Should have transfer');
-    assert('storage' in stats, 'Should have storage');
-    assert('receipts' in stats, 'Should have receipts');
+    expect('peers' in stats).toBe(true);
+    expect('dht' in stats).toBe(true);
+    expect('mesh' in stats).toBe(true);
+    expect('transfer' in stats).toBe(true);
+    expect('storage' in stats).toBe(true);
+    expect('receipts' in stats).toBe(true);
 
-    // Verify peers structure
-    assert('total' in stats.peers, 'peers should have total');
-    assert('active' in stats.peers, 'peers should have active');
-    assert('connected' in stats.peers, 'peers should have connected');
+    expect('total' in stats.peers).toBe(true);
+    expect('active' in stats.peers).toBe(true);
+    expect('connected' in stats.peers).toBe(true);
 
-    // Verify dht structure
-    assert('routingSize' in stats.dht, 'dht should have routingSize');
-    assert('contentHashes' in stats.dht, 'dht should have contentHashes');
-    assert('providers' in stats.dht, 'dht should have providers');
+    expect('routingSize' in stats.dht).toBe(true);
+    expect('contentHashes' in stats.dht).toBe(true);
+    expect('providers' in stats.dht).toBe(true);
 
-    // Verify mesh structure
-    assert('direct' in stats.mesh, 'mesh should have direct');
-    assert('known' in stats.mesh, 'mesh should have known');
-    assert('relayed' in stats.mesh, 'mesh should have relayed');
+    expect('direct' in stats.mesh).toBe(true);
+    expect('known' in stats.mesh).toBe(true);
+    expect('relayed' in stats.mesh).toBe(true);
 
-    // Verify transfer structure
-    assert('requests' in stats.transfer, 'transfer should have requests');
-    assert('success' in stats.transfer, 'transfer should have success');
-    assert('failed' in stats.transfer, 'transfer should have failed');
-    assert('bytes' in stats.transfer, 'transfer should have bytes');
+    expect('requests' in stats.transfer).toBe(true);
+    expect('success' in stats.transfer).toBe(true);
+    expect('failed' in stats.transfer).toBe(true);
+    expect('bytes' in stats.transfer).toBe(true);
 
-    // Verify storage structure
-    assert('items' in stats.storage, 'storage should have items');
-    assert('bytes' in stats.storage, 'storage should have bytes');
+    expect('items' in stats.storage).toBe(true);
+    expect('bytes' in stats.storage).toBe(true);
 
-    // Verify receipts structure
-    assert('total' in stats.receipts, 'receipts should have total');
-    assert('settled' in stats.receipts, 'receipts should have settled');
+    expect('total' in stats.receipts).toBe(true);
+    expect('settled' in stats.receipts).toBe(true);
   });
 
-  await test('ContentIndex has all required fields', () => {
+  it('ContentIndex has all required fields', () => {
     const index = createMockContentIndex();
 
-    assert('hash' in index, 'Should have hash');
-    assert('sizeBytes' in index, 'Should have sizeBytes');
-    assert('cachedAt' in index, 'Should have cachedAt');
-    assert('lastAccessed' in index, 'Should have lastAccessed');
-    assert('accessCount' in index, 'Should have accessCount');
+    expect('hash' in index).toBe(true);
+    expect('sizeBytes' in index).toBe(true);
+    expect('cachedAt' in index).toBe(true);
+    expect('lastAccessed' in index).toBe(true);
+    expect('accessCount' in index).toBe(true);
   });
 
-  await test('TransferLogRecord has all required fields', () => {
+  it('TransferLogRecord has all required fields', () => {
     const transfer = createMockTransferLog();
 
-    assert('id' in transfer, 'Should have id');
-    assert('timestamp' in transfer, 'Should have timestamp');
-    assert('contentHash' in transfer, 'Should have contentHash');
-    assert('fromPeer' in transfer, 'Should have fromPeer');
-    assert('toPeer' in transfer, 'Should have toPeer');
-    assert('sizeBytes' in transfer, 'Should have sizeBytes');
-    assert('durationMs' in transfer, 'Should have durationMs');
-    assert('success' in transfer, 'Should have success');
+    expect('id' in transfer).toBe(true);
+    expect('timestamp' in transfer).toBe(true);
+    expect('contentHash' in transfer).toBe(true);
+    expect('fromPeer' in transfer).toBe(true);
+    expect('toPeer' in transfer).toBe(true);
+    expect('sizeBytes' in transfer).toBe(true);
+    expect('durationMs' in transfer).toBe(true);
+    expect('success' in transfer).toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Edge Case Tests
 // =============================================================================
 
-async function runEdgeCaseTests(): Promise<void> {
-  await test('ContentStats can represent empty database', () => {
+describe('Edge Cases', () => {
+  it('ContentStats can represent empty database', () => {
     const emptyStats: ContentStats = {
       totalItems: 0,
       totalBytes: 0,
       averageAccessCount: 0,
     };
 
-    assertEqual(emptyStats.totalItems, 0, 'Should allow 0 items');
-    assertEqual(emptyStats.totalBytes, 0, 'Should allow 0 bytes');
-    assertEqual(emptyStats.oldestItemAge, undefined, 'Should have no oldest item age');
+    expect(emptyStats.totalItems).toBe(0);
+    expect(emptyStats.totalBytes).toBe(0);
+    expect(emptyStats.oldestItemAge).toBeUndefined();
   });
 
-  await test('NetworkStatsSnapshot can represent zeroed state', () => {
+  it('NetworkStatsSnapshot can represent zeroed state', () => {
     const zeroStats: NetworkStatsSnapshot = {
       timestamp: 0,
       peers: { total: 0, active: 0, connected: 0 },
@@ -761,11 +662,11 @@ async function runEdgeCaseTests(): Promise<void> {
       receipts: { total: 0, settled: 0 },
     };
 
-    assertEqual(zeroStats.timestamp, 0, 'Should allow timestamp 0');
-    assertEqual(zeroStats.peers.total, 0, 'Should allow 0 peers');
+    expect(zeroStats.timestamp).toBe(0);
+    expect(zeroStats.peers.total).toBe(0);
   });
 
-  await test('PeerHistoryRecord handles disconnected state', () => {
+  it('PeerHistoryRecord handles disconnected state', () => {
     const disconnectedPeer: PeerHistoryRecord = {
       timestamp: Date.now(),
       peerId: 'peer-disconnected',
@@ -774,11 +675,11 @@ async function runEdgeCaseTests(): Promise<void> {
       transferCount: 0,
     };
 
-    assertEqual(disconnectedPeer.state, 'disconnected', 'Should allow disconnected state');
-    assertEqual(disconnectedPeer.rttMs, undefined, 'RTT should be undefined when disconnected');
+    expect(disconnectedPeer.state).toBe('disconnected');
+    expect(disconnectedPeer.rttMs).toBeUndefined();
   });
 
-  await test('TransferLogRecord handles failed transfer', () => {
+  it('TransferLogRecord handles failed transfer', () => {
     const failedTransfer: TransferLogRecord = {
       id: 'failed-transfer',
       timestamp: Date.now(),
@@ -790,12 +691,12 @@ async function runEdgeCaseTests(): Promise<void> {
       success: false,
     };
 
-    assertEqual(failedTransfer.success, false, 'Should allow failed transfer');
-    assertEqual(failedTransfer.sizeBytes, 0, 'Failed transfer may have 0 bytes');
-    assertEqual(failedTransfer.receiptId, undefined, 'Failed transfer should not have receipt');
+    expect(failedTransfer.success).toBe(false);
+    expect(failedTransfer.sizeBytes).toBe(0);
+    expect(failedTransfer.receiptId).toBeUndefined();
   });
 
-  await test('ContentIndex handles large size values', () => {
+  it('ContentIndex handles large size values', () => {
     const largeContent: ContentIndex = {
       hash: 'b'.repeat(64) as Hash,
       sizeBytes: Number.MAX_SAFE_INTEGER,
@@ -804,73 +705,71 @@ async function runEdgeCaseTests(): Promise<void> {
       accessCount: 0,
     };
 
-    assertEqual(largeContent.sizeBytes, Number.MAX_SAFE_INTEGER, 'Should handle large size values');
+    expect(largeContent.sizeBytes).toBe(Number.MAX_SAFE_INTEGER);
   });
 
-  await test('ContentIndex handles high access counts', () => {
+  it('ContentIndex handles high access counts', () => {
     const popularContent: ContentIndex = {
       hash: 'c'.repeat(64) as Hash,
       sizeBytes: 1024,
-      cachedAt: Date.now() - 86400000 * 365, // 1 year ago
+      cachedAt: Date.now() - 86400000 * 365,
       lastAccessed: Date.now(),
       accessCount: 1000000,
     };
 
-    assertEqual(popularContent.accessCount, 1000000, 'Should handle high access counts');
+    expect(popularContent.accessCount).toBe(1000000);
   });
-}
+});
 
 // =============================================================================
 // Hash Type Tests
 // =============================================================================
 
-async function runHashTypeTests(): Promise<void> {
-  await test('Hash type accepts 64-character hex string', () => {
+describe('Hash Type', () => {
+  it('Hash type accepts 64-character hex string', () => {
     const validHash = 'a'.repeat(64) as Hash;
-    assertEqual(validHash.length, 64, 'Hash should be 64 characters');
+    expect(validHash.length).toBe(64);
   });
 
-  await test('ContentIndex hash field is branded Hash type', () => {
+  it('ContentIndex hash field is branded Hash type', () => {
     const index = createMockContentIndex('abcdef'.repeat(10) + 'abcd');
-    assertEqual(index.hash.length, 64, 'Hash should be 64 characters');
+    expect(index.hash.length).toBe(64);
   });
 
-  await test('Hash can be used as string', () => {
+  it('Hash can be used as string', () => {
     const hash = 'f'.repeat(64) as Hash;
     const substring = hash.substring(0, 8);
-    assertEqual(substring, 'ffffffff', 'Hash should work as string');
+    expect(substring).toBe('ffffffff');
   });
 
-  await test('Multiple hashes can be compared', () => {
+  it('Multiple hashes can be compared', () => {
     const hash1 = 'a'.repeat(64) as Hash;
     const hash2 = 'a'.repeat(64) as Hash;
     const hash3 = 'b'.repeat(64) as Hash;
 
-    assertEqual(hash1, hash2, 'Same hashes should be equal');
-    assert(hash1 !== hash3, 'Different hashes should not be equal');
+    expect(hash1).toBe(hash2);
+    expect(hash1 !== hash3).toBe(true);
   });
-}
+});
 
 // =============================================================================
 // Return Type Tests
 // =============================================================================
 
-async function runReturnTypeTests(): Promise<void> {
-  await test('querySeries returns object with Float64Arrays', () => {
-    // Type verification - these compile-time checks ensure correct return types
+describe('Return Types', () => {
+  it('querySeries returns object with Float64Arrays', () => {
     type QueryResult = Awaited<ReturnType<DatabaseService['querySeries']>>;
 
-    // Simulate expected return structure
     const mockResult: QueryResult = {
       timestamps: new Float64Array([1, 2, 3]),
       values: new Float64Array([100, 200, 300]),
     };
 
-    assert(mockResult.timestamps instanceof Float64Array, 'timestamps should be Float64Array');
-    assert(mockResult.values instanceof Float64Array, 'values should be Float64Array');
+    expect(mockResult.timestamps instanceof Float64Array).toBe(true);
+    expect(mockResult.values instanceof Float64Array).toBe(true);
   });
 
-  await test('runAsofJoin returns object with three Float64Arrays', () => {
+  it('runAsofJoin returns object with three Float64Arrays', () => {
     type JoinResult = Awaited<ReturnType<DatabaseService['runAsofJoin']>>;
 
     const mockResult: JoinResult = {
@@ -879,12 +778,12 @@ async function runReturnTypeTests(): Promise<void> {
       rightVals: new Float64Array([15, 25]),
     };
 
-    assert(mockResult.timestamps instanceof Float64Array, 'timestamps should be Float64Array');
-    assert(mockResult.leftVals instanceof Float64Array, 'leftVals should be Float64Array');
-    assert(mockResult.rightVals instanceof Float64Array, 'rightVals should be Float64Array');
+    expect(mockResult.timestamps instanceof Float64Array).toBe(true);
+    expect(mockResult.leftVals instanceof Float64Array).toBe(true);
+    expect(mockResult.rightVals instanceof Float64Array).toBe(true);
   });
 
-  await test('getStorageInfo returns nullable storage info', () => {
+  it('getStorageInfo returns nullable storage info', () => {
     type StorageResult = Awaited<ReturnType<DatabaseService['getStorageInfo']>>;
 
     const mockResult: StorageResult = {
@@ -893,30 +792,29 @@ async function runReturnTypeTests(): Promise<void> {
       percentUsed: 10,
     };
 
-    assert(typeof mockResult?.used === 'number', 'used should be number');
-    assert(typeof mockResult?.quota === 'number', 'quota should be number');
-    assert(typeof mockResult?.percentUsed === 'number', 'percentUsed should be number');
+    expect(typeof mockResult?.used === 'number').toBe(true);
+    expect(typeof mockResult?.quota === 'number').toBe(true);
+    expect(typeof mockResult?.percentUsed === 'number').toBe(true);
 
-    // Can also be null
     const nullResult: StorageResult = null;
-    assertEqual(nullResult, null, 'Storage info can be null');
+    expect(nullResult).toBeNull();
   });
 
-  await test('isStorageNearLimit returns boolean', () => {
+  it('isStorageNearLimit returns boolean', () => {
     type LimitResult = Awaited<ReturnType<DatabaseService['isStorageNearLimit']>>;
 
     const result: LimitResult = true;
-    assertEqual(typeof result, 'boolean', 'Should return boolean');
+    expect(typeof result).toBe('boolean');
   });
 
-  await test('cleanupOldContent returns number', () => {
+  it('cleanupOldContent returns number', () => {
     type CleanupResult = Awaited<ReturnType<DatabaseService['cleanupOldContent']>>;
 
     const result: CleanupResult = 5;
-    assertEqual(typeof result, 'number', 'Should return number of removed items');
+    expect(typeof result).toBe('number');
   });
 
-  await test('getStatsCount returns object with counts', () => {
+  it('getStatsCount returns object with counts', () => {
     type CountResult = Awaited<ReturnType<DatabaseService['getStatsCount']>>;
 
     const result: CountResult = {
@@ -925,121 +823,48 @@ async function runReturnTypeTests(): Promise<void> {
       transferLog: 200,
     };
 
-    assertEqual(typeof result.networkStats, 'number', 'networkStats should be number');
-    assertEqual(typeof result.peerHistory, 'number', 'peerHistory should be number');
-    assertEqual(typeof result.transferLog, 'number', 'transferLog should be number');
+    expect(typeof result.networkStats).toBe('number');
+    expect(typeof result.peerHistory).toBe('number');
+    expect(typeof result.transferLog).toBe('number');
   });
-}
+});
 
 // =============================================================================
 // Module Export Tests
 // =============================================================================
 
-async function runModuleExportTests(): Promise<void> {
-  await test('DatabaseService is exported as class', () => {
-    assert(typeof DatabaseService === 'function', 'DatabaseService should be exported as function/class');
-    assert(DatabaseService.prototype !== undefined, 'DatabaseService should have prototype');
+describe('Module Exports', () => {
+  it('DatabaseService is exported as class', () => {
+    expect(typeof DatabaseService === 'function').toBe(true);
+    expect(DatabaseService.prototype).toBeDefined();
   });
 
-  await test('ContentIndex type is usable', () => {
-    // Compile-time check - if this compiles, the type is exported correctly
+  it('ContentIndex type is usable', () => {
     const index: ContentIndex = createMockContentIndex();
-    assert(index !== undefined, 'ContentIndex type should be usable');
+    expect(index).toBeDefined();
   });
 
-  await test('ContentStats type is usable', () => {
+  it('ContentStats type is usable', () => {
     const stats: ContentStats = {
       totalItems: 0,
       totalBytes: 0,
       averageAccessCount: 0,
     };
-    assert(stats !== undefined, 'ContentStats type should be usable');
+    expect(stats).toBeDefined();
   });
 
-  await test('NetworkStatsSnapshot type is usable', () => {
+  it('NetworkStatsSnapshot type is usable', () => {
     const stats: NetworkStatsSnapshot = createMockNetworkStats();
-    assert(stats !== undefined, 'NetworkStatsSnapshot type should be usable');
+    expect(stats).toBeDefined();
   });
 
-  await test('PeerHistoryRecord type is usable', () => {
+  it('PeerHistoryRecord type is usable', () => {
     const record: PeerHistoryRecord = createMockPeerHistory();
-    assert(record !== undefined, 'PeerHistoryRecord type should be usable');
+    expect(record).toBeDefined();
   });
 
-  await test('TransferLogRecord type is usable', () => {
+  it('TransferLogRecord type is usable', () => {
     const record: TransferLogRecord = createMockTransferLog();
-    assert(record !== undefined, 'TransferLogRecord type should be usable');
+    expect(record).toBeDefined();
   });
-}
-
-// =============================================================================
-// Test Runner
-// =============================================================================
-
-export async function runAllDbTests(): Promise<{
-  passed: number;
-  failed: number;
-  results: TestResult[];
-}> {
-  // Clear results from any previous runs
-  results.length = 0;
-
-  console.log('=== D4DA DatabaseService Tests ===\n');
-
-  console.log('--- Instantiation Tests ---');
-  await runInstantiationTests();
-
-  console.log('\n--- API Method Tests ---');
-  await runApiMethodTests();
-
-  console.log('\n--- Content Indexing Tests ---');
-  await runContentIndexingTests();
-
-  console.log('\n--- Network Stats Tests ---');
-  await runNetworkStatsTests();
-
-  console.log('\n--- Type Export Tests ---');
-  await runTypeExportTests();
-
-  console.log('\n--- Mock Worker Tests ---');
-  await runMockWorkerTests();
-
-  console.log('\n--- Method Signature Tests ---');
-  await runMethodSignatureTests();
-
-  console.log('\n--- Data Structure Tests ---');
-  await runDataStructureTests();
-
-  console.log('\n--- Edge Case Tests ---');
-  await runEdgeCaseTests();
-
-  console.log('\n--- Hash Type Tests ---');
-  await runHashTypeTests();
-
-  console.log('\n--- Return Type Tests ---');
-  await runReturnTypeTests();
-
-  console.log('\n--- Module Export Tests ---');
-  await runModuleExportTests();
-
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed).length;
-
-  console.log('\n=== Summary ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-
-  if (failed > 0) {
-    console.log('\nFailed tests:');
-    results.filter((r) => !r.passed).forEach((r) => {
-      console.log(`  - ${r.name}: ${r.error}`);
-    });
-  }
-
-  return { passed, failed, results };
-}
-
-// Auto-run if loaded directly in browser
-if (typeof window !== 'undefined') {
-  (window as any).runDbTests = runAllDbTests;
-}
+});

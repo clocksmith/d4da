@@ -5,6 +5,202 @@
  * Run in browser context (IndexedDB required).
  */
 
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+
+// Stub indexedDB for Node test environment (CatalogStorage uses indexedDB.open)
+beforeAll(() => {
+  // Minimal in-memory IndexedDB stub sufficient for CatalogStorage
+  const stores: Record<string, Map<string, unknown>> = {};
+  const indexes: Record<string, Record<string, string>> = {}; // storeName -> indexName -> keyPath
+
+  function getOrCreateStore(name: string): Map<string, unknown> {
+    if (!stores[name]) stores[name] = new Map();
+    return stores[name];
+  }
+
+  function makeRequest<T>(result: T, error?: Error): IDBRequest<T> {
+    const req = { result, error: error ?? null } as unknown as IDBRequest<T>;
+    Promise.resolve().then(() => {
+      if (error) {
+        (req as any).onerror?.();
+      } else {
+        (req as any).onsuccess?.();
+      }
+    });
+    return req;
+  }
+
+  function makeTransaction(storeNames: string[], _mode: string): IDBTransaction {
+    const tx: any = {
+      objectStore(name: string) {
+        return makeObjectStore(name);
+      },
+      commit() {},
+      oncomplete: null,
+      onerror: null,
+    };
+    Promise.resolve().then(() => tx.oncomplete?.());
+    return tx as IDBTransaction;
+  }
+
+  function makeObjectStore(name: string): IDBObjectStore {
+    const store = getOrCreateStore(name);
+    const storeIndexes = indexes[name] ?? {};
+
+    const obj: any = {
+      keyPath: 'id',
+      put(value: any) {
+        const key = value[(obj.keyPath as string) ?? 'id'] ?? value;
+        store.set(String(key), value);
+        return makeRequest(key);
+      },
+      get(key: unknown) {
+        return makeRequest(store.get(String(key)) ?? null);
+      },
+      delete(key: unknown) {
+        store.delete(String(key));
+        return makeRequest(undefined);
+      },
+      getAll() {
+        return makeRequest([...store.values()]);
+      },
+      getAllKeys() {
+        return makeRequest([...store.keys()]);
+      },
+      count() {
+        return makeRequest(store.size);
+      },
+      clear() {
+        store.clear();
+        return makeRequest(undefined);
+      },
+      createIndex(indexName: string, keyPath: string, _options?: unknown) {
+        if (!indexes[name]) indexes[name] = {};
+        indexes[name][indexName] = keyPath;
+        return makeIndex(name, indexName, keyPath, store);
+      },
+      index(indexName: string) {
+        const keyPath = storeIndexes[indexName] ?? indexName;
+        return makeIndex(name, indexName, keyPath, store);
+      },
+      openCursor() {
+        const values = [...store.values()];
+        let i = 0;
+        const advance = () => {
+          if (i >= values.length) {
+            return makeRequest(null);
+          }
+          const entry = values[i++];
+          const cursor: any = {
+            value: entry,
+            continue() {
+              Promise.resolve().then(() => (req as any).onsuccess?.({ target: { result: i < values.length ? { value: values[i++], continue: cursor.continue } : null } }));
+            },
+          };
+          return cursor;
+        };
+        const firstCursor = i < values.length ? { value: values[i++], continue: advance } : null;
+        const req = makeRequest(firstCursor);
+        return req;
+      },
+      transaction: makeTransaction([], 'readwrite'),
+    };
+    return obj as IDBObjectStore;
+  }
+
+  function makeIndex(storeName: string, _indexName: string, keyPath: string, store: Map<string, unknown>): IDBIndex {
+    return {
+      getAll(query?: unknown) {
+        const allValues = [...store.values()] as any[];
+        if (query === undefined) {
+          return makeRequest(allValues);
+        }
+        const filtered = allValues.filter((v: any) => {
+          const parts = (keyPath as string).split('.');
+          let val: any = v;
+          for (const p of parts) val = val?.[p];
+          return val === query;
+        });
+        return makeRequest(filtered);
+      },
+      get(key: unknown) {
+        const allValues = [...store.values()] as any[];
+        const parts = (keyPath as string).split('.');
+        const found = allValues.find((v: any) => {
+          let val: any = v;
+          for (const p of parts) val = val?.[p];
+          return val === key;
+        }) ?? null;
+        return makeRequest(found);
+      },
+      count(query?: unknown) {
+        if (query === undefined) return makeRequest(store.size);
+        const allValues = [...store.values()] as any[];
+        const parts = (keyPath as string).split('.');
+        const cnt = allValues.filter((v: any) => {
+          let val: any = v;
+          for (const p of parts) val = val?.[p];
+          return val === query;
+        }).length;
+        return makeRequest(cnt);
+      },
+      openCursor() {
+        return makeRequest(null);
+      },
+    } as unknown as IDBIndex;
+  }
+
+  const mockDB: any = {
+    transaction(storeNames: string[], mode: string): IDBTransaction {
+      const tx: any = {
+        objectStore(name: string) {
+          return makeObjectStore(name);
+        },
+        commit() {},
+        oncomplete: null,
+        onerror: null,
+        onabort: null,
+      };
+      Promise.resolve().then(() => tx.oncomplete?.());
+      return tx as IDBTransaction;
+    },
+    createObjectStore(name: string, options?: { keyPath?: string }): IDBObjectStore {
+      getOrCreateStore(name);
+      const obj = makeObjectStore(name);
+      if (options?.keyPath) (obj as any).keyPath = options.keyPath;
+      return obj;
+    },
+    objectStoreNames: { contains: (_name: string) => false },
+    close() {},
+  };
+
+  const mockIndexedDB: any = {
+    open(_name: string, _version?: number): IDBOpenDBRequest {
+      const req: any = {
+        result: mockDB,
+        error: null,
+        onsuccess: null,
+        onerror: null,
+        onupgradeneeded: null,
+      };
+      Promise.resolve().then(() => {
+        req.onupgradeneeded?.({ oldVersion: 0, target: { result: mockDB } });
+        Promise.resolve().then(() => req.onsuccess?.({ target: { result: mockDB } }));
+      });
+      return req as IDBOpenDBRequest;
+    },
+    deleteDatabase(_name: string): IDBOpenDBRequest {
+      return makeRequest(undefined) as unknown as IDBOpenDBRequest;
+    },
+  };
+
+  vi.stubGlobal('indexedDB', mockIndexedDB);
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
 import {
   catalog,
   DataCatalog,
@@ -42,59 +238,6 @@ import {
 } from '../attestation';
 
 // =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => Promise<void>): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`✓ ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`☒ ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message?: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(message ?? 'Expected value to exist');
-  }
-}
-
-// =============================================================================
 // Test Data Factories
 // =============================================================================
 
@@ -125,11 +268,11 @@ function createTestHash(): Hash {
 // Type Tests
 // =============================================================================
 
-async function runTypeTests(): Promise<void> {
-  await test('feedId() validates UUID format', async () => {
+describe('Type Tests', () => {
+  it('feedId() validates UUID format', () => {
     // Valid UUID
     const valid = feedId('550e8400-e29b-41d4-a716-446655440000');
-    assertEqual(valid, '550e8400-e29b-41d4-a716-446655440000');
+    expect(valid).toBe('550e8400-e29b-41d4-a716-446655440000');
 
     // Invalid UUID should throw
     let threw = false;
@@ -138,12 +281,12 @@ async function runTypeTests(): Promise<void> {
     } catch {
       threw = true;
     }
-    assert(threw, 'Should throw for invalid UUID');
+    expect(threw).toBe(true);
   });
 
-  await test('address() validates Ethereum format', async () => {
+  it('address() validates Ethereum format', () => {
     const valid = address('0x1234567890abcdef1234567890abcdef12345678');
-    assert(valid.startsWith('0x'), 'Should be lowercase with 0x prefix');
+    expect(valid.startsWith('0x')).toBe(true);
 
     let threw = false;
     try {
@@ -151,33 +294,33 @@ async function runTypeTests(): Promise<void> {
     } catch {
       threw = true;
     }
-    assert(threw, 'Should throw for invalid address');
+    expect(threw).toBe(true);
   });
 
-  await test('generateFeedId() creates valid UUIDs', async () => {
+  it('generateFeedId() creates valid UUIDs', () => {
     const id1 = generateFeedId();
     const id2 = generateFeedId();
 
-    assert(id1 !== id2, 'Should generate unique IDs');
-    assert(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id1), 'Should be valid UUID v4');
+    expect(id1 !== id2).toBe(true);
+    expect(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id1)).toBe(true);
   });
 
-  await test('validateFeedMetadata() catches errors', async () => {
+  it('validateFeedMetadata() catches errors', () => {
     // Empty feed should have errors
     const result1 = validateFeedMetadata({});
-    assert(!result1.valid, 'Empty feed should be invalid');
-    assert(result1.errors.length > 0, 'Should have validation errors');
+    expect(result1.valid).toBe(false);
+    expect(result1.errors.length > 0).toBe(true);
 
     // Name too long
     const result2 = validateFeedMetadata({
       id: generateFeedId(),
       name: 'x'.repeat(101),
     });
-    assert(!result2.valid, 'Long name should be invalid');
-    assert(result2.errors.some((e) => e.field === 'name'), 'Should have name error');
+    expect(result2.valid).toBe(false);
+    expect(result2.errors.some((e) => e.field === 'name')).toBe(true);
   });
 
-  await test('createFeedMetadata() creates valid structure', async () => {
+  it('createFeedMetadata() creates valid structure', () => {
     const feed = createFeedMetadata({
       cid: createTestCid(),
       contributorAddress: createTestAddress(),
@@ -195,68 +338,66 @@ async function runTypeTests(): Promise<void> {
       },
     });
 
-    assert(feed.id !== undefined, 'Should have ID');
-    assert(feed.schemaVersion === 1, 'Should have schema version');
-    assertEqual(feed.verification.level, 'unverified');
-    assertEqual(feed.pricing.type, 'free');
+    expect(feed.id !== undefined).toBe(true);
+    expect(feed.schemaVersion === 1).toBe(true);
+    expect(feed.verification.level).toBe('unverified');
+    expect(feed.pricing.type).toBe('free');
   });
-}
+});
 
 // =============================================================================
 // Hashing Tests
 // =============================================================================
 
-async function runHashingTests(): Promise<void> {
-  await test('sha256() hashes strings correctly', async () => {
+describe('Hashing Tests', () => {
+  it('sha256() hashes strings correctly', async () => {
     const h = await sha256('hello world');
     // Known SHA-256 of "hello world"
-    assertEqual(
-      h,
+    expect(h).toBe(
       'b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9'
     );
   });
 
-  await test('sha256() handles Uint8Array', async () => {
+  it('sha256() handles Uint8Array', async () => {
     const data = new Uint8Array([104, 101, 108, 108, 111]); // "hello"
     const h = await sha256(data);
-    assertEqual(
-      h,
+    expect(h).toBe(
       '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'
     );
   });
 
-  await test('hashJson() is deterministic', async () => {
+  it('hashJson() is deterministic', async () => {
     const obj1 = { b: 2, a: 1 };
     const obj2 = { a: 1, b: 2 };
 
     const h1 = await hashJson(obj1);
     const h2 = await hashJson(obj2);
 
-    assertEqual(h1, h2, 'Same data in different order should produce same hash');
+    expect(h1).toBe(h2);
   });
 
-  await test('hashMultiple() concatenates and hashes', async () => {
+  it('hashMultiple() concatenates and hashes', async () => {
     const h1 = await hashMultiple('hello', ' ', 'world');
     const h2 = await sha256('hello world');
 
-    assertEqual(h1, h2, 'Concatenated hash should match direct hash');
+    expect(h1).toBe(h2);
   });
-}
+});
 
 // =============================================================================
 // Storage Tests
 // =============================================================================
 
-async function runStorageTests(): Promise<void> {
+describe('Storage Tests', () => {
   // Use fresh storage instance for isolation
   const storage = new CatalogStorage();
 
-  await test('storage.init() initializes IndexedDB', async () => {
+  it('storage.init() initializes IndexedDB', async () => {
     await storage.init();
     // Should not throw
   });
 
-  await test('storage.putFeed() and getFeed() work', async () => {
+  it('storage.putFeed() and getFeed() work', async () => {
     const feed = createFeedMetadata({
       cid: createTestCid(),
       contributorAddress: createTestAddress(),
@@ -274,23 +415,23 @@ async function runStorageTests(): Promise<void> {
     await storage.putFeed(feed);
 
     const retrieved = await storage.getFeed(feed.id);
-    assertExists(retrieved);
-    assertEqual(retrieved.name, 'Storage Test Feed');
+    expect(retrieved).toBeDefined();
+    expect(retrieved!.name).toBe('Storage Test Feed');
   });
 
-  await test('storage.updateFeed() updates fields', async () => {
+  it('storage.updateFeed() updates fields', async () => {
     const feeds = await storage.getAllFeeds({ limit: 1 });
-    assertExists(feeds[0]);
+    expect(feeds[0]).toBeDefined();
 
     const updated = await storage.updateFeed(feeds[0].id, {
       name: 'Updated Name',
     });
 
-    assertExists(updated);
-    assertEqual(updated.name, 'Updated Name');
+    expect(updated).toBeDefined();
+    expect(updated!.name).toBe('Updated Name');
   });
 
-  await test('storage.deleteFeed() removes feed', async () => {
+  it('storage.deleteFeed() removes feed', async () => {
     const feed = createFeedMetadata({
       cid: createTestCid(),
       contributorAddress: createTestAddress(),
@@ -307,13 +448,13 @@ async function runStorageTests(): Promise<void> {
 
     await storage.putFeed(feed);
     const deleted = await storage.deleteFeed(feed.id);
-    assert(deleted, 'Should return true');
+    expect(deleted).toBe(true);
 
     const retrieved = await storage.getFeed(feed.id);
-    assert(retrieved === null, 'Should be null after deletion');
+    expect(retrieved === null).toBe(true);
   });
 
-  await test('storage events fire correctly', async () => {
+  it('storage events fire correctly', async () => {
     let eventFired = false;
 
     const unsubscribe = storage.on('feed:created', () => {
@@ -335,28 +476,32 @@ async function runStorageTests(): Promise<void> {
     });
 
     await storage.putFeed(feed);
-    assert(eventFired, 'Event should have fired');
+    expect(eventFired).toBe(true);
 
     unsubscribe();
   });
 
   // Cleanup
-  await storage.clearAll();
-  storage.close();
-}
+  it('cleanup', async () => {
+    await storage.clearAll();
+    storage.close();
+  });
+});
 
 // =============================================================================
 // Catalog API Tests
 // =============================================================================
 
-async function runCatalogTests(): Promise<void> {
+describe('Catalog API Tests', () => {
   // Use fresh catalog instance
   const testCatalog = new DataCatalog(new CatalogStorage());
-  await testCatalog.init();
-
   const testAddress = createTestAddress();
 
-  await test('catalog.publish() creates feed', async () => {
+  it('init catalog', async () => {
+    await testCatalog.init();
+  });
+
+  it('catalog.publish() creates feed', async () => {
     const result = await testCatalog.publish(testAddress, {
       cid: createTestCid(),
       name: 'Bitcoin Price',
@@ -379,48 +524,50 @@ async function runCatalogTests(): Promise<void> {
       rowCount: 30,
     });
 
-    assertExists(result.feed);
-    assertEqual(result.feed.name, 'Bitcoin Price');
-    assertEqual(result.feed.contributor.address, testAddress);
+    expect(result.feed).toBeDefined();
+    expect(result.feed.name).toBe('Bitcoin Price');
+    expect(result.feed.contributor.address).toBe(testAddress);
   });
 
-  await test('catalog.search() finds feeds by text', async () => {
+  it('catalog.search() finds feeds by text', async () => {
     const result = await testCatalog.search({ query: 'bitcoin' });
-    assert(result.feeds.length > 0, 'Should find bitcoin feed');
-    assert(result.feeds[0].name.toLowerCase().includes('bitcoin'), 'Should match');
+    expect(result.feeds.length > 0).toBe(true);
+    expect(result.feeds[0].name.toLowerCase().includes('bitcoin')).toBe(true);
   });
 
-  await test('catalog.search() filters by category', async () => {
+  it('catalog.search() filters by category', async () => {
     const result = await testCatalog.search({ category: 'crypto' });
-    assert(result.feeds.length > 0, 'Should find crypto feeds');
-    assert(result.feeds.every((f) => f.category === 'crypto'), 'All should be crypto');
+    expect(result.feeds.length > 0).toBe(true);
+    expect(result.feeds.every((f) => f.category === 'crypto')).toBe(true);
   });
 
-  await test('catalog.search() filters by tags', async () => {
+  it('catalog.search() filters by tags', async () => {
     const result = await testCatalog.search({ tags: ['price'] });
-    assert(result.feeds.length > 0, 'Should find feeds with price tag');
+    expect(result.feeds.length > 0).toBe(true);
   });
 
-  await test('catalog.getFeed() retrieves by ID', async () => {
+  it('catalog.getFeed() retrieves by ID', async () => {
     const searchResult = await testCatalog.search({ limit: 1 });
-    assertExists(searchResult.feeds[0]);
+    expect(searchResult.feeds[0]).toBeDefined();
 
     const feed = await testCatalog.getFeed(searchResult.feeds[0].id);
-    assertExists(feed);
-    assertEqual(feed.id, searchResult.feeds[0].id);
+    expect(feed).toBeDefined();
+    expect(feed!.id).toBe(searchResult.feeds[0].id);
   });
 
-  await test('catalog.updateFeed() updates with ownership check', async () => {
-    const searchResult = await testCatalog.search({ limit: 1 });
-    assertExists(searchResult.feeds[0]);
+  it('catalog.updateFeed() updates with ownership check', async () => {
+    // Search specifically for the Bitcoin feed we published with testAddress
+    const searchResult = await testCatalog.search({ query: 'Bitcoin Price' });
+    const bitcoinFeed = searchResult.feeds.find((f) => f.name === 'Bitcoin Price' && f.contributor.address === testAddress);
+    expect(bitcoinFeed).toBeDefined();
 
     // Should succeed with correct owner
     const updated = await testCatalog.updateFeed(
-      searchResult.feeds[0].id,
+      bitcoinFeed!.id,
       testAddress,
       { description: 'Updated description' }
     );
-    assertEqual(updated.description, 'Updated description');
+    expect(updated.description).toBe('Updated description');
 
     // Should fail with wrong owner
     let threw = false;
@@ -433,25 +580,27 @@ async function runCatalogTests(): Promise<void> {
     } catch (e) {
       threw = e instanceof CatalogError && e.code === 'UNAUTHORIZED';
     }
-    assert(threw, 'Should throw UNAUTHORIZED for wrong owner');
+    expect(threw).toBe(true);
   });
 
-  await test('catalog.getStats() returns statistics', async () => {
+  it('catalog.getStats() returns statistics', async () => {
     const stats = await testCatalog.getStats();
-    assert(stats.totalFeeds > 0, 'Should have feeds');
-    assert('crypto' in stats.feedsByCategory, 'Should have crypto category');
+    expect(stats.totalFeeds > 0).toBe(true);
+    expect('crypto' in stats.feedsByCategory).toBe(true);
   });
 
   // Cleanup
-  await testCatalog.clear();
-}
+  it('cleanup', async () => {
+    await testCatalog.clear();
+  });
+});
 
 // =============================================================================
 // Portable Truth Tests
 // =============================================================================
 
-async function runPortableTruthTests(): Promise<void> {
-  await test('createPortableTruthMetadata() creates valid metadata', async () => {
+describe('Portable Truth Tests', () => {
+  it('createPortableTruthMetadata() creates valid metadata', async () => {
     const data = new TextEncoder().encode('test data');
     const metadata = await createPortableTruthMetadata({
       feedId: generateFeedId(),
@@ -460,12 +609,12 @@ async function runPortableTruthTests(): Promise<void> {
       query: 'SELECT * FROM test',
     });
 
-    assertExists(metadata.dataHash);
-    assertExists(metadata.queryHash);
-    assertEqual(metadata.version, '2.0.0');
+    expect(metadata.dataHash).toBeDefined();
+    expect(metadata.queryHash).toBeDefined();
+    expect(metadata.version).toBe('2.0.0');
   });
 
-  await test('encode/decode Portable Truth roundtrips', async () => {
+  it('encode/decode Portable Truth roundtrips', async () => {
     const data = new TextEncoder().encode('test data');
     const original = await createPortableTruthMetadata({
       feedId: generateFeedId(),
@@ -476,12 +625,12 @@ async function runPortableTruthTests(): Promise<void> {
     const encoded = encodePortableTruthMetadata(original);
     const decoded = decodePortableTruthMetadata(encoded);
 
-    assertExists(decoded);
-    assertEqual(decoded.feedId, original.feedId);
-    assertEqual(decoded.dataHash, original.dataHash);
+    expect(decoded).toBeDefined();
+    expect(decoded!.feedId).toBe(original.feedId);
+    expect(decoded!.dataHash).toBe(original.dataHash);
   });
 
-  await test('verifyPortableTruth() validates data integrity', async () => {
+  it('verifyPortableTruth() validates data integrity', async () => {
     const data = new TextEncoder().encode('original data');
     const metadata = await createPortableTruthMetadata({
       feedId: generateFeedId(),
@@ -491,61 +640,13 @@ async function runPortableTruthTests(): Promise<void> {
 
     // Same data should verify
     const result1 = await verifyPortableTruth(metadata, data.buffer);
-    assert(result1.valid, 'Same data should verify');
-    assert(result1.dataMatches, 'Hashes should match');
+    expect(result1.valid).toBe(true);
+    expect(result1.dataMatches).toBe(true);
 
     // Different data should fail
     const differentData = new TextEncoder().encode('different data');
     const result2 = await verifyPortableTruth(metadata, differentData.buffer);
-    assert(!result2.valid, 'Different data should fail');
-    assert(!result2.dataMatches, 'Hashes should not match');
+    expect(result2.valid).toBe(false);
+    expect(result2.dataMatches).toBe(false);
   });
-}
-
-// =============================================================================
-// Test Runner
-// =============================================================================
-
-export async function runAllTests(): Promise<{
-  passed: number;
-  failed: number;
-  results: TestResult[];
-}> {
-  console.log('=== D4DA Catalog Tests ===\n');
-
-  console.log('--- Type Tests ---');
-  await runTypeTests();
-
-  console.log('\n--- Hashing Tests ---');
-  await runHashingTests();
-
-  console.log('\n--- Storage Tests ---');
-  await runStorageTests();
-
-  console.log('\n--- Catalog API Tests ---');
-  await runCatalogTests();
-
-  console.log('\n--- Portable Truth Tests ---');
-  await runPortableTruthTests();
-
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed).length;
-
-  console.log('\n=== Summary ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-
-  if (failed > 0) {
-    console.log('\nFailed tests:');
-    results.filter((r) => !r.passed).forEach((r) => {
-      console.log(`  - ${r.name}: ${r.error}`);
-    });
-  }
-
-  return { passed, failed, results };
-}
-
-// Auto-run if loaded directly
-if (typeof window !== 'undefined') {
-  (window as any).runCatalogTests = runAllTests;
-}
+});

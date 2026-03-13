@@ -61,6 +61,9 @@ export class StakingManager {
     feedIds: FeedId[] = []
   ): Result<Stake, Error> {
     // Validate amount
+    if (amount <= 0n) {
+      return err(new Error('Stake amount must be positive'));
+    }
     if (amount < this.config.minStake) {
       return err(new Error(`Stake amount ${amount} below minimum ${this.config.minStake}`));
     }
@@ -99,6 +102,10 @@ export class StakingManager {
    * Increase an existing stake.
    */
   increaseStake(stakeId: string, additionalAmount: bigint): Result<Stake, Error> {
+    if (additionalAmount <= 0n) {
+      return err(new Error('Additional amount must be positive'));
+    }
+
     const stake = this.stakes.get(stakeId);
     if (!stake) {
       return err(new Error('Stake not found'));

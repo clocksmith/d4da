@@ -11,6 +11,7 @@
  * Note: These tests mock the global fetch to avoid actual API calls.
  */
 
+import { describe, it, expect } from 'vitest';
 import {
   WorldBankFetcher,
   WORLDBANK_INDICATORS,
@@ -19,68 +20,6 @@ import {
   type TimeSeriesPoint,
 } from '../worldbank';
 import { ApiErrorCode } from '../../../lib/result';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => void | Promise<void>): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({ name, passed: true, duration: performance.now() - start });
-  } catch (error) {
-    results.push({
-      name,
-      passed: false,
-      error: error instanceof Error ? error.message : String(error),
-      duration: performance.now() - start,
-    });
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
-function assertEqual<T>(actual: T, expected: T, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(`${message}: value is ${value}`);
-  }
-}
-
-function assertGreaterThan(actual: number, expected: number, message: string): void {
-  if (actual <= expected) {
-    throw new Error(`${message}: expected ${actual} > ${expected}`);
-  }
-}
-
-function assertGreaterOrEqual(actual: number, expected: number, message: string): void {
-  if (actual < expected) {
-    throw new Error(`${message}: expected ${actual} >= ${expected}`);
-  }
-}
-
-function assertLessOrEqual(actual: number, expected: number, message: string): void {
-  if (actual > expected) {
-    throw new Error(`${message}: expected ${actual} <= ${expected}`);
-  }
-}
 
 // =============================================================================
 // Mock Fetch
@@ -189,872 +128,842 @@ function createMockMultiCountryResponse(countryCodes: string[], yearsPerCountry:
 // Tests: WORLDBANK_INDICATORS Constants
 // =============================================================================
 
-await test('WORLDBANK_INDICATORS: should have GDP indicator', () => {
-  assertEqual(WORLDBANK_INDICATORS.GDP, 'NY.GDP.MKTP.CD', 'GDP indicator should match');
-});
+describe('WORLDBANK_INDICATORS Constants', () => {
+  it('should have GDP indicator', () => {
+    expect(WORLDBANK_INDICATORS.GDP).toBe('NY.GDP.MKTP.CD');
+  });
 
-await test('WORLDBANK_INDICATORS: should have GDP_PER_CAPITA indicator', () => {
-  assertEqual(WORLDBANK_INDICATORS.GDP_PER_CAPITA, 'NY.GDP.PCAP.CD', 'GDP per capita indicator should match');
-});
+  it('should have GDP_PER_CAPITA indicator', () => {
+    expect(WORLDBANK_INDICATORS.GDP_PER_CAPITA).toBe('NY.GDP.PCAP.CD');
+  });
 
-await test('WORLDBANK_INDICATORS: should have GDP_GROWTH indicator', () => {
-  assertEqual(WORLDBANK_INDICATORS.GDP_GROWTH, 'NY.GDP.MKTP.KD.ZG', 'GDP growth indicator should match');
-});
+  it('should have GDP_GROWTH indicator', () => {
+    expect(WORLDBANK_INDICATORS.GDP_GROWTH).toBe('NY.GDP.MKTP.KD.ZG');
+  });
 
-await test('WORLDBANK_INDICATORS: should have INFLATION_CPI indicator', () => {
-  assertEqual(WORLDBANK_INDICATORS.INFLATION_CPI, 'FP.CPI.TOTL.ZG', 'Inflation CPI indicator should match');
-});
+  it('should have INFLATION_CPI indicator', () => {
+    expect(WORLDBANK_INDICATORS.INFLATION_CPI).toBe('FP.CPI.TOTL.ZG');
+  });
 
-await test('WORLDBANK_INDICATORS: should have POPULATION indicator', () => {
-  assertEqual(WORLDBANK_INDICATORS.POPULATION, 'SP.POP.TOTL', 'Population indicator should match');
-});
+  it('should have POPULATION indicator', () => {
+    expect(WORLDBANK_INDICATORS.POPULATION).toBe('SP.POP.TOTL');
+  });
 
-await test('WORLDBANK_INDICATORS: should have EXPORTS indicator', () => {
-  assertEqual(WORLDBANK_INDICATORS.EXPORTS, 'NE.EXP.GNFS.CD', 'Exports indicator should match');
-});
+  it('should have EXPORTS indicator', () => {
+    expect(WORLDBANK_INDICATORS.EXPORTS).toBe('NE.EXP.GNFS.CD');
+  });
 
-await test('WORLDBANK_INDICATORS: should have IMPORTS indicator', () => {
-  assertEqual(WORLDBANK_INDICATORS.IMPORTS, 'NE.IMP.GNFS.CD', 'Imports indicator should match');
-});
+  it('should have IMPORTS indicator', () => {
+    expect(WORLDBANK_INDICATORS.IMPORTS).toBe('NE.IMP.GNFS.CD');
+  });
 
-await test('WORLDBANK_INDICATORS: should have multiple indicators', () => {
-  const indicatorCount = Object.keys(WORLDBANK_INDICATORS).length;
-  assertGreaterOrEqual(indicatorCount, 10, 'Should have at least 10 indicators');
+  it('should have multiple indicators', () => {
+    const indicatorCount = Object.keys(WORLDBANK_INDICATORS).length;
+    expect(indicatorCount).toBeGreaterThanOrEqual(10);
+  });
 });
 
 // =============================================================================
 // Tests: WORLDBANK_COUNTRIES Constants
 // =============================================================================
 
-await test('WORLDBANK_COUNTRIES: should have WORLD aggregate', () => {
-  assertEqual(WORLDBANK_COUNTRIES.WORLD, 'WLD', 'World code should be WLD');
-});
+describe('WORLDBANK_COUNTRIES Constants', () => {
+  it('should have WORLD aggregate', () => {
+    expect(WORLDBANK_COUNTRIES.WORLD).toBe('WLD');
+  });
 
-await test('WORLDBANK_COUNTRIES: should have USA', () => {
-  assertEqual(WORLDBANK_COUNTRIES.USA, 'US', 'USA code should be US');
-});
+  it('should have USA', () => {
+    expect(WORLDBANK_COUNTRIES.USA).toBe('US');
+  });
 
-await test('WORLDBANK_COUNTRIES: should have CHINA', () => {
-  assertEqual(WORLDBANK_COUNTRIES.CHINA, 'CN', 'China code should be CN');
-});
+  it('should have CHINA', () => {
+    expect(WORLDBANK_COUNTRIES.CHINA).toBe('CN');
+  });
 
-await test('WORLDBANK_COUNTRIES: should have regional aggregates', () => {
-  assertEqual(WORLDBANK_COUNTRIES.EURO_AREA, 'EMU', 'Euro area code should be EMU');
-  assertEqual(WORLDBANK_COUNTRIES.EAST_ASIA_PACIFIC, 'EAS', 'East Asia Pacific code should be EAS');
-});
+  it('should have regional aggregates', () => {
+    expect(WORLDBANK_COUNTRIES.EURO_AREA).toBe('EMU');
+    expect(WORLDBANK_COUNTRIES.EAST_ASIA_PACIFIC).toBe('EAS');
+  });
 
-await test('WORLDBANK_COUNTRIES: should have income groups', () => {
-  assertEqual(WORLDBANK_COUNTRIES.HIGH_INCOME, 'HIC', 'High income code should be HIC');
-  assertEqual(WORLDBANK_COUNTRIES.LOW_INCOME, 'LIC', 'Low income code should be LIC');
-});
+  it('should have income groups', () => {
+    expect(WORLDBANK_COUNTRIES.HIGH_INCOME).toBe('HIC');
+    expect(WORLDBANK_COUNTRIES.LOW_INCOME).toBe('LIC');
+  });
 
-await test('WORLDBANK_COUNTRIES: should have multiple entries', () => {
-  const countryCount = Object.keys(WORLDBANK_COUNTRIES).length;
-  assertGreaterOrEqual(countryCount, 15, 'Should have at least 15 country codes');
+  it('should have multiple entries', () => {
+    const countryCount = Object.keys(WORLDBANK_COUNTRIES).length;
+    expect(countryCount).toBeGreaterThanOrEqual(15);
+  });
 });
 
 // =============================================================================
 // Tests: WorldBankFetcher.getIndicator
 // =============================================================================
 
-await test('WorldBankFetcher.getIndicator: should parse successful response', async () => {
-  const mockResponse = createMockWBResponse(5);
+describe('WorldBankFetcher.getIndicator', () => {
+  it('should parse successful response', async () => {
+    const mockResponse = createMockWBResponse(5);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     });
-  });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 5, 'Should have 5 data points');
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(5);
 
-    // Verify point structure
-    const point = result.value[0];
-    assertExists(point.eventTime, 'Point should have eventTime');
-    assertExists(point.ingestTime, 'Point should have ingestTime');
-    assertExists(point.value, 'Point should have value');
-    assertExists(point.country, 'Point should have country');
-    assertExists(point.countryCode, 'Point should have countryCode');
-    assertExists(point.indicator, 'Point should have indicator');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('WorldBankFetcher.getIndicator: should filter null values', async () => {
-  const mockResponse = createMockWBResponseWithNulls(10);
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
-  });
-
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    // 10 points minus 2 null values = 8
-    assertEqual(result.value.length, 8, 'Should filter out null values');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('WorldBankFetcher.getIndicator: should sort by time ascending', async () => {
-  const mockResponse = createMockWBResponse(10);
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
-  });
-
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    // Verify ascending order
-    for (let i = 1; i < result.value.length; i++) {
-      assertGreaterOrEqual(
-        result.value[i].eventTime,
-        result.value[i - 1].eventTime,
-        'Points should be sorted ascending'
-      );
+      const point = result.value[0];
+      expect(point.eventTime).toBeDefined();
+      expect(point.ingestTime).toBeDefined();
+      expect(point.value).toBeDefined();
+      expect(point.country).toBeDefined();
+      expect(point.countryCode).toBeDefined();
+      expect(point.indicator).toBeDefined();
+    } finally {
+      restoreFetch();
     }
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('WorldBankFetcher.getIndicator: should handle rate limit error', async () => {
-  installMockFetch(async () => {
-    return new Response('Rate limited', { status: 429 });
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+  it('should filter null values', async () => {
+    const mockResponse = createMockWBResponseWithNulls(10);
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.RATE_LIMITED, 'Should be rate limit error');
-    assertEqual(result.error.retryable, true, 'Should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
 
-await test('WorldBankFetcher.getIndicator: should handle server error', async () => {
-  installMockFetch(async () => {
-    return new Response('Internal error', { status: 500 });
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      // 10 points minus 2 null values = 8
+      expect(result.value.length).toBe(8);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+  it('should sort by time ascending', async () => {
+    const mockResponse = createMockWBResponse(10);
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.retryable, true, 'Server errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
 
-await test('WorldBankFetcher.getIndicator: should handle network error', async () => {
-  installMockFetch(async () => {
-    throw new TypeError('Failed to fetch');
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      for (let i = 1; i < result.value.length; i++) {
+        expect(result.value[i].eventTime).toBeGreaterThanOrEqual(result.value[i - 1].eventTime);
+      }
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+  it('should handle rate limit error', async () => {
+    installMockFetch(async () => {
+      return new Response('Rate limited', { status: 429 });
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.NETWORK_ERROR, 'Should be network error');
-    assertEqual(result.error.retryable, true, 'Network errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
 
-await test('WorldBankFetcher.getIndicator: should handle empty response', async () => {
-  const mockResponse = [{ page: 1, pages: 0, per_page: '1000', total: 0 }, null];
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.RATE_LIMITED);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+  it('should handle server error', async () => {
+    installMockFetch(async () => {
+      return new Response('Internal error', { status: 500 });
+    });
 
-    assert(result.ok, 'Should succeed with empty result');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 0, 'Should return empty array');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
 
-await test('WorldBankFetcher.getIndicator: should include date range in URL', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify([{ page: 1, pages: 0 }, []]), { status: 200 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    await fetcher.getIndicator('US', 'NY.GDP.MKTP.CD', 2000, 2020);
+  it('should handle network error', async () => {
+    installMockFetch(async () => {
+      throw new TypeError('Failed to fetch');
+    });
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('date=2000:2020'), 'URL should include date range');
-    assert(capturedUrl!.includes('/country/US/'), 'URL should include country code');
-    assert(capturedUrl!.includes('/indicator/NY.GDP.MKTP.CD'), 'URL should include indicator');
-  } finally {
-    restoreFetch();
-  }
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.NETWORK_ERROR);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should handle empty response', async () => {
+    const mockResponse = [{ page: 1, pages: 0, per_page: '1000', total: 0 }, null];
+
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
+
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(0);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should include date range in URL', async () => {
+    let capturedUrl: string | undefined;
+
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify([{ page: 1, pages: 0 }, []]), { status: 200 });
+    });
+
+    try {
+      const fetcher = new WorldBankFetcher();
+      await fetcher.getIndicator('US', 'NY.GDP.MKTP.CD', 2000, 2020);
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('date=2000:2020')).toBe(true);
+      expect(capturedUrl!.includes('/country/US/')).toBe(true);
+      expect(capturedUrl!.includes('/indicator/NY.GDP.MKTP.CD')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: WorldBankFetcher.getIndicatorMultiCountry
 // =============================================================================
 
-await test('WorldBankFetcher.getIndicatorMultiCountry: should return data grouped by country', async () => {
-  const mockResponse = createMockMultiCountryResponse(['US', 'CN'], 5);
+describe('WorldBankFetcher.getIndicatorMultiCountry', () => {
+  it('should return data grouped by country', async () => {
+    const mockResponse = createMockMultiCountryResponse(['US', 'CN'], 5);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
-  });
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicatorMultiCountry(['US', 'CN'], 'NY.GDP.MKTP.CD');
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicatorMultiCountry(['US', 'CN'], 'NY.GDP.MKTP.CD');
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
 
-    assertEqual(result.value.size, 2, 'Should have 2 countries');
-    assert(result.value.has('US'), 'Should have US data');
-    assert(result.value.has('CN'), 'Should have CN data');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('WorldBankFetcher.getIndicatorMultiCountry: should sort each country data', async () => {
-  const mockResponse = createMockMultiCountryResponse(['US', 'CN'], 10);
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
-  });
-
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicatorMultiCountry(['US', 'CN'], 'NY.GDP.MKTP.CD');
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    // Check US data is sorted
-    const usData = result.value.get('US')!;
-    for (let i = 1; i < usData.length; i++) {
-      assertGreaterOrEqual(usData[i].eventTime, usData[i - 1].eventTime, 'US data should be sorted');
+      expect(result.value.size).toBe(2);
+      expect(result.value.has('US')).toBe(true);
+      expect(result.value.has('CN')).toBe(true);
+    } finally {
+      restoreFetch();
     }
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('WorldBankFetcher.getIndicatorMultiCountry: should join countries with semicolon in URL', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify([{ page: 1, pages: 0 }, []]), { status: 200 });
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    await fetcher.getIndicatorMultiCountry(['US', 'CN', 'JP'], 'NY.GDP.MKTP.CD');
+  it('should sort each country data', async () => {
+    const mockResponse = createMockMultiCountryResponse(['US', 'CN'], 10);
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('/country/US;CN;JP/'), 'URL should include semicolon-separated countries');
-  } finally {
-    restoreFetch();
-  }
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
+
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicatorMultiCountry(['US', 'CN'], 'NY.GDP.MKTP.CD');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      const usData = result.value.get('US')!;
+      for (let i = 1; i < usData.length; i++) {
+        expect(usData[i].eventTime).toBeGreaterThanOrEqual(usData[i - 1].eventTime);
+      }
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should join countries with semicolon in URL', async () => {
+    let capturedUrl: string | undefined;
+
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify([{ page: 1, pages: 0 }, []]), { status: 200 });
+    });
+
+    try {
+      const fetcher = new WorldBankFetcher();
+      await fetcher.getIndicatorMultiCountry(['US', 'CN', 'JP'], 'NY.GDP.MKTP.CD');
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('/country/US;CN;JP/')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: WorldBankFetcher Convenience Methods
 // =============================================================================
 
-await test('WorldBankFetcher.getGDP: should use correct indicator', async () => {
-  let capturedUrl: string | undefined;
+describe('WorldBankFetcher Convenience Methods', () => {
+  it('getGDP should use correct indicator', async () => {
+    let capturedUrl: string | undefined;
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+    });
+
+    try {
+      const fetcher = new WorldBankFetcher();
+      await fetcher.getGDP('US');
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('/indicator/NY.GDP.MKTP.CD')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    await fetcher.getGDP('US');
+  it('getGDPPerCapita should use correct indicator', async () => {
+    let capturedUrl: string | undefined;
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('/indicator/NY.GDP.MKTP.CD'), 'Should use GDP indicator');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+    });
 
-await test('WorldBankFetcher.getGDPPerCapita: should use correct indicator', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new WorldBankFetcher();
+      await fetcher.getGDPPerCapita('US');
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('/indicator/NY.GDP.PCAP.CD')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    await fetcher.getGDPPerCapita('US');
+  it('getGDPGrowth should use correct indicator', async () => {
+    let capturedUrl: string | undefined;
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('/indicator/NY.GDP.PCAP.CD'), 'Should use GDP per capita indicator');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+    });
 
-await test('WorldBankFetcher.getGDPGrowth: should use correct indicator', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new WorldBankFetcher();
+      await fetcher.getGDPGrowth('US');
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('/indicator/NY.GDP.MKTP.KD.ZG')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    await fetcher.getGDPGrowth('US');
+  it('getInflation should use correct indicator', async () => {
+    let capturedUrl: string | undefined;
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('/indicator/NY.GDP.MKTP.KD.ZG'), 'Should use GDP growth indicator');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+    });
 
-await test('WorldBankFetcher.getInflation: should use correct indicator', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new WorldBankFetcher();
+      await fetcher.getInflation('US');
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('/indicator/FP.CPI.TOTL.ZG')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    await fetcher.getInflation('US');
+  it('getPopulation should use correct indicator', async () => {
+    let capturedUrl: string | undefined;
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('/indicator/FP.CPI.TOTL.ZG'), 'Should use inflation indicator');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+    });
 
-await test('WorldBankFetcher.getPopulation: should use correct indicator', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new WorldBankFetcher();
+      await fetcher.getPopulation('US');
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('/indicator/SP.POP.TOTL')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    await fetcher.getPopulation('US');
+  it('getGDP should default to WLD country', async () => {
+    let capturedUrl: string | undefined;
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('/indicator/SP.POP.TOTL'), 'Should use population indicator');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+    });
 
-await test('WorldBankFetcher.getGDP: should default to WLD country', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new WorldBankFetcher();
+      await fetcher.getGDP();
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('/country/WLD/')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
-
-  try {
-    const fetcher = new WorldBankFetcher();
-    await fetcher.getGDP();  // No country specified
-
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('/country/WLD/'), 'Should default to WLD');
-  } finally {
-    restoreFetch();
-  }
 });
 
 // =============================================================================
 // Tests: WorldBankFetcher.getTradeBalance
 // =============================================================================
 
-await test('WorldBankFetcher.getTradeBalance: should calculate exports minus imports', async () => {
-  let callCount = 0;
+describe('WorldBankFetcher.getTradeBalance', () => {
+  it('should calculate exports minus imports', async () => {
+    let callCount = 0;
 
-  installMockFetch(async (url) => {
-    callCount++;
-    const urlStr = url.toString();
+    installMockFetch(async (url) => {
+      callCount++;
+      const urlStr = url.toString();
 
-    if (urlStr.includes('NE.EXP.GNFS.CD')) {
-      // Exports data
-      const exportsResponse = createMockWBResponse(3);
-      (exportsResponse[1] as Array<{ value: number }>).forEach((d, i) => d.value = 100 + i * 10);
-      return new Response(JSON.stringify(exportsResponse), { status: 200 });
-    } else if (urlStr.includes('NE.IMP.GNFS.CD')) {
-      // Imports data
-      const importsResponse = createMockWBResponse(3);
-      (importsResponse[1] as Array<{ value: number }>).forEach((d, i) => d.value = 80 + i * 10);
-      return new Response(JSON.stringify(importsResponse), { status: 200 });
+      if (urlStr.includes('NE.EXP.GNFS.CD')) {
+        const exportsResponse = createMockWBResponse(3);
+        (exportsResponse[1] as Array<{ value: number }>).forEach((d, i) => d.value = 100 + i * 10);
+        return new Response(JSON.stringify(exportsResponse), { status: 200 });
+      } else if (urlStr.includes('NE.IMP.GNFS.CD')) {
+        const importsResponse = createMockWBResponse(3);
+        (importsResponse[1] as Array<{ value: number }>).forEach((d, i) => d.value = 80 + i * 10);
+        return new Response(JSON.stringify(importsResponse), { status: 200 });
+      }
+
+      return new Response('Not found', { status: 404 });
+    });
+
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getTradeBalance('US');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(callCount).toBe(2);
+
+      for (const point of result.value) {
+        expect(point.indicator).toBe('TRADE_BALANCE');
+      }
+    } finally {
+      restoreFetch();
     }
-
-    return new Response('Not found', { status: 404 });
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getTradeBalance('US');
+  it('should propagate export fetch errors', async () => {
+    installMockFetch(async (url) => {
+      const urlStr = url.toString();
+      if (urlStr.includes('NE.EXP.GNFS.CD')) {
+        return new Response('Error', { status: 500 });
+      }
+      return new Response(JSON.stringify(createMockWBResponse(3)), { status: 200 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(callCount, 2, 'Should make 2 API calls (exports + imports)');
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getTradeBalance('US');
 
-    // Trade balance = exports - imports
-    for (const point of result.value) {
-      assertEqual(point.indicator, 'TRADE_BALANCE', 'Indicator should be TRADE_BALANCE');
+      expect(result.ok).toBe(false);
+    } finally {
+      restoreFetch();
     }
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('WorldBankFetcher.getTradeBalance: should propagate export fetch errors', async () => {
-  installMockFetch(async (url) => {
-    const urlStr = url.toString();
-    if (urlStr.includes('NE.EXP.GNFS.CD')) {
-      return new Response('Error', { status: 500 });
-    }
-    return new Response(JSON.stringify(createMockWBResponse(3)), { status: 200 });
   });
-
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getTradeBalance('US');
-
-    assert(!result.ok, 'Should fail');
-  } finally {
-    restoreFetch();
-  }
 });
 
 // =============================================================================
 // Tests: WorldBankFetcher.fetchSeries
 // =============================================================================
 
-await test('WorldBankFetcher.fetchSeries: should return complete fetch result for GDP', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockWBResponse(10)), { status: 200 });
+describe('WorldBankFetcher.fetchSeries', () => {
+  it('should return complete fetch result for GDP', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockWBResponse(10)), { status: 200 });
+    });
+
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.fetchSeries('gdp', { countryCode: 'US' });
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      expect(result.value.indicatorId).toBe('NY.GDP.MKTP.CD');
+      expect(result.value.indicatorName).toBe('GDP (current US$)');
+      expect(result.value.countryCode).toBe('US');
+      expect(result.value.points).toBeDefined();
+      expect(result.value.dataHash).toBeDefined();
+      expect(result.value.fetchedAt).toBeDefined();
+      expect(result.value.sourceUrl).toBeDefined();
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.fetchSeries('gdp', { countryCode: 'US' });
+  it('should compute data hash', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.fetchSeries('gdp');
 
-    assertEqual(result.value.indicatorId, 'NY.GDP.MKTP.CD', 'Indicator ID should match');
-    assertEqual(result.value.indicatorName, 'GDP (current US$)', 'Indicator name should match');
-    assertEqual(result.value.countryCode, 'US', 'Country code should match');
-    assertExists(result.value.points, 'Should have points');
-    assertExists(result.value.dataHash, 'Should have data hash');
-    assertExists(result.value.fetchedAt, 'Should have fetchedAt');
-    assertExists(result.value.sourceUrl, 'Should have source URL');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('WorldBankFetcher.fetchSeries: should compute data hash', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.dataHash.length).toBeGreaterThan(0);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.fetchSeries('gdp');
+  it('same data should produce same hash', async () => {
+    const mockResponse = createMockWBResponse(5);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assert(result.value.dataHash.length > 0, 'Data hash should not be empty');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
 
-await test('WorldBankFetcher.fetchSeries: same data should produce same hash', async () => {
-  const mockResponse = createMockWBResponse(5);
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result1 = await fetcher.fetchSeries('gdp');
+      const result2 = await fetcher.fetchSeries('gdp');
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
+      expect(result1.ok && result2.ok).toBe(true);
+      if (!result1.ok || !result2.ok) return;
+      expect(result1.value.dataHash).toBe(result2.value.dataHash);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result1 = await fetcher.fetchSeries('gdp');
-    const result2 = await fetcher.fetchSeries('gdp');
+  it('should support all indicator types', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+    });
 
-    assert(result1.ok && result2.ok, 'Both should succeed');
-    if (!result1.ok || !result2.ok) return;
-    assertEqual(result1.value.dataHash, result2.value.dataHash, 'Hashes should match');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new WorldBankFetcher();
 
-await test('WorldBankFetcher.fetchSeries: should support all indicator types', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+      const gdpResult = await fetcher.fetchSeries('gdp');
+      expect(gdpResult.ok).toBe(true);
+
+      const gdpPCResult = await fetcher.fetchSeries('gdp_per_capita');
+      expect(gdpPCResult.ok).toBe(true);
+
+      const gdpGrowthResult = await fetcher.fetchSeries('gdp_growth');
+      expect(gdpGrowthResult.ok).toBe(true);
+
+      const inflationResult = await fetcher.fetchSeries('inflation');
+      expect(inflationResult.ok).toBe(true);
+
+      const populationResult = await fetcher.fetchSeries('population');
+      expect(populationResult.ok).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
+  it('should default country to WLD', async () => {
+    let capturedUrl: string | undefined;
 
-    const gdpResult = await fetcher.fetchSeries('gdp');
-    assert(gdpResult.ok, 'GDP should succeed');
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+    });
 
-    const gdpPCResult = await fetcher.fetchSeries('gdp_per_capita');
-    assert(gdpPCResult.ok, 'GDP per capita should succeed');
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.fetchSeries('gdp');
 
-    const gdpGrowthResult = await fetcher.fetchSeries('gdp_growth');
-    assert(gdpGrowthResult.ok, 'GDP growth should succeed');
-
-    const inflationResult = await fetcher.fetchSeries('inflation');
-    assert(inflationResult.ok, 'Inflation should succeed');
-
-    const populationResult = await fetcher.fetchSeries('population');
-    assert(populationResult.ok, 'Population should succeed');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('WorldBankFetcher.fetchSeries: should default country to WLD', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.countryCode).toBe('WLD');
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('/country/WLD/')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.fetchSeries('gdp');  // No countryCode
+  it('should include correct source URL', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.countryCode, 'WLD', 'Should default to WLD');
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('/country/WLD/'), 'URL should include WLD');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.fetchSeries('gdp', { countryCode: 'US' });
 
-await test('WorldBankFetcher.fetchSeries: should include correct source URL', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockWBResponse(5)), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.sourceUrl.includes('data.worldbank.org')).toBe(true);
+      expect(result.value.sourceUrl.includes('NY.GDP.MKTP.CD')).toBe(true);
+      expect(result.value.sourceUrl.includes('US')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
-
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.fetchSeries('gdp', { countryCode: 'US' });
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assert(result.value.sourceUrl.includes('data.worldbank.org'), 'Source URL should point to World Bank');
-    assert(result.value.sourceUrl.includes('NY.GDP.MKTP.CD'), 'Source URL should include indicator');
-    assert(result.value.sourceUrl.includes('US'), 'Source URL should include country code');
-  } finally {
-    restoreFetch();
-  }
 });
 
 // =============================================================================
 // Tests: TimeSeriesPoint Structure
 // =============================================================================
 
-await test('TimeSeriesPoint: eventTime should be a timestamp', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockWBResponse(1)), { status: 200 });
+describe('TimeSeriesPoint Structure', () => {
+  it('eventTime should be a timestamp', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockWBResponse(1)), { status: 200 });
+    });
+
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      const point = result.value[0];
+      expect(typeof point.eventTime).toBe('number');
+      expect(point.eventTime).toBeGreaterThan(0);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+  it('ingestTime should be close to current time', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(createMockWBResponse(1)), { status: 200 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    try {
+      const before = Date.now();
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+      const after = Date.now();
 
-    const point = result.value[0];
-    assert(typeof point.eventTime === 'number', 'eventTime should be a number');
-    assertGreaterThan(point.eventTime, 0, 'eventTime should be positive');
-  } finally {
-    restoreFetch();
-  }
-});
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
 
-await test('TimeSeriesPoint: ingestTime should be close to current time', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(createMockWBResponse(1)), { status: 200 });
+      const point = result.value[0];
+      expect(point.ingestTime).toBeGreaterThanOrEqual(before);
+      expect(point.ingestTime).toBeLessThanOrEqual(after);
+    } finally {
+      restoreFetch();
+    }
   });
-
-  try {
-    const before = Date.now();
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
-    const after = Date.now();
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    const point = result.value[0];
-    assertGreaterOrEqual(point.ingestTime, before, 'ingestTime should be >= test start');
-    assertLessOrEqual(point.ingestTime, after, 'ingestTime should be <= test end');
-  } finally {
-    restoreFetch();
-  }
 });
 
 // =============================================================================
 // Tests: createDemoWorldBankData
 // =============================================================================
 
-await test('createDemoWorldBankData: should generate GDP data', () => {
-  const data = createDemoWorldBankData('gdp', 30);
+describe('createDemoWorldBankData', () => {
+  it('should generate GDP data', () => {
+    const data = createDemoWorldBankData('gdp', 30);
 
-  assertEqual(data.length, 31, 'Should generate years + 1 points');
+    expect(data.length).toBe(31);
 
-  // Verify structure
-  const point = data[0];
-  assertExists(point.eventTime, 'Point should have eventTime');
-  assertExists(point.ingestTime, 'Point should have ingestTime');
-  assertExists(point.value, 'Point should have value');
-  assertEqual(point.country, 'World', 'Country should be World');
-  assertEqual(point.countryCode, 'WLD', 'Country code should be WLD');
-});
+    const point = data[0];
+    expect(point.eventTime).toBeDefined();
+    expect(point.ingestTime).toBeDefined();
+    expect(point.value).toBeDefined();
+    expect(point.country).toBe('World');
+    expect(point.countryCode).toBe('WLD');
+  });
 
-await test('createDemoWorldBankData: should generate GDP growth data with reasonable range', () => {
-  const data = createDemoWorldBankData('gdp_growth', 30);
+  it('should generate GDP growth data with reasonable range', () => {
+    const data = createDemoWorldBankData('gdp_growth', 30);
 
-  assertGreaterThan(data.length, 0, 'Should generate data');
+    expect(data.length).toBeGreaterThan(0);
 
-  // GDP growth is typically -10% to +10%
-  for (const point of data) {
-    assertGreaterOrEqual(point.value, -15, 'GDP growth should be >= -15%');
-    assertLessOrEqual(point.value, 15, 'GDP growth should be <= 15%');
-  }
-});
+    for (const point of data) {
+      expect(point.value).toBeGreaterThanOrEqual(-15);
+      expect(point.value).toBeLessThanOrEqual(15);
+    }
+  });
 
-await test('createDemoWorldBankData: should generate inflation data', () => {
-  const data = createDemoWorldBankData('inflation', 30);
+  it('should generate inflation data', () => {
+    const data = createDemoWorldBankData('inflation', 30);
 
-  assertGreaterThan(data.length, 0, 'Should generate data');
+    expect(data.length).toBeGreaterThan(0);
 
-  // Inflation values should be reasonable
-  for (const point of data) {
-    assertGreaterOrEqual(point.value, -5, 'Inflation should be >= -5%');
-    assertLessOrEqual(point.value, 20, 'Inflation should be <= 20%');
-  }
-});
+    for (const point of data) {
+      expect(point.value).toBeGreaterThanOrEqual(-5);
+      expect(point.value).toBeLessThanOrEqual(20);
+    }
+  });
 
-await test('createDemoWorldBankData: should generate population data', () => {
-  const data = createDemoWorldBankData('population', 30);
+  it('should generate population data', () => {
+    const data = createDemoWorldBankData('population', 30);
 
-  assertGreaterThan(data.length, 0, 'Should generate data');
+    expect(data.length).toBeGreaterThan(0);
 
-  // Population should be in billions range (for world)
-  for (const point of data) {
-    assertGreaterThan(point.value, 5e9, 'World population should be > 5 billion');
-    assertLessOrEqual(point.value, 10e9, 'World population should be <= 10 billion');
-  }
-});
+    for (const point of data) {
+      expect(point.value).toBeGreaterThan(5e9);
+      expect(point.value).toBeLessThanOrEqual(10e9);
+    }
+  });
 
-await test('createDemoWorldBankData: should have ascending timestamps', () => {
-  const data = createDemoWorldBankData('gdp', 30);
+  it('should have ascending timestamps', () => {
+    const data = createDemoWorldBankData('gdp', 30);
 
-  for (let i = 1; i < data.length; i++) {
-    assertGreaterThan(
-      data[i].eventTime,
-      data[i - 1].eventTime,
-      'Timestamps should be ascending'
-    );
-  }
-});
+    for (let i = 1; i < data.length; i++) {
+      expect(data[i].eventTime).toBeGreaterThan(data[i - 1].eventTime);
+    }
+  });
 
-await test('createDemoWorldBankData: GDP values should grow over time', () => {
-  const data = createDemoWorldBankData('gdp', 30);
+  it('GDP values should grow over time', () => {
+    const data = createDemoWorldBankData('gdp', 30);
 
-  // First value (oldest) should generally be less than last value (newest)
-  const firstValue = data[0].value;
-  const lastValue = data[data.length - 1].value;
+    const firstValue = data[0].value;
+    const lastValue = data[data.length - 1].value;
 
-  assertGreaterThan(lastValue, firstValue, 'GDP should grow over 30 years');
-});
+    expect(lastValue).toBeGreaterThan(firstValue);
+  });
 
-await test('createDemoWorldBankData: should handle zero years', () => {
-  const data = createDemoWorldBankData('gdp', 0);
+  it('should handle zero years', () => {
+    const data = createDemoWorldBankData('gdp', 0);
+    expect(data.length).toBe(1);
+  });
 
-  assertEqual(data.length, 1, 'Should have one point for zero years');
-});
+  it('should handle large year counts', () => {
+    const data = createDemoWorldBankData('gdp', 100);
+    expect(data.length).toBe(101);
+  });
 
-await test('createDemoWorldBankData: should handle large year counts', () => {
-  const data = createDemoWorldBankData('gdp', 100);
+  it('GDP data should have integer values', () => {
+    const data = createDemoWorldBankData('gdp', 10);
 
-  assertEqual(data.length, 101, 'Should handle large year counts');
-});
+    for (const point of data) {
+      expect(point.value).toBe(Math.round(point.value));
+    }
+  });
 
-await test('createDemoWorldBankData: GDP data should have integer values', () => {
-  const data = createDemoWorldBankData('gdp', 10);
+  it('population data should have integer values', () => {
+    const data = createDemoWorldBankData('population', 10);
 
-  for (const point of data) {
-    assertEqual(point.value, Math.round(point.value), 'GDP values should be integers');
-  }
-});
+    for (const point of data) {
+      expect(point.value).toBe(Math.round(point.value));
+    }
+  });
 
-await test('createDemoWorldBankData: population data should have integer values', () => {
-  const data = createDemoWorldBankData('population', 10);
+  it('gdp_growth should show occasional recessions', () => {
+    const data = createDemoWorldBankData('gdp_growth', 30);
 
-  for (const point of data) {
-    assertEqual(point.value, Math.round(point.value), 'Population values should be integers');
-  }
-});
+    const hasRecession = data.some(p => p.value < 0);
+    expect(hasRecession).toBe(true);
+  });
 
-await test('createDemoWorldBankData: gdp_growth should show occasional recessions', () => {
-  const data = createDemoWorldBankData('gdp_growth', 30);
+  it('should use current year for timestamps', () => {
+    const data = createDemoWorldBankData('gdp', 5);
+    const currentYear = new Date().getFullYear();
 
-  // Should have at least one negative growth year (recession) in 30 years
-  const hasRecession = data.some(p => p.value < 0);
-  assert(hasRecession, 'Should have at least one recession in 30 years');
+    const lastPoint = data[data.length - 1];
+    const lastPointYear = new Date(lastPoint.eventTime).getFullYear();
+
+    expect(lastPointYear).toBe(currentYear);
+  });
 });
 
 // =============================================================================
 // Tests: Edge Cases
 // =============================================================================
 
-await test('WorldBankFetcher: should handle malformed JSON response', async () => {
-  installMockFetch(async () => {
-    return new Response('not valid json', { status: 200 });
+describe('Edge Cases', () => {
+  it('should handle malformed JSON response', async () => {
+    installMockFetch(async () => {
+      return new Response('not valid json', { status: 200 });
+    });
+
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+
+      expect(result.ok).toBe(false);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
+  it('should handle 400 Bad Request', async () => {
+    installMockFetch(async () => {
+      return new Response('Bad Request', { status: 400 });
+    });
 
-    // JSON parse error should be caught
-    assert(!result.ok, 'Should fail on malformed JSON');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicator('WLD', 'INVALID');
 
-await test('WorldBankFetcher: should handle 400 Bad Request', async () => {
-  installMockFetch(async () => {
-    return new Response('Bad Request', { status: 400 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.retryable).toBe(false);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicator('WLD', 'INVALID');
+  it('should handle 503 Service Unavailable', async () => {
+    installMockFetch(async () => {
+      return new Response('Service Unavailable', { status: 503 });
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.retryable, false, '400 errors should not be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new WorldBankFetcher();
+      const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
 
-await test('WorldBankFetcher: should handle 503 Service Unavailable', async () => {
-  installMockFetch(async () => {
-    return new Response('Service Unavailable', { status: 503 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
-
-  try {
-    const fetcher = new WorldBankFetcher();
-    const result = await fetcher.getIndicator('WLD', 'NY.GDP.MKTP.CD');
-
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.retryable, true, '503 errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
 });
-
-await test('createDemoWorldBankData: should use current year for timestamps', () => {
-  const data = createDemoWorldBankData('gdp', 5);
-  const currentYear = new Date().getFullYear();
-
-  // Last point should be from current year
-  const lastPoint = data[data.length - 1];
-  const lastPointYear = new Date(lastPoint.eventTime).getFullYear();
-
-  assertEqual(lastPointYear, currentYear, 'Last point should be from current year');
-});
-
-// =============================================================================
-// Test Summary
-// =============================================================================
-
-const passed = results.filter(r => r.passed).length;
-const failed = results.filter(r => !r.passed).length;
-const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
-
-console.log('\n' + '='.repeat(60));
-console.log('World Bank Fetcher Tests Summary');
-console.log('='.repeat(60));
-console.log(`Total: ${results.length} | Passed: ${passed} | Failed: ${failed}`);
-console.log(`Duration: ${totalDuration.toFixed(2)}ms`);
-console.log('='.repeat(60));
-
-if (failed > 0) {
-  console.log('\nFailed Tests:');
-  for (const result of results.filter(r => !r.passed)) {
-    console.log(`  [x] ${result.name}`);
-    console.log(`      Error: ${result.error}`);
-  }
-}
-
-// Export for test runner
-export { results };

@@ -422,8 +422,9 @@ export class SettlementScheduler {
     this.stats.totalReceiptsSettled += pending.batch.receiptCount;
     this.stats.avgBatchSize =
       this.stats.totalWeiSettled / BigInt(this.stats.successfulSettlements);
-    this.stats.avgReceiptsPerBatch =
-      this.stats.totalReceiptsSettled / this.stats.successfulSettlements;
+    this.stats.avgReceiptsPerBatch = this.stats.successfulSettlements > 0
+      ? this.stats.totalReceiptsSettled / this.stats.successfulSettlements
+      : 0;
 
     this.settlementHistory.push(pending.batch);
 

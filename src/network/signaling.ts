@@ -90,6 +90,7 @@ export class SignalingClient {
   private maxReconnectAttempts = 5;
   private reconnectDelay = 1000;
   private reconnectStopped = false;
+  private reconnectTimer: ReturnType<typeof setTimeout> | undefined = undefined;
   private pendingProviderRequests = new Map<string, (providers: PeerId[]) => void>();
 
   constructor(url: string, handlers: SignalingEventHandlers = {}) {
@@ -299,7 +300,17 @@ export class SignalingClient {
    * Close the connection.
    */
   close(): void {
+    this.reconnectStopped = true;
     this.reconnectAttempts = this.maxReconnectAttempts; // Prevent reconnection
+    if (this.reconnectTimer !== undefined) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = undefined;
+    }
+    // Resolve any pending provider requests as empty
+    for (const [, callback] of this.pendingProviderRequests) {
+      callback([]);
+    }
+    this.pendingProviderRequests.clear();
     if (this.ws) {
       this.ws.close();
       this.ws = null;
@@ -393,12 +404,18 @@ export class SignalingClient {
       return;
     }
 
+    // Clear any existing reconnect timer to prevent stacking
+    if (this.reconnectTimer !== undefined) {
+      clearTimeout(this.reconnectTimer);
+    }
+
     this.reconnectAttempts++;
     const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1);
 
     console.log(`[Signaling] Reconnecting in ${delay}ms (attempt ${this.reconnectAttempts})`);
 
-    setTimeout(async () => {
+    this.reconnectTimer = setTimeout(async () => {
+      this.reconnectTimer = undefined;
       if (this.reconnectStopped) return;
       const result = await this.connect();
       if (result.ok && this.peerId) {

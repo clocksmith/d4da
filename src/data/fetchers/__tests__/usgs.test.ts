@@ -12,6 +12,7 @@
  * Note: These tests mock the global fetch to avoid actual API calls.
  */
 
+import { describe, it, expect } from 'vitest';
 import {
   USGSFetcher,
   USGS_QUERIES,
@@ -21,68 +22,6 @@ import {
 } from '../usgs';
 import { ApiErrorCode } from '../../../lib/result';
 import { timestamp } from '../../../catalog/types';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => void | Promise<void>): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({ name, passed: true, duration: performance.now() - start });
-  } catch (error) {
-    results.push({
-      name,
-      passed: false,
-      error: error instanceof Error ? error.message : String(error),
-      duration: performance.now() - start,
-    });
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
-function assertEqual<T>(actual: T, expected: T, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(`${message}: value is ${value}`);
-  }
-}
-
-function assertGreaterThan(actual: number, expected: number, message: string): void {
-  if (actual <= expected) {
-    throw new Error(`${message}: expected ${actual} > ${expected}`);
-  }
-}
-
-function assertGreaterOrEqual(actual: number, expected: number, message: string): void {
-  if (actual < expected) {
-    throw new Error(`${message}: expected ${actual} >= ${expected}`);
-  }
-}
-
-function assertLessOrEqual(actual: number, expected: number, message: string): void {
-  if (actual > expected) {
-    throw new Error(`${message}: expected ${actual} <= ${expected}`);
-  }
-}
 
 // =============================================================================
 // Mock Fetch
@@ -176,786 +115,731 @@ function createMockUSGSResponse(count: number = 10): object {
 // Tests: USGS_QUERIES Constants
 // =============================================================================
 
-await test('USGS_QUERIES: should have GLOBAL_SIGNIFICANT', () => {
-  assertEqual(USGS_QUERIES.GLOBAL_SIGNIFICANT, 'global', 'GLOBAL_SIGNIFICANT should be global');
-});
+describe('USGS_QUERIES Constants', () => {
+  it('should have GLOBAL_SIGNIFICANT', () => {
+    expect(USGS_QUERIES.GLOBAL_SIGNIFICANT).toBe('global');
+  });
 
-await test('USGS_QUERIES: should have DAILY_COUNT', () => {
-  assertEqual(USGS_QUERIES.DAILY_COUNT, 'daily_count', 'DAILY_COUNT should be daily_count');
-});
+  it('should have DAILY_COUNT', () => {
+    expect(USGS_QUERIES.DAILY_COUNT).toBe('daily_count');
+  });
 
-await test('USGS_QUERIES: should have REGIONAL', () => {
-  assertEqual(USGS_QUERIES.REGIONAL, 'regional', 'REGIONAL should be regional');
+  it('should have REGIONAL', () => {
+    expect(USGS_QUERIES.REGIONAL).toBe('regional');
+  });
 });
 
 // =============================================================================
 // Tests: USGS_REGIONS Constants
 // =============================================================================
 
-await test('USGS_REGIONS: should have SAN_FRANCISCO', () => {
-  assertExists(USGS_REGIONS.SAN_FRANCISCO, 'SAN_FRANCISCO should exist');
-  assertEqual(USGS_REGIONS.SAN_FRANCISCO.name, 'San Francisco', 'Name should match');
-  assertGreaterThan(USGS_REGIONS.SAN_FRANCISCO.lat, 30, 'Latitude should be reasonable');
-});
+describe('USGS_REGIONS Constants', () => {
+  it('should have SAN_FRANCISCO', () => {
+    expect(USGS_REGIONS.SAN_FRANCISCO).toBeDefined();
+    expect(USGS_REGIONS.SAN_FRANCISCO.name).toBe('San Francisco');
+    expect(USGS_REGIONS.SAN_FRANCISCO.lat).toBeGreaterThan(30);
+  });
 
-await test('USGS_REGIONS: should have LOS_ANGELES', () => {
-  assertExists(USGS_REGIONS.LOS_ANGELES, 'LOS_ANGELES should exist');
-  assertEqual(USGS_REGIONS.LOS_ANGELES.name, 'Los Angeles', 'Name should match');
-});
+  it('should have LOS_ANGELES', () => {
+    expect(USGS_REGIONS.LOS_ANGELES).toBeDefined();
+    expect(USGS_REGIONS.LOS_ANGELES.name).toBe('Los Angeles');
+  });
 
-await test('USGS_REGIONS: should have TOKYO', () => {
-  assertExists(USGS_REGIONS.TOKYO, 'TOKYO should exist');
-  assertEqual(USGS_REGIONS.TOKYO.name, 'Tokyo', 'Name should match');
-  assertGreaterThan(USGS_REGIONS.TOKYO.lon, 100, 'Longitude should be in East Asia');
-});
+  it('should have TOKYO', () => {
+    expect(USGS_REGIONS.TOKYO).toBeDefined();
+    expect(USGS_REGIONS.TOKYO.name).toBe('Tokyo');
+    expect(USGS_REGIONS.TOKYO.lon).toBeGreaterThan(100);
+  });
 
-await test('USGS_REGIONS: should have multiple regions', () => {
-  const regionCount = Object.keys(USGS_REGIONS).length;
-  assertGreaterOrEqual(regionCount, 5, 'Should have at least 5 regions');
-});
+  it('should have multiple regions', () => {
+    const regionCount = Object.keys(USGS_REGIONS).length;
+    expect(regionCount).toBeGreaterThanOrEqual(5);
+  });
 
-await test('USGS_REGIONS: all regions should have lat, lon, name', () => {
-  for (const [key, region] of Object.entries(USGS_REGIONS)) {
-    assertExists(region.lat, `${key} should have lat`);
-    assertExists(region.lon, `${key} should have lon`);
-    assertExists(region.name, `${key} should have name`);
-    assertGreaterOrEqual(region.lat, -90, `${key} lat should be >= -90`);
-    assertLessOrEqual(region.lat, 90, `${key} lat should be <= 90`);
-    assertGreaterOrEqual(region.lon, -180, `${key} lon should be >= -180`);
-    assertLessOrEqual(region.lon, 180, `${key} lon should be <= 180`);
-  }
+  it('all regions should have lat, lon, name', () => {
+    for (const [key, region] of Object.entries(USGS_REGIONS)) {
+      expect(region.lat).toBeDefined();
+      expect(region.lon).toBeDefined();
+      expect(region.name).toBeDefined();
+      expect(region.lat).toBeGreaterThanOrEqual(-90);
+      expect(region.lat).toBeLessThanOrEqual(90);
+      expect(region.lon).toBeGreaterThanOrEqual(-180);
+      expect(region.lon).toBeLessThanOrEqual(180);
+    }
+  });
 });
 
 // =============================================================================
 // Tests: TimeSeriesPoint Structure
 // =============================================================================
 
-await test('TimeSeriesPoint: should have required fields', () => {
-  const now = timestamp(Date.now());
-  const point: TimeSeriesPoint = {
-    eventTime: now,
-    ingestTime: now,
-    value: 5.5,
-  };
-  assertExists(point.eventTime, 'Should have eventTime');
-  assertExists(point.ingestTime, 'Should have ingestTime');
-  assertExists(point.value, 'Should have value');
-});
+describe('TimeSeriesPoint Structure', () => {
+  it('should have required fields', () => {
+    const now = timestamp(Date.now());
+    const point: TimeSeriesPoint = {
+      eventTime: now,
+      ingestTime: now,
+      value: 5.5,
+    };
+    expect(point.eventTime).toBeDefined();
+    expect(point.ingestTime).toBeDefined();
+    expect(point.value).toBeDefined();
+  });
 
-await test('TimeSeriesPoint: should support optional earthquake fields', () => {
-  const now = timestamp(Date.now());
-  const point: TimeSeriesPoint = {
-    eventTime: now,
-    ingestTime: now,
-    value: 6.2,
-    depth: 15.5,
-    latitude: 35.6762,
-    longitude: 139.6503,
-    place: 'Near Tokyo, Japan',
-  };
-  assertEqual(point.depth, 15.5, 'Depth should match');
-  assertEqual(point.latitude, 35.6762, 'Latitude should match');
-  assertEqual(point.longitude, 139.6503, 'Longitude should match');
-  assertEqual(point.place, 'Near Tokyo, Japan', 'Place should match');
+  it('should support optional earthquake fields', () => {
+    const now = timestamp(Date.now());
+    const point: TimeSeriesPoint = {
+      eventTime: now,
+      ingestTime: now,
+      value: 6.2,
+      depth: 15.5,
+      latitude: 35.6762,
+      longitude: 139.6503,
+      place: 'Near Tokyo, Japan',
+    };
+    expect(point.depth).toBe(15.5);
+    expect(point.latitude).toBe(35.6762);
+    expect(point.longitude).toBe(139.6503);
+    expect(point.place).toBe('Near Tokyo, Japan');
+  });
 });
 
 // =============================================================================
 // Tests: USGSFetcher.getEarthquakes
 // =============================================================================
 
-await test('USGSFetcher.getEarthquakes: should parse successful response', async () => {
-  const mockResponse = createMockUSGSResponse(5);
+describe('USGSFetcher.getEarthquakes', () => {
+  it('should parse successful response', async () => {
+    const mockResponse = createMockUSGSResponse(5);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     });
-  });
 
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.getEarthquakes(4.5);
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.getEarthquakes(4.5);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 5, 'Should have 5 earthquakes');
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(5);
 
-    // Verify point structure
-    const point = result.value[0];
-    assertExists(point.eventTime, 'Point should have eventTime');
-    assertExists(point.ingestTime, 'Point should have ingestTime');
-    assertExists(point.value, 'Point should have value (magnitude)');
-    assertExists(point.depth, 'Point should have depth');
-    assertExists(point.latitude, 'Point should have latitude');
-    assertExists(point.longitude, 'Point should have longitude');
-    assertExists(point.place, 'Point should have place');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('USGSFetcher.getEarthquakes: should handle rate limit error', async () => {
-  installMockFetch(async () => {
-    return new Response('Rate limited', { status: 429 });
-  });
-
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.getEarthquakes(4.5);
-
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.RATE_LIMITED, 'Should be rate limit error');
-    assertEqual(result.error.retryable, true, 'Should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('USGSFetcher.getEarthquakes: should handle server error', async () => {
-  installMockFetch(async () => {
-    return new Response('Internal error', { status: 500 });
-  });
-
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.getEarthquakes(4.5);
-
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.retryable, true, 'Server errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('USGSFetcher.getEarthquakes: should handle network error', async () => {
-  installMockFetch(async () => {
-    throw new TypeError('Failed to fetch');
-  });
-
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.getEarthquakes(4.5);
-
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.NETWORK_ERROR, 'Should be network error');
-    assertEqual(result.error.retryable, true, 'Network errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('USGSFetcher.getEarthquakes: should sort by time ascending', async () => {
-  const mockResponse = createMockUSGSResponse(10);
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
-  });
-
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.getEarthquakes(4.5);
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    // Verify ascending order
-    for (let i = 1; i < result.value.length; i++) {
-      assertGreaterOrEqual(
-        result.value[i].eventTime,
-        result.value[i - 1].eventTime,
-        'Points should be sorted ascending'
-      );
+      const point = result.value[0];
+      expect(point.eventTime).toBeDefined();
+      expect(point.ingestTime).toBeDefined();
+      expect(point.value).toBeDefined();
+      expect(point.depth).toBeDefined();
+      expect(point.latitude).toBeDefined();
+      expect(point.longitude).toBeDefined();
+      expect(point.place).toBeDefined();
+    } finally {
+      restoreFetch();
     }
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('USGSFetcher.getEarthquakes: should include parameters in URL', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockUSGSResponse(0)), { status: 200 });
   });
 
-  try {
-    const fetcher = new USGSFetcher();
-    await fetcher.getEarthquakes(5.0, '2024-01-01', '2024-01-31', 500);
+  it('should handle rate limit error', async () => {
+    installMockFetch(async () => {
+      return new Response('Rate limited', { status: 429 });
+    });
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('minmagnitude=5'), 'URL should include minmagnitude');
-    assert(capturedUrl!.includes('starttime='), 'URL should include starttime');
-    assert(capturedUrl!.includes('endtime='), 'URL should include endtime');
-    assert(capturedUrl!.includes('limit=500'), 'URL should include limit');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.getEarthquakes(4.5);
 
-await test('USGSFetcher.getEarthquakes: should filter invalid magnitudes', async () => {
-  const mockResponse = createMockUSGSResponse(3);
-  // Add an invalid feature with NaN magnitude
-  (mockResponse as { features: unknown[] }).features.push({
-    type: 'Feature',
-    properties: {
-      mag: NaN,
-      place: 'Invalid',
-      time: Date.now(),
-    },
-    geometry: {
-      type: 'Point',
-      coordinates: [0, 0, 10],
-    },
-    id: 'invalid',
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.RATE_LIMITED);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
+  it('should handle server error', async () => {
+    installMockFetch(async () => {
+      return new Response('Internal error', { status: 500 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.getEarthquakes(4.5);
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.getEarthquakes(4.5);
+  it('should handle network error', async () => {
+    installMockFetch(async () => {
+      throw new TypeError('Failed to fetch');
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 3, 'Should filter out invalid magnitude');
-  } finally {
-    restoreFetch();
-  }
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.getEarthquakes(4.5);
+
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.NETWORK_ERROR);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should sort by time ascending', async () => {
+    const mockResponse = createMockUSGSResponse(10);
+
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.getEarthquakes(4.5);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      for (let i = 1; i < result.value.length; i++) {
+        expect(result.value[i].eventTime).toBeGreaterThanOrEqual(result.value[i - 1].eventTime);
+      }
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should include parameters in URL', async () => {
+    let capturedUrl: string | undefined;
+
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockUSGSResponse(0)), { status: 200 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      await fetcher.getEarthquakes(5.0, '2024-01-01', '2024-01-31', 500);
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('minmagnitude=5')).toBe(true);
+      expect(capturedUrl!.includes('starttime=')).toBe(true);
+      expect(capturedUrl!.includes('endtime=')).toBe(true);
+      expect(capturedUrl!.includes('limit=500')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should filter invalid magnitudes', async () => {
+    const mockResponse = createMockUSGSResponse(3);
+    (mockResponse as { features: unknown[] }).features.push({
+      type: 'Feature',
+      properties: {
+        mag: NaN,
+        place: 'Invalid',
+        time: Date.now(),
+      },
+      geometry: {
+        type: 'Point',
+        coordinates: [0, 0, 10],
+      },
+      id: 'invalid',
+    });
+
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.getEarthquakes(4.5);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(3);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should handle empty response', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify({
+        type: 'FeatureCollection',
+        metadata: { count: 0 },
+        features: [],
+      }), { status: 200 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.getEarthquakes(9.0);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(0);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should handle Date objects', async () => {
+    let capturedUrl: string | undefined;
+
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockUSGSResponse(0)), { status: 200 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      const startDate = new Date('2024-01-01');
+      const endDate = new Date('2024-01-31');
+      await fetcher.getEarthquakes(4.5, startDate, endDate);
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('2024-01-01')).toBe(true);
+      expect(capturedUrl!.includes('2024-01-31')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should use defaults without parameters', async () => {
+    let capturedUrl: string | undefined;
+
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockUSGSResponse(0)), { status: 200 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      await fetcher.getEarthquakes();
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('minmagnitude=4.5')).toBe(true);
+      expect(capturedUrl!.includes('limit=1000')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: USGSFetcher.getEarthquakesNearLocation
 // =============================================================================
 
-await test('USGSFetcher.getEarthquakesNearLocation: should parse successful response', async () => {
-  const mockResponse = createMockUSGSResponse(5);
+describe('USGSFetcher.getEarthquakesNearLocation', () => {
+  it('should parse successful response', async () => {
+    const mockResponse = createMockUSGSResponse(5);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.getEarthquakesNearLocation(
+        USGS_REGIONS.SAN_FRANCISCO.lat,
+        USGS_REGIONS.SAN_FRANCISCO.lon
+      );
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(5);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.getEarthquakesNearLocation(
-      USGS_REGIONS.SAN_FRANCISCO.lat,
-      USGS_REGIONS.SAN_FRANCISCO.lon
-    );
+  it('should include location in URL', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 5, 'Should have 5 earthquakes');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockUSGSResponse(0)), { status: 200 });
+    });
 
-await test('USGSFetcher.getEarthquakesNearLocation: should include location in URL', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new USGSFetcher();
+      await fetcher.getEarthquakesNearLocation(35.6762, 139.6503, 300, 3.0, 60);
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockUSGSResponse(0)), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('latitude=35.6762')).toBe(true);
+      expect(capturedUrl!.includes('longitude=139.6503')).toBe(true);
+      expect(capturedUrl!.includes('maxradiuskm=300')).toBe(true);
+      expect(capturedUrl!.includes('minmagnitude=3')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new USGSFetcher();
-    await fetcher.getEarthquakesNearLocation(35.6762, 139.6503, 300, 3.0, 60);
+  it('should handle error', async () => {
+    installMockFetch(async () => {
+      return new Response('Error', { status: 503 });
+    });
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('latitude=35.6762'), 'URL should include latitude');
-    assert(capturedUrl!.includes('longitude=139.6503'), 'URL should include longitude');
-    assert(capturedUrl!.includes('maxradiuskm=300'), 'URL should include maxradiuskm');
-    assert(capturedUrl!.includes('minmagnitude=3'), 'URL should include minmagnitude');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.getEarthquakesNearLocation(0, 0);
 
-await test('USGSFetcher.getEarthquakesNearLocation: should handle error', async () => {
-  installMockFetch(async () => {
-    return new Response('Error', { status: 503 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.getEarthquakesNearLocation(0, 0);
+  it('should use defaults', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.retryable, true, 'Server errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockUSGSResponse(0)), { status: 200 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      await fetcher.getEarthquakesNearLocation(0, 0);
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('maxradiuskm=500')).toBe(true);
+      expect(capturedUrl!.includes('minmagnitude=2.5')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: USGSFetcher.getDailyCount
 // =============================================================================
 
-await test('USGSFetcher.getDailyCount: should aggregate by day', async () => {
-  // Create earthquakes across multiple days
-  const now = Date.now();
-  const features = [];
+describe('USGSFetcher.getDailyCount', () => {
+  it('should aggregate by day', async () => {
+    const now = Date.now();
+    const features = [];
 
-  // Add 3 earthquakes for today
-  for (let i = 0; i < 3; i++) {
-    features.push({
-      type: 'Feature',
-      properties: {
-        mag: 5.0 + i * 0.1,
-        place: 'Test',
-        time: now - i * 1000,
-      },
-      geometry: { type: 'Point', coordinates: [0, 0, 10] },
-      id: `today${i}`,
-    });
-  }
-
-  // Add 2 earthquakes for yesterday
-  const yesterday = now - 24 * 60 * 60 * 1000;
-  for (let i = 0; i < 2; i++) {
-    features.push({
-      type: 'Feature',
-      properties: {
-        mag: 5.0,
-        place: 'Test',
-        time: yesterday - i * 1000,
-      },
-      geometry: { type: 'Point', coordinates: [0, 0, 10] },
-      id: `yesterday${i}`,
-    });
-  }
-
-  const mockResponse = {
-    type: 'FeatureCollection',
-    metadata: { count: features.length },
-    features,
-  };
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
-  });
-
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.getDailyCount(4.5, 7);
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    // Should have 2 days of data
-    assertEqual(result.value.length, 2, 'Should have 2 days');
-
-    // Verify counts
-    const todayCount = result.value.find(p => {
-      const d = new Date(p.eventTime);
-      const t = new Date(now);
-      return d.getDate() === t.getDate();
-    });
-    const yesterdayCount = result.value.find(p => {
-      const d = new Date(p.eventTime);
-      const t = new Date(yesterday);
-      return d.getDate() === t.getDate();
-    });
-
-    assertExists(todayCount, 'Should have today count');
-    assertExists(yesterdayCount, 'Should have yesterday count');
-    assertEqual(todayCount!.value, 3, 'Today should have 3 earthquakes');
-    assertEqual(yesterdayCount!.value, 2, 'Yesterday should have 2 earthquakes');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('USGSFetcher.getDailyCount: should propagate errors', async () => {
-  installMockFetch(async () => {
-    return new Response('Error', { status: 500 });
-  });
-
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.getDailyCount(4.5, 30);
-
-    assert(!result.ok, 'Should fail');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('USGSFetcher.getDailyCount: should sort by time ascending', async () => {
-  const mockResponse = createMockUSGSResponse(20);
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
-  });
-
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.getDailyCount(4.5, 30);
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    // Verify ascending order
-    for (let i = 1; i < result.value.length; i++) {
-      assertGreaterOrEqual(
-        result.value[i].eventTime,
-        result.value[i - 1].eventTime,
-        'Daily counts should be sorted ascending'
-      );
+    // Add 3 earthquakes for today
+    for (let i = 0; i < 3; i++) {
+      features.push({
+        type: 'Feature',
+        properties: {
+          mag: 5.0 + i * 0.1,
+          place: 'Test',
+          time: now - i * 1000,
+        },
+        geometry: { type: 'Point', coordinates: [0, 0, 10] },
+        id: `today${i}`,
+      });
     }
-  } finally {
-    restoreFetch();
-  }
+
+    // Add 2 earthquakes for yesterday
+    const yesterday = now - 24 * 60 * 60 * 1000;
+    for (let i = 0; i < 2; i++) {
+      features.push({
+        type: 'Feature',
+        properties: {
+          mag: 5.0,
+          place: 'Test',
+          time: yesterday - i * 1000,
+        },
+        geometry: { type: 'Point', coordinates: [0, 0, 10] },
+        id: `yesterday${i}`,
+      });
+    }
+
+    const mockResponse = {
+      type: 'FeatureCollection',
+      metadata: { count: features.length },
+      features,
+    };
+
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.getDailyCount(4.5, 7);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      expect(result.value.length).toBe(2);
+
+      // Use value-based matching to avoid timezone-sensitive date comparisons
+      const sortedValues = result.value.map(p => p.value).sort((a, b) => a - b);
+      expect(sortedValues[0]).toBe(2);
+      expect(sortedValues[1]).toBe(3);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should propagate errors', async () => {
+    installMockFetch(async () => {
+      return new Response('Error', { status: 500 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.getDailyCount(4.5, 30);
+
+      expect(result.ok).toBe(false);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should sort by time ascending', async () => {
+    const mockResponse = createMockUSGSResponse(20);
+
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.getDailyCount(4.5, 30);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      for (let i = 1; i < result.value.length; i++) {
+        expect(result.value[i].eventTime).toBeGreaterThanOrEqual(result.value[i - 1].eventTime);
+      }
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: USGSFetcher.fetchSeries
 // =============================================================================
 
-await test('USGSFetcher.fetchSeries: should return complete fetch result for global', async () => {
-  const mockResponse = createMockUSGSResponse(10);
+describe('USGSFetcher.fetchSeries', () => {
+  it('should return complete fetch result for global', async () => {
+    const mockResponse = createMockUSGSResponse(10);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
-  });
-
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.fetchSeries('global', { minMagnitude: 5.0, days: 30 });
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    assertEqual(result.value.queryType, 'global', 'Query type should match');
-    assertExists(result.value.points, 'Should have points');
-    assertExists(result.value.dataHash, 'Should have data hash');
-    assertExists(result.value.fetchedAt, 'Should have fetchedAt');
-    assertExists(result.value.sourceUrl, 'Should have source URL');
-    assert(result.value.sourceUrl.includes('earthquake.usgs.gov'), 'Source URL should be USGS');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('USGSFetcher.fetchSeries: should return fetch result for daily_count', async () => {
-  const mockResponse = createMockUSGSResponse(10);
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
-  });
-
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.fetchSeries('daily_count', { minMagnitude: 4.5, days: 7 });
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-
-    assertEqual(result.value.queryType, 'daily_count', 'Query type should match');
-    assertExists(result.value.dataHash, 'Should have data hash');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('USGSFetcher.fetchSeries: should return fetch result for regional', async () => {
-  const mockResponse = createMockUSGSResponse(5);
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
-  });
-
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.fetchSeries('regional', {
-      latitude: USGS_REGIONS.TOKYO.lat,
-      longitude: USGS_REGIONS.TOKYO.lon,
-      radiusKm: 500,
-      minMagnitude: 3.0,
-      days: 30,
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
     });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.fetchSeries('global', { minMagnitude: 5.0, days: 30 });
 
-    assertEqual(result.value.queryType, 'regional', 'Query type should match');
-    assert(result.value.sourceUrl.includes('latitude='), 'Source URL should include latitude');
-  } finally {
-    restoreFetch();
-  }
-});
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
 
-await test('USGSFetcher.fetchSeries: regional should fail without coordinates', async () => {
-  const fetcher = new USGSFetcher();
-  const result = await fetcher.fetchSeries('regional', { minMagnitude: 4.5 });
-
-  assert(!result.ok, 'Should fail');
-  if (result.ok) return;
-  assert(result.error.message.includes('latitude'), 'Error should mention missing coordinates');
-});
-
-await test('USGSFetcher.fetchSeries: should compute deterministic data hash', async () => {
-  const mockResponse = createMockUSGSResponse(5);
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockResponse), { status: 200 });
+      expect(result.value.queryType).toBe('global');
+      expect(result.value.points).toBeDefined();
+      expect(result.value.dataHash).toBeDefined();
+      expect(result.value.fetchedAt).toBeDefined();
+      expect(result.value.sourceUrl).toBeDefined();
+      expect(result.value.sourceUrl.includes('earthquake.usgs.gov')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
+  it('should return fetch result for daily_count', async () => {
+    const mockResponse = createMockUSGSResponse(10);
+
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.fetchSeries('daily_count', { minMagnitude: 4.5, days: 7 });
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      expect(result.value.queryType).toBe('daily_count');
+      expect(result.value.dataHash).toBeDefined();
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should return fetch result for regional', async () => {
+    const mockResponse = createMockUSGSResponse(5);
+
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      const result = await fetcher.fetchSeries('regional', {
+        latitude: USGS_REGIONS.TOKYO.lat,
+        longitude: USGS_REGIONS.TOKYO.lon,
+        radiusKm: 500,
+        minMagnitude: 3.0,
+        days: 30,
+      });
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      expect(result.value.queryType).toBe('regional');
+      expect(result.value.sourceUrl.includes('latitude=')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('regional should fail without coordinates', async () => {
     const fetcher = new USGSFetcher();
-    const result1 = await fetcher.fetchSeries('global', { days: 30 });
-    const result2 = await fetcher.fetchSeries('global', { days: 30 });
+    const result = await fetcher.fetchSeries('regional', { minMagnitude: 4.5 });
 
-    assert(result1.ok && result2.ok, 'Both should succeed');
-    if (!result1.ok || !result2.ok) return;
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.message.includes('latitude')).toBe(true);
+  });
 
-    assertEqual(result1.value.dataHash, result2.value.dataHash, 'Hashes should match for same data');
-    assert(result1.value.dataHash.length > 0, 'Data hash should not be empty');
-  } finally {
-    restoreFetch();
-  }
+  it('should compute deterministic data hash', async () => {
+    const mockResponse = createMockUSGSResponse(5);
+
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockResponse), { status: 200 });
+    });
+
+    try {
+      const fetcher = new USGSFetcher();
+      const result1 = await fetcher.fetchSeries('global', { days: 30 });
+      const result2 = await fetcher.fetchSeries('global', { days: 30 });
+
+      expect(result1.ok && result2.ok).toBe(true);
+      if (!result1.ok || !result2.ok) return;
+
+      expect(result1.value.dataHash).toBe(result2.value.dataHash);
+      expect(result1.value.dataHash.length).toBeGreaterThan(0);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('should handle unknown query type', async () => {
+    const fetcher = new USGSFetcher();
+    // @ts-expect-error Testing invalid query type
+    const result = await fetcher.fetchSeries('invalid_type', {});
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.message.includes('Unknown query type')).toBe(true);
+  });
 });
 
 // =============================================================================
 // Tests: createDemoUSGSData
 // =============================================================================
 
-await test('createDemoUSGSData: should generate daily_count data', () => {
-  const data = createDemoUSGSData('daily_count', 30);
+describe('createDemoUSGSData', () => {
+  it('should generate daily_count data', () => {
+    const data = createDemoUSGSData('daily_count', 30);
 
-  assertEqual(data.length, 31, 'Should generate days + 1 points');
+    expect(data.length).toBe(31);
 
-  // Verify structure
-  const point = data[0];
-  assertExists(point.eventTime, 'Point should have eventTime');
-  assertExists(point.ingestTime, 'Point should have ingestTime');
-  assertExists(point.value, 'Point should have value');
+    const point = data[0];
+    expect(point.eventTime).toBeDefined();
+    expect(point.ingestTime).toBeDefined();
+    expect(point.value).toBeDefined();
 
-  // Daily counts should be reasonable (15-30 per day based on implementation)
-  for (const p of data) {
-    assertGreaterOrEqual(p.value, 15, 'Daily count should be >= 15');
-    assertLessOrEqual(p.value, 30, 'Daily count should be <= 30');
-  }
-});
-
-await test('createDemoUSGSData: should generate global earthquake data', () => {
-  const data = createDemoUSGSData('global', 30);
-
-  assertGreaterThan(data.length, 0, 'Should generate data');
-
-  // Verify structure with earthquake-specific fields
-  const point = data[0];
-  assertExists(point.eventTime, 'Point should have eventTime');
-  assertExists(point.ingestTime, 'Point should have ingestTime');
-  assertExists(point.value, 'Point should have value (magnitude)');
-  assertExists(point.depth, 'Point should have depth');
-  assertExists(point.latitude, 'Point should have latitude');
-  assertExists(point.longitude, 'Point should have longitude');
-  assertExists(point.place, 'Point should have place');
-});
-
-await test('createDemoUSGSData: global magnitudes should be >= 4.5', () => {
-  const data = createDemoUSGSData('global', 30);
-
-  for (const point of data) {
-    assertGreaterOrEqual(point.value, 4.5, 'Magnitude should be >= 4.5');
-  }
-});
-
-await test('createDemoUSGSData: global should have reasonable count', () => {
-  const data = createDemoUSGSData('global', 30);
-
-  // ~20 M4.5+ quakes per day globally, so 30 days * 20 = ~600
-  assertGreaterOrEqual(data.length, 500, 'Should have ~600 earthquakes for 30 days');
-  assertLessOrEqual(data.length, 700, 'Should have ~600 earthquakes for 30 days');
-});
-
-await test('createDemoUSGSData: global should have valid coordinates', () => {
-  const data = createDemoUSGSData('global', 10);
-
-  for (const point of data) {
-    assertExists(point.latitude, 'Should have latitude');
-    assertExists(point.longitude, 'Should have longitude');
-    assertGreaterOrEqual(point.latitude!, -90, 'Latitude should be >= -90');
-    assertLessOrEqual(point.latitude!, 90, 'Latitude should be <= 90');
-    assertGreaterOrEqual(point.longitude!, -180, 'Longitude should be >= -180');
-    assertLessOrEqual(point.longitude!, 180, 'Longitude should be <= 180');
-  }
-});
-
-await test('createDemoUSGSData: global should have positive depth', () => {
-  const data = createDemoUSGSData('global', 10);
-
-  for (const point of data) {
-    assertExists(point.depth, 'Should have depth');
-    assertGreaterThan(point.depth!, 0, 'Depth should be positive');
-  }
-});
-
-await test('createDemoUSGSData: daily_count should have ascending timestamps', () => {
-  const data = createDemoUSGSData('daily_count', 30);
-
-  for (let i = 1; i < data.length; i++) {
-    assertGreaterThan(
-      data[i].eventTime,
-      data[i - 1].eventTime,
-      'Timestamps should be ascending'
-    );
-  }
-});
-
-await test('createDemoUSGSData: global should be sorted by time', () => {
-  const data = createDemoUSGSData('global', 30);
-
-  for (let i = 1; i < data.length; i++) {
-    assertGreaterOrEqual(
-      data[i].eventTime,
-      data[i - 1].eventTime,
-      'Global data should be sorted by time'
-    );
-  }
-});
-
-// =============================================================================
-// Tests: Edge Cases
-// =============================================================================
-
-await test('USGSFetcher.getEarthquakes: should handle empty response', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify({
-      type: 'FeatureCollection',
-      metadata: { count: 0 },
-      features: [],
-    }), { status: 200 });
+    for (const p of data) {
+      expect(p.value).toBeGreaterThanOrEqual(15);
+      expect(p.value).toBeLessThanOrEqual(30);
+    }
   });
 
-  try {
-    const fetcher = new USGSFetcher();
-    const result = await fetcher.getEarthquakes(9.0); // Very high magnitude, likely empty
+  it('should generate global earthquake data', () => {
+    const data = createDemoUSGSData('global', 30);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 0, 'Should return empty array');
-  } finally {
-    restoreFetch();
-  }
-});
+    expect(data.length).toBeGreaterThan(0);
 
-await test('USGSFetcher.getEarthquakes: should handle Date objects', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockUSGSResponse(0)), { status: 200 });
+    const point = data[0];
+    expect(point.eventTime).toBeDefined();
+    expect(point.ingestTime).toBeDefined();
+    expect(point.value).toBeDefined();
+    expect(point.depth).toBeDefined();
+    expect(point.latitude).toBeDefined();
+    expect(point.longitude).toBeDefined();
+    expect(point.place).toBeDefined();
   });
 
-  try {
-    const fetcher = new USGSFetcher();
-    const startDate = new Date('2024-01-01');
-    const endDate = new Date('2024-01-31');
-    await fetcher.getEarthquakes(4.5, startDate, endDate);
+  it('global magnitudes should be >= 4.5', () => {
+    const data = createDemoUSGSData('global', 30);
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('2024-01-01'), 'URL should include start date');
-    assert(capturedUrl!.includes('2024-01-31'), 'URL should include end date');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('USGSFetcher.getEarthquakes: should use defaults without parameters', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockUSGSResponse(0)), { status: 200 });
+    for (const point of data) {
+      expect(point.value).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
-  try {
-    const fetcher = new USGSFetcher();
-    await fetcher.getEarthquakes();
+  it('global should have reasonable count', () => {
+    const data = createDemoUSGSData('global', 30);
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('minmagnitude=4.5'), 'Should use default magnitude');
-    assert(capturedUrl!.includes('limit=1000'), 'Should use default limit');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('createDemoUSGSData: should handle zero days for daily_count', () => {
-  const data = createDemoUSGSData('daily_count', 0);
-
-  assertEqual(data.length, 1, 'Should have one point for zero days');
-});
-
-await test('createDemoUSGSData: should handle zero days for global', () => {
-  const data = createDemoUSGSData('global', 0);
-
-  // 0 days * 20 = 0, but implementation might handle this differently
-  assertGreaterOrEqual(data.length, 0, 'Should handle zero days');
-});
-
-await test('USGSFetcher.fetchSeries: should handle unknown query type', async () => {
-  const fetcher = new USGSFetcher();
-  // @ts-expect-error Testing invalid query type
-  const result = await fetcher.fetchSeries('invalid_type', {});
-
-  assert(!result.ok, 'Should fail for unknown query type');
-  if (result.ok) return;
-  assert(result.error.message.includes('Unknown query type'), 'Error should mention unknown type');
-});
-
-await test('USGSFetcher.getEarthquakesNearLocation: should use defaults', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockUSGSResponse(0)), { status: 200 });
+    expect(data.length).toBeGreaterThanOrEqual(500);
+    expect(data.length).toBeLessThanOrEqual(700);
   });
 
-  try {
-    const fetcher = new USGSFetcher();
-    await fetcher.getEarthquakesNearLocation(0, 0);
+  it('global should have valid coordinates', () => {
+    const data = createDemoUSGSData('global', 10);
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('maxradiuskm=500'), 'Should use default radius');
-    assert(capturedUrl!.includes('minmagnitude=2.5'), 'Should use default magnitude');
-  } finally {
-    restoreFetch();
-  }
+    for (const point of data) {
+      expect(point.latitude).toBeDefined();
+      expect(point.longitude).toBeDefined();
+      expect(point.latitude!).toBeGreaterThanOrEqual(-90);
+      expect(point.latitude!).toBeLessThanOrEqual(90);
+      expect(point.longitude!).toBeGreaterThanOrEqual(-180);
+      expect(point.longitude!).toBeLessThanOrEqual(180);
+    }
+  });
+
+  it('global should have positive depth', () => {
+    const data = createDemoUSGSData('global', 10);
+
+    for (const point of data) {
+      expect(point.depth).toBeDefined();
+      expect(point.depth!).toBeGreaterThan(0);
+    }
+  });
+
+  it('daily_count should have ascending timestamps', () => {
+    const data = createDemoUSGSData('daily_count', 30);
+
+    for (let i = 1; i < data.length; i++) {
+      expect(data[i].eventTime).toBeGreaterThan(data[i - 1].eventTime);
+    }
+  });
+
+  it('global should be sorted by time', () => {
+    const data = createDemoUSGSData('global', 30);
+
+    for (let i = 1; i < data.length; i++) {
+      expect(data[i].eventTime).toBeGreaterThanOrEqual(data[i - 1].eventTime);
+    }
+  });
+
+  it('should handle zero days for daily_count', () => {
+    const data = createDemoUSGSData('daily_count', 0);
+    expect(data.length).toBe(1);
+  });
+
+  it('should handle zero days for global', () => {
+    const data = createDemoUSGSData('global', 0);
+    expect(data.length).toBeGreaterThanOrEqual(0);
+  });
 });
-
-// =============================================================================
-// Test Summary
-// =============================================================================
-
-const passed = results.filter(r => r.passed).length;
-const failed = results.filter(r => !r.passed).length;
-const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
-
-console.log('\n' + '='.repeat(60));
-console.log('USGS Fetcher Tests Summary');
-console.log('='.repeat(60));
-console.log(`Total: ${results.length} | Passed: ${passed} | Failed: ${failed}`);
-console.log(`Duration: ${totalDuration.toFixed(2)}ms`);
-console.log('='.repeat(60));
-
-if (failed > 0) {
-  console.log('\nFailed Tests:');
-  for (const result of results.filter(r => !r.passed)) {
-    console.log(`  [x] ${result.name}`);
-    console.log(`      Error: ${result.error}`);
-  }
-}
-
-// Export for test runner
-export { results };

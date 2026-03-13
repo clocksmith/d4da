@@ -11,6 +11,7 @@
  * Note: These tests mock the global fetch to avoid actual API calls.
  */
 
+import { describe, it, expect } from 'vitest';
 import {
   PolymarketFetcher,
   POLYMARKET_CATEGORIES,
@@ -21,74 +22,6 @@ import {
   type TimeSeriesPoint,
 } from '../polymarket';
 import { ApiErrorCode } from '../../../lib/result';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => void | Promise<void>): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({ name, passed: true, duration: performance.now() - start });
-  } catch (error) {
-    results.push({
-      name,
-      passed: false,
-      error: error instanceof Error ? error.message : String(error),
-      duration: performance.now() - start,
-    });
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) throw new Error(message);
-}
-
-function assertEqual<T>(actual: T, expected: T, message: string): void {
-  if (actual !== expected) {
-    throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
-  }
-}
-
-function assertExists<T>(value: T | null | undefined, message: string): asserts value is T {
-  if (value === null || value === undefined) {
-    throw new Error(`${message}: value is ${value}`);
-  }
-}
-
-function assertGreaterThan(actual: number, expected: number, message: string): void {
-  if (actual <= expected) {
-    throw new Error(`${message}: expected ${actual} > ${expected}`);
-  }
-}
-
-function assertGreaterOrEqual(actual: number, expected: number, message: string): void {
-  if (actual < expected) {
-    throw new Error(`${message}: expected ${actual} >= ${expected}`);
-  }
-}
-
-function assertLessOrEqual(actual: number, expected: number, message: string): void {
-  if (actual > expected) {
-    throw new Error(`${message}: expected ${actual} <= ${expected}`);
-  }
-}
-
-function assertArrayLength<T>(arr: T[], expected: number, message: string): void {
-  if (arr.length !== expected) {
-    throw new Error(`${message}: expected length ${expected}, got ${arr.length}`);
-  }
-}
 
 // =============================================================================
 // Mock Fetch
@@ -163,1125 +96,1080 @@ function createMockPriceHistory(count: number = 10): PolymarketPricePoint[] {
 // Tests: POLYMARKET_CATEGORIES Constants
 // =============================================================================
 
-await test('POLYMARKET_CATEGORIES: should have POLITICS', () => {
-  assertEqual(POLYMARKET_CATEGORIES.POLITICS, 'Politics', 'POLITICS should be Politics');
-});
+describe('POLYMARKET_CATEGORIES Constants', () => {
+  it('should have POLITICS', () => {
+    expect(POLYMARKET_CATEGORIES.POLITICS).toBe('Politics');
+  });
 
-await test('POLYMARKET_CATEGORIES: should have CRYPTO', () => {
-  assertEqual(POLYMARKET_CATEGORIES.CRYPTO, 'Crypto', 'CRYPTO should be Crypto');
-});
+  it('should have CRYPTO', () => {
+    expect(POLYMARKET_CATEGORIES.CRYPTO).toBe('Crypto');
+  });
 
-await test('POLYMARKET_CATEGORIES: should have SPORTS', () => {
-  assertEqual(POLYMARKET_CATEGORIES.SPORTS, 'Sports', 'SPORTS should be Sports');
-});
+  it('should have SPORTS', () => {
+    expect(POLYMARKET_CATEGORIES.SPORTS).toBe('Sports');
+  });
 
-await test('POLYMARKET_CATEGORIES: should have POP_CULTURE', () => {
-  assertEqual(POLYMARKET_CATEGORIES.POP_CULTURE, 'Pop Culture', 'POP_CULTURE should be Pop Culture');
-});
+  it('should have POP_CULTURE', () => {
+    expect(POLYMARKET_CATEGORIES.POP_CULTURE).toBe('Pop Culture');
+  });
 
-await test('POLYMARKET_CATEGORIES: should have BUSINESS', () => {
-  assertEqual(POLYMARKET_CATEGORIES.BUSINESS, 'Business', 'BUSINESS should be Business');
-});
+  it('should have BUSINESS', () => {
+    expect(POLYMARKET_CATEGORIES.BUSINESS).toBe('Business');
+  });
 
-await test('POLYMARKET_CATEGORIES: should have SCIENCE', () => {
-  assertEqual(POLYMARKET_CATEGORIES.SCIENCE, 'Science', 'SCIENCE should be Science');
-});
+  it('should have SCIENCE', () => {
+    expect(POLYMARKET_CATEGORIES.SCIENCE).toBe('Science');
+  });
 
-await test('POLYMARKET_CATEGORIES: should have 6 categories', () => {
-  const categoryCount = Object.keys(POLYMARKET_CATEGORIES).length;
-  assertEqual(categoryCount, 6, 'Should have exactly 6 categories');
+  it('should have 6 categories', () => {
+    const categoryCount = Object.keys(POLYMARKET_CATEGORIES).length;
+    expect(categoryCount).toBe(6);
+  });
 });
 
 // =============================================================================
 // Tests: POLYMARKET_MARKETS Constants
 // =============================================================================
 
-await test('POLYMARKET_MARKETS: should have PRESIDENTIAL_2024', () => {
-  assertEqual(
-    POLYMARKET_MARKETS.PRESIDENTIAL_2024,
-    'presidential-election-winner-2024',
-    'PRESIDENTIAL_2024 should be correct slug'
-  );
-});
+describe('POLYMARKET_MARKETS Constants', () => {
+  it('should have PRESIDENTIAL_2024', () => {
+    expect(POLYMARKET_MARKETS.PRESIDENTIAL_2024).toBe('presidential-election-winner-2024');
+  });
 
-await test('POLYMARKET_MARKETS: should have BTC_PRICE', () => {
-  assertEqual(
-    POLYMARKET_MARKETS.BTC_PRICE,
-    'bitcoin-above-100000-on-december-31',
-    'BTC_PRICE should be correct slug'
-  );
-});
+  it('should have BTC_PRICE', () => {
+    expect(POLYMARKET_MARKETS.BTC_PRICE).toBe('bitcoin-above-100000-on-december-31');
+  });
 
-await test('POLYMARKET_MARKETS: should have FED_RATE', () => {
-  assertEqual(
-    POLYMARKET_MARKETS.FED_RATE,
-    'fed-funds-rate-after-december-fomc',
-    'FED_RATE should be correct slug'
-  );
-});
+  it('should have FED_RATE', () => {
+    expect(POLYMARKET_MARKETS.FED_RATE).toBe('fed-funds-rate-after-december-fomc');
+  });
 
-await test('POLYMARKET_MARKETS: should have multiple market slugs', () => {
-  const marketCount = Object.keys(POLYMARKET_MARKETS).length;
-  assertGreaterOrEqual(marketCount, 8, 'Should have at least 8 market slugs');
+  it('should have multiple market slugs', () => {
+    const marketCount = Object.keys(POLYMARKET_MARKETS).length;
+    expect(marketCount).toBeGreaterThanOrEqual(8);
+  });
 });
 
 // =============================================================================
 // Tests: PolymarketFetcher.getMarkets
 // =============================================================================
 
-await test('PolymarketFetcher.getMarkets: should parse successful response', async () => {
-  const mockMarkets = [createMockMarket(), createMockMarket({ id: 'market-2', slug: 'market-two' })];
+describe('PolymarketFetcher.getMarkets', () => {
+  it('should parse successful response', async () => {
+    const mockMarkets = [createMockMarket(), createMockMarket({ id: 'market-2', slug: 'market-two' })];
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockMarkets), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockMarkets), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     });
+
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getMarkets();
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(2);
+
+      const market = result.value[0];
+      expect(market.id).toBeDefined();
+      expect(market.question).toBeDefined();
+      expect(market.tokens).toBeDefined();
+      expect(market.tokens.length).toBeGreaterThan(0);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getMarkets();
+  it('should handle rate limit error', async () => {
+    installMockFetch(async () => {
+      return new Response('Rate limited', { status: 429 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 2, 'Should have 2 markets');
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getMarkets();
 
-    // Verify market structure
-    const market = result.value[0];
-    assertExists(market.id, 'Market should have id');
-    assertExists(market.question, 'Market should have question');
-    assertExists(market.tokens, 'Market should have tokens');
-    assertGreaterThan(market.tokens.length, 0, 'Market should have at least one token');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('PolymarketFetcher.getMarkets: should handle rate limit error', async () => {
-  installMockFetch(async () => {
-    return new Response('Rate limited', { status: 429 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.RATE_LIMITED);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getMarkets();
+  it('should handle server error', async () => {
+    installMockFetch(async () => {
+      return new Response('Internal error', { status: 500 });
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.RATE_LIMITED, 'Should be rate limit error');
-    assertEqual(result.error.retryable, true, 'Should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getMarkets();
 
-await test('PolymarketFetcher.getMarkets: should handle server error', async () => {
-  installMockFetch(async () => {
-    return new Response('Internal error', { status: 500 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getMarkets();
+  it('should handle network error', async () => {
+    installMockFetch(async () => {
+      throw new TypeError('Failed to fetch');
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.retryable, true, 'Server errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getMarkets();
 
-await test('PolymarketFetcher.getMarkets: should handle network error', async () => {
-  installMockFetch(async () => {
-    throw new TypeError('Failed to fetch');
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.NETWORK_ERROR);
+      expect(result.error.retryable).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getMarkets();
+  it('should filter by category client-side', async () => {
+    const mockMarkets = [
+      createMockMarket({ id: 'politics-1', category: 'Politics' }),
+      createMockMarket({ id: 'crypto-1', category: 'Crypto' }),
+      createMockMarket({ id: 'politics-2', category: 'Politics' }),
+    ];
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.NETWORK_ERROR, 'Should be network error');
-    assertEqual(result.error.retryable, true, 'Network errors should be retryable');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockMarkets), { status: 200 });
+    });
 
-await test('PolymarketFetcher.getMarkets: should filter by category client-side', async () => {
-  const mockMarkets = [
-    createMockMarket({ id: 'politics-1', category: 'Politics' }),
-    createMockMarket({ id: 'crypto-1', category: 'Crypto' }),
-    createMockMarket({ id: 'politics-2', category: 'Politics' }),
-  ];
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getMarkets({ category: 'Politics' });
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockMarkets), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(2);
+      expect(result.value.every(m => m.category === 'Politics')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getMarkets({ category: 'Politics' });
+  it('should filter by tag client-side', async () => {
+    const mockMarkets = [
+      createMockMarket({ id: 'market-1', tags: ['election', 'us'] }),
+      createMockMarket({ id: 'market-2', tags: ['crypto', 'btc'] }),
+      createMockMarket({ id: 'market-3', tags: ['election', 'uk'] }),
+    ];
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 2, 'Should have 2 politics markets');
-    assert(result.value.every(m => m.category === 'Politics'), 'All should be Politics category');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockMarkets), { status: 200 });
+    });
 
-await test('PolymarketFetcher.getMarkets: should filter by tag client-side', async () => {
-  const mockMarkets = [
-    createMockMarket({ id: 'market-1', tags: ['election', 'us'] }),
-    createMockMarket({ id: 'market-2', tags: ['crypto', 'btc'] }),
-    createMockMarket({ id: 'market-3', tags: ['election', 'uk'] }),
-  ];
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getMarkets({ tag: 'election' });
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockMarkets), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(2);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getMarkets({ tag: 'election' });
+  it('should include activeOnly in URL params', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 2, 'Should have 2 markets with election tag');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
 
-await test('PolymarketFetcher.getMarkets: should include activeOnly in URL params', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new PolymarketFetcher();
+      await fetcher.getMarkets({ activeOnly: true });
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify([]), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('active=true')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    await fetcher.getMarkets({ activeOnly: true });
+  it('should include limit and offset in URL params', async () => {
+    let capturedUrl: string | undefined;
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('active=true'), 'URL should include active=true');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
 
-await test('PolymarketFetcher.getMarkets: should include limit and offset in URL params', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new PolymarketFetcher();
+      await fetcher.getMarkets({ limit: 50, offset: 100 });
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify([]), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('limit=50')).toBe(true);
+      expect(capturedUrl!.includes('offset=100')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    await fetcher.getMarkets({ limit: 50, offset: 100 });
+  it('should handle empty response', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('limit=50'), 'URL should include limit');
-    assert(capturedUrl!.includes('offset=100'), 'URL should include offset');
-  } finally {
-    restoreFetch();
-  }
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getMarkets();
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(0);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('case-insensitive category filter', async () => {
+    const mockMarkets = [
+      createMockMarket({ id: 'politics-1', category: 'Politics' }),
+    ];
+
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockMarkets), { status: 200 });
+    });
+
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getMarkets({ category: 'politics' }); // lowercase
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(1);
+    } finally {
+      restoreFetch();
+    }
+  });
+
+  it('case-insensitive tag filter', async () => {
+    const mockMarkets = [
+      createMockMarket({ id: 'market-1', tags: ['Election'] }),
+    ];
+
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockMarkets), { status: 200 });
+    });
+
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getMarkets({ tag: 'ELECTION' }); // uppercase
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(1);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: PolymarketFetcher.getMarket
 // =============================================================================
 
-await test('PolymarketFetcher.getMarket: should parse successful response', async () => {
-  const mockMarket = createMockMarket();
+describe('PolymarketFetcher.getMarket', () => {
+  it('should parse successful response', async () => {
+    const mockMarket = createMockMarket();
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockMarket), { status: 200 });
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockMarket), { status: 200 });
+    });
+
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getMarket('will-test-pass');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.slug).toBe('will-test-pass');
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getMarket('will-test-pass');
+  it('should handle 404 error', async () => {
+    installMockFetch(async () => {
+      return new Response('Not found', { status: 404 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.slug, 'will-test-pass', 'Should return correct market');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getMarket('non-existent-market');
 
-await test('PolymarketFetcher.getMarket: should handle 404 error', async () => {
-  installMockFetch(async () => {
-    return new Response('Not found', { status: 404 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.NOT_FOUND);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getMarket('non-existent-market');
+  it('should handle rate limit error', async () => {
+    installMockFetch(async () => {
+      return new Response('Rate limited', { status: 429 });
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.NOT_FOUND, 'Should be not found error');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getMarket('test-market');
 
-await test('PolymarketFetcher.getMarket: should handle rate limit error', async () => {
-  installMockFetch(async () => {
-    return new Response('Rate limited', { status: 429 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.RATE_LIMITED);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getMarket('test-market');
+  it('should URL-encode slug with special characters', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.RATE_LIMITED, 'Should be rate limit error');
-  } finally {
-    restoreFetch();
-  }
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify(createMockMarket()), { status: 200 });
+    });
+
+    try {
+      const fetcher = new PolymarketFetcher();
+      await fetcher.getMarket('market/with/slashes');
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('market%2Fwith%2Fslashes')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: PolymarketFetcher.getPriceHistory
 // =============================================================================
 
-await test('PolymarketFetcher.getPriceHistory: should parse successful response', async () => {
-  const mockHistory = createMockPriceHistory(10);
+describe('PolymarketFetcher.getPriceHistory', () => {
+  it('should parse successful response', async () => {
+    const mockHistory = createMockPriceHistory(10);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
+    installMockFetch(async () => {
+      return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
+    });
+
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getPriceHistory('test-token-id');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(10);
+
+      const point = result.value[0];
+      expect(point.t).toBeDefined();
+      expect(point.p).toBeDefined();
+      expect(point.p).toBeGreaterThanOrEqual(0);
+      expect(point.p).toBeLessThanOrEqual(1);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getPriceHistory('test-token-id');
+  it('should handle interval option', async () => {
+    let capturedUrl: string | undefined;
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 10, 'Should have 10 price points');
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify({ history: [] }), { status: 200 });
+    });
 
-    // Verify price point structure
-    const point = result.value[0];
-    assertExists(point.t, 'Point should have timestamp');
-    assertExists(point.p, 'Point should have price');
-    assertGreaterOrEqual(point.p, 0, 'Price should be >= 0');
-    assertLessOrEqual(point.p, 1, 'Price should be <= 1');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new PolymarketFetcher();
+      await fetcher.getPriceHistory('test-token', { interval: '1d' });
 
-await test('PolymarketFetcher.getPriceHistory: should handle interval option', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify({ history: [] }), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('interval=1d')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    await fetcher.getPriceHistory('test-token', { interval: '1d' });
+  it('should handle startTs and endTs options', async () => {
+    let capturedUrl: string | undefined;
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('interval=1d'), 'URL should include interval');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify({ history: [] }), { status: 200 });
+    });
 
-await test('PolymarketFetcher.getPriceHistory: should handle startTs and endTs options', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new PolymarketFetcher();
+      await fetcher.getPriceHistory('test-token', { startTs: 1704067200, endTs: 1706745600 });
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify({ history: [] }), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('startTs=1704067200')).toBe(true);
+      expect(capturedUrl!.includes('endTs=1706745600')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    await fetcher.getPriceHistory('test-token', { startTs: 1704067200, endTs: 1706745600 });
+  it('should handle fidelity option', async () => {
+    let capturedUrl: string | undefined;
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('startTs=1704067200'), 'URL should include startTs');
-    assert(capturedUrl!.includes('endTs=1706745600'), 'URL should include endTs');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify({ history: [] }), { status: 200 });
+    });
 
-await test('PolymarketFetcher.getPriceHistory: should handle fidelity option', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new PolymarketFetcher();
+      await fetcher.getPriceHistory('test-token', { fidelity: 60 });
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify({ history: [] }), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('fidelity=60')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    await fetcher.getPriceHistory('test-token', { fidelity: 60 });
+  it('should handle 404 error', async () => {
+    installMockFetch(async () => {
+      return new Response('Not found', { status: 404 });
+    });
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('fidelity=60'), 'URL should include fidelity');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getPriceHistory('invalid-token');
 
-await test('PolymarketFetcher.getPriceHistory: should handle 404 error', async () => {
-  installMockFetch(async () => {
-    return new Response('Not found', { status: 404 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.NOT_FOUND);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getPriceHistory('invalid-token');
+  it('should handle 400 bad request error', async () => {
+    installMockFetch(async () => {
+      return new Response('Bad request', { status: 400 });
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.NOT_FOUND, 'Should be not found error');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getPriceHistory('test-token');
 
-await test('PolymarketFetcher.getPriceHistory: should handle 400 bad request error', async () => {
-  installMockFetch(async () => {
-    return new Response('Bad request', { status: 400 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.INVALID_RESPONSE);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getPriceHistory('test-token');
+  it('should handle empty history', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify({ history: [] }), { status: 200 });
+    });
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.INVALID_RESPONSE, 'Should be invalid response error');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getPriceHistory('test-token');
 
-await test('PolymarketFetcher.getPriceHistory: should handle empty history', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify({ history: [] }), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(0);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getPriceHistory('test-token');
+  it('should handle missing history property', async () => {
+    installMockFetch(async () => {
+      return new Response(JSON.stringify({}), { status: 200 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 0, 'Should return empty array');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getPriceHistory('test-token');
 
-await test('PolymarketFetcher.getPriceHistory: should handle missing history property', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify({}), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(0);
+    } finally {
+      restoreFetch();
+    }
   });
-
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getPriceHistory('test-token');
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 0, 'Should return empty array when history is undefined');
-  } finally {
-    restoreFetch();
-  }
 });
 
 // =============================================================================
 // Tests: PolymarketFetcher.fetchSeries
 // =============================================================================
 
-await test('PolymarketFetcher.fetchSeries: should return complete fetch result', async () => {
-  const mockMarket = createMockMarket();
-  const mockHistory = createMockPriceHistory(5);
+describe('PolymarketFetcher.fetchSeries', () => {
+  it('should return complete fetch result', async () => {
+    const mockMarket = createMockMarket();
+    const mockHistory = createMockPriceHistory(5);
 
-  let callCount = 0;
-  installMockFetch(async (url) => {
-    callCount++;
-    const urlStr = url.toString();
+    let callCount = 0;
+    installMockFetch(async (url) => {
+      callCount++;
+      const urlStr = url.toString();
 
-    if (urlStr.includes('/markets/')) {
-      return new Response(JSON.stringify(mockMarket), { status: 200 });
+      if (urlStr.includes('/markets/')) {
+        return new Response(JSON.stringify(mockMarket), { status: 200 });
+      }
+      if (urlStr.includes('/prices-history')) {
+        return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
+      }
+      return new Response('Not found', { status: 404 });
+    });
+
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.fetchSeries('will-test-pass');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      expect(result.value.marketId).toBeDefined();
+      expect(result.value.tokenId).toBeDefined();
+      expect(result.value.question).toBeDefined();
+      expect(result.value.outcome).toBeDefined();
+      expect(result.value.points).toBeDefined();
+      expect(result.value.dataHash).toBeDefined();
+      expect(result.value.fetchedAt).toBeDefined();
+      expect(result.value.sourceUrl).toBeDefined();
+      expect(typeof result.value.closed).toBe('boolean');
+    } finally {
+      restoreFetch();
     }
-    if (urlStr.includes('/prices-history')) {
+  });
+
+  it('should use Yes outcome by default', async () => {
+    const mockMarket = createMockMarket();
+    const mockHistory = createMockPriceHistory(3);
+
+    installMockFetch(async (url) => {
+      const urlStr = url.toString();
+      if (urlStr.includes('/markets/')) {
+        return new Response(JSON.stringify(mockMarket), { status: 200 });
+      }
       return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
+    });
+
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.fetchSeries('will-test-pass');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.outcome).toBe('Yes');
+      expect(result.value.tokenId).toBe('yes-token-id');
+    } finally {
+      restoreFetch();
     }
-    return new Response('Not found', { status: 404 });
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.fetchSeries('will-test-pass');
+  it('should accept custom outcome', async () => {
+    const mockMarket = createMockMarket();
+    const mockHistory = createMockPriceHistory(3);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    installMockFetch(async (url) => {
+      const urlStr = url.toString();
+      if (urlStr.includes('/markets/')) {
+        return new Response(JSON.stringify(mockMarket), { status: 200 });
+      }
+      return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
+    });
 
-    // Check FetchResult structure
-    assertExists(result.value.marketId, 'Should have marketId');
-    assertExists(result.value.tokenId, 'Should have tokenId');
-    assertExists(result.value.question, 'Should have question');
-    assertExists(result.value.outcome, 'Should have outcome');
-    assertExists(result.value.points, 'Should have points');
-    assertExists(result.value.dataHash, 'Should have data hash');
-    assertExists(result.value.fetchedAt, 'Should have fetchedAt');
-    assertExists(result.value.sourceUrl, 'Should have source URL');
-    assertEqual(typeof result.value.closed, 'boolean', 'closed should be boolean');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.fetchSeries('will-test-pass', 'No');
 
-await test('PolymarketFetcher.fetchSeries: should use Yes outcome by default', async () => {
-  const mockMarket = createMockMarket();
-  const mockHistory = createMockPriceHistory(3);
-
-  installMockFetch(async (url) => {
-    const urlStr = url.toString();
-    if (urlStr.includes('/markets/')) {
-      return new Response(JSON.stringify(mockMarket), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.outcome).toBe('No');
+      expect(result.value.tokenId).toBe('no-token-id');
+    } finally {
+      restoreFetch();
     }
-    return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.fetchSeries('will-test-pass');
+  it('should handle outcome not found', async () => {
+    const mockMarket = createMockMarket();
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.outcome, 'Yes', 'Should default to Yes outcome');
-    assertEqual(result.value.tokenId, 'yes-token-id', 'Should use Yes token ID');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      const urlStr = url.toString();
+      if (urlStr.includes('/markets/')) {
+        return new Response(JSON.stringify(mockMarket), { status: 200 });
+      }
+      return new Response(JSON.stringify({ history: [] }), { status: 200 });
+    });
 
-await test('PolymarketFetcher.fetchSeries: should accept custom outcome', async () => {
-  const mockMarket = createMockMarket();
-  const mockHistory = createMockPriceHistory(3);
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.fetchSeries('will-test-pass', 'Maybe');
 
-  installMockFetch(async (url) => {
-    const urlStr = url.toString();
-    if (urlStr.includes('/markets/')) {
-      return new Response(JSON.stringify(mockMarket), { status: 200 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.NOT_FOUND);
+      expect(result.error.message.includes('Maybe')).toBe(true);
+      expect(result.error.message.includes('Yes, No')).toBe(true);
+    } finally {
+      restoreFetch();
     }
-    return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.fetchSeries('will-test-pass', 'No');
+  it('should propagate market fetch errors', async () => {
+    installMockFetch(async () => {
+      return new Response('Not found', { status: 404 });
+    });
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.outcome, 'No', 'Should use No outcome');
-    assertEqual(result.value.tokenId, 'no-token-id', 'Should use No token ID');
-  } finally {
-    restoreFetch();
-  }
-});
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.fetchSeries('non-existent-market');
 
-await test('PolymarketFetcher.fetchSeries: should handle outcome not found', async () => {
-  const mockMarket = createMockMarket();
-
-  installMockFetch(async (url) => {
-    const urlStr = url.toString();
-    if (urlStr.includes('/markets/')) {
-      return new Response(JSON.stringify(mockMarket), { status: 200 });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.error.code).toBe(ApiErrorCode.NOT_FOUND);
+    } finally {
+      restoreFetch();
     }
-    return new Response(JSON.stringify({ history: [] }), { status: 200 });
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.fetchSeries('will-test-pass', 'Maybe');
+  it('should use current price when no history', async () => {
+    const mockMarket = createMockMarket();
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.NOT_FOUND, 'Should be not found error');
-    assert(result.error.message.includes('Maybe'), 'Error should mention missing outcome');
-    assert(result.error.message.includes('Yes, No'), 'Error should list available outcomes');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      const urlStr = url.toString();
+      if (urlStr.includes('/markets/')) {
+        return new Response(JSON.stringify(mockMarket), { status: 200 });
+      }
+      return new Response(JSON.stringify({ history: [] }), { status: 200 });
+    });
 
-await test('PolymarketFetcher.fetchSeries: should propagate market fetch errors', async () => {
-  installMockFetch(async () => {
-    return new Response('Not found', { status: 404 });
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.fetchSeries('will-test-pass');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.points.length).toBe(1);
+      expect(result.value.points[0].value).toBe(0.65);
+      expect(result.value.points[0].volume).toBeDefined();
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.fetchSeries('non-existent-market');
+  it('points should be sorted by time ascending', async () => {
+    const mockMarket = createMockMarket();
+    const now = Math.floor(Date.now() / 1000);
+    const mockHistory = [
+      { t: now - 86400, p: 0.5 },
+      { t: now - 259200, p: 0.6 },
+      { t: now, p: 0.55 },
+      { t: now - 172800, p: 0.58 },
+    ];
 
-    assert(!result.ok, 'Should fail');
-    if (result.ok) return;
-    assertEqual(result.error.code, ApiErrorCode.NOT_FOUND, 'Should propagate not found error');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      const urlStr = url.toString();
+      if (urlStr.includes('/markets/')) {
+        return new Response(JSON.stringify(mockMarket), { status: 200 });
+      }
+      return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
+    });
 
-await test('PolymarketFetcher.fetchSeries: should use current price when no history', async () => {
-  const mockMarket = createMockMarket();
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.fetchSeries('will-test-pass');
 
-  installMockFetch(async (url) => {
-    const urlStr = url.toString();
-    if (urlStr.includes('/markets/')) {
-      return new Response(JSON.stringify(mockMarket), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+
+      for (let i = 1; i < result.value.points.length; i++) {
+        expect(result.value.points[i - 1].eventTime).toBeLessThanOrEqual(result.value.points[i].eventTime);
+      }
+    } finally {
+      restoreFetch();
     }
-    return new Response(JSON.stringify({ history: [] }), { status: 200 });
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.fetchSeries('will-test-pass');
+  it('should compute consistent data hash', async () => {
+    const mockMarket = createMockMarket();
+    const mockHistory = createMockPriceHistory(5);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.points.length, 1, 'Should have 1 point from current price');
-    assertEqual(result.value.points[0].value, 0.65, 'Should use token price');
-    assertExists(result.value.points[0].volume, 'Should include volume');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      const urlStr = url.toString();
+      if (urlStr.includes('/markets/')) {
+        return new Response(JSON.stringify(mockMarket), { status: 200 });
+      }
+      return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
+    });
 
-await test('PolymarketFetcher.fetchSeries: points should be sorted by time ascending', async () => {
-  const mockMarket = createMockMarket();
-  // Create unsorted history
-  const now = Math.floor(Date.now() / 1000);
-  const mockHistory = [
-    { t: now - 86400, p: 0.5 },
-    { t: now - 259200, p: 0.6 },  // 3 days ago
-    { t: now, p: 0.55 },
-    { t: now - 172800, p: 0.58 }, // 2 days ago
-  ];
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result1 = await fetcher.fetchSeries('will-test-pass');
+      const result2 = await fetcher.fetchSeries('will-test-pass');
 
-  installMockFetch(async (url) => {
-    const urlStr = url.toString();
-    if (urlStr.includes('/markets/')) {
-      return new Response(JSON.stringify(mockMarket), { status: 200 });
+      expect(result1.ok && result2.ok).toBe(true);
+      if (!result1.ok || !result2.ok) return;
+      expect(result1.value.dataHash).toBe(result2.value.dataHash);
+    } finally {
+      restoreFetch();
     }
-    return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.fetchSeries('will-test-pass');
+  it('case-insensitive outcome matching', async () => {
+    const mockMarket = createMockMarket();
+    const mockHistory = createMockPriceHistory(3);
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
+    installMockFetch(async (url) => {
+      const urlStr = url.toString();
+      if (urlStr.includes('/markets/')) {
+        return new Response(JSON.stringify(mockMarket), { status: 200 });
+      }
+      return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
+    });
 
-    for (let i = 1; i < result.value.points.length; i++) {
-      assertLessOrEqual(
-        result.value.points[i - 1].eventTime,
-        result.value.points[i].eventTime,
-        'Points should be sorted ascending'
-      );
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.fetchSeries('will-test-pass', 'YES'); // uppercase
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.outcome).toBe('Yes');
+    } finally {
+      restoreFetch();
     }
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('PolymarketFetcher.fetchSeries: should compute consistent data hash', async () => {
-  const mockMarket = createMockMarket();
-  const mockHistory = createMockPriceHistory(5);
-
-  installMockFetch(async (url) => {
-    const urlStr = url.toString();
-    if (urlStr.includes('/markets/')) {
-      return new Response(JSON.stringify(mockMarket), { status: 200 });
-    }
-    return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result1 = await fetcher.fetchSeries('will-test-pass');
-    const result2 = await fetcher.fetchSeries('will-test-pass');
+  it('should include winner status in result', async () => {
+    const mockMarket = createMockMarket({
+      closed: true,
+      tokens: [
+        { token_id: 'yes-token', outcome: 'Yes', price: 1, winner: true },
+        { token_id: 'no-token', outcome: 'No', price: 0, winner: false },
+      ],
+    });
+    const mockHistory = createMockPriceHistory(3);
 
-    assert(result1.ok && result2.ok, 'Both should succeed');
-    if (!result1.ok || !result2.ok) return;
-    assertEqual(result1.value.dataHash, result2.value.dataHash, 'Hashes should match');
-  } finally {
-    restoreFetch();
-  }
+    installMockFetch(async (url) => {
+      const urlStr = url.toString();
+      if (urlStr.includes('/markets/')) {
+        return new Response(JSON.stringify(mockMarket), { status: 200 });
+      }
+      return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
+    });
+
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.fetchSeries('resolved-market');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.closed).toBe(true);
+      expect(result.value.winner).toBe(true);
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: PolymarketFetcher.fetchMarketsByCategory
 // =============================================================================
 
-await test('PolymarketFetcher.fetchMarketsByCategory: should call getMarkets with correct options', async () => {
-  let capturedUrl: string | undefined;
+describe('PolymarketFetcher.fetchMarketsByCategory', () => {
+  it('should call getMarkets with correct options', async () => {
+    let capturedUrl: string | undefined;
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify([]), { status: 200 });
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
+
+    try {
+      const fetcher = new PolymarketFetcher();
+      await fetcher.fetchMarketsByCategory('Politics', { limit: 25, activeOnly: true });
+
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('limit=25')).toBe(true);
+      expect(capturedUrl!.includes('active=true')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    await fetcher.fetchMarketsByCategory('Politics', { limit: 25, activeOnly: true });
+  it('should default to limit 100 and activeOnly true', async () => {
+    let capturedUrl: string | undefined;
 
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('limit=25'), 'Should include limit');
-    assert(capturedUrl!.includes('active=true'), 'Should include active');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async (url) => {
+      capturedUrl = url.toString();
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
 
-await test('PolymarketFetcher.fetchMarketsByCategory: should default to limit 100 and activeOnly true', async () => {
-  let capturedUrl: string | undefined;
+    try {
+      const fetcher = new PolymarketFetcher();
+      await fetcher.fetchMarketsByCategory('Crypto');
 
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify([]), { status: 200 });
+      expect(capturedUrl).toBeDefined();
+      expect(capturedUrl!.includes('limit=100')).toBe(true);
+      expect(capturedUrl!.includes('active=true')).toBe(true);
+    } finally {
+      restoreFetch();
+    }
   });
-
-  try {
-    const fetcher = new PolymarketFetcher();
-    await fetcher.fetchMarketsByCategory('Crypto');
-
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('limit=100'), 'Should default to limit 100');
-    assert(capturedUrl!.includes('active=true'), 'Should default to activeOnly true');
-  } finally {
-    restoreFetch();
-  }
 });
 
 // =============================================================================
 // Tests: PolymarketFetcher.getTopMarkets
 // =============================================================================
 
-await test('PolymarketFetcher.getTopMarkets: should return markets sorted by volume', async () => {
-  const mockMarkets = [
-    createMockMarket({ id: 'low-vol', volume: 1000 }),
-    createMockMarket({ id: 'high-vol', volume: 1000000 }),
-    createMockMarket({ id: 'mid-vol', volume: 50000 }),
-  ];
+describe('PolymarketFetcher.getTopMarkets', () => {
+  it('should return markets sorted by volume', async () => {
+    const mockMarkets = [
+      createMockMarket({ id: 'low-vol', volume: 1000 }),
+      createMockMarket({ id: 'high-vol', volume: 1000000 }),
+      createMockMarket({ id: 'mid-vol', volume: 50000 }),
+    ];
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockMarkets), { status: 200 });
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockMarkets), { status: 200 });
+    });
+
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getTopMarkets(3);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value[0].id).toBe('high-vol');
+      expect(result.value[1].id).toBe('mid-vol');
+      expect(result.value[2].id).toBe('low-vol');
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getTopMarkets(3);
+  it('should limit results', async () => {
+    const mockMarkets = Array.from({ length: 10 }, (_, i) =>
+      createMockMarket({ id: `market-${i}`, volume: 10000 - i * 100 })
+    );
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value[0].id, 'high-vol', 'First should be highest volume');
-    assertEqual(result.value[1].id, 'mid-vol', 'Second should be mid volume');
-    assertEqual(result.value[2].id, 'low-vol', 'Third should be lowest volume');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockMarkets), { status: 200 });
+    });
 
-await test('PolymarketFetcher.getTopMarkets: should limit results', async () => {
-  const mockMarkets = Array.from({ length: 10 }, (_, i) =>
-    createMockMarket({ id: `market-${i}`, volume: 10000 - i * 100 })
-  );
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getTopMarkets(5);
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockMarkets), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(5);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getTopMarkets(5);
+  it('should default to 50 markets', async () => {
+    const mockMarkets = Array.from({ length: 100 }, (_, i) =>
+      createMockMarket({ id: `market-${i}`, volume: 100000 - i * 100 })
+    );
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 5, 'Should limit to 5 markets');
-  } finally {
-    restoreFetch();
-  }
-});
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockMarkets), { status: 200 });
+    });
 
-await test('PolymarketFetcher.getTopMarkets: should default to 50 markets', async () => {
-  const mockMarkets = Array.from({ length: 100 }, (_, i) =>
-    createMockMarket({ id: `market-${i}`, volume: 100000 - i * 100 })
-  );
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getTopMarkets();
 
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockMarkets), { status: 200 });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.length).toBe(50);
+    } finally {
+      restoreFetch();
+    }
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getTopMarkets();
+  it('should handle markets with undefined volume', async () => {
+    const mockMarkets = [
+      createMockMarket({ id: 'market-1', volume: undefined as unknown as number }),
+      createMockMarket({ id: 'market-2', volume: 50000 }),
+      createMockMarket({ id: 'market-3', volume: undefined as unknown as number }),
+    ];
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 50, 'Should default to 50 markets');
-  } finally {
-    restoreFetch();
-  }
+    installMockFetch(async () => {
+      return new Response(JSON.stringify(mockMarkets), { status: 200 });
+    });
+
+    try {
+      const fetcher = new PolymarketFetcher();
+      const result = await fetcher.getTopMarkets(3);
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value[0].id).toBe('market-2');
+    } finally {
+      restoreFetch();
+    }
+  });
 });
 
 // =============================================================================
 // Tests: createDemoPolymarketData
 // =============================================================================
 
-await test('createDemoPolymarketData: should generate specified number of days', () => {
-  const data = createDemoPolymarketData('test-market', 30);
+describe('createDemoPolymarketData', () => {
+  it('should generate specified number of days', () => {
+    const data = createDemoPolymarketData('test-market', 30);
+    expect(data.length).toBe(31);
+  });
 
-  assertEqual(data.length, 31, 'Should generate days + 1 points');
-});
+  it('should have correct TimeSeriesPoint structure', () => {
+    const data = createDemoPolymarketData('test-market', 10);
 
-await test('createDemoPolymarketData: should have correct TimeSeriesPoint structure', () => {
-  const data = createDemoPolymarketData('test-market', 10);
+    const point = data[0];
+    expect(point.eventTime).toBeDefined();
+    expect(point.ingestTime).toBeDefined();
+    expect(point.value).toBeDefined();
+    expect(point.volume).toBeDefined();
+  });
 
-  const point = data[0];
-  assertExists(point.eventTime, 'Point should have eventTime');
-  assertExists(point.ingestTime, 'Point should have ingestTime');
-  assertExists(point.value, 'Point should have value');
-  assertExists(point.volume, 'Point should have volume');
-});
+  it('prices should be bounded between 0 and 1', () => {
+    const data = createDemoPolymarketData('test-market', 100);
 
-await test('createDemoPolymarketData: prices should be bounded between 0 and 1', () => {
-  const data = createDemoPolymarketData('test-market', 100);
+    for (const point of data) {
+      expect(point.value).toBeGreaterThanOrEqual(0.01);
+      expect(point.value).toBeLessThanOrEqual(0.99);
+    }
+  });
 
-  for (const point of data) {
-    assertGreaterOrEqual(point.value, 0.01, 'Price should be >= 0.01');
-    assertLessOrEqual(point.value, 0.99, 'Price should be <= 0.99');
-  }
-});
+  it('should use custom initial price', () => {
+    const lowStartData = createDemoPolymarketData('test-market', 10, 0.1);
+    const highStartData = createDemoPolymarketData('test-market', 10, 0.9);
 
-await test('createDemoPolymarketData: should use custom initial price', () => {
-  const lowStartData = createDemoPolymarketData('test-market', 10, 0.1);
-  const highStartData = createDemoPolymarketData('test-market', 10, 0.9);
+    const lowFirst = lowStartData[0].value;
+    const highFirst = highStartData[0].value;
 
-  // First point should be close to initial price (may have some noise)
-  const lowFirst = lowStartData[0].value;
-  const highFirst = highStartData[0].value;
+    expect(lowFirst).toBeGreaterThanOrEqual(0.01);
+    expect(highFirst).toBeLessThanOrEqual(0.99);
+  });
 
-  // Due to random walk, just check that values are in valid range
-  assertGreaterOrEqual(lowFirst, 0.01, 'Low start should be >= 0.01');
-  assertLessOrEqual(highFirst, 0.99, 'High start should be <= 0.99');
-});
+  it('should default to 0.5 initial price', () => {
+    const data = createDemoPolymarketData('test-market', 0);
 
-await test('createDemoPolymarketData: should default to 0.5 initial price', () => {
-  const data = createDemoPolymarketData('test-market', 0);
+    expect(data.length).toBe(1);
+    expect(data[0].value).toBeGreaterThanOrEqual(0.01);
+    expect(data[0].value).toBeLessThanOrEqual(0.99);
+  });
 
-  // With 0 days, we get 1 point that should be close to 0.5
-  assertEqual(data.length, 1, 'Should have 1 point');
-  // Note: first point may have noise applied, so we just verify it's in range
-  assertGreaterOrEqual(data[0].value, 0.01, 'Should be bounded');
-  assertLessOrEqual(data[0].value, 0.99, 'Should be bounded');
-});
+  it('should default to 180 days', () => {
+    const data = createDemoPolymarketData('test-market');
+    expect(data.length).toBe(181);
+  });
 
-await test('createDemoPolymarketData: should default to 180 days', () => {
-  const data = createDemoPolymarketData('test-market');
-
-  assertEqual(data.length, 181, 'Should generate 180 days + 1 = 181 points');
-});
-
-await test('createDemoPolymarketData: timestamps should be ascending', () => {
-  const data = createDemoPolymarketData('test-market', 30);
-
-  for (let i = 1; i < data.length; i++) {
-    assertGreaterThan(
-      data[i].eventTime,
-      data[i - 1].eventTime,
-      'Timestamps should be ascending'
-    );
-  }
-});
-
-await test('createDemoPolymarketData: volume should be positive', () => {
-  const data = createDemoPolymarketData('test-market', 30);
-
-  for (const point of data) {
-    assertGreaterThan(point.volume!, 0, 'Volume should be positive');
-  }
-});
-
-await test('createDemoPolymarketData: should handle zero days', () => {
-  const data = createDemoPolymarketData('test-market', 0);
-
-  assertEqual(data.length, 1, 'Should have one point for zero days');
-});
-
-await test('createDemoPolymarketData: should handle large day counts', () => {
-  const data = createDemoPolymarketData('test-market', 1000);
-
-  assertEqual(data.length, 1001, 'Should handle large day counts');
-
-  // Prices should still be bounded
-  for (const point of data) {
-    assertGreaterOrEqual(point.value, 0.01, 'Price should remain bounded');
-    assertLessOrEqual(point.value, 0.99, 'Price should remain bounded');
-  }
-});
-
-await test('createDemoPolymarketData: should include occasional jumps in price', () => {
-  // Generate multiple datasets and check for variance
-  let hasJumps = false;
-
-  for (let trial = 0; trial < 10; trial++) {
-    const data = createDemoPolymarketData(`test-market-${trial}`, 100);
+  it('timestamps should be ascending', () => {
+    const data = createDemoPolymarketData('test-market', 30);
 
     for (let i = 1; i < data.length; i++) {
-      const diff = Math.abs(data[i].value - data[i - 1].value);
-      if (diff > 0.1) {
-        hasJumps = true;
-        break;
-      }
+      expect(data[i].eventTime).toBeGreaterThan(data[i - 1].eventTime);
     }
-    if (hasJumps) break;
-  }
+  });
 
-  // Note: This test may occasionally fail due to randomness, but with 10 trials
-  // and 2% jump probability per day, it should almost always pass
-  assert(hasJumps, 'Should have occasional price jumps (run again if failed)');
+  it('volume should be positive', () => {
+    const data = createDemoPolymarketData('test-market', 30);
+
+    for (const point of data) {
+      expect(point.volume!).toBeGreaterThan(0);
+    }
+  });
+
+  it('should handle zero days', () => {
+    const data = createDemoPolymarketData('test-market', 0);
+    expect(data.length).toBe(1);
+  });
+
+  it('should handle large day counts', () => {
+    const data = createDemoPolymarketData('test-market', 1000);
+
+    expect(data.length).toBe(1001);
+
+    for (const point of data) {
+      expect(point.value).toBeGreaterThanOrEqual(0.01);
+      expect(point.value).toBeLessThanOrEqual(0.99);
+    }
+  });
+
+  it('should include occasional jumps in price', () => {
+    let hasJumps = false;
+
+    for (let trial = 0; trial < 10; trial++) {
+      const data = createDemoPolymarketData(`test-market-${trial}`, 100);
+
+      for (let i = 1; i < data.length; i++) {
+        const diff = Math.abs(data[i].value - data[i - 1].value);
+        // Max step = noise(0.02) + jump(0.075) = 0.095; use 0.05 as achievable threshold
+        if (diff > 0.05) {
+          hasJumps = true;
+          break;
+        }
+      }
+      if (hasJumps) break;
+    }
+
+    expect(hasJumps).toBe(true);
+  });
 });
 
 // =============================================================================
 // Tests: TimeSeriesPoint Structure
 // =============================================================================
 
-await test('TimeSeriesPoint: eventTime should be a number (Timestamp)', () => {
-  const data = createDemoPolymarketData('test-market', 1);
-  const point = data[0];
+describe('TimeSeriesPoint Structure', () => {
+  it('eventTime should be a number (Timestamp)', () => {
+    const data = createDemoPolymarketData('test-market', 1);
+    const point = data[0];
 
-  assertEqual(typeof point.eventTime, 'number', 'eventTime should be a number');
-});
-
-await test('TimeSeriesPoint: ingestTime should be a number (Timestamp)', () => {
-  const data = createDemoPolymarketData('test-market', 1);
-  const point = data[0];
-
-  assertEqual(typeof point.ingestTime, 'number', 'ingestTime should be a number');
-});
-
-await test('TimeSeriesPoint: value should be a number (probability)', () => {
-  const data = createDemoPolymarketData('test-market', 1);
-  const point = data[0];
-
-  assertEqual(typeof point.value, 'number', 'value should be a number');
-});
-
-await test('TimeSeriesPoint: volume should be optional number', () => {
-  const data = createDemoPolymarketData('test-market', 1);
-  const point = data[0];
-
-  // createDemoPolymarketData always includes volume
-  assertEqual(typeof point.volume, 'number', 'volume should be a number');
-});
-
-// =============================================================================
-// Tests: Edge Cases
-// =============================================================================
-
-await test('PolymarketFetcher.getMarkets: should handle empty response', async () => {
-  installMockFetch(async () => {
-    return new Response(JSON.stringify([]), { status: 200 });
+    expect(typeof point.eventTime).toBe('number');
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getMarkets();
+  it('ingestTime should be a number (Timestamp)', () => {
+    const data = createDemoPolymarketData('test-market', 1);
+    const point = data[0];
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 0, 'Should return empty array');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('PolymarketFetcher.getMarkets: case-insensitive category filter', async () => {
-  const mockMarkets = [
-    createMockMarket({ id: 'politics-1', category: 'Politics' }),
-  ];
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockMarkets), { status: 200 });
+    expect(typeof point.ingestTime).toBe('number');
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getMarkets({ category: 'politics' }); // lowercase
+  it('value should be a number (probability)', () => {
+    const data = createDemoPolymarketData('test-market', 1);
+    const point = data[0];
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 1, 'Should find market with case-insensitive match');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('PolymarketFetcher.getMarkets: case-insensitive tag filter', async () => {
-  const mockMarkets = [
-    createMockMarket({ id: 'market-1', tags: ['Election'] }),
-  ];
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockMarkets), { status: 200 });
+    expect(typeof point.value).toBe('number');
   });
 
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getMarkets({ tag: 'ELECTION' }); // uppercase
+  it('volume should be optional number', () => {
+    const data = createDemoPolymarketData('test-market', 1);
+    const point = data[0];
 
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.length, 1, 'Should find market with case-insensitive tag match');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('PolymarketFetcher.fetchSeries: case-insensitive outcome matching', async () => {
-  const mockMarket = createMockMarket();
-  const mockHistory = createMockPriceHistory(3);
-
-  installMockFetch(async (url) => {
-    const urlStr = url.toString();
-    if (urlStr.includes('/markets/')) {
-      return new Response(JSON.stringify(mockMarket), { status: 200 });
-    }
-    return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
+    expect(typeof point.volume).toBe('number');
   });
-
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.fetchSeries('will-test-pass', 'YES'); // uppercase
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.outcome, 'Yes', 'Should match Yes outcome case-insensitively');
-  } finally {
-    restoreFetch();
-  }
 });
-
-await test('PolymarketFetcher.getMarket: should URL-encode slug with special characters', async () => {
-  let capturedUrl: string | undefined;
-
-  installMockFetch(async (url) => {
-    capturedUrl = url.toString();
-    return new Response(JSON.stringify(createMockMarket()), { status: 200 });
-  });
-
-  try {
-    const fetcher = new PolymarketFetcher();
-    await fetcher.getMarket('market/with/slashes');
-
-    assertExists(capturedUrl, 'URL should be captured');
-    assert(capturedUrl!.includes('market%2Fwith%2Fslashes'), 'Slug should be URL-encoded');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('PolymarketFetcher.getTopMarkets: should handle markets with undefined volume', async () => {
-  const mockMarkets = [
-    createMockMarket({ id: 'market-1', volume: undefined as unknown as number }),
-    createMockMarket({ id: 'market-2', volume: 50000 }),
-    createMockMarket({ id: 'market-3', volume: undefined as unknown as number }),
-  ];
-
-  installMockFetch(async () => {
-    return new Response(JSON.stringify(mockMarkets), { status: 200 });
-  });
-
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.getTopMarkets(3);
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value[0].id, 'market-2', 'Market with volume should be first');
-  } finally {
-    restoreFetch();
-  }
-});
-
-await test('PolymarketFetcher.fetchSeries: should include winner status in result', async () => {
-  const mockMarket = createMockMarket({
-    closed: true,
-    tokens: [
-      { token_id: 'yes-token', outcome: 'Yes', price: 1, winner: true },
-      { token_id: 'no-token', outcome: 'No', price: 0, winner: false },
-    ],
-  });
-  const mockHistory = createMockPriceHistory(3);
-
-  installMockFetch(async (url) => {
-    const urlStr = url.toString();
-    if (urlStr.includes('/markets/')) {
-      return new Response(JSON.stringify(mockMarket), { status: 200 });
-    }
-    return new Response(JSON.stringify({ history: mockHistory }), { status: 200 });
-  });
-
-  try {
-    const fetcher = new PolymarketFetcher();
-    const result = await fetcher.fetchSeries('resolved-market');
-
-    assert(result.ok, 'Should succeed');
-    if (!result.ok) return;
-    assertEqual(result.value.closed, true, 'Should indicate market is closed');
-    assertEqual(result.value.winner, true, 'Should indicate Yes was winner');
-  } finally {
-    restoreFetch();
-  }
-});
-
-// =============================================================================
-// Test Summary
-// =============================================================================
-
-const passed = results.filter(r => r.passed).length;
-const failed = results.filter(r => !r.passed).length;
-const totalDuration = results.reduce((sum, r) => sum + r.duration, 0);
-
-console.log('\n' + '='.repeat(60));
-console.log('Polymarket Fetcher Tests Summary');
-console.log('='.repeat(60));
-console.log(`Total: ${results.length} | Passed: ${passed} | Failed: ${failed}`);
-console.log(`Duration: ${totalDuration.toFixed(2)}ms`);
-console.log('='.repeat(60));
-
-if (failed > 0) {
-  console.log('\nFailed Tests:');
-  for (const result of results.filter(r => !r.passed)) {
-    console.log(`  [x] ${result.name}`);
-    console.log(`      Error: ${result.error}`);
-  }
-}
-
-// Export for test runner
-export { results };

@@ -6,6 +6,7 @@
  * dependencies (signaling, DHT, discovery, transfer).
  */
 
+import { describe, it, expect } from 'vitest';
 import type { Hash, PeerId, Address, FeedId } from '../../catalog/types';
 import {
   NetworkManager,
@@ -17,53 +18,6 @@ import {
   type NetworkEventHandlers,
 } from '../manager';
 import { isOk, isErr } from '../../lib/result';
-
-// =============================================================================
-// Test Utilities
-// =============================================================================
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  error?: string;
-  duration: number;
-}
-
-const results: TestResult[] = [];
-
-async function test(name: string, fn: () => Promise<void> | void): Promise<void> {
-  const start = performance.now();
-  try {
-    await fn();
-    results.push({
-      name,
-      passed: true,
-      duration: performance.now() - start,
-    });
-    console.log(`✓ ${name}`);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    results.push({
-      name,
-      passed: false,
-      error: message,
-      duration: performance.now() - start,
-    });
-    console.error(`☒ ${name}: ${message}`);
-  }
-}
-
-function assert(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(message);
-  }
-}
-
-function assertEqual<T>(actual: T, expected: T, message?: string): void {
-  if (actual !== expected) {
-    throw new Error(message ?? `Expected ${expected}, got ${actual}`);
-  }
-}
 
 // =============================================================================
 // Test Data Factories
@@ -115,18 +69,18 @@ function createTestConfig(overrides?: Partial<NetworkConfig>): NetworkConfig {
 // Factory Function Tests
 // =============================================================================
 
-async function runFactoryTests(): Promise<void> {
-  await test('createNetworkManager() creates instance with default handlers', () => {
+describe('Factory Function Tests', () => {
+  it('createNetworkManager() creates instance with default handlers', () => {
     const config = createTestConfig();
     const manager = createNetworkManager(config);
 
-    assert(manager instanceof NetworkManager, 'Should be NetworkManager instance');
-    assertEqual(manager.getState(), 'disconnected', 'Initial state should be disconnected');
+    expect(manager instanceof NetworkManager).toBe(true);
+    expect(manager.getState()).toBe('disconnected');
 
     manager.stop();
   });
 
-  await test('createNetworkManager() accepts custom handlers', () => {
+  it('createNetworkManager() accepts custom handlers', () => {
     const config = createTestConfig();
     let stateChangeCalled = false;
     const handlers: NetworkEventHandlers = {
@@ -136,26 +90,26 @@ async function runFactoryTests(): Promise<void> {
     };
 
     const manager = createNetworkManager(config, handlers);
-    assert(manager instanceof NetworkManager, 'Should be NetworkManager instance');
+    expect(manager instanceof NetworkManager).toBe(true);
 
     manager.stop();
   });
 
-  await test('NetworkManager constructor initializes with correct defaults', () => {
+  it('NetworkManager constructor initializes with correct defaults', () => {
     const config: NetworkConfig = {
       signalingUrl: 'ws://test:8080',
     };
 
     const manager = new NetworkManager(config);
 
-    assertEqual(manager.getState(), 'disconnected');
-    assertEqual(manager.getPeerId(), null);
-    assertEqual(manager.isReady(), false);
+    expect(manager.getState()).toBe('disconnected');
+    expect(manager.getPeerId()).toBe(null);
+    expect(manager.isReady()).toBe(false);
 
     manager.stop();
   });
 
-  await test('NetworkManager constructor accepts full config', () => {
+  it('NetworkManager constructor accepts full config', () => {
     const config: NetworkConfig = {
       signalingUrl: 'ws://test:8080',
       bootstrapNodes: [
@@ -166,61 +120,61 @@ async function runFactoryTests(): Promise<void> {
     };
 
     const manager = new NetworkManager(config);
-    assertEqual(manager.getState(), 'disconnected');
+    expect(manager.getState()).toBe('disconnected');
 
     manager.stop();
   });
-}
+});
 
 // =============================================================================
 // State Management Tests
 // =============================================================================
 
-async function runStateTests(): Promise<void> {
-  await test('getState() returns current state', () => {
+describe('State Management Tests', () => {
+  it('getState() returns current state', () => {
     const manager = createNetworkManager(createTestConfig());
 
-    assertEqual(manager.getState(), 'disconnected');
+    expect(manager.getState()).toBe('disconnected');
 
     manager.stop();
   });
 
-  await test('isReady() returns false when disconnected', () => {
+  it('isReady() returns false when disconnected', () => {
     const manager = createNetworkManager(createTestConfig());
 
-    assertEqual(manager.isReady(), false);
+    expect(manager.isReady()).toBe(false);
 
     manager.stop();
   });
 
-  await test('getPeerId() returns null when not started', () => {
+  it('getPeerId() returns null when not started', () => {
     const manager = createNetworkManager(createTestConfig());
 
-    assertEqual(manager.getPeerId(), null);
+    expect(manager.getPeerId()).toBe(null);
 
     manager.stop();
   });
 
-  await test('stop() transitions to disconnected state', () => {
+  it('stop() transitions to disconnected state', () => {
     const manager = createNetworkManager(createTestConfig());
 
     manager.stop();
 
-    assertEqual(manager.getState(), 'disconnected');
-    assertEqual(manager.isReady(), false);
+    expect(manager.getState()).toBe('disconnected');
+    expect(manager.isReady()).toBe(false);
   });
 
-  await test('stop() can be called multiple times safely', () => {
+  it('stop() can be called multiple times safely', () => {
     const manager = createNetworkManager(createTestConfig());
 
     manager.stop();
     manager.stop();
     manager.stop();
 
-    assertEqual(manager.getState(), 'disconnected');
+    expect(manager.getState()).toBe('disconnected');
   });
 
-  await test('onStateChange handler is called on state transitions', () => {
+  it('onStateChange handler is called on state transitions', () => {
     const states: NetworkState[] = [];
     const manager = createNetworkManager(createTestConfig(), {
       onStateChange: (state) => states.push(state),
@@ -230,28 +184,28 @@ async function runStateTests(): Promise<void> {
     manager.stop();
 
     // State should remain disconnected
-    assertEqual(manager.getState(), 'disconnected');
+    expect(manager.getState()).toBe('disconnected');
   });
-}
+});
 
 // =============================================================================
 // Stats Tests
 // =============================================================================
 
-async function runStatsTests(): Promise<void> {
-  await test('getStats() returns initial statistics', () => {
+describe('Stats Tests', () => {
+  it('getStats() returns initial statistics', () => {
     const manager = createNetworkManager(createTestConfig());
 
     const stats = manager.getStats();
 
-    assertEqual(stats.state, 'disconnected');
-    assertEqual(stats.peerId, null);
-    assertEqual(stats.servedContent, 0);
+    expect(stats.state).toBe('disconnected');
+    expect(stats.peerId).toBe(null);
+    expect(stats.servedContent).toBe(0);
 
     manager.stop();
   });
 
-  await test('getStats() reflects served content count', () => {
+  it('getStats() reflects served content count', () => {
     const manager = createNetworkManager(createTestConfig());
 
     // serveContent increments the served content count
@@ -263,31 +217,31 @@ async function runStatsTests(): Promise<void> {
     manager.serveContent(hash2, data);
 
     const stats = manager.getStats();
-    assertEqual(stats.servedContent, 2);
+    expect(stats.servedContent).toBe(2);
 
     manager.stop();
   });
 
-  await test('getStats() resets after stop', () => {
+  it('getStats() resets after stop', () => {
     const manager = createNetworkManager(createTestConfig());
 
     const hash = createTestHash('content');
     manager.serveContent(hash, new Uint8Array([1, 2, 3]));
 
-    assertEqual(manager.getStats().servedContent, 1);
+    expect(manager.getStats().servedContent).toBe(1);
 
     manager.stop();
 
-    assertEqual(manager.getStats().servedContent, 0);
+    expect(manager.getStats().servedContent).toBe(0);
   });
-}
+});
 
 // =============================================================================
 // Content Serving Tests
 // =============================================================================
 
-async function runContentServingTests(): Promise<void> {
-  await test('serveContent() stores content for serving', () => {
+describe('Content Serving Tests', () => {
+  it('serveContent() stores content for serving', () => {
     const manager = createNetworkManager(createTestConfig());
 
     const hash = createTestHash('serve-me');
@@ -295,12 +249,12 @@ async function runContentServingTests(): Promise<void> {
 
     manager.serveContent(hash, data);
 
-    assertEqual(manager.getStats().servedContent, 1);
+    expect(manager.getStats().servedContent).toBe(1);
 
     manager.stop();
   });
 
-  await test('serveContent() can store multiple content items', () => {
+  it('serveContent() can store multiple content items', () => {
     const manager = createNetworkManager(createTestConfig());
 
     const hashes = [
@@ -314,12 +268,12 @@ async function runContentServingTests(): Promise<void> {
       manager.serveContent(hash, data);
     }
 
-    assertEqual(manager.getStats().servedContent, 3);
+    expect(manager.getStats().servedContent).toBe(3);
 
     manager.stop();
   });
 
-  await test('serveContent() overwrites existing content for same hash', () => {
+  it('serveContent() overwrites existing content for same hash', () => {
     const manager = createNetworkManager(createTestConfig());
 
     const hash = createTestHash('overwrite-me');
@@ -330,59 +284,59 @@ async function runContentServingTests(): Promise<void> {
     manager.serveContent(hash, data2);
 
     // Should still be 1, not 2
-    assertEqual(manager.getStats().servedContent, 1);
+    expect(manager.getStats().servedContent).toBe(1);
 
     manager.stop();
   });
-}
+});
 
 // =============================================================================
 // Announce Content Tests (when not connected)
 // =============================================================================
 
-async function runAnnounceTests(): Promise<void> {
-  await test('announceContent() returns error when not connected', async () => {
+describe('Announce Tests', () => {
+  it('announceContent() returns error when not connected', async () => {
     const manager = createNetworkManager(createTestConfig());
 
     const hash = createTestHash('announce-me');
     const result = await manager.announceContent(hash);
 
-    assert(isErr(result), 'Should return error when not connected');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assert(result.error.message.includes('not connected'), 'Error should mention not connected');
+      expect(result.error.message.includes('not connected')).toBe(true);
     }
 
     manager.stop();
   });
-}
+});
 
 // =============================================================================
 // Fetch Content Tests (when not connected)
 // =============================================================================
 
-async function runFetchTests(): Promise<void> {
-  await test('fetchContent() returns error when not connected', async () => {
+describe('Fetch Tests', () => {
+  it('fetchContent() returns error when not connected', async () => {
     const manager = createNetworkManager(createTestConfig());
 
     const hash = createTestHash('fetch-me');
     const feedId = createTestFeedId();
     const result = await manager.fetchContent(hash, feedId);
 
-    assert(isErr(result), 'Should return error when not connected');
+    expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      assert(result.error.message.includes('not connected'), 'Error should mention not connected');
+      expect(result.error.message.includes('not connected')).toBe(true);
     }
 
     manager.stop();
   });
-}
+});
 
 // =============================================================================
 // Event Handler Tests
 // =============================================================================
 
-async function runEventHandlerTests(): Promise<void> {
-  await test('onError handler receives errors', () => {
+describe('Event Handler Tests', () => {
+  it('onError handler receives errors', () => {
     let errorReceived: Error | null = null;
     const manager = createNetworkManager(createTestConfig(), {
       onError: (error) => {
@@ -391,39 +345,39 @@ async function runEventHandlerTests(): Promise<void> {
     });
 
     // The error handler is attached but won't be triggered without actual network activity
-    assert(errorReceived === null, 'No error should be received initially');
+    expect(errorReceived === null).toBe(true);
 
     manager.stop();
   });
 
-  await test('handlers are optional', () => {
+  it('handlers are optional', () => {
     // Should not throw when no handlers provided
     const manager = createNetworkManager(createTestConfig());
 
-    assertEqual(manager.getState(), 'disconnected');
+    expect(manager.getState()).toBe('disconnected');
 
     manager.stop();
   });
 
-  await test('partial handlers are accepted', () => {
+  it('partial handlers are accepted', () => {
     // Should not throw when only some handlers provided
     const manager = createNetworkManager(createTestConfig(), {
       onStateChange: () => {},
       // Other handlers omitted
     });
 
-    assertEqual(manager.getState(), 'disconnected');
+    expect(manager.getState()).toBe('disconnected');
 
     manager.stop();
   });
-}
+});
 
 // =============================================================================
 // Configuration Tests
 // =============================================================================
 
-async function runConfigTests(): Promise<void> {
-  await test('config defaults are applied', () => {
+describe('Configuration Tests', () => {
+  it('config defaults are applied', () => {
     const config: NetworkConfig = {
       signalingUrl: 'ws://test:8080',
     };
@@ -431,12 +385,12 @@ async function runConfigTests(): Promise<void> {
     const manager = new NetworkManager(config);
 
     // Manager should have defaults applied internally
-    assertEqual(manager.getState(), 'disconnected');
+    expect(manager.getState()).toBe('disconnected');
 
     manager.stop();
   });
 
-  await test('config overrides defaults', () => {
+  it('config overrides defaults', () => {
     const config: NetworkConfig = {
       signalingUrl: 'ws://custom:9090',
       autoReconnect: false,
@@ -449,65 +403,64 @@ async function runConfigTests(): Promise<void> {
     const manager = new NetworkManager(config);
 
     // Should create without errors
-    assert(manager instanceof NetworkManager, 'Should create NetworkManager');
+    expect(manager instanceof NetworkManager).toBe(true);
 
     manager.stop();
   });
 
-  await test('empty bootstrap nodes is valid', () => {
+  it('empty bootstrap nodes is valid', () => {
     const config: NetworkConfig = {
       signalingUrl: 'ws://test:8080',
       bootstrapNodes: [],
     };
 
     const manager = new NetworkManager(config);
-    assertEqual(manager.getState(), 'disconnected');
+    expect(manager.getState()).toBe('disconnected');
 
     manager.stop();
   });
-}
+});
 
 // =============================================================================
 // Global Manager Tests
 // =============================================================================
 
-async function runGlobalManagerTests(): Promise<void> {
-  await test('getNetworkManager() returns null initially', () => {
+describe('Global Manager Tests', () => {
+  it('getNetworkManager() returns null initially', () => {
     // Note: This may not be null if other tests have initialized it
     // We're testing the API exists and returns expected type
     const manager = getNetworkManager();
 
     // Either null or a NetworkManager instance
-    assert(
-      manager === null || manager instanceof NetworkManager,
-      'Should return null or NetworkManager'
-    );
+    expect(
+      manager === null || manager instanceof NetworkManager
+    ).toBe(true);
   });
 
   // Note: We don't test initNetworkManager here because it requires
   // actual signaling server connection. That would be an integration test.
-}
+});
 
 // =============================================================================
 // Cleanup Tests
 // =============================================================================
 
-async function runCleanupTests(): Promise<void> {
-  await test('stop() clears served content', () => {
+describe('Cleanup Tests', () => {
+  it('stop() clears served content', () => {
     const manager = createNetworkManager(createTestConfig());
 
     manager.serveContent(createTestHash('a'), new Uint8Array([1]));
     manager.serveContent(createTestHash('b'), new Uint8Array([2]));
     manager.serveContent(createTestHash('c'), new Uint8Array([3]));
 
-    assertEqual(manager.getStats().servedContent, 3);
+    expect(manager.getStats().servedContent).toBe(3);
 
     manager.stop();
 
-    assertEqual(manager.getStats().servedContent, 0);
+    expect(manager.getStats().servedContent).toBe(0);
   });
 
-  await test('stop() resets state to disconnected', () => {
+  it('stop() resets state to disconnected', () => {
     const manager = createNetworkManager(createTestConfig());
 
     // Add some content
@@ -515,18 +468,18 @@ async function runCleanupTests(): Promise<void> {
 
     manager.stop();
 
-    assertEqual(manager.getState(), 'disconnected');
-    assertEqual(manager.getPeerId(), null);
-    assertEqual(manager.isReady(), false);
+    expect(manager.getState()).toBe('disconnected');
+    expect(manager.getPeerId()).toBe(null);
+    expect(manager.isReady()).toBe(false);
   });
-}
+});
 
 // =============================================================================
 // Edge Case Tests
 // =============================================================================
 
-async function runEdgeCaseTests(): Promise<void> {
-  await test('serveContent() handles empty data', () => {
+describe('Edge Case Tests', () => {
+  it('serveContent() handles empty data', () => {
     const manager = createNetworkManager(createTestConfig());
 
     const hash = createTestHash('empty');
@@ -534,12 +487,12 @@ async function runEdgeCaseTests(): Promise<void> {
 
     manager.serveContent(hash, emptyData);
 
-    assertEqual(manager.getStats().servedContent, 1);
+    expect(manager.getStats().servedContent).toBe(1);
 
     manager.stop();
   });
 
-  await test('serveContent() handles large data', () => {
+  it('serveContent() handles large data', () => {
     const manager = createNetworkManager(createTestConfig());
 
     const hash = createTestHash('large');
@@ -548,91 +501,22 @@ async function runEdgeCaseTests(): Promise<void> {
 
     manager.serveContent(hash, largeData);
 
-    assertEqual(manager.getStats().servedContent, 1);
+    expect(manager.getStats().servedContent).toBe(1);
 
     manager.stop();
   });
 
-  await test('multiple managers can coexist', () => {
+  it('multiple managers can coexist', () => {
     const manager1 = createNetworkManager(createTestConfig({ signalingUrl: 'ws://server1:8080' }));
     const manager2 = createNetworkManager(createTestConfig({ signalingUrl: 'ws://server2:8080' }));
 
     manager1.serveContent(createTestHash('m1'), new Uint8Array([1]));
     manager2.serveContent(createTestHash('m2'), new Uint8Array([2]));
 
-    assertEqual(manager1.getStats().servedContent, 1);
-    assertEqual(manager2.getStats().servedContent, 1);
+    expect(manager1.getStats().servedContent).toBe(1);
+    expect(manager2.getStats().servedContent).toBe(1);
 
     manager1.stop();
     manager2.stop();
   });
-}
-
-// =============================================================================
-// Test Runner
-// =============================================================================
-
-export async function runAllNetworkManagerTests(): Promise<{
-  passed: number;
-  failed: number;
-  results: TestResult[];
-}> {
-  // Clear previous results
-  results.length = 0;
-
-  console.log('=== D4DA NetworkManager Unit Tests ===\n');
-
-  console.log('--- Factory Function Tests ---');
-  await runFactoryTests();
-
-  console.log('\n--- State Management Tests ---');
-  await runStateTests();
-
-  console.log('\n--- Stats Tests ---');
-  await runStatsTests();
-
-  console.log('\n--- Content Serving Tests ---');
-  await runContentServingTests();
-
-  console.log('\n--- Announce Tests ---');
-  await runAnnounceTests();
-
-  console.log('\n--- Fetch Tests ---');
-  await runFetchTests();
-
-  console.log('\n--- Event Handler Tests ---');
-  await runEventHandlerTests();
-
-  console.log('\n--- Configuration Tests ---');
-  await runConfigTests();
-
-  console.log('\n--- Global Manager Tests ---');
-  await runGlobalManagerTests();
-
-  console.log('\n--- Cleanup Tests ---');
-  await runCleanupTests();
-
-  console.log('\n--- Edge Case Tests ---');
-  await runEdgeCaseTests();
-
-  const passed = results.filter((r) => r.passed).length;
-  const failed = results.filter((r) => !r.passed).length;
-
-  console.log('\n=== Summary ===');
-  console.log(`Passed: ${passed}`);
-  console.log(`Failed: ${failed}`);
-
-  if (failed > 0) {
-    console.log('\nFailed tests:');
-    results.filter((r) => !r.passed).forEach((r) => {
-      console.log(`  - ${r.name}: ${r.error}`);
-    });
-  }
-
-  return { passed, failed, results };
-}
-
-// Auto-run if loaded directly
-if (typeof window !== 'undefined') {
-  (window as any).runNetworkManagerTests = runAllNetworkManagerTests;
-}
+});
