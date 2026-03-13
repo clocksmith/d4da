@@ -76,12 +76,14 @@ const MAX_OFFERS = 3; // Max outstanding offers (keep low to reduce churn)
  * WebTorrent tracker-based peer discovery and signaling
  */
 const MAX_RECONNECT_ATTEMPTS = 3;
+const BACKOFF_BASE_MS = 5000; // 5s, 20s, 60s (exponential)
 
 export class TrackerSignaling {
   private peerId: PeerId;
   private handlers: TrackerSignalingHandlers;
   private trackers = new Map<string, WebSocket>();
   private trackerRetries = new Map<string, number>(); // Track reconnection attempts
+  private trackerFailed = new Set<string>(); // Suppress repeat error logs
   private peers = new Map<PeerId, TrackerPeer>();
   private pendingOffers = new Map<string, { pc: RTCPeerConnection; peerId?: PeerId }>();
   private announceTimer: ReturnType<typeof setInterval> | null = null;
@@ -142,6 +144,7 @@ export class TrackerSignaling {
       ws.close();
     }
     this.trackers.clear();
+    this.trackerFailed.clear();
 
     // Close all peer connections
     for (const [_, peer] of this.peers) {
@@ -219,7 +222,10 @@ export class TrackerSignaling {
     // Check retry limit
     const retries = this.trackerRetries.get(url) || 0;
     if (isReconnect && retries >= MAX_RECONNECT_ATTEMPTS) {
-      // Silently give up after max retries
+      if (!this.trackerFailed.has(url)) {
+        this.trackerFailed.add(url);
+        console.log(`[TrackerSignaling] Giving up on ${url} after ${MAX_RECONNECT_ATTEMPTS} retries`);
+      }
       return false;
     }
 
@@ -236,6 +242,7 @@ export class TrackerSignaling {
           clearTimeout(timeout);
           this.trackers.set(url, ws);
           this.trackerRetries.set(url, 0); // Reset retries on success
+          this.trackerFailed.delete(url); // Allow future logging
           console.log(`[TrackerSignaling] Connected to ${url}`);
           resolve(true);
         };
@@ -243,12 +250,12 @@ export class TrackerSignaling {
         ws.onclose = () => {
           clearTimeout(timeout);
           this.trackers.delete(url);
-          // Try to reconnect after delay (with backoff)
+          // Try to reconnect with exponential backoff
           if (this.running) {
             const currentRetries = this.trackerRetries.get(url) || 0;
             if (currentRetries < MAX_RECONNECT_ATTEMPTS) {
               this.trackerRetries.set(url, currentRetries + 1);
-              const delay = 5000 * (currentRetries + 1); // Exponential backoff
+              const delay = BACKOFF_BASE_MS * Math.pow(3, currentRetries); // 5s → 15s → 45s
               setTimeout(() => this.connectToTracker(url, true), delay);
             }
           }
@@ -256,8 +263,10 @@ export class TrackerSignaling {
 
         ws.onerror = (event) => {
           clearTimeout(timeout);
-          // Log error details for debugging mobile issues
-          console.warn(`[TrackerSignaling] Connection error to ${url}:`, event);
+          // Only log first failure per tracker — suppress repeat noise
+          if (!this.trackerFailed.has(url)) {
+            console.warn(`[TrackerSignaling] Connection error to ${url}`);
+          }
           resolve(false);
         };
 

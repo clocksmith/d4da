@@ -306,6 +306,174 @@ of the labor force. This is a key indicator of labor market health.
   });
 }
 
+/**
+ * Gold Price London Fix from FRED.
+ */
+export function createGoldPriceFREDFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Gold Price London Fix (FRED)',
+    description: `Gold Fixing Price 10:30 A.M. (London Fix) in U.S. Dollars from FRED.
+
+London Bullion Market Association gold price, widely used as the global
+benchmark for gold valuation and safe-haven analysis.
+
+**Source:** FRED (Federal Reserve Economic Data)
+**Update:** Monthly
+**Series ID:** GOLDAMGBD228NLBM`,
+    category: 'commodities',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['fred', 'gold', 'commodities', 'london-fix', 'safe-haven', 'monthly'],
+    unit: 'USD',
+    coverage: {
+      start: new Date('1968-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'monthly' as Frequency,
+      timezone: 'Europe/London',
+    },
+    source: {
+      url: 'https://fred.stlouisfed.org/series/GOLDAMGBD228NLBM',
+      provider: 'Federal Reserve Economic Data (FRED)',
+      method: 'FRED API',
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://fred.stlouisfed.org/legal/',
+      notes: 'US Government public domain data from Federal Reserve',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * S&P 500 Index from FRED.
+ */
+export function createSP500Feed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'S&P 500 Index (FRED)',
+    description: `S&P 500 stock market index from FRED.
+
+The S&P 500 tracks the stock performance of 500 of the largest companies
+listed on US stock exchanges. Primary benchmark for US equity markets.
+
+**Source:** FRED (Federal Reserve Economic Data)
+**Update:** Daily
+**Series ID:** SP500`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['fred', 'sp500', 'equities', 'stock-market', 'daily'],
+    unit: 'index',
+    coverage: {
+      start: new Date('2013-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily' as Frequency,
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://fred.stlouisfed.org/series/SP500',
+      provider: 'Federal Reserve Economic Data (FRED)',
+      method: 'FRED API',
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://fred.stlouisfed.org/legal/',
+      notes: 'US Government public domain data from Federal Reserve',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * WTI Crude Oil Price from FRED.
+ */
+export function createWTIOilFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'WTI Crude Oil Price (FRED)',
+    description: `Crude Oil Prices: West Texas Intermediate (WTI) - Cushing, Oklahoma from FRED.
+
+WTI is the primary benchmark for US crude oil pricing. Tracks daily
+spot price used in energy cost and inflation analysis.
+
+**Source:** FRED (Federal Reserve Economic Data)
+**Update:** Daily
+**Series ID:** DCOILWTICO`,
+    category: 'commodities',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['fred', 'oil', 'wti', 'crude', 'commodities', 'energy', 'daily'],
+    unit: 'USD',
+    coverage: {
+      start: new Date('1986-01-02').getTime(),
+      end: Date.now(),
+      frequency: 'daily' as Frequency,
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://fred.stlouisfed.org/series/DCOILWTICO',
+      provider: 'Federal Reserve Economic Data (FRED)',
+      method: 'FRED API',
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://fred.stlouisfed.org/legal/',
+      notes: 'US Government public domain data from Federal Reserve',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
+/**
+ * Broad US Dollar Index from FRED.
+ */
+export function createDollarIndexFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'US Dollar Index (FRED)',
+    description: `Nominal Broad U.S. Dollar Index from FRED.
+
+Weighted average of the foreign exchange value of the US dollar against
+currencies of a broad group of major US trading partners.
+
+**Source:** FRED (Federal Reserve Economic Data)
+**Update:** Daily
+**Series ID:** DTWEXBGS`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['fred', 'dollar', 'usd', 'forex', 'currency', 'daily'],
+    unit: 'index',
+    coverage: {
+      start: new Date('2006-01-02').getTime(),
+      end: Date.now(),
+      frequency: 'daily' as Frequency,
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://fred.stlouisfed.org/series/DTWEXBGS',
+      provider: 'Federal Reserve Economic Data (FRED)',
+      method: 'FRED API',
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://fred.stlouisfed.org/legal/',
+      notes: 'US Government public domain data from Federal Reserve',
+    },
+    pricing: {
+      type: 'free',
+    },
+  });
+}
+
 // =============================================================================
 // Crypto Exchange Data Feeds
 // =============================================================================
@@ -2042,6 +2210,82 @@ Proxy for AI API adoption among developers.
   });
 }
 
+export function createNYCOpenMeteoFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'NYC Daily Temperature (Open-Meteo)',
+    description: `Daily temperature data for New York City from Open-Meteo.
+
+Historical temperature observations including daily mean, max, and min.
+Completely free API with no key required.
+
+**Source:** Open-Meteo Archive API
+**Location:** New York City, USA (40.7128 N, 74.0060 W)
+**Update:** Daily`,
+    category: 'weather',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['open-meteo', 'weather', 'temperature', 'nyc', 'new-york', 'usa', 'daily', 'climate'],
+    unit: 'celsius',
+    coverage: { start: new Date('1940-01-01').getTime(), end: Date.now(), frequency: 'daily', timezone: 'America/New_York' },
+    source: {
+      url: 'https://archive-api.open-meteo.com/v1/archive?latitude=40.7128&longitude=-74.0060&daily=temperature_2m_mean',
+      provider: 'Open-Meteo',
+      method: 'Public REST API (no key required)',
+    },
+    license: { type: 'cc_by', redistributionAllowed: true, url: 'https://open-meteo.com/en/terms', notes: 'CC-BY 4.0 license for Open-Meteo data' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createNPMLangChainFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'NPM Downloads: LangChain',
+    description: `Daily download counts for the langchain npm package.
+
+Proxy for AI framework adoption beyond direct API use.
+Contrasts with OpenAI SDK to show orchestration vs raw API preference.
+
+**Source:** NPM Registry API
+**Update:** Daily`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['npm', 'langchain', 'ai', 'downloads', 'developer', 'daily'],
+    unit: 'downloads/day',
+    coverage: { start: Date.now() - 365 * 86400000, end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://api.npmjs.org/downloads/range/last-year/langchain', provider: 'NPM', method: 'Public REST API (no key)', metadata: { packageName: 'langchain' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://github.com/npm/registry/blob/main/docs/download-counts.md', notes: 'NPM public download stats' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createEthereumInterestFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Ethereum Interest (Wikipedia)',
+    description: `Daily page views for the Ethereum Wikipedia article.
+
+Tracks public interest in Ethereum based on Wikipedia traffic.
+Parallel to Bitcoin Interest — enables BTC vs ETH cultural momentum comparison.
+
+**Source:** Wikimedia REST API
+**Article:** Ethereum (English Wikipedia)
+**Update:** Daily`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['wikipedia', 'pageviews', 'ethereum', 'eth', 'interest', 'sentiment', 'daily', 'attention'],
+    unit: 'views',
+    coverage: { start: new Date('2015-07-30').getTime(), end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: {
+      url: 'https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/all-agents/Ethereum/daily',
+      provider: 'Wikimedia',
+      method: 'Public REST API (no key required)',
+    },
+    license: { type: 'cc0', redistributionAllowed: true, url: 'https://dumps.wikimedia.org/legal.html', notes: 'Wikimedia pageview data is CC0 public domain' },
+    pricing: { type: 'free' },
+  });
+}
+
 // =============================================================================
 // Bootstrap Feed Registry
 // =============================================================================
@@ -2059,6 +2303,10 @@ export function getBootstrapFeeds(): FeedMetadata[] {
     createFedFundsRateFeed(),
     createCPIFeed(),
     createUnemploymentRateFeed(),
+    createGoldPriceFREDFeed(),
+    createSP500Feed(),
+    createWTIOilFeed(),
+    createDollarIndexFeed(),
     // Crypto (Coinbase)
     createEthereumFeed(),
     createSolanaFeed(),
@@ -2070,11 +2318,13 @@ export function getBootstrapFeeds(): FeedMetadata[] {
     createLAWeatherFeed(),
     createChicagoWeatherFeed(),
     // Weather (Open-Meteo)
+    createNYCOpenMeteoFeed(),
     createLondonWeatherFeed(),
     createTokyoWeatherFeed(),
     // Wikipedia Interest
     createBitcoinInterestFeed(),
     createAIInterestFeed(),
+    createEthereumInterestFeed(),
     // GitHub Development
     createBitcoinDevFeed(),
     createEthereumDevFeed(),
@@ -2119,6 +2369,7 @@ export function getBootstrapFeeds(): FeedMetadata[] {
     createNPMReactFeed(),
     createNPMTypeScriptFeed(),
     createNPMOpenAIFeed(),
+    createNPMLangChainFeed(),
   ];
 }
 

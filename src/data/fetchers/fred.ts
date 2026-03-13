@@ -255,6 +255,10 @@ export const FRED_SERIES = {
   INITIAL_CLAIMS: 'ICSA',     // Initial Unemployment Claims (weekly)
   INDUSTRIAL_PROD: 'INDPRO',  // Industrial Production Index (monthly)
   RETAIL_SALES: 'RSXFS',      // Retail Sales (monthly)
+  GOLD_PRICE: 'GOLDAMGBD228NLBM',  // Gold Fixing Price London (monthly)
+  SP500: 'SP500',                    // S&P 500 Index (daily)
+  WTI_OIL: 'DCOILWTICO',           // WTI Crude Oil Price (daily)
+  DOLLAR_INDEX: 'DTWEXBGS',        // Broad US Dollar Index (daily)
 } as const;
 
 /**

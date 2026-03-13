@@ -24,12 +24,11 @@
 /* Interactive Card */
 .d4-card--interactive {
   cursor: pointer;
-  transition: border-color var(--d4-transition-base), transform var(--d4-transition-fast);
+  transition: border-color var(--d4-transition-base);
 }
 
 .d4-card--interactive:hover {
   border-color: var(--d4-color-lime);
-  transform: translateY(-2px);
 }
 
 /* ==========================================================================

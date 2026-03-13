@@ -59,7 +59,7 @@ export interface FetchResult {
  * Uses public endpoints (no API key required).
  */
 export class CoinbaseFetcher {
-  private readonly baseUrl = 'https://api.pro.coinbase.com';
+  private readonly baseUrl = 'https://api.exchange.coinbase.com';
 
   /**
    * Fetch candle data for a product.
@@ -185,7 +185,7 @@ export class CoinbaseFetcher {
    */
   async fetchSeries(productId: string, days: number = 365): Promise<Result<FetchResult, ApiError>> {
     const fetchedAt = timestamp(Date.now());
-    const sourceUrl = `https://api.pro.coinbase.com/products/${productId}/candles?granularity=86400`;
+    const sourceUrl = `https://api.exchange.coinbase.com/products/${productId}/candles?granularity=86400`;
 
     const pointsResult = await this.getDailyPrices(productId, days);
 

@@ -7,6 +7,7 @@ import { generateTransitionDelays, type TransitionState } from '../../lib/render
 import { bootstrapNetwork, exposeNetworkForDashboard, getNetworkManagerInstance, getNetworkMesh, getNetworkPeerId, getNetworkSignaling, type PeerId } from '../../network';
 import { getWallet, type WalletInfo, type WalletState } from '../../identity/wallet';
 import { getBootstrapFeeds } from '../../data/bootstrap';
+import { seedIfNeeded } from '../../data/seedLoader';
 import type { FeedMetadata } from '../../catalog/types';
 import {
   BLSFetcher,
@@ -28,6 +29,8 @@ import {
   NPMFetcher,
 } from '../../data/fetchers';
 import { createVerifiedData, serializeForTransfer, verifyDataPacket, verifiedDataRegistry, type VerifiedDataPacket } from '../../network/verified-data';
+import { getApiKey } from '../../lib/api-keys';
+import { buildSearchIndex, type IntentSearchIndex, type SearchResult } from '../../lib/intent-search';
 
 export type DataSource = 'api' | 'p2p' | 'cache' | 'demo';
 
@@ -132,62 +135,78 @@ const PROVIDER_LICENSES: Record<string, LicenseInfo> = {
   npm: { type: 'public_domain', shareable: true, url: 'https://github.com/npm/registry/blob/main/docs/download-counts.md' },
 };
 
-// Example QUESTIONS that show D4DA's value (cross-category correlation queries)
+// Example QUESTIONS: 8 financial-first correlation queries.
+// FRED key-required (Q1-Q4) sorted down dynamically when key missing.
+// Free questions (Q5-Q8) each use 3 sources for richer cross-category exploration.
 const EXAMPLE_QUESTIONS = [
+  // --- FRED key-required (sorted down dynamically when key missing) ---
   {
-    question: 'Is crypto fear priced into Bitcoin and DeFi?',
-    description: 'Fear & Greed sentiment vs BTC price vs DeFi capital flows',
+    question: 'Does gold rally when the dollar weakens?',
+    description: 'London gold fix vs broad USD index — the classic inverse',
     datasets: [
-      { id: 'crypto_fear___greed_index', label: 'Fear & Greed Index', provider: 'feargreed', params: {} },
-      { id: 'bitcoin_usd__coinbase_', label: 'Bitcoin (Coinbase)', provider: 'coinbase', params: { productId: 'BTC-USD', days: 365 } },
-      { id: 'defi_global_tvl__defi_lla', label: 'DeFi Global TVL', provider: 'defillama', params: {} },
+      { id: 'gold_price_london_fix_fred', label: 'Gold (FRED)', provider: 'fred', params: { seriesId: 'GOLDAMGBD228NLBM' } },
+      { id: 'us_dollar_index_fred', label: 'Dollar Index (FRED)', provider: 'fred', params: { seriesId: 'DTWEXBGS' } },
     ],
   },
   {
-    question: 'Does the dollar weaken when the Fed holds rates?',
-    description: 'Fed Funds Rate vs EUR/USD and JPY/USD exchange rates',
+    question: 'Did rate hikes crater equities?',
+    description: 'Fed Funds Rate vs S&P 500 — monetary policy meets the stock market',
     datasets: [
-      { id: 'fed_funds_rate__fred_', label: 'Fed Funds Rate', provider: 'fred', params: { seriesId: 'DFF' } },
-      { id: 'eur_usd_exchange_rate__ec', label: 'EUR/USD', provider: 'frankfurter', params: { currency: 'EUR' } },
-      { id: 'jpy_usd_exchange_rate__ec', label: 'JPY/USD', provider: 'frankfurter', params: { currency: 'JPY' } },
-      { id: 'unemployment_rate__fred_', label: 'Unemployment Rate', provider: 'bls', params: { seriesId: 'LNS14000000' } },
+      { id: 'federal_funds_effective_rate_f', label: 'Fed Funds Rate (FRED)', provider: 'fred', params: { seriesId: 'DFF' } },
+      { id: 's_p_500_index_fred', label: 'S&P 500 (FRED)', provider: 'fred', params: { seriesId: 'SP500' } },
     ],
   },
   {
-    question: 'Does AI hype match developer adoption?',
-    description: 'Wikipedia AI pageviews vs OpenAI SDK downloads vs AI prediction markets',
+    question: 'Do rate hikes kill DeFi?',
+    description: 'Fed Funds Rate vs DeFi TVL — the 2022 rate-hike exodus',
     datasets: [
-      { id: 'ai_interest__wikipedia_', label: 'AI Wikipedia Views', provider: 'wikipedia', params: { article: 'Artificial intelligence', days: 90 } },
-      { id: 'npm_downloads__openai_sdk', label: 'OpenAI SDK Downloads', provider: 'npm', params: { packageName: 'openai' } },
-      { id: 'ai_milestones__manifold_', label: 'AI Forecasts', provider: 'manifold', params: { topicSlug: 'ai' } },
+      { id: 'federal_funds_effective_rate_f', label: 'Fed Funds Rate (FRED)', provider: 'fred', params: { seriesId: 'DFF' } },
+      { id: 'defi_global_tvl_defi_llama', label: 'DeFi Global TVL', provider: 'defillama', params: {} },
     ],
   },
   {
-    question: 'Cold weather, sick people, dirty air?',
-    description: 'NYC temperature vs flu rates vs air quality',
+    question: 'Does oil drive inflation?',
+    description: 'WTI crude oil vs Consumer Price Index — energy as the inflation accelerant',
     datasets: [
-      { id: 'nyc_temperature__noaa_', label: 'NYC Temperature', provider: 'noaa', params: { queryType: 'temperature', stationId: 'GHCND:USW00094728' } },
-      { id: 'fluview__cdc_', label: 'FluView ILI', provider: 'cdc', params: { datasetType: 'ili', region: 'National' } },
-      { id: 'nyc_aqi__epa_', label: 'NYC AQI', provider: 'epa', params: { queryType: 'historical', zipCode: '10001' } },
+      { id: 'wti_crude_oil_price_fred', label: 'WTI Oil (FRED)', provider: 'fred', params: { seriesId: 'DCOILWTICO' } },
+      { id: 'consumer_price_index_fred', label: 'CPI (FRED)', provider: 'fred', params: { seriesId: 'CPIAUCSL' } },
+    ],
+  },
+  // --- Free sources (no API key needed), 3 sources each ---
+  {
+    question: 'Does crypto fear hit Bitcoin and DeFi in sync?',
+    description: 'Fear & Greed + BTC price + DeFi TVL — do sentiment, price, and locked capital crash together?',
+    datasets: [
+      { id: 'crypto_fear_greed_index', label: 'Fear & Greed Index', provider: 'feargreed', params: {} },
+      { id: 'bitcoin_usd_coinbase', label: 'Bitcoin (Coinbase)', provider: 'coinbase', params: { productId: 'BTC-USD', days: 365 } },
+      { id: 'defi_global_tvl_defi_llama', label: 'DeFi Global TVL', provider: 'defillama', params: {} },
     ],
   },
   {
-    question: 'Does React popularity track with TypeScript?',
-    description: 'NPM download trends for React vs TypeScript vs global GDP',
+    question: 'Did AI hype and crypto mania share a cycle?',
+    description: 'Wikipedia AI interest + OpenAI SDK downloads + ETH price — same risk-on wave or independent?',
     datasets: [
-      { id: 'npm_downloads__react', label: 'React Downloads', provider: 'npm', params: { packageName: 'react' } },
-      { id: 'npm_downloads__typescript', label: 'TypeScript Downloads', provider: 'npm', params: { packageName: 'typescript' } },
-      { id: 'ethereum_usd__coinbase_', label: 'Ethereum (Coinbase)', provider: 'coinbase', params: { productId: 'ETH-USD', days: 365 } },
+      { id: 'ai_interest_wikipedia', label: 'AI Wikipedia Views', provider: 'wikipedia', params: { article: 'Artificial intelligence', days: 90 } },
+      { id: 'npm_downloads_openai_sdk', label: 'OpenAI SDK Downloads', provider: 'npm', params: { packageName: 'openai' } },
+      { id: 'ethereum_usd_coinbase', label: 'Ethereum (Coinbase)', provider: 'coinbase', params: { productId: 'ETH-USD', days: 365 } },
     ],
   },
   {
-    question: 'Do quakes, elections, and markets move together?',
-    description: 'Seismic activity vs prediction markets vs GBP/USD',
+    question: 'Do open source builders lead or lag the market?',
+    description: 'Bitcoin Core + Ethereum dev commits vs BTC price — do builders ignore bear markets?',
     datasets: [
-      { id: 'daily_earthquake_count__u', label: 'Daily Quakes', provider: 'usgs', params: { queryType: 'daily_count' } },
-      { id: 'us_elections__manifold_', label: 'US Elections', provider: 'manifold', params: { topicSlug: 'us-politics' } },
-      { id: 'gbp_usd_exchange_rate__ec', label: 'GBP/USD', provider: 'frankfurter', params: { currency: 'GBP' } },
-      { id: 'geopolitical__polymarket_', label: 'Geopolitical Events', provider: 'polymarket', params: { tags: ['geopolitics', 'war', 'conflict'] } },
+      { id: 'bitcoin_core_development_githu', label: 'Bitcoin Core Dev', provider: 'github', params: { repoPath: 'bitcoin/bitcoin' } },
+      { id: 'ethereum_development_github', label: 'Ethereum Dev (go-ethereum)', provider: 'github', params: { repoPath: 'ethereum/go-ethereum' } },
+      { id: 'bitcoin_usd_coinbase', label: 'Bitcoin (Coinbase)', provider: 'coinbase', params: { productId: 'BTC-USD', days: 365 } },
+    ],
+  },
+  {
+    question: 'Can earthquakes predict currency markets?',
+    description: 'USGS daily quake count vs EUR/USD + JPY/USD — zero-correlation baseline: what no relationship looks like',
+    datasets: [
+      { id: 'daily_earthquake_count_usgs', label: 'Earthquake Count (USGS)', provider: 'usgs', params: { queryType: 'daily_count', minMagnitude: 4.5 } },
+      { id: 'eur_usd_exchange_rate_ecb', label: 'EUR/USD (ECB)', provider: 'frankfurter', params: { currency: 'EUR', days: 365 } },
+      { id: 'jpy_usd_exchange_rate_ecb', label: 'JPY/USD (ECB)', provider: 'frankfurter', params: { currency: 'JPY', days: 365 } },
     ],
   },
 ];
@@ -610,7 +629,9 @@ export function useMainController() {
       .catch((err) => console.warn('[Main] Network bootstrap failed (offline mode):', err));
   }, []);
 
-  const dataSources = useMemo(() => buildDataSources(getBootstrapFeeds()), []);
+  const bootstrapFeeds = useMemo(() => getBootstrapFeeds(), []);
+  const dataSources = useMemo(() => buildDataSources(bootstrapFeeds), [bootstrapFeeds]);
+  const searchIndex = useMemo(() => buildSearchIndex(bootstrapFeeds), [bootstrapFeeds]);
   const tabId = useMemo(() => getOrCreateTabId(), []);
 
   const [series, setSeries] = useState<SeriesData[]>([]);
@@ -632,7 +653,7 @@ export function useMainController() {
 
   // Demo waveform cycling
   const [waveformIndex, setWaveformIndex] = useState(0);
-  const [isDemo, setIsDemo] = useState(true);
+  const [isDemo, setIsDemo] = useState(false);
 
   // Transition animation state
   const [transition, setTransition] = useState<TransitionState | null>(null);
@@ -647,6 +668,97 @@ export function useMainController() {
     demoTimeoutsRef.current.forEach((t) => clearTimeout(t));
     demoTimeoutsRef.current = [];
   }, []);
+
+  const animRunIdRef = useRef(0);
+  const animTimeoutsRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const clearAnimTimeouts = useCallback(() => {
+    animTimeoutsRef.current.forEach(clearTimeout);
+    animTimeoutsRef.current = [];
+  }, []);
+
+  const ANIM_PHASE_MS = 433;
+
+  // Animate out old series, swap in newSeries, animate in.
+  // Per-series transitions: every line gets its own drop/rise animation.
+  const replaceSeriesAnimated = useCallback((newSeries: typeof series) => {
+    clearAnimTimeouts();
+    const runId = ++animRunIdRef.current;
+    const oldSeries = seriesRef.current;
+    const animT0 = performance.now();
+
+    console.log(`[Anim] replaceSeriesAnimated: runId=${runId}, old=${oldSeries.length} series, new=${newSeries.length} series`);
+
+    // Animation resolution from all involved series
+    const allLens = [...oldSeries.map(s => s.values.length), ...newSeries.map(s => s.values.length)];
+    const animPoints = Math.min(2000, Math.max(...allLens, 100));
+    const delays = generateTransitionDelays(animPoints);
+
+    // Sample a Float64Array to animPoints using proportional mapping.
+    // Must match the canvas index mapping: animIdx = floor((dataIdx / seriesLen) * animPoints)
+    // so that at progress=1, animated values exactly equal actual data values.
+    const sample = (values: Float64Array): Float64Array => {
+      const out = new Float64Array(animPoints);
+      if (values.length > 0) {
+        for (let j = 0; j < animPoints; j++) {
+          const dataIdx = Math.min(Math.floor((j / animPoints) * values.length), values.length - 1);
+          out[j] = values[dataIdx]!;
+        }
+      }
+      return out;
+    };
+
+    // Per-series data for each phase
+    const dropPerSeries = oldSeries.map(s => ({
+      fromValues: sample(s.values),
+      toValues: new Float64Array(animPoints),
+    }));
+    const risePerSeries = newSeries.map(s => ({
+      fromValues: new Float64Array(animPoints),
+      toValues: sample(s.values),
+    }));
+
+    if (oldSeries.length > 0) {
+      // Drop old, then rise new
+      console.log(`[Anim] DROP start: runId=${runId}, ${oldSeries.length} series, ${animPoints} pts at +${Math.round(performance.now() - animT0)}ms`);
+      setTransition({ progress: 0, phase: 'drop', delays, perSeries: dropPerSeries });
+
+      const t1 = setTimeout(() => {
+        if (animRunIdRef.current !== runId) {
+          console.log(`[Anim] DROP->RISE skipped: runId=${runId} stale (current=${animRunIdRef.current})`);
+          return;
+        }
+        console.log(`[Anim] RISE start: runId=${runId}, ${newSeries.length} series at +${Math.round(performance.now() - animT0)}ms`);
+        setSeries(newSeries);
+        setTransition({ progress: 0, phase: 'rise', delays, perSeries: risePerSeries });
+
+        const t2 = setTimeout(() => {
+          if (animRunIdRef.current !== runId) {
+            console.log(`[Anim] RISE->DONE skipped: runId=${runId} stale (current=${animRunIdRef.current})`);
+            return;
+          }
+          console.log(`[Anim] DONE: runId=${runId} at +${Math.round(performance.now() - animT0)}ms`);
+          setTransition(null);
+        }, ANIM_PHASE_MS);
+        animTimeoutsRef.current.push(t2);
+      }, ANIM_PHASE_MS);
+      animTimeoutsRef.current.push(t1);
+    } else {
+      // Nothing to drop — rise immediately
+      console.log(`[Anim] RISE (no drop): runId=${runId}, ${newSeries.length} series, ${animPoints} pts`);
+      setSeries(newSeries);
+      setTransition({ progress: 0, phase: 'rise', delays, perSeries: risePerSeries });
+
+      const t1 = setTimeout(() => {
+        if (animRunIdRef.current !== runId) {
+          console.log(`[Anim] RISE->DONE skipped: runId=${runId} stale (current=${animRunIdRef.current})`);
+          return;
+        }
+        console.log(`[Anim] DONE: runId=${runId} at +${Math.round(performance.now() - animT0)}ms`);
+        setTransition(null);
+      }, ANIM_PHASE_MS);
+      animTimeoutsRef.current.push(t1);
+    }
+  }, [clearAnimTimeouts]);
 
   const stopDemo = useCallback(() => {
     demoRunIdRef.current += 1;
@@ -731,8 +843,8 @@ export function useMainController() {
 
     try {
       const res = await db.querySeries(seriesId);
-      setSeries((prev) => {
-        const filtered = prev.filter((s) => s.id !== seriesId);
+      {
+        const filtered = seriesRef.current.filter((s) => s.id !== seriesId);
         const newSeries: SeriesData = {
           id: seriesId,
           label: lastFile.name,
@@ -745,15 +857,15 @@ export function useMainController() {
           pointCount: res.timestamps.length,
           note: '☛ Local file ingest',
         };
-        return [...filtered, newSeries];
-      });
+        replaceSeriesAnimated([...filtered, newSeries]);
+      }
       stopDemo();
       setStatus(`Loaded ${res.timestamps.length.toLocaleString()} points`);
     } catch (err) {
       console.error('Could not query dropped series:', err);
       setStatus(`☒ Could not visualize ${seriesId}: ${err instanceof Error ? err.message : String(err)}`);
     }
-  }, [db, stopDemo]);
+  }, [db, replaceSeriesAnimated, stopDemo]);
 
   // Peer status polling
   useEffect(() => {
@@ -1093,22 +1205,24 @@ export function useMainController() {
         await db.insertPoints(points, demoSeriesId);
         const res = await db.querySeries(demoSeriesId);
 
-        const animPoints = Math.min(2000, res.values.length);
+        const animPoints = Math.min(2000, Math.max(currentValues.length, res.values.length, 100));
         const delays = generateTransitionDelays(animPoints);
-        const stride = Math.max(1, Math.floor(res.values.length / animPoints));
         const fromSampled = new Float64Array(animPoints);
         const toSampled = new Float64Array(animPoints);
         for (let i = 0; i < animPoints; i++) {
-          const srcIdx = Math.min(i * stride, currentValues.length - 1);
-          fromSampled[i] = currentValues[srcIdx] || 0;
-          toSampled[i] = res.values[Math.min(i * stride, res.values.length - 1)] || 0;
+          const fromIdx = Math.min(Math.floor((i / animPoints) * currentValues.length), currentValues.length - 1);
+          fromSampled[i] = currentValues[fromIdx] || 0;
+          const toIdx = Math.min(Math.floor((i / animPoints) * res.values.length), res.values.length - 1);
+          toSampled[i] = res.values[toIdx] || 0;
         }
 
-        const dropDuration = 500;
-        const riseDuration = 500;
+        const dropDuration = 433;
+        const riseDuration = 433;
 
         if (demoRunIdRef.current !== runId) return;
-        setTransition({ progress: 0, phase: 'drop', delays, fromValues: fromSampled, toValues: toSampled });
+        const dropData = { fromValues: fromSampled, toValues: new Float64Array(animPoints) };
+        const riseData = { fromValues: new Float64Array(animPoints), toValues: toSampled };
+        setTransition({ progress: 0, phase: 'drop', delays, perSeries: [dropData] });
         const dropTimeout = setTimeout(() => {
           if (demoRunIdRef.current !== runId) return;
           setSeries([
@@ -1125,7 +1239,7 @@ export function useMainController() {
               note: '☛ Demo data',
             },
           ]);
-          setTransition({ progress: 0, phase: 'rise', delays, fromValues: fromSampled, toValues: toSampled });
+          setTransition({ progress: 0, phase: 'rise', delays, perSeries: [riseData] });
         }, dropDuration);
         demoTimeoutsRef.current.push(dropTimeout);
 
@@ -1154,33 +1268,12 @@ export function useMainController() {
     };
   }, [db, isDemo]);
 
-  // DB init + initial demo data
+  // DB init
   useEffect(() => {
     db.init()
-      .then(async () => {
-        setStatus('Worker initialized. Generating demo data...');
-        const firstWaveform = DEMO_WAVEFORMS[0]!;
-        const points = generateDemoData(1000, firstWaveform);
-        const demoSeriesId = `demo_${firstWaveform}`;
-        await db.clearSeries(demoSeriesId);
-        await db.insertPoints(points, demoSeriesId);
-        const res = await db.querySeries(demoSeriesId);
-        setSeries([
-          {
-            id: demoSeriesId,
-            label: WAVEFORM_LABELS[firstWaveform] ?? firstWaveform,
-            timestamps: res.timestamps,
-            values: res.values,
-            color: SERIES_COLORS[0]!,
-            source: 'demo',
-            provider: 'demo',
-            license: { type: 'public_domain', shareable: true },
-            pointCount: res.timestamps.length,
-            note: '☛ Demo data',
-          },
-        ]);
-        setIsDemo(true);
+      .then(() => {
         setStatus('Ready');
+        seedIfNeeded(db).catch(() => {}); // fire-and-forget, non-critical
       })
       .catch((err) => {
         console.error('Initialization failed:', err);
@@ -1208,7 +1301,7 @@ export function useMainController() {
     setWalletInfo(null);
   }, []);
 
-  const fetchSeries = useCallback(async (query: DataSourceDef, colorIndex?: number) => {
+  const fetchSeries = useCallback(async (query: DataSourceDef, colorIndex?: number, onResult?: (entry: SeriesData) => void) => {
     if (!query.supported) {
       addNotice(`☡ ${query.label}: not supported in this client yet`);
       return;
@@ -1232,24 +1325,26 @@ export function useMainController() {
         setStatus(`★ ${query.label} (cache)`);
 
         const license = PROVIDER_LICENSES[query.provider] || { type: 'unknown' as const, shareable: false };
-        setSeries((prev) => {
-          const filtered = prev.filter((s) => s.id !== query.id);
-          return [
-            ...filtered,
-            {
-              id: query.id,
-              label: query.label,
-              timestamps: cached.timestamps,
-              values: cached.values,
-              color: SERIES_COLORS[(colorIndex ?? filtered.length) % SERIES_COLORS.length]!,
-              source: 'cache',
-              provider: query.provider,
-              license,
-              pointCount: cached.timestamps.length,
-              note: query.limitations?.[0],
-            },
-          ];
-        });
+        {
+          const entry: SeriesData = {
+            id: query.id,
+            label: query.label,
+            timestamps: cached.timestamps,
+            values: cached.values,
+            color: SERIES_COLORS[(colorIndex ?? seriesRef.current.filter((s) => s.id !== query.id).length) % SERIES_COLORS.length]!,
+            source: 'cache',
+            provider: query.provider,
+            license,
+            pointCount: cached.timestamps.length,
+            note: query.limitations?.[0],
+          };
+          if (onResult) {
+            onResult(entry);
+          } else {
+            const filtered = seriesRef.current.filter((s) => s.id !== query.id);
+            replaceSeriesAnimated([...filtered, entry]);
+          }
+        }
         addToLocalData(query.id, license);
         return;
       }
@@ -1274,25 +1369,27 @@ export function useMainController() {
         );
 
         const license = PROVIDER_LICENSES[query.provider] || { type: 'unknown' as const, shareable: false };
-        setSeries((prev) => {
-          const filtered = prev.filter((s) => s.id !== query.id);
-          return [
-            ...filtered,
-            {
-              id: query.id,
-              label: query.label,
-              timestamps: new Float64Array(p2pResult.timestamps),
-              values: new Float64Array(p2pResult.values),
-              color: SERIES_COLORS[(colorIndex ?? filtered.length) % SERIES_COLORS.length]!,
-              source: 'p2p',
-              peerId: p2pResult.peerId,
-              provider: query.provider,
-              license,
-              pointCount: p2pResult.timestamps.length,
-              note: query.limitations?.[0],
-            },
-          ];
-        });
+        {
+          const entry: SeriesData = {
+            id: query.id,
+            label: query.label,
+            timestamps: new Float64Array(p2pResult.timestamps),
+            values: new Float64Array(p2pResult.values),
+            color: SERIES_COLORS[(colorIndex ?? seriesRef.current.filter((s) => s.id !== query.id).length) % SERIES_COLORS.length]!,
+            source: 'p2p',
+            peerId: p2pResult.peerId,
+            provider: query.provider,
+            license,
+            pointCount: p2pResult.timestamps.length,
+            note: query.limitations?.[0],
+          };
+          if (onResult) {
+            onResult(entry);
+          } else {
+            const filtered = seriesRef.current.filter((s) => s.id !== query.id);
+            replaceSeriesAnimated([...filtered, entry]);
+          }
+        }
 
         addToLocalData(query.id, license);
         return;
@@ -1383,7 +1480,7 @@ export function useMainController() {
         }
         case 'fred': {
           try {
-            const fetcher = new FREDFetcher();
+            const fetcher = new FREDFetcher(getApiKey('fred') ?? undefined);
             const seriesId = query.params.seriesId as string;
             const result = await fetcher.fetchSeries(seriesId);
             if (!result.ok) throw new Error(result.error.message);
@@ -1443,7 +1540,7 @@ export function useMainController() {
         }
         case 'epa': {
           try {
-            const fetcher = new EPAFetcher();
+            const fetcher = new EPAFetcher(getApiKey('epa') ?? undefined);
             const result = await fetcher.fetchSeries(
               (query.params.queryType as 'current' | 'historical' | 'forecast') ?? 'current',
               { zipCode: query.params.zipCode as string | undefined },
@@ -1463,7 +1560,7 @@ export function useMainController() {
         }
         case 'bls': {
           try {
-            const fetcher = new BLSFetcher();
+            const fetcher = new BLSFetcher(getApiKey('bls') ?? undefined);
             const result = await fetcher.fetchSeries(query.params.seriesId as string);
             if (!result.ok) throw new Error(result.error.message);
             points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
@@ -1479,7 +1576,7 @@ export function useMainController() {
         }
         case 'noaa': {
           try {
-            const fetcher = new NOAAFetcher();
+            const fetcher = new NOAAFetcher(getApiKey('noaa') ?? undefined);
             const queryType = (query.params.queryType as 'hdd' | 'cdd' | 'temperature') ?? 'temperature';
             const result = await fetcher.fetchSeries(queryType, {
               stationId: normalizeNoaaStationId(query.params.stationId),
@@ -1612,24 +1709,26 @@ export function useMainController() {
         verifiedDataRegistry.store(verifiedData);
       }
 
-      setSeries((prev) => {
-        const filtered = prev.filter((s) => s.id !== query.id);
-        return [
-          ...filtered,
-          {
-            id: query.id,
-            label: query.label,
-            timestamps: res.timestamps,
-            values: res.values,
-            color: SERIES_COLORS[(colorIndex ?? filtered.length) % SERIES_COLORS.length]!,
-            source,
-            provider: query.provider,
-            license,
-            pointCount: res.timestamps.length,
-            note: note ?? query.limitations?.[0],
-          },
-        ];
-      });
+      {
+        const entry: SeriesData = {
+          id: query.id,
+          label: query.label,
+          timestamps: res.timestamps,
+          values: res.values,
+          color: SERIES_COLORS[(colorIndex ?? seriesRef.current.filter((s) => s.id !== query.id).length) % SERIES_COLORS.length]!,
+          source,
+          provider: query.provider,
+          license,
+          pointCount: res.timestamps.length,
+          note: note ?? query.limitations?.[0],
+        };
+        if (onResult) {
+          onResult(entry);
+        } else {
+          const filtered = seriesRef.current.filter((s) => s.id !== query.id);
+          replaceSeriesAnimated([...filtered, entry]);
+        }
+      }
 
       addToLocalData(query.id, license);
       setStatus(`★ ${query.label}`);
@@ -1642,8 +1741,9 @@ export function useMainController() {
         next.delete(query.id);
         return next;
       });
+      setCurrentQuery((prev) => (prev === query.id ? null : prev));
     }
-  }, [addNotice, addToLocalData, db, logFetch, stopDemo]);
+  }, [addNotice, addToLocalData, db, logFetch, replaceSeriesAnimated, stopDemo]);
 
   const findMatchingSource = useCallback((dataset: { provider: string; params: Record<string, unknown> }): DataSourceDef | null => {
     const normalizeWikipediaTitle = (t: unknown) =>
@@ -1744,6 +1844,14 @@ export function useMainController() {
     setPreviewSourceIds(new Set());
   }, []);
 
+  /**
+   * Search datasets by free-text query (Tier 1: BoW + lexical).
+   * Returns matching DataSourceDefs ranked by relevance.
+   */
+  const searchDatasets = useCallback((query: string): SearchResult[] => {
+    return searchIndex.searchCorrelation(query);
+  }, [searchIndex]);
+
   const runQuestion = useCallback(async (question: (typeof EXAMPLE_QUESTIONS)[0], selectedIds?: Set<string>) => {
     setSeries([]);
     stopDemo();
@@ -1760,7 +1868,19 @@ export function useMainController() {
     const ids = matchedSources.map((s) => s.id);
     setLoadingIds((prev) => new Set([...prev, ...ids]));
 
-    await Promise.allSettled(matchedSources.map((source, i) => fetchSeries(source, i)));
+    const collected: SeriesData[] = [];
+    const t0 = performance.now();
+    await Promise.allSettled(
+      matchedSources.map((source, i) => fetchSeries(source, i, (entry) => {
+        console.log(`[Anim] onResult: ${entry.label} at +${Math.round(performance.now() - t0)}ms (${entry.pointCount} pts, src=${entry.source})`);
+        collected.push(entry);
+      }))
+    );
+
+    console.log(`[Anim] All fetches done: ${collected.length}/${matchedSources.length} at +${Math.round(performance.now() - t0)}ms`);
+    if (collected.length > 0) {
+      replaceSeriesAnimated(collected);
+    }
 
     setLoadingIds((prev) => {
       const next = new Set(prev);
@@ -1768,7 +1888,31 @@ export function useMainController() {
       return next;
     });
     setStatus(`★ ${question.question}`);
-  }, [fetchSeries, getQuestionSources, stopDemo]);
+  }, [fetchSeries, getQuestionSources, replaceSeriesAnimated, stopDemo]);
+
+  /**
+   * Run a free-text query as if it were a question card.
+   * Searches for matching datasets, then fetches and displays them.
+   */
+  const runSearchQuery = useCallback(async (query: string) => {
+    const results = searchIndex.searchCorrelation(query, 3);
+    if (results.length === 0) return;
+
+    const datasets = results.map(r => ({
+      id: r.entry.id,
+      label: r.entry.label,
+      provider: r.entry.provider,
+      params: r.entry.params,
+    }));
+
+    const syntheticQuestion = {
+      question: query,
+      description: `Search: ${results.map(r => r.entry.label).join(' vs ')}`,
+      datasets,
+    };
+
+    await runQuestion(syntheticQuestion);
+  }, [searchIndex, runQuestion]);
 
   return {
     dataSources,
@@ -1812,6 +1956,7 @@ export function useMainController() {
     setShowFetchLog,
     clearFetchLog: () => setFetchLog([]),
     p2pAvailableIds,
+    clearNotices: () => setNotices([]),
 
     walletState,
     walletInfo,
@@ -1820,5 +1965,8 @@ export function useMainController() {
 
     fetchSeries,
     runQuestion,
+    searchDatasets,
+    runSearchQuery,
+    searchIndex,
   };
 }

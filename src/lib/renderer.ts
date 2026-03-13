@@ -20,6 +20,13 @@ function lowerBound(arr: Float64Array, target: number): number {
 /**
  * Animation state for drop-resurrect transitions
  */
+export interface SeriesTransitionData {
+  /** Previous values (for drop phase) */
+  fromValues: Float64Array;
+  /** Target values (for rise phase) */
+  toValues: Float64Array;
+}
+
 export interface TransitionState {
   /** 0 = start, 1 = complete */
   progress: number;
@@ -27,10 +34,8 @@ export interface TransitionState {
   phase: 'drop' | 'rise';
   /** Per-point delay factors (0-1), determines stagger timing */
   delays: Float64Array;
-  /** Previous values (for drop phase) */
-  fromValues: Float64Array;
-  /** Target values (for rise phase) */
-  toValues: Float64Array;
+  /** Per-series animation data: index matches series array for current phase */
+  perSeries: SeriesTransitionData[];
 }
 
 /**
@@ -70,21 +75,23 @@ function easeInCubic(t: number): number {
 function getTransitionValue(
   index: number,
   transition: TransitionState,
-  baselineValue: number
+  baselineValue: number,
+  seriesIndex = 0
 ): number {
   const delay = transition.delays[index] || 0;
   // Adjust progress based on per-point delay
   // Points with higher delay start later
   const adjustedProgress = Math.max(0, Math.min(1, (transition.progress - delay * 0.5) / (1 - delay * 0.5)));
 
+  const sd = transition.perSeries[seriesIndex];
   if (transition.phase === 'drop') {
     // Dropping from original value to baseline
-    const from = transition.fromValues[index] || baselineValue;
+    const from = sd?.fromValues[index] ?? baselineValue;
     const easedProgress = easeInCubic(adjustedProgress);
     return from + (baselineValue - from) * easedProgress;
   } else {
     // Rising from baseline to new value
-    const to = transition.toValues[index] || baselineValue;
+    const to = sd?.toValues[index] ?? baselineValue;
     const easedProgress = easeOutCubic(adjustedProgress);
     return baselineValue + (to - baselineValue) * easedProgress;
   }
@@ -138,15 +145,18 @@ export function drawSeriesPath2D(
       if (v > calcMax) calcMax = v;
       // Also consider transition values for stable scaling
       if (transition) {
-        const fromV = transition.fromValues[i];
-        const toV = transition.toValues[i];
-        if (fromV !== undefined) {
-          if (fromV < calcMin) calcMin = fromV;
-          if (fromV > calcMax) calcMax = fromV;
-        }
-        if (toV !== undefined) {
-          if (toV < calcMin) calcMin = toV;
-          if (toV > calcMax) calcMax = toV;
+        const sd = transition.perSeries[0];
+        if (sd) {
+          const fromV = sd.fromValues[i];
+          const toV = sd.toValues[i];
+          if (fromV !== undefined) {
+            if (fromV < calcMin) calcMin = fromV;
+            if (fromV > calcMax) calcMax = fromV;
+          }
+          if (toV !== undefined) {
+            if (toV < calcMin) calcMin = toV;
+            if (toV > calcMax) calcMax = toV;
+          }
         }
       }
     }

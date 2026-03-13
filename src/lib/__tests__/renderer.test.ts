@@ -127,8 +127,12 @@ function createTransitionState(
     progress,
     phase,
     delays: generateTransitionDelays(count),
-    fromValues: createValues(count, (i) => i * 10),
-    toValues: createValues(count, (i) => i * 20),
+    perSeries: [
+      {
+        fromValues: createValues(count, (i) => i * 10),
+        toValues: createValues(count, (i) => i * 20),
+      },
+    ],
   };
 }
 
@@ -221,8 +225,7 @@ describe('TransitionState', () => {
       progress: 0.5,
       phase: 'drop',
       delays: new Float64Array([0.1, 0.2, 0.3]),
-      fromValues: new Float64Array([100, 200, 300]),
-      toValues: new Float64Array([150, 250, 350]),
+      perSeries: [{ fromValues: new Float64Array([100, 200, 300]), toValues: new Float64Array([150, 250, 350]) }],
     };
 
     expect(state.progress).toBe(0.5);
@@ -235,8 +238,7 @@ describe('TransitionState', () => {
       progress: 0.75,
       phase: 'rise',
       delays: new Float64Array([0.2, 0.4]),
-      fromValues: new Float64Array([50, 100]),
-      toValues: new Float64Array([200, 300]),
+      perSeries: [{ fromValues: new Float64Array([50, 100]), toValues: new Float64Array([200, 300]) }],
     };
 
     expect(state.progress).toBe(0.75);
@@ -248,8 +250,7 @@ describe('TransitionState', () => {
       progress: 0,
       phase: 'drop',
       delays: new Float64Array(5),
-      fromValues: new Float64Array(5),
-      toValues: new Float64Array(5),
+      perSeries: [{ fromValues: new Float64Array(5), toValues: new Float64Array(5) }],
     };
 
     expect(state.progress).toBe(0);
@@ -260,8 +261,7 @@ describe('TransitionState', () => {
       progress: 1,
       phase: 'rise',
       delays: new Float64Array(5),
-      fromValues: new Float64Array(5),
-      toValues: new Float64Array(5),
+      perSeries: [{ fromValues: new Float64Array(5), toValues: new Float64Array(5) }],
     };
 
     expect(state.progress).toBe(1);
@@ -611,8 +611,7 @@ describe('Transition Animation', () => {
       progress: 0,
       phase: 'drop',
       delays: new Float64Array(count).fill(0),
-      fromValues: new Float64Array([100, 100, 100, 100, 100]),
-      toValues: new Float64Array([0, 0, 0, 0, 0]),
+      perSeries: [{ fromValues: new Float64Array([100, 100, 100, 100, 100]), toValues: new Float64Array([0, 0, 0, 0, 0]) }],
     };
 
     drawSeriesPath2D(ctx, timestamps, values, 800, 600, 0, undefined, undefined, 1, transition);
