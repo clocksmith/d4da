@@ -82,8 +82,8 @@ function correlationPValue(r: number, n: number): number {
   if (Math.abs(r) >= 1) return 0;
   const df = n - 2;
   const t = Math.abs(r) * Math.sqrt(df / (1 - r * r));
-  // For df >= 30 use the standard normal approximation (very accurate).
-  // For df < 30 inflate by (1 + 4/df) to account for heavier t-tails.
+  // For df >= 30 the normal approximation is very accurate.
+  // For df < 30 inflate by (1 + 2.5/df) to approximate the heavier t-tails.
   const z = t;
   const k = 1 / (1 + 0.2316419 * z);
   const poly = k * (0.319381530 + k * (-0.356563782 + k * (1.781477937 + k * (-1.821255978 + k * 1.330274429))));
@@ -187,14 +187,21 @@ function calculateSurpriseScore(
 
   // Define category keywords
   const categories: Record<string, string[]> = {
-    crypto: ['bitcoin', 'btc', 'eth', 'ethereum', 'crypto', 'sol', 'ada', 'doge'],
-    macro: ['gdp', 'fed', 'cpi', 'inflation', 'unemployment', 'rate', 'payroll'],
+    crypto: ['bitcoin', 'btc', 'eth', 'ethereum', 'crypto', 'sol', 'ada', 'doge', 'defi', 'tvl', 'hash'],
+    macro: ['gdp', 'fed', 'cpi', 'inflation', 'unemployment', 'rate', 'payroll', 'labor', 'imf'],
+    equities: ['s&p', 'sp500', 'vix', 'volatility', 'index', 'stock', 'equity'],
+    commodities: ['gold', 'oil', 'crude', 'wti', 'silver', 'wheat', 'cocoa', 'coffee', 'sugar', 'fao', 'commodity'],
+    forex: ['usd', 'eur', 'jpy', 'gbp', 'exchange rate', 'currency', 'ecb', 'frankfurter'],
     health: ['cdc', 'flu', 'covid', 'mortality', 'ili', 'health'],
-    weather: ['temperature', 'weather', 'hdd', 'cdd', 'degree', 'noaa'],
-    earthquake: ['earthquake', 'usgs', 'seismic', 'magnitude'],
+    weather: ['temperature', 'weather', 'hdd', 'cdd', 'degree', 'open-meteo', 'heat'],
+    geophysical: ['earthquake', 'usgs', 'seismic', 'magnitude', 'kp', 'geomagnetic', 'solar', 'sunspot'],
+    transport: ['subway', 'ridership', 'mta', 'commuter', 'bus'],
+    software: ['npm', 'pypi', 'downloads', 'crates', 'sdk', 'pytorch', 'openai'],
+    research: ['arxiv', 'papers', 'hackernews', 'hn'],
     social: ['wikipedia', 'interest', 'github', 'pageview'],
     prediction: ['manifold', 'polymarket', 'election', 'prediction'],
     air: ['aqi', 'air', 'quality', 'epa', 'pollution'],
+    energy: ['eia', 'power', 'generation', 'solar gen', 'co2', 'methane', 'energy'],
   };
 
   // Find categories for each label
@@ -396,9 +403,9 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
         const pm = pairMeta[p]!;
         const n = pm.valuesA.length;
 
-        // Pearson r: prefer GPU result
-        const gpuCorr = gpuCorrs?.find(c => c.i === p * 2 && c.j === p * 2 + 1);
-        const correlation = gpuCorr ? gpuCorr.r : pearsonCorrelation(pm.valuesA, pm.valuesB);
+        // Pearson r: always use CPU with exact per-pair length.
+        // GPU batch zero-pads shorter pairs to maxN, which distorts r.
+        const correlation = pearsonCorrelation(pm.valuesA, pm.valuesB);
 
         // Lag: prefer GPU result
         const gpuLag = gpuLags?.find(l => l.i === p * 2 && l.j === p * 2 + 1);
@@ -456,13 +463,13 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
   // Plain-English interpretation of a correlation result
   const interpret = useCallback((c: CorrelationResult): string => {
     const abs = Math.abs(c.correlation);
-    const dir = c.correlation >= 0 ? 'move together' : 'move opposite';
-    const strength = abs >= 0.7 ? 'strongly' : abs >= 0.4 ? 'moderately' : 'weakly';
+    const dir = c.correlation >= 0 ? 'positively correlated' : 'inversely correlated';
+    const strength = abs >= 0.7 ? 'Strongly' : abs >= 0.4 ? 'Moderately' : 'Weakly';
     const sig = c.pValue < 0.05 ? ` (statistically significant, p=${c.pValue < 0.001 ? '<0.001' : c.pValue.toFixed(3)})` : ' (not statistically significant)';
     const lagPart = c.lag !== 0
-      ? ` ${c.lag > 0 ? c.labelA : c.labelB} leads by ${Math.abs(c.lag)} periods.`
+      ? ` ${c.lag > 0 ? c.labelA : c.labelB} leads by ${Math.abs(c.lag)} observation periods.`
       : '';
-    return `${strength.charAt(0).toUpperCase() + strength.slice(1)} ${dir} — ${(c.r2 * 100).toFixed(0)}% of variance shared.${lagPart}${sig}`;
+    return `${strength} ${dir} — ${(c.r2 * 100).toFixed(0)}% of variance shared.${lagPart}${sig}`;
   }, []);
 
   // Shortened label for display
@@ -578,7 +585,7 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
                 <span style={{ fontSize: '11px', color: 'var(--d4-text-primary)', fontWeight: 500 }} title={`${c.labelA} vs ${c.labelB}`}>
                   {short(c.labelA)} <span className="d4-text-muted">vs</span> {short(c.labelB)}
                 </span>
-                <span style={{ fontSize: '13px', fontWeight: 700, fontFamily: 'monospace', color: col, marginLeft: '8px', flexShrink: 0 }}>
+                <span title="Pearson r — linear correlation coefficient (−1 to +1). Values near 0 mean no linear relationship; ±1 means perfect linear co-movement." style={{ fontSize: '13px', fontWeight: 700, fontFamily: 'monospace', color: col, marginLeft: '8px', flexShrink: 0, cursor: 'help' }}>
                   r = {(c.correlation >= 0 ? '+' : '') + c.correlation.toFixed(2)}
                 </span>
               </div>
@@ -603,7 +610,7 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
                 <span title="R² — share of variance explained (0–1). 0.50 means 50% of the movement is shared." style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
                   R² <span style={{ color: 'var(--d4-text-primary)', fontFamily: 'monospace' }}>{c.r2.toFixed(2)}</span>
                 </span>
-                <span title="Spearman rank correlation — robust to outliers and non-linear relationships." style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
+                <span title="Spearman rank correlation — measures monotonic association (robust to outliers and non-linear monotonic relationships, but not arbitrary non-linear ones)." style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
                   Sp <span style={{ color: 'var(--d4-text-primary)', fontFamily: 'monospace' }}>{(c.spearman >= 0 ? '+' : '') + c.spearman.toFixed(2)}</span>
                 </span>
                 <span title="p-value (two-tailed t-test). p < 0.05 = significant. * p<0.05  ** p<0.01  *** p<0.001" style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
@@ -629,11 +636,11 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
                 <div style={{ marginTop: '8px', padding: '6px 8px', backgroundColor: 'rgba(218,249,2,0.04)', borderLeft: '2px solid var(--d4-color-lime)', fontSize: '11px', color: 'var(--d4-text-secondary)', lineHeight: 1.5 }}>
                   {interpret(c)}
                   <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', marginTop: '6px', fontSize: '10px' }}>
-                    <span title={`β (OLS slope) — when ${short(c.labelA, 16)} moves 1 unit, ${short(c.labelB, 16)} moves β units on average.`} style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
+                    <span title={`β (OLS slope, zero-lag) — when ${short(c.labelA, 16)} moves 1 unit, ${short(c.labelB, 16)} moves β units on average at the same observation time.`} style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
                       β <span style={{ color: 'var(--d4-text-primary)', fontFamily: 'monospace' }}>{c.slope.toFixed(3)}</span>
                     </span>
                     {c.lag !== 0 && (
-                      <span title={`Optimal lead/lag: ${c.lag > 0 ? c.labelA + ' leads ' + c.labelB : c.labelB + ' leads ' + c.labelA} by ${Math.abs(c.lag)} observation periods.`} style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
+                      <span title={`Optimal lead/lag: ${c.lag > 0 ? c.labelA + ' leads ' + c.labelB : c.labelB + ' leads ' + c.labelA} by ${Math.abs(c.lag)} observation periods (1 period ≈ the sparser series' sampling frequency, typically 1 day). r at this lag = ${c.lagCorrelation.toFixed(3)}.`} style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
                         lag <span style={{ color: '#ff9f1c', fontFamily: 'monospace' }}>{c.lag > 0 ? `+${c.lag}` : c.lag}</span>
                         <span style={{ color: 'var(--d4-text-dim)', marginLeft: '3px' }}>
                           ({c.lag > 0 ? short(c.labelA, 10) : short(c.labelB, 10)} leads)

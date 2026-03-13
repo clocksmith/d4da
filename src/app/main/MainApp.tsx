@@ -182,7 +182,6 @@ export function MainApp() {
         isActive ||
         loadingIds.has(src.id) ||
         (!isDemo && highlightedSourceIds.has(src.id)) ||
-        previewSourceIds.has(src.id) ||
         searchMatchIds.has(src.id);
       if (isPriority) {
         priority.push(src);
@@ -196,7 +195,7 @@ export function MainApp() {
       }
     }
     return { prioritySources: priority, collapsedCount: collapsed };
-  }, [dataSources, series, loadingIds, highlightedSourceIds, previewSourceIds, searchMatchIds, showAllSources, missingKeyProviders, isDemo]);
+  }, [dataSources, series, loadingIds, highlightedSourceIds, searchMatchIds, showAllSources, missingKeyProviders, isDemo]);
 
   // Sort questions: fully-available first, key-gated last (re-sorts when keys are added)
   const sortedQuestions = useMemo(() => {

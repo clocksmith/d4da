@@ -849,15 +849,17 @@ export function useMainController() {
     const delays = generateTransitionDelays(animPoints);
 
     // Sample a Float64Array to animPoints using proportional mapping.
-    // Must match the canvas index mapping: animIdx = floor((dataIdx / seriesLen) * animPoints)
+    // Must match the canvas index mapping: animIdx = floor((i / (N-1)) * animPoints)
     // so that at progress=1, animated values exactly equal actual data values.
     const sample = (values: Float64Array): Float64Array => {
       const out = new Float64Array(animPoints);
-      if (values.length > 0) {
+      if (values.length > 1) {
         for (let j = 0; j < animPoints; j++) {
-          const dataIdx = Math.min(Math.floor((j / animPoints) * values.length), values.length - 1);
+          const dataIdx = Math.min(Math.floor((j / (animPoints - 1)) * (values.length - 1)), values.length - 1);
           out[j] = values[dataIdx]!;
         }
+      } else if (values.length === 1) {
+        out.fill(values[0]!);
       }
       return out;
     };
