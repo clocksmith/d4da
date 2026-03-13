@@ -209,6 +209,7 @@ export type Category =
   | 'weather'
   | 'health'
   | 'social'
+  | 'environment'
   | 'custom';
 
 // =============================================================================

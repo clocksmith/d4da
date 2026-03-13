@@ -112,6 +112,42 @@ export type { TimeSeriesPoint as DefiLlamaTimeSeriesPoint, FetchResult as DefiLl
 export { NPMFetcher, NPM_PACKAGES, createDemoNPMData } from './npm';
 export type { TimeSeriesPoint as NPMTimeSeriesPoint, FetchResult as NPMFetchResult } from './npm';
 
+// Blockchain.info - Bitcoin blockchain metrics (free, no key)
+export { BlockchainFetcher, BLOCKCHAIN_METRICS, createDemoBlockchainData } from './blockchain';
+export type { TimeSeriesPoint as BlockchainTimeSeriesPoint, FetchResult as BlockchainFetchResult } from './blockchain';
+
+// PyPI Stats - Python package downloads (free, no key)
+export { PyPIFetcher, PYPI_PACKAGES, createDemoPyPIData } from './pypi';
+export type { TimeSeriesPoint as PyPITimeSeriesPoint, FetchResult as PyPIFetchResult } from './pypi';
+
+// arXiv - Academic paper counts by category (free, no key)
+export { ArXivFetcher, ARXIV_CATEGORIES, createDemoArXivData } from './arxiv';
+export type { TimeSeriesPoint as ArXivTimeSeriesPoint, FetchResult as ArXivFetchResult } from './arxiv';
+
+// NOAA GML - Mauna Loa atmospheric CO2 (free, no key)
+export { CO2Fetcher, createDemoCO2Data } from './co2';
+export type { TimeSeriesPoint as CO2TimeSeriesPoint, FetchResult as CO2FetchResult } from './co2';
+
+// ECB Statistical Data Warehouse - Interest rates (free, no key)
+export { ECBFetcher, ECB_SERIES, createDemoECBData } from './ecb';
+export type { TimeSeriesPoint as ECBTimeSeriesPoint, FetchResult as ECBFetchResult } from './ecb';
+
+// NOAA SWPC - Solar activity / sunspot numbers (free, no key)
+export { SolarFetcher, createDemoSolarData } from './solar';
+export type { TimeSeriesPoint as SolarTimeSeriesPoint, FetchResult as SolarFetchResult } from './solar';
+
+// HackerNews Algolia - Story mention counts (free, no key)
+export { HackerNewsFetcher, HN_KEYWORDS, createDemoHackerNewsData } from './hackernews';
+export type { TimeSeriesPoint as HackerNewsTimeSeriesPoint, FetchResult as HackerNewsFetchResult } from './hackernews';
+
+// IMF DataMapper - Macroeconomic indicators (free, no key)
+export { IMFFetcher, IMF_INDICATORS, IMF_COUNTRIES, createDemoIMFData } from './imf';
+export type { TimeSeriesPoint as IMFTimeSeriesPoint, FetchResult as IMFFetchResult } from './imf';
+
+// Crates.io - Rust package downloads (free, no key)
+export { CratesFetcher, RUST_CRATES, createDemoCratesData } from './crates';
+export type { TimeSeriesPoint as CratesTimeSeriesPoint, FetchResult as CratesFetchResult } from './crates';
+
 // Re-export Result types and retry utilities for consumers
 export type { Result, ApiError, Ok, Err, RetryOptions } from '../../lib/result';
 export { ok, err, isOk, isErr, unwrap, unwrapOr, apiError, ApiErrorCode, retry, retryAsync } from '../../lib/result';

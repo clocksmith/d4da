@@ -2287,6 +2287,494 @@ Parallel to Bitcoin Interest — enables BTC vs ETH cultural momentum comparison
 }
 
 // =============================================================================
+// Blockchain.info Feeds
+// =============================================================================
+
+export function createBitcoinHashRateFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Bitcoin Hash Rate (blockchain.info)',
+    description: `Bitcoin network hash rate from blockchain.info API.
+
+Total estimated hashes per second across all miners.
+Key security and mining economics indicator.
+
+**Source:** blockchain.info Charts API
+**Update:** Daily
+**Metric:** hash-rate`,
+    category: 'crypto',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['bitcoin', 'mining', 'hash-rate', 'crypto', 'security', 'daily'],
+    unit: 'H/s',
+    coverage: { start: new Date('2009-01-03').getTime(), end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://api.blockchain.info/charts/hash-rate?timespan=2years&format=json', provider: 'blockchain.info', method: 'Public REST API (no key)', metadata: { metric: 'hash-rate' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://www.blockchain.com/explorer/api', notes: 'Blockchain.info public chart data' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createBitcoinTxCountFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Bitcoin Daily Transactions (blockchain.info)',
+    description: `Daily Bitcoin transaction count from blockchain.info.
+
+Total confirmed transactions per day. Proxy for network usage and adoption.
+
+**Source:** blockchain.info Charts API
+**Update:** Daily
+**Metric:** n-transactions`,
+    category: 'crypto',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['bitcoin', 'transactions', 'onchain', 'crypto', 'adoption', 'daily'],
+    unit: 'count',
+    coverage: { start: new Date('2009-01-03').getTime(), end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://api.blockchain.info/charts/n-transactions?timespan=2years&format=json', provider: 'blockchain.info', method: 'Public REST API (no key)', metadata: { metric: 'n-transactions' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://www.blockchain.com/explorer/api', notes: 'Blockchain.info public chart data' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createBitcoinDifficultyFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Bitcoin Mining Difficulty (blockchain.info)',
+    description: `Bitcoin mining difficulty from blockchain.info.
+
+Adjusts every 2016 blocks (~2 weeks) to maintain 10-minute block times.
+Higher difficulty = more total hash power competing for rewards.
+
+**Source:** blockchain.info Charts API
+**Update:** Per epoch (~2 weeks)
+**Metric:** difficulty`,
+    category: 'crypto',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['bitcoin', 'mining', 'difficulty', 'crypto', 'daily'],
+    unit: 'difficulty',
+    coverage: { start: new Date('2009-01-03').getTime(), end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://api.blockchain.info/charts/difficulty?timespan=2years&format=json', provider: 'blockchain.info', method: 'Public REST API (no key)', metadata: { metric: 'difficulty' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://www.blockchain.com/explorer/api', notes: 'Blockchain.info public chart data' },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// PyPI Downloads Feeds
+// =============================================================================
+
+export function createPyPITorchFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'PyPI Downloads: PyTorch',
+    description: `Daily download counts for the PyTorch Python package from pypistats.org.
+
+Proxy for deep learning framework adoption in the Python ecosystem.
+
+**Source:** pypistats.org API
+**Update:** Daily`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['pypi', 'pytorch', 'torch', 'python', 'ai', 'downloads', 'daily'],
+    unit: 'downloads/day',
+    coverage: { start: Date.now() - 365 * 86400000, end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://pypistats.org/api/packages/torch/overall?mirrors=false', provider: 'pypistats.org', method: 'Public REST API (no key)', metadata: { packageName: 'torch' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://pypistats.org/', notes: 'PyPI stats public data' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createPyPINumpyFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'PyPI Downloads: NumPy',
+    description: `Daily download counts for the NumPy Python package from pypistats.org.
+
+The foundational scientific computing library for Python.
+Extremely high download volume as a dependency of virtually all data science packages.
+
+**Source:** pypistats.org API
+**Update:** Daily`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['pypi', 'numpy', 'python', 'scientific', 'downloads', 'daily'],
+    unit: 'downloads/day',
+    coverage: { start: Date.now() - 365 * 86400000, end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://pypistats.org/api/packages/numpy/overall?mirrors=false', provider: 'pypistats.org', method: 'Public REST API (no key)', metadata: { packageName: 'numpy' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://pypistats.org/', notes: 'PyPI stats public data' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createPyPIOpenAIFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'PyPI Downloads: OpenAI SDK',
+    description: `Daily download counts for the OpenAI Python package from pypistats.org.
+
+Tracks adoption of OpenAI API in the Python ecosystem.
+Strong proxy for AI API usage and developer AI adoption.
+
+**Source:** pypistats.org API
+**Update:** Daily`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['pypi', 'openai', 'ai', 'python', 'downloads', 'daily'],
+    unit: 'downloads/day',
+    coverage: { start: Date.now() - 365 * 86400000, end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://pypistats.org/api/packages/openai/overall?mirrors=false', provider: 'pypistats.org', method: 'Public REST API (no key)', metadata: { packageName: 'openai' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://pypistats.org/', notes: 'PyPI stats public data' },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// arXiv Paper Count Feeds
+// =============================================================================
+
+export function createArXivCSAIFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'arXiv Monthly Papers: cs.AI',
+    description: `Monthly paper submission count for cs.AI (Artificial Intelligence) on arXiv.
+
+Tracks the volume of AI research publications over time.
+Rapid growth since 2022 reflects the explosion of LLM and foundation model research.
+
+**Source:** arXiv Atom API
+**Update:** Monthly aggregation
+**Category:** cs.AI`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['arxiv', 'research', 'ai', 'papers', 'monthly', 'academia'],
+    unit: 'papers/month',
+    coverage: { start: new Date('2015-01-01').getTime(), end: Date.now(), frequency: 'monthly', timezone: 'UTC' },
+    source: { url: 'https://export.arxiv.org/api/query?search_query=cat:cs.AI&max_results=1', provider: 'arXiv', method: 'Public Atom API (no key)', metadata: { category: 'cs.AI' } },
+    license: { type: 'cc0', redistributionAllowed: true, url: 'https://arxiv.org/help/license', notes: 'arXiv metadata is CC0 public domain' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createArXivCSLGFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'arXiv Monthly Papers: cs.LG',
+    description: `Monthly paper submission count for cs.LG (Machine Learning) on arXiv.
+
+The largest CS category on arXiv by volume. Tracks the machine learning research pipeline.
+
+**Source:** arXiv Atom API
+**Update:** Monthly aggregation
+**Category:** cs.LG`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['arxiv', 'research', 'machine-learning', 'papers', 'monthly', 'academia'],
+    unit: 'papers/month',
+    coverage: { start: new Date('2015-01-01').getTime(), end: Date.now(), frequency: 'monthly', timezone: 'UTC' },
+    source: { url: 'https://export.arxiv.org/api/query?search_query=cat:cs.LG&max_results=1', provider: 'arXiv', method: 'Public Atom API (no key)', metadata: { category: 'cs.LG' } },
+    license: { type: 'cc0', redistributionAllowed: true, url: 'https://arxiv.org/help/license', notes: 'arXiv metadata is CC0 public domain' },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// CO2 / Mauna Loa Feed
+// =============================================================================
+
+export function createMaunaLoaCO2Feed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Mauna Loa CO2 (NOAA GML)',
+    description: `Daily atmospheric CO2 concentration from NOAA Mauna Loa Observatory.
+
+The longest continuous atmospheric CO2 measurement record in the world (since 1958).
+Shows the Keeling Curve: rising trend with seasonal oscillation.
+Primary evidence for anthropogenic climate change.
+
+**Source:** NOAA Global Monitoring Laboratory
+**Location:** Mauna Loa, Hawaii (3397m elevation)
+**Update:** Daily
+**Unit:** Parts per million (ppm)`,
+    category: 'environment',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['noaa', 'co2', 'climate', 'greenhouse-gas', 'mauna-loa', 'environment', 'daily'],
+    unit: 'ppm',
+    coverage: { start: new Date('1958-03-29').getTime(), end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_daily_mlo.csv', provider: 'NOAA GML', method: 'Public CSV download (no key)' },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://gml.noaa.gov/ccgg/trends/', notes: 'US Government public domain data' },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// ECB Interest Rate Feeds
+// =============================================================================
+
+export function createECBDepositRateFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'ECB Deposit Facility Rate',
+    description: `ECB deposit facility rate from the Statistical Data Warehouse.
+
+The rate paid on deposits held by commercial banks at the ECB overnight.
+Primary tool of ECB monetary policy. Went negative in 2014, rose sharply 2022-2023.
+
+**Source:** ECB Statistical Data Warehouse
+**Series:** FM/B.U2.EUR.1M_RATE.MR.A
+**Update:** Per ECB meeting decision`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['ecb', 'interest-rate', 'monetary-policy', 'europe', 'euro', 'macro'],
+    unit: 'percent',
+    coverage: { start: new Date('1999-01-01').getTime(), end: Date.now(), frequency: 'monthly', timezone: 'Europe/Frankfurt' },
+    source: { url: 'https://data-api.ecb.europa.eu/service/data/FM/B.U2.EUR.1M_RATE.MR.A?format=jsondata', provider: 'ECB SDW', method: 'SDMX-JSON REST API (no key)', metadata: { seriesKey: 'FM/B.U2.EUR.1M_RATE.MR.A' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://www.ecb.europa.eu/stats/', notes: 'ECB public statistical data' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createECBEuribor3MFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'EURIBOR 3-Month Rate (ECB)',
+    description: `3-Month EURIBOR interbank rate from ECB Statistical Data Warehouse.
+
+Euro Interbank Offered Rate — benchmark rate for short-term borrowing in Europe.
+Used in mortgage pricing, derivatives, and corporate lending across the eurozone.
+
+**Source:** ECB Statistical Data Warehouse
+**Series:** FM/B.U2.EUR.3M_EURIBOR3MD_.R.A
+**Update:** Daily`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['ecb', 'euribor', 'interest-rate', 'europe', 'euro', 'interbank', 'macro'],
+    unit: 'percent',
+    coverage: { start: new Date('1999-01-04').getTime(), end: Date.now(), frequency: 'daily', timezone: 'Europe/Frankfurt' },
+    source: { url: 'https://data-api.ecb.europa.eu/service/data/FM/B.U2.EUR.3M_EURIBOR3MD_.R.A?format=jsondata', provider: 'ECB SDW', method: 'SDMX-JSON REST API (no key)', metadata: { seriesKey: 'FM/B.U2.EUR.3M_EURIBOR3MD_.R.A' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://www.ecb.europa.eu/stats/', notes: 'ECB public statistical data' },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// Solar Activity Feed
+// =============================================================================
+
+export function createSolarActivityFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Solar Activity: Sunspot Number (NOAA SWPC)',
+    description: `International Sunspot Number from NOAA Space Weather Prediction Center.
+
+Monthly sunspot number tracking Solar Cycle 25 (started December 2019).
+Expected to peak 2024-2025 with ~180 SSN. 11-year periodicity.
+Correlated with satellite communication disruptions, GPS accuracy, and power grid effects.
+
+**Source:** NOAA SWPC Solar Cycle Indices
+**Update:** Monthly
+**Current Cycle:** Solar Cycle 25`,
+    category: 'environment',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['noaa', 'solar', 'sunspot', 'space-weather', 'environment', 'monthly', 'cycle'],
+    unit: 'SSN',
+    coverage: { start: new Date('1749-01-01').getTime(), end: Date.now(), frequency: 'monthly', timezone: 'UTC' },
+    source: { url: 'https://services.swpc.noaa.gov/json/solar-cycle/observed-solar-cycle-indices.json', provider: 'NOAA SWPC', method: 'Public JSON API (no key)' },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://www.swpc.noaa.gov/', notes: 'US Government public domain data' },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// HackerNews Story Count Feeds
+// =============================================================================
+
+export function createHNBitcoinFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'HN Stories: Bitcoin (Algolia)',
+    description: `Weekly count of HackerNews stories mentioning Bitcoin, via Algolia search.
+
+Tracks developer and tech-community interest in Bitcoin over time.
+High variance reflects news event spikes (halvings, ETF approvals, crashes).
+
+**Source:** HackerNews Algolia API
+**Update:** Weekly aggregation
+**Keyword:** bitcoin`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['hackernews', 'bitcoin', 'social', 'developer', 'weekly', 'interest'],
+    unit: 'stories/week',
+    coverage: { start: Date.now() - 52 * 7 * 86400000, end: Date.now(), frequency: 'weekly', timezone: 'UTC' },
+    source: { url: 'https://hn.algolia.com/api/v1/search?query=bitcoin&tags=story&hitsPerPage=0', provider: 'HackerNews Algolia', method: 'Public REST API (no key)', metadata: { keyword: 'bitcoin', weeks: 52 } },
+    license: { type: 'cc0', redistributionAllowed: true, url: 'https://hn.algolia.com/api', notes: 'HackerNews data is public domain' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createHNOpenAIFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'HN Stories: OpenAI (Algolia)',
+    description: `Weekly count of HackerNews stories mentioning OpenAI, via Algolia search.
+
+Strong upward trend post-ChatGPT launch (Nov 2022). Tracks AI hype cycle in tech community.
+
+**Source:** HackerNews Algolia API
+**Update:** Weekly aggregation
+**Keyword:** openai`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['hackernews', 'openai', 'ai', 'social', 'developer', 'weekly', 'interest'],
+    unit: 'stories/week',
+    coverage: { start: Date.now() - 52 * 7 * 86400000, end: Date.now(), frequency: 'weekly', timezone: 'UTC' },
+    source: { url: 'https://hn.algolia.com/api/v1/search?query=openai&tags=story&hitsPerPage=0', provider: 'HackerNews Algolia', method: 'Public REST API (no key)', metadata: { keyword: 'openai', weeks: 52 } },
+    license: { type: 'cc0', redistributionAllowed: true, url: 'https://hn.algolia.com/api', notes: 'HackerNews data is public domain' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createHNRustFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'HN Stories: Rust Language (Algolia)',
+    description: `Weekly count of HackerNews stories mentioning the Rust programming language.
+
+Tracks the steady rise of Rust adoption in systems programming and web dev.
+
+**Source:** HackerNews Algolia API
+**Update:** Weekly aggregation
+**Keyword:** rust`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['hackernews', 'rust', 'programming', 'social', 'developer', 'weekly'],
+    unit: 'stories/week',
+    coverage: { start: Date.now() - 52 * 7 * 86400000, end: Date.now(), frequency: 'weekly', timezone: 'UTC' },
+    source: { url: 'https://hn.algolia.com/api/v1/search?query=rust&tags=story&hitsPerPage=0', provider: 'HackerNews Algolia', method: 'Public REST API (no key)', metadata: { keyword: 'rust', weeks: 52 } },
+    license: { type: 'cc0', redistributionAllowed: true, url: 'https://hn.algolia.com/api', notes: 'HackerNews data is public domain' },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// IMF DataMapper Feeds
+// =============================================================================
+
+export function createIMFUSGDPFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'US Real GDP Growth (IMF)',
+    description: `US real GDP growth rate (%) from IMF DataMapper.
+
+Annual real GDP growth for the United States.
+World's largest economy; key driver of global demand and dollar strength.
+
+**Source:** IMF World Economic Outlook Database
+**Indicator:** NGDP_RPCH
+**Update:** Annual (April and October WEO updates)`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['imf', 'gdp', 'growth', 'usa', 'macro', 'annual', 'economy'],
+    unit: 'percent',
+    coverage: { start: new Date('1980-01-01').getTime(), end: Date.now(), frequency: 'irregular', timezone: 'UTC' },
+    source: { url: 'https://www.imf.org/external/datamapper/api/v1/NGDP_RPCH/USA', provider: 'IMF DataMapper', method: 'Public REST API (no key)', metadata: { indicator: 'NGDP_RPCH', countryCode: 'USA' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://www.imf.org/en/Publications/WEO', notes: 'IMF data is publicly available' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createIMFChinaGDPFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'China Real GDP Growth (IMF)',
+    description: `China real GDP growth rate (%) from IMF DataMapper.
+
+Annual growth for the world's second-largest economy.
+Slowing from double-digit rates to ~5% as China transitions to consumption-led growth.
+
+**Source:** IMF World Economic Outlook Database
+**Indicator:** NGDP_RPCH
+**Update:** Annual`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['imf', 'gdp', 'growth', 'china', 'macro', 'annual', 'emerging-markets'],
+    unit: 'percent',
+    coverage: { start: new Date('1980-01-01').getTime(), end: Date.now(), frequency: 'irregular', timezone: 'UTC' },
+    source: { url: 'https://www.imf.org/external/datamapper/api/v1/NGDP_RPCH/CHN', provider: 'IMF DataMapper', method: 'Public REST API (no key)', metadata: { indicator: 'NGDP_RPCH', countryCode: 'CHN' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://www.imf.org/en/Publications/WEO', notes: 'IMF data is publicly available' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createIMFWorldInflationFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'World Inflation Rate (IMF)',
+    description: `Global consumer price inflation rate (%) from IMF DataMapper.
+
+World aggregate inflation. Spiked sharply in 2021-2022 post-COVID supply chain disruptions.
+
+**Source:** IMF World Economic Outlook Database
+**Indicator:** PCPIPCH
+**Update:** Annual`,
+    category: 'macro',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['imf', 'inflation', 'cpi', 'global', 'macro', 'annual'],
+    unit: 'percent',
+    coverage: { start: new Date('1980-01-01').getTime(), end: Date.now(), frequency: 'irregular', timezone: 'UTC' },
+    source: { url: 'https://www.imf.org/external/datamapper/api/v1/PCPIPCH/WORLD', provider: 'IMF DataMapper', method: 'Public REST API (no key)', metadata: { indicator: 'PCPIPCH', countryCode: 'WORLD' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://www.imf.org/en/Publications/WEO', notes: 'IMF data is publicly available' },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// Crates.io Downloads Feeds
+// =============================================================================
+
+export function createCratesTokioFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Crates.io Downloads: Tokio',
+    description: `Daily download counts for the Tokio Rust async runtime from crates.io.
+
+The de facto standard async runtime for Rust. Very high download volume as
+a dependency of Axum, Tonic, and most Rust web services.
+
+**Source:** crates.io API
+**Update:** Daily (~90 days rolling window)`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['crates', 'rust', 'tokio', 'async', 'downloads', 'daily', 'developer'],
+    unit: 'downloads/day',
+    coverage: { start: Date.now() - 90 * 86400000, end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://crates.io/api/v1/crates/tokio/downloads', provider: 'crates.io', method: 'Public REST API (no key, User-Agent required)', metadata: { crateName: 'tokio' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://crates.io/data-access', notes: 'Crates.io public download stats' },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createCratesSerDeFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Crates.io Downloads: Serde',
+    description: `Daily download counts for the Serde Rust serialization framework from crates.io.
+
+The most downloaded Rust crate. Almost every Rust project that handles JSON or data
+structures depends on serde. Excellent proxy for overall Rust ecosystem health.
+
+**Source:** crates.io API
+**Update:** Daily (~90 days rolling window)`,
+    category: 'social',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['crates', 'rust', 'serde', 'serialization', 'downloads', 'daily', 'developer'],
+    unit: 'downloads/day',
+    coverage: { start: Date.now() - 90 * 86400000, end: Date.now(), frequency: 'daily', timezone: 'UTC' },
+    source: { url: 'https://crates.io/api/v1/crates/serde/downloads', provider: 'crates.io', method: 'Public REST API (no key, User-Agent required)', metadata: { crateName: 'serde' } },
+    license: { type: 'public_domain', redistributionAllowed: true, url: 'https://crates.io/data-access', notes: 'Crates.io public download stats' },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
 // Bootstrap Feed Registry
 // =============================================================================
 
@@ -2370,6 +2858,35 @@ export function getBootstrapFeeds(): FeedMetadata[] {
     createNPMTypeScriptFeed(),
     createNPMOpenAIFeed(),
     createNPMLangChainFeed(),
+    // Blockchain.info
+    createBitcoinHashRateFeed(),
+    createBitcoinTxCountFeed(),
+    createBitcoinDifficultyFeed(),
+    // PyPI Downloads
+    createPyPITorchFeed(),
+    createPyPINumpyFeed(),
+    createPyPIOpenAIFeed(),
+    // arXiv Paper Counts
+    createArXivCSAIFeed(),
+    createArXivCSLGFeed(),
+    // CO2 / Mauna Loa
+    createMaunaLoaCO2Feed(),
+    // ECB Interest Rates
+    createECBDepositRateFeed(),
+    createECBEuribor3MFeed(),
+    // Solar Activity
+    createSolarActivityFeed(),
+    // HackerNews Story Counts
+    createHNBitcoinFeed(),
+    createHNOpenAIFeed(),
+    createHNRustFeed(),
+    // IMF DataMapper
+    createIMFUSGDPFeed(),
+    createIMFChinaGDPFeed(),
+    createIMFWorldInflationFeed(),
+    // Crates.io Downloads
+    createCratesTokioFeed(),
+    createCratesSerDeFeed(),
   ];
 }
 

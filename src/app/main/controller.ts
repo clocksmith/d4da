@@ -27,6 +27,15 @@ import {
   FearGreedFetcher,
   DefiLlamaFetcher,
   NPMFetcher,
+  BlockchainFetcher,
+  PyPIFetcher,
+  ArXivFetcher,
+  CO2Fetcher,
+  ECBFetcher,
+  SolarFetcher,
+  HackerNewsFetcher,
+  IMFFetcher,
+  CratesFetcher,
 } from '../../data/fetchers';
 import { createVerifiedData, serializeForTransfer, verifyDataPacket, verifiedDataRegistry, type VerifiedDataPacket } from '../../network/verified-data';
 import { getApiKey } from '../../lib/api-keys';
@@ -133,45 +142,21 @@ const PROVIDER_LICENSES: Record<string, LicenseInfo> = {
   feargreed: { type: 'cc_by', shareable: true, url: 'https://alternative.me/crypto/fear-and-greed-index/' },
   defillama: { type: 'cc0', shareable: true, url: 'https://defillama.com/docs/api' },
   npm: { type: 'public_domain', shareable: true, url: 'https://github.com/npm/registry/blob/main/docs/download-counts.md' },
+  blockchain: { type: 'public_domain', shareable: true, url: 'https://www.blockchain.com/explorer/api' },
+  pypi: { type: 'public_domain', shareable: true, url: 'https://pypistats.org/' },
+  arxiv: { type: 'cc0', shareable: true, url: 'https://arxiv.org/help/license' },
+  co2: { type: 'public_domain', shareable: true, url: 'https://gml.noaa.gov/ccgg/trends/' },
+  ecb_sdw: { type: 'public_domain', shareable: true, url: 'https://www.ecb.europa.eu/stats/' },
+  solar: { type: 'public_domain', shareable: true, url: 'https://www.swpc.noaa.gov/' },
+  hackernews: { type: 'cc0', shareable: true, url: 'https://hn.algolia.com/api' },
+  imf: { type: 'public_domain', shareable: true, url: 'https://www.imf.org/en/Publications/WEO' },
+  crates: { type: 'public_domain', shareable: true, url: 'https://crates.io/data-access' },
 };
 
-// Example QUESTIONS: 8 financial-first correlation queries.
-// FRED key-required (Q1-Q4) sorted down dynamically when key missing.
-// Free questions (Q5-Q8) each use 3 sources for richer cross-category exploration.
+// Example QUESTIONS: 8 correlation queries — free first, FRED-required last.
+// Free questions (Q1-Q4) each use 3 sources for richer cross-category exploration.
+// FRED key-required (Q5-Q8) unlocked when API key is configured.
 const EXAMPLE_QUESTIONS = [
-  // --- FRED key-required (sorted down dynamically when key missing) ---
-  {
-    question: 'Does gold rally when the dollar weakens?',
-    description: 'London gold fix vs broad USD index — the classic inverse',
-    datasets: [
-      { id: 'gold_price_london_fix_fred', label: 'Gold (FRED)', provider: 'fred', params: { seriesId: 'GOLDAMGBD228NLBM' } },
-      { id: 'us_dollar_index_fred', label: 'Dollar Index (FRED)', provider: 'fred', params: { seriesId: 'DTWEXBGS' } },
-    ],
-  },
-  {
-    question: 'Did rate hikes crater equities?',
-    description: 'Fed Funds Rate vs S&P 500 — monetary policy meets the stock market',
-    datasets: [
-      { id: 'federal_funds_effective_rate_f', label: 'Fed Funds Rate (FRED)', provider: 'fred', params: { seriesId: 'DFF' } },
-      { id: 's_p_500_index_fred', label: 'S&P 500 (FRED)', provider: 'fred', params: { seriesId: 'SP500' } },
-    ],
-  },
-  {
-    question: 'Do rate hikes kill DeFi?',
-    description: 'Fed Funds Rate vs DeFi TVL — the 2022 rate-hike exodus',
-    datasets: [
-      { id: 'federal_funds_effective_rate_f', label: 'Fed Funds Rate (FRED)', provider: 'fred', params: { seriesId: 'DFF' } },
-      { id: 'defi_global_tvl_defi_llama', label: 'DeFi Global TVL', provider: 'defillama', params: {} },
-    ],
-  },
-  {
-    question: 'Does oil drive inflation?',
-    description: 'WTI crude oil vs Consumer Price Index — energy as the inflation accelerant',
-    datasets: [
-      { id: 'wti_crude_oil_price_fred', label: 'WTI Oil (FRED)', provider: 'fred', params: { seriesId: 'DCOILWTICO' } },
-      { id: 'consumer_price_index_fred', label: 'CPI (FRED)', provider: 'fred', params: { seriesId: 'CPIAUCSL' } },
-    ],
-  },
   // --- Free sources (no API key needed), 3 sources each ---
   {
     question: 'Does crypto fear hit Bitcoin and DeFi in sync?',
@@ -209,19 +194,103 @@ const EXAMPLE_QUESTIONS = [
       { id: 'jpy_usd_exchange_rate_ecb', label: 'JPY/USD (ECB)', provider: 'frankfurter', params: { currency: 'JPY', days: 365 } },
     ],
   },
+  // --- FRED key-required ---
+  {
+    question: 'Does gold rally when the dollar weakens?',
+    description: 'London gold fix vs broad USD index — the classic inverse',
+    datasets: [
+      { id: 'gold_price_london_fix_fred', label: 'Gold (FRED)', provider: 'fred', params: { seriesId: 'GOLDAMGBD228NLBM' } },
+      { id: 'us_dollar_index_fred', label: 'Dollar Index (FRED)', provider: 'fred', params: { seriesId: 'DTWEXBGS' } },
+    ],
+  },
+  {
+    question: 'Did rate hikes crater equities?',
+    description: 'Fed Funds Rate vs S&P 500 — monetary policy meets the stock market',
+    datasets: [
+      { id: 'federal_funds_effective_rate_f', label: 'Fed Funds Rate (FRED)', provider: 'fred', params: { seriesId: 'DFF' } },
+      { id: 's_p_500_index_fred', label: 'S&P 500 (FRED)', provider: 'fred', params: { seriesId: 'SP500' } },
+    ],
+  },
+  {
+    question: 'Do rate hikes kill DeFi?',
+    description: 'Fed Funds Rate vs DeFi TVL — the 2022 rate-hike exodus',
+    datasets: [
+      { id: 'federal_funds_effective_rate_f', label: 'Fed Funds Rate (FRED)', provider: 'fred', params: { seriesId: 'DFF' } },
+      { id: 'defi_global_tvl_defi_llama', label: 'DeFi Global TVL', provider: 'defillama', params: {} },
+    ],
+  },
+  {
+    question: 'Does oil drive inflation?',
+    description: 'WTI crude oil vs Consumer Price Index — energy as the inflation accelerant',
+    datasets: [
+      { id: 'wti_crude_oil_price_fred', label: 'WTI Oil (FRED)', provider: 'fred', params: { seriesId: 'DCOILWTICO' } },
+      { id: 'consumer_price_index_fred', label: 'CPI (FRED)', provider: 'fred', params: { seriesId: 'CPIAUCSL' } },
+    ],
+  },
 ];
 
 // Taglines (kept lightweight; main UI shows only one at a time)
 const D4DA_TAGLINES: Array<{ text: string; styled: boolean }> = [
+  // D4DA 4 Data A_ / Data 4 D4DA A_ pairs
   { text: 'D4DA 4 Data Access', styled: true },
+  { text: 'Data 4 D4DA Access', styled: true },
   { text: 'D4DA 4 Data Archiving', styled: true },
+  { text: 'Data 4 D4DA Archiving', styled: true },
   { text: 'D4DA 4 Data Availability', styled: true },
+  { text: 'Data 4 D4DA Availability', styled: true },
   { text: 'D4DA 4 Data Analysis', styled: true },
+  { text: 'Data 4 D4DA Analysis', styled: true },
   { text: 'D4DA 4 Data Alignment', styled: true },
-  { text: 'Data 4 Decentralized Access', styled: true },
-  { text: 'Distributed 4 Data Archiving', styled: true },
-  { text: 'Durable 4 Data Availability', styled: true },
+  { text: 'Data 4 D4DA Alignment', styled: true },
+  { text: 'D4DA 4 Data Attestation', styled: true },
+  { text: 'Data 4 D4DA Attestation', styled: true },
+  { text: 'D4DA 4 Data Auditability', styled: true },
+  { text: 'Data 4 D4DA Auditability', styled: true },
+  { text: 'D4DA 4 Data Accountability', styled: true },
+  { text: 'Data 4 D4DA Accountability', styled: true },
+  { text: 'D4DA 4 Data Authenticity', styled: true },
+  { text: 'Data 4 D4DA Authenticity', styled: true },
+  { text: 'D4DA 4 Data Assurance', styled: true },
+  { text: 'Data 4 D4DA Assurance', styled: true },
+  { text: 'D4DA 4 Data Aggregation', styled: true },
+  { text: 'Data 4 D4DA Aggregation', styled: true },
+  // D4DA 4 D_ A_ / Data 4 D_ A_ pairs
+  { text: 'D4DA 4 Decentralized Archives', styled: true },
+  { text: 'Data 4 Decentralized Archives', styled: true },
+  { text: 'D4DA 4 Distributed Accountability', styled: true },
+  { text: 'Data 4 Distributed Accountability', styled: true },
+  { text: 'D4DA 4 Durable Attestation', styled: true },
+  { text: 'Data 4 Durable Attestation', styled: true },
+  { text: 'D4DA 4 Democratic Accountability', styled: true },
+  { text: 'Data 4 Democratic Accountability', styled: true },
 ];
+
+const TAGLINE_NO_REPEAT = 16;
+const TAGLINE_AWORD_WEIGHT = 3; // unused A-word gets this multiplier vs 1
+
+function pickNextTagline(history: number[]): number {
+  const historySet = new Set(history);
+  const recentAWords = new Set(
+    history.map((i) => D4DA_TAGLINES[i]!.text.split(' ').pop()!.toLowerCase())
+  );
+
+  const candidates = D4DA_TAGLINES.map((_, i) => i).filter((i) => !historySet.has(i));
+  // Fall back to full list if history has consumed everything (shouldn't happen with 30 entries)
+  const pool = candidates.length > 0 ? candidates : D4DA_TAGLINES.map((_, i) => i);
+
+  const weights = pool.map((i) => {
+    const aWord = D4DA_TAGLINES[i]!.text.split(' ').pop()!.toLowerCase();
+    return recentAWords.has(aWord) ? 1 : TAGLINE_AWORD_WEIGHT;
+  });
+
+  const total = weights.reduce((a, b) => a + b, 0);
+  let rand = Math.random() * total;
+  for (let j = 0; j < pool.length; j++) {
+    rand -= weights[j]!;
+    if (rand <= 0) return pool[j]!;
+  }
+  return pool[pool.length - 1]!;
+}
 
 function parseUrl(value: string): URL | null {
   try {
@@ -363,6 +432,12 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
         supported: true,
       };
     }
+    if (provider.includes('noaa gml') || provider.includes('mauna loa')) {
+      return { id, label: feed.name, provider: 'co2', params: { days: meta.days ?? 365 }, category: feed.category, tags: feed.tags, supported: true };
+    }
+    if (provider.includes('noaa swpc') || provider.includes('swpc')) {
+      return { id, label: feed.name, provider: 'solar', params: {}, category: feed.category, tags: feed.tags, supported: true };
+    }
     if (provider.includes('noaa')) {
       return {
         id,
@@ -487,6 +562,9 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
         supported: true,
       };
     }
+    if (provider.includes('ecb sdw') || provider === 'ecb statistical data warehouse') {
+      return { id, label: feed.name, provider: 'ecb_sdw', params: { seriesKey: meta.seriesKey ?? 'FM/B.U2.EUR.1M_RATE.MR.A' }, category: feed.category, tags: feed.tags, supported: true };
+    }
     if (provider.includes('frankfurter') || provider.includes('ecb')) {
       return {
         id,
@@ -530,6 +608,24 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
         tags: feed.tags,
         supported: true,
       };
+    }
+    if (provider.includes('blockchain.info') || provider === 'blockchain') {
+      return { id, label: feed.name, provider: 'blockchain', params: { metric: meta.metric ?? 'hash-rate' }, category: feed.category, tags: feed.tags, supported: true };
+    }
+    if (provider === 'pypi' || provider.includes('pypistats')) {
+      return { id, label: feed.name, provider: 'pypi', params: { packageName: meta.packageName ?? 'numpy' }, category: feed.category, tags: feed.tags, supported: true };
+    }
+    if (provider === 'arxiv') {
+      return { id, label: feed.name, provider: 'arxiv', params: { category: meta.category ?? 'cs.AI' }, category: feed.category, tags: feed.tags, supported: true, limitations: ['arXiv counts are seed-only; requires many API calls to compute'] };
+    }
+    if (provider === 'hackernews algolia' || provider.includes('hackernews') || provider.includes('hacker news algolia')) {
+      return { id, label: feed.name, provider: 'hackernews', params: { keyword: meta.keyword ?? 'bitcoin', weeks: meta.weeks ?? 52 }, category: feed.category, tags: feed.tags, supported: true };
+    }
+    if (provider === 'imf datamapper' || provider.includes('imf')) {
+      return { id, label: feed.name, provider: 'imf', params: { indicator: meta.indicator ?? 'NGDP_RPCH', countryCode: meta.countryCode ?? 'USA' }, category: feed.category, tags: feed.tags, supported: true };
+    }
+    if (provider === 'crates.io' || provider.includes('crates.io')) {
+      return { id, label: feed.name, provider: 'crates', params: { crateName: meta.crateName ?? 'tokio' }, category: feed.category, tags: feed.tags, supported: true };
     }
 
     // Keep everything visible in the UI (do not drop catalog entries)
@@ -650,6 +746,7 @@ export function useMainController() {
   const [displayedText, setDisplayedText] = useState(D4DA_TAGLINES[0].text);
   const [taglineVisible, setTaglineVisible] = useState(true);
   const [fourAnimKey, setFourAnimKey] = useState(0);
+  const taglineHistoryRef = useRef<number[]>([0]);
 
   // Demo waveform cycling
   const [waveformIndex, setWaveformIndex] = useState(0);
@@ -1187,7 +1284,9 @@ export function useMainController() {
     const runId = demoRunIdRef.current;
 
     const cycleInterval = setInterval(async () => {
-      taglineIdx = (taglineIdx + 1) % D4DA_TAGLINES.length;
+      if (document.hidden) return; // skip while tab is in background — prevents queued callback storm on return
+      taglineIdx = pickNextTagline(taglineHistoryRef.current);
+      taglineHistoryRef.current = [...taglineHistoryRef.current, taglineIdx].slice(-TAGLINE_NO_REPEAT);
       setTaglineIndex(taglineIdx);
       const tagline = D4DA_TAGLINES[taglineIdx]!;
       const newText = tagline.text;
@@ -1678,6 +1777,150 @@ export function useMainController() {
           }
           break;
         }
+        case 'blockchain': {
+          try {
+            const fetcher = new BlockchainFetcher();
+            const result = await fetcher.fetchSeries(query.params.metric as string);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[Blockchain] API failed, using demo data:', e);
+            const { createDemoBlockchainData } = await import('../../data/fetchers/blockchain');
+            points = createDemoBlockchainData(query.params.metric as string ?? 'hash-rate').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'pypi': {
+          try {
+            const fetcher = new PyPIFetcher();
+            const result = await fetcher.fetchSeries(query.params.packageName as string);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[PyPI] API failed, using demo data:', e);
+            const { createDemoPyPIData } = await import('../../data/fetchers/pypi');
+            points = createDemoPyPIData(query.params.packageName as string ?? 'numpy').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'arxiv': {
+          try {
+            const fetcher = new ArXivFetcher();
+            const result = await fetcher.fetchMonthlyCounts(query.params.category as string);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[arXiv] API failed, using demo data:', e);
+            const { createDemoArXivData } = await import('../../data/fetchers/arxiv');
+            points = createDemoArXivData(query.params.category as string ?? 'cs.AI').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (arXiv requires many requests; use seed data for best results)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'co2': {
+          try {
+            const fetcher = new CO2Fetcher();
+            const result = await fetcher.fetchSeries(query.params.days as number);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[CO2] API failed, using demo data:', e);
+            const { createDemoCO2Data } = await import('../../data/fetchers/co2');
+            points = createDemoCO2Data(query.params.days as number ?? 365).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'ecb_sdw': {
+          try {
+            const fetcher = new ECBFetcher();
+            const result = await fetcher.fetchSeries(query.params.seriesKey as string);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[ECB SDW] API failed, using demo data:', e);
+            const { createDemoECBData } = await import('../../data/fetchers/ecb');
+            points = createDemoECBData(query.params.seriesKey as string ?? 'deposit_rate').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'solar': {
+          try {
+            const fetcher = new SolarFetcher();
+            const result = await fetcher.fetchSeries();
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[Solar] API failed, using demo data:', e);
+            const { createDemoSolarData } = await import('../../data/fetchers/solar');
+            points = createDemoSolarData().map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'hackernews': {
+          try {
+            const fetcher = new HackerNewsFetcher();
+            const result = await fetcher.fetchWeeklyCounts(query.params.keyword as string, query.params.weeks as number);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[HackerNews] API failed, using demo data:', e);
+            const { createDemoHackerNewsData } = await import('../../data/fetchers/hackernews');
+            points = createDemoHackerNewsData(query.params.keyword as string ?? 'bitcoin', query.params.weeks as number ?? 52).map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'imf': {
+          try {
+            const fetcher = new IMFFetcher();
+            const result = await fetcher.fetchSeries(query.params.indicator as string, query.params.countryCode as string);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[IMF] API failed, using demo data:', e);
+            const { createDemoIMFData } = await import('../../data/fetchers/imf');
+            points = createDemoIMFData(query.params.indicator as string ?? 'NGDP_RPCH', query.params.countryCode as string ?? 'USA').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
+        case 'crates': {
+          try {
+            const fetcher = new CratesFetcher();
+            const result = await fetcher.fetchSeries(query.params.crateName as string);
+            if (!result.ok) throw new Error(result.error.message);
+            points = result.value.points.map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+          } catch (e) {
+            console.warn('[Crates.io] API failed, using demo data:', e);
+            const { createDemoCratesData } = await import('../../data/fetchers/crates');
+            points = createDemoCratesData(query.params.crateName as string ?? 'tokio').map((p) => ({ timestamp: Number(p.eventTime), value: p.value }));
+            source = 'demo';
+            note = '☡ Demo fallback (browser/network restrictions)';
+            addNotice('☡ Some sources are running in demo mode due to browser restrictions');
+          }
+          break;
+        }
         default:
           throw new Error(`Unknown provider: ${query.provider}`);
       }
@@ -1792,6 +2035,24 @@ export function useMainController() {
           return src.params.target === dataset.params.target;
         case 'npm':
           return src.params.packageName === dataset.params.packageName;
+        case 'blockchain':
+          return src.params.metric === dataset.params.metric;
+        case 'pypi':
+          return src.params.packageName === dataset.params.packageName;
+        case 'arxiv':
+          return src.params.category === dataset.params.category;
+        case 'co2':
+          return true;  // Single global CO2 series
+        case 'ecb_sdw':
+          return src.params.seriesKey === dataset.params.seriesKey;
+        case 'solar':
+          return true;  // Single solar activity series
+        case 'hackernews':
+          return src.params.keyword === dataset.params.keyword;
+        case 'imf':
+          return src.params.indicator === dataset.params.indicator && src.params.countryCode === dataset.params.countryCode;
+        case 'crates':
+          return src.params.crateName === dataset.params.crateName;
         default: return false;
       }
     }) ?? null;
@@ -1849,8 +2110,17 @@ export function useMainController() {
    * Returns matching DataSourceDefs ranked by relevance.
    */
   const searchDatasets = useCallback((query: string): SearchResult[] => {
-    return searchIndex.searchCorrelation(query);
-  }, [searchIndex]);
+    // Get a generous pool, then filter to sources the user can actually fetch
+    const KEY_PROVIDERS = ['fred', 'noaa', 'epa', 'bls'];
+    const raw = searchIndex.searchCorrelation(query, 4);
+    const available = raw.filter(r => {
+      const src = dataSources.find(s => s.id === r.entry.id);
+      if (!src || !src.supported) return false;
+      if (KEY_PROVIDERS.includes(src.provider) && !getApiKey(src.provider as 'fred' | 'noaa' | 'epa' | 'bls')) return false;
+      return true;
+    });
+    return available.slice(0, 3);
+  }, [searchIndex, dataSources]);
 
   const runQuestion = useCallback(async (question: (typeof EXAMPLE_QUESTIONS)[0], selectedIds?: Set<string>) => {
     setSeries([]);
