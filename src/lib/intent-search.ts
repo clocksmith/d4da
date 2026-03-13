@@ -130,6 +130,7 @@ function editDistance(a: string, b: string): number {
  */
 function correctTypos(queryTokens: string[], vocabulary: Set<string>): string[] {
   return queryTokens.map(t => {
+    if (t.length < 4) return t; // too short to correct reliably
     if (vocabulary.has(t)) return t;
     let best = t;
     let bestDist = 3; // threshold: only accept distance <= 2
@@ -294,8 +295,12 @@ export class IntentSearchIndex {
    * Parses "X vs Y" patterns and searches for each part.
    */
   searchCorrelation(query: string, topPerSide: number = 3): SearchResult[] {
+    // Strip trailing/leading separator words ("oil vs" → "oil", "vs inflation" → "inflation")
+    const cleaned = query.replace(/^(?:vs\.?|versus|and|compared\s+to|against)\s+/i, '')
+                         .replace(/\s+(?:vs\.?|versus|and|compared\s+to|against)$/i, '');
+
     // Split on "vs", "versus", "and", "compared to", "against"
-    const parts = query.split(/\s+(?:vs\.?|versus|and|compared\s+to|against)\s+/i);
+    const parts = cleaned.split(/\s+(?:vs\.?|versus|and|compared\s+to|against)\s+/i);
 
     if (parts.length >= 2) {
       // Search each side independently, deduplicate
@@ -316,7 +321,7 @@ export class IntentSearchIndex {
     }
 
     // Fallback: single search
-    return this.search(query, topPerSide * 2);
+    return this.search(cleaned, topPerSide * 2);
   }
 
   /** Number of indexed entries. */

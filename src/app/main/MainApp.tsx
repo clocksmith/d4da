@@ -144,6 +144,7 @@ export function MainApp() {
     fetchSeries,
     runQuestion,
     runSearchQuery,
+    searchDatasets,
   } = useMainController();
 
   const isLoadingAny = loadingIds.size > 0;
@@ -163,14 +164,36 @@ export function MainApp() {
     return missing;
   }, [keyVersion]);
 
-  const hiddenSourceCount = useMemo(() => {
-    return dataSources.filter((src) => {
+  // Free-text search state (declared early so prioritySources memo can reference it)
+  const [searchText, setSearchText] = useState('');
+  const [searchMatchIds, setSearchMatchIds] = useState<Set<string>>(new Set());
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Partition sources: "priority" (active, loading, highlighted, previewed, search-matched) vs rest
+  const { prioritySources, collapsedCount } = useMemo(() => {
+    const priority: typeof dataSources = [];
+    let collapsed = 0;
+    for (const src of dataSources) {
       const isActive = series.some((s) => s.id === src.id);
-      if (isActive) return false;
-      const needsKey = KEY_REQUIRED_PROVIDERS.has(src.provider) && missingKeyProviders.has(src.provider);
-      return needsKey || !src.supported;
-    }).length;
-  }, [dataSources, missingKeyProviders, series]);
+      const isPriority =
+        isActive ||
+        loadingIds.has(src.id) ||
+        highlightedSourceIds.has(src.id) ||
+        previewSourceIds.has(src.id) ||
+        searchMatchIds.has(src.id);
+      if (isPriority) {
+        priority.push(src);
+      } else if (!showAllSources) {
+        collapsed++;
+      } else {
+        // showAllSources: include everything except unsupported/key-gated
+        const needsKey = KEY_REQUIRED_PROVIDERS.has(src.provider) && missingKeyProviders.has(src.provider);
+        if (needsKey || !src.supported) collapsed++;
+        else priority.push(src);
+      }
+    }
+    return { prioritySources: priority, collapsedCount: collapsed };
+  }, [dataSources, series, loadingIds, highlightedSourceIds, previewSourceIds, searchMatchIds, showAllSources, missingKeyProviders]);
 
   // Sort questions: fully-available first, key-gated last (re-sorts when keys are added)
   const sortedQuestions = useMemo(() => {
@@ -201,15 +224,34 @@ export function MainApp() {
 
   const [emphasizedIds, setEmphasizedIds] = useState<Set<string> | null>(null);
 
-  // Free-text search
-  const [searchText, setSearchText] = useState('');
+  // Free-text search — live debounced handlers
+  const handleSearchInput = useCallback((value: string) => {
+    setSearchText(value);
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    const q = value.trim();
+    if (!q) {
+      setSearchMatchIds(new Set());
+      return;
+    }
+    searchDebounceRef.current = setTimeout(() => {
+      const results = searchDatasets(q);
+      setSearchMatchIds(new Set(results.map(r => r.entry.id)));
+    }, 150);
+  }, [searchDatasets]);
+
   const handleSearchSubmit = useCallback((e: Event) => {
     e.preventDefault();
     const q = searchText.trim();
     if (!q || isLoadingAny) return;
     runSearchQuery(q);
     setSearchText('');
+    setSearchMatchIds(new Set());
   }, [searchText, isLoadingAny, runSearchQuery]);
+
+  // Clean up debounce on unmount
+  useEffect(() => () => {
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+  }, []);
 
   // Carousel
   const carouselTrackRef = useRef<HTMLDivElement>(null);
@@ -431,24 +473,47 @@ export function MainApp() {
           </div>
 
           <form onSubmit={handleSearchSubmit} style={{ marginBottom: 'var(--d4-space-6)' }}>
-            <div className="d4-search" style={{ display: 'flex', gap: 'var(--d4-space-4)' }}>
-              <input
-                className="d4-input"
-                type="text"
-                placeholder="oil vs inflation, bitcoin vs developer activity..."
-                value={searchText}
-                onInput={(e) => setSearchText((e.target as HTMLInputElement).value)}
-                disabled={isLoadingAny}
-                style={{ flex: 1 }}
-              />
-              <button
-                type="submit"
-                className="d4-btn d4-btn--sm d4-btn--primary"
-                disabled={isLoadingAny || !searchText.trim()}
-              >
-                Search
-              </button>
-            </div>
+            <input
+              className="d4-input"
+              type="text"
+              placeholder="oil vs inflation, bitcoin vs developer activity..."
+              value={searchText}
+              onInput={(e) => handleSearchInput((e.target as HTMLInputElement).value)}
+              disabled={isLoadingAny}
+              style={{ width: '100%' }}
+            />
+            {searchMatchIds.size > 0 && (
+              <div style={{ display: 'flex', gap: 'var(--d4-space-3)', flexWrap: 'wrap', marginTop: 'var(--d4-space-4)' }}>
+                <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)', alignSelf: 'center' }}>
+                  {searchMatchIds.size} matched
+                </span>
+                {dataSources
+                  .filter(s => searchMatchIds.has(s.id))
+                  .map(s => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className="d4-btn d4-btn--sm"
+                      onClick={() => fetchSeries(s)}
+                      disabled={isLoadingAny || !s.supported}
+                      style={{
+                        borderColor: 'var(--d4-color-lime)',
+                        background: 'var(--d4-color-lime-glow)',
+                        boxShadow: '0 0 0 1px var(--d4-color-lime), 0 0 8px rgba(218, 249, 2, 0.15)',
+                      }}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                <button
+                  type="submit"
+                  className="d4-btn d4-btn--sm d4-btn--primary"
+                  disabled={isLoadingAny}
+                >
+                  Fetch all
+                </button>
+              </div>
+            )}
           </form>
 
           <div
@@ -488,38 +553,31 @@ export function MainApp() {
 
           <div
             className="d4-section-title"
-            style={{ marginTop: 'var(--d4-space-10)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: hiddenSourceCount > 0 ? 'pointer' : undefined, userSelect: 'none' }}
-            onClick={() => hiddenSourceCount > 0 && setShowAllSources((v) => !v)}
+            style={{ marginTop: 'var(--d4-space-10)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', userSelect: 'none' }}
+            onClick={() => setShowAllSources((v) => !v)}
           >
             <span>
               <span className="d4-text-lime">$</span> sources --add
-              {!showAllSources && hiddenSourceCount > 0 && (
+              {collapsedCount > 0 && (
                 <span className="d4-badge d4-badge--neutral" style={{ marginLeft: 'var(--d4-space-4)' }}>
-                  {hiddenSourceCount} hidden
+                  +{collapsedCount} more
                 </span>
               )}
             </span>
-            {hiddenSourceCount > 0 && (
-              <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
-                {showAllSources ? '▲ hide' : '▼ show all'}
-              </span>
-            )}
+            <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
+              {showAllSources ? '▲ collapse' : '▼ show all'}
+            </span>
           </div>
 
           <div className="d4-flex" style={{ flexWrap: 'wrap', gap: 'var(--d4-space-4)' }}>
-            {dataSources.filter((src) => {
-              if (showAllSources) return true;
-              const isActive = series.some((s) => s.id === src.id);
-              if (isActive) return true;
-              const needsKey = KEY_REQUIRED_PROVIDERS.has(src.provider) && missingKeyProviders.has(src.provider);
-              return !needsKey && src.supported;
-            }).map((src) => {
+            {prioritySources.map((src) => {
               const isActive = series.some((s) => s.id === src.id);
               const isLoading = loadingIds.has(src.id);
               const activeSeries = series.find((s) => s.id === src.id) ?? null;
               const isP2PReady = !activeSeries && p2pAvailableIds.has(src.id);
               const isHighlighted = !activeSeries && highlightedSourceIds.has(src.id);
               const isPreview = !activeSeries && previewSourceIds.has(src.id);
+              const isSearchMatch = !activeSeries && searchMatchIds.has(src.id);
               const needsKey = KEY_REQUIRED_PROVIDERS.has(src.provider) && missingKeyProviders.has(src.provider);
               const disabled = !src.supported || isLoading;
               const titleParts = [
@@ -545,9 +603,9 @@ export function MainApp() {
                     alignItems: 'center',
                     gap: 'var(--d4-space-3)',
                     opacity: needsKey && !isActive ? 0.45 : undefined,
-                    boxShadow: isPreview ? '0 0 0 1px var(--d4-color-lime), 0 0 10px rgba(218, 249, 2, 0.15)' : undefined,
-                    background: isPreview ? 'var(--d4-color-lime-glow)' : isHighlighted ? 'rgba(218, 249, 2, 0.08)' : undefined,
-                    borderWidth: isPreview ? '1px' : undefined,
+                    boxShadow: (isPreview || isSearchMatch) ? '0 0 0 1px var(--d4-color-lime), 0 0 10px rgba(218, 249, 2, 0.15)' : undefined,
+                    background: (isPreview || isSearchMatch) ? 'var(--d4-color-lime-glow)' : isHighlighted ? 'rgba(218, 249, 2, 0.08)' : undefined,
+                    borderWidth: (isPreview || isSearchMatch) ? '1px' : undefined,
                   }}
                 >
                   <span>

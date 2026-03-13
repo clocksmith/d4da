@@ -110,6 +110,128 @@ async function fetchNpm(packageName: string, days: number): Promise<Point[]> {
   return (data.downloads ?? []).map((d) => ({ t: new Date(d.day).getTime(), v: d.downloads }));
 }
 
+async function fetchBlockchain(metric: string): Promise<Point[]> {
+  const url = `https://api.blockchain.info/charts/${metric}?timespan=2years&format=json&cors=true`;
+  const data = (await fetchJSON(url)) as { values: Array<{ x: number; y: number }> };
+  return (data.values ?? []).map((d) => ({ t: d.x * 1000, v: d.y }));
+}
+
+async function fetchPyPI(packageName: string): Promise<Point[]> {
+  const url = `https://pypistats.org/api/packages/${encodeURIComponent(packageName)}/overall?mirrors=false`;
+  const data = (await fetchJSON(url)) as { data: Array<{ category: string; date: string; downloads: number }> };
+  return (data.data ?? [])
+    .filter((d) => d.category === 'without_mirrors')
+    .map((d) => ({ t: new Date(d.date).getTime(), v: d.downloads }))
+    .sort((a, b) => a.t - b.t);
+}
+
+async function fetchCO2(): Promise<Point[]> {
+  const url = 'https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_daily_mlo.csv';
+  const resp = await fetch(url, { headers: { 'User-Agent': 'd4da-seed/1.0' } });
+  if (!resp.ok) return [];
+  const text = await resp.text();
+  const points: Point[] = [];
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const parts = trimmed.split(/\s+/);
+    if (parts.length < 5) continue;
+    const year = parseInt(parts[0] ?? '', 10);
+    const month = parseInt(parts[1] ?? '', 10);
+    const day = parseInt(parts[2] ?? '', 10);
+    const co2 = parseFloat(parts[4] ?? '');
+    if (isNaN(year) || isNaN(month) || isNaN(day) || isNaN(co2) || co2 < 0) continue;
+    points.push({ t: new Date(Date.UTC(year, month - 1, day)).getTime(), v: co2 });
+  }
+  return points.sort((a, b) => a.t - b.t);
+}
+
+async function fetchECB(seriesKey: string): Promise<Point[]> {
+  const parts = seriesKey.split('/');
+  const flowRef = parts[0] ?? 'FM';
+  const key = parts[1] ?? seriesKey;
+  const url = `https://data-api.ecb.europa.eu/service/data/${flowRef}/${key}?format=jsondata&detail=dataonly`;
+  const data = (await fetchJSON(url, { Accept: 'application/json' })) as {
+    dataSets: Array<{ series: Record<string, { observations: Record<string, number[]> }> }>;
+    structure: { dimensions: { observation: Array<{ id: string; values: Array<{ id: string }> }> } };
+  };
+  const dataset = data.dataSets[0];
+  const structure = data.structure;
+  if (!dataset || !structure) return [];
+  const timeDim = structure.dimensions.observation.find((d) => d.id === 'TIME_PERIOD');
+  const timePeriods = timeDim?.values ?? [];
+  const firstKey = Object.keys(dataset.series)[0];
+  if (!firstKey) return [];
+  const observations = dataset.series[firstKey]?.observations ?? {};
+  const points: Point[] = [];
+  for (const [idx, vals] of Object.entries(observations)) {
+    const period = timePeriods[parseInt(idx, 10)];
+    const value = vals[0];
+    if (!period || value === undefined) continue;
+    const periodId = period.id ?? '';
+    let t: number;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(periodId)) t = new Date(periodId).getTime();
+    else if (/^\d{4}-\d{2}$/.test(periodId)) t = new Date(`${periodId}-01`).getTime();
+    else if (/^\d{4}$/.test(periodId)) t = new Date(`${periodId}-01-01`).getTime();
+    else continue;
+    if (!isNaN(t)) points.push({ t, v: value });
+  }
+  return points.sort((a, b) => a.t - b.t);
+}
+
+async function fetchSolar(): Promise<Point[]> {
+  const url = 'https://services.swpc.noaa.gov/json/solar-cycle/observed-solar-cycle-indices.json';
+  const data = (await fetchJSON(url)) as Array<{ 'time-tag': string; ssn: number }>;
+  return data
+    .filter((d) => /^\d{4}-\d{2}$/.test(d['time-tag']) && d.ssn >= 0)
+    .map((d) => ({ t: new Date(`${d['time-tag']}-01`).getTime(), v: d.ssn }))
+    .sort((a, b) => a.t - b.t);
+}
+
+async function fetchHackerNews(keyword: string, weeks: number): Promise<Point[]> {
+  const weekMs = 7 * 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const points: Point[] = [];
+  for (let i = weeks - 1; i >= 0; i--) {
+    const weekStart = now - (i + 1) * weekMs;
+    const weekEnd = now - i * weekMs;
+    const startUnix = Math.floor(weekStart / 1000);
+    const endUnix = Math.floor(weekEnd / 1000);
+    const url = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(keyword)}&tags=story&numericFilters=created_at_i>${startUnix},created_at_i<${endUnix}&hitsPerPage=0`;
+    const data = (await fetchJSON(url)) as { nbHits: number };
+    points.push({ t: weekStart, v: data.nbHits });
+    // Small delay to be respectful of rate limits
+    if (i > 0) await new Promise((r) => setTimeout(r, 150));
+  }
+  return points;
+}
+
+async function fetchIMF(indicator: string, countryCode: string): Promise<Point[]> {
+  const url = `https://www.imf.org/external/datamapper/api/v1/${encodeURIComponent(indicator)}/${encodeURIComponent(countryCode)}`;
+  const data = (await fetchJSON(url, { Accept: 'application/json' })) as {
+    values: Record<string, Record<string, Record<string, number | null>>>;
+  };
+  const countryData = data.values[indicator]?.[countryCode] ?? {};
+  return Object.entries(countryData)
+    .filter(([, v]) => v !== null)
+    .map(([year, v]) => ({ t: new Date(Date.UTC(parseInt(year, 10), 0, 1)).getTime(), v: v as number }))
+    .sort((a, b) => a.t - b.t);
+}
+
+async function fetchCrates(crateName: string): Promise<Point[]> {
+  const url = `https://crates.io/api/v1/crates/${encodeURIComponent(crateName)}/downloads`;
+  const data = (await fetchJSON(url, { 'User-Agent': 'd4da-seed/1.0 (https://github.com/d4da)' })) as {
+    version_downloads: Array<{ version: string; downloads: number; date: string }>;
+  };
+  const dailyTotals = new Map<string, number>();
+  for (const vd of data.version_downloads ?? []) {
+    dailyTotals.set(vd.date, (dailyTotals.get(vd.date) ?? 0) + vd.downloads);
+  }
+  return Array.from(dailyTotals.entries())
+    .map(([date, v]) => ({ t: new Date(date).getTime(), v }))
+    .sort((a, b) => a.t - b.t);
+}
+
 async function fetchWikipedia(article: string, days: number): Promise<Point[]> {
   const end = new Date();
   const start = new Date(end.getTime() - days * 86_400_000);
@@ -276,6 +398,40 @@ const SERIES: Array<{
   { id: 'nyc_daily_temperature_open_met', label: 'NYC Daily Temperature (Open-Meteo)', fetch: () => fetchOpenMeteo(40.7128, -74.0060, 365) },
   { id: 'npm_downloads_langchain',        label: 'NPM Downloads: LangChain',           fetch: () => fetchNpm('langchain', 365) },
   { id: 'ethereum_interest_wikipedia',    label: 'Ethereum Interest (Wikipedia)',       fetch: () => fetchWikipedia('Ethereum', 365) },
+
+  // Blockchain.info
+  { id: 'bitcoin_hash_rate_blockchain_i', label: 'Bitcoin Hash Rate (blockchain.info)',          fetch: () => fetchBlockchain('hash-rate') },
+  { id: 'bitcoin_daily_transactions_blo', label: 'Bitcoin Daily Transactions (blockchain.info)', fetch: () => fetchBlockchain('n-transactions') },
+  { id: 'bitcoin_mining_difficulty_bloc', label: 'Bitcoin Mining Difficulty (blockchain.info)',  fetch: () => fetchBlockchain('difficulty') },
+
+  // PyPI
+  { id: 'pypi_downloads_pytorch',         label: 'PyPI Downloads: PyTorch',            fetch: () => fetchPyPI('torch') },
+  { id: 'pypi_downloads_numpy',           label: 'PyPI Downloads: NumPy',              fetch: () => fetchPyPI('numpy') },
+  { id: 'pypi_downloads_openai_sdk',      label: 'PyPI Downloads: OpenAI SDK',         fetch: () => fetchPyPI('openai') },
+
+  // CO2
+  { id: 'mauna_loa_co2_noaa_gml',         label: 'Mauna Loa CO2 (NOAA GML)',           fetch: () => fetchCO2() },
+
+  // ECB
+  { id: 'ecb_deposit_facility_rate',      label: 'ECB Deposit Facility Rate',          fetch: () => fetchECB('FM/B.U2.EUR.1M_RATE.MR.A') },
+  { id: 'euribor_3_month_rate_ecb',       label: 'EURIBOR 3-Month Rate (ECB)',         fetch: () => fetchECB('FM/B.U2.EUR.3M_EURIBOR3MD_.R.A') },
+
+  // Solar
+  { id: 'solar_activity_sunspot_number_', label: 'Solar Activity: Sunspot Number (NOAA SWPC)', fetch: () => fetchSolar() },
+
+  // HackerNews
+  { id: 'hn_stories_bitcoin_algolia',     label: 'HN Stories: Bitcoin (Algolia)',      fetch: () => fetchHackerNews('bitcoin', 52) },
+  { id: 'hn_stories_openai_algolia',      label: 'HN Stories: OpenAI (Algolia)',       fetch: () => fetchHackerNews('openai', 52) },
+  { id: 'hn_stories_rust_language_algol', label: 'HN Stories: Rust Language (Algolia)', fetch: () => fetchHackerNews('rust', 52) },
+
+  // IMF
+  { id: 'us_real_gdp_growth_imf',         label: 'US Real GDP Growth (IMF)',           fetch: () => fetchIMF('NGDP_RPCH', 'USA') },
+  { id: 'china_real_gdp_growth_imf',      label: 'China Real GDP Growth (IMF)',        fetch: () => fetchIMF('NGDP_RPCH', 'CHN') },
+  { id: 'world_inflation_rate_imf',       label: 'World Inflation Rate (IMF)',         fetch: () => fetchIMF('PCPIPCH', 'WORLD') },
+
+  // Crates.io
+  { id: 'crates_io_downloads_tokio',      label: 'Crates.io Downloads: Tokio',        fetch: () => fetchCrates('tokio') },
+  { id: 'crates_io_downloads_serde',      label: 'Crates.io Downloads: Serde',        fetch: () => fetchCrates('serde') },
 ];
 
 // ---------------------------------------------------------------------------
