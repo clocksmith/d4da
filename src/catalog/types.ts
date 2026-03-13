@@ -210,6 +210,8 @@ export type Category =
   | 'health'
   | 'social'
   | 'environment'
+  | 'energy'
+  | 'mobility'
   | 'custom';
 
 // =============================================================================

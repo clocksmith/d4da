@@ -11,9 +11,6 @@
 import type { DatabaseService } from '../lib/db';
 import type { BiTemporalPoint } from '../lib/types';
 
-const SEED_VERSION = 'v1';
-const SEED_KEY = `d4da:seeded:${SEED_VERSION}`;
-
 interface SeedEntry {
   /** Series ID — must match the ID produced by buildDataSources(). */
   id: string;
@@ -31,17 +28,14 @@ interface SeedFile {
 
 /**
  * Seeds the database from the bundled seed file if not already done.
- * Safe to call multiple times — idempotent via localStorage marker +
- * per-series existence check.
+ * Safe to call multiple times — idempotent via per-series existence check.
+ *
+ * Note: we don't gate on a localStorage marker because the DuckDB Wasm
+ * instance may be ephemeral (in-memory) while localStorage persists,
+ * causing the seed to be skipped on reload with an empty DB.
+ * The per-series querySeries check is fast enough and always correct.
  */
 export async function seedIfNeeded(db: DatabaseService): Promise<void> {
-  // Fast path: already seeded in this browser
-  try {
-    if (localStorage.getItem(SEED_KEY)) return;
-  } catch {
-    // localStorage unavailable (private browsing etc.) — proceed anyway
-  }
-
   try {
     const resp = await fetch('/data/seed.json');
     if (!resp.ok) return;
@@ -66,12 +60,6 @@ export async function seedIfNeeded(db: DatabaseService): Promise<void> {
       }));
 
       await db.insertPoints(points, entry.id);
-    }
-
-    try {
-      localStorage.setItem(SEED_KEY, '1');
-    } catch {
-      // ignore
     }
   } catch {
     // Non-critical — app works without seed data

@@ -2775,6 +2775,643 @@ structures depends on serde. Excellent proxy for overall Rust ecosystem health.
 }
 
 // =============================================================================
+// Yahoo Finance Feeds
+// =============================================================================
+
+export function createSilverFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Silver Futures (Yahoo Finance)',
+    description: `Daily Silver Futures (SI=F) price data from Yahoo Finance.
+
+COMEX silver futures, widely used as an industrial metal and precious metal benchmark.
+Correlates with gold, industrial demand, and inflation expectations.
+
+**Source:** Yahoo Finance
+**Update:** Daily (market days)
+**History:** From 2000 to present`,
+    category: 'commodities',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['silver', 'commodities', 'futures', 'precious-metals', 'si', 'price', 'daily'],
+    unit: 'USD',
+    coverage: {
+      start: new Date('2000-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://query1.finance.yahoo.com/v8/finance/chart/SI=F?interval=1d&range=1y',
+      provider: 'Yahoo Finance',
+      method: 'Public chart API',
+      metadata: { symbol: 'SI=F', days: 365 },
+    },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html',
+      notes: 'Public market data from Yahoo Finance',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createWTIOilYahooFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'WTI Crude Oil Futures (Yahoo Finance)',
+    description: `Daily WTI Crude Oil Futures (CL=F) price data from Yahoo Finance.
+
+NYMEX WTI crude oil futures, the primary US oil benchmark.
+Drives energy costs, inflation, and geopolitical risk assessment.
+
+**Source:** Yahoo Finance
+**Update:** Daily (market days)
+**History:** From 2000 to present`,
+    category: 'commodities',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['oil', 'wti', 'crude', 'commodities', 'futures', 'energy', 'cl', 'price', 'daily'],
+    unit: 'USD',
+    coverage: {
+      start: new Date('2000-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://query1.finance.yahoo.com/v8/finance/chart/CL=F?interval=1d&range=1y',
+      provider: 'Yahoo Finance',
+      method: 'Public chart API',
+      metadata: { symbol: 'CL=F', days: 365 },
+    },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html',
+      notes: 'Public market data from Yahoo Finance',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createSP500YahooFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'S&P 500 Index (Yahoo Finance)',
+    description: `Daily S&P 500 Index (^GSPC) from Yahoo Finance.
+
+The broad US equity benchmark tracking 500 large-cap stocks.
+Widely used as a proxy for overall market risk appetite.
+
+**Source:** Yahoo Finance
+**Update:** Daily (market days)
+**History:** From 1950 to present`,
+    category: 'equities',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['sp500', 'equities', 'stock-market', 'index', 'us', 'yahoo', 'daily'],
+    unit: 'index',
+    coverage: {
+      start: new Date('1950-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&range=1y',
+      provider: 'Yahoo Finance',
+      method: 'Public chart API',
+      metadata: { symbol: '^GSPC', days: 365 },
+    },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html',
+      notes: 'Public market data from Yahoo Finance',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createVIXFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'CBOE VIX Volatility Index (Yahoo Finance)',
+    description: `Daily CBOE Volatility Index (^VIX) from Yahoo Finance.
+
+The "fear gauge" of the stock market. Measures implied volatility of S&P 500 options.
+Values above 30 indicate high fear; below 20 indicates complacency.
+
+**Source:** Yahoo Finance
+**Update:** Daily (market days)
+**History:** From 2000 to present`,
+    category: 'equities',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['vix', 'volatility', 'fear', 'options', 'sp500', 'cboe', 'equities', 'daily'],
+    unit: 'index',
+    coverage: {
+      start: new Date('2000-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX?interval=1d&range=1y',
+      provider: 'Yahoo Finance',
+      method: 'Public chart API',
+      metadata: { symbol: '^VIX', days: 365 },
+    },
+    license: {
+      type: 'api_tos',
+      redistributionAllowed: true,
+      url: 'https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html',
+      notes: 'Public market data from Yahoo Finance',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// EIA Energy Generation Feeds
+// =============================================================================
+
+export function createEIASolarFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'US Solar Electricity Generation (EIA)',
+    description: `Monthly US solar electricity generation from the U.S. Energy Information Administration.
+
+Tracks the dramatic growth of utility-scale solar power in the United States.
+Data back to 2001 showing the exponential rise of solar capacity.
+
+**Source:** EIA Electric Power Operational Data
+**Fuel Type:** SUN (Solar)
+**Update:** Monthly
+**History:** From 2001 to present`,
+    category: 'energy',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['eia', 'solar', 'energy', 'electricity', 'generation', 'renewable', 'monthly'],
+    unit: 'thousand MWh',
+    coverage: {
+      start: new Date('2001-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'monthly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.eia.gov/v2/electricity/electric-power-operational-data/data/',
+      provider: 'EIA',
+      method: 'EIA Open Data API (key required)',
+      metadata: { fuelType: 'SUN' },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.eia.gov/about/copyrights_reuse.php',
+      notes: 'US Government public domain data',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createEIAWindFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'US Wind Electricity Generation (EIA)',
+    description: `Monthly US wind electricity generation from the U.S. Energy Information Administration.
+
+Tracks the rapid expansion of wind power capacity in the United States.
+Key indicator for renewable energy transition and grid reliability.
+
+**Source:** EIA Electric Power Operational Data
+**Fuel Type:** WND (Wind)
+**Update:** Monthly
+**History:** From 2001 to present`,
+    category: 'energy',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['eia', 'wind', 'energy', 'electricity', 'generation', 'renewable', 'monthly'],
+    unit: 'thousand MWh',
+    coverage: {
+      start: new Date('2001-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'monthly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.eia.gov/v2/electricity/electric-power-operational-data/data/',
+      provider: 'EIA',
+      method: 'EIA Open Data API (key required)',
+      metadata: { fuelType: 'WND' },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.eia.gov/about/copyrights_reuse.php',
+      notes: 'US Government public domain data',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createEIACoalFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'US Coal Electricity Generation (EIA)',
+    description: `Monthly US coal electricity generation from the U.S. Energy Information Administration.
+
+Tracks the long-term decline of coal power in the United States as natural gas
+and renewables displace it. Critical indicator for energy transition policy.
+
+**Source:** EIA Electric Power Operational Data
+**Fuel Type:** COW (Coal)
+**Update:** Monthly
+**History:** From 2001 to present`,
+    category: 'energy',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['eia', 'coal', 'energy', 'electricity', 'generation', 'fossil-fuel', 'monthly'],
+    unit: 'thousand MWh',
+    coverage: {
+      start: new Date('2001-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'monthly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.eia.gov/v2/electricity/electric-power-operational-data/data/',
+      provider: 'EIA',
+      method: 'EIA Open Data API (key required)',
+      metadata: { fuelType: 'COW' },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.eia.gov/about/copyrights_reuse.php',
+      notes: 'US Government public domain data',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createEIANaturalGasFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'US Natural Gas Electricity Generation (EIA)',
+    description: `Monthly US natural gas electricity generation from the U.S. Energy Information Administration.
+
+Natural gas is now the dominant US electricity fuel source, having surpassed coal.
+Key driver of Henry Hub prices and utility company performance.
+
+**Source:** EIA Electric Power Operational Data
+**Fuel Type:** NG (Natural Gas)
+**Update:** Monthly
+**History:** From 2001 to present`,
+    category: 'energy',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['eia', 'natural-gas', 'energy', 'electricity', 'generation', 'fossil-fuel', 'monthly'],
+    unit: 'thousand MWh',
+    coverage: {
+      start: new Date('2001-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'monthly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.eia.gov/v2/electricity/electric-power-operational-data/data/',
+      provider: 'EIA',
+      method: 'EIA Open Data API (key required)',
+      metadata: { fuelType: 'NG' },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.eia.gov/about/copyrights_reuse.php',
+      notes: 'US Government public domain data',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createEIANuclearFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'US Nuclear Electricity Generation (EIA)',
+    description: `Monthly US nuclear electricity generation from the U.S. Energy Information Administration.
+
+Nuclear power provides ~20% of US electricity with zero carbon emissions.
+Stable baseload generation increasingly relevant to clean energy discussions.
+
+**Source:** EIA Electric Power Operational Data
+**Fuel Type:** NUC (Nuclear)
+**Update:** Monthly
+**History:** From 2001 to present`,
+    category: 'energy',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['eia', 'nuclear', 'energy', 'electricity', 'generation', 'baseload', 'monthly'],
+    unit: 'thousand MWh',
+    coverage: {
+      start: new Date('2001-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'monthly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://api.eia.gov/v2/electricity/electric-power-operational-data/data/',
+      provider: 'EIA',
+      method: 'EIA Open Data API (key required)',
+      metadata: { fuelType: 'NUC' },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://www.eia.gov/about/copyrights_reuse.php',
+      notes: 'US Government public domain data',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// Methane (NOAA GML) Feed
+// =============================================================================
+
+export function createMaunaLoaCH4Feed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Global Atmospheric Methane CH4 (NOAA GML)',
+    description: `Monthly global average atmospheric methane (CH4) concentration from NOAA GML.
+
+Methane is a potent greenhouse gas (~80x CO2 warming potential over 20 years).
+Currently ~1920 ppb, rising ~10 ppb/year. Key climate change indicator.
+
+**Source:** NOAA Global Monitoring Laboratory
+**Update:** Monthly
+**History:** From 1983 to present`,
+    category: 'environment',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['noaa', 'methane', 'ch4', 'greenhouse-gas', 'climate', 'atmosphere', 'monthly'],
+    unit: 'ppb',
+    coverage: {
+      start: new Date('1983-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'monthly',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://gml.noaa.gov/webdata/ccgg/trends/ch4/ch4_mm_gl.txt',
+      provider: 'NOAA GML CH4',
+      method: 'Public data file (no key required)',
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://gml.noaa.gov/ccgg/trends/ch4/',
+      notes: 'US Government public domain data from NOAA',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// NYC MTA Ridership Feeds
+// =============================================================================
+
+export function createMTASubwayFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'NYC Subway Daily Ridership (MTA)',
+    description: `Daily NYC subway ridership estimates from the Metropolitan Transportation Authority.
+
+Tracks the COVID-19 impact and recovery of NYC subway ridership from 2020 onward.
+Pre-pandemic: ~3.5M daily riders. COVID nadir: ~300K. Current: ~2.5M+.
+
+**Source:** MTA Daily Ridership Data via data.ny.gov Socrata API
+**Update:** Daily
+**History:** From 2020-03-01 to present`,
+    category: 'mobility',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['mta', 'subway', 'nyc', 'ridership', 'transit', 'mobility', 'daily', 'covid'],
+    unit: 'riders',
+    coverage: {
+      start: new Date('2020-03-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://data.ny.gov/resource/vxuj-8kew.json',
+      provider: 'NYC MTA',
+      method: 'Socrata REST API (no key required)',
+      metadata: { series: 'subway' },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://data.ny.gov/Transportation/MTA-Daily-Ridership-Data-Beginning-2020/vxuj-8kew',
+      notes: 'NY State open data, public domain',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createMTABusFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'NYC Bus Daily Ridership (MTA)',
+    description: `Daily NYC bus ridership estimates from the Metropolitan Transportation Authority.
+
+Bus ridership recovery has lagged subway recovery. Key indicator for
+urban mobility patterns and surface transit demand.
+
+**Source:** MTA Daily Ridership Data via data.ny.gov Socrata API
+**Update:** Daily
+**History:** From 2020-03-01 to present`,
+    category: 'mobility',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['mta', 'bus', 'nyc', 'ridership', 'transit', 'mobility', 'daily', 'covid'],
+    unit: 'riders',
+    coverage: {
+      start: new Date('2020-03-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'America/New_York',
+    },
+    source: {
+      url: 'https://data.ny.gov/resource/vxuj-8kew.json',
+      provider: 'NYC MTA',
+      method: 'Socrata REST API (no key required)',
+      metadata: { series: 'bus' },
+    },
+    license: {
+      type: 'public_domain',
+      redistributionAllowed: true,
+      url: 'https://data.ny.gov/Transportation/MTA-Daily-Ridership-Data-Beginning-2020/vxuj-8kew',
+      notes: 'NY State open data, public domain',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// Kp Geomagnetic Index Feed
+// =============================================================================
+
+export function createKpIndexFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Kp Geomagnetic Index (GFZ Potsdam)',
+    description: `Daily maximum Kp geomagnetic index from GFZ Potsdam.
+
+The Kp index measures global geomagnetic disturbances on a 0-9 scale.
+Values of 5+ indicate geomagnetic storms that can disrupt satellites,
+radio communications, and power grids.
+
+**Source:** GFZ German Research Centre for Geosciences
+**Update:** Daily (3-hourly source, aggregated to daily max)
+**History:** From 1932 to present`,
+    category: 'environment',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['kp', 'geomagnetic', 'space-weather', 'solar', 'gfz', 'environment', 'daily'],
+    unit: 'Kp',
+    coverage: {
+      start: new Date('1932-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'daily',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://kp.gfz-potsdam.de/app/json/',
+      provider: 'Kp GFZ Potsdam',
+      method: 'Public JSON API (no key required)',
+      metadata: { years: 5 },
+    },
+    license: {
+      type: 'cc_by',
+      redistributionAllowed: true,
+      url: 'https://kp.gfz-potsdam.de/',
+      notes: 'GFZ Potsdam data, CC-BY license',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
+// FAO Agricultural Commodity Price Feeds
+// =============================================================================
+
+export function createFAOWheatFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Wheat Producer Prices (FAO FAOSTAT)',
+    description: `Annual global wheat producer prices (USD/tonne) from the UN Food and Agriculture Organization.
+
+Wheat is the world's most widely grown crop. Producer price data back to 1991,
+tracking long-term food price trends and commodity cycles.
+
+**Source:** FAO FAOSTAT Producer Prices database
+**Update:** Annual
+**History:** From 1991 to present`,
+    category: 'commodities',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['fao', 'wheat', 'food', 'agriculture', 'prices', 'commodities', 'annual'],
+    unit: 'USD/tonne',
+    coverage: {
+      start: new Date('1991-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'irregular',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://fenix.fao.org/faostat/api/v1/en/data/PP',
+      provider: 'FAO FAOSTAT',
+      method: 'Public REST API (no key required)',
+      metadata: { commodity: 'wheat' },
+    },
+    license: {
+      type: 'cc_by',
+      redistributionAllowed: true,
+      url: 'https://www.fao.org/contact-us/terms/en/',
+      notes: 'FAO data is freely available under CC-BY',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createFAOCoffeeFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Coffee Producer Prices (FAO FAOSTAT)',
+    description: `Annual global coffee (green) producer prices (USD/tonne) from FAO FAOSTAT.
+
+Global coffee prices reflect climate shocks in Brazil and Vietnam,
+currency fluctuations, and shifting demand. High volatility commodity.
+
+**Source:** FAO FAOSTAT Producer Prices database
+**Update:** Annual
+**History:** From 1991 to present`,
+    category: 'commodities',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['fao', 'coffee', 'food', 'agriculture', 'prices', 'commodities', 'annual'],
+    unit: 'USD/tonne',
+    coverage: {
+      start: new Date('1991-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'irregular',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://fenix.fao.org/faostat/api/v1/en/data/PP',
+      provider: 'FAO FAOSTAT',
+      method: 'Public REST API (no key required)',
+      metadata: { commodity: 'coffee' },
+    },
+    license: {
+      type: 'cc_by',
+      redistributionAllowed: true,
+      url: 'https://www.fao.org/contact-us/terms/en/',
+      notes: 'FAO data is freely available under CC-BY',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+export function createFAOCocaoFeed(): FeedMetadata {
+  return createFeedMetadata({
+    name: 'Cocoa Producer Prices (FAO FAOSTAT)',
+    description: `Annual global cocoa bean producer prices (USD/tonne) from FAO FAOSTAT.
+
+Cocoa prices reflect West African crop conditions (Ghana, Ivory Coast),
+disease pressures, and chocolate demand. Surged sharply in 2023-2024.
+
+**Source:** FAO FAOSTAT Producer Prices database
+**Update:** Annual
+**History:** From 1991 to present`,
+    category: 'commodities',
+    cid: PLACEHOLDER_CID,
+    contributorAddress: BOOTSTRAP_ADDRESS,
+    tags: ['fao', 'cocoa', 'food', 'agriculture', 'prices', 'commodities', 'annual'],
+    unit: 'USD/tonne',
+    coverage: {
+      start: new Date('1991-01-01').getTime(),
+      end: Date.now(),
+      frequency: 'irregular',
+      timezone: 'UTC',
+    },
+    source: {
+      url: 'https://fenix.fao.org/faostat/api/v1/en/data/PP',
+      provider: 'FAO FAOSTAT',
+      method: 'Public REST API (no key required)',
+      metadata: { commodity: 'cocoa' },
+    },
+    license: {
+      type: 'cc_by',
+      redistributionAllowed: true,
+      url: 'https://www.fao.org/contact-us/terms/en/',
+      notes: 'FAO data is freely available under CC-BY',
+    },
+    pricing: { type: 'free' },
+  });
+}
+
+// =============================================================================
 // Bootstrap Feed Registry
 // =============================================================================
 
@@ -2887,6 +3524,28 @@ export function getBootstrapFeeds(): FeedMetadata[] {
     // Crates.io Downloads
     createCratesTokioFeed(),
     createCratesSerDeFeed(),
+    // Yahoo Finance
+    createSilverFeed(),
+    createWTIOilYahooFeed(),
+    createVIXFeed(),
+    createSP500YahooFeed(),
+    // EIA Energy Generation
+    createEIASolarFeed(),
+    createEIAWindFeed(),
+    createEIACoalFeed(),
+    createEIANaturalGasFeed(),
+    createEIANuclearFeed(),
+    // Methane (NOAA GML)
+    createMaunaLoaCH4Feed(),
+    // NYC MTA Ridership
+    createMTASubwayFeed(),
+    createMTABusFeed(),
+    // Kp Geomagnetic Index
+    createKpIndexFeed(),
+    // FAO Agricultural Commodities
+    createFAOWheatFeed(),
+    createFAOCoffeeFeed(),
+    createFAOCocaoFeed(),
   ];
 }
 
