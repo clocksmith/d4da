@@ -1,12 +1,12 @@
 
-import { log } from '../debug/index.js';
+import { log } from '../../debug/index.js';
 import { trainStep } from './trainer.js';
 import { crossEntropyLoss } from './loss.js';
 import { clipGradients } from './clip.js';
 import { AdamOptimizer } from './optimizer.js';
 import { DynamicLossScaler, detectOverflow } from './loss-scaling.js';
-import { readBuffer, uploadData } from '../memory/buffer-pool.js';
-import { f16ToF32Array } from '../inference/kv-cache/types.js';
+import { readBuffer, uploadData } from '../../memory/buffer-pool.js';
+import { f16ToF32Array } from '../../inference/kv-cache/types.js';
 import { DataLoader } from './dataloader.js';
 import { createCrossEntropyObjective } from './objectives/cross_entropy.js';
 import { createDistillKdObjective } from './objectives/distill_kd.js';
@@ -22,8 +22,8 @@ import {
   resolveStage1ArtifactContext,
 } from './artifacts.js';
 import { loadCheckpoint, saveCheckpoint } from './checkpoint.js';
-import { validateTrainingMetricsEntry } from '../config/schema/training-metrics.schema.js';
-import { sha256Hex } from '../utils/sha256.js';
+import { validateTrainingMetricsEntry } from '../../config/schema/training-metrics.schema.js';
+import { sha256Hex } from '../../utils/sha256.js';
 
 function toFloat32(buffer, dtype) {
   if (dtype === 'f16') {

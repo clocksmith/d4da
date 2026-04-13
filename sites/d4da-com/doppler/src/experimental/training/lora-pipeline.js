@@ -1,10 +1,10 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-import { loadBackwardRegistry } from '../config/backward-registry-loader.js';
-import { acquireBuffer, readBuffer, releaseBuffer, uploadData } from '../memory/buffer-pool.js';
-import { runMatmul } from '../gpu/kernels/index.js';
-import { runResidualAdd } from '../gpu/kernels/residual.js';
+import { loadBackwardRegistry } from '../../config/backward-registry-loader.js';
+import { acquireBuffer, readBuffer, releaseBuffer, uploadData } from '../../memory/buffer-pool.js';
+import { runMatmul } from '../../gpu/kernels/index.js';
+import { runResidualAdd } from '../../gpu/kernels/residual.js';
 import { parseJsonl } from './datasets/jsonl.js';
 import { LoraAdapter } from './lora.js';
 import { TrainingRunner, restoreTrainingCheckpointState } from './runner.js';

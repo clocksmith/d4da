@@ -1,11 +1,11 @@
-import * as backwardKernels from '../gpu/kernels/backward/index.js';
-import { runResidualAdd } from '../gpu/kernels/residual.js';
-import { runScale } from '../gpu/kernels/index.js';
-import { getDevice } from '../gpu/device.js';
-import { acquireBuffer, readBuffer, releaseBuffer, uploadData } from '../memory/buffer-pool.js';
-import { createTensor } from '../gpu/tensor.js';
+import * as backwardKernels from '../../gpu/kernels/backward/index.js';
+import { runResidualAdd } from '../../gpu/kernels/residual.js';
+import { runScale } from '../../gpu/kernels/index.js';
+import { getDevice } from '../../gpu/device.js';
+import { acquireBuffer, readBuffer, releaseBuffer, uploadData } from '../../memory/buffer-pool.js';
+import { createTensor } from '../../gpu/tensor.js';
 import { attentionBackwardCpu } from './attention-backward.js';
-import { f16ToF32Array, f32ToF16Array } from '../inference/kv-cache/types.js';
+import { f16ToF32Array, f32ToF16Array } from '../../inference/kv-cache/types.js';
 import { createUploadedTensor } from './tensor-factory.js';
 
 export const OpType = {

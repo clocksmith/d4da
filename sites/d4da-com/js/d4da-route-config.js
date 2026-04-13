@@ -123,6 +123,9 @@
             destination('Archive', '256.one / Blog', 'https://256.one/blog/', {
               note: 'Canonical archive of essays and public research.',
             }),
+            destination('Featured Essay', "Ask Gemma 4 again and they'll tell you the same/opposite", 'https://256.one/ask-gemma-4-again.html', {
+              note: 'Greedy decode can still flip under deterministic WebGPU implementations when floating-point boundaries move.',
+            }),
             destination('Featured Essay', 'Zero-cost GPU bounds elision with Lean 4 and Zig', 'https://256.one/zero-cost-gpu-bounds-elision.html', {
               note: 'Lean proves bounds families once; Zig makes the proof operational in a WebGPU implementation.',
             }),

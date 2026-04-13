@@ -1,4 +1,4 @@
-import type { Tensor, TensorDType } from '../gpu/tensor.js';
+import type { Tensor, TensorDType } from '../../gpu/tensor.js';
 
 export declare function createUploadedTensor(
   data: ArrayBufferView,

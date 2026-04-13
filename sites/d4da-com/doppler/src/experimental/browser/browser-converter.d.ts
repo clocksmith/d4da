@@ -14,19 +14,19 @@
  * @module browser/browser-converter
  */
 
-import type { TensorLocation, ShardPackerResult } from '../converter/shard-packer.js';
+import type { TensorLocation, ShardPackerResult } from '../../converter/shard-packer.js';
 import type {
   ConvertStageType,
   ConvertProgress,
   ConvertOptions as CoreConvertOptions,
   ShardInfo,
   RDRRManifest,
-} from '../converter/core.js';
+} from '../../converter/core.js';
 import type { TensorSource } from './tensor-source-file.js';
 import type { HttpTensorSourceOptions } from './tensor-source-http.js';
-import type { ConverterConfigSchema } from '../config/schema/converter.schema.js';
+import type { ConverterConfigSchema } from '../../config/schema/converter.schema.js';
 
-export { ConvertStage } from '../converter/core.js';
+export { ConvertStage } from '../../converter/core.js';
 export type {
   ConvertStageType,
   ConvertProgress,

@@ -26,21 +26,21 @@ import {
   computeHash,
   createStreamingHasher,
   getStorageBackendType,
-} from '../storage/shard-manager.js';
-import { classifyTensorRole } from '../formats/rdrr/index.js';
-import { registerModel } from '../storage/registry.js';
+} from '../../storage/shard-manager.js';
+import { classifyTensorRole } from '../../formats/rdrr/index.js';
+import { registerModel } from '../../storage/registry.js';
 import {
   checkSpaceAvailable,
   requestPersistence,
   isOPFSAvailable,
   isIndexedDBAvailable,
   QuotaExceededError,
-} from '../storage/quota.js';
+} from '../../storage/quota.js';
 
 // Import shared shard packing logic
 import {
   ShardPacker,
-} from '../converter/shard-packer.js';
+} from '../../converter/shard-packer.js';
 import {
   resolveTensorDtype,
   resolveQ4KLayout,
@@ -57,18 +57,18 @@ import {
   formatBytes,
   extractArchitecture,
   createManifest,
-} from '../converter/core.js';
+} from '../../converter/core.js';
 import {
   inferSourceWeightQuantization,
   resolveConversionPlan,
   resolveConvertedModelId,
-} from '../converter/conversion-plan.js';
-import { parseDiffusionModel as parseSharedDiffusionModel } from '../converter/parsers/diffusion.js';
-import { parseGGUFModel as parseSharedGGUFModel } from '../converter/parsers/gguf.js';
+} from '../../converter/conversion-plan.js';
+import { parseDiffusionModel as parseSharedDiffusionModel } from '../../converter/parsers/diffusion.js';
+import { parseGGUFModel as parseSharedGGUFModel } from '../../converter/parsers/gguf.js';
 
-import { createConverterConfig } from '../config/index.js';
-import { MB, GB } from '../config/schema/units.schema.js';
-import { log, trace } from '../debug/index.js';
+import { createConverterConfig } from '../../config/index.js';
+import { MB, GB } from '../../config/schema/units.schema.js';
+import { log, trace } from '../../debug/index.js';
 
 // Re-export types for consumers
 export {

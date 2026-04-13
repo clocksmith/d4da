@@ -1,7 +1,7 @@
-import { acquireBuffer, releaseBuffer, BufferUsage } from '../memory/buffer-pool.js';
-import { createTensor, tensorBytes } from '../gpu/tensor.js';
-import { getTrainingConfig } from '../config/training-defaults.js';
-import { runMatmul, runScale } from '../gpu/kernels/index.js';
+import { acquireBuffer, releaseBuffer, BufferUsage } from '../../memory/buffer-pool.js';
+import { createTensor, tensorBytes } from '../../gpu/tensor.js';
+import { getTrainingConfig } from '../../config/training-defaults.js';
+import { runMatmul, runScale } from '../../gpu/kernels/index.js';
 import { OpType } from './autograd.js';
 
 export class LoraAdapter {

@@ -1,14 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-import { isPlainObject } from '../utils/plain-object.js';
-import { sha256Hex } from '../utils/sha256.js';
-import { VALID_LORA_TARGET_MODULES } from '../config/schema/adapter.schema.js';
+import { isPlainObject } from '../../utils/plain-object.js';
+import { sha256Hex } from '../../utils/sha256.js';
+import { VALID_LORA_TARGET_MODULES } from '../../config/schema/adapter.schema.js';
 import {
   DEFAULT_TRAINING_GRADIENT_CONFIG,
   DEFAULT_TRAINING_OPTIMIZER_CONFIG,
   DEFAULT_TRAINING_PRECISION_CONFIG,
-} from '../config/schema/training.schema.js';
+} from '../../config/schema/training.schema.js';
 
 export const TRAINING_WORKLOAD_SCHEMA_VERSION = 1;
 export const TRAINING_WORKLOAD_KINDS = Object.freeze(['lora', 'distill', 'ul']);

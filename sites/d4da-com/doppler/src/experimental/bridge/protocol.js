@@ -1,5 +1,5 @@
 
-import { MB } from '../config/schema/index.js';
+import { MB } from '../../config/schema/index.js';
 
 export const MAGIC = 0x5245504c;
 export const HEADER_SIZE = 16;

@@ -1,5 +1,5 @@
-import { acquireBuffer, releaseBuffer, uploadData } from '../memory/buffer-pool.js';
-import { createTensor } from '../gpu/tensor.js';
+import { acquireBuffer, releaseBuffer, uploadData } from '../../memory/buffer-pool.js';
+import { createTensor } from '../../gpu/tensor.js';
 
 export function createUploadedTensor(data, dtype, shape, label, usage = undefined) {
   const buffer = acquireBuffer(data.byteLength, usage, label);

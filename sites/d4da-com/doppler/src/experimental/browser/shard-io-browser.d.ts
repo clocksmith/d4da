@@ -6,7 +6,7 @@
  * @module browser/shard-io-browser
  */
 
-import type { ShardIO } from '../converter/shard-packer.js';
+import type { ShardIO } from '../../converter/shard-packer.js';
 
 /**
  * Browser/OPFS implementation of ShardIO interface.

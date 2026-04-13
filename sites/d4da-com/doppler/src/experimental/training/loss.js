@@ -1,5 +1,5 @@
 
-import { runSoftmax, runCrossEntropyLoss, castF16ToF32 } from '../gpu/kernels/index.js';
+import { runSoftmax, runCrossEntropyLoss, castF16ToF32 } from '../../gpu/kernels/index.js';
 import { OpType } from './autograd.js';
 
 export async function crossEntropyLoss(logits, targets, config, tape) {

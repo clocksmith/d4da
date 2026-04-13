@@ -4,9 +4,9 @@
  * @module browser/quantization
  */
 
-import type { QuantizationInfoSchema, ConverterConfigSchema } from '../config/index.js';
-import type { ConvertOptions } from '../converter/core.js';
-import type { QuantizeResult } from '../converter/quantizer.js';
+import type { QuantizationInfoSchema, ConverterConfigSchema } from '../../config/index.js';
+import type { ConvertOptions } from '../../converter/core.js';
+import type { QuantizeResult } from '../../converter/quantizer.js';
 
 export declare function normalizeQuantTag(value: string | null | undefined): string;
 

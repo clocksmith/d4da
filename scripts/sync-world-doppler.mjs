@@ -1,4 +1,4 @@
-import { cpSync, copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -66,6 +66,38 @@ function syncFile(sourceRoot, targetBase, sourceRelative, targetRelative) {
   console.log(`synced ${sourceRelative} -> ${path.relative(repoRoot, targetPath)}`);
 }
 
+function syncTextFileWithReplacements(sourceRoot, targetBase, sourceRelative, targetRelative, replacements) {
+  const sourcePath = path.resolve(sourceRoot, sourceRelative);
+  const targetPath = path.resolve(targetBase, targetRelative);
+  ensureExists(sourcePath);
+  resetTarget(targetPath);
+  ensureParent(targetPath);
+  let content = readFileSync(sourcePath, 'utf8');
+  for (const [pattern, replacement] of replacements) {
+    content = content.replaceAll(pattern, replacement);
+  }
+  writeFileSync(targetPath, content);
+  console.log(`synced ${sourceRelative} -> ${path.relative(repoRoot, targetPath)} (rewritten)`);
+}
+
+const WORLD_DEMO_HTML_REPLACEMENTS = [
+  ['/demo/', '/doppler/demo/'],
+  ['/src/', '/doppler/src/'],
+];
+
+const WORLD_DEMO_PWA_REPLACEMENTS = [
+  ['/demo/', '/doppler/demo/'],
+];
+
+const WORLD_DEMO_MODELS_REPLACEMENTS = [
+  ["new URL('/models/catalog.json', window.location.origin)", "new URL('/doppler/models/catalog.json', window.location.origin)"],
+];
+
+const WORLD_DEMO_CORE_REPLACEMENTS = [
+  ["new URL('/models/catalog.json', window.location.origin)", "new URL('/doppler/models/catalog.json', window.location.origin)"],
+  ["new URL('/src/experimental/training/workload-packs/registry.json', window.location.origin)", "new URL('/doppler/src/experimental/training/workload-packs/registry.json', window.location.origin)"],
+];
+
 function main() {
   ensureExists(dopplerRoot);
   ensureExists(doeRoot);
@@ -75,6 +107,13 @@ function main() {
   syncDirectory(dopplerRoot, dopplerTargetRoot, 'demo', 'demo', { excludeTopLevel: ['archive'] });
   syncDirectory(dopplerRoot, dopplerTargetRoot, 'src', 'src');
   syncDirectory(dopplerRoot, dopplerTargetRoot, 'benchmarks/vendors', 'benchmarks/vendors');
+  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'index.html', WORLD_DEMO_HTML_REPLACEMENTS);
+  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'demo/index.html', WORLD_DEMO_HTML_REPLACEMENTS);
+  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa.js', 'demo/pwa.js', WORLD_DEMO_PWA_REPLACEMENTS);
+  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/sw.js', 'demo/sw.js', WORLD_DEMO_PWA_REPLACEMENTS);
+  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa-manifest.json', 'demo/pwa-manifest.json', WORLD_DEMO_PWA_REPLACEMENTS);
+  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/models.js', 'demo/models.js', WORLD_DEMO_MODELS_REPLACEMENTS);
+  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/demo-core.js', 'demo/demo-core.js', WORLD_DEMO_CORE_REPLACEMENTS);
   syncFile(dopplerRoot, dopplerTargetRoot, 'models/catalog.json', 'models/catalog.json');
   syncFile(dopplerRoot, dopplerTargetRoot, 'LICENSE', 'LICENSE');
   syncFile(dopplerRoot, dopplerTargetRoot, 'NOTICE', 'NOTICE');
