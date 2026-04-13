@@ -2033,7 +2033,8 @@ function focusNode(nodeId, options = {}) {
   if (
     !options.skipShellSync &&
     window.D4DARouteShell &&
-    typeof window.D4DARouteShell.navigate === 'function'
+    typeof window.D4DARouteShell.navigate === 'function' &&
+    node.routeId !== routeRuntime.currentId
   ) {
     window.D4DARouteShell.navigate(node.routeId, { skipRuntime: true });
   }
