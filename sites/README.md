@@ -16,3 +16,6 @@ the world site. That copy stays here, not in the app's `public/` directory.
 Refresh the hosted Doppler copy with `npm run sync:world:doppler`. World
 deploys run that sync automatically before Firebase uploads the `d4da.com`
 surface.
+
+The same sync also refreshes the hosted `doe/` HTML demo surface from the
+canonical `../doe/browser/chromium/resources/` files.

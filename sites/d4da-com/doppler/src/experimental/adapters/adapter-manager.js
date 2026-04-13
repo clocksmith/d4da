@@ -1,8 +1,8 @@
 
 
 import { loadLoRAWeights } from './lora-loader.js';
-import { log } from '../debug/index.js';
-import { DEFAULT_ADAPTER_STACK_CONFIG } from '../config/schema/index.js';
+import { log } from '../../debug/index.js';
+import { DEFAULT_ADAPTER_STACK_CONFIG } from '../../config/schema/index.js';
 
 
 function isFloat32Array(buf) {

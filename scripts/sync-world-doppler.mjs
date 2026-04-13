@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url';
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
 const dopplerRoot = path.resolve(repoRoot, '../doppler');
-const targetRoot = path.resolve(repoRoot, 'sites/d4da-com/doppler');
+const doeRoot = path.resolve(repoRoot, '../doe/browser/chromium/resources');
+const worldRoot = path.resolve(repoRoot, 'sites/d4da-com');
+const dopplerTargetRoot = path.resolve(worldRoot, 'doppler');
+const doeTargetRoot = path.resolve(worldRoot, 'doe');
 
 function ensureExists(targetPath) {
   if (!existsSync(targetPath)) {
@@ -40,9 +43,9 @@ function createFilter(sourceRoot, options = {}) {
   };
 }
 
-function syncDirectory(sourceRelative, targetRelative, options = {}) {
-  const sourcePath = path.resolve(dopplerRoot, sourceRelative);
-  const targetPath = path.resolve(targetRoot, targetRelative);
+function syncDirectory(sourceRoot, targetBase, sourceRelative, targetRelative, options = {}) {
+  const sourcePath = path.resolve(sourceRoot, sourceRelative);
+  const targetPath = path.resolve(targetBase, targetRelative);
   ensureExists(sourcePath);
   resetTarget(targetPath);
   ensureParent(targetPath);
@@ -53,9 +56,9 @@ function syncDirectory(sourceRelative, targetRelative, options = {}) {
   console.log(`synced ${sourceRelative} -> ${path.relative(repoRoot, targetPath)}`);
 }
 
-function syncFile(sourceRelative, targetRelative) {
-  const sourcePath = path.resolve(dopplerRoot, sourceRelative);
-  const targetPath = path.resolve(targetRoot, targetRelative);
+function syncFile(sourceRoot, targetBase, sourceRelative, targetRelative) {
+  const sourcePath = path.resolve(sourceRoot, sourceRelative);
+  const targetPath = path.resolve(targetBase, targetRelative);
   ensureExists(sourcePath);
   resetTarget(targetPath);
   ensureParent(targetPath);
@@ -65,14 +68,22 @@ function syncFile(sourceRelative, targetRelative) {
 
 function main() {
   ensureExists(dopplerRoot);
-  ensureExists(targetRoot);
+  ensureExists(doeRoot);
+  ensureExists(dopplerTargetRoot);
+  ensureExists(doeTargetRoot);
 
-  syncDirectory('demo', 'demo', { excludeTopLevel: ['archive'] });
-  syncDirectory('src', 'src');
-  syncDirectory('benchmarks/vendors', 'benchmarks/vendors');
-  syncFile('models/catalog.json', 'models/catalog.json');
-  syncFile('LICENSE', 'LICENSE');
-  syncFile('NOTICE', 'NOTICE');
+  syncDirectory(dopplerRoot, dopplerTargetRoot, 'demo', 'demo', { excludeTopLevel: ['archive'] });
+  syncDirectory(dopplerRoot, dopplerTargetRoot, 'src', 'src');
+  syncDirectory(dopplerRoot, dopplerTargetRoot, 'benchmarks/vendors', 'benchmarks/vendors');
+  syncFile(dopplerRoot, dopplerTargetRoot, 'models/catalog.json', 'models/catalog.json');
+  syncFile(dopplerRoot, dopplerTargetRoot, 'LICENSE', 'LICENSE');
+  syncFile(dopplerRoot, dopplerTargetRoot, 'NOTICE', 'NOTICE');
+
+  syncFile(doeRoot, doeTargetRoot, 'fawn-prismatic-fluids.html', 'index.html');
+  syncFile(doeRoot, doeTargetRoot, 'fawn-start.html', 'fawn-start.html');
+  syncFile(doeRoot, doeTargetRoot, 'fawn-heavy-particles.html', 'fawn-heavy-particles.html');
+  syncFile(doeRoot, doeTargetRoot, 'fawn-magnetic-fluids.html', 'fawn-magnetic-fluids.html');
+  syncFile(doeRoot, doeTargetRoot, 'fawn-prismatic-fluids.html', 'fawn-prismatic-fluids.html');
 }
 
 main();

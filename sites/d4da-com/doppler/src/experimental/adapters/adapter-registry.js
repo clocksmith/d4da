@@ -1,7 +1,7 @@
 
 
 import { validateManifest } from './adapter-manifest.js';
-import { DEFAULT_ADAPTER_REGISTRY_CONFIG } from '../config/schema/index.js';
+import { DEFAULT_ADAPTER_REGISTRY_CONFIG } from '../../config/schema/index.js';
 
 // ============================================================================
 // IndexedDB Storage Implementation

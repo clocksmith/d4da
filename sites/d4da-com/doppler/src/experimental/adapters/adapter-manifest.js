@@ -3,7 +3,7 @@
 import {
   VALID_LORA_TARGET_MODULES,
   DEFAULT_ADAPTER_VALIDATION_CONFIG,
-} from '../config/schema/index.js';
+} from '../../config/schema/index.js';
 
 export const DEFAULT_ADAPTER_MANIFEST_DEFAULTS = {
   version: '1.0.0',

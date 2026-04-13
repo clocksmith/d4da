@@ -82,6 +82,11 @@ Owned by `sites/d4da-com/`:
 - world shell HTML and route pages
 - world sprites and media assets under `assets/`
 - shared JS and CSS for the world renderer
+- the hosted `doe/` static surface, including:
+  - `doe/index.html`
+  - `doe/fawn-heavy-particles.html`
+  - `doe/fawn-magnetic-fluids.html`
+  - `doe/fawn-prismatic-fluids.html`
 - the hosted `doppler/` static surface, including:
   - `doppler/index.html`
   - `doppler/demo/*`
@@ -111,6 +116,20 @@ of the latest static Doppler assets from the sibling `../doppler` repo.
 The sync script excludes hidden files and the `demo/archive/` folder so
 repo-local Firebase state and old demo snapshots do not leak into the world
 deploy surface.
+
+## Doe world sync
+
+The `d4da.com/doe` surface is a direct copy of the current Fawn HTML demos from
+`../doe/browser/chromium/resources/`.
+
+- `fawn-prismatic-fluids.html` -> `sites/d4da-com/doe/index.html`
+- `fawn-start.html` -> `sites/d4da-com/doe/fawn-start.html`
+- `fawn-heavy-particles.html`
+- `fawn-magnetic-fluids.html`
+- `fawn-prismatic-fluids.html`
+
+These files are refreshed by the same pre-deploy world sync that updates the
+hosted Doppler surface.
 
 ## Canonical rule
 

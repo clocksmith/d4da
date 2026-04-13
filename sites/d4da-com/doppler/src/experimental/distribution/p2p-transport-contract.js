@@ -1,4 +1,4 @@
-import { ERROR_CODES, createDopplerError } from '../errors/doppler-error.js';
+import { ERROR_CODES, createDopplerError } from '../../errors/doppler-error.js';
 
 export const P2P_TRANSPORT_CONTRACT_VERSION = 1;
 export const P2P_TRANSPORT_RESULT_SCHEMA_VERSION = 1;
