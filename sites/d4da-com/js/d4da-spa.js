@@ -304,15 +304,7 @@
       options && Object.prototype.hasOwnProperty.call(options, 'activeNodeId')
         ? options.activeNodeId
         : null;
-    const preservedNodeId =
-      !requestedNodeId &&
-      state.activeNodeId &&
-      config.getRouteForNode &&
-      config.getRouteForNode(state.activeNodeId) &&
-      config.getRouteForNode(state.activeNodeId).id === route.id
-        ? state.activeNodeId
-        : null;
-    const nextNodeId = requestedNodeId || preservedNodeId || null;
+    const nextNodeId = requestedNodeId || null;
     applyTheme(route);
     renderTree(route);
     commitSelection(route.id, nextNodeId, {
