@@ -1,5 +1,5 @@
-import { getRegistry } from '../config/kernels/registry.js';
-import { log } from '../debug/index.js';
+import { getRegistry } from '../../config/kernels/registry.js';
+import { log } from '../../debug/index.js';
 
 export async function fetchIntentBundle(url) {
   const response = await fetch(url, { cache: 'no-store' });

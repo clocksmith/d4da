@@ -1,4 +1,4 @@
-import { log } from '../debug/index.js';
+import { log } from '../../debug/index.js';
 import {
   P2P_TRANSPORT_ERROR_CODES,
   createP2PTransportError,

@@ -1,4 +1,4 @@
-import { log } from '../debug/index.js';
+import { log } from '../../debug/index.js';
 import { evaluateHotSwapRollout, setHotSwapManifest } from './runtime.js';
 
 function cleanupModel(model) {
