@@ -13,6 +13,12 @@
   --accent-soft: rgba(184, 197, 255, 0.18);
   --accent-secondary: #eef2ff;
   --shadow: 0 32px 80px rgba(0, 0, 0, 0.35);
+  --hero-dip-x: 0px;
+  --hero-dip-y: 0px;
+  --hero-dip-x-soft: 0px;
+  --hero-dip-y-soft: 0px;
+  --hero-dip-x-reverse: 0px;
+  --hero-dip-y-reverse: 0px;
   --panel-blur: 18px;
   --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, serif;
   --font-ui: "SF Mono", "IBM Plex Mono", "Roboto Mono", "Menlo", monospace;
@@ -785,15 +791,18 @@ a {
 }
 
 body.is-hero-transition .panel.hero {
+  transform: translate3d(var(--hero-dip-x-soft), var(--hero-dip-y-soft), 0);
   animation: hero-panel-dip 320ms cubic-bezier(0.22, 0.78, 0.16, 1);
 }
 
 body.is-hero-transition .arrival-detail {
+  transform: translate3d(var(--hero-dip-x-soft), var(--hero-dip-y-soft), 0);
   animation: hero-detail-pulse 320ms cubic-bezier(0.22, 0.78, 0.16, 1);
 }
 
 body.is-hero-transition .world-canvas,
 body.is-hero-transition .overlay-canvas {
+  transform: translate3d(var(--hero-dip-x), var(--hero-dip-y), 0);
   animation: hero-world-surge 320ms cubic-bezier(0.22, 0.78, 0.16, 1);
 }
 
@@ -803,17 +812,17 @@ body.is-hero-transition .tree-leaf.is-active {
 
 @keyframes hero-panel-dip {
   0% {
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
     opacity: 1;
     filter: blur(0);
   }
   38% {
-    transform: translateY(10px) scale(0.982);
+    transform: translate3d(var(--hero-dip-x-soft), var(--hero-dip-y-soft), 0) scale(0.982);
     opacity: 0.74;
     filter: blur(1.5px);
   }
   100% {
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
     opacity: 1;
     filter: blur(0);
   }
@@ -821,27 +830,27 @@ body.is-hero-transition .tree-leaf.is-active {
 
 @keyframes hero-detail-pulse {
   0% {
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
   36% {
-    transform: translateY(-5px) scale(1.018);
+    transform: translate3d(var(--hero-dip-x-reverse), var(--hero-dip-y-reverse), 0) scale(1.018);
   }
   100% {
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 @keyframes hero-world-surge {
   0% {
-    transform: scale(1);
+    transform: translate3d(var(--hero-dip-x), var(--hero-dip-y), 0) scale(1);
     filter: saturate(1) brightness(1);
   }
   44% {
-    transform: scale(1.026);
+    transform: translate3d(var(--hero-dip-x), var(--hero-dip-y), 0) scale(1.026);
     filter: saturate(1.2) brightness(1.12) contrast(1.04);
   }
   100% {
-    transform: scale(1);
+    transform: translate3d(var(--hero-dip-x), var(--hero-dip-y), 0) scale(1);
     filter: saturate(1) brightness(1);
   }
 }
