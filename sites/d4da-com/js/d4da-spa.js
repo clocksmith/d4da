@@ -9,11 +9,19 @@
     tree: doc.getElementById('hero-tree'),
     fallback: doc.getElementById('shell-fallback'),
     contactCopy: doc.getElementById('contact-copy'),
+    detail: doc.getElementById('detail'),
+    detailSource: doc.getElementById('detailSource'),
   };
 
   const state = {
     currentRouteId: config.getRouteIdFromPath(global.location.pathname),
+    activeNodeId: null,
+    heroTransitionTimer: null,
+    lastHeroTransitionMs: 0,
   };
+
+  const HERO_TRANSITION_MS = 320;
+  const HERO_TRANSITION_DEBOUNCE_MS = 96;
 
   global.D4DARouteState = state;
 
@@ -92,6 +100,80 @@
     }
   }
 
+  function triggerHeroTransition(kind) {
+    var now = performance.now();
+    if (now - state.lastHeroTransitionMs < HERO_TRANSITION_DEBOUNCE_MS) {
+      return;
+    }
+    state.lastHeroTransitionMs = now;
+    doc.body.dataset.heroTransition = kind || 'route';
+    doc.body.classList.remove('is-hero-transition');
+    void doc.body.offsetWidth;
+    doc.body.classList.add('is-hero-transition');
+    if (state.heroTransitionTimer) {
+      global.clearTimeout(state.heroTransitionTimer);
+    }
+    state.heroTransitionTimer = global.setTimeout(function() {
+      doc.body.classList.remove('is-hero-transition');
+      delete doc.body.dataset.heroTransition;
+      state.heroTransitionTimer = null;
+    }, HERO_TRANSITION_MS);
+  }
+
+  function syncSelectionUi() {
+    var routeId = state.currentRouteId;
+    var nodeId = state.activeNodeId;
+    var route = config.getRoute(routeId);
+    var activeNode = nodeId ? config.getNode(nodeId) : null;
+
+    doc.querySelectorAll('.tree-node[data-route-id]').forEach(function(nodeEl) {
+      nodeEl.classList.toggle('is-active', nodeEl.dataset.routeId === routeId);
+    });
+
+    doc.querySelectorAll('.tree-leaf[data-node-id]').forEach(function(leafEl) {
+      var isActive = leafEl.dataset.nodeId === nodeId;
+      leafEl.classList.toggle('is-active', isActive);
+      leafEl.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+
+    if (shell.detail) {
+      shell.detail.dataset.activeRouteId = routeId || '';
+      shell.detail.dataset.activeNodeId = nodeId || '';
+      shell.detail.classList.toggle('is-route-detail', Boolean(routeId && routeId !== 'home' && !nodeId));
+      shell.detail.classList.toggle('is-node-detail', Boolean(nodeId));
+    }
+
+    if (!shell.detailSource) {
+      return;
+    }
+    if (!route || route.id === 'home') {
+      shell.detailSource.hidden = true;
+      shell.detailSource.textContent = '';
+      return;
+    }
+
+    if (activeNode) {
+      shell.detailSource.hidden = false;
+      shell.detailSource.textContent = route.title + ' / ' + activeNode.label;
+      return;
+    }
+
+    shell.detailSource.hidden = false;
+    shell.detailSource.textContent = route.title + ' / overview';
+  }
+
+  function commitSelection(routeId, nodeId, options) {
+    var nextRouteId = routeId || state.currentRouteId;
+    var nextNodeId = nodeId || null;
+    var changed = state.currentRouteId !== nextRouteId || state.activeNodeId !== nextNodeId;
+    state.currentRouteId = nextRouteId;
+    state.activeNodeId = nextNodeId;
+    syncSelectionUi();
+    if (changed && !(options && options.silent)) {
+      triggerHeroTransition((options && options.kind) || (nextNodeId ? 'node' : 'route'));
+    }
+  }
+
   function renderTree(route) {
     clearChildren(shell.tree);
 
@@ -160,6 +242,7 @@
       var node = doc.createElement('a');
       node.className = 'tree-node';
       node.href = routeData.path;
+      node.dataset.routeId = routeData.id;
       var nodeInitial = doc.createElement('b');
       nodeInitial.textContent = routeData.title[0];
       node.appendChild(nodeInitial);
@@ -174,6 +257,9 @@
           var leaf = doc.createElement('button');
           leaf.type = 'button';
           leaf.className = 'tree-leaf';
+          leaf.dataset.routeId = routeData.id;
+          leaf.dataset.nodeId = routeNode.id;
+          leaf.setAttribute('aria-pressed', 'false');
           leaf.textContent = routeNode.label;
           leaf.title = routeNode.deck || routeNode.label;
           (function(nodeId) {
@@ -214,9 +300,25 @@
     const silent = Boolean(options && options.silent);
     const skipRuntime = Boolean(options && options.skipRuntime);
     const route = config.getRoute(routeId);
-    state.currentRouteId = route.id;
+    const requestedNodeId =
+      options && Object.prototype.hasOwnProperty.call(options, 'activeNodeId')
+        ? options.activeNodeId
+        : null;
+    const preservedNodeId =
+      !requestedNodeId &&
+      state.activeNodeId &&
+      config.getRouteForNode &&
+      config.getRouteForNode(state.activeNodeId) &&
+      config.getRouteForNode(state.activeNodeId).id === route.id
+        ? state.activeNodeId
+        : null;
+    const nextNodeId = requestedNodeId || preservedNodeId || null;
     applyTheme(route);
     renderTree(route);
+    commitSelection(route.id, nextNodeId, {
+      silent,
+      kind: nextNodeId ? 'node' : 'route',
+    });
 
     if (!silent) {
       const currentNormalized = config.normalizePath(global.location.pathname);
@@ -430,6 +532,15 @@
     applyRoute,
     navigate: applyRoute,
     getCurrentRouteId: () => state.currentRouteId,
+    getActiveNodeId: () => state.activeNodeId,
+    setActiveSelection: (routeId, nodeId, options) => {
+      if (routeId && routeId !== state.currentRouteId) {
+        const route = config.getRoute(routeId);
+        applyTheme(route);
+        renderTree(route);
+      }
+      commitSelection(routeId || state.currentRouteId, nodeId || null, options || { silent: true });
+    },
     setFallbackVisible: (visible) => {
       if (shell.fallback) {
         shell.fallback.hidden = !visible;
