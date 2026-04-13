@@ -374,7 +374,7 @@ const routeRuntime = {
       ? window.D4DARouteShell.getCurrentRouteId()
       : routeConfig.getRouteIdFromPath(window.location.pathname)) || 'home',
   transitionStartMs: performance.now(),
-  transitionMs: 1800,
+  transitionMs: 320,
   visual: null,
 };
 
@@ -382,7 +382,7 @@ const atmosphereRuntime = {
   fromIndex: 0,
   toIndex: 0,
   transitionStartMs: performance.now(),
-  transitionMs: 1800,
+  transitionMs: 320,
   visual: null,
 };
 
@@ -540,6 +540,7 @@ function getCurrentRoute() {
 function getRouteDetailEntry(routeId) {
   const route = getRoute(routeId);
   return {
+    routeId: route.id,
     label: route.titleLong,
     copy: route.deck,
     sections: (route.nodes || []).map((routeNode) => ({
@@ -548,6 +549,18 @@ function getRouteDetailEntry(routeId) {
       copy: routeNode.deck || '',
       destinations: routeNode.destinations || [],
     })),
+  };
+}
+
+function getNodeDetailEntry(nodeId) {
+  const node = getNode(nodeId);
+  if (!node) return null;
+  return {
+    nodeId: node.id,
+    routeId: node.routeId,
+    label: node.label,
+    copy: node.deck || '',
+    destinations: node.destinations || [],
   };
 }
 
@@ -700,11 +713,16 @@ function setRoute(routeId, options = {}) {
   if (nextRoute.id === 'home') {
     hideDetailEntry();
   } else {
-    showDetailEntry(getRouteDetailEntry(nextRoute.id));
+    showDetailEntry(
+      preserveNodeId ? getNodeDetailEntry(preserveNodeId) : getRouteDetailEntry(nextRoute.id)
+    );
   }
   updateRouteVisual(routeRuntime.transitionStartMs);
   state.selectedAnchor = nextRoute.mesh.focusAnchor || null;
   state.selectedNodeId = preserveNodeId || null;
+  if (window.D4DARouteShell && typeof window.D4DARouteShell.setActiveSelection === 'function') {
+    window.D4DARouteShell.setActiveSelection(nextRoute.id, preserveNodeId, { silent: true });
+  }
   primeReasoningSearch(preserveNodeId ? 'focus' : 'route');
 
   // Reset marble to center so it can roll fresh toward the new well
@@ -2030,7 +2048,12 @@ function focusNode(nodeId, options = {}) {
     state.arrivalRouteId = null;
     state.vx *= 0.35;
     state.vz *= 0.35;
-    showDetailEntry(getRouteDetailEntry(node.routeId));
+    showDetailEntry(getNodeDetailEntry(node.id));
+    if (window.D4DARouteShell && typeof window.D4DARouteShell.setActiveSelection === 'function') {
+      window.D4DARouteShell.setActiveSelection(node.routeId, node.id, {
+        kind: 'node',
+      });
+    }
   }
 
   state.pulseRingAnchor = node.id;
