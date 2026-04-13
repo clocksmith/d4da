@@ -2028,6 +2028,23 @@ function flyToAnchor(key) {
 function focusNode(nodeId, options = {}) {
   const node = getNode(nodeId);
   if (!node) return;
+  const computedHeroTarget = options.heroTarget || null;
+  const heroTarget =
+    computedHeroTarget && Number.isFinite(computedHeroTarget.x) && Number.isFinite(computedHeroTarget.y)
+      ? computedHeroTarget
+      : (() => {
+          if (!node.point || !overlayCanvas) return null;
+          const terrainH = fieldHeightStatic(node.point.x, node.point.z);
+          const projected = toScreen(node.point.x, node.point.z, terrainH);
+          if (!projected || !Number.isFinite(projected.x) || !Number.isFinite(projected.y)) {
+            return null;
+          }
+          const overlayRect = overlayCanvas.getBoundingClientRect();
+          return {
+            x: clamp(overlayRect.left + projected.x, 0, global.innerWidth),
+            y: clamp(overlayRect.top + projected.y, 0, global.innerHeight),
+          };
+        })();
   markUserInteraction();
 
   if (
@@ -2050,11 +2067,17 @@ function focusNode(nodeId, options = {}) {
     state.vx *= 0.35;
     state.vz *= 0.35;
     showDetailEntry(getNodeDetailEntry(node.id));
-    if (window.D4DARouteShell && typeof window.D4DARouteShell.setActiveSelection === 'function') {
-      window.D4DARouteShell.setActiveSelection(node.routeId, node.id, {
-        kind: 'node',
-      });
-    }
+  }
+
+  if (
+    window.D4DARouteShell &&
+    !options.skipShellSync &&
+    typeof window.D4DARouteShell.setActiveSelection === 'function'
+  ) {
+    window.D4DARouteShell.setActiveSelection(node.routeId, node.id, {
+      kind: 'node',
+      heroTarget,
+    });
   }
 
   state.pulseRingAnchor = node.id;

@@ -32,6 +32,54 @@
 
   var fourSupState = { left: false }; // alternates exponent position each hover
 
+  function clampNumber(value, min, max) {
+    if (value < min) return min;
+    if (value > max) return max;
+    return value;
+  }
+
+  function mapHeroDipToCanvas(clientX, clientY) {
+    const panelEl = doc.querySelector('.panel.hero');
+    const worldEl = doc.getElementById('field');
+    if (!panelEl || !worldEl) {
+      doc.body.style.setProperty('--hero-dip-x', '0px');
+      doc.body.style.setProperty('--hero-dip-y', '0px');
+      doc.body.style.setProperty('--hero-dip-x-soft', '0px');
+      doc.body.style.setProperty('--hero-dip-y-soft', '0px');
+      doc.body.style.setProperty('--hero-dip-x-reverse', '0px');
+      doc.body.style.setProperty('--hero-dip-y-reverse', '0px');
+      return;
+    }
+
+    const panelRect = panelEl.getBoundingClientRect();
+    const worldRect = worldEl.getBoundingClientRect();
+    const targetX = clampNumber(clientX, worldRect.left, worldRect.right);
+    const targetY = clampNumber(clientY, worldRect.top, worldRect.bottom);
+
+    const panelCx = panelRect.left + panelRect.width * 0.5;
+    const panelCy = panelRect.top + panelRect.height * 0.5;
+    const dx = targetX - panelCx;
+    const dy = targetY - panelCy;
+    const hardMul = 0.045;
+    const softMul = 0.024;
+
+    doc.body.style.setProperty('--hero-dip-x', `${(dx * hardMul).toFixed(2)}px`);
+    doc.body.style.setProperty('--hero-dip-y', `${(dy * hardMul).toFixed(2)}px`);
+    doc.body.style.setProperty('--hero-dip-x-soft', `${(dx * softMul).toFixed(2)}px`);
+    doc.body.style.setProperty('--hero-dip-y-soft', `${(dy * softMul).toFixed(2)}px`);
+    doc.body.style.setProperty('--hero-dip-x-reverse', `${(-dx * softMul).toFixed(2)}px`);
+    doc.body.style.setProperty('--hero-dip-y-reverse', `${(-dy * softMul).toFixed(2)}px`);
+  }
+
+  function clearHeroDip() {
+    doc.body.style.setProperty('--hero-dip-x', '0px');
+    doc.body.style.setProperty('--hero-dip-y', '0px');
+    doc.body.style.setProperty('--hero-dip-x-soft', '0px');
+    doc.body.style.setProperty('--hero-dip-y-soft', '0px');
+    doc.body.style.setProperty('--hero-dip-x-reverse', '0px');
+    doc.body.style.setProperty('--hero-dip-y-reverse', '0px');
+  }
+
   function tickARotation(now) {
     if (!aRotation.el) return;
     if (!aRotation._lastTime) aRotation._lastTime = now;
@@ -100,10 +148,15 @@
     }
   }
 
-  function triggerHeroTransition(kind) {
+  function triggerHeroTransition(kind, options) {
     var now = performance.now();
     if (now - state.lastHeroTransitionMs < HERO_TRANSITION_DEBOUNCE_MS) {
       return;
+    }
+    if (options && options.heroTarget) {
+      mapHeroDipToCanvas(options.heroTarget.x, options.heroTarget.y);
+    } else {
+      clearHeroDip();
     }
     state.lastHeroTransitionMs = now;
     doc.body.dataset.heroTransition = kind || 'route';
@@ -116,6 +169,7 @@
     state.heroTransitionTimer = global.setTimeout(function() {
       doc.body.classList.remove('is-hero-transition');
       delete doc.body.dataset.heroTransition;
+      clearHeroDip();
       state.heroTransitionTimer = null;
     }, HERO_TRANSITION_MS);
   }
@@ -170,7 +224,10 @@
     state.activeNodeId = nextNodeId;
     syncSelectionUi();
     if (changed && !(options && options.silent)) {
-      triggerHeroTransition((options && options.kind) || (nextNodeId ? 'node' : 'route'));
+      triggerHeroTransition(
+        (options && options.kind) || (nextNodeId ? 'node' : 'route'),
+        options
+      );
     }
   }
 

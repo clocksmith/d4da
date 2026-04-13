@@ -479,7 +479,9 @@ function handleCanvasClick(event) {
   }
 
   markUserInteraction();
-  focusNode(key);
+  focusNode(key, {
+    heroTarget: { x: event.clientX, y: event.clientY },
+  });
 }
 
 function clearPointerInteraction() {
