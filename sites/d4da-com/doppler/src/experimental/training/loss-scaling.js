@@ -1,7 +1,7 @@
 
-import { readBuffer } from '../memory/buffer-pool.js';
-import { runScale } from '../gpu/kernels/index.js';
-import { f16ToF32Array } from '../inference/kv-cache/types.js';
+import { readBuffer } from '../../memory/buffer-pool.js';
+import { runScale } from '../../gpu/kernels/index.js';
+import { f16ToF32Array } from '../../inference/kv-cache/types.js';
 
 function toFloat32(buffer, dtype) {
   if (dtype === 'f16') {

@@ -9,17 +9,17 @@ import {
   deleteModel,
   computeHash,
   getStorageBackendType,
-} from '../storage/shard-manager.js';
+} from '../../storage/shard-manager.js';
 import {
   RDRR_VERSION,
   generateShardFilename,
-} from '../formats/rdrr/index.js';
-import { log } from '../debug/index.js';
-import { createConverterConfig } from '../config/index.js';
-import { extractArchitecture } from '../converter/core.js';
-import { resolveConversionPlan } from '../converter/conversion-plan.js';
-import { HEADER_READ_SIZE } from '../config/schema/index.js';
-import { registerModel } from '../storage/registry.js';
+} from '../../formats/rdrr/index.js';
+import { log } from '../../debug/index.js';
+import { createConverterConfig } from '../../config/index.js';
+import { extractArchitecture } from '../../converter/core.js';
+import { resolveConversionPlan } from '../../converter/conversion-plan.js';
+import { HEADER_READ_SIZE } from '../../config/schema/index.js';
+import { registerModel } from '../../storage/registry.js';
 
 // ============================================================================
 // Types

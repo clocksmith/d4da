@@ -32,7 +32,7 @@ import { setExportEnabled } from './report.js';
 const HF_RESOLVE_BASE = 'https://huggingface.co';
 const AUX_FILENAMES = ['config.json', 'generation_config.json', 'tokenizer_config.json', 'special_tokens_map.json'];
 const CATALOG_URL = typeof window === 'object' && window.location?.origin
-  ? new URL('/models/catalog.json', window.location.origin).toString()
+  ? new URL('/doppler/models/catalog.json', window.location.origin).toString()
   : new URL('../models/catalog.json', import.meta.url).toString();
 
 let catalog = [];

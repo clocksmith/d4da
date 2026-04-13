@@ -1,4 +1,4 @@
-import type { ConverterConfigSchema } from '../config/schema/converter.schema.js';
+import type { ConverterConfigSchema } from '../../config/schema/converter.schema.js';
 
 /**
  * gguf-importer.ts - Stream GGUF to .rdrr shards in OPFS

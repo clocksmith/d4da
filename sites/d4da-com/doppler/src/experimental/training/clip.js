@@ -1,7 +1,7 @@
 
-import { readBuffer } from '../memory/buffer-pool.js';
-import { runScale } from '../gpu/kernels/index.js';
-import { f16ToF32Array } from '../inference/kv-cache/types.js';
+import { readBuffer } from '../../memory/buffer-pool.js';
+import { runScale } from '../../gpu/kernels/index.js';
+import { f16ToF32Array } from '../../inference/kv-cache/types.js';
 
 async function readGradData(grad) {
   const buffer = await readBuffer(grad.buffer);

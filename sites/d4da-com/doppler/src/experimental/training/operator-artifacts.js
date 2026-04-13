@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 
-import { sha256Hex } from '../utils/sha256.js';
+import { sha256Hex } from '../../utils/sha256.js';
 import { serializeTrainingWorkloadLock } from './workloads.js';
 
 function stableSortObject(value) {

@@ -1,4 +1,4 @@
-import type { Tensor } from '../gpu/tensor.js';
+import type { Tensor } from '../../gpu/tensor.js';
 import type { AutogradTape } from './autograd.js';
 
 export interface LoraAdapterConfig {

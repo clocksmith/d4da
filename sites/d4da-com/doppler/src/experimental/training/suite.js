@@ -1,13 +1,13 @@
-import { initDevice, getKernelCapabilities, getDevice } from '../gpu/device.js';
-import { setPlatformsBaseUrl } from '../config/platforms/loader.js';
-import { setRegistryUrl } from '../config/kernels/registry.js';
-import { createTrainingConfig } from '../config/training-defaults.js';
+import { initDevice, getKernelCapabilities, getDevice } from '../../gpu/device.js';
+import { setPlatformsBaseUrl } from '../../config/platforms/loader.js';
+import { setRegistryUrl } from '../../config/kernels/registry.js';
+import { createTrainingConfig } from '../../config/training-defaults.js';
 import {
   runMatmul,
   runResidualAdd,
-} from '../gpu/kernels/index.js';
-import { createTensor } from '../gpu/tensor.js';
-import { acquireBuffer, uploadData, releaseBuffer } from '../memory/buffer-pool.js';
+} from '../../gpu/kernels/index.js';
+import { createTensor } from '../../gpu/tensor.js';
+import { acquireBuffer, uploadData, releaseBuffer } from '../../memory/buffer-pool.js';
 import { OpType } from './autograd.js';
 import { AdamOptimizer } from './optimizer.js';
 import { TrainingRunner } from './runner.js';
@@ -15,8 +15,8 @@ import { trainStep } from './trainer.js';
 import { crossEntropyLoss } from './loss.js';
 import { clipGradients } from './clip.js';
 import { exportLoRAAdapter } from './export.js';
-import { sha256Hex } from '../utils/sha256.js';
-import { computeSampleStats } from '../debug/stats.js';
+import { sha256Hex } from '../../utils/sha256.js';
+import { computeSampleStats } from '../../debug/stats.js';
 import { parseJsonl } from './datasets/jsonl.js';
 import {
   buildDistillCandidatePrompt,
@@ -28,10 +28,10 @@ import {
   summarizeDirectionCounts,
 } from './distillation/suite-data.js';
 import { createDistillStudentRuntimeModelFixture } from './distillation/student-fixture.js';
-import { initializeInference } from '../inference/test-harness.js';
-import { createPipeline } from '../inference/pipelines/text.js';
-import { parseManifest } from '../formats/rdrr/index.js';
-import { openModelStore, loadManifestFromStore } from '../storage/shard-manager.js';
+import { initializeInference } from '../../inference/test-harness.js';
+import { createPipeline } from '../../inference/pipelines/text.js';
+import { parseManifest } from '../../formats/rdrr/index.js';
+import { openModelStore, loadManifestFromStore } from '../../storage/shard-manager.js';
 
 const LEGACY_BROWSER_TESTS = Object.freeze([
   'loss-forward',
@@ -777,8 +777,8 @@ function resolveRuntimeUrl(pathname) {
 }
 
 async function ensureTrainingGpuRuntime() {
-  setPlatformsBaseUrl(resolveRuntimeUrl('../config/platforms/'));
-  setRegistryUrl(resolveRuntimeUrl('../config/kernels/registry.json'));
+  setPlatformsBaseUrl(resolveRuntimeUrl('../../config/platforms/'));
+  setRegistryUrl(resolveRuntimeUrl('../../config/kernels/registry.json'));
   await initDevice();
 }
 

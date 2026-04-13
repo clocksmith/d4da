@@ -1,7 +1,7 @@
 
 
-import { classifyTensorRole } from '../formats/rdrr/index.js';
-import { shouldQuantize } from '../converter/core.js';
+import { classifyTensorRole } from '../../formats/rdrr/index.js';
+import { shouldQuantize } from '../../converter/core.js';
 import {
   float16ToFloat32,
   float32ToFloat16,
@@ -10,7 +10,7 @@ import {
   getQ4KSize,
   QK_K,
   QK4_K_BLOCK_SIZE,
-} from '../converter/quantizer.js';
+} from '../../converter/quantizer.js';
 import {
   buildQuantizationInfo,
   normalizeQuantTag,
@@ -18,7 +18,7 @@ import {
   resolveManifestQuantization,
   resolveModelId,
   toWebGPUDtype,
-} from '../converter/quantization-info.js';
+} from '../../converter/quantization-info.js';
 
 export {
   buildQuantizationInfo,

@@ -1,11 +1,11 @@
 {
-  "id": "/demo/",
+  "id": "/doppler/demo/",
   "name": "Doppler Demo",
   "short_name": "Doppler",
   "description": "Browser-native inference engine for local AI workloads",
   "lang": "en-US",
-  "start_url": "/demo/index.html",
-  "scope": "/demo/",
+  "start_url": "/doppler/demo/index.html",
+  "scope": "/doppler/demo/",
   "display": "standalone",
   "display_override": [
     "window-controls-overlay",
@@ -18,17 +18,17 @@
   },
   "icons": [
     {
-      "src": "/demo/assets/pwa/icon-192.png",
+      "src": "/doppler/demo/assets/pwa/icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/demo/assets/pwa/icon-512.png",
+      "src": "/doppler/demo/assets/pwa/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "/demo/assets/pwa/icon-maskable-512.png",
+      "src": "/doppler/demo/assets/pwa/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -36,7 +36,7 @@
   ],
   "screenshots": [
     {
-      "src": "/demo/assets/pwa/screenshot-desktop.png",
+      "src": "/doppler/demo/assets/pwa/screenshot-desktop.png",
       "sizes": "1440x900",
       "type": "image/png",
       "form_factor": "wide",
@@ -48,10 +48,10 @@
       "name": "New Prompt",
       "short_name": "Prompt",
       "description": "Open a clean desktop prompt window.",
-      "url": "/demo/index.html?shortcut=new",
+      "url": "/doppler/demo/index.html?shortcut=new",
       "icons": [
         {
-          "src": "/demo/assets/pwa/shortcut-new-96.png",
+          "src": "/doppler/demo/assets/pwa/shortcut-new-96.png",
           "sizes": "96x96",
           "type": "image/png"
         }
@@ -61,10 +61,10 @@
       "name": "Kernel X-Ray",
       "short_name": "X-Ray",
       "description": "Launch with decode and GPU x-ray panels enabled.",
-      "url": "/demo/index.html?shortcut=xray&xray=decode,kernel,gpu,batch&prompt=Explain%20the%20current%20decode%20hotspots.",
+      "url": "/doppler/demo/index.html?shortcut=xray&xray=decode,kernel,gpu,batch&prompt=Explain%20the%20current%20decode%20hotspots.",
       "icons": [
         {
-          "src": "/demo/assets/pwa/shortcut-xray-96.png",
+          "src": "/doppler/demo/assets/pwa/shortcut-xray-96.png",
           "sizes": "96x96",
           "type": "image/png"
         }
@@ -73,7 +73,7 @@
   ],
   "file_handlers": [
     {
-      "action": "/demo/index.html?launch=file",
+      "action": "/doppler/demo/index.html?launch=file",
       "accept": {
         "text/plain": [
           ".txt"

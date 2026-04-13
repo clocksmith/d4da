@@ -1,6 +1,6 @@
 
-import { readBuffer } from '../memory/buffer-pool.js';
-import { f16ToF32Array } from '../inference/kv-cache/types.js';
+import { readBuffer } from '../../memory/buffer-pool.js';
+import { f16ToF32Array } from '../../inference/kv-cache/types.js';
 import { createManifest, serializeManifest } from '../adapters/adapter-manifest.js';
 
 function encodeBase64(bytes) {

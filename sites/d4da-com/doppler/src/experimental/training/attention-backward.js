@@ -1,6 +1,6 @@
-import { acquireBuffer, uploadData, readBuffer, releaseBuffer } from '../memory/buffer-pool.js';
-import { createTensor, tensorBytes } from '../gpu/tensor.js';
-import { f16ToF32Array } from '../inference/kv-cache/types.js';
+import { acquireBuffer, uploadData, readBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
+import { createTensor, tensorBytes } from '../../gpu/tensor.js';
+import { f16ToF32Array } from '../../inference/kv-cache/types.js';
 import { createUploadedTensor } from './tensor-factory.js';
 
 function toFloat32(buffer, dtype) {

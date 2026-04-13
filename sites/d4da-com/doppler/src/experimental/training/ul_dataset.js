@@ -1,4 +1,4 @@
-import { readBuffer, releaseBuffer } from '../memory/buffer-pool.js';
+import { readBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { resolveUlScheduledLambda } from './ul_schedule.js';
 import { createUploadedTensor } from './tensor-factory.js';
 

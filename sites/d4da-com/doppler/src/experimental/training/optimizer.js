@@ -1,6 +1,6 @@
-import { acquireBuffer, releaseBuffer, BufferUsage } from '../memory/buffer-pool.js';
-import { createTensor, tensorBytes } from '../gpu/tensor.js';
-import { runAdam } from '../gpu/kernels/backward/adam.js';
+import { acquireBuffer, releaseBuffer, BufferUsage } from '../../memory/buffer-pool.js';
+import { createTensor, tensorBytes } from '../../gpu/tensor.js';
+import { runAdam } from '../../gpu/kernels/backward/adam.js';
 
 function clampMin(value, minValue) {
   return value < minValue ? minValue : value;

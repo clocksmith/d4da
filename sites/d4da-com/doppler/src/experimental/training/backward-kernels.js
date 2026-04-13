@@ -1,4 +1,4 @@
-import { log } from '../debug/index.js';
+import { log } from '../../debug/index.js';
 
 function arraysEqual(a, b) {
   if (a.length !== b.length) return false;

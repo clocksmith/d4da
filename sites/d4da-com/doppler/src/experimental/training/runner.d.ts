@@ -1,5 +1,5 @@
-import type { TrainingConfigSchema } from '../config/training-defaults.d.ts';
-import type { Tensor } from '../gpu/tensor.js';
+import type { TrainingConfigSchema } from '../../config/training-defaults.d.ts';
+import type { Tensor } from '../../gpu/tensor.js';
 import type { DynamicLossScaler } from './loss-scaling.js';
 import type { TrainingBatch, TrainingOptimizer, ClipMetrics } from './trainer.js';
 import type { DataLoader } from './dataloader.js';

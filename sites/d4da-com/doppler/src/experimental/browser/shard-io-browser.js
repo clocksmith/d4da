@@ -1,7 +1,7 @@
 
 
-import { generateShardFilename } from '../formats/rdrr/index.js';
-import { createStreamingHasher, getOpfsPathConfig } from '../storage/shard-manager.js';
+import { generateShardFilename } from '../../formats/rdrr/index.js';
+import { createStreamingHasher, getOpfsPathConfig } from '../../storage/shard-manager.js';
 
 
 export class BrowserShardIO {

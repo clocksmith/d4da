@@ -1,8 +1,8 @@
 
 
-import { getRuntimeConfig } from '../config/runtime.js';
-import { isIndexedDBAvailable, isOPFSAvailable } from '../storage/quota.js';
-import { createIdbStore } from '../storage/backends/idb-store.js';
+import { getRuntimeConfig } from '../../config/runtime.js';
+import { isIndexedDBAvailable, isOPFSAvailable } from '../../storage/quota.js';
+import { createIdbStore } from '../../storage/backends/idb-store.js';
 import { createFileTensorSource } from './tensor-source-file.js';
 import { createHttpTensorSource } from './tensor-source-http.js';
 

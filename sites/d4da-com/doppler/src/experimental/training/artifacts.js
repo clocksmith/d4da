@@ -1,6 +1,6 @@
-import { sha256Hex } from '../utils/sha256.js';
-import { DISTILL_TRAINING_SCHEMA_VERSION } from '../config/schema/distill-training.schema.js';
-import { UL_TRAINING_SCHEMA_VERSION } from '../config/schema/ul-training.schema.js';
+import { sha256Hex } from '../../utils/sha256.js';
+import { DISTILL_TRAINING_SCHEMA_VERSION } from '../../config/schema/distill-training.schema.js';
+import { UL_TRAINING_SCHEMA_VERSION } from '../../config/schema/ul-training.schema.js';
 
 const DISTILL_MANIFEST_SCHEMA_VERSION = 1;
 const UL_MANIFEST_SCHEMA_VERSION = 1;

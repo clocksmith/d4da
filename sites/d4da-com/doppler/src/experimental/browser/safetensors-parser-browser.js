@@ -5,13 +5,13 @@ import {
   parseSafetensorsIndexJsonText,
   groupTensorsByLayer as groupTensorsByLayerCore,
   calculateTotalSize as calculateTotalSizeCore,
-} from '../formats/safetensors/types.js';
+} from '../../formats/safetensors/types.js';
 import {
   parseConfigJsonText,
   parseTokenizerJsonText,
   parseTokenizerConfigJsonText,
-} from '../formats/tokenizer/types.js';
-import { MAX_HEADER_SIZE, MB } from '../config/schema/index.js';
+} from '../../formats/tokenizer/types.js';
+import { MAX_HEADER_SIZE, MB } from '../../config/schema/index.js';
 import { normalizeTensorSource } from './tensor-source-file.js';
 
 export const DTYPE_SIZE = {

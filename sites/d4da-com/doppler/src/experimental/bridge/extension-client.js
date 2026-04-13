@@ -12,8 +12,8 @@ import {
   parseListResponse,
   parseErrorResponse,
 } from './protocol.js';
-import { log } from '../debug/index.js';
-import { DEFAULT_BRIDGE_TIMEOUT_CONFIG } from '../config/schema/index.js';
+import { log } from '../../debug/index.js';
+import { DEFAULT_BRIDGE_TIMEOUT_CONFIG } from '../../config/schema/index.js';
 
 // ============================================================================
 // Types and Interfaces
