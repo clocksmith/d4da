@@ -1,0 +1,439 @@
+(function initD4DASPA(global) {
+  const config = global.D4DARouteConfig;
+  if (!config) {
+    throw new Error('D4DARouteConfig must load before D4DA SPA shell.');
+  }
+
+  const doc = document;
+  const shell = {
+    tree: doc.getElementById('hero-tree'),
+    fallback: doc.getElementById('shell-fallback'),
+    contactCopy: doc.getElementById('contact-copy'),
+  };
+
+  const state = {
+    currentRouteId: config.getRouteIdFromPath(global.location.pathname),
+  };
+
+  global.D4DARouteState = state;
+
+  var typewriterEl = null;
+
+  var aRotation = { angle: 0, spinning: false, el: null, raf: null };
+  var A_SPIN_SPEED = 360; // degrees per second
+
+  var fourSupState = { left: false }; // alternates exponent position each hover
+
+  function tickARotation(now) {
+    if (!aRotation.el) return;
+    if (!aRotation._lastTime) aRotation._lastTime = now;
+    var dt = (now - aRotation._lastTime) / 1000;
+    aRotation._lastTime = now;
+
+    if (aRotation.spinning) {
+      aRotation.angle += A_SPIN_SPEED * dt;
+    } else {
+      // Rotate back toward 0 (nearest full turn or 0)
+      var target = Math.round(aRotation.angle / 360) * 360;
+      if (target === aRotation.angle) target = 0;
+      // Find shortest path to a resting position (multiple of 360 or 0)
+      var nearest = Math.round(aRotation.angle / 360) * 360;
+      var diff = nearest - aRotation.angle;
+      if (Math.abs(diff) < 0.5) {
+        aRotation.angle = 0;
+        aRotation.el.style.transform = 'rotateY(0deg)';
+        aRotation.raf = null;
+        aRotation._lastTime = 0;
+        return;
+      }
+      aRotation.angle += diff * Math.min(1, dt * 4);
+    }
+
+    aRotation.el.style.transform = 'rotateY(' + aRotation.angle + 'deg)';
+    aRotation.raf = global.requestAnimationFrame(tickARotation);
+  }
+
+  function startARotation() {
+    aRotation.spinning = true;
+    if (!aRotation.raf) {
+      aRotation._lastTime = 0;
+      aRotation.raf = global.requestAnimationFrame(tickARotation);
+    }
+  }
+
+  function stopARotation() {
+    aRotation.spinning = false;
+  }
+
+  function rgbArrayToCss(rgb) {
+    return `rgb(${Math.round(rgb[0] * 255)}, ${Math.round(rgb[1] * 255)}, ${Math.round(rgb[2] * 255)})`;
+  }
+
+  function rgbaArrayToCss(rgb, alpha) {
+    return `rgba(${Math.round(rgb[0] * 255)}, ${Math.round(rgb[1] * 255)}, ${Math.round(rgb[2] * 255)}, ${alpha})`;
+  }
+
+  function sameOriginRouteHref(href) {
+    try {
+      const target = new URL(href, global.location.href);
+      if (target.origin !== global.location.origin) return null;
+      if (!config.isInternalRoutePath(target.pathname)) return null;
+      const routeId = config.getRouteIdFromPath(target.pathname);
+      return { routeId, path: config.getRoute(routeId).path };
+    } catch {
+      return null;
+    }
+  }
+
+  function clearChildren(node) {
+    if (!node) return;
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function renderTree(route) {
+    clearChildren(shell.tree);
+
+    var root = doc.createElement('a');
+    root.href = '/';
+    root.className = 'tree-root';
+
+    var prefix = doc.createElement('span');
+    prefix.className = 'tree-root-hex';
+    prefix.textContent = '0x';
+    root.appendChild(prefix);
+
+    var spanD1 = doc.createElement('span');
+    spanD1.className = 'tree-root-d tree-root-d1';
+    spanD1.textContent = 'D';
+    root.appendChild(spanD1);
+
+    var fourWrap = doc.createElement('span');
+    fourWrap.className = 'tree-root-four';
+    var fourBase = doc.createElement('span');
+    fourBase.className = 'tree-root-four-base';
+    fourBase.textContent = '4';
+    var fourSup = doc.createElement('span');
+    fourSup.className = 'tree-root-four-sup';
+    fourSup.textContent = '4';
+    fourWrap.appendChild(fourBase);
+    fourWrap.appendChild(fourSup);
+    fourWrap.addEventListener('mouseenter', function() {
+      fourSupState.left = !fourSupState.left;
+      fourSup.classList.toggle('is-left', fourSupState.left);
+    });
+    root.appendChild(fourWrap);
+
+    var spanD2 = doc.createElement('span');
+    spanD2.className = 'tree-root-d tree-root-d2';
+    spanD2.textContent = 'D';
+    root.appendChild(spanD2);
+
+    var spanA = doc.createElement('span');
+    spanA.className = 'tree-root-a';
+    spanA.textContent = 'A';
+    aRotation.el = spanA;
+    spanA.addEventListener('mouseenter', startARotation);
+    spanA.addEventListener('mouseleave', stopARotation);
+    root.appendChild(spanA);
+
+    shell.tree.appendChild(root);
+
+    if (typewriterEl) {
+      shell.tree.appendChild(typewriterEl);
+    }
+
+    var branches = doc.createElement('div');
+    branches.className = 'tree-branches';
+
+    var branchRouteIds = config.routeOrder.filter(function(routeId) {
+      return routeId !== 'home';
+    });
+
+    for (var i = 0; i < branchRouteIds.length; i++) {
+      var routeId = branchRouteIds[i];
+      var routeData = config.getRoute(routeId);
+      var branch = doc.createElement('div');
+      branch.className = 'tree-branch';
+
+      var node = doc.createElement('a');
+      node.className = 'tree-node';
+      node.href = routeData.path;
+      var nodeInitial = doc.createElement('b');
+      nodeInitial.textContent = routeData.title[0];
+      node.appendChild(nodeInitial);
+      node.appendChild(doc.createTextNode(routeData.title.substring(1)));
+      branch.appendChild(node);
+
+      if (routeData.nodes && routeData.nodes.length) {
+        var leaves = doc.createElement('div');
+        leaves.className = 'tree-leaves';
+        for (var j = 0; j < routeData.nodes.length; j++) {
+          var routeNode = routeData.nodes[j];
+          var leaf = doc.createElement('button');
+          leaf.type = 'button';
+          leaf.className = 'tree-leaf';
+          leaf.textContent = routeNode.label;
+          leaf.title = routeNode.deck || routeNode.label;
+          (function(nodeId) {
+            leaf.addEventListener('click', function() {
+              if (global.SimulatteWorldRuntime && global.SimulatteWorldRuntime.focusNode) {
+                global.SimulatteWorldRuntime.focusNode(nodeId);
+              }
+            });
+          })(routeNode.id);
+          leaves.appendChild(leaf);
+        }
+        branch.appendChild(leaves);
+      }
+
+      branches.appendChild(branch);
+    }
+
+    shell.tree.appendChild(branches);
+  }
+
+  function applyTheme(route) {
+    doc.title = `${route.titleLong} | D4DA`;
+    doc.body.dataset.route = route.id;
+    doc.documentElement.style.setProperty('--bg', route.theme.background);
+    doc.documentElement.style.setProperty('--accent', route.theme.panelAccent);
+    doc.documentElement.style.setProperty('--accent-soft', rgbaArrayToCss(route.theme.accent, 0.14));
+    doc.documentElement.style.setProperty('--line', rgbaArrayToCss(route.theme.line, 0.18));
+    doc.documentElement.style.setProperty('--line-strong', rgbaArrayToCss(route.theme.line, 0.34));
+    doc.documentElement.style.setProperty('--bg-panel', rgbaArrayToCss(route.theme.baseDark, 0.56));
+    doc.documentElement.style.setProperty('--bg-panel-strong', rgbaArrayToCss(route.theme.baseDark, 0.9));
+    doc.documentElement.style.setProperty('--fg', rgbArrayToCss(route.theme.baseLight));
+    doc.documentElement.style.setProperty('--fg-dim', rgbaArrayToCss(route.theme.baseLight, 0.76));
+    doc.documentElement.style.setProperty('--fg-muted', rgbaArrayToCss(route.theme.baseLight, 0.52));
+  }
+
+  function applyRoute(routeId, options) {
+    const replace = Boolean(options && options.replace);
+    const silent = Boolean(options && options.silent);
+    const skipRuntime = Boolean(options && options.skipRuntime);
+    const route = config.getRoute(routeId);
+    state.currentRouteId = route.id;
+    applyTheme(route);
+    renderTree(route);
+
+    if (!silent) {
+      const currentNormalized = config.normalizePath(global.location.pathname);
+      if (currentNormalized !== route.path) {
+        const method = replace ? 'replaceState' : 'pushState';
+        global.history[method]({ routeId: route.id }, '', route.path);
+      }
+    }
+
+    if (
+      !skipRuntime &&
+      global.SimulatteWorldRuntime &&
+      typeof global.SimulatteWorldRuntime.setRoute === 'function'
+    ) {
+      global.SimulatteWorldRuntime.setRoute(route.id, {
+        instant: Boolean(options && options.instant),
+      });
+    }
+  }
+
+  function installNavigation() {
+    doc.addEventListener('click', (event) => {
+      const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      if (!anchor) return;
+      if (anchor.target === '_blank' || anchor.dataset.external === 'true') return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+      const target = sameOriginRouteHref(anchor.href);
+      if (!target) return;
+
+      event.preventDefault();
+      applyRoute(target.routeId);
+    });
+
+    global.addEventListener('popstate', () => {
+      const routeId = config.getRouteIdFromPath(global.location.pathname);
+      applyRoute(routeId, { silent: true });
+      if (
+        global.SimulatteWorldRuntime &&
+        typeof global.SimulatteWorldRuntime.setRoute === 'function'
+      ) {
+        global.SimulatteWorldRuntime.setRoute(routeId);
+      }
+    });
+  }
+
+  function installEmailCopy() {
+    if (!shell.contactCopy) return;
+    const email = 'x@d4da.com';
+
+    shell.contactCopy.addEventListener('click', async function() {
+      try {
+        if (global.navigator.clipboard && typeof global.navigator.clipboard.writeText === 'function') {
+          await global.navigator.clipboard.writeText(email);
+        } else {
+          throw new Error('Clipboard API unavailable');
+        }
+        shell.contactCopy.textContent = 'Copied';
+      } catch {
+        global.prompt('Copy email address:', email);
+        shell.contactCopy.textContent = 'Copied';
+      }
+      global.setTimeout(function() {
+        shell.contactCopy.textContent = 'Copy';
+      }, 1400);
+    });
+  }
+
+  function installTypewriter() {
+    var atmos = config.atmospheres;
+    if (!atmos || atmos.length < 2) return;
+
+    typewriterEl = doc.createElement('div');
+    typewriterEl.className = 'tree-subtitle';
+
+    var textSpan = doc.createElement('span');
+    textSpan.className = 'tree-subtitle-text';
+    typewriterEl.appendChild(textSpan);
+
+    var cursor = doc.createElement('span');
+    cursor.className = 'tree-cursor';
+    cursor.textContent = '|';
+    typewriterEl.appendChild(cursor);
+
+    var charTimer = null;
+    var plainText = '';
+    var TRANSITION_MS = 1200;
+    var CYCLE_MS = 4444;
+
+    // Build shuffled order of indices 1..N-1 (skip 0 = rest)
+    var shuffledOrder = [];
+    for (var si = 1; si < atmos.length; si++) shuffledOrder.push(si);
+    for (var si = shuffledOrder.length - 1; si > 0; si--) {
+      var ri = Math.floor(Math.random() * (si + 1));
+      var tmp = shuffledOrder[si];
+      shuffledOrder[si] = shuffledOrder[ri];
+      shuffledOrder[ri] = tmp;
+    }
+    var shufflePos = 0;
+
+    // Find D_4_D_A initial positions: first char of each word
+    function getAccentIndices(text) {
+      var indices = {};
+      var words = text.split(' ');
+      var pos = 0;
+      for (var w = 0; w < words.length; w++) {
+        if (words[w].length > 0) {
+          indices[pos] = true;
+        }
+        pos += words[w].length + 1;
+      }
+      return indices;
+    }
+
+    function renderStyledText(text, len) {
+      var accents = getAccentIndices(text);
+      var frag = doc.createDocumentFragment();
+      for (var i = 0; i < len; i++) {
+        if (accents[i]) {
+          var b = doc.createElement('b');
+          b.textContent = text[i];
+          frag.appendChild(b);
+        } else {
+          frag.appendChild(doc.createTextNode(text[i]));
+        }
+      }
+      textSpan.textContent = '';
+      textSpan.appendChild(frag);
+    }
+
+    function typeText(text, msPerChar, onDone) {
+      var ci = 0;
+      plainText = text;
+      if (!text.length) { if (onDone) onDone(); return; }
+      charTimer = global.setInterval(function() {
+        ci++;
+        renderStyledText(text, ci);
+        if (ci >= text.length) {
+          global.clearInterval(charTimer);
+          charTimer = null;
+          if (onDone) onDone();
+        }
+      }, msPerChar);
+    }
+
+    function eraseText(msPerChar, onDone) {
+      var len = plainText.length;
+      if (!len) { if (onDone) onDone(); return; }
+      charTimer = global.setInterval(function() {
+        len--;
+        if (len > 0) {
+          renderStyledText(plainText, len);
+        } else {
+          textSpan.textContent = '';
+          plainText = '';
+        }
+        if (len <= 0) {
+          global.clearInterval(charTimer);
+          charTimer = null;
+          if (onDone) onDone();
+        }
+      }, msPerChar);
+    }
+
+    function nextIndex() {
+      var idx = shuffledOrder[shufflePos];
+      shufflePos = (shufflePos + 1) % shuffledOrder.length;
+      // Re-shuffle when we've gone through all
+      if (shufflePos === 0) {
+        for (var si = shuffledOrder.length - 1; si > 0; si--) {
+          var ri = Math.floor(Math.random() * (si + 1));
+          var tmp = shuffledOrder[si];
+          shuffledOrder[si] = shuffledOrder[ri];
+          shuffledOrder[ri] = tmp;
+        }
+      }
+      return idx;
+    }
+
+    function cycle() {
+      var idx = nextIndex();
+      var nextTagline = atmos[idx].tagline;
+      var eraseLen = plainText.length;
+      var typeLen = nextTagline.length;
+      var totalChars = eraseLen + typeLen || 1;
+      var eraseTime = Math.round(TRANSITION_MS * (eraseLen / totalChars));
+      var typeTime = TRANSITION_MS - eraseTime;
+      var eraseSpeed = eraseLen > 0 ? Math.max(8, Math.round(eraseTime / eraseLen)) : 0;
+      var typeSpeed = typeLen > 0 ? Math.max(8, Math.round(typeTime / typeLen)) : 0;
+
+      if (global.SimulatteWorldRuntime && global.SimulatteWorldRuntime.setAtmosphere) {
+        global.SimulatteWorldRuntime.setAtmosphere(idx);
+      }
+
+      eraseText(eraseSpeed, function() {
+        typeText(nextTagline, typeSpeed, function() {
+          global.setTimeout(cycle, CYCLE_MS - TRANSITION_MS);
+        });
+      });
+    }
+
+    global.setTimeout(cycle, 2000);
+  }
+
+  installNavigation();
+  installEmailCopy();
+  installTypewriter();
+  applyRoute(state.currentRouteId, { replace: true, silent: true, instant: true });
+
+  global.D4DARouteShell = {
+    applyRoute,
+    navigate: applyRoute,
+    getCurrentRouteId: () => state.currentRouteId,
+    setFallbackVisible: (visible) => {
+      if (shell.fallback) {
+        shell.fallback.hidden = !visible;
+      }
+    },
+  };
+})(window);

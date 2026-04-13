@@ -1,0 +1,1423 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-04-10T00:29:38.093Z",
+  "release": {
+    "channel": "main-snapshot",
+    "version": "0.2.0",
+    "commitSha": "9d156c5ae3f802a467f442a4b211b084be520ad2",
+    "dirty": false
+  },
+  "sources": {
+    "registry": {
+      "path": "benchmarks/vendors/registry.json",
+      "sha256": "d6e327b35c54cecd54434dab833aa683d28d2ca45ee21970a763050e8dcc9536",
+      "bytes": 3389,
+      "updated": "2026-03-19"
+    },
+    "workloads": {
+      "path": "benchmarks/vendors/workloads.json",
+      "sha256": "72d4bc79395ede63b73c5856457412c0b9f71dd557d4a8d3d26f670255de1814",
+      "bytes": 855,
+      "updated": "2026-03-05"
+    },
+    "capabilities": {
+      "path": "benchmarks/vendors/capabilities.json",
+      "sha256": "6e741b4fceea5f3fa9848efdf111f584a62f7ce7eb646bc35ef0697fe9cd99d5",
+      "bytes": 21784,
+      "updated": "2026-03-19"
+    },
+    "compareConfig": {
+      "path": "benchmarks/vendors/compare-engines.config.json",
+      "sha256": "520748b46f60e6c383765b66deaf1d3940dbbb9c991451c5cd0fe5a21e2df89d",
+      "bytes": 4066,
+      "updated": "2026-03-29"
+    },
+    "compareMetricContract": {
+      "path": "benchmarks/vendors/compare-metrics.json",
+      "sha256": "3689cdd3d139f236fcd40a63d9b42043cc48647010fefb595fd77f13f83b8767",
+      "bytes": 1099,
+      "updated": "2026-02-23"
+    },
+    "benchmarkPolicy": {
+      "path": "benchmarks/vendors/benchmark-policy.json",
+      "sha256": "cd704566ef535ed2afbba87982f18652285499ca85c18a912cedf9d823a7d6b4",
+      "bytes": 1899,
+      "updated": "2026-03-29"
+    },
+    "modelCatalog": {
+      "path": "models/catalog.json",
+      "sha256": "038fea5b1bbd389e8cb74a92fc48c32fa67e01b231448ced44414b6868cbd9dd",
+      "bytes": 11733,
+      "updated": "2026-04-09"
+    },
+    "harness:doppler": {
+      "path": "benchmarks/vendors/harnesses/doppler.json",
+      "sha256": "d5e4bc21cd77718500f1275e98119d8a17642bec95a9139820b5f3853298c644",
+      "bytes": 1477,
+      "updated": null
+    },
+    "harness:doppler-simulatte": {
+      "path": "benchmarks/vendors/harnesses/doppler-simulatte.json",
+      "sha256": "8c686874d37def16948b8b428b6bf1f3350bfd35fb196f316ca212649c2d55b2",
+      "bytes": 1702,
+      "updated": null
+    },
+    "harness:doppler-webgpu-npm": {
+      "path": "benchmarks/vendors/harnesses/doppler-webgpu-npm.json",
+      "sha256": "24fd3cab14901824ac6be5aaa5d37724a9b6eb8b04a0b3e8a7f859505b4c9a63",
+      "bytes": 1707,
+      "updated": null
+    },
+    "harness:doppler-bun": {
+      "path": "benchmarks/vendors/harnesses/doppler-bun.json",
+      "sha256": "e475e74d5db813daff1a55c607ef4bba5c7163e1d7af705a8f2b6b46a108031a",
+      "bytes": 1745,
+      "updated": null
+    },
+    "harness:doppler-deno": {
+      "path": "benchmarks/vendors/harnesses/doppler-deno.json",
+      "sha256": "6a54387fbe07c26c4c7d9303ba9568d9bdb678b5eb72e6dcf4c0ba5e296a1030",
+      "bytes": 1846,
+      "updated": null
+    },
+    "harness:webllm": {
+      "path": "benchmarks/vendors/harnesses/webllm.json",
+      "sha256": "4e79575bf0bcb4094cdae897756dd48b8fc16416d511d25348117d01450bb99d",
+      "bytes": 857,
+      "updated": null
+    },
+    "harness:transformersjs": {
+      "path": "benchmarks/vendors/harnesses/transformersjs.json",
+      "sha256": "9c093cec04980c297599652968e718f38197255217bfb80d6301e21099ae03c0",
+      "bytes": 1456,
+      "updated": null
+    },
+    "harness:transformersjs-simulatte": {
+      "path": "benchmarks/vendors/harnesses/transformersjs-simulatte.json",
+      "sha256": "6c904bc4a9ce85442304c1242b1c1b35c8f8f75839469732faefab3455cbb89e",
+      "bytes": 1843,
+      "updated": null
+    },
+    "harness:transformersjs-webgpu-npm": {
+      "path": "benchmarks/vendors/harnesses/transformersjs-webgpu-npm.json",
+      "sha256": "935d405aaccd967e593b73d2b874fde7300a3fada3a72efc653741b45fd809e4",
+      "bytes": 1848,
+      "updated": null
+    },
+    "harness:transformersjs-bun": {
+      "path": "benchmarks/vendors/harnesses/transformersjs-bun.json",
+      "sha256": "d0b28ae8f24d173bc75a7cd2ccb48fc01ddc32b1803855d38b8af461d6f0627a",
+      "bytes": 1736,
+      "updated": null
+    },
+    "harness:transformersjs-deno": {
+      "path": "benchmarks/vendors/harnesses/transformersjs-deno.json",
+      "sha256": "36fd155a6e7b9731c3c1d9cd94159619c5906d3b2da70195c200f23db2c88861",
+      "bytes": 1838,
+      "updated": null
+    },
+    "harness:ratchet": {
+      "path": "benchmarks/vendors/harnesses/ratchet.json",
+      "sha256": "02cee32bb5aafc4d15f6640812b9b445f4f8c67e22972e9530523bb10857292c",
+      "bytes": 663,
+      "updated": null
+    },
+    "harness:candle": {
+      "path": "benchmarks/vendors/harnesses/candle.json",
+      "sha256": "869c1df237a66812e9d5f93f57b99a150fdcf3f22c84f3c47e8d563594b8ad74",
+      "bytes": 659,
+      "updated": null
+    },
+    "harness:burn": {
+      "path": "benchmarks/vendors/harnesses/burn.json",
+      "sha256": "c7c313d5900f90a774781d23bfbcc373e2c854ebcf3258758e2048d5854bf76b",
+      "bytes": 651,
+      "updated": null
+    },
+    "harness:mediapipe-llm": {
+      "path": "benchmarks/vendors/harnesses/mediapipe-llm.json",
+      "sha256": "1bacff7b37a559534d4de9dd32061a9811683ad6fb3f910b02f7acd36f01c10f",
+      "bytes": 719,
+      "updated": null
+    },
+    "harness:wllama": {
+      "path": "benchmarks/vendors/harnesses/wllama.json",
+      "sha256": "7b579214a6414136df29f1e5ddab50353841c6e6c8b5e3c68d45bbb2546548db",
+      "bytes": 691,
+      "updated": null
+    }
+  },
+  "summary": {
+    "targetCount": 16,
+    "modelCoverageCount": 8,
+    "compareProfileCount": 10,
+    "catalogModelCount": 9,
+    "workloadCount": 5,
+    "committedChartCount": 1,
+    "hasLatestCompareResult": true
+  },
+  "targets": [
+    {
+      "id": "doppler",
+      "name": "Doppler",
+      "status": "active",
+      "category": "webgpu-runtime",
+      "website": "https://github.com/clocksmith/doppler",
+      "platformSupport": {
+        "browserWebgpu": "supported",
+        "nodeWebgpu": "supported",
+        "headlessBrowserHarness": "supported",
+        "cacheModeControl": "supported"
+      },
+      "bench": {
+        "enabledFeatures": 19,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "supported",
+          "node_webgpu": "supported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "supported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "supported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "supported",
+          "firstTokenMs": "supported",
+          "firstResponseMs": "supported",
+          "modelLoadMs": "supported",
+          "prefillMs": "supported",
+          "decodeMs": "supported",
+          "totalRunMs": "supported",
+          "decodeMsPerTokenP50": "supported",
+          "decodeMsPerTokenP95": "supported",
+          "decodeMsPerTokenP99": "supported",
+          "js_heap_memory_metrics": "supported",
+          "gpu_memory_metrics": "supported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 7,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "supported",
+          "operator_level_timing": "supported",
+          "top_ops_summary": "supported",
+          "per_decode_step_breakdown": "supported",
+          "kernel_selection_trace": "supported",
+          "phase_memory_breakdown": "supported",
+          "cache_events": "supported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "src/gpu/command-recorder.js",
+        "src/inference/pipelines/text/generator-steps.js",
+        "src/tooling/source-runtime-bundle.js",
+        "src/tooling/node-source-runtime.js",
+        "docs/operations.md",
+        "tools/compare-engines.js"
+      ]
+    },
+    {
+      "id": "doppler-simulatte",
+      "name": "Doppler (webgpu)",
+      "status": "active",
+      "category": "node-webgpu-backend",
+      "website": "https://github.com/nicolo-ribaudo/simulatte-webgpu",
+      "platformSupport": {
+        "browserWebgpu": "unsupported",
+        "nodeWebgpu": "supported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 16,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "unsupported",
+          "node_webgpu": "supported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "supported",
+          "firstTokenMs": "supported",
+          "firstResponseMs": "supported",
+          "modelLoadMs": "supported",
+          "prefillMs": "supported",
+          "decodeMs": "supported",
+          "totalRunMs": "supported",
+          "decodeMsPerTokenP50": "supported",
+          "decodeMsPerTokenP95": "supported",
+          "decodeMsPerTokenP99": "supported",
+          "js_heap_memory_metrics": "supported",
+          "gpu_memory_metrics": "supported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 7,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "supported",
+          "operator_level_timing": "supported",
+          "top_ops_summary": "supported",
+          "per_decode_step_breakdown": "supported",
+          "kernel_selection_trace": "supported",
+          "phase_memory_breakdown": "supported",
+          "cache_events": "supported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/doppler-simulatte.json"
+      ]
+    },
+    {
+      "id": "doppler-webgpu-npm",
+      "name": "Doppler (webgpu npm)",
+      "status": "active",
+      "category": "node-webgpu-backend",
+      "website": "https://www.npmjs.com/package/webgpu",
+      "platformSupport": {
+        "browserWebgpu": "unsupported",
+        "nodeWebgpu": "supported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 16,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "unsupported",
+          "node_webgpu": "supported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "supported",
+          "firstTokenMs": "supported",
+          "firstResponseMs": "supported",
+          "modelLoadMs": "supported",
+          "prefillMs": "supported",
+          "decodeMs": "supported",
+          "totalRunMs": "supported",
+          "decodeMsPerTokenP50": "supported",
+          "decodeMsPerTokenP95": "supported",
+          "decodeMsPerTokenP99": "supported",
+          "js_heap_memory_metrics": "supported",
+          "gpu_memory_metrics": "supported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 7,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "supported",
+          "operator_level_timing": "supported",
+          "top_ops_summary": "supported",
+          "per_decode_step_breakdown": "supported",
+          "kernel_selection_trace": "supported",
+          "phase_memory_breakdown": "supported",
+          "cache_events": "supported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/doppler-webgpu-npm.json"
+      ]
+    },
+    {
+      "id": "doppler-bun",
+      "name": "Doppler (Bun WebGPU)",
+      "status": "experimental",
+      "category": "bun-webgpu-backend",
+      "website": "https://bun.sh",
+      "platformSupport": {
+        "browserWebgpu": "unsupported",
+        "nodeWebgpu": "unsupported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 14,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "unsupported",
+          "node_webgpu": "unsupported",
+          "bun_webgpu": "supported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "supported",
+          "firstTokenMs": "supported",
+          "firstResponseMs": "supported",
+          "modelLoadMs": "supported",
+          "prefillMs": "supported",
+          "decodeMs": "supported",
+          "totalRunMs": "supported",
+          "decodeMsPerTokenP50": "supported",
+          "decodeMsPerTokenP95": "supported",
+          "decodeMsPerTokenP99": "supported",
+          "js_heap_memory_metrics": "unsupported",
+          "gpu_memory_metrics": "unsupported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 0,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "unsupported",
+          "top_ops_summary": "unsupported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/doppler-bun.json"
+      ]
+    },
+    {
+      "id": "doppler-deno",
+      "name": "Doppler (Deno WebGPU)",
+      "status": "experimental",
+      "category": "deno-webgpu-backend",
+      "website": "https://deno.com",
+      "platformSupport": {
+        "browserWebgpu": "unsupported",
+        "nodeWebgpu": "unsupported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 14,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "unsupported",
+          "node_webgpu": "unsupported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "supported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "supported",
+          "firstTokenMs": "supported",
+          "firstResponseMs": "supported",
+          "modelLoadMs": "supported",
+          "prefillMs": "supported",
+          "decodeMs": "supported",
+          "totalRunMs": "supported",
+          "decodeMsPerTokenP50": "supported",
+          "decodeMsPerTokenP95": "supported",
+          "decodeMsPerTokenP99": "supported",
+          "js_heap_memory_metrics": "unsupported",
+          "gpu_memory_metrics": "unsupported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 0,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "unsupported",
+          "top_ops_summary": "unsupported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/doppler-deno.json"
+      ]
+    },
+    {
+      "id": "webllm",
+      "name": "WebLLM",
+      "status": "active",
+      "category": "webgpu-runtime",
+      "website": "https://webllm.mlc.ai/",
+      "platformSupport": {
+        "browserWebgpu": "supported",
+        "nodeWebgpu": "unsupported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 5,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "supported",
+          "node_webgpu": "unsupported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "unsupported",
+          "firstTokenMs": "supported",
+          "modelLoadMs": "unsupported",
+          "decodeMsPerTokenP50": "unsupported",
+          "decodeMsPerTokenP95": "unsupported",
+          "decodeMsPerTokenP99": "unsupported",
+          "js_heap_memory_metrics": "unsupported",
+          "gpu_memory_metrics": "unsupported",
+          "firstResponseMs": "unsupported",
+          "prefillMs": "unsupported",
+          "decodeMs": "unsupported",
+          "totalRunMs": "unsupported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 0,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "unsupported",
+          "top_ops_summary": "unsupported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/webllm.json"
+      ]
+    },
+    {
+      "id": "transformersjs",
+      "name": "Transformers.js",
+      "status": "active",
+      "category": "webgpu-wasm-runtime",
+      "website": "https://huggingface.co/docs/transformers.js/",
+      "platformSupport": {
+        "browserWebgpu": "supported",
+        "nodeWebgpu": "unsupported",
+        "headlessBrowserHarness": "supported",
+        "cacheModeControl": "supported"
+      },
+      "bench": {
+        "enabledFeatures": 17,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "supported",
+          "node_webgpu": "unsupported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "supported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "supported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "supported",
+          "firstTokenMs": "supported",
+          "firstResponseMs": "supported",
+          "modelLoadMs": "supported",
+          "prefillMs": "supported",
+          "decodeMs": "supported",
+          "totalRunMs": "supported",
+          "decodeMsPerTokenP50": "supported",
+          "decodeMsPerTokenP95": "supported",
+          "decodeMsPerTokenP99": "supported",
+          "js_heap_memory_metrics": "supported",
+          "gpu_memory_metrics": "unsupported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 2,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "supported",
+          "top_ops_summary": "supported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/runners/transformersjs-bench.js",
+        "benchmarks/runners/transformersjs-runner.html",
+        "benchmarks/vendors/harnesses/transformersjs.json",
+        "tools/compare-engines.js"
+      ]
+    },
+    {
+      "id": "transformersjs-simulatte",
+      "name": "Transformers.js v4 (webgpu)",
+      "status": "experimental",
+      "category": "node-webgpu-backend",
+      "website": "https://huggingface.co/docs/transformers.js/",
+      "platformSupport": {
+        "browserWebgpu": "unsupported",
+        "nodeWebgpu": "supported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 14,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "unsupported",
+          "node_webgpu": "supported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "supported",
+          "firstTokenMs": "supported",
+          "firstResponseMs": "supported",
+          "modelLoadMs": "supported",
+          "prefillMs": "supported",
+          "decodeMs": "supported",
+          "totalRunMs": "supported",
+          "decodeMsPerTokenP50": "supported",
+          "decodeMsPerTokenP95": "supported",
+          "decodeMsPerTokenP99": "supported",
+          "js_heap_memory_metrics": "unsupported",
+          "gpu_memory_metrics": "unsupported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 0,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "unsupported",
+          "top_ops_summary": "unsupported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/transformersjs-simulatte.json"
+      ]
+    },
+    {
+      "id": "transformersjs-webgpu-npm",
+      "name": "Transformers.js v4 (webgpu npm)",
+      "status": "experimental",
+      "category": "node-webgpu-backend",
+      "website": "https://huggingface.co/docs/transformers.js/",
+      "platformSupport": {
+        "browserWebgpu": "unsupported",
+        "nodeWebgpu": "supported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 14,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "unsupported",
+          "node_webgpu": "supported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "supported",
+          "firstTokenMs": "supported",
+          "firstResponseMs": "supported",
+          "modelLoadMs": "supported",
+          "prefillMs": "supported",
+          "decodeMs": "supported",
+          "totalRunMs": "supported",
+          "decodeMsPerTokenP50": "supported",
+          "decodeMsPerTokenP95": "supported",
+          "decodeMsPerTokenP99": "supported",
+          "js_heap_memory_metrics": "unsupported",
+          "gpu_memory_metrics": "unsupported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 0,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "unsupported",
+          "top_ops_summary": "unsupported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/transformersjs-webgpu-npm.json"
+      ]
+    },
+    {
+      "id": "transformersjs-bun",
+      "name": "Transformers.js v4 (Bun WebGPU)",
+      "status": "experimental",
+      "category": "bun-webgpu-backend",
+      "website": "https://huggingface.co/docs/transformers.js/",
+      "platformSupport": {
+        "browserWebgpu": "unsupported",
+        "nodeWebgpu": "unsupported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 14,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "unsupported",
+          "node_webgpu": "unsupported",
+          "bun_webgpu": "supported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "supported",
+          "firstTokenMs": "supported",
+          "firstResponseMs": "supported",
+          "modelLoadMs": "supported",
+          "prefillMs": "supported",
+          "decodeMs": "supported",
+          "totalRunMs": "supported",
+          "decodeMsPerTokenP50": "supported",
+          "decodeMsPerTokenP95": "supported",
+          "decodeMsPerTokenP99": "supported",
+          "js_heap_memory_metrics": "unsupported",
+          "gpu_memory_metrics": "unsupported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 0,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "unsupported",
+          "top_ops_summary": "unsupported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/transformersjs-bun.json"
+      ]
+    },
+    {
+      "id": "transformersjs-deno",
+      "name": "Transformers.js v4 (Deno WebGPU)",
+      "status": "experimental",
+      "category": "deno-webgpu-backend",
+      "website": "https://huggingface.co/docs/transformers.js/",
+      "platformSupport": {
+        "browserWebgpu": "unsupported",
+        "nodeWebgpu": "unsupported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 14,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "unsupported",
+          "node_webgpu": "unsupported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "supported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "supported",
+          "firstTokenMs": "supported",
+          "firstResponseMs": "supported",
+          "modelLoadMs": "supported",
+          "prefillMs": "supported",
+          "decodeMs": "supported",
+          "totalRunMs": "supported",
+          "decodeMsPerTokenP50": "supported",
+          "decodeMsPerTokenP95": "supported",
+          "decodeMsPerTokenP99": "supported",
+          "js_heap_memory_metrics": "unsupported",
+          "gpu_memory_metrics": "unsupported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 0,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "unsupported",
+          "top_ops_summary": "unsupported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/transformersjs-deno.json"
+      ]
+    },
+    {
+      "id": "ratchet",
+      "name": "Ratchet",
+      "status": "experimental",
+      "category": "rust-webgpu-runtime",
+      "website": "https://github.com/huggingface/ratchet",
+      "platformSupport": {
+        "browserWebgpu": "supported",
+        "nodeWebgpu": "unsupported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 5,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "supported",
+          "node_webgpu": "unsupported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "unsupported",
+          "firstTokenMs": "supported",
+          "modelLoadMs": "unsupported",
+          "decodeMsPerTokenP50": "unsupported",
+          "decodeMsPerTokenP95": "unsupported",
+          "decodeMsPerTokenP99": "unsupported",
+          "js_heap_memory_metrics": "unsupported",
+          "gpu_memory_metrics": "unsupported",
+          "firstResponseMs": "unsupported",
+          "prefillMs": "unsupported",
+          "decodeMs": "unsupported",
+          "totalRunMs": "unsupported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 0,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "unsupported",
+          "top_ops_summary": "unsupported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/ratchet.json"
+      ]
+    },
+    {
+      "id": "candle",
+      "name": "Candle",
+      "status": "experimental",
+      "category": "rust-ml-framework",
+      "website": "https://github.com/huggingface/candle",
+      "platformSupport": {
+        "browserWebgpu": "unsupported",
+        "nodeWebgpu": "unsupported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 4,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "unsupported",
+          "node_webgpu": "unsupported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "unsupported",
+          "firstTokenMs": "supported",
+          "modelLoadMs": "unsupported",
+          "decodeMsPerTokenP50": "unsupported",
+          "decodeMsPerTokenP95": "unsupported",
+          "decodeMsPerTokenP99": "unsupported",
+          "js_heap_memory_metrics": "unsupported",
+          "gpu_memory_metrics": "unsupported",
+          "firstResponseMs": "unsupported",
+          "prefillMs": "unsupported",
+          "decodeMs": "unsupported",
+          "totalRunMs": "unsupported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 0,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "unsupported",
+          "top_ops_summary": "unsupported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/candle.json"
+      ]
+    },
+    {
+      "id": "burn",
+      "name": "Burn",
+      "status": "experimental",
+      "category": "rust-ml-framework",
+      "website": "https://burn.dev/",
+      "platformSupport": {
+        "browserWebgpu": "unsupported",
+        "nodeWebgpu": "unsupported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 4,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "unsupported",
+          "node_webgpu": "unsupported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "unsupported",
+          "firstTokenMs": "supported",
+          "modelLoadMs": "unsupported",
+          "decodeMsPerTokenP50": "unsupported",
+          "decodeMsPerTokenP95": "unsupported",
+          "decodeMsPerTokenP99": "unsupported",
+          "js_heap_memory_metrics": "unsupported",
+          "gpu_memory_metrics": "unsupported",
+          "firstResponseMs": "unsupported",
+          "prefillMs": "unsupported",
+          "decodeMs": "unsupported",
+          "totalRunMs": "unsupported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 0,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "unsupported",
+          "top_ops_summary": "unsupported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/burn.json"
+      ]
+    },
+    {
+      "id": "mediapipe-llm",
+      "name": "MediaPipe LLM Inference",
+      "status": "active",
+      "category": "google-edge-runtime",
+      "website": "https://ai.google.dev/edge/mediapipe/solutions/genai/llm_inference",
+      "platformSupport": {
+        "browserWebgpu": "supported",
+        "nodeWebgpu": "unsupported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 5,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "supported",
+          "node_webgpu": "unsupported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "unsupported",
+          "firstTokenMs": "supported",
+          "modelLoadMs": "unsupported",
+          "decodeMsPerTokenP50": "unsupported",
+          "decodeMsPerTokenP95": "unsupported",
+          "decodeMsPerTokenP99": "unsupported",
+          "js_heap_memory_metrics": "unsupported",
+          "gpu_memory_metrics": "unsupported",
+          "firstResponseMs": "unsupported",
+          "prefillMs": "unsupported",
+          "decodeMs": "unsupported",
+          "totalRunMs": "unsupported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 0,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "unsupported",
+          "top_ops_summary": "unsupported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/mediapipe-llm.json"
+      ]
+    },
+    {
+      "id": "wllama",
+      "name": "Wllama",
+      "status": "active",
+      "category": "wasm-cpu-runtime",
+      "website": "https://github.com/ngxson/wllama",
+      "platformSupport": {
+        "browserWebgpu": "unsupported",
+        "nodeWebgpu": "unsupported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 4,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "unsupported",
+          "node_webgpu": "unsupported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "unsupported",
+          "firstTokenMs": "supported",
+          "modelLoadMs": "unsupported",
+          "decodeMsPerTokenP50": "unsupported",
+          "decodeMsPerTokenP95": "unsupported",
+          "decodeMsPerTokenP99": "unsupported",
+          "js_heap_memory_metrics": "unsupported",
+          "gpu_memory_metrics": "unsupported",
+          "firstResponseMs": "unsupported",
+          "prefillMs": "unsupported",
+          "decodeMs": "unsupported",
+          "totalRunMs": "unsupported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 0,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "unsupported",
+          "top_ops_summary": "unsupported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/vendors/harnesses/wllama.json"
+      ]
+    }
+  ],
+  "modelCoverage": [
+    {
+      "dopplerModelId": "gemma-3-1b-it-q4k-ehf16-af32",
+      "dopplerModelBaseDir": null,
+      "dopplerSource": "quickstart-registry",
+      "defaultTjsModelId": "onnx-community/gemma-3-1b-it-ONNX-GQA",
+      "defaultDopplerSurface": "auto",
+      "compareLane": "performance_comparable",
+      "compareLaneReason": null,
+      "inCatalog": true,
+      "catalogLabel": "Gemma 3 1B Instruct (Q4K/F32a)",
+      "catalogModes": [
+        "run",
+        "translate"
+      ],
+      "catalogBaseUrl": null,
+      "catalogSizeBytes": 1044786820
+    },
+    {
+      "dopplerModelId": "gemma-3-270m-it-q4k-ehf16-af32",
+      "dopplerModelBaseDir": null,
+      "dopplerSource": "quickstart-registry",
+      "defaultTjsModelId": "onnx-community/gemma-3-270m-it-ONNX",
+      "defaultDopplerSurface": "auto",
+      "compareLane": "performance_comparable",
+      "compareLaneReason": null,
+      "inCatalog": true,
+      "catalogLabel": "Gemma 3 270M Instruct (Q4K/F32a)",
+      "catalogModes": [
+        "run",
+        "translate"
+      ],
+      "catalogBaseUrl": null,
+      "catalogSizeBytes": 418518521
+    },
+    {
+      "dopplerModelId": "gemma-4-e2b-it-q4k-ehf16-af32",
+      "dopplerModelBaseDir": null,
+      "dopplerSource": null,
+      "defaultTjsModelId": null,
+      "defaultDopplerSurface": "auto",
+      "compareLane": null,
+      "compareLaneReason": null,
+      "inCatalog": true,
+      "catalogLabel": "Gemma 4 E2B Instruct (Q4K/F32a)",
+      "catalogModes": [
+        "run",
+        "translate"
+      ],
+      "catalogBaseUrl": null,
+      "catalogSizeBytes": 7094076955
+    },
+    {
+      "dopplerModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+      "dopplerModelBaseDir": null,
+      "dopplerSource": "quickstart-registry",
+      "defaultTjsModelId": "onnx-community/embeddinggemma-300m-ONNX",
+      "defaultDopplerSurface": "auto",
+      "compareLane": "capability_only",
+      "compareLaneReason": "Embedding models use a separate workload contract and are not part of the text-generation compare lane.",
+      "inCatalog": true,
+      "catalogLabel": "EmbeddingGemma 300M (Q4K)",
+      "catalogModes": [
+        "embedding"
+      ],
+      "catalogBaseUrl": null,
+      "catalogSizeBytes": 480563695
+    },
+    {
+      "dopplerModelId": "lfm2-5-1-2b-instruct-q4k-ehf16-af32",
+      "dopplerModelBaseDir": "local",
+      "dopplerSource": "local",
+      "defaultTjsModelId": "LiquidAI/LFM2.5-1.2B-Instruct-ONNX",
+      "defaultDopplerSurface": "auto",
+      "compareLane": "performance_comparable",
+      "compareLaneReason": null,
+      "inCatalog": true,
+      "catalogLabel": "LFM 2.5 1.2B Instruct (Q4K/F32a)",
+      "catalogModes": [
+        "run",
+        "translate"
+      ],
+      "catalogBaseUrl": null,
+      "catalogSizeBytes": 853544061
+    },
+    {
+      "dopplerModelId": "qwen-3-5-0-8b-q4k-ehaf16",
+      "dopplerModelBaseDir": null,
+      "dopplerSource": "quickstart-registry",
+      "defaultTjsModelId": "onnx-community/Qwen3.5-0.8B-ONNX",
+      "defaultDopplerSurface": "browser",
+      "compareLane": "performance_comparable",
+      "compareLaneReason": null,
+      "inCatalog": true,
+      "catalogLabel": "Qwen 3.5 0.8B (Q4K)",
+      "catalogModes": [
+        "run",
+        "translate"
+      ],
+      "catalogBaseUrl": null,
+      "catalogSizeBytes": 798093788
+    },
+    {
+      "dopplerModelId": "qwen-3-5-2b-q4k-ehaf16",
+      "dopplerModelBaseDir": null,
+      "dopplerSource": "quickstart-registry",
+      "defaultTjsModelId": "onnx-community/Qwen3.5-2B-ONNX",
+      "defaultDopplerSurface": "auto",
+      "compareLane": "capability_only",
+      "compareLaneReason": "Qwen3.5 2B has the direct Transformers.js WebGPU runner path but is not yet promoted to a claimable compare lane.",
+      "inCatalog": true,
+      "catalogLabel": "Qwen 3.5 2B (Q4K)",
+      "catalogModes": [
+        "run",
+        "translate"
+      ],
+      "catalogBaseUrl": null,
+      "catalogSizeBytes": 2496068973
+    },
+    {
+      "dopplerModelId": "translategemma-4b-it-q4k-ehf16-af32",
+      "dopplerModelBaseDir": "local",
+      "dopplerSource": "local",
+      "defaultTjsModelId": "onnx-community/translategemma-text-4b-it-ONNX",
+      "defaultDopplerSurface": "auto",
+      "compareLane": "performance_comparable",
+      "compareLaneReason": null,
+      "inCatalog": true,
+      "catalogLabel": "TranslateGemma 4B Instruct (Q4K)",
+      "catalogModes": [
+        "run",
+        "translate"
+      ],
+      "catalogBaseUrl": null,
+      "catalogSizeBytes": 3167500395
+    }
+  ],
+  "workloads": [
+    {
+      "id": "p064-d064-t0-k1",
+      "name": "Prompt 64 / Decode 64 Greedy",
+      "prefillTokens": 64,
+      "decodeTokens": 64,
+      "sampling": {
+        "temperature": 0,
+        "topK": 1,
+        "topP": 1
+      }
+    },
+    {
+      "id": "p064-d064-t1-k32",
+      "name": "Prompt 64 / Decode 64 t1 k32",
+      "prefillTokens": 64,
+      "decodeTokens": 64,
+      "sampling": {
+        "temperature": 1,
+        "topK": 32,
+        "topP": 1
+      }
+    },
+    {
+      "id": "p256-d128-t0-k1",
+      "name": "Prompt 256 / Decode 128 Greedy",
+      "prefillTokens": 256,
+      "decodeTokens": 128,
+      "sampling": {
+        "temperature": 0,
+        "topK": 1,
+        "topP": 1
+      }
+    },
+    {
+      "id": "p512-d128-t0-k1",
+      "name": "Prompt 512 / Decode 128 Greedy",
+      "prefillTokens": 512,
+      "decodeTokens": 128,
+      "sampling": {
+        "temperature": 0,
+        "topK": 1,
+        "topP": 1
+      }
+    },
+    {
+      "id": "p256-d128-t1-k32",
+      "name": "Prompt 256 / Decode 128 t1 k32",
+      "prefillTokens": 256,
+      "decodeTokens": 128,
+      "sampling": {
+        "temperature": 1,
+        "topK": 32,
+        "topP": 1
+      }
+    }
+  ],
+  "evidence": {
+    "committedCharts": [
+      "benchmarks/vendors/results/compare_1b_multi-workload_favorable_phases.svg"
+    ],
+    "latestCompareResult": {
+      "path": "benchmarks/vendors/fixtures/qwen3-5-0-8b-p064-d064-t0-k1.compare.json",
+      "timestamp": "2026-03-30T01:46:06.985Z",
+      "mode": "all",
+      "section": "compute/parity",
+      "decodeProfile": "parity",
+      "dopplerModelId": "qwen-3-5-0-8b-q4k-ehaf16",
+      "dopplerModelSource": "quickstart-registry",
+      "tjsModelId": "onnx-community/Qwen3.5-0.8B-ONNX",
+      "compareLane": "performance_comparable",
+      "compareLaneReason": null,
+      "dopplerKernelPath": "manifest-default",
+      "workloadId": "p064-d064-t0-k1",
+      "workload": {
+        "prefillTokenTarget": 64,
+        "decodeTokenTarget": 64
+      },
+      "environment": {
+        "host": {
+          "platform": "darwin",
+          "arch": "arm64",
+          "nodeVersion": "v22.20.0"
+        },
+        "browser": {
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+          "platform": "MacIntel",
+          "language": "en-US",
+          "vendor": "Google Inc.",
+          "executable": null
+        },
+        "gpu": {
+          "backend": "metal",
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": null,
+          "description": "Apple M3",
+          "hasF16": true,
+          "hasSubgroups": true,
+          "hasTimestampQuery": true
+        },
+        "engines": {
+          "doppler": {
+            "library": "doppler",
+            "version": null,
+            "surface": "browser",
+            "runtime": {
+              "device": "webgpu",
+              "dtype": null,
+              "requestedDtype": null,
+              "executionProviderMode": null
+            },
+            "browser": {
+              "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+              "platform": "MacIntel",
+              "language": "en-US",
+              "vendor": "Google Inc.",
+              "executable": null
+            },
+            "gpu": {
+              "backend": null,
+              "vendor": "apple",
+              "architecture": "metal-3",
+              "device": "0x0000",
+              "description": "Apple M3",
+              "hasF16": true,
+              "hasSubgroups": true,
+              "hasTimestampQuery": true
+            }
+          },
+          "transformersjs": {
+            "library": "transformers.js",
+            "version": "4.x",
+            "surface": null,
+            "runtime": {
+              "device": "webgpu",
+              "dtype": "fp16",
+              "requestedDtype": "fp16",
+              "executionProviderMode": "webgpu-only"
+            },
+            "browser": {
+              "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+              "platform": "MacIntel",
+              "language": "en-US",
+              "vendor": "Google Inc.",
+              "executable": null
+            },
+            "gpu": {
+              "backend": "metal",
+              "vendor": "apple",
+              "architecture": "metal-3",
+              "device": "0x0000",
+              "description": "Apple M3",
+              "hasF16": true,
+              "hasSubgroups": true,
+              "hasTimestampQuery": true
+            }
+          }
+        }
+      },
+      "metrics": {
+        "decodeTokensPerSec": {
+          "doppler": 11.15,
+          "transformersjs": 26.08787472892221
+        },
+        "promptTokensPerSecToFirstToken": {
+          "doppler": null,
+          "transformersjs": 40.59899127009408
+        },
+        "firstTokenMs": {
+          "doppler": 693.7,
+          "transformersjs": 4482.870000123978
+        },
+        "firstResponseMs": {
+          "doppler": 2490.9,
+          "transformersjs": 8169.920000076294
+        },
+        "decodeMs": {
+          "doppler": 5738.9,
+          "transformersjs": 2414.914999961853
+        },
+        "totalRunMs": {
+          "doppler": 6432.9,
+          "transformersjs": 6897.785000085831
+        },
+        "modelLoadMs": {
+          "doppler": 1797.2,
+          "transformersjs": 3687.0499999523163
+        },
+        "decodeMsPerTokenP50": {
+          "doppler": 89.67,
+          "transformersjs": 37.53499984741211
+        },
+        "decodeMsPerTokenP95": {
+          "doppler": 89.67,
+          "transformersjs": 40.62949998378754
+        },
+        "decodeMsPerTokenP99": {
+          "doppler": 89.67,
+          "transformersjs": 51.70349997997289
+        }
+      },
+      "origin": "fixture"
+    }
+  }
+}

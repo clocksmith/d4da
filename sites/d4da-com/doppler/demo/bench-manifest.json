@@ -1,0 +1,15 @@
+{
+  "defaults": {
+    "suite": "bench",
+    "runtimeProfile": "experiments/bench/gemma3-bench-q4k",
+    "prompt": "The quick brown fox jumps over the lazy dog.",
+    "maxTokens": 128
+  },
+  "runs": [
+    {
+      "label": "gemma3-270m-it-q4k-ehf16-af32 (bench)",
+      "modelId": "gemma-3-270m-it-q4k-ehf16-af32"
+    }
+  ],
+  "reportModelId": "doppler-bench-default"
+}

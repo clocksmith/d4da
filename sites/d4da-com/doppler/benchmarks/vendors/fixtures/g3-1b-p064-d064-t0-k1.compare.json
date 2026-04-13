@@ -1,0 +1,2554 @@
+{
+  "timestamp": "2026-03-29T17:30:05.786Z",
+  "benchmarkPolicy": {
+    "source": "benchmarks/vendors/benchmark-policy.json",
+    "schemaVersion": 1,
+    "sourceSha256": "798ec52be7d53b74f144f99e2db4e7085ad277caa16c26f64adce4a66ae0ced3",
+    "updated": "2026-03-29"
+  },
+  "compareConfig": {
+    "source": "benchmarks/vendors/compare-engines.config.json",
+    "schemaVersion": 1,
+    "sourceSha256": "faa4ea51b207b67f82d16688b34e99ad268bd6e73ace9ec60584ace010439c63",
+    "profileSource": "config",
+    "updated": "2026-03-29"
+  },
+  "metricContract": {
+    "source": "benchmarks/vendors/compare-metrics.json",
+    "schemaVersion": 1,
+    "sourceSha256": "872666196ffdbbcfd44d7e67fedcd16eef85907b8231e3d54e9cdeecfbe77d44",
+    "updated": "2026-02-23",
+    "metrics": [
+      {
+        "id": "decodeTokensPerSec",
+        "label": "decode tok/s",
+        "unit": "tok/s",
+        "higherBetter": true,
+        "required": true
+      },
+      {
+        "id": "promptTokensPerSecToFirstToken",
+        "label": "prompt tok/s to first token",
+        "unit": "tok/s",
+        "higherBetter": true,
+        "required": true
+      },
+      {
+        "id": "firstTokenMs",
+        "label": "first token (TTFT)",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "firstResponseMs",
+        "label": "first response (first token + load)",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMs",
+        "label": "decode ms",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "totalRunMs",
+        "label": "total run ms",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "modelLoadMs",
+        "label": "model load",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMsPerTokenP50",
+        "label": "decode p50 ms/token",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMsPerTokenP95",
+        "label": "decode p95 ms/token",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMsPerTokenP99",
+        "label": "decode p99 ms/token",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      }
+    ]
+  },
+  "harnesses": {
+    "doppler": {
+      "source": "benchmarks/vendors/harnesses/doppler.json",
+      "sourceSha256": "eb0baf78a49a70da8008200ee128d51b1554187659100abe425b9c822e8b8c1f",
+      "requiredMetrics": [
+        "decodeTokensPerSec",
+        "promptTokensPerSecToFirstToken",
+        "firstTokenMs",
+        "firstResponseMs",
+        "decodeMs",
+        "totalRunMs",
+        "modelLoadMs",
+        "decodeMsPerTokenP50",
+        "decodeMsPerTokenP95",
+        "decodeMsPerTokenP99"
+      ]
+    },
+    "transformersjs": {
+      "source": "benchmarks/vendors/harnesses/transformersjs.json",
+      "sourceSha256": "d4b4a4065403ade86bfd3636618bd9fd7e390a382e622b78b545c310a5f0ac52",
+      "requiredMetrics": [
+        "decodeTokensPerSec",
+        "promptTokensPerSecToFirstToken",
+        "firstTokenMs",
+        "firstResponseMs",
+        "decodeMs",
+        "totalRunMs",
+        "modelLoadMs",
+        "decodeMsPerTokenP50",
+        "decodeMsPerTokenP95",
+        "decodeMsPerTokenP99"
+      ]
+    }
+  },
+  "runtimeConfig": {
+    "overrideProvided": false,
+    "runtimeConfigSha256": null,
+    "compareProfileSchemaVersion": 1
+  },
+  "compareLane": {
+    "declared": "performance_comparable",
+    "reason": null,
+    "allowNonComparableLane": false
+  },
+  "dopplerModelId": "gemma-3-1b-it-q4k-ehf16-af32",
+  "dopplerDtype": null,
+  "dopplerModelSource": {
+    "source": "explicit",
+    "locator": "file:///Users/xyz/deco/doppler/models/local/gemma-3-1b-it-q4k-ehf16-af32",
+    "modelUrl": "file:///Users/xyz/deco/doppler/models/local/gemma-3-1b-it-q4k-ehf16-af32",
+    "modelBaseDir": null,
+    "manifestSource": "models/local/gemma-3-1b-it-q4k-ehf16-af32/manifest.json",
+    "manifestSha256": "fcb3136e4188eec38e65f977359957bdc5f1b3590d63fba935b21474dfed0919",
+    "registrySource": null
+  },
+  "dopplerManifestPreflight": {
+    "manifestSource": "models/local/gemma-3-1b-it-q4k-ehf16-af32/manifest.json",
+    "manifestSha256": "fcb3136e4188eec38e65f977359957bdc5f1b3590d63fba935b21474dfed0919",
+    "requiredInferenceFieldsArtifact": {
+      "schemaVersion": 1,
+      "source": "doppler",
+      "scope": "manifest",
+      "label": "gemma-3-1b-it-q4k-ehf16-af32.manifest.inference",
+      "ok": true,
+      "checks": [
+        {
+          "id": "gemma-3-1b-it-q4k-ehf16-af32.manifest.inference.requiredInferenceFields",
+          "ok": true
+        }
+      ],
+      "errors": [],
+      "stats": {
+        "fieldCases": 36,
+        "nullableCases": 17,
+        "nonNullableCases": 19
+      }
+    },
+    "executionContractArtifact": {
+      "schemaVersion": 1,
+      "source": "doppler",
+      "ok": true,
+      "checks": [
+        {
+          "id": "gemma-3-1b-it-q4k-ehf16-af32.steps",
+          "ok": true
+        },
+        {
+          "id": "gemma-3-1b-it-q4k-ehf16-af32.session",
+          "ok": true
+        }
+      ],
+      "errors": [],
+      "session": {
+        "layout": "contiguous",
+        "disableCommandBatching": false,
+        "decodeBatchSize": 4,
+        "headDim": 256,
+        "kvLen": 32768,
+        "coldQuantMode": "none",
+        "contiguousQuantMode": "none"
+      },
+      "steps": {
+        "total": 0,
+        "attention": 0,
+        "attentionPhases": {
+          "prefill": 0,
+          "decode": 0,
+          "both": 0
+        }
+      }
+    },
+    "ok": true,
+    "errors": []
+  },
+  "dopplerSurface": "browser",
+  "dopplerKernelPath": "manifest-default",
+  "dopplerKernelPathSource": "manifest-default",
+  "decodeProfile": "parity",
+  "dopplerBatchSize": 1,
+  "dopplerReadbackInterval": 1,
+  "dopplerTokensPerReadback": 1,
+  "tjsModelId": "onnx-community/gemma-3-1b-it-ONNX-GQA",
+  "transformersjsDtype": "fp16",
+  "mode": "compute",
+  "prompt": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63",
+  "maxTokens": 64,
+  "warmupRuns": 1,
+  "runs": 3,
+  "seed": 0,
+  "workload": {
+    "id": "p064-d064-t0-k1",
+    "prefillTokenTarget": 64,
+    "decodeTokenTarget": 64
+  },
+  "environment": {
+    "host": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "nodeVersion": "v22.20.0"
+    },
+    "browser": {
+      "executable": null,
+      "baseUrl": null,
+      "channel": "chromium"
+    }
+  },
+  "comparatorStack": {
+    "transformersjs": {
+      "requestedMajor": "4",
+      "runner": {
+        "source": "benchmarks/runners/transformersjs-runner.html",
+        "sourceSha256": "6957bb2c64a0138adc6d4a6ad04b277bf76ffe21d94f96bc639a2c56408d7da7"
+      },
+      "library": {
+        "packageName": "@huggingface/transformers",
+        "version": "4.0.0-next.8",
+        "source": "node_modules/@huggingface/transformers/package.json",
+        "sourceSha256": "f4b39592d5318f82c39e23251cdf56643c4685eb23f65ff8d9345ce25e5f7172"
+      },
+      "onnxruntime": {
+        "web": {
+          "version": "1.25.0-dev.20260307-d626b568e0",
+          "dependencyOnCommon": "1.24.0-dev.20251116-b39e144322",
+          "source": "node_modules/@huggingface/transformers/node_modules/onnxruntime-web/package.json",
+          "sourceSha256": "a734a4ae52dacad68619889416c719040db5b4556cb5935a55f2663409ddf479",
+          "importPath": "/node_modules/@huggingface/transformers/node_modules/onnxruntime-web/dist/ort.webgpu.min.mjs"
+        },
+        "common": {
+          "version": "1.24.0-dev.20251116-b39e144322",
+          "source": "node_modules/@huggingface/transformers/node_modules/onnxruntime-common/package.json",
+          "sourceSha256": "0b2e5d9ae190f993bb898c752ca0168a97124d980fa66e77738944bc37989106",
+          "importPath": "/node_modules/@huggingface/transformers/node_modules/onnxruntime-common/dist/esm/index.js"
+        }
+      }
+    }
+  },
+  "timeoutMs": 600000,
+  "dopplerTimeoutMs": 600000,
+  "tjsTimeoutMs": 600000,
+  "methodology": {
+    "promptTokensPerSecToFirstToken": "prompt_tokens / firstTokenMs",
+    "prefillPhaseMs": {
+      "doppler": "available inside Doppler payload timing.prefillMs as internal_prefill_phase",
+      "transformersjs": "excluded from compare contract because runner prefillMs is a ttft_proxy"
+    },
+    "deterministicDecoding": {
+      "seed": 0,
+      "temperature": 0,
+      "topK": 1,
+      "topP": 1
+    },
+    "promptParity": {
+      "dopplerChatTemplateEnabled": false,
+      "transformersChatTemplateEquivalent": "raw-prompt"
+    },
+    "cacheSemantics": {
+      "warm": "Prime engine cache before timed run, then run from local persistent cache only (Doppler OPFS; TJS persistent browser cache).",
+      "cold": "Wipe engine-specific persistent cache state before run (Doppler OPFS/profile wipe; TJS profile wipe)."
+    },
+    "formats": {
+      "doppler": "rdrr",
+      "transformersjs": "onnx",
+      "safetensorsSourceId": "google/gemma-3-1b-it"
+    },
+    "dopplerDecodeCadence": {
+      "batchSize": 1,
+      "readbackInterval": 1,
+      "stopCheckMode": "per-token",
+      "tokensPerReadback": 1
+    },
+    "transformersjsDecodeCadence": {
+      "streamerCallbackGranularityTokens": 1,
+      "readbackControl": "runtime-internal"
+    }
+  },
+  "sections": {
+    "compute": {
+      "parity": {
+        "doppler": {
+          "ok": true,
+          "schemaVersion": 1,
+          "surface": "browser",
+          "request": {
+            "command": "bench",
+            "workload": "inference",
+            "intent": "calibrate",
+            "action": null,
+            "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+            "trainingTests": null,
+            "trainingStage": null,
+            "trainingConfig": null,
+            "stage1Artifact": null,
+            "stage1ArtifactHash": null,
+            "ulArtifactDir": null,
+            "stageAArtifact": null,
+            "stageAArtifactHash": null,
+            "distillArtifactDir": null,
+            "teacherModelId": null,
+            "studentModelId": null,
+            "distillDatasetId": null,
+            "distillDatasetPath": null,
+            "distillLanguagePair": null,
+            "distillSourceLangs": null,
+            "distillTargetLangs": null,
+            "distillPairAllowlist": null,
+            "strictPairContract": null,
+            "distillShardIndex": null,
+            "distillShardCount": null,
+            "resumeFrom": null,
+            "forceResume": null,
+            "forceResumeReason": null,
+            "forceResumeSource": null,
+            "checkpointOperator": null,
+            "trainingSchemaVersion": null,
+            "trainingBenchSteps": null,
+            "checkpointEvery": null,
+            "workloadType": null,
+            "modelUrl": "file:///Users/xyz/deco/doppler/models/local/gemma-3-1b-it-q4k-ehf16-af32",
+            "cacheMode": "warm",
+            "loadMode": "opfs",
+            "runtimeProfile": null,
+            "runtimeConfigUrl": null,
+            "runtimeConfig": {
+              "shared": {
+                "benchmark": {
+                  "run": {
+                    "customPrompt": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63",
+                    "maxNewTokens": 64,
+                    "warmupRuns": 1,
+                    "timedRuns": 3,
+                    "useChatTemplate": false,
+                    "loadMode": null,
+                    "sampling": {
+                      "temperature": 0,
+                      "topK": 1,
+                      "topP": 1
+                    }
+                  }
+                }
+              },
+              "inference": {
+                "kernelPathPolicy": {
+                  "mode": "capability-aware",
+                  "sourceScope": [
+                    "model",
+                    "manifest",
+                    "config"
+                  ],
+                  "allowSources": [
+                    "model",
+                    "manifest",
+                    "config"
+                  ],
+                  "onIncompatible": "remap"
+                },
+                "prompt": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63",
+                "chatTemplate": {
+                  "enabled": false
+                },
+                "batching": {
+                  "maxTokens": 64,
+                  "batchSize": 1,
+                  "readbackInterval": 1,
+                  "stopCheckMode": "per-token"
+                },
+                "sampling": {
+                  "temperature": 0,
+                  "topK": 1,
+                  "topP": 1
+                }
+              }
+            },
+            "inputDir": null,
+            "outputDir": null,
+            "convertPayload": null,
+            "workloadPath": null,
+            "runRoot": null,
+            "checkpointPath": null,
+            "checkpointId": null,
+            "checkpointStep": null,
+            "stageId": null,
+            "stageArtifact": null,
+            "subsetManifest": null,
+            "evalDatasetId": null,
+            "pollIntervalMs": null,
+            "stopWhenIdle": null,
+            "captureOutput": false,
+            "keepPipeline": false,
+            "report": null,
+            "timestamp": null,
+            "searchParams": null,
+            "baselineProvider": null,
+            "observedProvider": null
+          },
+          "result": {
+            "suite": "bench",
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0,
+            "duration": 15216.299999952316,
+            "results": [
+              {
+                "name": "benchmark",
+                "passed": true,
+                "duration": 9271.399999856949
+              }
+            ],
+            "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+            "cacheMode": "warm",
+            "loadMode": "opfs",
+            "env": {
+              "library": "doppler",
+              "runtime": "browser",
+              "device": "webgpu",
+              "browserUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+              "browserPlatform": "MacIntel",
+              "browserLanguage": "en-US",
+              "browserVendor": "Google Inc."
+            },
+            "timing": {
+              "modelLoadMs": 2744.4,
+              "firstTokenMs": 422.6,
+              "firstResponseMs": 3167,
+              "prefillMs": 421.2,
+              "decodeMs": 2676.4,
+              "decodeMsPerTokenP50": 41.82,
+              "decodeMsPerTokenP95": 42.62,
+              "decodeMsPerTokenP99": 42.69,
+              "decodeTokensPerSec": 23.91,
+              "prefillTokensPerSec": 434.47,
+              "totalRunMs": 3099.3,
+              "cacheMode": "warm",
+              "loadMode": "opfs"
+            },
+            "timingDiagnostics": {
+              "schemaVersion": 1,
+              "source": "doppler",
+              "semantics": {
+                "modelLoadMs": "model initialization/load before generation",
+                "firstTokenMs": "ttft from generation start",
+                "firstResponseMs": "modelLoadMs + firstTokenMs",
+                "prefillMs": "internal_prefill_phase",
+                "decodeMs": "time after first token",
+                "totalRunMs": "prefillMs + decodeMs"
+              },
+              "componentsMs": {
+                "modelLoadMs": 2744.4,
+                "firstTokenMs": 422.6,
+                "firstResponseMs": 3167,
+                "prefillMs": 421.2,
+                "decodeMs": 2676.4,
+                "totalRunMs": 3099.3
+              },
+              "sumsMs": {
+                "firstResponseFromLoadAndFirstTokenMs": 3167,
+                "runFromPrefillAndDecodeMs": 3097.6
+              },
+              "residualsMs": {
+                "firstResponseResidualMs": 0,
+                "runResidualMs": 1.7
+              },
+              "consistent": {
+                "firstResponse": true,
+                "totalRun": true
+              }
+            },
+            "output": null,
+            "metrics": {
+              "warmupRuns": 1,
+              "timedRuns": 3,
+              "prompt": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63",
+              "maxTokens": 64,
+              "decodeTokensPerSec": 23.91,
+              "avgTokensGenerated": 64,
+              "avgPrefillTokens": 183,
+              "avgDecodeTokens": 64,
+              "medianPrefillTokensPerSec": 434.47,
+              "avgPrefillTokensPerSec": 442.02,
+              "medianPrefillTokensPerSecTtft": 433.03,
+              "avgPrefillTokensPerSecTtft": 440.25,
+              "avgDecodeTokensPerSec": 23.94,
+              "firstTokenMs": 422.6,
+              "firstResponseMs": 3167,
+              "prefillMs": 421.2,
+              "decodeMs": 2676.4,
+              "totalRunMs": 3099.3,
+              "decodeMsPerTokenP50": 41.82,
+              "decodeMsPerTokenP95": 42.62,
+              "decodeMsPerTokenP99": 42.69,
+              "avgPrefillMs": 414.3,
+              "modelLoadMs": 2744.4,
+              "throughput": {
+                "tokensPerSec": {
+                  "mean": 20.716555262934534,
+                  "median": 20.649824154158896,
+                  "min": 20.26278296659807,
+                  "max": 21.237058668046632,
+                  "p95": 21.17833521665786,
+                  "p99": 21.225313977768877,
+                  "stdDev": 0.49055383625764387,
+                  "ci95": 0.8496641682460628,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "prefillTokensPerSec": {
+                  "mean": 442.0210965549897,
+                  "median": 434.47293442374814,
+                  "min": 432.82876069214495,
+                  "max": 458.7615945490759,
+                  "p95": 456.33272853654313,
+                  "p99": 458.27582134656933,
+                  "stdDev": 14.52098590428443,
+                  "ci95": 25.15108536221213,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "prefillTokensPerSecTtft": {
+                  "mean": 440.2511336073399,
+                  "median": 433.0336016121564,
+                  "min": 430.7909602585526,
+                  "max": 456.92883895131087,
+                  "p95": 454.5393152173954,
+                  "p99": 456.45093420452775,
+                  "stdDev": 14.486778514061022,
+                  "ci95": 25.091836424350852,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "decodeTokensPerSec": {
+                  "mean": 23.94052550123226,
+                  "median": 23.91271857634117,
+                  "min": 23.41406307081549,
+                  "max": 24.49479485654011,
+                  "p95": 24.436587228520217,
+                  "p99": 24.483153330936133,
+                  "stdDev": 0.5409022249656635,
+                  "ci95": 0.9368701355675801,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                }
+              },
+              "latency": {
+                "totalMs": {
+                  "mean": 3090.466666618983,
+                  "median": 3099.2999999523163,
+                  "min": 3013.5999999046326,
+                  "max": 3158.5,
+                  "p95": 3152.5799999952314,
+                  "p99": 3157.315999999046,
+                  "stdDev": 72.85275108218428,
+                  "ci95": 126.18466634551169,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "prefillMs": {
+                  "mean": 414.2999999523163,
+                  "median": 421.2000000476837,
+                  "min": 398.89999985694885,
+                  "max": 422.7999999523163,
+                  "p95": 422.63999996185305,
+                  "p99": 422.7679999542236,
+                  "stdDev": 13.360763530827635,
+                  "ci95": 23.14152126330681,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "decodeMs": {
+                  "mean": 2674.2000000476837,
+                  "median": 2676.4000000953674,
+                  "min": 2612.7999999523163,
+                  "max": 2733.4000000953674,
+                  "p95": 2727.7000000953676,
+                  "p99": 2732.2600000953676,
+                  "stdDev": 60.330092066756706,
+                  "ci95": 104.49478468493069,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "firstTokenMs": {
+                  "mean": 415.9666666984558,
+                  "median": 422.59999990463257,
+                  "min": 400.5,
+                  "max": 424.80000019073486,
+                  "p95": 424.58000016212463,
+                  "p99": 424.7560001850128,
+                  "stdDev": 13.439618089274488,
+                  "ci95": 23.278101364945172,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                }
+              },
+              "tokens": {
+                "generated": {
+                  "mean": 64,
+                  "median": 64,
+                  "min": 64,
+                  "max": 64,
+                  "p95": 64,
+                  "p99": 64,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "prefill": {
+                  "mean": 183,
+                  "median": 183,
+                  "min": 183,
+                  "max": 183,
+                  "p95": 183,
+                  "p99": 183,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "decode": {
+                  "mean": 64,
+                  "median": 64,
+                  "min": 64,
+                  "max": 64,
+                  "p95": 64,
+                  "p99": 64,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                }
+              },
+              "gpu": {
+                "prefillMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 0,
+                  "samplesAfterOutlierRemoval": 0,
+                  "outliersRemoved": 0
+                },
+                "decodeMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 0,
+                  "samplesAfterOutlierRemoval": 0,
+                  "outliersRemoved": 0
+                },
+                "decodeRecordMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "decodeSubmitWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "decodeReadbackWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "singleTokenSubmitWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "singleTokenReadbackWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "singleTokenOrchestrationMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                }
+              },
+              "decodeMode": "single_token",
+              "batchGuardReason": null,
+              "generatedText": " word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word",
+              "promptInput": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63",
+              "schemaVersion": 1,
+              "source": "doppler",
+              "suite": "bench",
+              "executionContractArtifact": {
+                "schemaVersion": 1,
+                "source": "doppler",
+                "ok": true,
+                "checks": [
+                  {
+                    "id": "gemma-3-1b-it-q4k-ehf16-af32.steps",
+                    "ok": true
+                  },
+                  {
+                    "id": "gemma-3-1b-it-q4k-ehf16-af32.session",
+                    "ok": true
+                  }
+                ],
+                "errors": [],
+                "session": {
+                  "layout": "contiguous",
+                  "disableCommandBatching": false,
+                  "decodeBatchSize": 4,
+                  "headDim": 256,
+                  "kvLen": 32768,
+                  "coldQuantMode": "none",
+                  "contiguousQuantMode": "none"
+                },
+                "steps": {
+                  "total": 0,
+                  "attention": 0,
+                  "attentionPhases": {
+                    "prefill": 0,
+                    "decode": 0,
+                    "both": 0
+                  }
+                }
+              },
+              "layerPatternContractArtifact": {
+                "schemaVersion": 1,
+                "source": "doppler",
+                "ok": true,
+                "checks": [
+                  {
+                    "id": "inference.layerPattern.patternKind.shape",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.patternKind.semantics",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.layerType.shape",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.layerType.semantics",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.even",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.odd",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.every_n_offset",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.every_n_negative_offset",
+                    "ok": true
+                  }
+                ],
+                "errors": [],
+                "stats": {
+                  "patternKindRules": 4,
+                  "layerTypeRules": 6,
+                  "patternKindContexts": 16,
+                  "layerTypeContexts": 12
+                }
+              },
+              "requiredInferenceFieldsArtifact": {
+                "schemaVersion": 1,
+                "source": "doppler",
+                "scope": "manifest",
+                "label": "gemma-3-1b-it-q4k-ehf16-af32.inference",
+                "ok": true,
+                "checks": [
+                  {
+                    "id": "gemma-3-1b-it-q4k-ehf16-af32.inference.requiredInferenceFields",
+                    "ok": true
+                  }
+                ],
+                "errors": [],
+                "stats": {
+                  "fieldCases": 36,
+                  "nullableCases": 17,
+                  "nonNullableCases": 19
+                }
+              }
+            },
+            "memoryStats": {
+              "used": 3472597504,
+              "pool": {
+                "allocations": 104685,
+                "reuses": 50738,
+                "totalBytesAllocated": 7264742400,
+                "peakBytesAllocated": 3486753280,
+                "currentBytesAllocated": 2600182272,
+                "totalBytesRequested": 5575460608,
+                "peakBytesRequested": 2939602944,
+                "currentBytesRequested": 2360752640,
+                "activeBuffers": 602,
+                "pooledBuffers": 56,
+                "budgetMaxBytes": 0,
+                "budgetUtilization": 0,
+                "hitRate": "32.6%"
+              },
+              "kvCache": {
+                "theoretical": 872415232,
+                "allocated": 872415232,
+                "used": 6549504,
+                "efficiency": 0.00750732421875,
+                "seqLen": 246,
+                "maxSeqLen": 32768,
+                "layout": "contiguous"
+              }
+            },
+            "deviceInfo": {
+              "hasSubgroups": true,
+              "hasSubgroupsF16": false,
+              "hasF16": true,
+              "hasTimestampQuery": true,
+              "maxBufferSize": 4294967292,
+              "maxWorkgroupSize": 1024,
+              "maxWorkgroupStorageSize": 32768,
+              "adapterInfo": {
+                "vendor": "apple",
+                "architecture": "metal-3",
+                "device": "0x0000",
+                "description": "Apple M3"
+              }
+            },
+            "pipeline": null,
+            "mode": "bench",
+            "workload": "inference",
+            "debugSnapshot": null,
+            "reportInfo": {
+              "backend": "opfs",
+              "path": "reports/gemma-3-1b-it-q4k-ehf16-af32/2026-03-29T17-31-26.127Z.json"
+            }
+          }
+        },
+        "transformersjs": {
+          "modelId": "onnx-community/gemma-3-1b-it-ONNX-GQA",
+          "seed": 0,
+          "generatedText": " word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word",
+          "modelLoadMs": 4992.490000009537,
+          "warmupRuns": 1,
+          "timedRuns": 3,
+          "prompt": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63",
+          "promptRendered": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63",
+          "useChatTemplate": false,
+          "maxNewTokens": 64,
+          "sampling": {
+            "temperature": 0,
+            "topK": 1,
+            "topP": 1,
+            "doSample": false
+          },
+          "cacheMode": "warm",
+          "loadMode": "opfs",
+          "timing": {
+            "modelLoadMs": 4992.490000009537,
+            "firstTokenMs": 281.5900001525879,
+            "firstResponseMs": 5274.080000162125,
+            "prefillMs": 281.5900001525879,
+            "decodeMs": 3164.0250000953674,
+            "totalRunMs": 3429.430000066757,
+            "decodeTokensPerSec": 19.91134709684693,
+            "promptTokensPerSecToFirstToken": 649.8810323549701,
+            "prefillTokensPerSec": 649.8810323549701,
+            "prefillTokensPerSecTtft": 649.8810323549701,
+            "decodeMsPerTokenP50": 49.21499991416931,
+            "decodeMsPerTokenP95": 56.15,
+            "decodeMsPerTokenP99": 62.442199954986584,
+            "cacheMode": "warm",
+            "loadMode": "opfs"
+          },
+          "timingDiagnostics": {
+            "schemaVersion": 1,
+            "source": "transformers.js",
+            "semantics": {
+              "modelLoadMs": "model initialization/load before generation",
+              "firstTokenMs": "ttft from generation start",
+              "firstResponseMs": "modelLoadMs + firstTokenMs",
+              "prefillMs": "ttft_proxy",
+              "decodeMs": "time after first token",
+              "totalRunMs": "prefillMs + decodeMs"
+            },
+            "componentsMs": {
+              "modelLoadMs": 4992.49,
+              "firstTokenMs": 281.59,
+              "firstResponseMs": 5274.08,
+              "prefillMs": 281.59,
+              "decodeMs": 3164.03,
+              "totalRunMs": 3429.43
+            },
+            "sumsMs": {
+              "firstResponseFromLoadAndFirstTokenMs": 5274.08,
+              "runFromPrefillAndDecodeMs": 3445.62
+            },
+            "residualsMs": {
+              "firstResponseResidualMs": 0,
+              "runResidualMs": -16.19
+            },
+            "consistent": {
+              "firstResponse": true,
+              "totalRun": false
+            }
+          },
+          "deviceInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "0x0000",
+            "description": "Apple M3",
+            "hasF16": true,
+            "hasSubgroups": true,
+            "hasTimestampQuery": true
+          },
+          "metrics": {
+            "decodeTokensPerSec": 19.91134709684693,
+            "promptTokensPerSecToFirstToken": 649.8810323549701,
+            "prefillTokensPerSec": 649.8810323549701,
+            "firstTokenMs": 281.5900001525879,
+            "firstResponseMs": 5274.080000162125,
+            "prefillMs": 281.5900001525879,
+            "decodeMs": 3164.0250000953674,
+            "totalRunMs": 3429.430000066757,
+            "modelLoadMs": 4992.490000009537,
+            "decodeMsPerTokenP50": 49.21499991416931,
+            "decodeMsPerTokenP95": 56.15,
+            "decodeMsPerTokenP99": 62.442199954986584,
+            "ort_profiled_total_ms": 0,
+            "ort_profiled_event_count": 0,
+            "ort_top_op_total_ms": null
+          },
+          "runs": [
+            {
+              "ttftMs": 281.5900001525879,
+              "totalMs": 3469.965000152588,
+              "decodeMs": 3188.375,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 183,
+              "tokensPerSec": 18.443990068253044,
+              "decodeTokensPerSec": 19.759281765789783,
+              "prefillTokensPerSecTtft": 649.8810323549701,
+              "prefillTokensPerSec": 649.8810323549701,
+              "perTokenMs": [
+                51.00999999046326,
+                54.59500002861023,
+                54.669999837875366,
+                50.75500011444092,
+                53.394999980926514,
+                50.78500008583069,
+                55.21499991416931,
+                50.63499999046326,
+                46.62999987602234,
+                46.420000076293945,
+                46.765000104904175,
+                49.375,
+                46.64999985694885,
+                47.299999952316284,
+                49.135000228881836,
+                48.484999895095825,
+                46.704999923706055,
+                51.330000162124634,
+                52.894999980926514,
+                55.55499982833862,
+                49.07000017166138,
+                53.125,
+                47.25999999046326,
+                49.58500003814697,
+                55.40999984741211,
+                48.50500011444092,
+                48.079999923706055,
+                50.50999999046326,
+                48.69000005722046,
+                47.22000002861023,
+                46.924999952316284,
+                48.83999991416931,
+                51.200000047683716,
+                47.920000076293945,
+                51.105000019073486,
+                49.794999837875366,
+                57.24500012397766,
+                51.575000047683716,
+                50.6949999332428,
+                51.480000019073486,
+                54.234999895095825,
+                54.18500018119812,
+                53.0699999332428,
+                54.855000019073486,
+                52.794999837875366,
+                47.65500020980835,
+                47.33999991416931,
+                52.75999999046326,
+                47.359999895095825,
+                46.985000133514404,
+                51.9300000667572,
+                55.09499979019165,
+                56,
+                55.86500000953674,
+                52.99000000953674,
+                55.50999999046326,
+                47.21500015258789,
+                49.21499991416931,
+                47.12000012397766,
+                48.78499984741211,
+                46.894999980926514,
+                46.69500017166138,
+                50.834999799728394
+              ]
+            },
+            {
+              "ttftMs": 291.1449999809265,
+              "totalMs": 3429.430000066757,
+              "decodeMs": 3138.2850000858307,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 183,
+              "tokensPerSec": 18.66199339212469,
+              "decodeTokensPerSec": 20.074658610762558,
+              "prefillTokensPerSecTtft": 628.5527830187318,
+              "prefillTokensPerSec": 628.5527830187318,
+              "perTokenMs": [
+                54.325000047683716,
+                49,
+                46.75999999046326,
+                46.56500005722046,
+                48.78999996185303,
+                48.86999988555908,
+                46.46500015258789,
+                46.52999997138977,
+                49.894999980926514,
+                46.97499990463257,
+                48.85000014305115,
+                49.519999980926514,
+                53.044999837875366,
+                52.50500011444092,
+                54.71499991416931,
+                51.674999952316284,
+                50.78000020980835,
+                46.61999988555908,
+                50.43499994277954,
+                46.580000162124634,
+                46.484999895095825,
+                46.71000003814697,
+                48.56500005722046,
+                46.644999980926514,
+                46.764999866485596,
+                46.77999997138977,
+                48.700000047683716,
+                46.53500008583069,
+                46.605000019073486,
+                49.17999982833862,
+                48.63000011444092,
+                51.045000076293945,
+                53.92999982833862,
+                55.375,
+                56.25,
+                54.34000015258789,
+                51.88499999046326,
+                47.83500003814697,
+                49.6949999332428,
+                49.37999987602234,
+                46.91000008583069,
+                46.9449999332428,
+                48.96500015258789,
+                47.24000000953674,
+                53.34500002861023,
+                53.28999996185303,
+                56.62999987602234,
+                55.360000133514404,
+                54.07499980926514,
+                54.11500000953674,
+                56.610000133514404,
+                46.980000019073486,
+                49.514999866485596,
+                48.144999980926514,
+                51.74000000953674,
+                47.44500017166138,
+                47.625,
+                46.889999866485596,
+                51.110000133514404,
+                47.12999987602234,
+                49.670000076293945,
+                46.96000003814697,
+                51
+              ]
+            },
+            {
+              "ttftMs": 256.8949999809265,
+              "totalMs": 3420.920000076294,
+              "decodeMs": 3164.0250000953674,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 183,
+              "tokensPerSec": 18.708417618235053,
+              "decodeTokensPerSec": 19.91134709684693,
+              "prefillTokensPerSecTtft": 712.3532961466243,
+              "prefillTokensPerSec": 712.3532961466243,
+              "perTokenMs": [
+                48.77999997138977,
+                46.78999996185303,
+                46.75,
+                46.88000011444092,
+                49.02499985694885,
+                47.32000017166138,
+                49.644999980926514,
+                49.9300000667572,
+                48.39999985694885,
+                48.06500005722046,
+                52.24000000953674,
+                47.08500003814697,
+                47.05499982833862,
+                47.355000019073486,
+                51.5550000667572,
+                49.325000047683716,
+                49.08999991416931,
+                47.295000076293945,
+                52.079999923706055,
+                47.140000104904175,
+                49.375,
+                49.15999984741211,
+                49.920000076293945,
+                48.579999923706055,
+                49.96500015258789,
+                49.68499994277954,
+                49.08500003814697,
+                47.03500008583069,
+                49.519999980926514,
+                47.079999923706055,
+                48.78999996185303,
+                46.644999980926514,
+                46.72000002861023,
+                46.91499996185303,
+                49.920000076293945,
+                47.269999980926514,
+                47.00999999046326,
+                49.045000076293945,
+                49.21499991416931,
+                50.09500002861023,
+                49.61500000953674,
+                46.89999985694885,
+                51.24500012397766,
+                47.0550000667572,
+                47.08500003814697,
+                47.389999866485596,
+                52.22000002861023,
+                47.045000076293945,
+                46.74499988555908,
+                47.125,
+                57.40000009536743,
+                58.984999895095825,
+                62.1949999332428,
+                67.84500002861023,
+                64.25500011444092,
+                56.46499991416931,
+                54.28500008583069,
+                55.394999980926514,
+                52.545000076293945,
+                48.084999799728394,
+                55.0550000667572,
+                50.71000003814697,
+                55.15000009536743
+              ]
+            }
+          ],
+          "env": {
+            "library": "transformers.js",
+            "version": "4.x",
+            "device": "webgpu",
+            "browserUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+            "browserPlatform": "MacIntel",
+            "browserLanguage": "en-US",
+            "browserVendor": "Google Inc.",
+            "dtype": "fp16",
+            "requestedDtype": "fp16",
+            "dtypeFallbackUsed": false,
+            "executionProviderMode": "webgpu-only",
+            "executionProviderFallbackUsed": false,
+            "ortProxyMode": "off",
+            "ortProxyFallbackUsed": false,
+            "webgpuBackend": "metal",
+            "browserExecutable": null
+          },
+          "profiling": {
+            "enabled": false,
+            "topN": 20,
+            "ort": {
+              "sessionCount": 0,
+              "endedCount": 0,
+              "sessions": []
+            },
+            "ortConsole": {
+              "eventCount": 0,
+              "durationEventCount": 0,
+              "totalDurationMs": 0,
+              "topOperations": [],
+              "categories": [],
+              "parseErrorCount": 0,
+              "rawLogCount": 0,
+              "enabled": false,
+              "topN": 20
+            }
+          },
+          "generationConfig": {
+            "strictDeterministicGreedy": true,
+            "modelDefaults": {
+              "do_sample": true,
+              "top_k": 64,
+              "top_p": 0.95
+            }
+          },
+          "memoryInfo": {
+            "before": {
+              "usedJSHeapSize": 2060000000,
+              "totalJSHeapSize": 2060000000,
+              "jsHeapSizeLimit": 3760000000
+            },
+            "after": {
+              "usedJSHeapSize": 2060000000,
+              "totalJSHeapSize": 2060000000,
+              "jsHeapSizeLimit": 3760000000
+            }
+          },
+          "benchmarkPolicy": {
+            "source": "benchmarks/vendors/benchmark-policy.json",
+            "schemaVersion": 1,
+            "updated": "2026-03-19"
+          },
+          "determinism": {
+            "seed": 0,
+            "decoding": {
+              "do_sample": false,
+              "temperature": 0,
+              "topK": 1,
+              "topP": 1
+            }
+          },
+          "cachePrime": {
+            "enabled": true,
+            "primed": true,
+            "primeMs": 58338.24499988556
+          },
+          "firstLoad": {
+            "schemaVersion": 1,
+            "semantics": {
+              "browserLaunchMs": "node launch request -> browser/context ready",
+              "pageReadyMs": "runner navigation + startup",
+              "cachePrimeMs": "untimed warm-opfs prefetch/load pass",
+              "modelLoadMs": "model initialization/load before generation",
+              "firstTokenMs": "ttft from generation start",
+              "firstResponseMs": "modelLoadMs + firstTokenMs",
+              "harnessWarmStartToFirstResponseMs": "pageReadyMs + cachePrimeMs + firstResponseMs",
+              "endToEndFirstResponseMs": "browserLaunchMs + pageReadyMs + cachePrimeMs + firstResponseMs"
+            },
+            "componentsMs": {
+              "browserLaunchMs": 363.99,
+              "pageReadyMs": 70,
+              "cachePrimeMs": 58338.24,
+              "modelLoadMs": 4992.49,
+              "firstTokenMs": 281.59,
+              "firstResponseMs": 5274.08
+            },
+            "sumsMs": {
+              "firstResponseFromLoadAndFirstTokenMs": 5274.08,
+              "harnessWarmStartToFirstResponseMs": 63682.32,
+              "endToEndFirstResponseMs": 64046.31
+            },
+            "residualsMs": {
+              "firstResponseResidualMs": 0
+            },
+            "consistent": {
+              "firstResponse": true
+            },
+            "mode": {
+              "cachePrimeEnabled": true,
+              "cachePrimePrimed": true,
+              "strictWarmOpfs": true
+            }
+          },
+          "environment": {
+            "host": {
+              "platform": "darwin",
+              "arch": "arm64",
+              "nodeVersion": "v22.20.0",
+              "osRelease": "25.3.0",
+              "cpuModel": "Apple M3"
+            },
+            "browser": {
+              "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+              "platform": "MacIntel",
+              "language": "en-US",
+              "vendor": "Google Inc.",
+              "executable": null,
+              "channel": null
+            },
+            "gpu": {
+              "api": "webgpu",
+              "backend": "metal",
+              "vendor": "apple",
+              "architecture": "metal-3",
+              "device": "0x0000",
+              "description": "Apple M3",
+              "hasF16": true,
+              "hasSubgroups": true,
+              "hasTimestampQuery": true
+            },
+            "runtime": {
+              "library": "transformers.js",
+              "version": "4.x",
+              "surface": "browser",
+              "device": "webgpu",
+              "dtype": "fp16",
+              "requestedDtype": "fp16",
+              "executionProviderMode": "webgpu-only",
+              "cacheMode": "warm",
+              "loadMode": "opfs",
+              "persistentContextRequired": true,
+              "persistentContextUsed": true,
+              "crashRecoveryArgsUsed": false
+            }
+          }
+        }
+      },
+      "throughput": {
+        "doppler": {
+          "ok": true,
+          "schemaVersion": 1,
+          "surface": "browser",
+          "request": {
+            "command": "bench",
+            "workload": "inference",
+            "intent": "calibrate",
+            "action": null,
+            "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+            "trainingTests": null,
+            "trainingStage": null,
+            "trainingConfig": null,
+            "stage1Artifact": null,
+            "stage1ArtifactHash": null,
+            "ulArtifactDir": null,
+            "stageAArtifact": null,
+            "stageAArtifactHash": null,
+            "distillArtifactDir": null,
+            "teacherModelId": null,
+            "studentModelId": null,
+            "distillDatasetId": null,
+            "distillDatasetPath": null,
+            "distillLanguagePair": null,
+            "distillSourceLangs": null,
+            "distillTargetLangs": null,
+            "distillPairAllowlist": null,
+            "strictPairContract": null,
+            "distillShardIndex": null,
+            "distillShardCount": null,
+            "resumeFrom": null,
+            "forceResume": null,
+            "forceResumeReason": null,
+            "forceResumeSource": null,
+            "checkpointOperator": null,
+            "trainingSchemaVersion": null,
+            "trainingBenchSteps": null,
+            "checkpointEvery": null,
+            "workloadType": null,
+            "modelUrl": "file:///Users/xyz/deco/doppler/models/local/gemma-3-1b-it-q4k-ehf16-af32",
+            "cacheMode": "warm",
+            "loadMode": "opfs",
+            "runtimeProfile": null,
+            "runtimeConfigUrl": null,
+            "runtimeConfig": {
+              "shared": {
+                "benchmark": {
+                  "run": {
+                    "customPrompt": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63",
+                    "maxNewTokens": 64,
+                    "warmupRuns": 1,
+                    "timedRuns": 3,
+                    "useChatTemplate": false,
+                    "loadMode": null,
+                    "sampling": {
+                      "temperature": 0,
+                      "topK": 1,
+                      "topP": 1
+                    }
+                  }
+                }
+              },
+              "inference": {
+                "kernelPathPolicy": {
+                  "mode": "capability-aware",
+                  "sourceScope": [
+                    "model",
+                    "manifest",
+                    "config"
+                  ],
+                  "allowSources": [
+                    "model",
+                    "manifest",
+                    "config"
+                  ],
+                  "onIncompatible": "remap"
+                },
+                "prompt": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63",
+                "chatTemplate": {
+                  "enabled": false
+                },
+                "batching": {
+                  "maxTokens": 64,
+                  "batchSize": 4,
+                  "readbackInterval": 4,
+                  "stopCheckMode": "per-token"
+                },
+                "sampling": {
+                  "temperature": 0,
+                  "topK": 1,
+                  "topP": 1
+                }
+              }
+            },
+            "inputDir": null,
+            "outputDir": null,
+            "convertPayload": null,
+            "workloadPath": null,
+            "runRoot": null,
+            "checkpointPath": null,
+            "checkpointId": null,
+            "checkpointStep": null,
+            "stageId": null,
+            "stageArtifact": null,
+            "subsetManifest": null,
+            "evalDatasetId": null,
+            "pollIntervalMs": null,
+            "stopWhenIdle": null,
+            "captureOutput": false,
+            "keepPipeline": false,
+            "report": null,
+            "timestamp": null,
+            "searchParams": null,
+            "baselineProvider": null,
+            "observedProvider": null
+          },
+          "result": {
+            "suite": "bench",
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0,
+            "duration": 14215.900000095367,
+            "results": [
+              {
+                "name": "benchmark",
+                "passed": true,
+                "duration": 9159.5
+              }
+            ],
+            "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+            "cacheMode": "warm",
+            "loadMode": "opfs",
+            "env": {
+              "library": "doppler",
+              "runtime": "browser",
+              "device": "webgpu",
+              "browserUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+              "browserPlatform": "MacIntel",
+              "browserLanguage": "en-US",
+              "browserVendor": "Google Inc."
+            },
+            "timing": {
+              "modelLoadMs": 1861.6,
+              "firstTokenMs": 399.3,
+              "firstResponseMs": 2260.9,
+              "prefillMs": 397.5,
+              "decodeMs": 2663.1,
+              "decodeMsPerTokenP50": 41.61,
+              "decodeMsPerTokenP95": 41.83,
+              "decodeMsPerTokenP99": 41.85,
+              "decodeTokensPerSec": 24.03,
+              "prefillTokensPerSec": 460.38,
+              "totalRunMs": 3063,
+              "cacheMode": "warm",
+              "loadMode": "opfs"
+            },
+            "timingDiagnostics": {
+              "schemaVersion": 1,
+              "source": "doppler",
+              "semantics": {
+                "modelLoadMs": "model initialization/load before generation",
+                "firstTokenMs": "ttft from generation start",
+                "firstResponseMs": "modelLoadMs + firstTokenMs",
+                "prefillMs": "internal_prefill_phase",
+                "decodeMs": "time after first token",
+                "totalRunMs": "prefillMs + decodeMs"
+              },
+              "componentsMs": {
+                "modelLoadMs": 1861.6,
+                "firstTokenMs": 399.3,
+                "firstResponseMs": 2260.9,
+                "prefillMs": 397.5,
+                "decodeMs": 2663.1,
+                "totalRunMs": 3063
+              },
+              "sumsMs": {
+                "firstResponseFromLoadAndFirstTokenMs": 2260.9,
+                "runFromPrefillAndDecodeMs": 3060.6
+              },
+              "residualsMs": {
+                "firstResponseResidualMs": 0,
+                "runResidualMs": 2.4
+              },
+              "consistent": {
+                "firstResponse": true,
+                "totalRun": false
+              }
+            },
+            "output": null,
+            "metrics": {
+              "warmupRuns": 1,
+              "timedRuns": 3,
+              "prompt": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63",
+              "maxTokens": 64,
+              "decodeTokensPerSec": 24.03,
+              "avgTokensGenerated": 64,
+              "avgPrefillTokens": 183,
+              "avgDecodeTokens": 64,
+              "medianPrefillTokensPerSec": 460.38,
+              "avgPrefillTokensPerSec": 458.3,
+              "medianPrefillTokensPerSecTtft": 458.3,
+              "avgPrefillTokensPerSecTtft": 456.32,
+              "avgDecodeTokensPerSec": 24.14,
+              "firstTokenMs": 399.3,
+              "firstResponseMs": 2260.9,
+              "prefillMs": 397.5,
+              "decodeMs": 2663.1,
+              "totalRunMs": 3063,
+              "decodeMsPerTokenP50": 41.61,
+              "decodeMsPerTokenP95": 41.83,
+              "decodeMsPerTokenP99": 41.85,
+              "avgPrefillMs": 399.37,
+              "modelLoadMs": 1861.6,
+              "throughput": {
+                "tokensPerSec": {
+                  "mean": 20.964272509084438,
+                  "median": 20.89454782892589,
+                  "min": 20.728744939271255,
+                  "max": 21.269524759056164,
+                  "p95": 21.232027066043138,
+                  "p99": 21.26202522045356,
+                  "stdDev": 0.2770502691553616,
+                  "ci95": 0.4798651424277188,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "prefillTokensPerSec": {
+                  "mean": 458.2967627454694,
+                  "median": 460.37735849056605,
+                  "min": 450.5169866531701,
+                  "max": 463.9959430926722,
+                  "p95": 463.63408463246157,
+                  "p99": 463.92357140063007,
+                  "stdDev": 6.97618991035826,
+                  "ci95": 12.08311536798988,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "prefillTokensPerSecTtft": {
+                  "mean": 456.3244835865174,
+                  "median": 458.30202860469205,
+                  "min": 448.1998528398547,
+                  "max": 462.47156931500535,
+                  "p95": 462.054615243974,
+                  "p99": 462.3881785007991,
+                  "stdDev": 7.338493442863609,
+                  "ci95": 12.710643494050824,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "decodeTokensPerSec": {
+                  "mean": 24.13877073449937,
+                  "median": 24.032142992111407,
+                  "min": 23.892186507955625,
+                  "max": 24.491982703431074,
+                  "p95": 24.445998732299106,
+                  "p99": 24.48278590920468,
+                  "stdDev": 0.31379288649007137,
+                  "ci95": 0.5435052224544972,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                }
+              },
+              "latency": {
+                "totalMs": {
+                  "mean": 3053.1666666666665,
+                  "median": 3063,
+                  "min": 3009,
+                  "max": 3087.5,
+                  "p95": 3085.05,
+                  "p99": 3087.01,
+                  "stdDev": 40.16320870315684,
+                  "ci95": 69.56471806886017,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "prefillMs": {
+                  "mean": 399.3666667143504,
+                  "median": 397.5,
+                  "min": 394.40000009536743,
+                  "max": 406.2000000476837,
+                  "p95": 405.33000004291534,
+                  "p99": 406.02600004673,
+                  "stdDev": 6.117461335024016,
+                  "ci95": 10.59575384559973,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "decodeMs": {
+                  "mean": 2651.6333332856498,
+                  "median": 2663.0999999046326,
+                  "min": 2613.0999999046326,
+                  "max": 2678.7000000476837,
+                  "p95": 2677.140000033379,
+                  "p99": 2678.3880000448225,
+                  "stdDev": 34.270298177944866,
+                  "ci95": 59.357897634735636,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "firstTokenMs": {
+                  "mean": 401.1000000635783,
+                  "median": 399.2999999523163,
+                  "min": 395.7000000476837,
+                  "max": 408.30000019073486,
+                  "p95": 407.400000166893,
+                  "p99": 408.1200001859665,
+                  "stdDev": 6.489992388410764,
+                  "ci95": 11.240996557462731,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                }
+              },
+              "tokens": {
+                "generated": {
+                  "mean": 64,
+                  "median": 64,
+                  "min": 64,
+                  "max": 64,
+                  "p95": 64,
+                  "p99": 64,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "prefill": {
+                  "mean": 183,
+                  "median": 183,
+                  "min": 183,
+                  "max": 183,
+                  "p95": 183,
+                  "p99": 183,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "decode": {
+                  "mean": 64,
+                  "median": 64,
+                  "min": 64,
+                  "max": 64,
+                  "p95": 64,
+                  "p99": 64,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                }
+              },
+              "gpu": {
+                "prefillMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 0,
+                  "samplesAfterOutlierRemoval": 0,
+                  "outliersRemoved": 0
+                },
+                "decodeMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 0,
+                  "samplesAfterOutlierRemoval": 0,
+                  "outliersRemoved": 0
+                },
+                "decodeRecordMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "decodeSubmitWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "decodeReadbackWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "singleTokenSubmitWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "singleTokenReadbackWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                },
+                "singleTokenOrchestrationMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 3,
+                  "samplesAfterOutlierRemoval": 3,
+                  "outliersRemoved": 0
+                }
+              },
+              "decodeMode": "single_token",
+              "batchGuardReason": null,
+              "generatedText": " word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word",
+              "promptInput": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63",
+              "schemaVersion": 1,
+              "source": "doppler",
+              "suite": "bench",
+              "executionContractArtifact": {
+                "schemaVersion": 1,
+                "source": "doppler",
+                "ok": true,
+                "checks": [
+                  {
+                    "id": "gemma-3-1b-it-q4k-ehf16-af32.steps",
+                    "ok": true
+                  },
+                  {
+                    "id": "gemma-3-1b-it-q4k-ehf16-af32.session",
+                    "ok": true
+                  }
+                ],
+                "errors": [],
+                "session": {
+                  "layout": "contiguous",
+                  "disableCommandBatching": false,
+                  "decodeBatchSize": 4,
+                  "headDim": 256,
+                  "kvLen": 32768,
+                  "coldQuantMode": "none",
+                  "contiguousQuantMode": "none"
+                },
+                "steps": {
+                  "total": 0,
+                  "attention": 0,
+                  "attentionPhases": {
+                    "prefill": 0,
+                    "decode": 0,
+                    "both": 0
+                  }
+                }
+              },
+              "layerPatternContractArtifact": {
+                "schemaVersion": 1,
+                "source": "doppler",
+                "ok": true,
+                "checks": [
+                  {
+                    "id": "inference.layerPattern.patternKind.shape",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.patternKind.semantics",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.layerType.shape",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.layerType.semantics",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.even",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.odd",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.every_n_offset",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.every_n_negative_offset",
+                    "ok": true
+                  }
+                ],
+                "errors": [],
+                "stats": {
+                  "patternKindRules": 4,
+                  "layerTypeRules": 6,
+                  "patternKindContexts": 16,
+                  "layerTypeContexts": 12
+                }
+              },
+              "requiredInferenceFieldsArtifact": {
+                "schemaVersion": 1,
+                "source": "doppler",
+                "scope": "manifest",
+                "label": "gemma-3-1b-it-q4k-ehf16-af32.inference",
+                "ok": true,
+                "checks": [
+                  {
+                    "id": "gemma-3-1b-it-q4k-ehf16-af32.inference.requiredInferenceFields",
+                    "ok": true
+                  }
+                ],
+                "errors": [],
+                "stats": {
+                  "fieldCases": 36,
+                  "nullableCases": 17,
+                  "nonNullableCases": 19
+                }
+              }
+            },
+            "memoryStats": {
+              "used": 3472597504,
+              "pool": {
+                "allocations": 104685,
+                "reuses": 50738,
+                "totalBytesAllocated": 7264742400,
+                "peakBytesAllocated": 3486753280,
+                "currentBytesAllocated": 2600182272,
+                "totalBytesRequested": 5575460608,
+                "peakBytesRequested": 2939602944,
+                "currentBytesRequested": 2360752640,
+                "activeBuffers": 602,
+                "pooledBuffers": 56,
+                "budgetMaxBytes": 0,
+                "budgetUtilization": 0,
+                "hitRate": "32.6%"
+              },
+              "kvCache": {
+                "theoretical": 872415232,
+                "allocated": 872415232,
+                "used": 6549504,
+                "efficiency": 0.00750732421875,
+                "seqLen": 246,
+                "maxSeqLen": 32768,
+                "layout": "contiguous"
+              }
+            },
+            "deviceInfo": {
+              "hasSubgroups": true,
+              "hasSubgroupsF16": false,
+              "hasF16": true,
+              "hasTimestampQuery": true,
+              "maxBufferSize": 4294967292,
+              "maxWorkgroupSize": 1024,
+              "maxWorkgroupStorageSize": 32768,
+              "adapterInfo": {
+                "vendor": "apple",
+                "architecture": "metal-3",
+                "device": "0x0000",
+                "description": "Apple M3"
+              }
+            },
+            "pipeline": null,
+            "mode": "bench",
+            "workload": "inference",
+            "debugSnapshot": null,
+            "reportInfo": {
+              "backend": "opfs",
+              "path": "reports/gemma-3-1b-it-q4k-ehf16-af32/2026-03-29T17-31-42.397Z.json"
+            }
+          }
+        },
+        "transformersjs": {
+          "modelId": "onnx-community/gemma-3-1b-it-ONNX-GQA",
+          "seed": 0,
+          "generatedText": " word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word",
+          "modelLoadMs": 4992.490000009537,
+          "warmupRuns": 1,
+          "timedRuns": 3,
+          "prompt": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63",
+          "promptRendered": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59 word60 word61 word62 word63",
+          "useChatTemplate": false,
+          "maxNewTokens": 64,
+          "sampling": {
+            "temperature": 0,
+            "topK": 1,
+            "topP": 1,
+            "doSample": false
+          },
+          "cacheMode": "warm",
+          "loadMode": "opfs",
+          "timing": {
+            "modelLoadMs": 4992.490000009537,
+            "firstTokenMs": 281.5900001525879,
+            "firstResponseMs": 5274.080000162125,
+            "prefillMs": 281.5900001525879,
+            "decodeMs": 3164.0250000953674,
+            "totalRunMs": 3429.430000066757,
+            "decodeTokensPerSec": 19.91134709684693,
+            "promptTokensPerSecToFirstToken": 649.8810323549701,
+            "prefillTokensPerSec": 649.8810323549701,
+            "prefillTokensPerSecTtft": 649.8810323549701,
+            "decodeMsPerTokenP50": 49.21499991416931,
+            "decodeMsPerTokenP95": 56.15,
+            "decodeMsPerTokenP99": 62.442199954986584,
+            "cacheMode": "warm",
+            "loadMode": "opfs"
+          },
+          "timingDiagnostics": {
+            "schemaVersion": 1,
+            "source": "transformers.js",
+            "semantics": {
+              "modelLoadMs": "model initialization/load before generation",
+              "firstTokenMs": "ttft from generation start",
+              "firstResponseMs": "modelLoadMs + firstTokenMs",
+              "prefillMs": "ttft_proxy",
+              "decodeMs": "time after first token",
+              "totalRunMs": "prefillMs + decodeMs"
+            },
+            "componentsMs": {
+              "modelLoadMs": 4992.49,
+              "firstTokenMs": 281.59,
+              "firstResponseMs": 5274.08,
+              "prefillMs": 281.59,
+              "decodeMs": 3164.03,
+              "totalRunMs": 3429.43
+            },
+            "sumsMs": {
+              "firstResponseFromLoadAndFirstTokenMs": 5274.08,
+              "runFromPrefillAndDecodeMs": 3445.62
+            },
+            "residualsMs": {
+              "firstResponseResidualMs": 0,
+              "runResidualMs": -16.19
+            },
+            "consistent": {
+              "firstResponse": true,
+              "totalRun": false
+            }
+          },
+          "deviceInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "0x0000",
+            "description": "Apple M3",
+            "hasF16": true,
+            "hasSubgroups": true,
+            "hasTimestampQuery": true
+          },
+          "metrics": {
+            "decodeTokensPerSec": 19.91134709684693,
+            "promptTokensPerSecToFirstToken": 649.8810323549701,
+            "prefillTokensPerSec": 649.8810323549701,
+            "firstTokenMs": 281.5900001525879,
+            "firstResponseMs": 5274.080000162125,
+            "prefillMs": 281.5900001525879,
+            "decodeMs": 3164.0250000953674,
+            "totalRunMs": 3429.430000066757,
+            "modelLoadMs": 4992.490000009537,
+            "decodeMsPerTokenP50": 49.21499991416931,
+            "decodeMsPerTokenP95": 56.15,
+            "decodeMsPerTokenP99": 62.442199954986584,
+            "ort_profiled_total_ms": 0,
+            "ort_profiled_event_count": 0,
+            "ort_top_op_total_ms": null
+          },
+          "runs": [
+            {
+              "ttftMs": 281.5900001525879,
+              "totalMs": 3469.965000152588,
+              "decodeMs": 3188.375,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 183,
+              "tokensPerSec": 18.443990068253044,
+              "decodeTokensPerSec": 19.759281765789783,
+              "prefillTokensPerSecTtft": 649.8810323549701,
+              "prefillTokensPerSec": 649.8810323549701,
+              "perTokenMs": [
+                51.00999999046326,
+                54.59500002861023,
+                54.669999837875366,
+                50.75500011444092,
+                53.394999980926514,
+                50.78500008583069,
+                55.21499991416931,
+                50.63499999046326,
+                46.62999987602234,
+                46.420000076293945,
+                46.765000104904175,
+                49.375,
+                46.64999985694885,
+                47.299999952316284,
+                49.135000228881836,
+                48.484999895095825,
+                46.704999923706055,
+                51.330000162124634,
+                52.894999980926514,
+                55.55499982833862,
+                49.07000017166138,
+                53.125,
+                47.25999999046326,
+                49.58500003814697,
+                55.40999984741211,
+                48.50500011444092,
+                48.079999923706055,
+                50.50999999046326,
+                48.69000005722046,
+                47.22000002861023,
+                46.924999952316284,
+                48.83999991416931,
+                51.200000047683716,
+                47.920000076293945,
+                51.105000019073486,
+                49.794999837875366,
+                57.24500012397766,
+                51.575000047683716,
+                50.6949999332428,
+                51.480000019073486,
+                54.234999895095825,
+                54.18500018119812,
+                53.0699999332428,
+                54.855000019073486,
+                52.794999837875366,
+                47.65500020980835,
+                47.33999991416931,
+                52.75999999046326,
+                47.359999895095825,
+                46.985000133514404,
+                51.9300000667572,
+                55.09499979019165,
+                56,
+                55.86500000953674,
+                52.99000000953674,
+                55.50999999046326,
+                47.21500015258789,
+                49.21499991416931,
+                47.12000012397766,
+                48.78499984741211,
+                46.894999980926514,
+                46.69500017166138,
+                50.834999799728394
+              ]
+            },
+            {
+              "ttftMs": 291.1449999809265,
+              "totalMs": 3429.430000066757,
+              "decodeMs": 3138.2850000858307,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 183,
+              "tokensPerSec": 18.66199339212469,
+              "decodeTokensPerSec": 20.074658610762558,
+              "prefillTokensPerSecTtft": 628.5527830187318,
+              "prefillTokensPerSec": 628.5527830187318,
+              "perTokenMs": [
+                54.325000047683716,
+                49,
+                46.75999999046326,
+                46.56500005722046,
+                48.78999996185303,
+                48.86999988555908,
+                46.46500015258789,
+                46.52999997138977,
+                49.894999980926514,
+                46.97499990463257,
+                48.85000014305115,
+                49.519999980926514,
+                53.044999837875366,
+                52.50500011444092,
+                54.71499991416931,
+                51.674999952316284,
+                50.78000020980835,
+                46.61999988555908,
+                50.43499994277954,
+                46.580000162124634,
+                46.484999895095825,
+                46.71000003814697,
+                48.56500005722046,
+                46.644999980926514,
+                46.764999866485596,
+                46.77999997138977,
+                48.700000047683716,
+                46.53500008583069,
+                46.605000019073486,
+                49.17999982833862,
+                48.63000011444092,
+                51.045000076293945,
+                53.92999982833862,
+                55.375,
+                56.25,
+                54.34000015258789,
+                51.88499999046326,
+                47.83500003814697,
+                49.6949999332428,
+                49.37999987602234,
+                46.91000008583069,
+                46.9449999332428,
+                48.96500015258789,
+                47.24000000953674,
+                53.34500002861023,
+                53.28999996185303,
+                56.62999987602234,
+                55.360000133514404,
+                54.07499980926514,
+                54.11500000953674,
+                56.610000133514404,
+                46.980000019073486,
+                49.514999866485596,
+                48.144999980926514,
+                51.74000000953674,
+                47.44500017166138,
+                47.625,
+                46.889999866485596,
+                51.110000133514404,
+                47.12999987602234,
+                49.670000076293945,
+                46.96000003814697,
+                51
+              ]
+            },
+            {
+              "ttftMs": 256.8949999809265,
+              "totalMs": 3420.920000076294,
+              "decodeMs": 3164.0250000953674,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 183,
+              "tokensPerSec": 18.708417618235053,
+              "decodeTokensPerSec": 19.91134709684693,
+              "prefillTokensPerSecTtft": 712.3532961466243,
+              "prefillTokensPerSec": 712.3532961466243,
+              "perTokenMs": [
+                48.77999997138977,
+                46.78999996185303,
+                46.75,
+                46.88000011444092,
+                49.02499985694885,
+                47.32000017166138,
+                49.644999980926514,
+                49.9300000667572,
+                48.39999985694885,
+                48.06500005722046,
+                52.24000000953674,
+                47.08500003814697,
+                47.05499982833862,
+                47.355000019073486,
+                51.5550000667572,
+                49.325000047683716,
+                49.08999991416931,
+                47.295000076293945,
+                52.079999923706055,
+                47.140000104904175,
+                49.375,
+                49.15999984741211,
+                49.920000076293945,
+                48.579999923706055,
+                49.96500015258789,
+                49.68499994277954,
+                49.08500003814697,
+                47.03500008583069,
+                49.519999980926514,
+                47.079999923706055,
+                48.78999996185303,
+                46.644999980926514,
+                46.72000002861023,
+                46.91499996185303,
+                49.920000076293945,
+                47.269999980926514,
+                47.00999999046326,
+                49.045000076293945,
+                49.21499991416931,
+                50.09500002861023,
+                49.61500000953674,
+                46.89999985694885,
+                51.24500012397766,
+                47.0550000667572,
+                47.08500003814697,
+                47.389999866485596,
+                52.22000002861023,
+                47.045000076293945,
+                46.74499988555908,
+                47.125,
+                57.40000009536743,
+                58.984999895095825,
+                62.1949999332428,
+                67.84500002861023,
+                64.25500011444092,
+                56.46499991416931,
+                54.28500008583069,
+                55.394999980926514,
+                52.545000076293945,
+                48.084999799728394,
+                55.0550000667572,
+                50.71000003814697,
+                55.15000009536743
+              ]
+            }
+          ],
+          "env": {
+            "library": "transformers.js",
+            "version": "4.x",
+            "device": "webgpu",
+            "browserUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+            "browserPlatform": "MacIntel",
+            "browserLanguage": "en-US",
+            "browserVendor": "Google Inc.",
+            "dtype": "fp16",
+            "requestedDtype": "fp16",
+            "dtypeFallbackUsed": false,
+            "executionProviderMode": "webgpu-only",
+            "executionProviderFallbackUsed": false,
+            "ortProxyMode": "off",
+            "ortProxyFallbackUsed": false,
+            "webgpuBackend": "metal",
+            "browserExecutable": null
+          },
+          "profiling": {
+            "enabled": false,
+            "topN": 20,
+            "ort": {
+              "sessionCount": 0,
+              "endedCount": 0,
+              "sessions": []
+            },
+            "ortConsole": {
+              "eventCount": 0,
+              "durationEventCount": 0,
+              "totalDurationMs": 0,
+              "topOperations": [],
+              "categories": [],
+              "parseErrorCount": 0,
+              "rawLogCount": 0,
+              "enabled": false,
+              "topN": 20
+            }
+          },
+          "generationConfig": {
+            "strictDeterministicGreedy": true,
+            "modelDefaults": {
+              "do_sample": true,
+              "top_k": 64,
+              "top_p": 0.95
+            }
+          },
+          "memoryInfo": {
+            "before": {
+              "usedJSHeapSize": 2060000000,
+              "totalJSHeapSize": 2060000000,
+              "jsHeapSizeLimit": 3760000000
+            },
+            "after": {
+              "usedJSHeapSize": 2060000000,
+              "totalJSHeapSize": 2060000000,
+              "jsHeapSizeLimit": 3760000000
+            }
+          },
+          "benchmarkPolicy": {
+            "source": "benchmarks/vendors/benchmark-policy.json",
+            "schemaVersion": 1,
+            "updated": "2026-03-19"
+          },
+          "determinism": {
+            "seed": 0,
+            "decoding": {
+              "do_sample": false,
+              "temperature": 0,
+              "topK": 1,
+              "topP": 1
+            }
+          },
+          "cachePrime": {
+            "enabled": true,
+            "primed": true,
+            "primeMs": 58338.24499988556
+          },
+          "firstLoad": {
+            "schemaVersion": 1,
+            "semantics": {
+              "browserLaunchMs": "node launch request -> browser/context ready",
+              "pageReadyMs": "runner navigation + startup",
+              "cachePrimeMs": "untimed warm-opfs prefetch/load pass",
+              "modelLoadMs": "model initialization/load before generation",
+              "firstTokenMs": "ttft from generation start",
+              "firstResponseMs": "modelLoadMs + firstTokenMs",
+              "harnessWarmStartToFirstResponseMs": "pageReadyMs + cachePrimeMs + firstResponseMs",
+              "endToEndFirstResponseMs": "browserLaunchMs + pageReadyMs + cachePrimeMs + firstResponseMs"
+            },
+            "componentsMs": {
+              "browserLaunchMs": 363.99,
+              "pageReadyMs": 70,
+              "cachePrimeMs": 58338.24,
+              "modelLoadMs": 4992.49,
+              "firstTokenMs": 281.59,
+              "firstResponseMs": 5274.08
+            },
+            "sumsMs": {
+              "firstResponseFromLoadAndFirstTokenMs": 5274.08,
+              "harnessWarmStartToFirstResponseMs": 63682.32,
+              "endToEndFirstResponseMs": 64046.31
+            },
+            "residualsMs": {
+              "firstResponseResidualMs": 0
+            },
+            "consistent": {
+              "firstResponse": true
+            },
+            "mode": {
+              "cachePrimeEnabled": true,
+              "cachePrimePrimed": true,
+              "strictWarmOpfs": true
+            }
+          },
+          "environment": {
+            "host": {
+              "platform": "darwin",
+              "arch": "arm64",
+              "nodeVersion": "v22.20.0",
+              "osRelease": "25.3.0",
+              "cpuModel": "Apple M3"
+            },
+            "browser": {
+              "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+              "platform": "MacIntel",
+              "language": "en-US",
+              "vendor": "Google Inc.",
+              "executable": null,
+              "channel": null
+            },
+            "gpu": {
+              "api": "webgpu",
+              "backend": "metal",
+              "vendor": "apple",
+              "architecture": "metal-3",
+              "device": "0x0000",
+              "description": "Apple M3",
+              "hasF16": true,
+              "hasSubgroups": true,
+              "hasTimestampQuery": true
+            },
+            "runtime": {
+              "library": "transformers.js",
+              "version": "4.x",
+              "surface": "browser",
+              "device": "webgpu",
+              "dtype": "fp16",
+              "requestedDtype": "fp16",
+              "executionProviderMode": "webgpu-only",
+              "cacheMode": "warm",
+              "loadMode": "opfs",
+              "persistentContextRequired": true,
+              "persistentContextUsed": true,
+              "crashRecoveryArgsUsed": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "correctness": {
+    "prompt": "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word",
+    "status": "match",
+    "doppler": " word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word",
+    "transformersjs": " word64 word65 word66 word67 word68 word69 word70 word71 word72 word73 word74 word75 word76 word77 word78 word79 word80 word81 word82 word83 word84 word",
+    "exactMatch": true,
+    "normalizedMatch": true,
+    "charMismatchIndex": -1,
+    "tokenMatch": {
+      "leftTokenCount": 22,
+      "rightTokenCount": 22,
+      "matchingPrefixTokens": 22,
+      "firstMismatchTokenIndex": -1
+    }
+  }
+}

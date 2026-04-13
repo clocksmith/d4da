@@ -1,5 +1,26 @@
 {
   "projects": {
-    "default": "binesc"
+    "default": "binesc",
+    "app": "binesc",
+    "world": "d4da-21169"
+  },
+  "targets": {
+    "binesc": {
+      "hosting": {
+        "app": [
+          "binesc"
+        ]
+      }
+    },
+    "d4da-21169": {
+      "hosting": {
+        "world": [
+          "d4da-21169"
+        ],
+        "simulatteRedirect": [
+          "simulatte-redirect"
+        ]
+      }
+    }
   }
 }

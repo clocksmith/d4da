@@ -1,0 +1,207 @@
+{
+  "timestamp": "2026-02-25T17:58:54.492Z",
+  "benchmarkPolicy": {
+    "source": "benchmarks/vendors/benchmark-policy.json",
+    "schemaVersion": 1,
+    "sourceSha256": "798ec52be7d53b74f144f99e2db4e7085ad277caa16c26f64adce4a66ae0ced3",
+    "updated": "2026-03-29"
+  },
+  "mode": "compute",
+  "dopplerModelId": "gemma-3-1b-it-f16-af32",
+  "tjsModelId": "onnx-community/gemma-3-1b-it-ONNX-GQA",
+  "dopplerKernelPath": "gemma3-f16-fused-f32a-online",
+  "workload": {
+    "id": "p064-d064-t1-k32",
+    "prefillTokenTarget": 64,
+    "decodeTokenTarget": 64,
+    "sampling": {
+      "temperature": 1,
+      "topK": 32,
+      "topP": 1
+    }
+  },
+  "environment": {
+    "host": {
+      "platform": "linux",
+      "arch": "x64",
+      "nodeVersion": "v20.18.1",
+      "osRelease": "6.14.0-37-generic",
+      "cpuModel": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S"
+    },
+    "browser": {
+      "executable": null,
+      "channel": null
+    }
+  },
+  "metricContract": {
+    "metrics": [
+      {
+        "id": "decodeTokensPerSec",
+        "label": "decode tok/s",
+        "unit": "tok/s",
+        "higherBetter": true,
+        "required": true
+      },
+      {
+        "id": "promptTokensPerSecToFirstToken",
+        "label": "prompt tok/s to first token",
+        "unit": "tok/s",
+        "higherBetter": true,
+        "required": true
+      },
+      {
+        "id": "firstTokenMs",
+        "label": "first token (TTFT)",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "firstResponseMs",
+        "label": "first response (first token + load)",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMs",
+        "label": "decode ms",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "totalRunMs",
+        "label": "total run ms",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "modelLoadMs",
+        "label": "model load",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMsPerTokenP50",
+        "label": "decode p50 ms/token",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMsPerTokenP95",
+        "label": "decode p95 ms/token",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMsPerTokenP99",
+        "label": "decode p99 ms/token",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      }
+    ],
+    "source": "benchmarks/vendors/compare-metrics.json",
+    "sourceSha256": "872666196ffdbbcfd44d7e67fedcd16eef85907b8231e3d54e9cdeecfbe77d44",
+    "schemaVersion": 1,
+    "updated": "2026-02-23"
+  },
+  "sections": {
+    "compute": {
+      "parity": {
+        "doppler": {
+          "result": {
+            "env": {
+              "library": "doppler",
+              "runtime": "browser",
+              "device": "webgpu",
+              "browserUserAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+              "browserPlatform": "Linux x86_64",
+              "browserLanguage": "en-US",
+              "browserVendor": "Google Inc.",
+              "webgpuBackend": "vulkan"
+            },
+            "deviceInfo": {
+              "hasSubgroups": true,
+              "hasSubgroupsF16": false,
+              "hasF16": true,
+              "hasTimestampQuery": true,
+              "maxBufferSize": 2147483648,
+              "maxWorkgroupSize": 1024,
+              "maxWorkgroupStorageSize": 65536,
+              "adapterInfo": {
+                "vendor": "unknown",
+                "architecture": "unknown",
+                "device": "unknown",
+                "description": ""
+              }
+            },
+            "timing": {
+              "decodeTokensPerSec": 28.62,
+              "prefillTokensPerSec": 301.63,
+              "firstTokenMs": 754.5,
+              "firstResponseMs": 5291.8,
+              "prefillMs": 606.7,
+              "decodeMs": 2236,
+              "totalRunMs": 2991.7,
+              "modelLoadMs": 4537.3,
+              "decodeMsPerTokenP50": 34.94,
+              "decodeMsPerTokenP95": 34.94,
+              "decodeMsPerTokenP99": 34.94
+            }
+          }
+        }
+      }
+    }
+  },
+  "compareConfig": {
+    "source": "benchmarks/vendors/compare-engines.config.json",
+    "sourceSha256": "faa4ea51b207b67f82d16688b34e99ad268bd6e73ace9ec60584ace010439c63"
+  },
+  "harnesses": {
+    "doppler": {
+      "source": "benchmarks/vendors/harnesses/doppler.json",
+      "sourceSha256": "eb0baf78a49a70da8008200ee128d51b1554187659100abe425b9c822e8b8c1f",
+      "requiredMetrics": [
+        "decodeTokensPerSec",
+        "promptTokensPerSecToFirstToken",
+        "firstTokenMs",
+        "firstResponseMs",
+        "decodeMs",
+        "totalRunMs",
+        "modelLoadMs",
+        "decodeMsPerTokenP50",
+        "decodeMsPerTokenP95",
+        "decodeMsPerTokenP99"
+      ]
+    },
+    "transformersjs": {
+      "source": "benchmarks/vendors/harnesses/transformersjs.json",
+      "sourceSha256": "d4b4a4065403ade86bfd3636618bd9fd7e390a382e622b78b545c310a5f0ac52",
+      "requiredMetrics": [
+        "decodeTokensPerSec",
+        "promptTokensPerSecToFirstToken",
+        "firstTokenMs",
+        "firstResponseMs",
+        "decodeMs",
+        "totalRunMs",
+        "modelLoadMs",
+        "decodeMsPerTokenP50",
+        "decodeMsPerTokenP95",
+        "decodeMsPerTokenP99"
+      ]
+    }
+  },
+  "methodology": {
+    "promptTokensPerSecToFirstToken": "prompt_tokens / firstTokenMs",
+    "prefillPhaseMs": {
+      "doppler": "available inside Doppler payload timing.prefillMs as internal_prefill_phase",
+      "transformersjs": "excluded from compare contract because runner prefillMs is a ttft_proxy"
+    }
+  }
+}

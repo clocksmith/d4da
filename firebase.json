@@ -1,41 +1,102 @@
 {
-  "hosting": {
-    "site": "binesc",
-    "public": "dist",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**",
-      "public/**"
-    ],
-    "headers": [
-      {
-        "source": "**/*.@(js|css|wasm)",
-        "headers": [
-          {
-            "key": "Cache-Control",
-            "value": "public, max-age=31536000, immutable"
-          }
-        ]
-      }
-    ],
-    "rewrites": [
-      {
-        "source": "/dash/**",
-        "destination": "/apps/dash/index.html"
-      },
-      {
-        "source": "/bench/**",
-        "destination": "/apps/bench/index.html"
-      },
-      {
-        "source": "/d4da/**",
-        "destination": "/apps/d4da/index.html"
-      },
-      {
-        "source": "**",
-        "destination": "/apps/main/index.html"
-      }
-    ]
-  }
+  "hosting": [
+    {
+      "target": "app",
+      "public": "dist",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**",
+        "public/**",
+        "sites/**"
+      ],
+      "headers": [
+        {
+          "source": "**/*.@(js|css|wasm)",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=31536000, immutable"
+            }
+          ]
+        }
+      ],
+      "rewrites": [
+        {
+          "source": "/dash/**",
+          "destination": "/apps/dash/index.html"
+        },
+        {
+          "source": "/bench/**",
+          "destination": "/apps/bench/index.html"
+        },
+        {
+          "source": "/d4da/**",
+          "destination": "/apps/d4da/index.html"
+        },
+        {
+          "source": "**",
+          "destination": "/apps/main/index.html"
+        }
+      ]
+    },
+    {
+      "target": "world",
+      "public": "sites/d4da-com",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "/research",
+          "destination": "/research/index.html"
+        },
+        {
+          "source": "/agents",
+          "destination": "/agents/index.html"
+        },
+        {
+          "source": "/systems",
+          "destination": "/systems/index.html"
+        },
+        {
+          "source": "/infra",
+          "destination": "/infra/index.html"
+        },
+        {
+          "source": "/doppler",
+          "destination": "/doppler/index.html"
+        },
+        {
+          "source": "/doe",
+          "destination": "/doe/index.html"
+        },
+        {
+          "source": "/reploid",
+          "destination": "/reploid/index.html"
+        },
+        {
+          "source": "/data",
+          "destination": "/data/index.html"
+        }
+      ]
+    },
+    {
+      "target": "simulatteRedirect",
+      "public": "sites/simulatte-redirect",
+      "ignore": [
+        "firebase.json",
+        "**/.*"
+      ],
+      "redirects": [
+        {
+          "source": "**",
+          "destination": "https://d4da.com",
+          "type": 301
+        }
+      ]
+    }
+  ]
 }

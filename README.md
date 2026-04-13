@@ -97,7 +97,33 @@ apps/                   # HTML entry points
   benchmarks/           # Performance benchmarks (/benchmarks/)
 public/                 # Static assets, DuckDB WASM bundles
 docs/                   # Documentation
+sites/                  # Static hosting surfaces owned by this repo
+  d4da-com/             # d4da.com world / systems site
+  simulatte-redirect/   # Legacy redirect surface
 ```
+
+## Hosting Surfaces
+
+D4DA now owns two separate Firebase Hosting surfaces from this repo:
+
+- `data.d4da.com` via the `binesc` project and the `app` target
+- `d4da.com` via the `d4da-21169` project and the `world` target
+
+That split is intentional. The world site and the product app live in the same
+repo, but they do not share the same deploy surface or public folder. This
+keeps the world route namespace isolated from the product app's own `/data/*`
+paths such as `seed.json`.
+
+Deploy commands:
+
+```bash
+npm run deploy:app    # build + deploy data.d4da.com
+npm run deploy:world  # deploy d4da.com + legacy redirect
+npm run deploy:all    # deploy both surfaces
+```
+
+See [docs/hosting-surfaces.md](docs/hosting-surfaces.md) for the canonical
+host, route, and asset map.
 
 ## Architecture Layers
 

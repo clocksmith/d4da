@@ -1,0 +1,54 @@
+{
+  "capabilityTransforms": [
+    {
+      "match": {
+        "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
+        "activationDtype": "f16",
+        "hasSubgroups": true,
+        "hasF16": true
+      },
+      "transforms": ["useQwenF16PrimaryMatmuls"],
+      "reason": "Runtime requested the promoted f16 primary lane for Qwen 3.5 0.8B"
+    },
+    {
+      "match": {
+        "activationDtype": "f16",
+        "hasSubgroups": false,
+        "hasF16": true,
+        "requiresF16ActivationNarrowing": true
+      },
+      "transforms": ["narrowToF16Activations", "removeSubgroups"],
+      "reason": "Runtime requested f16 activations on a non-subgroup shader-f16 GPU"
+    },
+    {
+      "match": {
+        "activationDtype": "f16",
+        "hasSubgroups": true,
+        "hasF16": true,
+        "requiresF16ActivationNarrowing": true
+      },
+      "transforms": ["narrowToF16Activations"],
+      "reason": "Runtime requested f16 activations on a shader-f16 GPU"
+    },
+    {
+      "match": { "hasSubgroups": false, "hasF16": false },
+      "transforms": ["removeSubgroups", "widenToF32Activations"],
+      "reason": "GPU lacks subgroups and shader-f16"
+    },
+    {
+      "match": { "hasSubgroups": false, "hasF16": true },
+      "transforms": ["removeSubgroups"],
+      "reason": "GPU lacks subgroups"
+    },
+    {
+      "match": { "hasSubgroups": true, "hasF16": false },
+      "transforms": ["widenToF32Activations"],
+      "reason": "GPU lacks shader-f16"
+    },
+    {
+      "match": {},
+      "transforms": [],
+      "reason": "GPU supports all required features"
+    }
+  ]
+}

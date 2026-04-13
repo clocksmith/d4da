@@ -1,0 +1,1717 @@
+
+
+import {
+  // Constants
+  SHARD_SIZE as SCHEMA_SHARD_SIZE,
+  RDRR_VERSION as SCHEMA_RDRR_VERSION,
+  ConversionStage as SchemaConversionStage,
+  DEFAULT_MANIFEST_INFERENCE,
+  formatBytes,
+} from '../config/schema/index.js';
+
+import {
+  classifyTensorRole,
+  generateShardFilename,
+  resolveTensorGroup,
+  resolveTensorRole,
+} from '../formats/rdrr/index.js';
+import { log } from '../debug/index.js';
+import {
+  getInferenceLayerPatternContractArtifact,
+  selectRuleValue,
+} from '../rules/rule-registry.js';
+import {
+  createConverterConfig,
+} from '../config/index.js';
+import { buildExecutionContractArtifact } from '../config/execution-contract-check.js';
+import { buildManifestRequiredInferenceFieldsArtifact } from '../config/required-inference-fields-contract-check.js';
+import { resolveEosTokenId } from './tokenizer-utils.js';
+import { inferBundledTokenizerBehaviorFlags } from '../inference/tokenizers/behavior-flags.js';
+import {
+  normalizeQ4KLayout,
+  resolveManifestQuantization,
+  resolveEffectiveQuantizationInfo,
+} from './quantization-info.js';
+import {
+  float16ToFloat32,
+  float32ToFloat16,
+  quantizeToQ4KM,
+  quantizeToQ4KMRowWise,
+  quantizeToQ4KMColumnWise,
+} from './quantizer.js';
+
+// ============================================================================
+// Re-exports for Backward Compatibility
+// ============================================================================
+
+
+export const ConvertStage = SchemaConversionStage;
+
+// Re-export constants
+export const SHARD_SIZE = SCHEMA_SHARD_SIZE;
+export const RDRR_VERSION = SCHEMA_RDRR_VERSION;
+
+// ============================================================================
+// Embedding Output Inference
+// ============================================================================
+
+const EMBEDDING_TENSOR_NAMES = [
+  'language_model.model.embed_tokens.weight',
+  'model.embed_tokens.weight',
+  'embed_tokens.weight',
+  'token_embd.weight',
+  'wte.weight',
+  'transformer.wte.weight',
+];
+
+export function inferEmbeddingOutputConfig(tensorLocations) {
+  // Normalize Map input to a plain object so the rest of the function
+  // handles a single type consistently.
+  const normalized = tensorLocations instanceof Map
+    ? Object.fromEntries(tensorLocations)
+    : tensorLocations ?? {};
+
+  const getLocation = (name) => normalized[name];
+
+  const entries = Object.entries(normalized);
+  for (const [_name, loc] of entries) {
+    if (loc?.role === 'embedding' && loc.shape?.length === 2) {
+      const [dim0, dim1] = loc.shape;
+      const isGGUFLayout = dim0 < dim1;
+      return {
+        embeddingTranspose: isGGUFLayout,
+        embeddingVocabSize: isGGUFLayout ? dim1 : dim0,
+      };
+    }
+  }
+
+  for (const name of EMBEDDING_TENSOR_NAMES) {
+    const loc = getLocation(name);
+    if (loc?.shape && loc.shape.length === 2) {
+      const [dim0, dim1] = loc.shape;
+      const isGGUFLayout = dim0 < dim1;
+      return {
+        embeddingTranspose: isGGUFLayout,
+        embeddingVocabSize: isGGUFLayout ? dim1 : dim0,
+      };
+    }
+  }
+
+  return null;
+}
+
+// ============================================================================
+// Pure Functions (no I/O, no platform dependencies)
+// ============================================================================
+
+function resolveTokenizerId(value) {
+  if (typeof value === 'number') return value;
+  return null;
+}
+
+function resolveTokenizerIds(value) {
+  if (Array.isArray(value) && value.every((id) => typeof id === 'number')) {
+    return value;
+  }
+  if (typeof value === 'number') return [value];
+  return null;
+}
+
+function resolveTokenizerField(tokenizerConfig, ...keys) {
+  if (!tokenizerConfig) return null;
+  for (const key of keys) {
+    if (tokenizerConfig[key] != null) {
+      return tokenizerConfig[key];
+    }
+  }
+  return null;
+}
+
+function resolveConfigBoolean(rawConfig, ...keys) {
+  // Same lookup logic as resolveTokenizerField: return the first non-nullish
+  // value from the given keys. Delegates to avoid duplicating the pattern.
+  return resolveTokenizerField(rawConfig, ...keys);
+}
+
+function resolveTokenizerVocabSize(tokenizerConfig, rawConfig, architecture) {
+  const nestedTextConfig = getNestedTextConfig(rawConfig);
+  const configVocab = rawConfig?.vocab_size ?? nestedTextConfig?.vocab_size;
+  const tokenizerVocab = tokenizerConfig?.vocab_size ?? tokenizerConfig?.vocabSize;
+  const archVocab = architecture?.vocabSize;
+
+  // Warn if multiple sources provide vocab size and they disagree
+  const sources = [
+    tokenizerVocab != null ? { label: 'tokenizer', value: tokenizerVocab } : null,
+    configVocab != null ? { label: 'config', value: configVocab } : null,
+    archVocab != null ? { label: 'architecture', value: archVocab } : null,
+  ].filter(Boolean);
+  if (sources.length > 1) {
+    const distinct = new Set(sources.map((s) => s.value));
+    if (distinct.size > 1) {
+      const detail = sources.map((s) => `${s.label}=${s.value}`).join(', ');
+      log.error(
+        'Convert',
+        `Vocab size sources disagree: ${detail}. Using first available (${sources[0].label}=${sources[0].value}). ` +
+        'This may cause embedding size mismatches at runtime. Verify the correct vocab size in the conversion config.'
+      );
+    }
+  }
+
+  return tokenizerVocab ?? configVocab ?? archVocab ?? null;
+}
+
+export function normalizeStorageQuant(value) {
+  if (value == null) return null;
+  const lower = String(value).trim().toLowerCase();
+  if (!lower) return null;
+  if (lower === 'fp16' || lower === 'float16') return 'f16';
+  if (lower === 'fp32' || lower === 'float32') return 'f32';
+  if (lower === 'bfloat16') return 'bf16';
+  if (lower === 'q4_k_m' || lower === 'q4km') return 'q4k';
+  return lower;
+}
+
+export function resolveTensorTargetQuant(tensorOrName, fallbackQuant, quantizationInfo) {
+  const fallback = normalizeStorageQuant(fallbackQuant);
+  if (!quantizationInfo || typeof quantizationInfo !== 'object') {
+    return fallback;
+  }
+
+  const role = resolveTensorRole(tensorOrName);
+  if (role === 'embedding') {
+    return normalizeStorageQuant(quantizationInfo.embeddings ?? fallback) ?? fallback;
+  }
+  if (role === 'lm_head') {
+    const headQuant = quantizationInfo.lmHead ?? quantizationInfo.embeddings ?? fallback;
+    return normalizeStorageQuant(headQuant) ?? fallback;
+  }
+  if (role === 'vision') {
+    return normalizeStorageQuant(quantizationInfo.vision ?? fallback) ?? fallback;
+  }
+  if (role === 'projector') {
+    return normalizeStorageQuant(quantizationInfo.projector ?? fallback) ?? fallback;
+  }
+  if (role === 'audio') {
+    return normalizeStorageQuant(quantizationInfo.audio ?? fallback) ?? fallback;
+  }
+  return normalizeStorageQuant(quantizationInfo.weights ?? fallback) ?? fallback;
+}
+
+function bf16ToFloat32(value) {
+  const view = new DataView(new ArrayBuffer(4));
+  view.setUint32(0, (value & 0xffff) << 16, true);
+  return view.getFloat32(0, true);
+}
+
+function normalizeTensorName(tensor) {
+  const name = tensor?.name;
+  return typeof name === 'string' ? name : '';
+}
+
+function shouldExcludeTextOnlyTensor(name) {
+  const lower = name.toLowerCase();
+  return lower.startsWith('vision_tower.')
+    || lower.startsWith('model.vision_tower.')
+    || lower.startsWith('vision_model.')
+    || lower.startsWith('model.vision_model.')
+    || lower.startsWith('visual.')
+    || lower.startsWith('model.visual.')
+    || lower.startsWith('embed_vision.')
+    || lower.startsWith('model.embed_vision.')
+    || lower.startsWith('vision.')
+    || lower.startsWith('model.vision.')
+    || lower.startsWith('vision_encoder.')
+    || lower.startsWith('image_encoder.')
+    || lower.startsWith('image_tower.')
+    || lower.startsWith('image.')
+    || lower.startsWith('model.image.')
+    || lower.startsWith('audio_tower.')
+    || lower.startsWith('model.audio_tower.')
+    || lower.startsWith('audio_model.')
+    || lower.startsWith('model.audio_model.')
+    || lower.startsWith('audio.')
+    || lower.startsWith('model.audio.')
+    || lower.startsWith('audio_encoder.')
+    || lower.startsWith('multi_modal_projector.')
+    || lower.startsWith('model.multi_modal_projector.')
+    || lower.startsWith('mm_projector.')
+    || lower.startsWith('model.mm_projector.');
+}
+
+function resolveConversionTensors(model, converterConfig) {
+  const source = Array.isArray(model?.tensors) ? model.tensors : [];
+  if (source.length === 0) {
+    return source;
+  }
+  const textOnly = converterConfig?.output?.textOnly === true;
+  if (!textOnly) {
+    return source;
+  }
+
+  const hasLanguageModelNamespace = source.some((tensor) => {
+    const lower = normalizeTensorName(tensor).toLowerCase();
+    return lower.startsWith('language_model.') || lower.startsWith('model.language_model.');
+  });
+  if (hasLanguageModelNamespace) {
+    return source.filter((tensor) => {
+      const lower = normalizeTensorName(tensor).toLowerCase();
+      return lower.startsWith('language_model.') || lower.startsWith('model.language_model.');
+    });
+  }
+
+  return source.filter((tensor) => (
+    !shouldExcludeTextOnlyTensor(normalizeTensorName(tensor))
+  ));
+}
+
+function toFloat32ForQ4K(tensorData, sourceDtype, tensorName) {
+  const dtype = String(sourceDtype || '').toUpperCase();
+  if (dtype === 'F32') {
+    if (tensorData.byteLength % 4 !== 0) {
+      throw new Error(`Invalid F32 tensor byte length for ${tensorName}: ${tensorData.byteLength}`);
+    }
+    return new Float32Array(
+      tensorData.buffer,
+      tensorData.byteOffset,
+      tensorData.byteLength / 4
+    );
+  }
+  if (dtype === 'F16') {
+    if (tensorData.byteLength % 2 !== 0) {
+      throw new Error(`Invalid F16 tensor byte length for ${tensorName}: ${tensorData.byteLength}`);
+    }
+    const f16 = new Uint16Array(
+      tensorData.buffer,
+      tensorData.byteOffset,
+      tensorData.byteLength / 2
+    );
+    const f32 = new Float32Array(f16.length);
+    for (let i = 0; i < f16.length; i++) {
+      f32[i] = float16ToFloat32(f16[i]);
+    }
+    return f32;
+  }
+  if (dtype === 'BF16') {
+    if (tensorData.byteLength % 2 !== 0) {
+      throw new Error(`Invalid BF16 tensor byte length for ${tensorName}: ${tensorData.byteLength}`);
+    }
+    const bf16 = new Uint16Array(
+      tensorData.buffer,
+      tensorData.byteOffset,
+      tensorData.byteLength / 2
+    );
+    const f32 = new Float32Array(bf16.length);
+    for (let i = 0; i < bf16.length; i++) {
+      f32[i] = bf16ToFloat32(bf16[i]);
+    }
+    return f32;
+  }
+  throw new Error(`Cannot quantize ${tensorName} from ${dtype} to Q4_K_M`);
+}
+
+function resolveConfigTokenId(rawConfig, key) {
+  const direct = rawConfig?.[key];
+  const nested = getNestedTextConfig(rawConfig)?.[key];
+  return resolveTokenizerId(direct ?? nested);
+}
+
+function resolveConfigTokenIds(rawConfig, key) {
+  const direct = rawConfig?.[key];
+  const nested = getNestedTextConfig(rawConfig)?.[key];
+  return resolveTokenizerIds(direct ?? nested);
+}
+
+function resolveMoEConfigNumber(rawConfig, ...keys) {
+  const nestedTextConfig = getNestedTextConfig(rawConfig);
+  for (const key of keys) {
+    const direct = rawConfig?.[key];
+    if (Number.isFinite(direct) && direct > 0) return Number(direct);
+    const nested = nestedTextConfig?.[key];
+    if (Number.isFinite(nested) && nested > 0) return Number(nested);
+  }
+  return null;
+}
+
+function normalizeTensorShape(value) {
+  if (!Array.isArray(value) || value.length !== 2) return null;
+  const rows = Number(value[0]);
+  const cols = Number(value[1]);
+  if (!Number.isFinite(rows) || !Number.isFinite(cols)) return null;
+  if (rows <= 0 || cols <= 0) return null;
+  return [Math.trunc(rows), Math.trunc(cols)];
+}
+
+function isExpertTensorName(name) {
+  const lower = String(name || '').toLowerCase();
+  return lower.includes('.experts.') || lower.includes('.expert.') || lower.includes('block_sparse_moe');
+}
+
+function inferDenseIntermediateSizeFromTensorEntries(entries) {
+  if (!Array.isArray(entries) || entries.length === 0) return null;
+  const candidates = [];
+  for (const entry of entries) {
+    const name = String(entry?.name || '');
+    if (!name || isExpertTensorName(name)) continue;
+    const shape = normalizeTensorShape(entry?.shape);
+    if (!shape) continue;
+    const lower = name.toLowerCase();
+    if (
+      lower.endsWith('.feed_forward.w1.weight')
+      || lower.endsWith('.feed_forward.w3.weight')
+      || lower.endsWith('.ffn_gate.weight')
+      || lower.endsWith('.ffn_up.weight')
+      || lower.endsWith('.ffn.gate_proj.weight')
+      || lower.endsWith('.ffn.up_proj.weight')
+      || lower.endsWith('.mlp.gate_proj.weight')
+      || lower.endsWith('.mlp.up_proj.weight')
+    ) {
+      candidates.push(shape[0]);
+      continue;
+    }
+    if (
+      lower.endsWith('.feed_forward.w2.weight')
+      || lower.endsWith('.ffn_down.weight')
+      || lower.endsWith('.ffn.down_proj.weight')
+      || lower.endsWith('.mlp.down_proj.weight')
+    ) {
+      candidates.push(shape[1]);
+      continue;
+    }
+    if (
+      lower.endsWith('.feed_forward.w1_w3.weight')
+      || lower.endsWith('.ffn_gate_up.weight')
+      || lower.endsWith('.ffn.gate_up_proj.weight')
+      || lower.endsWith('.mlp.gate_up_proj.weight')
+    ) {
+      if (shape[0] % 2 === 0) {
+        candidates.push(Math.trunc(shape[0] / 2));
+      }
+    }
+  }
+  if (candidates.length === 0) return null;
+  const counts = new Map();
+  for (const value of candidates) {
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => {
+      if (b[1] !== a[1]) return b[1] - a[1];
+      return a[0] - b[0];
+    })[0]?.[0] ?? null;
+}
+
+function resolveIntermediateSizeFromTensors(architecture, model, tensorLocations, rawConfig, modelId) {
+  if (!architecture || typeof architecture !== 'object') return architecture;
+  const current = architecture.intermediateSize;
+  if (typeof current !== 'number' || !Number.isFinite(current) || current <= 0) {
+    return architecture;
+  }
+  const modelType = String(rawConfig?.model_type ?? getNestedTextConfig(rawConfig)?.model_type ?? '').toLowerCase();
+  if (modelType !== 'lfm2') {
+    return architecture;
+  }
+  const entries = Array.isArray(model?.tensors) && model.tensors.length > 0
+    ? model.tensors
+    : Object.entries(tensorLocations ?? {}).map(([name, location]) => ({ name, shape: location?.shape }));
+  const inferred = inferDenseIntermediateSizeFromTensorEntries(entries);
+  if (inferred == null || inferred === current) {
+    return architecture;
+  }
+  log.warn(
+    'Convert',
+    `Adjusted architecture.intermediateSize for "${modelId}": ${current} -> ${inferred} (from FFN tensor shapes)`
+  );
+  return {
+    ...architecture,
+    intermediateSize: inferred,
+  };
+}
+
+function modelHasMoETensors(model) {
+  if (!Array.isArray(model?.tensors)) return false;
+  return model.tensors.some((tensor) => {
+    const name = String(tensor?.name || '').toLowerCase();
+    return (
+      name.includes('.experts.') ||
+      name.includes('.expert.') ||
+      name.includes('block_sparse_moe')
+    );
+  });
+}
+
+function resolveMoEExpertFormat(rawConfig, resolvedModelType, quantizationInfo, explicitFormat) {
+  if (explicitFormat) return explicitFormat;
+  const fromQuant = quantizationInfo?.expertsFormat;
+  if (typeof fromQuant === 'string' && fromQuant.length > 0) {
+    return fromQuant;
+  }
+  const modelType = String(
+    resolvedModelType ??
+    rawConfig?.model_type ??
+    getNestedTextConfig(rawConfig)?.model_type ??
+    ''
+  ).toLowerCase();
+  if (modelType.includes('gpt_oss') || modelType.includes('gpt-oss') || modelType.includes('gptoss')) {
+    return 'gpt-oss';
+  }
+  return 'mixtral';
+}
+
+function normalizeMoEConfig(config, contextLabel) {
+  if (!config) return null;
+  const numExperts = Number(config.numExperts);
+  const numExpertsPerToken = Number(config.numExpertsPerToken);
+  const expertFormat = String(config.expertFormat || '').trim();
+  const allowedExpertFormat = expertFormat === 'gpt-oss' || expertFormat === 'mixtral';
+  if (!Number.isFinite(numExperts) || numExperts <= 0) {
+    throw new Error(`Invalid moeConfig.numExperts for ${contextLabel}`);
+  }
+  if (!Number.isFinite(numExpertsPerToken) || numExpertsPerToken <= 0) {
+    throw new Error(`Invalid moeConfig.numExpertsPerToken for ${contextLabel}`);
+  }
+  if (numExpertsPerToken > numExperts) {
+    throw new Error(`Invalid moeConfig for ${contextLabel}: numExpertsPerToken cannot exceed numExperts`);
+  }
+  if (!allowedExpertFormat) {
+    throw new Error(`Invalid moeConfig.expertFormat for ${contextLabel}: "${expertFormat}"`);
+  }
+  return {
+    numExperts,
+    numExpertsPerToken,
+    expertFormat,
+  };
+}
+
+export function resolveManifestMoEConfig(model, options, rawConfig, resolvedModelType) {
+  const explicit = normalizeMoEConfig(options?.moeConfig ?? null, options?.modelId ?? 'model');
+  if (explicit) return explicit;
+
+  const hasMoETensors = modelHasMoETensors(model);
+  const numExperts = resolveMoEConfigNumber(rawConfig, 'num_local_experts', 'num_experts', 'expertCount');
+
+  // If the checkpoint does not expose MoE tensors and config does not declare experts,
+  // this is a dense model and should not emit moeConfig.
+  if (!hasMoETensors && (!numExperts || numExperts <= 1)) {
+    return null;
+  }
+
+  if (!numExperts || numExperts <= 0) {
+    throw new Error(
+      `MoE tensors detected for "${options?.modelId ?? 'model'}" but expert count is missing in config`
+    );
+  }
+
+  const numExpertsPerToken = resolveMoEConfigNumber(
+    rawConfig,
+    'top_k_experts',
+    'num_experts_per_tok',
+    'num_experts_per_token',
+    'experts_per_token',
+    'expertUsedCount'
+  );
+
+  if (!numExpertsPerToken) {
+    throw new Error(
+      `MoE model "${options?.modelId ?? 'model'}" missing experts-per-token config ` +
+      '(expected top_k_experts/num_experts_per_tok/num_experts_per_token/experts_per_token)'
+    );
+  }
+
+  const expertFormat = resolveMoEExpertFormat(
+    rawConfig,
+    resolvedModelType,
+    options?.quantizationInfo ?? null,
+    null
+  );
+
+  return normalizeMoEConfig(
+    { numExperts, numExpertsPerToken, expertFormat },
+    options?.modelId ?? 'model'
+  );
+}
+
+export function buildSentencepieceTokenizer(tokenizerConfig, rawConfig, architecture, modelTokenizerModel) {
+  if (!modelTokenizerModel) return null;
+
+  const vocabSize = resolveTokenizerVocabSize(tokenizerConfig, rawConfig, architecture);
+  const sentencepieceModel = typeof modelTokenizerModel === 'string'
+    ? modelTokenizerModel
+    : modelTokenizerModel?.file ?? 'tokenizer.model';
+
+  const bosTokenId = resolveTokenizerId(
+    resolveTokenizerField(tokenizerConfig, 'bos_token_id', 'bosTokenId')
+    ?? resolveConfigTokenId(rawConfig, 'bos_token_id')
+  );
+  const eosTokenId = resolveTokenizerId(
+    resolveTokenizerField(tokenizerConfig, 'eos_token_id', 'eosTokenId')
+    ?? resolveConfigTokenId(rawConfig, 'eos_token_id')
+  );
+  const eosTokens = resolveTokenizerIds(
+    resolveTokenizerField(tokenizerConfig, 'eos_token_ids', 'eosTokens', 'eos_token_id')
+    ?? resolveConfigTokenIds(rawConfig, 'eos_token_ids')
+  );
+  const padTokenId = resolveTokenizerId(
+    resolveTokenizerField(tokenizerConfig, 'pad_token_id', 'padTokenId')
+    ?? resolveConfigTokenId(rawConfig, 'pad_token_id')
+  );
+  const unkTokenId = resolveTokenizerId(
+    resolveTokenizerField(tokenizerConfig, 'unk_token_id', 'unkTokenId')
+    ?? resolveConfigTokenId(rawConfig, 'unk_token_id')
+  );
+  const addBosToken = resolveTokenizerField(tokenizerConfig, 'add_bos_token', 'addBosToken');
+  const addEosToken = resolveTokenizerField(tokenizerConfig, 'add_eos_token', 'addEosToken');
+
+  const tokenizer = {
+    type: 'sentencepiece',
+    sentencepieceModel,
+    vocabSize: vocabSize ?? 0,
+  };
+
+  if (bosTokenId != null) tokenizer.bosTokenId = bosTokenId;
+  if (eosTokenId != null) tokenizer.eosTokenId = eosTokenId;
+  if (eosTokens) tokenizer.eosTokens = eosTokens;
+  if (padTokenId != null) tokenizer.padTokenId = padTokenId;
+  if (unkTokenId != null) tokenizer.unkTokenId = unkTokenId;
+  if (addBosToken != null) tokenizer.addBosToken = addBosToken;
+  if (addEosToken != null) tokenizer.addEosToken = addEosToken;
+
+  return tokenizer;
+}
+
+export function resolveBundledTokenizerVocabSize(tokenizerJson) {
+  const vocab = tokenizerJson?.model?.vocab;
+  if (Array.isArray(vocab)) {
+    return vocab.length;
+  }
+  if (vocab && typeof vocab === 'object') {
+    return Object.keys(vocab).length;
+  }
+  return 0;
+}
+
+export function buildBundledTokenizer(tokenizerJson, tokenizerConfig, rawConfig) {
+  const vocabSize = resolveBundledTokenizerVocabSize(tokenizerJson);
+  if (!vocabSize) {
+    throw new Error('Tokenizer vocab is missing or empty');
+  }
+
+  const tokenizer = {
+    type: 'bundled',
+    vocabSize,
+    file: 'tokenizer.json',
+  };
+  const addBosToken = (
+    resolveTokenizerField(tokenizerJson, 'add_bos_token', 'addBosToken')
+    ?? resolveTokenizerField(tokenizerConfig, 'add_bos_token', 'addBosToken')
+    ?? resolveConfigBoolean(rawConfig, 'add_bos_token', 'addBosToken')
+  );
+  const addEosToken = (
+    resolveTokenizerField(tokenizerJson, 'add_eos_token', 'addEosToken')
+    ?? resolveTokenizerField(tokenizerConfig, 'add_eos_token', 'addEosToken')
+    ?? resolveConfigBoolean(rawConfig, 'add_eos_token', 'addEosToken')
+  );
+  const inferredFlags = inferBundledTokenizerBehaviorFlags(tokenizerJson);
+
+  if (addBosToken != null) tokenizer.addBosToken = addBosToken;
+  else if (inferredFlags.addBosToken != null) tokenizer.addBosToken = inferredFlags.addBosToken;
+  if (addEosToken != null) tokenizer.addEosToken = addEosToken;
+  else if (inferredFlags.addEosToken != null) tokenizer.addEosToken = inferredFlags.addEosToken;
+
+  return tokenizer;
+}
+
+
+export function sanitizeModelId(name) {
+  const sanitized = name
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 64);
+  return sanitized || null;
+}
+
+
+// Re-export formatBytes from schema for backward compatibility
+export { formatBytes };
+
+const BF16_ROUND_VIEW = new DataView(new ArrayBuffer(4));
+
+function float32ToBFloat16(value) {
+  BF16_ROUND_VIEW.setFloat32(0, value, true);
+  const bits = BF16_ROUND_VIEW.getUint32(0, true);
+  const lsb = (bits >> 16) & 1;
+  const roundingBias = 0x7fff + lsb;
+  return ((bits + roundingBias) >> 16) & 0xffff;
+}
+
+function resolveQuantizeEmbeddings(quantizationInfo, explicitValue = null) {
+  if (typeof explicitValue === 'boolean') {
+    return explicitValue;
+  }
+  return (
+    normalizeStorageQuant(quantizationInfo?.embeddings ?? null) === 'q4k'
+    || normalizeStorageQuant(quantizationInfo?.lmHead ?? null) === 'q4k'
+  );
+}
+
+function normalizeModulesToNotConvert(modulesToNotConvert) {
+  if (!Array.isArray(modulesToNotConvert)) {
+    return null;
+  }
+  const normalized = modulesToNotConvert
+    .map((value) => (
+      typeof value === 'string' ? value.trim() : ''
+    ))
+    .filter(Boolean);
+  return normalized.length > 0 ? normalized : null;
+}
+
+function shouldSkipModuleQuantization(tensorName, modulesToNotConvert) {
+  const patterns = normalizeModulesToNotConvert(modulesToNotConvert);
+  if (!patterns) {
+    return false;
+  }
+
+  for (const pattern of patterns) {
+    const regexPattern = pattern
+      .replace(/\./g, '\\.')
+      .replace(/\*/g, '\\d+');
+    const matcher = new RegExp(regexPattern);
+    if (matcher.test(tensorName)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+
+export function shouldQuantize(tensorName, shape, options = {}) {
+  const {
+    quantizeEmbeddings = false,
+    modulesToNotConvert = null,
+    role: explicitRole = null,
+  } = options;
+
+  if (!shape || !Array.isArray(shape) || shape.length === 0) {
+    log.warn('Convert', `Invalid shape for tensor "${tensorName}": ${JSON.stringify(shape)}`);
+    return false;
+  }
+  const numElements = shape.reduce((a, b) => a * b, 1);
+  const role = typeof explicitRole === 'string' && explicitRole.trim()
+    ? explicitRole.trim()
+    : classifyTensorRole(tensorName);
+  const lower = tensorName.toLowerCase();
+  const isBias = lower.endsWith('.bias') || lower.endsWith('_bias');
+
+  const shouldQuantizeByRole = selectRuleValue('converter', 'tensorRoles', 'shouldQuantize', {
+    numElements,
+    role,
+    isBias,
+    quantizeEmbeddings,
+  });
+
+  if (!shouldQuantizeByRole) {
+    return false;
+  }
+
+  if (shouldSkipModuleQuantization(tensorName, modulesToNotConvert)) {
+    return false;
+  }
+
+  return true;
+}
+
+export function transformTensorBytes(tensor, rawData, options = {}) {
+  const tensorDataInput = rawData instanceof Uint8Array ? rawData : new Uint8Array(rawData);
+  let tensorData = tensorDataInput;
+  let outDtype = tensor.dtype;
+  let outLayout = null;
+
+  const sourceDtype = String(tensor.dtype).toUpperCase();
+  const targetQuant = normalizeStorageQuant(options.targetQuant ?? options.quantization ?? null);
+  const quantizationInfo = options.quantizationInfo ?? null;
+  const tensorTargetQuant = resolveTensorTargetQuant(
+    tensor,
+    targetQuant,
+    quantizationInfo
+  );
+  const q4kLayout = normalizeQ4KLayout(options.q4kLayout ?? quantizationInfo?.layout);
+  const quantizeEmbeddings = resolveQuantizeEmbeddings(
+    quantizationInfo,
+    options.quantizeEmbeddings
+  );
+  const modulesToNotConvert = normalizeModulesToNotConvert(
+    options.modulesToNotConvert ?? null
+  );
+  const forceQuantizeDecision = (
+    typeof options.forceQuantizeDecision === 'boolean'
+      ? options.forceQuantizeDecision
+      : null
+  );
+
+  if (tensorTargetQuant === 'q4k') {
+    const sourceQuant = normalizeStorageQuant(sourceDtype);
+    if (sourceQuant === 'q4k') {
+      outDtype = 'Q4_K_M';
+      if (Array.isArray(tensor.shape) && tensor.shape.length === 2) {
+        outLayout = q4kLayout;
+      }
+      return {
+        tensorData,
+        outDtype,
+        outLayout,
+        sourceDtype,
+        tensorTargetQuant,
+      };
+    }
+
+    const shouldQuantizeTensor = (
+      forceQuantizeDecision ?? shouldQuantize(tensor.name, tensor.shape, {
+        quantizeEmbeddings,
+        modulesToNotConvert,
+        role: tensor.role ?? null,
+      })
+    );
+    if (shouldQuantizeTensor) {
+      const f32Data = toFloat32ForQ4K(tensorData, sourceDtype, tensor.name);
+      const quantized = (
+        Array.isArray(tensor.shape) && tensor.shape.length === 2
+          ? (q4kLayout === 'col'
+            ? quantizeToQ4KMColumnWise(f32Data, tensor.shape)
+            : quantizeToQ4KMRowWise(f32Data, tensor.shape))
+          : quantizeToQ4KM(f32Data, tensor.shape)
+      );
+      tensorData = quantized.quantized;
+      outDtype = 'Q4_K_M';
+      if (Array.isArray(tensor.shape) && tensor.shape.length === 2) {
+        outLayout = q4kLayout;
+      }
+    } else if (sourceDtype === 'BF16') {
+      // BF16 is not a native WebGPU dtype. When quantization is skipped
+      // (e.g. via modulesToNotConvert), convert BF16→F16 so the runtime
+      // can load the tensor without a BF16 dequant shader.
+      const bf16 = new Uint16Array(
+        tensorData.buffer,
+        tensorData.byteOffset,
+        tensorData.byteLength / 2
+      );
+      const f16 = new Uint16Array(bf16.length);
+      for (let j = 0; j < bf16.length; j++) {
+        f16[j] = float32ToFloat16(bf16ToFloat32(bf16[j]));
+      }
+      tensorData = new Uint8Array(f16.buffer, f16.byteOffset, f16.byteLength);
+      outDtype = 'F16';
+    }
+  } else if (tensorTargetQuant === 'f16' && sourceDtype === 'F32') {
+    if (tensorData.byteLength % 4 !== 0) {
+      throw new Error(`Invalid F32 tensor byte length for ${tensor.name}: ${tensorData.byteLength}`);
+    }
+    const f32 = new Float32Array(
+      tensorData.buffer,
+      tensorData.byteOffset,
+      tensorData.byteLength / 4
+    );
+    const f16 = new Uint16Array(f32.length);
+    for (let j = 0; j < f32.length; j++) {
+      f16[j] = float32ToFloat16(f32[j]);
+    }
+    tensorData = new Uint8Array(f16.buffer, f16.byteOffset, f16.byteLength);
+    outDtype = 'F16';
+  } else if (tensorTargetQuant === 'f16' && sourceDtype === 'BF16') {
+    if (tensorData.byteLength % 2 !== 0) {
+      throw new Error(`Invalid BF16 tensor byte length for ${tensor.name}: ${tensorData.byteLength}`);
+    }
+    const bf16 = new Uint16Array(
+      tensorData.buffer,
+      tensorData.byteOffset,
+      tensorData.byteLength / 2
+    );
+    const f16 = new Uint16Array(bf16.length);
+    for (let j = 0; j < bf16.length; j++) {
+      f16[j] = float32ToFloat16(bf16ToFloat32(bf16[j]));
+    }
+    tensorData = new Uint8Array(f16.buffer, f16.byteOffset, f16.byteLength);
+    outDtype = 'F16';
+  } else if (tensorTargetQuant === 'bf16' && sourceDtype === 'F32') {
+    if (tensorData.byteLength % 4 !== 0) {
+      throw new Error(`Invalid F32 tensor byte length for ${tensor.name}: ${tensorData.byteLength}`);
+    }
+    const f32 = new Float32Array(
+      tensorData.buffer,
+      tensorData.byteOffset,
+      tensorData.byteLength / 4
+    );
+    const bf16 = new Uint16Array(f32.length);
+    for (let j = 0; j < f32.length; j++) {
+      bf16[j] = float32ToBFloat16(f32[j]);
+    }
+    tensorData = new Uint8Array(bf16.buffer, bf16.byteOffset, bf16.byteLength);
+    outDtype = 'BF16';
+  } else if (tensorTargetQuant === 'f32' && sourceDtype === 'F16') {
+    if (tensorData.byteLength % 2 !== 0) {
+      throw new Error(`Invalid F16 tensor byte length for ${tensor.name}: ${tensorData.byteLength}`);
+    }
+    const f16 = new Uint16Array(
+      tensorData.buffer,
+      tensorData.byteOffset,
+      tensorData.byteLength / 2
+    );
+    const f32 = new Float32Array(f16.length);
+    for (let j = 0; j < f16.length; j++) {
+      f32[j] = float16ToFloat32(f16[j]);
+    }
+    tensorData = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength);
+    outDtype = 'F32';
+  } else if (tensorTargetQuant === 'f32' && sourceDtype === 'BF16') {
+    if (tensorData.byteLength % 2 !== 0) {
+      throw new Error(`Invalid BF16 tensor byte length for ${tensor.name}: ${tensorData.byteLength}`);
+    }
+    const bf16 = new Uint16Array(
+      tensorData.buffer,
+      tensorData.byteOffset,
+      tensorData.byteLength / 2
+    );
+    const f32 = new Float32Array(bf16.length);
+    for (let j = 0; j < bf16.length; j++) {
+      f32[j] = bf16ToFloat32(bf16[j]);
+    }
+    tensorData = new Uint8Array(f32.buffer, f32.byteOffset, f32.byteLength);
+    outDtype = 'F32';
+  }
+
+  return {
+    tensorData,
+    outDtype,
+    outLayout,
+    sourceDtype,
+    tensorTargetQuant,
+  };
+}
+
+
+export function extractArchitecture(config, ggufConfig) {
+  const firstNumber = (...values) => {
+    for (const value of values) {
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        return value;
+      }
+    }
+    return null;
+  };
+
+  const requireNumber = (value, label) => {
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new Error(`Missing ${label} in model config`);
+    }
+    return value;
+  };
+
+  const normalizeLinearNormMode = (value, sharedFlag = null) => {
+    if (typeof value === 'string') {
+      const normalized = value.trim().toLowerCase();
+      if (normalized === 'shared') return 'shared';
+      if (normalized === 'per_head' || normalized === 'per-head' || normalized === 'perhead') {
+        return 'per_head';
+      }
+      throw new Error(
+        `Unsupported linear_norm_mode="${value}" in model config. Supported values: "shared", "per_head".`
+      );
+    }
+    if (typeof sharedFlag === 'boolean') {
+      return sharedFlag ? 'shared' : 'per_head';
+    }
+    return undefined;
+  };
+
+  // Try HuggingFace config first
+  if (config && Object.keys(config).length > 0) {
+    const textConfig = getNestedTextConfig(config);
+    const fromConfig = (...keys) => {
+      const values = [];
+      for (const key of keys) {
+        values.push(config[key]);
+      }
+      for (const key of keys) {
+        values.push(textConfig?.[key]);
+      }
+      return firstNumber(...values);
+    };
+    const fromConfigValue = (...keys) => {
+      for (const key of keys) {
+        if (config[key] !== undefined) return config[key];
+      }
+      for (const key of keys) {
+        if (textConfig?.[key] !== undefined) return textConfig[key];
+      }
+      return undefined;
+    };
+    const numLayers = requireNumber(
+      fromConfig('num_hidden_layers', 'n_layer', 'num_layers'),
+      'num_hidden_layers'
+    );
+    const hiddenSize = requireNumber(
+      fromConfig('hidden_size', 'n_embd', 'embedding_size'),
+      'hidden_size'
+    );
+    const intermediateSize = requireNumber(
+      fromConfig('intermediate_size', 'n_inner', 'ffn_dim'),
+      'intermediate_size'
+    );
+    const numHeads = requireNumber(
+      fromConfig('num_attention_heads', 'n_head', 'attention_heads'),
+      'num_attention_heads'
+    );
+    const numKVHeads = fromConfig('num_key_value_heads', 'num_kv_heads') ?? numHeads;
+    const headDimFromConfig = fromConfig('head_dim') ?? Math.floor(hiddenSize / numHeads);
+    const vocabSize = requireNumber(
+      fromConfig('vocab_size', 'n_vocab'),
+      'vocab_size'
+    );
+    const maxSeqLen = requireNumber(
+      fromConfig('max_position_embeddings', 'n_positions', 'max_seq_len'),
+      'max_position_embeddings'
+    );
+    const ropeTheta = fromConfig('rope_theta') ?? undefined;
+    const linearNumKeyHeads = fromConfig('linear_num_key_heads');
+    const linearNumValueHeads = fromConfig('linear_num_value_heads');
+    const linearKeyHeadDim = fromConfig('linear_key_head_dim');
+    const linearValueHeadDim = fromConfig('linear_value_head_dim');
+    const linearConvKernelDim = fromConfig('linear_conv_kernel_dim');
+    const hiddenSizePerLayerInput = fromConfig('hidden_size_per_layer_input');
+    const vocabSizePerLayerInput = fromConfig('vocab_size_per_layer_input');
+    const globalHeadDim = fromConfig('global_head_dim');
+    const numKvSharedLayers = fromConfig('num_kv_shared_layers');
+    const linearNormModeConfigured = normalizeLinearNormMode(
+      fromConfigValue('linear_norm_mode'),
+      fromConfigValue('linear_norm_shared')
+    );
+    const modelType = String(fromConfigValue('model_type') ?? '').trim().toLowerCase();
+    const rawLayerTypes = fromConfigValue('layer_types');
+    const layerTypes = Array.isArray(rawLayerTypes) ? rawLayerTypes : null;
+    const hasLinearLayers = Array.isArray(layerTypes)
+      && layerTypes.some((entry) => {
+        const normalized = String(entry ?? '').trim().toLowerCase();
+        return normalized === 'linear_attention'
+          || normalized === 'linear'
+          || normalized === 'gated_delta'
+          || normalized === 'gated_delta_net';
+      });
+    const linearNormMode = linearNormModeConfigured
+      ?? ((hasLinearLayers && modelType.startsWith('qwen')) ? 'shared' : undefined);
+
+    return {
+      numLayers,
+      hiddenSize,
+      intermediateSize,
+      numAttentionHeads: numHeads,
+      numKeyValueHeads: numKVHeads,
+      headDim: headDimFromConfig,
+      vocabSize,
+      maxSeqLen,
+      ropeTheta,
+      linearNumKeyHeads,
+      linearNumValueHeads,
+      linearKeyHeadDim,
+      linearValueHeadDim,
+      linearConvKernelDim,
+      hiddenSizePerLayerInput,
+      vocabSizePerLayerInput,
+      globalHeadDim,
+      numKvSharedLayers,
+      linearNormMode,
+    };
+  }
+
+  // GGUF config
+  if (ggufConfig) {
+    const c = ggufConfig;
+    const numLayers = requireNumber(
+      firstNumber(c.blockCount, c.block_count),
+      'blockCount'
+    );
+    const hiddenSize = requireNumber(
+      firstNumber(c.embeddingLength, c.embedding_length),
+      'embeddingLength'
+    );
+    const intermediateSize = requireNumber(
+      firstNumber(c.feedForwardLength, c.feed_forward_length),
+      'feedForwardLength'
+    );
+    const numHeads = requireNumber(
+      firstNumber(c.attentionHeadCount, c.attention_head_count),
+      'attentionHeadCount'
+    );
+    const numKVHeads = firstNumber(c.attentionHeadCountKV, c.attention_head_count_kv) ?? numHeads;
+    const vocabSize = requireNumber(
+      firstNumber(c.vocabSize, c.vocab_size),
+      'vocabSize'
+    );
+    const maxSeqLen = requireNumber(
+      firstNumber(c.contextLength, c.context_length),
+      'contextLength'
+    );
+
+    return {
+      numLayers,
+      hiddenSize,
+      intermediateSize,
+      numAttentionHeads: numHeads,
+      numKeyValueHeads: numKVHeads,
+      headDim: Math.floor(hiddenSize / numHeads),
+      vocabSize,
+      maxSeqLen,
+    };
+  }
+
+  throw new Error('Missing model config: cannot extract architecture');
+}
+
+function getNestedTextConfig(config) {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    return null;
+  }
+  if (config.text_config && typeof config.text_config === 'object' && !Array.isArray(config.text_config)) {
+    return config.text_config;
+  }
+  if (config.language_config && typeof config.language_config === 'object' && !Array.isArray(config.language_config)) {
+    return config.language_config;
+  }
+  return null;
+}
+
+function resolveGemma4TextConfig(rawConfig) {
+  const textConfig = getNestedTextConfig(rawConfig);
+  const modelType = String(textConfig?.model_type ?? rawConfig?.model_type ?? '').trim().toLowerCase();
+  if (modelType !== 'gemma4' && modelType !== 'gemma4_text') {
+    return null;
+  }
+  return textConfig ?? rawConfig ?? null;
+}
+
+function collectGemma4UnsupportedTensorFlags(tensors) {
+  const names = Array.isArray(tensors) ? tensors.map((tensor) => normalizeTensorName(tensor).toLowerCase()) : [];
+  const flags = [];
+  if (names.some((name) => name.includes('.experts.gate_up_proj'))) {
+    flags.push('experts.gate_up_proj');
+  }
+  if (names.some((name) => name.includes('.experts.down_proj'))) {
+    flags.push('experts.down_proj');
+  }
+  if (names.some((name) => name.includes('.router.per_expert_scale'))) {
+    flags.push('router.per_expert_scale');
+  }
+  if (names.some((name) => name.includes('.router.scale'))) {
+    flags.push('router.scale');
+  }
+  if (names.some((name) => name.includes('.post_feedforward_layernorm_1.'))) {
+    flags.push('post_feedforward_layernorm_1');
+  }
+  if (names.some((name) => name.includes('.post_feedforward_layernorm_2.'))) {
+    flags.push('post_feedforward_layernorm_2');
+  }
+  if (names.some((name) => name.includes('.pre_feedforward_layernorm_2.'))) {
+    flags.push('pre_feedforward_layernorm_2');
+  }
+  return flags;
+}
+
+function assertSupportedGemma4Conversion(model, tensors, modelId) {
+  const rawConfig = model?.config ?? null;
+  const textConfig = resolveGemma4TextConfig(rawConfig);
+  if (!textConfig) return;
+
+  const hiddenSizePerLayerInput = Number(textConfig.hidden_size_per_layer_input ?? 0);
+  if (Number.isFinite(hiddenSizePerLayerInput) && hiddenSizePerLayerInput > 0) {
+    const names = Array.isArray(tensors)
+      ? tensors.map((tensor) => String(tensor?.name ?? '').trim())
+      : [];
+    const requiredNames = [
+      'embed_tokens_per_layer.weight',
+      'per_layer_input_gate.weight',
+      'per_layer_projection.weight',
+      'post_per_layer_input_norm.weight',
+      'per_layer_model_projection.weight',
+      'per_layer_projection_norm.weight',
+    ];
+    const missing = requiredNames.filter((suffix) => !names.some((name) => name.endsWith(suffix)));
+    if (missing.length > 0) {
+      throw new Error(
+        `Gemma 4 model "${modelId}" declares hidden_size_per_layer_input=${hiddenSizePerLayerInput}, ` +
+        `but the checkpoint is missing required per-layer input tensors: ${missing.join(', ')}.`
+      );
+    }
+  }
+
+  if (textConfig.enable_moe_block !== true) {
+    return;
+  }
+
+  const unsupportedFlags = collectGemma4UnsupportedTensorFlags(tensors);
+  if (unsupportedFlags.length === 0 && !modelHasMoETensors({ tensors })) {
+    return;
+  }
+
+  throw new Error(
+    `Gemma 4 model "${modelId}" is not supported yet: Gemma 4 MoE decoder blocks require ` +
+    'Gemma-specific router scaling and dual dense+MoE FFN execution, but current Doppler MoE runtime ' +
+    'only supports Mixtral/GPT-OSS semantics. ' +
+    `Detected: ${unsupportedFlags.length > 0 ? unsupportedFlags.join(', ') : 'Gemma 4 MoE tensors'}.`
+  );
+}
+
+
+export function buildTensorMap(tensors, shardSize) {
+  if (!shardSize || shardSize <= 0) {
+    throw new Error('Missing shard size for tensor map');
+  }
+  const tensorMap = {};
+
+  let globalOffset = 0;
+  for (const tensor of tensors) {
+    const startShard = Math.floor(globalOffset / shardSize);
+    const offsetInShard = globalOffset % shardSize;
+
+    if (offsetInShard + tensor.size <= shardSize) {
+      // Fits in single shard
+      tensorMap[tensor.name] = {
+        shard: startShard,
+        offset: offsetInShard,
+        size: tensor.size,
+        shape: tensor.shape,
+        dtype: tensor.dtype,
+      };
+    } else {
+      // Spans multiple shards
+      const spans = [];
+      let remaining = tensor.size;
+      let currentShard = startShard;
+      let currentOffset = offsetInShard;
+
+      while (remaining > 0) {
+        const available = shardSize - currentOffset;
+        const chunkSize = Math.min(remaining, available);
+        spans.push({
+          shardIndex: currentShard,
+          offset: currentOffset,
+          size: chunkSize,
+        });
+        remaining -= chunkSize;
+        currentShard++;
+        currentOffset = 0;
+      }
+
+      tensorMap[tensor.name] = {
+        spans,
+        size: tensor.size,
+        shape: tensor.shape,
+        dtype: tensor.dtype,
+      };
+    }
+
+    globalOffset += tensor.size;
+  }
+
+  return tensorMap;
+}
+
+export function resolveConvertedAt(value) {
+  if (value === undefined || value === null || value === '') {
+    return new Date().toISOString();
+  }
+  if (typeof value !== 'string') {
+    throw new Error('manifest convertedAt must be a string when provided.');
+  }
+  const parsed = Date.parse(value);
+  if (Number.isNaN(parsed)) {
+    throw new Error(`Invalid manifest convertedAt timestamp: "${value}"`);
+  }
+  return new Date(parsed).toISOString();
+}
+
+function cloneJsonValue(value) {
+  if (value == null) return value;
+  if (typeof structuredClone === 'function') {
+    return structuredClone(value);
+  }
+  return JSON.parse(JSON.stringify(value));
+}
+
+export function resolveManifestMultimodalConfig(rawConfig, manifestConfig = null) {
+  const explicitVisionConfig = manifestConfig?.visionConfig;
+  const explicitAudioConfig = manifestConfig?.audioConfig;
+  const visionConfig = explicitVisionConfig ?? rawConfig?.vision_config ?? null;
+  const audioConfig = explicitAudioConfig ?? rawConfig?.audio_config ?? null;
+  return {
+    vision_config: visionConfig ? cloneJsonValue(visionConfig) : null,
+    audio_config: audioConfig ? cloneJsonValue(audioConfig) : null,
+  };
+}
+
+
+export function createManifest(
+  modelId,
+  model,
+  shards,
+  tensorLocations,
+  sourceOrOptions
+) {
+  if (!sourceOrOptions) {
+    throw new Error('Missing manifest options');
+  }
+  const options = typeof sourceOrOptions === 'string' ? { source: sourceOrOptions } : sourceOrOptions ?? {};
+  const source = options.source;
+  if (!source) {
+    throw new Error('Missing manifest source');
+  }
+  const resolvedModelType =
+    options.modelType ??
+    model.modelType ??
+    model.config?.architectures?.[0] ??
+    model.architecture;
+  if (!resolvedModelType) {
+    throw new Error('Missing modelType for manifest');
+  }
+  const isDiffusion = resolvedModelType === 'diffusion';
+  const architecture = options.architecture ?? model.architecture ?? (
+    isDiffusion ? 'diffusion' : extractArchitecture(model.config, model.ggufConfig)
+  );
+  const rawConfig = model.config || {};
+  const generationConfig = model.generationConfig ?? null;
+  const manifestPolicy = options.manifestConfig ?? null;
+  const resolvedArchitecture = isDiffusion
+    ? architecture
+    : resolveIntermediateSizeFromTensors(architecture, model, tensorLocations, rawConfig, modelId);
+  const moeConfig = isDiffusion
+    ? null
+    : resolveManifestMoEConfig(model, { ...options, modelId }, rawConfig, resolvedModelType);
+  let inference = options.inference;
+  if (!inference) {
+    throw new Error('inference config is required — use a v1 conversion config');
+  }
+
+  const embeddingOutput = inferEmbeddingOutputConfig(tensorLocations);
+  const hasExplicitEmbeddingPostprocessor = Object.prototype.hasOwnProperty.call(
+    inference?.output ?? {},
+    'embeddingPostprocessor'
+  );
+  const embeddingPostprocessor = hasExplicitEmbeddingPostprocessor
+    ? inference?.output?.embeddingPostprocessor
+    : (model.embeddingPostprocessor ?? null);
+  if (embeddingOutput || hasExplicitEmbeddingPostprocessor || embeddingPostprocessor) {
+    inference = {
+      ...inference,
+      output: {
+        ...inference.output,
+        ...embeddingOutput,
+        embeddingPostprocessor,
+      },
+    };
+  }
+
+  const eosTokenId = options.eosTokenId !== undefined
+    ? options.eosTokenId
+    : isDiffusion
+      ? null
+      : resolveEosTokenId({
+          config: rawConfig,
+          generationConfig,
+          tokenizer: model.tokenizer ?? model.tokenizerConfig ?? null,
+          tokenizerJson: model.tokenizerJson ?? null,
+        });
+  const resolvedQuantization = options.quantization ?? model.quantization;
+  if (!resolvedQuantization) {
+    throw new Error('Missing quantization for manifest');
+  }
+  const hashAlgorithm = options.hashAlgorithm;
+  if (!hashAlgorithm) {
+    throw new Error('Missing hashAlgorithm for manifest');
+  }
+
+  const multimodalConfig = isDiffusion
+    ? { vision_config: null, audio_config: null }
+    : resolveManifestMultimodalConfig(rawConfig, manifestPolicy);
+  const manifestConfig = isDiffusion
+    ? rawConfig
+    : {
+        ...(multimodalConfig.vision_config ? { vision_config: multimodalConfig.vision_config } : {}),
+        ...(multimodalConfig.audio_config ? { audio_config: multimodalConfig.audio_config } : {}),
+      };
+
+  const manifest = {
+    version: RDRR_VERSION,
+    modelId,
+    modelType: resolvedModelType,
+    quantization: resolvedQuantization,
+    quantizationInfo: options.quantizationInfo,
+    architecture: resolvedArchitecture,
+    moeConfig,
+    inference,
+    shards,
+    tensors: tensorLocations,
+    totalSize: shards.reduce((sum, s) => sum + s.size, 0),
+    hashAlgorithm,
+    eos_token_id: eosTokenId,
+    ...(rawConfig.image_token_id !== undefined ? { image_token_id: rawConfig.image_token_id } : {}),
+    ...(rawConfig.audio_token_id !== undefined ? { audio_token_id: rawConfig.audio_token_id } : {}),
+    ...(rawConfig.video_token_id !== undefined ? { video_token_id: rawConfig.video_token_id } : {}),
+    config: Object.keys(manifestConfig).length > 0 ? manifestConfig : undefined,
+    conversion: options.conversionInfo,
+    metadata: {
+      source,
+      convertedAt: resolveConvertedAt(
+        options.convertedAt
+        ?? options.conversionInfo?.convertedAt
+      ),
+    },
+  };
+
+  // Include tokenizer if available
+  if (model.tokenizerJson) {
+    manifest.tokenizer = buildBundledTokenizer(
+      model.tokenizerJson,
+      model.tokenizerConfig ?? null,
+      rawConfig
+    );
+    manifest.metadata.hasTokenizer = true;
+  } else {
+    const tokenizer = buildSentencepieceTokenizer(
+      model.tokenizerConfig ?? null,
+      rawConfig,
+      architecture,
+      model.tokenizerModel ?? null
+    );
+    if (tokenizer) {
+      manifest.tokenizer = tokenizer;
+      manifest.metadata.hasTokenizer = true;
+    }
+  }
+
+  return manifest;
+}
+
+// ============================================================================
+// Main Converter (uses I/O adapter)
+// ============================================================================
+
+const MAX_TENSOR_TYPED_ARRAY_BYTES = 0xffff_ffff;
+
+export async function convertModel(model, io, options = {}) {
+  const { onProgress, signal } = options;
+  const converterConfig = options.converterConfig || createConverterConfig();
+  const shardSize = options.shardSize ?? converterConfig.sharding.shardSizeBytes;
+  if (!shardSize || shardSize <= 0) {
+    throw new Error('Missing shardSize for conversion');
+  }
+  const modelIdInput = (
+    options.modelId
+    ?? converterConfig.output.modelBaseId
+    ?? model.modelId
+    ?? model.name
+  );
+  const modelId = modelIdInput ? sanitizeModelId(modelIdInput) : null;
+  if (!modelId) {
+    throw new Error('Missing modelId for conversion');
+  }
+  const tensors = resolveConversionTensors(model, converterConfig);
+  if (!Array.isArray(tensors) || tensors.length === 0) {
+    const textOnly = converterConfig?.output?.textOnly === true;
+    if (textOnly) {
+      throw new Error(
+        'No tensors selected for text-only conversion. ' +
+        'Expected language_model.* tensors or non-vision tensor names.'
+      );
+    }
+    throw new Error('Missing tensors for conversion');
+  }
+  assertSupportedGemma4Conversion(model, tensors, modelId);
+  const totalTensors = tensors.length;
+  const targetQuant = String(options.quantization ?? model.quantization ?? '').trim().toLowerCase();
+  const tensorGroupModelType = String(options.modelType ?? model.modelType ?? 'transformer');
+  const q4kLayout = normalizeQ4KLayout(options.quantizationInfo?.layout);
+  const quantizeEmbeddings = resolveQuantizeEmbeddings(
+    options.quantizationInfo ?? null,
+    options.quantizeEmbeddings
+  );
+  const modulesToNotConvert = normalizeModulesToNotConvert(
+    converterConfig?.quantization?.modulesToNotConvert ?? null
+  );
+  const shards = [];
+  const tensorLocations = {};
+
+  // Current shard accumulator
+  let currentShardIndex = 0;
+  let currentShardBuffer = new Uint8Array(shardSize);
+  let currentShardSize = 0;
+  let totalSize = 0;
+
+  // Helper to flush current shard
+  const flushShard = async () => {
+    if (currentShardSize === 0) return;
+    const shardData = currentShardBuffer.subarray(0, currentShardSize);
+
+    // Write shard and get hash
+    const hash = await io.writeShard(currentShardIndex, shardData);
+
+    shards.push({
+      index: currentShardIndex,
+      filename: generateShardFilename(currentShardIndex),
+      size: currentShardSize,
+      hash,
+      offset: currentShardIndex * shardSize,
+    });
+
+    currentShardIndex++;
+    currentShardSize = 0;
+  };
+
+  const appendTensorBytes = async (tensorData, tensorSpans) => {
+    if (!(tensorData instanceof Uint8Array)) {
+      throw new Error('appendTensorBytes requires Uint8Array data.');
+    }
+
+    let remainingOffset = 0;
+    while (remainingOffset < tensorData.length) {
+      const availableInShard = shardSize - currentShardSize;
+      const remainingSize = tensorData.length - remainingOffset;
+      const chunkSize = Math.min(remainingSize, availableInShard);
+      const chunk = tensorData.subarray(remainingOffset, remainingOffset + chunkSize);
+      currentShardBuffer.set(chunk, currentShardSize);
+
+      const chunkOffset = currentShardSize;
+      currentShardSize += chunkSize;
+      totalSize += chunkSize;
+
+      tensorSpans.push({
+        shardIndex: currentShardIndex,
+        offset: chunkOffset,
+        size: chunkSize,
+      });
+
+      remainingOffset += chunkSize;
+
+      if (currentShardSize >= shardSize) {
+        await flushShard();
+      }
+    }
+  };
+
+  // Process tensors
+  for (let i = 0; i < tensors.length; i++) {
+    if (signal?.aborted) {
+      throw new DOMException('Conversion cancelled', 'AbortError');
+    }
+
+    const tensor = tensors[i];
+
+    onProgress?.({
+      stage: ConvertStage.WRITING,
+      message: `Processing ${tensor.name}`,
+      current: i + 1,
+      total: totalTensors,
+      percent: Math.round(((i + 1) / totalTensors) * 100),
+    });
+
+    const transformContext = {
+      targetQuant,
+      q4kLayout,
+      quantizationInfo: options.quantizationInfo ?? null,
+      quantizeEmbeddings,
+      modulesToNotConvert,
+    };
+    const reportTensorProgress = (currentBytes, totalBytes) => {
+      if (!Number.isFinite(currentBytes) || !Number.isFinite(totalBytes)) return;
+      onProgress?.({
+        stage: ConvertStage.WRITING,
+        message: `Processing ${tensor.name}`,
+        current: i + 1,
+        total: totalTensors,
+        percent: Math.round(((i + 1) / totalTensors) * 100),
+        tensorName: tensor.name,
+        tensorBytesCurrent: currentBytes,
+        tensorBytesTotal: totalBytes,
+      });
+    };
+    const tensorSpans = [];
+    const sourceTensorSize = Number.isFinite(tensor?.size) ? Number(tensor.size) : null;
+    let outDtype = tensor.dtype;
+    let outLayout = null;
+    let tensorSize = 0;
+
+    if (
+      sourceTensorSize != null
+      && sourceTensorSize > MAX_TENSOR_TYPED_ARRAY_BYTES
+    ) {
+      if (typeof options.largeTensorTransformer !== 'function') {
+        throw new Error(
+          `Tensor "${tensor.name}" is ${formatBytes(sourceTensorSize)} and exceeds the single-buffer conversion limit ` +
+          `(${formatBytes(MAX_TENSOR_TYPED_ARRAY_BYTES)}). Provide a largeTensorTransformer for streamed conversion.`
+        );
+      }
+
+      let emittedChunk = false;
+      await options.largeTensorTransformer({
+        tensor,
+        transformContext,
+        reportProgress: reportTensorProgress,
+        async writeChunk(result) {
+          const tensorData = result?.tensorData;
+          if (!(tensorData instanceof Uint8Array)) {
+            throw new Error(`Large tensor transformer must return Uint8Array data for ${tensor.name}.`);
+          }
+          const chunkOutDtype = result?.outDtype ?? tensor.dtype;
+          const chunkOutLayout = result?.outLayout ?? null;
+          if (!emittedChunk) {
+            outDtype = chunkOutDtype;
+            outLayout = chunkOutLayout;
+            emittedChunk = true;
+          } else {
+            if (chunkOutDtype !== outDtype) {
+              throw new Error(`Large tensor transformer returned inconsistent dtype for ${tensor.name}.`);
+            }
+            if (chunkOutLayout !== outLayout) {
+              throw new Error(`Large tensor transformer returned inconsistent layout for ${tensor.name}.`);
+            }
+          }
+          tensorSize += tensorData.byteLength;
+          await appendTensorBytes(tensorData, tensorSpans);
+        },
+      });
+
+      if (!emittedChunk) {
+        throw new Error(`Large tensor transformer did not emit any bytes for ${tensor.name}.`);
+      }
+    } else {
+      const data = await io.readTensorData(tensor);
+      const tensorDataInput = new Uint8Array(data);
+      const transformResult = (
+        typeof options.tensorTransformer === 'function'
+          ? await options.tensorTransformer({
+            tensor,
+            tensorData: tensorDataInput,
+            transformContext,
+            reportProgress: reportTensorProgress,
+          })
+          : transformTensorBytes(tensor, tensorDataInput, transformContext)
+      );
+
+      const tensorData = transformResult?.tensorData;
+      if (!(tensorData instanceof Uint8Array)) {
+        throw new Error(`Tensor transformer must return Uint8Array data for ${tensor.name}.`);
+      }
+      outDtype = transformResult?.outDtype ?? tensor.dtype;
+      outLayout = transformResult?.outLayout ?? null;
+      tensorSize = tensorData.byteLength;
+      await appendTensorBytes(tensorData, tensorSpans);
+    }
+
+    // Record tensor location
+    const role = resolveTensorRole(tensor);
+    const group = resolveTensorGroup(tensor, tensorGroupModelType);
+
+    if (tensorSpans.length === 1) {
+      tensorLocations[tensor.name] = {
+        shard: tensorSpans[0].shardIndex,
+        offset: tensorSpans[0].offset,
+        size: tensorSize,
+        shape: tensor.shape,
+        dtype: outDtype,
+        role,
+        group,
+        ...(outLayout ? { layout: outLayout } : {}),
+      };
+    } else {
+      tensorLocations[tensor.name] = {
+        spans: tensorSpans,
+        size: tensorSize,
+        shape: tensor.shape,
+        dtype: outDtype,
+        role,
+        group,
+        ...(outLayout ? { layout: outLayout } : {}),
+      };
+    }
+
+  }
+
+  // Flush final shard
+  await flushShard();
+
+  if (signal?.aborted) {
+    throw new DOMException('Conversion cancelled', 'AbortError');
+  }
+
+  // Create manifest
+  onProgress?.({
+    stage: ConvertStage.MANIFEST,
+    message: 'Creating manifest...',
+  });
+
+  const tensorEntries = Object.entries(tensorLocations).map(([name, location]) => ({
+    name,
+    dtype: location?.dtype ?? null,
+    role: location?.role ?? null,
+    layout: location?.layout ?? null,
+  }));
+  const effectiveQuantizationInfo = resolveEffectiveQuantizationInfo(
+    options.quantizationInfo ?? null,
+    tensorEntries
+  );
+  const effectiveManifestQuantization = resolveManifestQuantization(
+    effectiveQuantizationInfo.weights,
+    options.quantization ?? model.quantization
+  );
+
+  const manifest = createManifest(modelId, model, shards, tensorLocations, {
+    source: 'convert-core',
+    modelType: options.modelType,
+    quantization: effectiveManifestQuantization,
+    quantizationInfo: effectiveQuantizationInfo,
+    hashAlgorithm: converterConfig.manifest.hashAlgorithm,
+    architecture: options.architecture,
+    inference: options.inference,
+    eosTokenId: options.eosTokenId,
+    convertedAt: converterConfig?.manifest?.conversion?.convertedAt ?? null,
+    conversionInfo: converterConfig?.manifest?.conversion ?? null,
+    manifestConfig: converterConfig?.manifest ?? null,
+  });
+
+  // Write manifest
+  await io.writeManifest(manifest);
+
+  onProgress?.({
+    stage: ConvertStage.COMPLETE,
+    message: 'Conversion complete!',
+    modelId,
+    shardCount: shards.length,
+    totalSize: formatBytes(totalSize),
+  });
+
+  const executionContractArtifact = buildExecutionContractArtifact(manifest);
+  const layerPatternContractArtifact = getInferenceLayerPatternContractArtifact();
+  const requiredInferenceFieldsArtifact = manifest?.modelType === 'transformer'
+    && manifest?.inference
+    && typeof manifest.inference === 'object'
+    && manifest.inference.attention
+    && typeof manifest.inference.attention === 'object'
+    ? buildManifestRequiredInferenceFieldsArtifact(
+      manifest?.inference ?? null,
+      `${manifest?.modelId ?? modelId}.inference`
+    )
+    : null;
+  return {
+    manifest,
+    shardCount: shards.length,
+    tensorCount: tensors.length,
+    totalSize,
+    executionContractArtifact,
+    layerPatternContractArtifact,
+    requiredInferenceFieldsArtifact,
+  };
+}
+
+// ============================================================================
+// Utility Exports
+// ============================================================================
+
+export { generateShardFilename };
