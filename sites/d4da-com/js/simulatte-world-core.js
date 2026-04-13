@@ -2041,8 +2041,8 @@ function focusNode(nodeId, options = {}) {
           }
           const overlayRect = overlayCanvas.getBoundingClientRect();
           return {
-            x: clamp(overlayRect.left + projected.x, 0, global.innerWidth),
-            y: clamp(overlayRect.top + projected.y, 0, global.innerHeight),
+            x: clamp(overlayRect.left + projected.x, 0, window.innerWidth),
+            y: clamp(overlayRect.top + projected.y, 0, window.innerHeight),
           };
         })();
   markUserInteraction();
