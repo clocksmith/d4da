@@ -1,0 +1,528 @@
+{
+  "version": 1,
+  "lifecycleSchemaVersion": 1,
+  "updatedAt": "2026-04-09",
+  "models": [
+    {
+      "modelId": "gemma-3-270m-it-q4k-ehf16-af32",
+      "family": "gemma3",
+      "label": "Gemma 3 270M Instruct (Q4K/F32a)",
+      "description": "Gemma 3 270M text model. Q4K weights, F16 embeddings/head, F32 accumulation.",
+      "modes": [
+        "text",
+        "vision"
+      ],
+      "aliases": [
+        "gemma3-270m",
+        "google/gemma-3-270m-it",
+        "gemma-3-270m-it-wq4k-ef16",
+        "gemma-3-270m-it-wq4k-ef16-hf16",
+        "gemma-3-270m-it-wq4k-ef16-hf16-f32"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "f242e44c9a35e72186aa61e4cc0c9873f0596741",
+        "path": "models/gemma-3-270m-it-q4k-ehf16-af32"
+      },
+      "baseUrl": null,
+      "quickstart": true,
+      "sizeBytes": 418518521,
+      "recommended": false,
+      "sortOrder": 10,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "browser",
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-03-20",
+          "source": "manual-review",
+          "notes": "Browser/WebGPU on Apple M3 and Node/WebGPU on AMD RDNA-3 re-verified through 2026-03-20 with deterministic greedy decoding. Produces coherent sky-color answers on simple prompts. The lm_head_prefill phase-drop bug was the one confirmed runtime defect (now fixed and regression-covered). Remaining factual drift on harder prompts is a model-capacity limitation, not a runtime bug.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
+      },
+      "vendorBenchmark": {
+        "transformersjs": {
+          "repoId": "onnx-community/gemma-3-270m-it-ONNX",
+          "dtype": "q4f16"
+        }
+      }
+    },
+    {
+      "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+      "family": "embeddinggemma",
+      "label": "EmbeddingGemma 300M (Q4K)",
+      "description": "EmbeddingGemma 300M sentence embedding model. Q4K weights, F16 embeddings/head, F32 accumulation.",
+      "modes": [
+        "embedding"
+      ],
+      "aliases": [
+        "embeddinggemma-300m",
+        "google/embeddinggemma-300m",
+        "google-embeddinggemma-300m-wq4k-ef16"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "f242e44c9a35e72186aa61e4cc0c9873f0596741",
+        "path": "models/google-embeddinggemma-300m-q4k-ehf16-af32"
+      },
+      "baseUrl": null,
+      "quickstart": true,
+      "sizeBytes": 480563695,
+      "recommended": true,
+      "sortOrder": 11,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "embedding",
+          "surface": [
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-04-04",
+          "source": "runtime-verify",
+          "contracts": {
+            "executionContractOk": true
+          },
+          "notes": "Sentence-transformers embedding postprocessor is included in the artifact. Node/WebGPU on AMD RDNA-3 re-verified on 2026-04-04 after refreshing the manifest-owned execution-v1 session baseline and embedding postprocessor stamp. Produced finite 768-dim unit-norm embeddings and matched the local 20 retrieval / 14 pair semantic suite thresholds (0.95 retrieval, 0.6429 pair). Republished to HF 2026-04-04."
+        }
+      },
+      "vendorBenchmark": {
+        "transformersjs": {
+          "repoId": "onnx-community/embeddinggemma-300m-ONNX",
+          "dtype": "q4f16"
+        }
+      }
+    },
+    {
+      "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+      "family": "gemma3",
+      "label": "Gemma 3 1B Instruct (Q4K/F32a)",
+      "description": "Gemma 3 1B text model. Q4K weights, F16 embeddings/head, F32 accumulation.",
+      "modes": [
+        "text",
+        "vision"
+      ],
+      "aliases": [
+        "gemma3-1b",
+        "google/gemma-3-1b-it",
+        "gemma-3-1b-it-wq4k-ef16-hf16"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "a6651ea48c5ebc420ebc1c6972979049b72db96e",
+        "path": "models/gemma-3-1b-it-q4k-ehf16-af32"
+      },
+      "baseUrl": null,
+      "quickstart": true,
+      "sizeBytes": 1044786820,
+      "recommended": false,
+      "sortOrder": 12,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-04-13",
+          "source": "runtime-verify",
+          "notes": "Node/WebGPU on Apple M3 re-verified on 2026-04-13 after syncing the refreshed manifest-owned session baseline and republishing the hosted artifact. Produces coherent sky-color output on the execution-inline Q4K path, and the hosted manifest now matches the refreshed local artifact. Earlier browser verification remains from the 2026-03-20 review cycle.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
+      },
+      "vendorBenchmark": {
+        "transformersjs": {
+          "repoId": "onnx-community/gemma-3-1b-it-ONNX-GQA",
+          "dtype": "q4f16"
+        }
+      }
+    },
+    {
+      "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
+      "family": "gemma4",
+      "label": "Gemma 4 E2B Instruct (Q4K/F32a)",
+      "description": "Gemma 4 E2B multimodal model. Q4K weights, F16 embeddings/head/vision/audio/projector, F32 accumulation.",
+      "modes": [
+        "text",
+        "vision"
+      ],
+      "aliases": [
+        "gemma4-e2b",
+        "google/gemma-4-e2b-it"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "88fa42770918e0c61bfcd67c6a54952e079b5d36",
+        "path": "models/gemma-4-e2b-it-q4k-ehf16-af32"
+      },
+      "baseUrl": null,
+      "quickstart": false,
+      "sizeBytes": 7094076955,
+      "recommended": false,
+      "sortOrder": 13,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-04-09",
+          "source": "runtime-verify",
+          "notes": "Node/WebGPU on AMD RDNA-3 re-verified on 2026-04-09 after repinning Gemma 4 E2B text decode to attention_decode_online_f16kv and splitting prefill attention between sliding-window and full-attention layers. Produces coherent sky-color answers on simple prompts and now outpaces the local Transformers.js q4f16 WebGPU baseline on the matched text prompt. Republished to HF 2026-04-11.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
+      },
+      "vendorBenchmark": {
+        "transformersjs": {
+          "repoId": "onnx-community/gemma-4-E2B-it-ONNX",
+          "dtype": "q4f16"
+        }
+      }
+    },
+    {
+      "modelId": "translategemma-4b-it-q4k-ehf16-af32",
+      "family": "translategemma",
+      "label": "TranslateGemma 4B Instruct (Q4K)",
+      "description": "TranslateGemma 4B translation model. Q4K weights, F16 embeddings/head, F32 accumulation.",
+      "modes": [
+        "translate"
+      ],
+      "aliases": [
+        "translategemma-4b",
+        "translategemma",
+        "google/translategemma-4b-it",
+        "translategemma-4b-it-wq4k-ef16-hf16"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "f242e44c9a35e72186aa61e4cc0c9873f0596741",
+        "path": "models/translategemma-4b-it-q4k-ehf16-af32"
+      },
+      "baseUrl": null,
+      "sizeBytes": 3167500395,
+      "recommended": false,
+      "sortOrder": 15,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "compare",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "debug",
+          "surface": [
+            "browser",
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-03-20",
+          "source": "manual-review",
+          "notes": "Browser/WebGPU on Apple M3 and Node/WebGPU on AMD RDNA-3 verified through 2026-03-20 with structured TranslateGemma requests. en->fr 'Hello world.' -> 'Bonjour le monde.' The working Q4K path is gemma3-q4k-dequant-f32w-f32a-online; the prior failure remained isolated to the older q4k_dequant F16-weight path.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
+      },
+      "vendorBenchmark": {
+        "transformersjs": {
+          "repoId": "onnx-community/translategemma-text-4b-it-ONNX",
+          "dtype": "q4f16"
+        }
+      }
+    },
+    {
+      "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
+      "family": "qwen3",
+      "label": "Qwen 3.5 0.8B (Q4K)",
+      "description": "Qwen 3.5 0.8B text model with hybrid linear attention. Q4K weights, F16 embeddings/head/accumulation.",
+      "modes": [
+        "text",
+        "vision"
+      ],
+      "aliases": [
+        "qwen3-0.8b",
+        "qwen-3-5-0-8b",
+        "Qwen/Qwen3.5-0.8B",
+        "qwen-3-5-0-8b-wq4k-ef16-hf16-f16"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "0b7e01c70500b78cbe69c66cb5601dd00941f9c9",
+        "path": "models/qwen-3-5-0-8b-q4k-ehaf16"
+      },
+      "baseUrl": null,
+      "quickstart": true,
+      "sizeBytes": 798093788,
+      "recommended": true,
+      "sortOrder": 20,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-04-13",
+          "source": "runtime-verify",
+          "notes": "Node/WebGPU on Apple M3 re-verified on 2026-04-13 after syncing the refreshed execution-v1 manifest and republishing the hosted artifact. The execution-inline Qwen path now keeps decode batchSize=32 with readbackInterval=1, passes the execution contract gate, and produces coherent sky-color output with the expected Qwen <think> wrapper still present.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
+      },
+      "vendorBenchmark": {
+        "transformersjs": {
+          "repoId": "onnx-community/Qwen3.5-0.8B-ONNX",
+          "dtype": "q4f16"
+        }
+      }
+    },
+    {
+      "modelId": "qwen-3-5-2b-q4k-ehaf16",
+      "family": "qwen3",
+      "label": "Qwen 3.5 2B (Q4K)",
+      "description": "Qwen 3.5 2B text model with hybrid linear attention. Q4K weights, F16 embeddings/head/accumulation.",
+      "modes": [
+        "text",
+        "vision"
+      ],
+      "aliases": [
+        "qwen3-2b",
+        "qwen-3-5-2b",
+        "Qwen/Qwen3.5-2B",
+        "qwen-3-5-2b-wq4k-ef16-hf16-f16"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "1e14085a6d8e14035ec64966d6cd44250be3df83",
+        "path": "models/qwen-3-5-2b-q4k-ehaf16"
+      },
+      "baseUrl": null,
+      "quickstart": true,
+      "sizeBytes": 2496068973,
+      "recommended": false,
+      "sortOrder": 21,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "browser",
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-03-31",
+          "source": "runtime-verify",
+          "notes": "Node/WebGPU verification uses execution-v1 with fused-Q4 decode/prefill projections as the primary hybrid Qwen path and execution.inlineKernelPath=true. The earlier GEMV/head256 note was rolled back after correctness regressions on the linear-attention path.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
+      },
+      "vendorBenchmark": {
+        "transformersjs": {
+          "repoId": "onnx-community/Qwen3.5-2B-ONNX",
+          "dtype": "q4f16"
+        }
+      }
+    },
+    {
+      "modelId": "lfm2-5-1-2b-instruct-q4k-ehf16-af32",
+      "family": "lfm2",
+      "label": "LFM 2.5 1.2B Instruct (Q4K/F32a)",
+      "description": "LiquidAI LFM 2.5 1.2B Instruct. Q4K weights, F16 embeddings/head, F32 accumulation. Hybrid conv/attention architecture.",
+      "modes": [
+        "text"
+      ],
+      "aliases": [
+        "lfm2-1.2b",
+        "lfm2.5-1.2b",
+        "LiquidAI/LFM2.5-1.2B-Instruct"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "path": "models/lfm2-5-1-2b-instruct-q4k-ehf16-af32",
+        "revision": "f242e44c9a35e72186aa61e4cc0c9873f0596741"
+      },
+      "baseUrl": null,
+      "quickstart": false,
+      "sizeBytes": 853544061,
+      "recommended": false,
+      "sortOrder": 30,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-03-20",
+          "source": "runtime-verify",
+          "notes": "Node/WebGPU on AMD RDNA-3 re-verified on 2026-03-20 after the ChatML fix and refreshed manifest sync. One-word sky-color prompts are stable ('Blue'), but short open-ended factual prompts remain prompt-sensitive and weaker than Gemma/Qwen. Runtime path is coherent; the refreshed manifest now includes tokenizer BOS/EOS/PAD IDs and decodeLoop=null.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
+      },
+      "vendorBenchmark": {
+        "transformersjs": {
+          "repoId": "LiquidAI/LFM2.5-1.2B-Instruct-ONNX",
+          "dtype": "q4f16"
+        }
+      }
+    },
+    {
+      "modelId": "sana-sprint-0-6b-wf16-ef16-hf16-f16",
+      "family": "sana",
+      "label": "Sana Sprint 0.6B (F16)",
+      "description": "Sana Sprint 0.6B text-to-image diffusion model. F16 weights/embeddings/head/compute.",
+      "modes": [
+        "diffusion"
+      ],
+      "aliases": [
+        "sana-sprint-0.6b",
+        "sana-sprint",
+        "Efficient-Large-Model/Sana_Sprint_0.6B_1024px_diffusers"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": null,
+      "baseUrl": null,
+      "quickstart": false,
+      "sizeBytes": 7079236640,
+      "recommended": false,
+      "sortOrder": 40,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": false
+        },
+        "status": {
+          "runtime": "experimental",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "none"
+        },
+        "tested": null
+      },
+      "vendorBenchmark": null
+    }
+  ]
+}

@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>D4DA | Shared World</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles/world-os.css">
+  <style>
+    .hero,
+    .arrival-detail {
+      padding: 18px;
+    }
+
+    .contact-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      font-family: var(--font-ui);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--fg-dim);
+    }
+
+    .contact-row a,
+    .contact-row button {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--fg);
+      padding: 9px 12px;
+      font-family: var(--font-ui);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease;
+    }
+
+    .contact-row a:hover,
+    .contact-row a:focus-visible,
+    .contact-row button:hover,
+    .contact-row button:focus-visible {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .advanced-controls {
+      margin-top: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .advanced-controls summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 12px 14px;
+      font-family: var(--font-ui);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--fg-dim);
+      user-select: none;
+    }
+
+    .advanced-controls summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .advanced-controls[open] summary {
+      border-bottom: 1px solid var(--line);
+      color: var(--fg);
+    }
+
+    .advanced-controls-body {
+      padding: 14px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .mode-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .mode-group {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .mode-row,
+    .secondary-controls,
+    .alpha-modes {
+      display: grid;
+      gap: 8px;
+    }
+
+    .mode-row {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .secondary-controls {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .alpha-modes {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .mode-control,
+    .alpha-mode,
+    .secondary-controls button {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--fg);
+      padding: 10px 12px;
+      font-family: var(--font-ui);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease;
+    }
+
+    .mode-control:hover,
+    .mode-control:focus-visible,
+    .alpha-mode:hover,
+    .alpha-mode:focus-visible,
+    .secondary-controls button:hover,
+    .secondary-controls button:focus-visible {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .alpha-mode[aria-pressed="true"] {
+      border-color: var(--line-strong);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .mode-label {
+      color: var(--fg-muted);
+      font-family: var(--font-ui);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .arrival-detail {
+      position: fixed;
+      z-index: 6;
+      width: min(360px, calc(100vw - 36px));
+      border: 1px solid var(--line);
+      background: var(--bg-panel-strong);
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+      pointer-events: auto;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      transition: opacity 220ms ease;
+    }
+
+    .arrival-detail.visible {
+      opacity: 1;
+    }
+
+    .arrival-detail h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .arrival-detail p {
+      margin: 10px 0 0;
+      color: var(--fg-dim);
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+
+    .detail-destinations {
+      margin-top: 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .detail-destination {
+      display: grid;
+      gap: 6px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      transition:
+        border-color 180ms ease,
+        background-color 180ms ease,
+        transform 180ms ease;
+    }
+
+    .detail-destination:hover,
+    .detail-destination:focus-visible {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .detail-destination-title,
+    .detail-destination-label,
+    .detail-destination-note {
+      display: block;
+    }
+
+    .detail-destination-title {
+      font-family: var(--font-ui);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+    }
+
+    .detail-destination-label {
+      color: var(--fg);
+      font-size: 0.95rem;
+    }
+
+    .detail-destination-note {
+      color: var(--fg-dim);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .detail-actions {
+      margin-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .detail-actions button {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--fg);
+      padding: 10px 14px;
+      font-family: var(--font-ui);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    @media (max-width: 1100px) {
+      .mode-controls,
+      .alpha-modes,
+      .secondary-controls {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 800px) {
+      .arrival-detail {
+        width: calc(100vw - 24px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="world-shell">
+    <canvas id="field" class="world-canvas" aria-label="D4DA world field"></canvas>
+    <canvas id="field-overlay" class="overlay-canvas" aria-hidden="true"></canvas>
+
+    <div class="shell">
+      <header class="panel masthead">
+        <a class="brand-lockup" href="/">
+          <strong class="brand-title">d4da</strong>
+        </a>
+        <nav class="top-nav" id="primary-nav" aria-label="Primary"></nav>
+      </header>
+
+      <main class="panel hero">
+        <p class="hero-kicker" id="hero-eyebrow"></p>
+        <h1 class="hero-title" id="hero-title"></h1>
+        <p class="hero-dek" id="hero-dek"></p>
+        <div class="hero-actions" id="hero-actions"></div>
+        <div class="contact-row">
+          <span>Contact</span>
+          <a href="mailto:x@d4da.com">x@d4da.com</a>
+          <button id="copy-email" type="button">Copy email</button>
+        </div>
+
+        <details class="advanced-controls">
+          <summary>Advanced controls</summary>
+          <div class="advanced-controls-body">
+            <div class="mode-controls">
+              <div class="mode-group">
+                <div class="mode-row">
+                  <button id="mode-work-minus" class="mode-control" data-mode="work" data-step="-1" type="button">-</button>
+                  <button id="mode-work-plus" class="mode-control" data-mode="work" data-step="1" type="button">+</button>
+                </div>
+                <span id="mode-level-work" class="mode-label">Work: 0</span>
+              </div>
+              <div class="mode-group">
+                <div class="mode-row">
+                  <button id="mode-play-minus" class="mode-control" data-mode="play" data-step="-1" type="button">-</button>
+                  <button id="mode-play-plus" class="mode-control" data-mode="play" data-step="1" type="button">+</button>
+                </div>
+                <span id="mode-level-play" class="mode-label">Play: 0</span>
+              </div>
+              <div class="mode-group">
+                <div class="mode-row">
+                  <button id="mode-muse-minus" class="mode-control" data-mode="muse" data-step="-1" type="button">-</button>
+                  <button id="mode-muse-plus" class="mode-control" data-mode="muse" data-step="1" type="button">+</button>
+                </div>
+                <span id="mode-level-muse" class="mode-label">Muse: 0</span>
+              </div>
+            </div>
+
+            <div class="alpha-modes" role="group" aria-label="Tile opacity mode">
+              <button class="alpha-mode" data-alpha-mode="1.0" type="button" aria-pressed="true">1.0 Solid</button>
+              <button class="alpha-mode" data-alpha-mode="0.7" type="button" aria-pressed="false">0.7 Translucent</button>
+              <button class="alpha-mode" data-alpha-mode="0.3" type="button" aria-pressed="false">0.3 Ghost</button>
+            </div>
+
+            <div class="secondary-controls">
+              <button id="jitter" type="button">Jitter</button>
+              <button id="reset-energy" type="button">Reset</button>
+            </div>
+          </div>
+        </details>
+      </main>
+    </div>
+
+    <section id="detail" class="arrival-detail" hidden aria-live="polite">
+      <h2 id="detailTitle"></h2>
+      <p id="detailCopy"></p>
+      <div id="detailDestinations" class="detail-destinations"></div>
+      <div class="detail-actions">
+        <button id="detailReset" type="button">Reset</button>
+      </div>
+    </section>
+
+    <div class="shell-fallback" id="shell-fallback" hidden>Canvas fallback</div>
+  </div>
+
+  <script defer src="/js/d4da-route-config.js"></script>
+  <script defer src="/js/d4da-spa.js"></script>
+  <script defer src="/js/simulatte-world.js"></script>
+</body>
+</html>
