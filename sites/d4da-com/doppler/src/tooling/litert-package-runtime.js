@@ -106,6 +106,69 @@ function computePackedByteSize(shape, sourceDtype, tensorName) {
   );
 }
 
+function resolveLiteRTScaleContract(sourceDtype, tensorName, options = {}) {
+  const explicitScaleSemantics = normalizeText(options.scaleSemantics).toLowerCase();
+  if (explicitScaleSemantics) {
+    if (explicitScaleSemantics === 'step') {
+      return {
+        scaleSemantics: 'step',
+      };
+    }
+    if (explicitScaleSemantics === 'qmax_abs') {
+      if (sourceDtype === 'INT8' || sourceDtype === 'UINT8') {
+        return {
+          scaleSemantics: 'qmax_abs',
+          scaleDivisor: 128,
+        };
+      }
+      if (sourceDtype === 'INT4') {
+        return {
+          scaleSemantics: 'qmax_abs',
+          scaleDivisor: 8,
+        };
+      }
+      if (sourceDtype === 'INT2') {
+        return {
+          scaleSemantics: 'qmax_abs',
+          scaleDivisor: 2,
+        };
+      }
+      throw new Error(
+        `direct-source runtime: unsupported LiteRT scale contract source dtype "${sourceDtype}" for "${tensorName}".`
+      );
+    }
+    throw new Error(
+      `direct-source runtime: unsupported LiteRT scaleSemantics "${options.scaleSemantics}" for "${tensorName}".`
+    );
+  }
+  if (options.hasSumCompanion === true) {
+    return {
+      scaleSemantics: 'step',
+    };
+  }
+  if (sourceDtype === 'INT8' || sourceDtype === 'UINT8') {
+    return {
+      scaleSemantics: 'qmax_abs',
+      scaleDivisor: 128,
+    };
+  }
+  if (sourceDtype === 'INT4') {
+    return {
+      scaleSemantics: 'qmax_abs',
+      scaleDivisor: 8,
+    };
+  }
+  if (sourceDtype === 'INT2') {
+    return {
+      scaleSemantics: 'qmax_abs',
+      scaleDivisor: 2,
+    };
+  }
+  throw new Error(
+    `direct-source runtime: unsupported LiteRT scale contract source dtype "${sourceDtype}" for "${tensorName}".`
+  );
+}
+
 export function inferLiteRTRowwiseLayout(
   rawTensor,
   expectedShape,
@@ -276,6 +339,9 @@ function createLiteRTRowwiseTensor(
       preferSignedPacked: !(sumTensor && typeof sumTensor === 'object'),
     });
   const resolvedCols = resolvedShape ? cols : Math.floor(rawTensor.size / rowsFromScale);
+  const scaleContract = resolveLiteRTScaleContract(layout.sourceDtype, canonicalName, {
+    hasSumCompanion: Boolean(sumTensor && typeof sumTensor === 'object'),
+  });
   return {
     name: canonicalName,
     shape: [rows, resolvedCols],
@@ -291,6 +357,8 @@ function createLiteRTRowwiseTensor(
       sourceDtype: layout.sourceDtype,
       targetDtype: 'F16',
       storageEncoding: layout.storageEncoding,
+      scaleSemantics: scaleContract.scaleSemantics,
+      scaleDivisor: scaleContract.scaleDivisor,
       scaleSourcePath: sourcePath,
       scaleOffset: scaleTensor.offset,
       scaleSize: scaleTensor.size,
@@ -315,7 +383,8 @@ function createLiteRTAxisTensor(
   group = null,
   logicalShape = null,
   storageShape = null,
-  quantAxis = 1
+  quantAxis = 1,
+  scaleContractOptions = null
 ) {
   if (!rawTensor || typeof rawTensor !== 'object') {
     throw new Error(`direct-source runtime: missing LiteRT tensor "${canonicalName}".`);
@@ -370,6 +439,12 @@ function createLiteRTAxisTensor(
   const layout = inferLiteRTRowwiseLayout(rawTensor, storageShape, canonicalName, {
     preferSignedPacked: !(sumTensor && typeof sumTensor === 'object'),
   });
+  const scaleContract = resolveLiteRTScaleContract(layout.sourceDtype, canonicalName, {
+    hasSumCompanion: Boolean(sumTensor && typeof sumTensor === 'object'),
+    ...(scaleContractOptions && typeof scaleContractOptions === 'object'
+      ? scaleContractOptions
+      : {}),
+  });
   const expectedScaleCount = quantAxis === 0 ? storageCols : storageRows;
   const scaleCount = scaleTensor.size / 4;
   if (scaleCount !== expectedScaleCount || scaleCount !== logicalRows) {
@@ -409,6 +484,8 @@ function createLiteRTAxisTensor(
       sourceDtype: layout.sourceDtype,
       targetDtype: 'F16',
       storageEncoding: layout.storageEncoding,
+      scaleSemantics: scaleContract.scaleSemantics,
+      scaleDivisor: scaleContract.scaleDivisor,
       storageShape: [storageRows, storageCols],
       quantAxis,
       scaleSourcePath: sourcePath,
@@ -482,7 +559,12 @@ function normalizeGemma4LiteRTTensors(parsedTFLite, sourcePath, runtimeProfile) 
         group,
         resolvedLogicalShape,
         resolvedStorageShape,
-        resolvedQuantAxis
+        resolvedQuantAxis,
+        options.scaleSemantics
+          ? {
+            scaleSemantics: options.scaleSemantics,
+          }
+          : null
       )
     );
   };
@@ -508,6 +590,16 @@ function normalizeGemma4LiteRTTensors(parsedTFLite, sourcePath, runtimeProfile) 
       transposeStorage: true,
       quantAxis: 0,
     }
+  );
+  addFloat(
+    'transformer.embedder.per_layer_model_projection.input_activation_static_scale',
+    'model.language_model.per_layer_model_projection.input_activation_static_scale',
+    'other'
+  );
+  addFloat(
+    'transformer.embedder.per_layer_model_projection.output_activation_static_scale',
+    'model.language_model.per_layer_model_projection.output_activation_static_scale',
+    'other'
   );
   addFloat(
     'transformer.embedder.per_layer_projection_norm.scale',
@@ -642,8 +734,8 @@ function normalizeGemma4LiteRTTensors(parsedTFLite, sourcePath, runtimeProfile) 
       'per_layer_input',
       [vocabSizePerLayerInput, hiddenSizePerLayerInput],
       {
-        transposeStorage: true,
-        quantAxis: 0,
+        quantAxis: 1,
+        scaleSemantics: 'step',
       }
     );
   }
