@@ -137,7 +137,7 @@
         node('research-gamma', 'Gamma', {
           deck: 'Model-behavior and token-intuition surface for comparative research.',
           destinations: Object.freeze([
-            destination('Game', 'Gamma', 'https://simulatte.world', {
+            destination('Game', 'Gamma', 'https://gamma-web-game.web.app/', {
               note: 'Browser-based research surface and model comparison engine.',
             }),
           ]),
