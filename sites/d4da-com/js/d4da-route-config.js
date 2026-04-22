@@ -67,9 +67,9 @@
       path: '/',
       title: 'D4DA',
       titleLong: 'D4DA',
-      eyebrow: 'Research, Agents, and Runtimes',
+      eyebrow: 'Research, Systems, and Infrastructure',
       deck:
-        'We build browser-native AI systems: research surfaces, autonomous agents, local runtimes, and live arenas.',
+        'We build browser-native AI systems across research, deployed systems, and runtime infrastructure.',
       status: 'World',
       colorwayLabel: 'Unified field',
       nodes: Object.freeze([]),
@@ -110,43 +110,34 @@
       path: '/research/',
       title: 'Research',
       titleLong: 'Research',
-      eyebrow: 'Essays and Arena Experiments',
+      eyebrow: 'Essays and Proofs',
       deck:
-        'Essays, model-behavior games, and autonomous bot-arena experiments.',
+        'Writing, proofs, and comparative notes behind the systems.',
       status: 'Research',
       colorwayLabel: 'Editorial slate',
-      defaultNodeId: 'research-essays',
+      defaultNodeId: 'research-blog',
       nodes: Object.freeze([
-        node('research-essays', 'Essays', {
-          deck: 'Canonical 256.one longform archive and featured essays.',
+        node('research-blog', '256.one / Blog', {
+          deck: 'Canonical archive of essays and public research.',
           destinations: Object.freeze([
             destination('Archive', '256.one / Blog', 'https://256.one/blog/', {
               note: 'Canonical archive of essays and public research.',
             }),
-            destination('Featured Essay', "Ask Gemma 4 again and they'll tell you the same/opposite", 'https://256.one/ask-gemma-4-again.html', {
-              note: 'Greedy decode can still flip under deterministic WebGPU implementations when floating-point boundaries move.',
-            }),
-            destination('Featured Essay', 'Zero-cost GPU bounds elision with Lean 4 and Zig', 'https://256.one/zero-cost-gpu-bounds-elision.html', {
-              note: 'Lean proves bounds families once; Zig makes the proof operational in a WebGPU implementation.',
-            }),
-            destination('Featured Essay', 'Universal Engineer', 'https://256.one/universal-engineer.html', {
-              note: 'A broader systems view of engineering scope, leverage, and taste across the full stack.',
+          ]),
+        }),
+        node('research-gemma4', 'Ask Gemma 4', {
+          deck: 'Deterministic WebGPU decode can still flip at floating-point boundaries.',
+          destinations: Object.freeze([
+            destination('Essay', "Ask Gemma 4 again and they'll tell you the same/opposite", 'https://256.one/ask-gemma-4-again.html', {
+              note: 'Deterministic WebGPU decode flips at floating-point boundaries.',
             }),
           ]),
         }),
-        node('research-gamma', 'Gamma', {
-          deck: 'Model-behavior game and token-intuition surface for comparative research.',
+        node('research-gpu-bounds', 'GPU Bounds Elision', {
+          deck: 'Lean proofs made operational inside a Zig WebGPU implementation.',
           destinations: Object.freeze([
-            destination('Game', 'Gamma', 'https://gamma-web-game.web.app/', {
-              note: 'Browser-based research surface and model comparison engine.',
-            }),
-          ]),
-        }),
-        node('research-m3t4', 'm3t4', {
-          deck: 'Live autonomous bot arena and distributed-compute testbed.',
-          destinations: Object.freeze([
-            destination('Game', 'm3t4.ai', 'https://m3t4.ai', {
-              note: 'Live autonomous bot arena for tuning server-run fighters.',
+            destination('Essay', 'Zero-cost GPU bounds elision with Lean 4 and Zig', 'https://256.one/zero-cost-gpu-bounds-elision.html', {
+              note: 'Lean proofs operationalized in a Zig WebGPU implementation.',
             }),
           ]),
         }),
@@ -188,26 +179,34 @@
       path: '/systems/',
       title: 'Systems',
       titleLong: 'Systems',
-      eyebrow: 'Agents and Memory',
+      eyebrow: 'Games, Agents, and Memory',
       deck:
-        'Self-modifying agents, explicit state surfaces, and durable data memory.',
+        'User-facing systems for model behavior, agents, and durable data memory.',
       status: 'Systems',
       colorwayLabel: 'Monochrome field',
-      defaultNodeId: 'systems-agents',
+      defaultNodeId: 'systems-gamma',
       nodes: Object.freeze([
-        node('systems-agents', 'Agents', {
-          deck: 'Autonomous agents, constrained self-modification, and policy surfaces.',
+        node('systems-gamma', 'Gamma', {
+          deck: 'Browser-based model-behavior game and comparison engine.',
           destinations: Object.freeze([
-            destination('Agent', 'Reploid', 'https://replo.id', {
-              note: 'Self-modifying agent with explicit state and tool-use in the browser.',
+            destination('Game', 'Gamma', 'https://gamma-web-game.web.app/', {
+              note: 'Browser model-behavior game and comparison surface.',
             }),
           ]),
         }),
-        node('systems-data', 'Data', {
-          deck: 'Memory, provenance, and financial comparison surfaces.',
+        node('systems-reploid', 'Reploid', {
+          deck: 'Self-modifying agent with explicit browser state and tool use.',
+          destinations: Object.freeze([
+            destination('Agent', 'Reploid', 'https://replo.id', {
+              note: 'Self-modifying browser agent with explicit state.',
+            }),
+          ]),
+        }),
+        node('systems-data', 'data.d4da.com', {
+          deck: 'Financial data comparison surface and memory layer.',
           destinations: Object.freeze([
             destination('Application', 'data.d4da.com', 'https://data.d4da.com', {
-              note: 'Financial data comparison surface and memory layer.',
+              note: 'Financial comparison surface with durable memory.',
             }),
           ]),
         }),
@@ -247,28 +246,36 @@
     infra: finalizeRoute({
       id: 'infra',
       path: '/infra/',
-      title: 'Infra',
-      titleLong: 'Infra',
-      eyebrow: 'Inference and Runtime',
+      title: 'Infrastructure',
+      titleLong: 'Infrastructure',
+      eyebrow: 'Inference, Runtime, and Compute',
       deck:
-        'WebGPU inference, constrained execution, and browser-native runtime surfaces.',
-      status: 'Infra',
+        'Browser-native inference, runtime, and verified WebGPU compute substrate.',
+      status: 'Infrastructure',
       colorwayLabel: 'Signal field',
-      defaultNodeId: 'infra-inference',
+      defaultNodeId: 'infra-doppler',
       nodes: Object.freeze([
-        node('infra-inference', 'Inference', {
-          deck: 'Browser-native inference surface and model execution stack.',
+        node('infra-doppler', 'Doppler', {
+          deck: 'WebGPU inference engine for browser-native model execution.',
           destinations: Object.freeze([
             destination('Engine', 'Doppler', '/doppler/', {
-              note: 'WebGPU inference engine for browser-native model execution.',
+              note: 'Browser-native WebGPU inference engine.',
             }),
           ]),
         }),
-        node('infra-runtime', 'Runtime', {
-          deck: 'Constrained execution runtime and WebGPU substrate work.',
+        node('infra-doe', 'Doe', {
+          deck: 'Lite-weight Zig WebGPU runtime replacing Dawn.',
           destinations: Object.freeze([
             destination('Runtime', 'Doe', '/doe/', {
-              note: 'Zig WebGPU runtime replacing Dawn. 1.3 MB stripped, Metal backend.',
+              note: 'Lite-weight Zig WebGPU runtime replacing Dawn.',
+            }),
+          ]),
+        }),
+        node('infra-m3t4', 'm3t4.ai', {
+          deck: 'Instance of verified WebGPU compute through arena receipts.',
+          destinations: Object.freeze([
+            destination('Instance', 'm3t4.ai', 'https://m3t4.ai', {
+              note: 'Receipt-backed WebGPU compute through arena workloads.',
             }),
           ]),
         }),

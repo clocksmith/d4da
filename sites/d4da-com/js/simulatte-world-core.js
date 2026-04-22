@@ -539,16 +539,19 @@ function getCurrentRoute() {
 
 function getRouteDetailEntry(routeId) {
   const route = getRoute(routeId);
+  const destinations = (route.nodes || []).flatMap((routeNode) =>
+    (routeNode.destinations || []).map((destination) => ({
+      ...destination,
+      nodeId: routeNode.id,
+      routeId: route.id,
+      note: destination.note || routeNode.deck || '',
+    }))
+  );
   return {
     routeId: route.id,
     label: route.titleLong,
     copy: route.deck,
-    sections: (route.nodes || []).map((routeNode) => ({
-      id: routeNode.id,
-      label: routeNode.label,
-      copy: routeNode.deck || '',
-      destinations: routeNode.destinations || [],
-    })),
+    destinations,
   };
 }
 
@@ -710,16 +713,14 @@ function setRoute(routeId, options = {}) {
   state.portalSettlePoint = null;
   state.portalTargetMetrics = null;
   state.portalFlight = null;
+  state.selectedAnchor = nextRoute.mesh.focusAnchor || null;
+  state.selectedNodeId = preserveNodeId || null;
   if (nextRoute.id === 'home') {
     hideDetailEntry();
   } else {
-    showDetailEntry(
-      preserveNodeId ? getNodeDetailEntry(preserveNodeId) : getRouteDetailEntry(nextRoute.id)
-    );
+    showDetailEntry(getRouteDetailEntry(nextRoute.id));
   }
   updateRouteVisual(routeRuntime.transitionStartMs);
-  state.selectedAnchor = nextRoute.mesh.focusAnchor || null;
-  state.selectedNodeId = preserveNodeId || null;
   if (window.D4DARouteShell && typeof window.D4DARouteShell.setActiveSelection === 'function') {
     window.D4DARouteShell.setActiveSelection(nextRoute.id, preserveNodeId, { silent: true });
   }
@@ -1326,11 +1327,6 @@ function renderDetailDestinations(entry) {
           linkEl.rel = 'noopener noreferrer';
         }
 
-        const titleEl = document.createElement('span');
-        titleEl.className = 'detail-destination-title';
-        titleEl.textContent = destination.title;
-        linkEl.appendChild(titleEl);
-
         const labelEl = document.createElement('span');
         labelEl.className = 'detail-destination-label';
         labelEl.textContent = destination.label;
@@ -1352,11 +1348,17 @@ function renderDetailDestinations(entry) {
     return;
   }
 
-  for (const destination of entry.destinations || []) {
+  const destinations = entry.destinations || [];
+  for (const destination of destinations) {
     const linkEl = document.createElement('a');
     linkEl.className = 'detail-destination';
     linkEl.href = destination.url;
     linkEl.title = destination.url;
+    linkEl.dataset.nodeId = destination.nodeId || '';
+    linkEl.classList.toggle(
+      'is-active',
+      Boolean(destination.nodeId && state.selectedNodeId === destination.nodeId)
+    );
 
     const isExternal =
       destination.url.startsWith('http://') ||
@@ -1367,10 +1369,17 @@ function renderDetailDestinations(entry) {
       linkEl.rel = 'noopener noreferrer';
     }
 
-    const titleEl = document.createElement('span');
-    titleEl.className = 'detail-destination-title';
-    titleEl.textContent = destination.title;
-    linkEl.appendChild(titleEl);
+    if (destination.nodeId) {
+      const syncSelection = (event) => {
+        selectDetailNode(destination.nodeId, {
+          pulse: event.type === 'pointerdown',
+          dampen: event.type === 'pointerdown',
+        });
+      };
+      linkEl.addEventListener('mouseenter', syncSelection);
+      linkEl.addEventListener('focus', syncSelection);
+      linkEl.addEventListener('pointerdown', syncSelection);
+    }
 
     const labelEl = document.createElement('span');
     labelEl.className = 'detail-destination-label';
@@ -1385,6 +1394,43 @@ function renderDetailDestinations(entry) {
     }
 
     detailDestinationsEl.appendChild(linkEl);
+  }
+}
+
+function syncDetailNodeState() {
+  if (!detailDestinationsEl) return;
+  const activeNodeId = state.selectedNodeId || '';
+  detailEl.dataset.activeNodeId = activeNodeId;
+  detailDestinationsEl.querySelectorAll('[data-node-id]').forEach((element) => {
+    const isActive = Boolean(activeNodeId && element.dataset.nodeId === activeNodeId);
+    element.classList.toggle('is-active', isActive);
+    if (element.matches('button')) {
+      element.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    }
+  });
+}
+
+function selectDetailNode(nodeId, options = {}) {
+  const node = getNode(nodeId);
+  if (!node) return;
+
+  setSelectedNode(node.id);
+  state.arrivalRouteId = null;
+  if (options.dampen) {
+    state.vx *= 0.35;
+    state.vz *= 0.35;
+  }
+  if (options.pulse) {
+    state.pulseRingAnchor = node.id;
+    state.pulseRingStartMs = performance.now();
+  }
+  syncDetailNodeState();
+
+  if (
+    window.D4DARouteShell &&
+    typeof window.D4DARouteShell.setActiveSelection === 'function'
+  ) {
+    window.D4DARouteShell.setActiveSelection(node.routeId, node.id, { silent: true });
   }
 }
 
@@ -2066,7 +2112,7 @@ function focusNode(nodeId, options = {}) {
     state.arrivalRouteId = null;
     state.vx *= 0.35;
     state.vz *= 0.35;
-    showDetailEntry(getNodeDetailEntry(node.id));
+    showDetailEntry(getRouteDetailEntry(node.routeId));
   }
 
   if (
