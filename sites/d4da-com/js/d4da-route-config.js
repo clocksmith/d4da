@@ -67,9 +67,9 @@
       path: '/',
       title: 'D4DA',
       titleLong: 'D4DA',
-      eyebrow: 'AI Runtimes and Agents',
+      eyebrow: 'Research, Agents, and Runtimes',
       deck:
-        'We build verifiable runtimes for inference, execution, and self-improving systems.',
+        'We build browser-native AI systems: research surfaces, autonomous agents, local runtimes, and live arenas.',
       status: 'World',
       colorwayLabel: 'Unified field',
       nodes: Object.freeze([]),
@@ -110,9 +110,9 @@
       path: '/research/',
       title: 'Research',
       titleLong: 'Research',
-      eyebrow: 'Writing and Experiments',
+      eyebrow: 'Essays and Arena Experiments',
       deck:
-        'Writing, model experiments, and comparative research surfaces.',
+        'Essays, model-behavior games, and autonomous bot-arena experiments.',
       status: 'Research',
       colorwayLabel: 'Editorial slate',
       defaultNodeId: 'research-essays',
@@ -135,10 +135,18 @@
           ]),
         }),
         node('research-gamma', 'Gamma', {
-          deck: 'Model-behavior and token-intuition surface for comparative research.',
+          deck: 'Model-behavior game and token-intuition surface for comparative research.',
           destinations: Object.freeze([
             destination('Game', 'Gamma', 'https://gamma-web-game.web.app/', {
               note: 'Browser-based research surface and model comparison engine.',
+            }),
+          ]),
+        }),
+        node('research-m3t4', 'm3t4', {
+          deck: 'Live autonomous bot arena and distributed-compute testbed.',
+          destinations: Object.freeze([
+            destination('Game', 'm3t4.ai', 'https://m3t4.ai', {
+              note: 'Live autonomous bot arena for tuning server-run fighters.',
             }),
           ]),
         }),
@@ -180,9 +188,9 @@
       path: '/systems/',
       title: 'Systems',
       titleLong: 'Systems',
-      eyebrow: 'Self-Modifying Agents',
+      eyebrow: 'Agents and Memory',
       deck:
-        'Autonomous agents, interactive systems, and explicit state surfaces.',
+        'Self-modifying agents, explicit state surfaces, and durable data memory.',
       status: 'Systems',
       colorwayLabel: 'Monochrome field',
       defaultNodeId: 'systems-agents',
@@ -241,9 +249,9 @@
       path: '/infra/',
       title: 'Infra',
       titleLong: 'Infra',
-      eyebrow: 'Inference and Execution',
+      eyebrow: 'Inference and Runtime',
       deck:
-        'WebGPU inference, GPU kernel optimization, and constrained execution runtimes.',
+        'WebGPU inference, constrained execution, and browser-native runtime surfaces.',
       status: 'Infra',
       colorwayLabel: 'Signal field',
       defaultNodeId: 'infra-inference',
@@ -261,14 +269,6 @@
           destinations: Object.freeze([
             destination('Runtime', 'Doe', '/doe/', {
               note: 'Zig WebGPU runtime replacing Dawn. 1.3 MB stripped, Metal backend.',
-            }),
-          ]),
-        }),
-        node('infra-kernels', 'Kernels', {
-          deck: 'Kernel optimization, benchmarking, and upstream performance work.',
-          destinations: Object.freeze([
-            destination('Upstream Work', 'vLLM Sonic MoE', 'https://github.com/vllm-project/vllm/pull/31548', {
-              note: '6.1x faster Mixture-of-Experts prefill on Hopper. Upstream contribution.',
             }),
           ]),
         }),
