@@ -185,7 +185,7 @@
     });
 
     doc.querySelectorAll('.tree-leaf[data-node-id]').forEach(function(leafEl) {
-      var isActive = leafEl.dataset.nodeId === nodeId;
+      var isActive = Boolean(nodeId && leafEl.dataset.nodeId === nodeId);
       leafEl.classList.toggle('is-active', isActive);
       leafEl.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     });
@@ -193,7 +193,7 @@
     if (shell.detail) {
       shell.detail.dataset.activeRouteId = routeId || '';
       shell.detail.dataset.activeNodeId = nodeId || '';
-      shell.detail.classList.toggle('is-route-detail', Boolean(routeId && routeId !== 'home' && !nodeId));
+      shell.detail.classList.toggle('is-route-detail', Boolean(routeId && routeId !== 'home'));
       shell.detail.classList.toggle('is-node-detail', Boolean(nodeId));
     }
 
@@ -309,8 +309,9 @@
       if (routeData.nodes && routeData.nodes.length) {
         var leaves = doc.createElement('div');
         leaves.className = 'tree-leaves';
-        for (var j = 0; j < routeData.nodes.length; j++) {
-          var routeNode = routeData.nodes[j];
+        leaves.setAttribute('aria-label', routeData.title + ' destinations');
+
+        routeData.nodes.forEach(function(routeNode) {
           var leaf = doc.createElement('button');
           leaf.type = 'button';
           leaf.className = 'tree-leaf';
@@ -318,16 +319,19 @@
           leaf.dataset.nodeId = routeNode.id;
           leaf.setAttribute('aria-pressed', 'false');
           leaf.textContent = routeNode.label;
-          leaf.title = routeNode.deck || routeNode.label;
-          (function(nodeId) {
-            leaf.addEventListener('click', function() {
-              if (global.SimulatteWorldRuntime && global.SimulatteWorldRuntime.focusNode) {
-                global.SimulatteWorldRuntime.focusNode(nodeId);
-              }
-            });
-          })(routeNode.id);
+          leaf.addEventListener('click', function() {
+            if (
+              global.SimulatteWorldRuntime &&
+              typeof global.SimulatteWorldRuntime.focusNode === 'function'
+            ) {
+              global.SimulatteWorldRuntime.focusNode(routeNode.id);
+              return;
+            }
+            applyRoute(routeData.id, { activeNodeId: routeNode.id });
+          });
           leaves.appendChild(leaf);
-        }
+        });
+
         branch.appendChild(leaves);
       }
 
@@ -384,6 +388,7 @@
     ) {
       global.SimulatteWorldRuntime.setRoute(route.id, {
         instant: Boolean(options && options.instant),
+        preserveNodeId: nextNodeId,
       });
     }
   }

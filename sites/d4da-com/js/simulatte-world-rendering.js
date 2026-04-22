@@ -414,41 +414,24 @@ function drawMarbleOverlay(marbleVisual) {
   ctx.stroke();
 }
 
-function getNodeMarkerLayout(routeNode) {
-  ctx.font = '11px "SF Mono", "Menlo", "Consolas", monospace';
-  const marker = routeNode.point;
-  const h = fieldHeightStatic(marker.x, marker.z);
-  const center = toScreen(marker.x, marker.z, h);
-  const metrics = ctx.measureText(routeNode.label);
-  const paddingX = 8;
-  const edgeX = marker.x + routeNode.spread * 1.4;
-  const edgeH = fieldHeightStatic(edgeX, marker.z);
-  const edgeScreen = toScreen(edgeX, marker.z, edgeH);
-  const projectedRadius = Math.hypot(edgeScreen.x - center.x, edgeScreen.y - center.y);
-
-  return {
-    x: center.x,
-    y: center.y,
-    rectWidth: metrics.width + paddingX * 2,
-    rectHeight: 16,
-    hitRadius: Math.max(48, projectedRadius),
-  };
-}
-
-function getNodeHitFromClient(clientX, clientY) {
+function getAnchorHitFromClient(clientX, clientY) {
   let winner = null;
   let winnerScore = Infinity;
 
-  for (const routeNode of Object.values(worldNodes)) {
-    const layout = getNodeMarkerLayout(routeNode);
-    const dx = clientX - layout.x;
-    const dy = clientY - layout.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance > layout.hitRadius) continue;
+  for (const anchor of Object.values(anchors)) {
+    const marker = holeCenters[anchor.id] || anchor.point;
+    const h = fieldHeightStatic(marker.x, marker.z);
+    const center = toScreen(marker.x, marker.z, h);
+    const edgeX = marker.x + anchor.spread * 1.8;
+    const edgeH = fieldHeightStatic(edgeX, marker.z);
+    const edgeScreen = toScreen(edgeX, marker.z, edgeH);
+    const hitRadius = Math.max(64, Math.hypot(edgeScreen.x - center.x, edgeScreen.y - center.y));
+    const distance = Math.hypot(clientX - center.x, clientY - center.y);
+    if (distance > hitRadius) continue;
 
-    const score = distance / layout.hitRadius;
+    const score = distance / hitRadius;
     if (score < winnerScore) {
-      winner = routeNode.id;
+      winner = anchor.id;
       winnerScore = score;
     }
   }
@@ -467,11 +450,11 @@ const pointerInteraction = {
 const pointerTapMoveTolerance = 10;
 
 function handleCanvasClick(event) {
-  const key = getNodeHitFromClient(event.clientX, event.clientY);
+  const key = getAnchorHitFromClient(event.clientX, event.clientY);
   if (!key) {
     if (state.phase === 'field') {
       setSelectedRoute(getCurrentRoute().mesh.focusAnchor || null);
-      setSelectedNode(getDefaultNodeIdForRoute(getCurrentRoute().id));
+      setSelectedNode(null);
     }
     detailEl.hidden = true;
     detailEl.classList.remove('visible');
@@ -479,9 +462,7 @@ function handleCanvasClick(event) {
   }
 
   markUserInteraction();
-  focusNode(key, {
-    heroTarget: { x: event.clientX, y: event.clientY },
-  });
+  engageArrival(key, anchorPoints[key]);
 }
 
 function clearPointerInteraction() {
@@ -493,7 +474,7 @@ function clearPointerInteraction() {
 }
 
 function handlePointerDown(event) {
-  const key = state.phase === 'field' ? getNodeHitFromClient(event.clientX, event.clientY) : null;
+  const key = state.phase === 'field' ? getAnchorHitFromClient(event.clientX, event.clientY) : null;
   if (key) {
     if (event.cancelable) event.preventDefault();
     markUserInteraction();
@@ -527,7 +508,7 @@ function handlePointerMove(event) {
 function handlePointerUp(event) {
   if (pointerInteraction.pointerId === event.pointerId && pointerInteraction.anchorKey) {
     if (event.cancelable) event.preventDefault();
-    const key = getNodeHitFromClient(event.clientX, event.clientY);
+    const key = getAnchorHitFromClient(event.clientX, event.clientY);
     if (pointerInteraction.tapCandidate && key === pointerInteraction.anchorKey) {
       handleCanvasClick(event);
     }
