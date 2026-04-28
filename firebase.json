@@ -66,6 +66,10 @@
           "destination": "/infra/index.html"
         },
         {
+          "source": "/c",
+          "destination": "/c/index.html"
+        },
+        {
           "source": "/doppler",
           "destination": "/doppler/index.html"
         },
