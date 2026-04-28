@@ -1,0 +1,1192 @@
+{
+  "suite": "bench",
+  "passed": 1,
+  "failed": 0,
+  "skipped": 0,
+  "duration": 57573.6725,
+  "results": [
+    {
+      "name": "benchmark",
+      "passed": true,
+      "duration": 41291.69333300001
+    }
+  ],
+  "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
+  "cacheMode": "warm",
+  "loadMode": "file",
+  "env": {
+    "library": "doppler",
+    "runtime": "browser",
+    "device": "webgpu",
+    "browserUserAgent": "Node.js/22",
+    "browserPlatform": "MacIntel",
+    "browserLanguage": "en-US",
+    "browserVendor": null
+  },
+  "timing": {
+    "modelLoadMs": 3581.88,
+    "firstTokenMs": 900.08,
+    "firstResponseMs": 4481.96,
+    "prefillMs": 899.03,
+    "decodeMs": 7920.87,
+    "decodeMsPerTokenP50": 123.76,
+    "decodeMsPerTokenP95": 124.56,
+    "decodeMsPerTokenP99": 124.7,
+    "decodeTokensPerSec": 8.08,
+    "prefillTokensPerSec": 17.8,
+    "totalRunMs": 8576.69,
+    "cacheMode": "warm",
+    "loadMode": "file"
+  },
+  "timingDiagnostics": {
+    "schemaVersion": 1,
+    "source": "doppler",
+    "semantics": {
+      "modelLoadMs": "model initialization/load before generation",
+      "firstTokenMs": "ttft from generation start",
+      "firstResponseMs": "modelLoadMs + firstTokenMs",
+      "prefillMs": "internal_prefill_phase",
+      "decodeMs": "time after first token",
+      "totalRunMs": "prefillMs + decodeMs"
+    },
+    "componentsMs": {
+      "modelLoadMs": 3581.88,
+      "firstTokenMs": 900.08,
+      "firstResponseMs": 4481.96,
+      "prefillMs": 899.03,
+      "decodeMs": 7920.87,
+      "totalRunMs": 8576.69
+    },
+    "sumsMs": {
+      "firstResponseFromLoadAndFirstTokenMs": 4481.96,
+      "runFromPrefillAndDecodeMs": 8819.9
+    },
+    "residualsMs": {
+      "firstResponseResidualMs": 0,
+      "runResidualMs": -243.21
+    },
+    "consistent": {
+      "firstResponse": true,
+      "totalRun": false
+    }
+  },
+  "output": null,
+  "metrics": {
+    "warmupRuns": 1,
+    "timedRuns": 5,
+    "seed": 12345,
+    "prompt": "The sky is clear and beautiful.",
+    "maxTokens": 64,
+    "decodeTokensPerSec": 8.08,
+    "avgTokensGenerated": 64,
+    "avgPrefillTokens": 16,
+    "avgDecodeTokens": 64,
+    "medianPrefillTokensPerSec": 17.8,
+    "avgPrefillTokensPerSec": 29.5,
+    "medianPrefillTokensPerSecTtft": 17.78,
+    "avgPrefillTokensPerSecTtft": 29.44,
+    "avgDecodeTokensPerSec": 8.56,
+    "firstTokenMs": 900.08,
+    "firstResponseMs": 4481.96,
+    "prefillMs": 899.03,
+    "decodeMs": 7920.87,
+    "totalRunMs": 8576.69,
+    "decodeMsPerTokenP50": 123.76,
+    "decodeMsPerTokenP95": 124.56,
+    "decodeMsPerTokenP99": 124.7,
+    "avgPrefillMs": 736.45,
+    "modelLoadMs": 3581.88,
+    "throughput": {
+      "tokensPerSec": {
+        "mean": 7.459113087043334,
+        "median": 7.471624292505389,
+        "min": 7.123236673981164,
+        "max": 7.7699670891813915,
+        "p95": 7.76526272862033,
+        "p99": 7.769026217069179,
+        "stdDev": 0.34269193962171207,
+        "ci95": 0.47120141697985407,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 4,
+        "outliersRemoved": 1
+      },
+      "prefillTokensPerSec": {
+        "mean": 29.50151991770349,
+        "median": 17.79693008250668,
+        "min": 14.77101863514662,
+        "max": 53.82513810563276,
+        "p95": 52.24837405702511,
+        "p99": 53.50978529591123,
+        "stdDev": 18.849345792387552,
+        "ci95": 21.917177632052667,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "prefillTokensPerSecTtft": {
+        "mean": 29.436274357596687,
+        "median": 17.77611456549407,
+        "min": 14.757982915790032,
+        "max": 53.66096338607468,
+        "p95": 52.09408504533009,
+        "p99": 53.34758771792576,
+        "stdDev": 18.779699318423607,
+        "ci95": 21.83619582196086,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "decodeTokensPerSec": {
+        "mean": 8.557363454835519,
+        "median": 8.079922808962442,
+        "min": 8.017319414264664,
+        "max": 9.670089777717875,
+        "p95": 9.525651911711677,
+        "p99": 9.641202204516635,
+        "stdDev": 0.7325054650279289,
+        "ci95": 0.8517246471201227,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      }
+    },
+    "latency": {
+      "totalMs": {
+        "mean": 8593.726739500002,
+        "median": 8576.692062500002,
+        "min": 8236.843125,
+        "max": 8984.679708000003,
+        "p95": 8969.451658050004,
+        "p99": 8981.634098010003,
+        "stdDev": 395.23618490740637,
+        "ci95": 543.4497542476838,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 4,
+        "outliersRemoved": 1
+      },
+      "prefillMs": {
+        "mean": 736.4508165999999,
+        "median": 899.0314579999977,
+        "min": 297.25887499999953,
+        "max": 1083.2022080000024,
+        "p95": 1077.459999800002,
+        "p99": 1082.0537663600023,
+        "stdDev": 384.5101668634967,
+        "ci95": 447.09125299621417,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "decodeMs": {
+        "mean": 7520.6995334,
+        "median": 7920.867749999998,
+        "min": 6618.346000000001,
+        "max": 7982.718000000001,
+        "p95": 7971.9844084000015,
+        "p99": 7980.5712816800005,
+        "stdDev": 610.3578680746222,
+        "ci95": 709.6968754806859,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "firstTokenMs": {
+        "mean": 737.396216599999,
+        "median": 900.0842080000002,
+        "min": 298.16833300000144,
+        "max": 1084.1589999999997,
+        "p95": 1078.4126249999986,
+        "p99": 1083.0097249999994,
+        "stdDev": 384.5509120488401,
+        "ci95": 447.13862967838963,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      }
+    },
+    "tokens": {
+      "generated": {
+        "mean": 64,
+        "median": 64,
+        "min": 64,
+        "max": 64,
+        "p95": 64,
+        "p99": 64,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "prefill": {
+        "mean": 16,
+        "median": 16,
+        "min": 16,
+        "max": 16,
+        "p95": 16,
+        "p99": 16,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "decode": {
+        "mean": 64,
+        "median": 64,
+        "min": 64,
+        "max": 64,
+        "p95": 64,
+        "p99": 64,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      }
+    },
+    "gpu": {
+      "prefillMs": {
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "p95": 0,
+        "p99": 0,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 0,
+        "samplesAfterOutlierRemoval": 0,
+        "outliersRemoved": 0
+      },
+      "decodeMs": {
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "p95": 0,
+        "p99": 0,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 0,
+        "samplesAfterOutlierRemoval": 0,
+        "outliersRemoved": 0
+      },
+      "decodeRecordMs": {
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "p95": 0,
+        "p99": 0,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "decodeSubmitWaitMs": {
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "p95": 0,
+        "p99": 0,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "decodeReadbackWaitMs": {
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "p95": 0,
+        "p99": 0,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "decodeOrchestrationMs": {
+        "mean": 7520.6995334,
+        "median": 7920.867749999998,
+        "min": 6618.346000000001,
+        "max": 7982.718000000001,
+        "p95": 7971.9844084000015,
+        "p99": 7980.5712816800005,
+        "stdDev": 610.3578680746222,
+        "ci95": 709.6968754806859,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "singleTokenSubmitWaitMs": {
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "p95": 0,
+        "p99": 0,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "singleTokenReadbackWaitMs": {
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "p95": 0,
+        "p99": 0,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "singleTokenOrchestrationMs": {
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "p95": 0,
+        "p99": 0,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      }
+    },
+    "batching": {
+      "batchedForwardCalls": {
+        "mean": 1,
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "p95": 1,
+        "p99": 1,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "unbatchedForwardCalls": {
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "p95": 0,
+        "p99": 0,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "totalBatchedTimeMs": {
+        "mean": 0.18567499999990106,
+        "median": 0.1891250000007858,
+        "min": 0.1031669999974838,
+        "max": 0.268541000001278,
+        "p95": 0.25700780000042867,
+        "p99": 0.2662343600011081,
+        "stdDev": 0.06156856053277732,
+        "ci95": 0.07158917304661239,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "totalUnbatchedTimeMs": {
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "p95": 0,
+        "p99": 0,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "gpuSubmissions": {
+        "mean": 1,
+        "median": 1,
+        "min": 1,
+        "max": 1,
+        "p95": 1,
+        "p99": 1,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      }
+    },
+    "plePreparedTokenCache": {
+      "hits": {
+        "mean": 63,
+        "median": 63,
+        "min": 63,
+        "max": 63,
+        "p95": 63,
+        "p99": 63,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "misses": {
+        "mean": 0,
+        "median": 0,
+        "min": 0,
+        "max": 0,
+        "p95": 0,
+        "p99": 0,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "entries": {
+        "mean": 62,
+        "median": 62,
+        "min": 62,
+        "max": 62,
+        "p95": 62,
+        "p99": 62,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      },
+      "bytes": {
+        "mean": 2222080,
+        "median": 2222080,
+        "min": 2222080,
+        "max": 2222080,
+        "p95": 2222080,
+        "p99": 2222080,
+        "stdDev": 0,
+        "ci95": 0,
+        "samples": 5,
+        "samplesAfterOutlierRemoval": 5,
+        "outliersRemoved": 0
+      }
+    },
+    "decodeMode": "batched_gpu",
+    "batchGuardReason": null,
+    "generatedText": "That sounds lovely! What a wonderful sight. 😊\n\nIs there anything else you'd like to talk about or share? For example, are you enjoying:\n\n* **A specific time of day** (morning, afternoon, sunset)?\n* **A particular type of weather** (crisp, sunny, calm",
+    "promptInput": "The sky is clear and beautiful.",
+    "schemaVersion": 1,
+    "source": "doppler",
+    "suite": "bench",
+    "executionContractArtifact": {
+      "schemaVersion": 1,
+      "source": "doppler",
+      "ok": true,
+      "checks": [
+        {
+          "id": "gemma-4-e2b-it-q4k-ehf16-af32.steps",
+          "ok": true
+        },
+        {
+          "id": "gemma-4-e2b-it-q4k-ehf16-af32.session",
+          "ok": true
+        }
+      ],
+      "errors": [],
+      "session": {
+        "layout": "contiguous",
+        "disableCommandBatching": false,
+        "decodeBatchSize": 8,
+        "headDim": 256,
+        "kvLen": 131072,
+        "coldQuantMode": "none",
+        "contiguousQuantMode": "none"
+      },
+      "steps": {
+        "total": 41,
+        "attention": 3,
+        "attentionPhases": {
+          "prefill": 2,
+          "decode": 1,
+          "both": 0
+        }
+      }
+    },
+    "layerPatternContractArtifact": {
+      "schemaVersion": 1,
+      "source": "doppler",
+      "ok": true,
+      "checks": [
+        {
+          "id": "inference.layerPattern.patternKind.shape",
+          "ok": true
+        },
+        {
+          "id": "inference.layerPattern.patternKind.semantics",
+          "ok": true
+        },
+        {
+          "id": "inference.layerPattern.layerType.shape",
+          "ok": true
+        },
+        {
+          "id": "inference.layerPattern.layerType.semantics",
+          "ok": true
+        },
+        {
+          "id": "inference.layerPattern.computeGlobalLayers.even",
+          "ok": true
+        },
+        {
+          "id": "inference.layerPattern.computeGlobalLayers.odd",
+          "ok": true
+        },
+        {
+          "id": "inference.layerPattern.computeGlobalLayers.every_n_offset",
+          "ok": true
+        },
+        {
+          "id": "inference.layerPattern.computeGlobalLayers.every_n_negative_offset",
+          "ok": true
+        }
+      ],
+      "errors": [],
+      "stats": {
+        "patternKindRules": 4,
+        "layerTypeRules": 6,
+        "patternKindContexts": 16,
+        "layerTypeContexts": 12
+      }
+    },
+    "requiredInferenceFieldsArtifact": null
+  },
+  "memoryStats": {
+    "used": 11989714176,
+    "pool": {
+      "allocations": 272430,
+      "reuses": 124242,
+      "totalBytesAllocated": 15886278144,
+      "peakBytesAllocated": 11924108544,
+      "currentBytesAllocated": 11916313856,
+      "totalBytesRequested": 13268581888,
+      "peakBytesRequested": 10170278912,
+      "currentBytesRequested": 10164104192,
+      "activeBuffers": 3307,
+      "pooledBuffers": 64,
+      "budgetMaxBytes": 0,
+      "budgetUtilization": 0,
+      "hitRate": "31.3%"
+    },
+    "kvCache": {
+      "theoretical": 73400320,
+      "allocated": 73400320,
+      "used": 3397632,
+      "efficiency": 0.0462890625,
+      "seqLen": 79,
+      "maxSeqLen": 4096,
+      "layout": "contiguous"
+    }
+  },
+  "deviceInfo": {
+    "hasSubgroups": true,
+    "hasSubgroupsF16": true,
+    "hasF16": true,
+    "hasTimestampQuery": true,
+    "maxBufferSize": 4294967295,
+    "maxWorkgroupSize": 1024,
+    "maxWorkgroupStorageSize": 32768,
+    "adapterInfo": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "device": "apple-m3",
+      "description": "Metal driver on macOS Version 26.3 (Build 25D125)"
+    },
+    "submitProbeMs": 3.786040999999983
+  },
+  "pipeline": null,
+  "mode": "bench",
+  "workload": "inference",
+  "debugSnapshot": null,
+  "report": {
+    "mode": "bench",
+    "workload": "inference",
+    "suite": "bench",
+    "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
+    "runtimeProfile": "profiles/gemma4-e2b-throughput",
+    "deviceInfo": {
+      "hasSubgroups": true,
+      "hasSubgroupsF16": true,
+      "hasF16": true,
+      "hasTimestampQuery": true,
+      "maxBufferSize": 4294967295,
+      "maxWorkgroupSize": 1024,
+      "maxWorkgroupStorageSize": 32768,
+      "adapterInfo": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "apple-m3",
+        "description": "Metal driver on macOS Version 26.3 (Build 25D125)"
+      },
+      "submitProbeMs": 3.786040999999983
+    },
+    "results": [
+      {
+        "name": "benchmark",
+        "passed": true,
+        "duration": 41291.69333300001
+      }
+    ],
+    "durationMs": 57573.6725,
+    "timestamp": "2026-04-15T13:36:38.572Z",
+    "metrics": {
+      "warmupRuns": 1,
+      "timedRuns": 5,
+      "seed": 12345,
+      "prompt": "The sky is clear and beautiful.",
+      "maxTokens": 64,
+      "decodeTokensPerSec": 8.08,
+      "avgTokensGenerated": 64,
+      "avgPrefillTokens": 16,
+      "avgDecodeTokens": 64,
+      "medianPrefillTokensPerSec": 17.8,
+      "avgPrefillTokensPerSec": 29.5,
+      "medianPrefillTokensPerSecTtft": 17.78,
+      "avgPrefillTokensPerSecTtft": 29.44,
+      "avgDecodeTokensPerSec": 8.56,
+      "firstTokenMs": 900.08,
+      "firstResponseMs": 4481.96,
+      "prefillMs": 899.03,
+      "decodeMs": 7920.87,
+      "totalRunMs": 8576.69,
+      "decodeMsPerTokenP50": 123.76,
+      "decodeMsPerTokenP95": 124.56,
+      "decodeMsPerTokenP99": 124.7,
+      "avgPrefillMs": 736.45,
+      "modelLoadMs": 3581.88,
+      "throughput": {
+        "tokensPerSec": {
+          "mean": 7.459113087043334,
+          "median": 7.471624292505389,
+          "min": 7.123236673981164,
+          "max": 7.7699670891813915,
+          "p95": 7.76526272862033,
+          "p99": 7.769026217069179,
+          "stdDev": 0.34269193962171207,
+          "ci95": 0.47120141697985407,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 4,
+          "outliersRemoved": 1
+        },
+        "prefillTokensPerSec": {
+          "mean": 29.50151991770349,
+          "median": 17.79693008250668,
+          "min": 14.77101863514662,
+          "max": 53.82513810563276,
+          "p95": 52.24837405702511,
+          "p99": 53.50978529591123,
+          "stdDev": 18.849345792387552,
+          "ci95": 21.917177632052667,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "prefillTokensPerSecTtft": {
+          "mean": 29.436274357596687,
+          "median": 17.77611456549407,
+          "min": 14.757982915790032,
+          "max": 53.66096338607468,
+          "p95": 52.09408504533009,
+          "p99": 53.34758771792576,
+          "stdDev": 18.779699318423607,
+          "ci95": 21.83619582196086,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "decodeTokensPerSec": {
+          "mean": 8.557363454835519,
+          "median": 8.079922808962442,
+          "min": 8.017319414264664,
+          "max": 9.670089777717875,
+          "p95": 9.525651911711677,
+          "p99": 9.641202204516635,
+          "stdDev": 0.7325054650279289,
+          "ci95": 0.8517246471201227,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        }
+      },
+      "latency": {
+        "totalMs": {
+          "mean": 8593.726739500002,
+          "median": 8576.692062500002,
+          "min": 8236.843125,
+          "max": 8984.679708000003,
+          "p95": 8969.451658050004,
+          "p99": 8981.634098010003,
+          "stdDev": 395.23618490740637,
+          "ci95": 543.4497542476838,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 4,
+          "outliersRemoved": 1
+        },
+        "prefillMs": {
+          "mean": 736.4508165999999,
+          "median": 899.0314579999977,
+          "min": 297.25887499999953,
+          "max": 1083.2022080000024,
+          "p95": 1077.459999800002,
+          "p99": 1082.0537663600023,
+          "stdDev": 384.5101668634967,
+          "ci95": 447.09125299621417,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "decodeMs": {
+          "mean": 7520.6995334,
+          "median": 7920.867749999998,
+          "min": 6618.346000000001,
+          "max": 7982.718000000001,
+          "p95": 7971.9844084000015,
+          "p99": 7980.5712816800005,
+          "stdDev": 610.3578680746222,
+          "ci95": 709.6968754806859,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "firstTokenMs": {
+          "mean": 737.396216599999,
+          "median": 900.0842080000002,
+          "min": 298.16833300000144,
+          "max": 1084.1589999999997,
+          "p95": 1078.4126249999986,
+          "p99": 1083.0097249999994,
+          "stdDev": 384.5509120488401,
+          "ci95": 447.13862967838963,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        }
+      },
+      "tokens": {
+        "generated": {
+          "mean": 64,
+          "median": 64,
+          "min": 64,
+          "max": 64,
+          "p95": 64,
+          "p99": 64,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "prefill": {
+          "mean": 16,
+          "median": 16,
+          "min": 16,
+          "max": 16,
+          "p95": 16,
+          "p99": 16,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "decode": {
+          "mean": 64,
+          "median": 64,
+          "min": 64,
+          "max": 64,
+          "p95": 64,
+          "p99": 64,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        }
+      },
+      "gpu": {
+        "prefillMs": {
+          "mean": 0,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "p95": 0,
+          "p99": 0,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 0,
+          "samplesAfterOutlierRemoval": 0,
+          "outliersRemoved": 0
+        },
+        "decodeMs": {
+          "mean": 0,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "p95": 0,
+          "p99": 0,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 0,
+          "samplesAfterOutlierRemoval": 0,
+          "outliersRemoved": 0
+        },
+        "decodeRecordMs": {
+          "mean": 0,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "p95": 0,
+          "p99": 0,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "decodeSubmitWaitMs": {
+          "mean": 0,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "p95": 0,
+          "p99": 0,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "decodeReadbackWaitMs": {
+          "mean": 0,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "p95": 0,
+          "p99": 0,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "decodeOrchestrationMs": {
+          "mean": 7520.6995334,
+          "median": 7920.867749999998,
+          "min": 6618.346000000001,
+          "max": 7982.718000000001,
+          "p95": 7971.9844084000015,
+          "p99": 7980.5712816800005,
+          "stdDev": 610.3578680746222,
+          "ci95": 709.6968754806859,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "singleTokenSubmitWaitMs": {
+          "mean": 0,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "p95": 0,
+          "p99": 0,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "singleTokenReadbackWaitMs": {
+          "mean": 0,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "p95": 0,
+          "p99": 0,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "singleTokenOrchestrationMs": {
+          "mean": 0,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "p95": 0,
+          "p99": 0,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        }
+      },
+      "batching": {
+        "batchedForwardCalls": {
+          "mean": 1,
+          "median": 1,
+          "min": 1,
+          "max": 1,
+          "p95": 1,
+          "p99": 1,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "unbatchedForwardCalls": {
+          "mean": 0,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "p95": 0,
+          "p99": 0,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "totalBatchedTimeMs": {
+          "mean": 0.18567499999990106,
+          "median": 0.1891250000007858,
+          "min": 0.1031669999974838,
+          "max": 0.268541000001278,
+          "p95": 0.25700780000042867,
+          "p99": 0.2662343600011081,
+          "stdDev": 0.06156856053277732,
+          "ci95": 0.07158917304661239,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "totalUnbatchedTimeMs": {
+          "mean": 0,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "p95": 0,
+          "p99": 0,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "gpuSubmissions": {
+          "mean": 1,
+          "median": 1,
+          "min": 1,
+          "max": 1,
+          "p95": 1,
+          "p99": 1,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        }
+      },
+      "plePreparedTokenCache": {
+        "hits": {
+          "mean": 63,
+          "median": 63,
+          "min": 63,
+          "max": 63,
+          "p95": 63,
+          "p99": 63,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "misses": {
+          "mean": 0,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "p95": 0,
+          "p99": 0,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "entries": {
+          "mean": 62,
+          "median": 62,
+          "min": 62,
+          "max": 62,
+          "p95": 62,
+          "p99": 62,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        },
+        "bytes": {
+          "mean": 2222080,
+          "median": 2222080,
+          "min": 2222080,
+          "max": 2222080,
+          "p95": 2222080,
+          "p99": 2222080,
+          "stdDev": 0,
+          "ci95": 0,
+          "samples": 5,
+          "samplesAfterOutlierRemoval": 5,
+          "outliersRemoved": 0
+        }
+      },
+      "decodeMode": "batched_gpu",
+      "batchGuardReason": null,
+      "generatedText": "That sounds lovely! What a wonderful sight. 😊\n\nIs there anything else you'd like to talk about or share? For example, are you enjoying:\n\n* **A specific time of day** (morning, afternoon, sunset)?\n* **A particular type of weather** (crisp, sunny, calm",
+      "promptInput": "The sky is clear and beautiful.",
+      "schemaVersion": 1,
+      "source": "doppler",
+      "suite": "bench",
+      "executionContractArtifact": {
+        "schemaVersion": 1,
+        "source": "doppler",
+        "ok": true,
+        "checks": [
+          {
+            "id": "gemma-4-e2b-it-q4k-ehf16-af32.steps",
+            "ok": true
+          },
+          {
+            "id": "gemma-4-e2b-it-q4k-ehf16-af32.session",
+            "ok": true
+          }
+        ],
+        "errors": [],
+        "session": {
+          "layout": "contiguous",
+          "disableCommandBatching": false,
+          "decodeBatchSize": 8,
+          "headDim": 256,
+          "kvLen": 131072,
+          "coldQuantMode": "none",
+          "contiguousQuantMode": "none"
+        },
+        "steps": {
+          "total": 41,
+          "attention": 3,
+          "attentionPhases": {
+            "prefill": 2,
+            "decode": 1,
+            "both": 0
+          }
+        }
+      },
+      "layerPatternContractArtifact": {
+        "schemaVersion": 1,
+        "source": "doppler",
+        "ok": true,
+        "checks": [
+          {
+            "id": "inference.layerPattern.patternKind.shape",
+            "ok": true
+          },
+          {
+            "id": "inference.layerPattern.patternKind.semantics",
+            "ok": true
+          },
+          {
+            "id": "inference.layerPattern.layerType.shape",
+            "ok": true
+          },
+          {
+            "id": "inference.layerPattern.layerType.semantics",
+            "ok": true
+          },
+          {
+            "id": "inference.layerPattern.computeGlobalLayers.even",
+            "ok": true
+          },
+          {
+            "id": "inference.layerPattern.computeGlobalLayers.odd",
+            "ok": true
+          },
+          {
+            "id": "inference.layerPattern.computeGlobalLayers.every_n_offset",
+            "ok": true
+          },
+          {
+            "id": "inference.layerPattern.computeGlobalLayers.every_n_negative_offset",
+            "ok": true
+          }
+        ],
+        "errors": [],
+        "stats": {
+          "patternKindRules": 4,
+          "layerTypeRules": 6,
+          "patternKindContexts": 16,
+          "layerTypeContexts": 12
+        }
+      },
+      "requiredInferenceFieldsArtifact": null
+    },
+    "output": null,
+    "memory": {
+      "used": 11989714176,
+      "pool": {
+        "allocations": 272430,
+        "reuses": 124242,
+        "totalBytesAllocated": 15886278144,
+        "peakBytesAllocated": 11924108544,
+        "currentBytesAllocated": 11916313856,
+        "totalBytesRequested": 13268581888,
+        "peakBytesRequested": 10170278912,
+        "currentBytesRequested": 10164104192,
+        "activeBuffers": 3307,
+        "pooledBuffers": 64,
+        "budgetMaxBytes": 0,
+        "budgetUtilization": 0,
+        "hitRate": "31.3%"
+      },
+      "kvCache": {
+        "theoretical": 73400320,
+        "allocated": 73400320,
+        "used": 3397632,
+        "efficiency": 0.0462890625,
+        "seqLen": 79,
+        "maxSeqLen": 4096,
+        "layout": "contiguous"
+      }
+    },
+    "debugSnapshot": null
+  },
+  "reportInfo": {
+    "backend": "node-fs",
+    "path": "reports/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-15T13-36-38.572Z.json"
+  }
+}

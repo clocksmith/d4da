@@ -23,21 +23,6 @@ export function getPerfConfig() {
 }
 
 
-export function resetPerfCounters() {
-  counters = {
-    submits: 0,
-    allocations: 0,
-    readbacks: 0,
-    startTime: performance.now(),
-  };
-}
-
-
-export function getPerfCounters() {
-  return counters;
-}
-
-
 export function trackSubmit() {
   if (config.trackSubmitCount) {
     counters.submits++;
@@ -84,50 +69,3 @@ export function allowReadback(reason, count = 1) {
 }
 
 
-export function getPerfSummary() {
-  const elapsed = performance.now() - counters.startTime;
-  return [
-    `Performance Summary (${elapsed.toFixed(1)}ms):`,
-    `  Submits: ${counters.submits}`,
-    `  Allocations: ${counters.allocations}`,
-    `  Readbacks: ${counters.readbacks}`,
-  ].join('\n');
-}
-
-
-export function logPerfSummary() {
-  trace.perf(getPerfSummary());
-}
-
-
-export function enableProductionMode() {
-  configurePerfGuards({
-    allowGPUReadback: false,
-    trackSubmitCount: false,
-    trackAllocations: false,
-    logExpensiveOps: false,
-    strictMode: true,
-  });
-}
-
-
-export function enableDebugMode() {
-  configurePerfGuards({
-    allowGPUReadback: true,
-    trackSubmitCount: true,
-    trackAllocations: true,
-    logExpensiveOps: true,
-    strictMode: false,
-  });
-}
-
-
-export function enableBenchmarkMode() {
-  configurePerfGuards({
-    allowGPUReadback: true,
-    trackSubmitCount: true,
-    trackAllocations: true,
-    logExpensiveOps: false,
-    strictMode: false,
-  });
-}

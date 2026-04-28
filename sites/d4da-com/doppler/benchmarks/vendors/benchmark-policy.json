@@ -43,19 +43,19 @@
     "default": "parity",
     "profiles": {
       "parity": {
-        "batchSize": 1,
-        "readbackInterval": 1,
-        "disableMultiTokenDecode": true,
+        "batchSize": 4,
+        "readbackInterval": 4,
+        "disableMultiTokenDecode": false,
         "speculationMode": "none",
-        "stopCheckMode": "per-token",
-        "label": "TJS-like per-token cadence"
+        "stopCheckMode": "batch",
+        "label": "Doppler release decode cadence"
       },
       "throughput": {
         "batchSize": 4,
         "readbackInterval": 4,
         "disableMultiTokenDecode": false,
         "speculationMode": "none",
-        "stopCheckMode": "per-token",
+        "stopCheckMode": "batch",
         "label": "Doppler throughput-tuned cadence"
       }
     }
@@ -108,6 +108,34 @@
       "gemma-3-270m-it-f16-af32": [
         "gemma3-f16-fused-f16a-online"
       ]
+    }
+  },
+  "doppler": {
+    "loadModeRuntimeOverlays": {
+      "http": {
+        "description": "Cold HTTP compare runs use direct range reads, skip eager full-shard hash verification, coalesce ranges into shard-sized blocks, and opt RDRR manifests into bounded whole-shard prefetch; manifest preflight and pinned hosted revisions remain recorded in the compare artifact.",
+        "runtimeConfig": {
+          "loading": {
+            "distribution": {
+              "sourceOrder": [
+                "http"
+              ]
+            },
+            "shardCache": {
+              "verifyHashes": false,
+              "rangeCacheBlockBytes": 67108864,
+              "rangeCacheMaxBytes": 536870912,
+              "rangeCacheMinBytes": 4096,
+              "maxConcurrentLoads": 8
+            },
+            "prefetch": {
+              "allowRangeLoaderPrefetch": true,
+              "layersAhead": 1,
+              "maxShards": 8
+            }
+          }
+        }
+      }
     }
   }
 }

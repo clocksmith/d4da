@@ -30,7 +30,7 @@ import { setExportEnabled } from './report.js';
 
 const HF_RESOLVE_BASE = 'https://huggingface.co';
 const CATALOG_URL = typeof window === 'object' && window.location?.origin
-  ? new URL('/models/catalog.json', window.location.origin).toString()
+  ? new URL('/doppler/models/catalog.json', window.location.origin).toString()
   : new URL('../models/catalog.json', import.meta.url).toString();
 
 let catalog = [];

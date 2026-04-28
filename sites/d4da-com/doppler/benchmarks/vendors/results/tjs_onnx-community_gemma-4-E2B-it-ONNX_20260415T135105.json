@@ -1,0 +1,868 @@
+{
+  "modelId": "onnx-community/gemma-4-E2B-it-ONNX",
+  "seed": 12345,
+  "generatedText": "That sounds lovely! What a wonderful way to start or end the day.\n\nIs there anything else you'd like to share or talk about? For example, are you:\n\n* **Looking for a description** of what the weather might feel like?\n* **Sharing a feeling** or mood?\n*",
+  "modelLoadMs": 40714.014999985695,
+  "warmupRuns": 1,
+  "timedRuns": 5,
+  "prompt": "<bos><|turn>user\nThe sky is clear and beautiful.<turn|>\n<|turn>model\n",
+  "promptRendered": "<bos><|turn>user\nThe sky is clear and beautiful.<turn|>\n<|turn>model\n",
+  "useChatTemplate": false,
+  "maxNewTokens": 64,
+  "sampling": {
+    "temperature": 0,
+    "topK": 1,
+    "topP": 1,
+    "doSample": false
+  },
+  "cacheMode": "warm",
+  "loadMode": "http",
+  "timing": {
+    "modelLoadMs": 40714.014999985695,
+    "firstTokenMs": 127.09999999403954,
+    "firstResponseMs": 40841.114999979734,
+    "prefillMs": 127.09999999403954,
+    "decodeMs": 4291.680000007153,
+    "totalRunMs": 4419.794999986887,
+    "decodeTokensPerSec": 14.679566044042193,
+    "promptTokensPerSecToFirstToken": 125.88512982494362,
+    "prefillTokensPerSec": 125.88512982494362,
+    "prefillTokensPerSecTtft": 125.88512982494362,
+    "decodeMsPerTokenP50": 67.95500001311302,
+    "decodeMsPerTokenP95": 71.64399999082089,
+    "decodeMsPerTokenP99": 76.25820000231266,
+    "cacheMode": "warm",
+    "loadMode": "http"
+  },
+  "timingDiagnostics": {
+    "schemaVersion": 1,
+    "source": "transformers.js",
+    "semantics": {
+      "modelLoadMs": "model initialization/load before generation",
+      "firstTokenMs": "ttft from generation start",
+      "firstResponseMs": "modelLoadMs + firstTokenMs",
+      "prefillMs": "ttft_proxy",
+      "decodeMs": "time after first token",
+      "totalRunMs": "prefillMs + decodeMs"
+    },
+    "componentsMs": {
+      "modelLoadMs": 40714.01,
+      "firstTokenMs": 127.1,
+      "firstResponseMs": 40841.11,
+      "prefillMs": 127.1,
+      "decodeMs": 4291.68,
+      "totalRunMs": 4419.79
+    },
+    "sumsMs": {
+      "firstResponseFromLoadAndFirstTokenMs": 40841.11,
+      "runFromPrefillAndDecodeMs": 4418.78
+    },
+    "residualsMs": {
+      "firstResponseResidualMs": 0,
+      "runResidualMs": 1.01
+    },
+    "consistent": {
+      "firstResponse": true,
+      "totalRun": true
+    }
+  },
+  "deviceInfo": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "0x0000",
+    "description": "Apple M3",
+    "hasF16": true,
+    "hasSubgroups": true,
+    "hasTimestampQuery": true
+  },
+  "metrics": {
+    "decodeTokensPerSec": 14.679566044042193,
+    "promptTokensPerSecToFirstToken": 125.88512982494362,
+    "prefillTokensPerSec": 125.88512982494362,
+    "firstTokenMs": 127.09999999403954,
+    "firstResponseMs": 40841.114999979734,
+    "prefillMs": 127.09999999403954,
+    "decodeMs": 4291.680000007153,
+    "totalRunMs": 4419.794999986887,
+    "modelLoadMs": 40714.014999985695,
+    "decodeMsPerTokenP50": 67.95500001311302,
+    "decodeMsPerTokenP95": 71.64399999082089,
+    "decodeMsPerTokenP99": 76.25820000231266,
+    "ort_profiled_total_ms": 53190.815999474566,
+    "ort_profiled_event_count": 933364,
+    "ort_top_op_total_ms": 27062.280999999988
+  },
+  "runs": [
+    {
+      "ttftMs": 128.11499997973442,
+      "totalMs": 4419.794999986887,
+      "decodeMs": 4291.680000007153,
+      "newTokens": 64,
+      "decodeTokens": 63,
+      "prefillTokens": 16,
+      "tokensPerSec": 14.48030960716275,
+      "decodeTokensPerSec": 14.679566044042193,
+      "prefillTokensPerSecTtft": 124.88779614042794,
+      "prefillTokensPerSec": 124.88779614042794,
+      "perTokenMs": [
+        71.13500002026558,
+        68.32499998807907,
+        67.09999999403954,
+        68.36500000953674,
+        65.99500000476837,
+        67.2049999833107,
+        68.0450000166893,
+        66.0300000011921,
+        69.16499999165535,
+        66.26499998569489,
+        68.63500002026558,
+        67.26999998092651,
+        67.9500000178814,
+        68.5499999821186,
+        66.33000001311302,
+        68.25999999046326,
+        67.96500000357628,
+        66.43500000238419,
+        68.90999999642372,
+        68.64000001549721,
+        66.16999998688698,
+        67.4699999988079,
+        68.39500001072884,
+        65.56499999761581,
+        66.47999998927116,
+        67.5,
+        66.37999999523163,
+        76.3449999988079,
+        67.49000000953674,
+        66.0949999988079,
+        69.46000000834465,
+        69.53999999165535,
+        68.49000000953674,
+        70.27000001072884,
+        67.49499997496605,
+        67.71000000834465,
+        68.91499999165535,
+        67.08500000834465,
+        68.05000001192093,
+        69.57499998807907,
+        67.12999999523163,
+        67.13500002026558,
+        69.62999999523163,
+        65.93500000238419,
+        66.15999999642372,
+        67.25,
+        66.47999998927116,
+        71.72499999403954,
+        66.05500000715256,
+        68.0450000166893,
+        69.27499997615814,
+        65.28499999642372,
+        68.94500002264977,
+        68.38499999046326,
+        67.00499999523163,
+        68.84999999403954,
+        70.74500000476837,
+        68.36500000953674,
+        67.49500000476837,
+        71.51499998569489,
+        68.89500001072884,
+        68.5799999833107,
+        71.50500002503395
+      ]
+    },
+    {
+      "ttftMs": 128.2000000178814,
+      "totalMs": 4441.205000013113,
+      "decodeMs": 4313.004999995232,
+      "newTokens": 64,
+      "decodeTokens": 63,
+      "prefillTokens": 16,
+      "tokensPerSec": 14.41050345566373,
+      "decodeTokensPerSec": 14.606985153059096,
+      "prefillTokensPerSecTtft": 124.80499218228013,
+      "prefillTokensPerSec": 124.80499218228013,
+      "perTokenMs": [
+        70.91999998688698,
+        66.85500001907349,
+        66.14999997615814,
+        67.5750000178814,
+        65.03499999642372,
+        65.7800000011921,
+        70.5949999988079,
+        66.07499998807907,
+        66.75500002503395,
+        66.33499997854233,
+        66.58000001311302,
+        70.18000000715256,
+        67.15999999642372,
+        66.49500000476837,
+        69.08999997377396,
+        66,
+        67.86500000953674,
+        66.74500000476837,
+        66.2199999988079,
+        68.28499999642372,
+        65.66499999165535,
+        65.86000001430511,
+        70.0300000011921,
+        68.00999999046326,
+        68.87999999523163,
+        75.72500002384186,
+        71.03999999165535,
+        66.68999999761581,
+        69.00499999523163,
+        68.56000000238419,
+        70.49500000476837,
+        68.2049999833107,
+        67.25500002503395,
+        67.32499998807907,
+        71.99500000476837,
+        68.74500000476837,
+        69.00499999523163,
+        71.13499999046326,
+        67.12000000476837,
+        66.5,
+        71.31999999284744,
+        69.17500001192093,
+        67.24500000476837,
+        70.41999998688698,
+        69.52000001072884,
+        67.15999999642372,
+        70.18000000715256,
+        69.9549999833107,
+        69.56499999761581,
+        68.8449999988079,
+        69.80000001192093,
+        69.35999998450279,
+        67.83500000834465,
+        69.09999999403954,
+        69.0300000011921,
+        70.51500001549721,
+        69.93999999761581,
+        69.09000000357628,
+        69.125,
+        67.19999998807907,
+        67.56999999284744,
+        68.80000001192093,
+        68.06999999284744
+      ]
+    },
+    {
+      "ttftMs": 127.09999999403954,
+      "totalMs": 4415.865000009537,
+      "decodeMs": 4288.765000015497,
+      "newTokens": 64,
+      "decodeTokens": 63,
+      "prefillTokens": 16,
+      "tokensPerSec": 14.493196689631993,
+      "decodeTokensPerSec": 14.689543493236945,
+      "prefillTokensPerSecTtft": 125.88512982494362,
+      "prefillTokensPerSec": 125.88512982494362,
+      "perTokenMs": [
+        71.49000000953674,
+        65.62000000476837,
+        66.2800000011921,
+        65.16499999165535,
+        70.37000000476837,
+        65.14999997615814,
+        68.375,
+        67.46500000357628,
+        70.16500002145767,
+        65.6550000011921,
+        64.49499997496605,
+        71.21500000357628,
+        65.06499999761581,
+        65.1550000011921,
+        68.3250000178814,
+        65.29499998688698,
+        66.89000001549721,
+        70.03499999642372,
+        67.875,
+        67.15999999642372,
+        69.77500000596046,
+        67.35499998927116,
+        65.53999999165535,
+        70.07000002264977,
+        67.68500000238419,
+        66.65999999642372,
+        70.5499999821186,
+        67.76000002026558,
+        66.82499998807907,
+        70.50499999523163,
+        66.40999999642372,
+        66.4500000178814,
+        71.44499999284744,
+        67.56999999284744,
+        67.125,
+        69.50499999523163,
+        67.61000001430511,
+        67.0300000011921,
+        68.59000000357628,
+        66.04499998688698,
+        65.67500001192093,
+        69.7199999988079,
+        69.94999998807907,
+        69.68000000715256,
+        69.3449999988079,
+        69.68000000715256,
+        69.40999999642372,
+        70.43500000238419,
+        69.49500000476837,
+        68.0949999988079,
+        70.58499997854233,
+        67.94500002264977,
+        68,
+        68.14999997615814,
+        68.17500001192093,
+        66.83500000834465,
+        68.70999997854233,
+        67.85500001907349,
+        67.11499997973442,
+        68.14500001072884,
+        68.17500001192093,
+        68.5799999833107,
+        71.01000002026558
+      ]
+    },
+    {
+      "ttftMs": 125.19499999284744,
+      "totalMs": 4479.780000001192,
+      "decodeMs": 4354.585000008345,
+      "newTokens": 64,
+      "decodeTokens": 63,
+      "prefillTokens": 16,
+      "tokensPerSec": 14.286415850774585,
+      "decodeTokensPerSec": 14.467509533027664,
+      "prefillTokensPerSecTtft": 127.80063102291706,
+      "prefillTokensPerSec": 127.80063102291706,
+      "perTokenMs": [
+        69.64499998092651,
+        65.11500000953674,
+        66.89500001072884,
+        67.33500000834465,
+        64.9249999821186,
+        66.5,
+        69.46500000357628,
+        66.91499999165535,
+        65.77000001072884,
+        65.38499999046326,
+        66.68000000715256,
+        69.22499999403954,
+        68.09999999403954,
+        67.83500000834465,
+        69.81000000238419,
+        65.96000000834465,
+        65.60999998450279,
+        71.88500002026558,
+        65.26999998092651,
+        68.46500000357628,
+        69.81000000238419,
+        67.76500001549721,
+        67.06999999284744,
+        70.56000000238419,
+        69.44499999284744,
+        68.51499998569489,
+        71.99000000953674,
+        67.13499999046326,
+        67.2800000011921,
+        69.36500000953674,
+        67.19999998807907,
+        65.26500001549721,
+        67.64500001072884,
+        68.11999997496605,
+        70.67500001192093,
+        77.58500000834465,
+        77.75999999046326,
+        75.56499999761581,
+        70.64500001072884,
+        67.26999998092651,
+        66.75500002503395,
+        71.63499999046326,
+        70.01499998569489,
+        73.9699999988079,
+        76.48000001907349,
+        71.00499999523163,
+        69.93500000238419,
+        70.87000000476837,
+        73.14499998092651,
+        71.125,
+        70.62000000476837,
+        71.66499999165535,
+        73.1550000011921,
+        65.35500001907349,
+        70.56499999761581,
+        71.5499999821186,
+        66.1700000166893,
+        67.25499999523163,
+        70.49500000476837,
+        65.99500000476837,
+        67.34999999403954,
+        68.35499998927116,
+        67.42500001192093
+      ]
+    },
+    {
+      "ttftMs": 126.33500000834465,
+      "totalMs": 4371.535000026226,
+      "decodeMs": 4245.200000017881,
+      "newTokens": 64,
+      "decodeTokens": 63,
+      "prefillTokens": 16,
+      "tokensPerSec": 14.64016644030439,
+      "decodeTokensPerSec": 14.840290210057155,
+      "prefillTokensPerSecTtft": 126.64740569868343,
+      "prefillTokensPerSec": 126.64740569868343,
+      "perTokenMs": [
+        68.37000000476837,
+        67.25,
+        65.63499999046326,
+        65.27000001072884,
+        69.10999998450279,
+        69.80000001192093,
+        71.54499998688698,
+        72.05500000715256,
+        74.93500000238419,
+        67.95500001311302,
+        65.98999997973442,
+        66.85000002384186,
+        69.58499997854233,
+        65.8250000178814,
+        66.1550000011921,
+        67.94499999284744,
+        66.19999998807907,
+        66.46500000357628,
+        67.31999999284744,
+        65.78500002622604,
+        66.73999997973442,
+        69.41500002145767,
+        65.89999997615814,
+        66.84000000357628,
+        69.76500001549721,
+        66.22999998927116,
+        66.56999999284744,
+        68.95500001311302,
+        65.12000000476837,
+        68.79499998688698,
+        68.9200000166893,
+        65.15999999642372,
+        66.65999999642372,
+        67.88499999046326,
+        66.18999999761581,
+        69.37999999523163,
+        67.70500001311302,
+        64.87999999523163,
+        66.49500000476837,
+        68.2800000011921,
+        65.19499999284744,
+        65.99500000476837,
+        68.62999999523163,
+        65.85499998927116,
+        65.27500000596046,
+        69.2199999988079,
+        65.05500000715256,
+        66.65999999642372,
+        69.33000001311302,
+        65.90999999642372,
+        66.7800000011921,
+        69.0300000011921,
+        64.94999998807907,
+        66.15999999642372,
+        68.73500001430511,
+        64.9249999821186,
+        66.71500000357628,
+        68.61500000953674,
+        66.12000000476837,
+        67.37000000476837,
+        69.90999999642372,
+        65.4249999821186,
+        67.1550000011921
+      ]
+    }
+  ],
+  "env": {
+    "library": "transformers.js",
+    "version": "4.x",
+    "device": "webgpu",
+    "browserUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+    "browserPlatform": "MacIntel",
+    "browserLanguage": "en-US",
+    "browserVendor": "Google Inc.",
+    "dtype": "q4f16",
+    "requestedDtype": "q4f16",
+    "dtypeFallbackUsed": false,
+    "executionProviderMode": "webgpu-only",
+    "executionProviderFallbackUsed": false,
+    "ortProxyMode": "off",
+    "ortProxyFallbackUsed": false,
+    "runnerKind": "pipeline_text_generation",
+    "modelArchitecture": null,
+    "webgpuBackend": "metal",
+    "browserExecutable": null
+  },
+  "profiling": {
+    "enabled": true,
+    "topN": 20,
+    "ort": {
+      "sessionCount": 2,
+      "endedCount": 2,
+      "sessions": [
+        {
+          "name": "embed_tokens",
+          "ended": true,
+          "method": "session.endProfiling",
+          "error": null
+        },
+        {
+          "name": "decoder_model_merged",
+          "ended": true,
+          "method": "session.endProfiling",
+          "error": null
+        }
+      ]
+    },
+    "ortConsole": {
+      "eventCount": 933364,
+      "durationEventCount": 933364,
+      "totalDurationMs": 53190.815999474566,
+      "topOperations": [
+        {
+          "name": "model_run",
+          "count": 768,
+          "totalMs": 27062.280999999988,
+          "avgMs": 35.23734505208332,
+          "maxMs": 544.7,
+          "categories": [
+            "Session"
+          ]
+        },
+        {
+          "name": "SequentialExecutor::Execute",
+          "count": 768,
+          "totalMs": 9000.806000000004,
+          "avgMs": 11.719799479166673,
+          "maxMs": 357.74,
+          "categories": [
+            "Session"
+          ]
+        },
+        {
+          "name": "/lm_head/MatMul_Quant&MatMulNBits&MatMulNBits",
+          "count": 378,
+          "totalMs": 1017.1,
+          "avgMs": 2.6907407407407407,
+          "maxMs": 3.648,
+          "categories": [
+            "Api"
+          ]
+        },
+        {
+          "name": "session_initialization",
+          "count": 2,
+          "totalMs": 506.893,
+          "avgMs": 253.4465,
+          "maxMs": 359.674,
+          "categories": [
+            "Session"
+          ]
+        },
+        {
+          "name": "Memcpy_token_4_kernel_time",
+          "count": 768,
+          "totalMs": 339.8599999999999,
+          "avgMs": 0.44252604166666654,
+          "maxMs": 1.9,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/embed_tokens_per_layer/Not_audio_kernel_time",
+          "count": 384,
+          "totalMs": 300.2880000000001,
+          "avgMs": 0.7820000000000004,
+          "maxMs": 283.994,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/layers.4/attn/manual/scores/MatMul_kernel_time",
+          "count": 384,
+          "totalMs": 130.19600000000023,
+          "avgMs": 0.3390520833333339,
+          "maxMs": 44.75,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/layers.34/mlp/gate_up_proj/MatMul_Quant&MatMulNBits&MatMulNBits",
+          "count": 378,
+          "totalMs": 100.75300000000006,
+          "avgMs": 0.2665423280423282,
+          "maxMs": 0.416,
+          "categories": [
+            "Api"
+          ]
+        },
+        {
+          "name": "/model/layers.15/mlp/gate_up_proj/MatMul_Quant&MatMulNBits&MatMulNBits",
+          "count": 378,
+          "totalMs": 100.5230000000002,
+          "avgMs": 0.26593386243386297,
+          "maxMs": 0.403,
+          "categories": [
+            "Api"
+          ]
+        },
+        {
+          "name": "/model/layers.22/mlp/gate_up_proj/MatMul_Quant&MatMulNBits&MatMulNBits",
+          "count": 378,
+          "totalMs": 99.90100000000008,
+          "avgMs": 0.26428835978836,
+          "maxMs": 0.988,
+          "categories": [
+            "Api"
+          ]
+        },
+        {
+          "name": "/model/layers.32/mlp/gate_up_proj/MatMul_Quant&MatMulNBits&MatMulNBits",
+          "count": 378,
+          "totalMs": 99.83000000000013,
+          "avgMs": 0.26410052910052945,
+          "maxMs": 0.388,
+          "categories": [
+            "Api"
+          ]
+        },
+        {
+          "name": "/model/layers.33/mlp/gate_up_proj/MatMul_Quant&MatMulNBits&MatMulNBits",
+          "count": 378,
+          "totalMs": 99.62199999999999,
+          "avgMs": 0.26355026455026453,
+          "maxMs": 0.46,
+          "categories": [
+            "Api"
+          ]
+        },
+        {
+          "name": "/model/layers.17/mlp/gate_up_proj/MatMul_Quant&MatMulNBits&MatMulNBits",
+          "count": 378,
+          "totalMs": 99.53500000000005,
+          "avgMs": 0.26332010582010595,
+          "maxMs": 0.503,
+          "categories": [
+            "Api"
+          ]
+        },
+        {
+          "name": "/model/layers.29/mlp/gate_up_proj/MatMul_Quant&MatMulNBits&MatMulNBits",
+          "count": 378,
+          "totalMs": 99.51400000000002,
+          "avgMs": 0.2632645502645503,
+          "maxMs": 0.517,
+          "categories": [
+            "Api"
+          ]
+        },
+        {
+          "name": "/model/per_layer_projection/MatMul_Quant_kernel_time",
+          "count": 384,
+          "totalMs": 99.2949999999998,
+          "avgMs": 0.25858072916666613,
+          "maxMs": 62.864,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/layers.30/mlp/gate_up_proj/MatMul_Quant&MatMulNBits&MatMulNBits",
+          "count": 378,
+          "totalMs": 99.06500000000011,
+          "avgMs": 0.26207671957671985,
+          "maxMs": 0.385,
+          "categories": [
+            "Api"
+          ]
+        },
+        {
+          "name": "/model/layers.27/mlp/gate_up_proj/MatMul_Quant&MatMulNBits&MatMulNBits",
+          "count": 378,
+          "totalMs": 99.05900000000007,
+          "avgMs": 0.2620608465608467,
+          "maxMs": 0.511,
+          "categories": [
+            "Api"
+          ]
+        },
+        {
+          "name": "/model/layers.31/mlp/gate_up_proj/MatMul_Quant&MatMulNBits&MatMulNBits",
+          "count": 378,
+          "totalMs": 98.98300000000003,
+          "avgMs": 0.26185978835978846,
+          "maxMs": 0.387,
+          "categories": [
+            "Api"
+          ]
+        },
+        {
+          "name": "/model/layers.21/mlp/gate_up_proj/MatMul_Quant&MatMulNBits&MatMulNBits",
+          "count": 378,
+          "totalMs": 98.92300000000012,
+          "avgMs": 0.2617010582010585,
+          "maxMs": 0.566,
+          "categories": [
+            "Api"
+          ]
+        },
+        {
+          "name": "/model/layers.16/mlp/gate_up_proj/MatMul_Quant&MatMulNBits&MatMulNBits",
+          "count": 378,
+          "totalMs": 98.57199999999993,
+          "avgMs": 0.2607724867724866,
+          "maxMs": 0.324,
+          "categories": [
+            "Api"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "name": "Session",
+          "totalMs": 36602.663999999975
+        },
+        {
+          "name": "Api",
+          "totalMs": 8891.734000020968
+        },
+        {
+          "name": "Node",
+          "totalMs": 7696.418000035602
+        }
+      ],
+      "parseErrorCount": 0,
+      "rawLogCount": 933383,
+      "enabled": true,
+      "topN": 20
+    }
+  },
+  "generationConfig": {
+    "strictDeterministicGreedy": true,
+    "modelDefaults": {
+      "do_sample": true,
+      "temperature": 1,
+      "top_k": 64,
+      "top_p": 0.95
+    }
+  },
+  "memoryInfo": {
+    "before": {
+      "usedJSHeapSize": 10000000,
+      "totalJSHeapSize": 10000000,
+      "jsHeapSizeLimit": 3760000000
+    },
+    "after": {
+      "usedJSHeapSize": 10000000,
+      "totalJSHeapSize": 10000000,
+      "jsHeapSizeLimit": 3760000000
+    }
+  },
+  "benchmarkPolicy": {
+    "source": "/Users/xyz/deco/doppler/benchmarks/vendors/benchmark-policy.json",
+    "schemaVersion": 1,
+    "updated": "2026-03-29"
+  },
+  "determinism": {
+    "seed": 12345,
+    "decoding": {
+      "do_sample": false,
+      "temperature": 0,
+      "topK": 1,
+      "topP": 1
+    }
+  },
+  "cachePrime": {
+    "enabled": false,
+    "primed": false,
+    "primeMs": 0
+  },
+  "firstLoad": {
+    "schemaVersion": 1,
+    "semantics": {
+      "browserLaunchMs": "node launch request -> browser/context ready",
+      "pageReadyMs": "runner navigation + startup",
+      "cachePrimeMs": "untimed warm-opfs prefetch/load pass",
+      "modelLoadMs": "model initialization/load before generation",
+      "firstTokenMs": "ttft from generation start",
+      "firstResponseMs": "modelLoadMs + firstTokenMs",
+      "harnessWarmStartToFirstResponseMs": "pageReadyMs + cachePrimeMs + firstResponseMs",
+      "endToEndFirstResponseMs": "browserLaunchMs + pageReadyMs + cachePrimeMs + firstResponseMs"
+    },
+    "componentsMs": {
+      "browserLaunchMs": 412.08,
+      "pageReadyMs": 89.63,
+      "cachePrimeMs": 0,
+      "modelLoadMs": 40714.01,
+      "firstTokenMs": 127.1,
+      "firstResponseMs": 40841.11
+    },
+    "sumsMs": {
+      "firstResponseFromLoadAndFirstTokenMs": 40841.11,
+      "harnessWarmStartToFirstResponseMs": 40930.74,
+      "endToEndFirstResponseMs": 41342.82
+    },
+    "residualsMs": {
+      "firstResponseResidualMs": 0
+    },
+    "consistent": {
+      "firstResponse": true
+    },
+    "mode": {
+      "cachePrimeEnabled": false,
+      "cachePrimePrimed": false,
+      "strictWarmOpfs": false
+    }
+  },
+  "environment": {
+    "host": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "nodeVersion": "v22.20.0",
+      "osRelease": "25.3.0",
+      "cpuModel": "Apple M3"
+    },
+    "browser": {
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+      "platform": "MacIntel",
+      "language": "en-US",
+      "vendor": "Google Inc.",
+      "executable": null,
+      "channel": null
+    },
+    "gpu": {
+      "api": "webgpu",
+      "backend": "metal",
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "device": "0x0000",
+      "description": "Apple M3",
+      "hasF16": true,
+      "hasSubgroups": true,
+      "hasTimestampQuery": true
+    },
+    "runtime": {
+      "library": "transformers.js",
+      "version": "4.x",
+      "surface": "browser",
+      "device": "webgpu",
+      "dtype": "q4f16",
+      "requestedDtype": "q4f16",
+      "executionProviderMode": "webgpu-only",
+      "cacheMode": "warm",
+      "loadMode": "http",
+      "persistentContextRequired": true,
+      "persistentContextUsed": true,
+      "crashRecoveryArgsUsed": false
+    }
+  }
+}

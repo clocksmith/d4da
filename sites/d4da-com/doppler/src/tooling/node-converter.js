@@ -1,9 +1,12 @@
+import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { installNodeFileFetchShim } from './node-file-fetch.js';
 import { NodeConvertWorkerPool } from './node-convert-worker-pool.js';
 import { bootstrapNodeWebGPU } from './node-webgpu.js';
+import { buildManifestIntegrityFromModelDir } from './rdrr-integrity-refresh.js';
 import { isPlainObject } from '../utils/plain-object.js';
 import { selectRuleValue } from '../rules/rule-registry.js';
 import { log, trace } from '../debug/index.js';
@@ -159,10 +162,14 @@ function normalizeWorkerTransformResult(result, tensor) {
     tensorData: result.tensorData,
     outDtype: result.outDtype ?? tensor.dtype,
     outLayout: result.outLayout ?? null,
+    ...(result.companionData instanceof Uint8Array
+      ? { companionData: result.companionData }
+      : {}),
+    ...(result.sourceTransform ? { sourceTransform: result.sourceTransform } : {}),
   };
 }
 
-const MAX_NODE_CONVERT_BUFFER_BYTES = 0xffff_ffff;
+const MAX_NODE_CONVERT_BUFFER_BYTES = Math.min(Buffer.kMaxLength, 0x7fff_ffff);
 
 function resolveRowChunkTransformPlan(input) {
   const tensor = input?.tensor;
@@ -435,6 +442,13 @@ function readOptionalNonEmptyString(value) {
   return trimmed || null;
 }
 
+function toRepoRelativePath(filePath) {
+  const normalized = readOptionalNonEmptyString(filePath);
+  if (!normalized) return null;
+  const relative = path.relative(process.cwd(), path.resolve(normalized)).replace(/\\/g, '/');
+  return relative && !relative.startsWith('..') ? relative : path.resolve(normalized);
+}
+
 function resolveConfiguredModelId(explicitModelId, converterConfig) {
   return (
     readOptionalNonEmptyString(explicitModelId)
@@ -533,6 +547,7 @@ async function resolveGgufPathFromDirectory(inputDir) {
 
 function createFileRangeReader() {
   const handleMap = new Map();
+  const maxNodeFdReadInt32 = 0x7fff_ffff;
 
   async function getHandleEntry(filePath) {
     const existingPromise = handleMap.get(filePath);
@@ -574,6 +589,25 @@ function createFileRangeReader() {
       const end = Math.min(entry.size, start + Math.floor(length));
       if (end <= start) {
         return new ArrayBuffer(0);
+      }
+
+      if (start > maxNodeFdReadInt32 || (end - start) > maxNodeFdReadInt32) {
+        const chunks = [];
+        let totalBytes = 0;
+        await new Promise((resolve, reject) => {
+          const stream = createReadStream(filePath, {
+            start,
+            end: end - 1,
+          });
+          stream.on('data', (chunk) => {
+            chunks.push(chunk);
+            totalBytes += chunk.byteLength;
+          });
+          stream.on('end', resolve);
+          stream.on('error', reject);
+        });
+        const out = Buffer.concat(chunks, totalBytes);
+        return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength);
       }
 
       const out = Buffer.allocUnsafe(end - start);
@@ -659,6 +693,10 @@ function createNodeConvertIO(outputDir, options) {
   return {
     async readTensorData(tensor) {
       return readRange(tensor.sourcePath, tensor.offset, tensor.size);
+    },
+    async readShardRange(index, offset, length) {
+      const filename = generateShardFilename(index);
+      return readRange(path.join(outputDir, filename), offset, length);
     },
     async writeShard(index, data) {
       const filename = generateShardFilename(index);
@@ -804,6 +842,7 @@ function createNodeTensorTransformer(options) {
       const transformed = await pool.transformTensor(chunkTensor, chunkTensorData, {
         ...transformContext,
         forceQuantizeDecision: chunkPlan.forceQuantizeDecision,
+        originalTensorShape: tensor.shape,
       });
       const normalized = normalizeWorkerTransformResult(transformed, chunkTensor);
       processedBytes += chunkTensorData.byteLength;
@@ -839,10 +878,36 @@ function createNodeTensorTransformer(options) {
       outputOffset += chunkResult.tensorData.byteLength;
     }
 
+    const companionResults = chunkResults.filter((chunkResult) => (
+      chunkResult.companionData instanceof Uint8Array
+    ));
+    let companionData = null;
+    let sourceTransform = null;
+    if (companionResults.length > 0) {
+      if (companionResults.length !== chunkResults.length) {
+        throw new Error(`node convert: inconsistent chunk companion data for ${tensor.name}.`);
+      }
+      sourceTransform = chunkResults[0].sourceTransform ?? null;
+      if (!sourceTransform) {
+        throw new Error(`node convert: chunk companion data is missing sourceTransform for ${tensor.name}.`);
+      }
+      const totalCompanionBytes = companionResults.reduce((sum, chunkResult) => (
+        sum + chunkResult.companionData.byteLength
+      ), 0);
+      companionData = new Uint8Array(totalCompanionBytes);
+      let companionOffset = 0;
+      for (const chunkResult of companionResults) {
+        companionData.set(chunkResult.companionData, companionOffset);
+        companionOffset += chunkResult.companionData.byteLength;
+      }
+    }
+
     return {
       tensorData: combined,
       outDtype,
       outLayout,
+      ...(companionData ? { companionData } : {}),
+      ...(sourceTransform ? { sourceTransform } : {}),
     };
   };
 }
@@ -933,6 +998,7 @@ function createNodeLargeTensorTransformer(options) {
       const transformed = await pool.transformTensor(chunkTensor, chunkTensorData, {
         ...transformContext,
         forceQuantizeDecision: chunkPlan.forceQuantizeDecision,
+        originalTensorShape: tensor.shape,
       });
       const normalized = normalizeWorkerTransformResult(transformed, chunkTensor);
       if (outDtype == null) {
@@ -1009,6 +1075,9 @@ export async function convertSafetensorsDirectory(options) {
     import('../storage/shard-manager.js'),
   ]);
 
+  const hashStringSha256 = async (value) => (
+    computeHash(new TextEncoder().encode(String(value)), 'sha256')
+  );
   const converterConfig = createConverterConfig(converterConfigOverride ?? undefined);
   const executionConfig = normalizeExecutionConfig(
     options?.execution,
@@ -1324,6 +1393,10 @@ export async function convertSafetensorsDirectory(options) {
     quantization: targetQuantization,
     tokenizerJson,
     tokenizerConfig,
+    // GGUF inputs carry the tokenizer (eos/bos/pad IDs, chat template, etc.)
+    // inside config.tokenizer; lift it to model.tokenizer so resolveEosTokenId
+    // and other manifest helpers find it without a GGUF-specific branch.
+    tokenizer: tokenizerConfig ?? config?.tokenizer ?? null,
     generationConfig,
     tokenizerModel: hasTokenizerModel ? 'tokenizer.model' : null,
     embeddingPostprocessor,
@@ -1429,6 +1502,12 @@ export async function convertSafetensorsDirectory(options) {
       architecture: manifestArchitecture,
       inference,
       converterConfig,
+      source: pathToFileURL(inputDir).href,
+      sourcePath: inputDir,
+      sourceFormat: isInputGgufFile ? 'gguf' : 'safetensors',
+      conversionConfigPath: toRepoRelativePath(options?.configPath),
+      conversionConfig: converterConfigOverride ?? null,
+      hashString: hashStringSha256,
       tensorTransformer,
       largeTensorTransformer,
       onProgress(update) {
@@ -1463,6 +1542,16 @@ export async function convertSafetensorsDirectory(options) {
   if (!deferredManifestState.manifest) {
     throw new Error('node convert: convert core did not produce a manifest.');
   }
+  const builtIntegrity = await buildManifestIntegrityFromModelDir(result.manifest, {
+    modelDir: outputDir,
+    tensorMap: result.manifest.tensors ?? undefined,
+    readRange: fileRangeReader.readRange,
+  });
+  result.manifest = {
+    ...result.manifest,
+    integrityExtensions: builtIntegrity.integrityExtensions,
+  };
+  deferredManifestState.manifest = result.manifest;
   await io.writeManifest(result.manifest);
 
   const report = buildConvertReport(result, {

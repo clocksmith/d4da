@@ -11,10 +11,12 @@ import { PROBE_TO_CANONICAL } from './stage-names.js';
 import { buildOpId } from './operator-identity.js';
 import { getOperatorClass } from './stage-names.js';
 import { getDriftPolicyId } from './drift-policy.js';
+import { maybeWriteFixtureSnapshot } from './tsir-fixture-writer.js';
 
 
 const STAGE_DEFAULT_CATEGORY = {
   embed_out: 'embed',
+  per_layer_embed_out: 'embed',
   // Attention stages (per-layer)
   attn_input: 'attn',
   post_input_norm: 'attn',
@@ -29,9 +31,11 @@ const STAGE_DEFAULT_CATEGORY = {
   v_proj: 'attn',
   q_norm: 'attn',
   k_norm: 'attn',
+  v_norm: 'attn',
   q_rope: 'attn',
   k_rope: 'attn',
   attn_scores: 'attn',
+  attn_core_out: 'attn',
   attn_out: 'attn',
   o_proj: 'attn',
   post_attn: 'attn',
@@ -113,13 +117,37 @@ function getTraceLogger(category, layerIdx) {
 export async function runProbes(stage, buffer, options) {
   const { layerIdx, numTokens, hiddenSize, probes, recorder, dtype = 'f32' } = options;
   if (!buffer) return;
-  if (recorder && !options.operatorDiagnostics?.enabled) return;
+  // Skip when a recorder is in flight unless operatorDiagnostics is
+  // actively capturing (diagnose mode emitter or tsirFixture writer).
+  if (recorder
+    && !options.operatorDiagnostics?.enabled
+    && !options.operatorDiagnostics?.tsirFixture?.dir) return;
 
   const isCpuBuffer = buffer instanceof Float32Array;
   const device = isCpuBuffer ? null : getDevice();
   if (!isCpuBuffer && !device) return;
 
   const diagnostics = options.operatorDiagnostics ?? null;
+  // TSIR fixture writer: when operatorDiagnostics.tsirFixture.dir is
+  // set and the stage maps to one of the four TSIR boundary points
+  // (post_input_norm/linear_qkv_proj/post_attn/layer_out), capture
+  // the activation tensor as a .npy file under
+  // <dir>/layer_<layerIdx>/<tsirStage>.npy. Builds the rung-5 frozen
+  // Doppler reference fixture that the Doe rung ladder consumes.
+  if (diagnostics?.tsirFixture?.dir) {
+    const tsirRecord = await maybeWriteFixtureSnapshot(stage, buffer, {
+      tsirFixture: diagnostics.tsirFixture,
+      layerIdx,
+      numTokens,
+      hiddenSize,
+      dtype,
+      recorder,
+    });
+    if (tsirRecord) {
+      const recordList = (diagnostics.tsirFixture.records ??= []);
+      recordList.push(tsirRecord);
+    }
+  }
   const canonicalStage = getCanonicalStageName(stage);
   if (diagnostics?.enabled && diagnostics.emitter && canonicalStage) {
     const opId = buildOpId(canonicalStage, layerIdx);
@@ -129,6 +157,7 @@ export async function runProbes(stage, buffer, options) {
       isCpuBuffer,
       shape: [numTokens, hiddenSize],
       dtype,
+      recorder,
     });
     diagnostics.emitter.emitRecord(canonicalStage, {
       layerIdx,
@@ -151,7 +180,6 @@ export async function runProbes(stage, buffer, options) {
   if (stageProbes.length === 0) return;
   if (!isCpuBuffer && !allowReadback(`probe.${stage}`)) return;
 
-  // Determine bytes per element based on dtype
   const bytesPerElement = dtype === 'f16' ? 2 : 4;
 
   for (const probe of stageProbes) {
@@ -208,23 +236,25 @@ export async function runProbes(stage, buffer, options) {
 }
 
 
-export function hasProbeStage(probes, stage, layerIdx) {
-  if (!probes || probes.length === 0) return false;
-  return probes.some((probe) => probe.stage === stage && matchesLayer(probe.layers, layerIdx));
-}
-
-
-export function getCanonicalStageName(probeStageName) {
+function getCanonicalStageName(probeStageName) {
   return PROBE_TO_CANONICAL[probeStageName] ?? null;
 }
 
 async function buildDiagnosticCapture(level, buffer, options) {
   if (level === 'none') return null;
 
-  const { isCpuBuffer, shape, dtype } = options;
+  const { isCpuBuffer, shape, dtype, recorder } = options;
+  const includeData = level === 'full';
+  if (!isCpuBuffer && recorder) {
+    return createDeferredDiagnosticCapture(level, buffer, {
+      recorder,
+      shape,
+      dtype,
+    });
+  }
   const snapshot = isCpuBuffer
-    ? snapshotFromArray(buffer, shape, dtype)
-    : await snapshotTensor(buffer, shape, dtype);
+    ? snapshotFromArray(buffer, shape, dtype, { includeData })
+    : await snapshotTensor(buffer, shape, dtype, { includeData });
   if (!snapshot?.ok) {
     return {
       level,
@@ -244,5 +274,75 @@ async function buildDiagnosticCapture(level, buffer, options) {
     stats: snapshot.stats ?? null,
     hasNaN: snapshot.hasNaN === true,
     hasInf: snapshot.hasInf === true,
+    data: Array.isArray(snapshot.data) ? snapshot.data : undefined,
   };
+}
+
+function createDeferredDiagnosticCapture(level, buffer, options) {
+  const { recorder, shape, dtype } = options;
+  const elementSize = dtype === 'f16' ? 2 : 4;
+  const numElements = (shape ?? []).reduce((a, b) => a * b, 1);
+  const readSize = numElements > 0
+    ? Math.min(buffer.size, numElements * elementSize)
+    : buffer.size;
+  const staging = recorder.device.createBuffer({
+    label: `${recorder.label}_diagnostic_capture`,
+    size: readSize,
+    usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+  });
+  recorder.getEncoder().copyBufferToBuffer(buffer, 0, staging, 0, readSize);
+
+  const capture = {
+    level,
+    shape,
+    dtype,
+    sample: null,
+    stats: null,
+    hasNaN: false,
+    hasInf: false,
+  };
+
+  recorder.enqueueCompletionTask(async () => {
+    let mapped = false;
+    try {
+      await staging.mapAsync(GPUMapMode.READ);
+      mapped = true;
+      const snapshot = snapshotFromArray(
+        decodeSnapshotBytes(staging.getMappedRange().slice(0), dtype),
+        shape,
+        dtype,
+        { includeData: level === 'full' }
+      );
+      capture.shape = snapshot.shape;
+      capture.dtype = snapshot.dtype;
+      capture.sample = Array.isArray(snapshot.sample) ? snapshot.sample : null;
+      capture.stats = snapshot.stats ?? null;
+      capture.hasNaN = snapshot.hasNaN === true;
+      capture.hasInf = snapshot.hasInf === true;
+      capture.data = Array.isArray(snapshot.data) ? snapshot.data : undefined;
+    } catch (error) {
+      capture.error = error instanceof Error ? error.message : String(error);
+      capture.sample = null;
+      capture.stats = null;
+    } finally {
+      if (mapped) {
+        staging.unmap();
+      }
+      staging.destroy();
+    }
+  });
+
+  return capture;
+}
+
+function decodeSnapshotBytes(data, dtype) {
+  if (dtype === 'f16') {
+    const src = new Uint16Array(data);
+    const decoded = new Float32Array(src.length);
+    for (let i = 0; i < src.length; i++) {
+      decoded[i] = f16ToF32(src[i]);
+    }
+    return decoded;
+  }
+  return new Float32Array(data);
 }

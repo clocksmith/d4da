@@ -3,6 +3,8 @@ import {
   createSourceStorageContext,
 } from '../tooling/source-runtime-bundle.js';
 import { createStreamingHasher } from './shard-manager.js';
+import { isNodeRuntime } from '../utils/runtime-env.js';
+import { toArrayBuffer } from '../utils/array-buffer.js';
 
 export const ARTIFACT_FORMAT_RDRR = 'rdrr';
 export const ARTIFACT_FORMAT_DIRECT_SOURCE = 'direct-source';
@@ -44,14 +46,11 @@ function normalizePositiveInteger(value, label) {
   return Math.floor(parsed);
 }
 
-function toArrayBuffer(value, label) {
-  if (value instanceof ArrayBuffer) {
-    return value;
-  }
-  if (value instanceof Uint8Array) {
-    return value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength);
-  }
-  throw new Error(`${label} must return ArrayBuffer or Uint8Array.`);
+function normalizeOptionalPositiveInteger(value, fallback = 0) {
+  if (value == null) return fallback;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) return fallback;
+  return Math.floor(parsed);
 }
 
 function toUint8Chunk(value, label) {
@@ -62,6 +61,38 @@ function bytesToHex(bytes) {
   return Array.from(bytes)
     .map((value) => value.toString(16).padStart(2, '0'))
     .join('');
+}
+
+function createHttpArtifactFetchError(error, url, offset = null, length = null) {
+  const message = error?.message || String(error);
+  const range = Number.isFinite(offset) && Number.isFinite(length)
+    ? ` offset=${Math.floor(offset)} length=${Math.floor(length)}`
+    : '';
+  const wrapped = new Error(
+    `HTTP artifact fetch failed for ${url}${range}: ${message}`,
+    error instanceof Error ? { cause: error } : undefined
+  );
+  wrapped.name = error?.name || 'Error';
+  if (error?.code !== undefined) {
+    wrapped.code = error.code;
+  }
+  wrapped.details = {
+    ...(error?.details && typeof error.details === 'object' ? error.details : {}),
+    artifactUrl: url,
+    offset: Number.isFinite(offset) ? Math.floor(offset) : null,
+    length: Number.isFinite(length) ? Math.floor(length) : null,
+  };
+  return wrapped;
+}
+
+function getNodeFileCacheKey(fileRef) {
+  if (typeof fileRef === 'string') {
+    return fileRef;
+  }
+  if (fileRef instanceof URL) {
+    return fileRef.href;
+  }
+  return String(fileRef);
 }
 
 function getSourceRuntimeMetadata(manifest) {
@@ -158,8 +189,12 @@ function createPathBackedStorageContext(options) {
   const readBinary = typeof options?.readBinary === 'function'
     ? options.readBinary
     : null;
+  const close = typeof options?.close === 'function'
+    ? options.close
+    : null;
   const tokenizerJsonPath = options?.tokenizerJsonPath ?? null;
   const tokenizerModelPath = options?.tokenizerModelPath ?? null;
+  const tensorsJsonPath = options?.tensorsJsonPath ?? null;
   const verifyHashes = options?.verifyHashes === true;
   const hashesTrusted = options?.hashesTrusted === true;
 
@@ -256,6 +291,49 @@ function createPathBackedStorageContext(options) {
     return loadShardRange(index, 0, descriptor.size);
   };
 
+  const preflight = async () => {
+    const failures = [];
+    for (const descriptor of shardSources) {
+      try {
+        if (descriptor.size > 0) {
+          const tail = await readRange(descriptor.path, descriptor.size - 1, 1);
+          const bytes = toUint8Chunk(tail, `readRange(${descriptor.path})`);
+          if (bytes.byteLength < 1) {
+            failures.push(`${descriptor.path}: expected at least ${descriptor.size} bytes`);
+          }
+        } else {
+          await readRange(descriptor.path, 0, 0);
+        }
+      } catch (error) {
+        failures.push(`${descriptor.path}: ${error.message}`);
+      }
+    }
+    if (readText && tokenizerJsonPath) {
+      try {
+        await readText(tokenizerJsonPath);
+      } catch (error) {
+        failures.push(`${tokenizerJsonPath}: ${error.message}`);
+      }
+    }
+    if (readBinary && tokenizerModelPath) {
+      try {
+        await readBinary(tokenizerModelPath);
+      } catch (error) {
+        failures.push(`${tokenizerModelPath}: ${error.message}`);
+      }
+    }
+    if (readText && tensorsJsonPath) {
+      try {
+        await readText(tensorsJsonPath);
+      } catch (error) {
+        failures.push(`${tensorsJsonPath}: ${error.message}`);
+      }
+    }
+    if (failures.length > 0) {
+      throw new Error(`Artifact contract preflight failed: ${failures.join('; ')}`);
+    }
+  };
+
   const streamShardRange = async function* (index, offset = 0, length = null, streamOptions = {}) {
     const descriptor = shardSources[index];
     if (!descriptor) {
@@ -299,6 +377,7 @@ function createPathBackedStorageContext(options) {
   };
 
   return {
+    preflight,
     loadShard,
     loadShardRange,
     streamShardRange,
@@ -322,7 +401,14 @@ function createPathBackedStorageContext(options) {
         return payload == null ? null : toArrayBuffer(payload, `readBinary(${selectedPath})`);
       }
       : null,
+    loadTensorsJson: readText && tensorsJsonPath
+      ? async () => {
+        const payload = await readText(tensorsJsonPath);
+        return payload == null ? null : payload;
+      }
+      : null,
     verifyHashes,
+    close,
   };
 }
 
@@ -358,8 +444,10 @@ export function createArtifactStorageContext(options = {}) {
     streamRange: options.streamRange,
     readText: options.readText,
     readBinary: options.readBinary,
+    close: options.close,
     tokenizerJsonPath: options.tokenizerJsonPath ?? tokenizerPaths.jsonPath,
     tokenizerModelPath: options.tokenizerModelPath ?? tokenizerPaths.modelPath,
+    tensorsJsonPath: normalizeArtifactPath(manifest.tensorsFile),
     verifyHashes: options.verifyHashes === true,
     hashesTrusted: options.hashesTrusted === true,
   });
@@ -370,14 +458,6 @@ function normalizeBaseUrl(baseUrl) {
     return null;
   }
   return baseUrl.replace(/\/$/, '');
-}
-
-function isNodeRuntime() {
-  return typeof process !== 'undefined'
-    && process != null
-    && typeof process === 'object'
-    && process.versions != null
-    && typeof process.versions.node === 'string';
 }
 
 function isFileUrlBaseUrl(baseUrl) {
@@ -413,32 +493,96 @@ async function resolveArtifactFileReference(root, relativePath) {
   throw new Error(`Unsupported local artifact root "${root}".`);
 }
 
-async function readNodeFileRange(fileRef, offset = 0, length = null) {
-  const fs = await import('node:fs/promises');
-  const handle = await fs.open(fileRef, 'r');
-  try {
-    const stats = await handle.stat();
-    const start = Math.max(0, Math.floor(Number(offset) || 0));
-    const fileSize = Number(stats.size);
-    const end = length == null
-      ? fileSize
-      : Math.min(fileSize, start + Math.max(0, Math.floor(Number(length) || 0)));
-    if (end <= start) {
-      return new ArrayBuffer(0);
+function createNodeFileAccess() {
+  const readers = new Map();
+
+  const getReader = (fileRef) => {
+    const cacheKey = getNodeFileCacheKey(fileRef);
+    let reader = readers.get(cacheKey);
+    if (reader) {
+      return reader;
     }
-    const out = Buffer.allocUnsafe(end - start);
-    let position = 0;
-    while (position < out.length) {
-      const { bytesRead } = await handle.read(out, position, out.length - position, start + position);
-      if (bytesRead === 0) {
-        break;
+    let handlePromise = null;
+    let sizePromise = null;
+    let closed = false;
+    const ensureHandle = async () => {
+      if (closed) {
+        throw new Error(`artifact storage context: file reader already closed for "${cacheKey}".`);
       }
-      position += bytesRead;
-    }
-    return out.buffer.slice(out.byteOffset, out.byteOffset + position);
-  } finally {
-    await handle.close();
-  }
+      if (!handlePromise) {
+        handlePromise = import('node:fs/promises')
+          .then((fs) => fs.open(fileRef, 'r'))
+          .catch((error) => {
+            handlePromise = null;
+            throw error;
+          });
+      }
+      return handlePromise;
+    };
+    const getSize = async () => {
+      if (!sizePromise) {
+        sizePromise = (async () => {
+          const handle = await ensureHandle();
+          const stats = await handle.stat();
+          return Number(stats.size);
+        })().catch((error) => {
+          sizePromise = null;
+          throw error;
+        });
+      }
+      return sizePromise;
+    };
+    reader = {
+      async readRange(offset = 0, length = null) {
+        const start = Math.max(0, Math.floor(Number(offset) || 0));
+        const fileSize = await getSize();
+        const end = length == null
+          ? fileSize
+          : Math.min(fileSize, start + Math.max(0, Math.floor(Number(length) || 0)));
+        if (end <= start) {
+          return new ArrayBuffer(0);
+        }
+        const handle = await ensureHandle();
+        const out = Buffer.allocUnsafe(end - start);
+        let position = 0;
+        while (position < out.length) {
+          const { bytesRead } = await handle.read(out, position, out.length - position, start + position);
+          if (bytesRead === 0) {
+            break;
+          }
+          position += bytesRead;
+        }
+        return out.buffer.slice(out.byteOffset, out.byteOffset + position);
+      },
+      async getSize() {
+        return getSize();
+      },
+      async close() {
+        closed = true;
+        const handle = await handlePromise;
+        handlePromise = null;
+        if (handle) {
+          await handle.close();
+        }
+      },
+    };
+    readers.set(cacheKey, reader);
+    return reader;
+  };
+
+  return {
+    async readRange(fileRef, offset = 0, length = null) {
+      return getReader(fileRef).readRange(offset, length);
+    },
+    async getSize(fileRef) {
+      return getReader(fileRef).getSize();
+    },
+    async close() {
+      const pending = Array.from(readers.values(), (reader) => reader.close());
+      readers.clear();
+      await Promise.all(pending);
+    },
+  };
 }
 
 export function createNodeFileArtifactStorageContext(baseUrl, manifest) {
@@ -452,69 +596,198 @@ export function createNodeFileArtifactStorageContext(baseUrl, manifest) {
     return null;
   }
 
-  const readRange = async (relativePath, offset = 0, length = null) => {
-    const fileRef = await resolveArtifactFileReference(root, relativePath);
-    return readNodeFileRange(fileRef, offset, length);
-  };
-  const streamRange = async function* (relativePath, offset = 0, length = null, options = {}) {
-    if (!Number.isFinite(offset) || !Number.isFinite(length) || length <= 0) {
-      return;
-    }
-    const fileRef = await resolveArtifactFileReference(root, relativePath);
-    const fs = await import('node:fs/promises');
-    const { createReadStream } = await import('node:fs');
-    const stats = await fs.stat(fileRef);
-    const start = Math.max(0, Math.floor(offset));
-    const end = Math.min(Number(stats.size), start + Math.floor(length));
-    if (end <= start) {
-      return;
-    }
-    const chunkBytesRaw = Number(options?.chunkBytes);
-    const highWaterMark = Number.isFinite(chunkBytesRaw) && chunkBytesRaw > 0
-      ? Math.floor(chunkBytesRaw)
-      : SOURCE_VERIFY_CHUNK_BYTES;
-    const stream = createReadStream(fileRef, {
-      start,
-      end: end - 1,
-      highWaterMark,
-    });
-    for await (const chunk of stream) {
-      yield chunk;
-    }
-  };
-  const readText = async (relativePath) => {
-    const fileRef = await resolveArtifactFileReference(root, relativePath);
-    const fs = await import('node:fs/promises');
-    return fs.readFile(fileRef, 'utf8');
-  };
-  const readBinary = async (relativePath) => {
-    const fileRef = await resolveArtifactFileReference(root, relativePath);
-    const fs = await import('node:fs/promises');
-    return fs.readFile(fileRef);
-  };
+  const fileAccess = createNodeFileAccess();
 
-  return createArtifactStorageContext({
-    manifest,
-    readRange,
-    streamRange,
-    readText,
-    readBinary,
-    verifyHashes: false,
-  });
+  try {
+    const readRange = async (relativePath, offset = 0, length = null) => {
+      const fileRef = await resolveArtifactFileReference(root, relativePath);
+      return fileAccess.readRange(fileRef, offset, length);
+    };
+    const streamRange = async function* (relativePath, offset = 0, length = null, options = {}) {
+      if (!Number.isFinite(offset) || !Number.isFinite(length) || length <= 0) {
+        return;
+      }
+      const fileRef = await resolveArtifactFileReference(root, relativePath);
+      const { createReadStream } = await import('node:fs');
+      const fileSize = await fileAccess.getSize(fileRef);
+      const start = Math.max(0, Math.floor(offset));
+      const end = Math.min(fileSize, start + Math.floor(length));
+      if (end <= start) {
+        return;
+      }
+      const chunkBytesRaw = Number(options?.chunkBytes);
+      const highWaterMark = Number.isFinite(chunkBytesRaw) && chunkBytesRaw > 0
+        ? Math.floor(chunkBytesRaw)
+        : SOURCE_VERIFY_CHUNK_BYTES;
+      const stream = createReadStream(fileRef, {
+        start,
+        end: end - 1,
+        highWaterMark,
+      });
+      for await (const chunk of stream) {
+        yield chunk;
+      }
+    };
+    const readText = async (relativePath) => {
+      const fileRef = await resolveArtifactFileReference(root, relativePath);
+      const fs = await import('node:fs/promises');
+      return fs.readFile(fileRef, 'utf8');
+    };
+    const readBinary = async (relativePath) => {
+      const fileRef = await resolveArtifactFileReference(root, relativePath);
+      const fs = await import('node:fs/promises');
+      return fs.readFile(fileRef);
+    };
+
+    return createArtifactStorageContext({
+      manifest,
+      readRange,
+      streamRange,
+      readText,
+      readBinary,
+      close: fileAccess.close,
+      verifyHashes: false,
+    });
+  } catch (error) {
+    fileAccess.close().catch(() => {});
+    throw error;
+  }
 }
 
 async function fetchBytes(url, offset = null, length = null) {
   const headers = {};
+  const hasRange = Number.isFinite(offset) && Number.isFinite(length) && length > 0;
+  let start = null;
+  let requestedLength = null;
   if (Number.isFinite(offset) && Number.isFinite(length) && length > 0) {
-    const start = Math.max(0, Math.floor(offset));
+    start = Math.max(0, Math.floor(offset));
+    requestedLength = Math.max(0, Math.floor(length));
     const end = start + Math.max(0, Math.floor(length)) - 1;
     headers.Range = `bytes=${start}-${end}`;
   }
-  const response = await fetch(url, { headers });
-  if (!response.ok) {
-    throw new Error(`Failed to fetch ${url}: ${response.status}`);
+  try {
+    const response = await fetch(url, { headers, cache: 'no-store' });
+    if (!response.ok) {
+      throw new Error(`Failed to fetch ${url}: ${response.status}`);
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (hasRange && response.status !== 206 && bytes.byteLength > requestedLength) {
+      const end = start + requestedLength;
+      if (bytes.byteLength < end) {
+        throw new Error(
+          `Range response for ${url} ignored offset and was too small: ` +
+          `offset=${start}, expectedEnd=${end}, got=${bytes.byteLength}`
+        );
+      }
+      return bytes.slice(start, end);
+    }
+    return bytes;
+  } catch (error) {
+    throw createHttpArtifactFetchError(error, url, offset, length);
   }
-  return new Uint8Array(await response.arrayBuffer());
+}
+
+function createHttpRangeBlockCache(options = {}) {
+  const blockBytes = normalizeOptionalPositiveInteger(options.rangeCacheBlockBytes);
+  const maxBytes = normalizeOptionalPositiveInteger(options.rangeCacheMaxBytes);
+  const minBytes = normalizeOptionalPositiveInteger(options.rangeCacheMinBytes);
+  if (blockBytes <= 0 || maxBytes <= 0) {
+    return null;
+  }
+
+  const cache = new Map();
+  const pending = new Map();
+  let residentBytes = 0;
+
+  const readCachedBlock = async (url, blockStart, blockLength) => {
+    const key = `${url}\n${blockStart}`;
+    const cached = cache.get(key);
+    if (cached) {
+      cache.delete(key);
+      cache.set(key, cached);
+      return cached;
+    }
+
+    let task = pending.get(key);
+    if (!task) {
+      task = (async () => {
+        const bytes = await fetchBytes(url, blockStart, blockLength);
+        if (bytes.byteLength < blockLength) {
+          throw new Error(
+            `HTTP range block short read for ${url}: ` +
+            `offset=${blockStart}, expected=${blockLength}, got=${bytes.byteLength}`
+          );
+        }
+        if (bytes.byteLength <= maxBytes) {
+          while (residentBytes + bytes.byteLength > maxBytes && cache.size > 0) {
+            const [oldestKey, oldestBytes] = cache.entries().next().value;
+            cache.delete(oldestKey);
+            residentBytes -= oldestBytes.byteLength;
+          }
+          if (residentBytes + bytes.byteLength <= maxBytes) {
+            cache.set(key, bytes);
+            residentBytes += bytes.byteLength;
+          }
+        }
+        return bytes;
+      })();
+      pending.set(key, task);
+      task.then(
+        () => pending.delete(key),
+        () => pending.delete(key)
+      );
+    }
+    return task;
+  };
+
+  return async function readRange(url, fileSize, offset = 0, length = null) {
+    if (
+      !Number.isFinite(fileSize)
+      || !Number.isFinite(offset)
+      || !Number.isFinite(length)
+      || length < minBytes
+    ) {
+      return fetchBytes(url, offset, length);
+    }
+
+    const start = Math.max(0, Math.floor(offset));
+    const available = Math.max(0, Math.floor(fileSize) - start);
+    const requested = Math.min(available, Math.max(0, Math.floor(length)));
+    if (requested <= 0) {
+      return new Uint8Array(0);
+    }
+
+    const end = start + requested;
+    const chunks = [];
+    let total = 0;
+    let cursor = start;
+    while (cursor < end) {
+      const blockStart = Math.floor(cursor / blockBytes) * blockBytes;
+      const blockLength = Math.min(blockBytes, Math.max(0, Math.floor(fileSize) - blockStart));
+      const block = await readCachedBlock(url, blockStart, blockLength);
+      const blockOffset = cursor - blockStart;
+      const take = Math.min(block.byteLength - blockOffset, end - cursor);
+      if (take <= 0) {
+        throw new Error(
+          `HTTP range block could not satisfy ${url}: offset=${cursor}, blockStart=${blockStart}`
+        );
+      }
+      if (total === 0 && start === blockStart && take === requested && take === block.byteLength) {
+        return block;
+      }
+      chunks.push(block.subarray(blockOffset, blockOffset + take));
+      total += take;
+      cursor += take;
+    }
+
+    const out = new Uint8Array(total);
+    let writeOffset = 0;
+    for (const chunk of chunks) {
+      out.set(chunk, writeOffset);
+      writeOffset += chunk.byteLength;
+    }
+    return out;
+  };
 }
 
 export function createHttpArtifactStorageContext(baseUrl, manifest, options = {}) {
@@ -522,24 +795,42 @@ export function createHttpArtifactStorageContext(baseUrl, manifest, options = {}
   if (!root || !manifest) {
     return null;
   }
+  const shardSizeByPath = new Map(
+    (Array.isArray(manifest.shards) ? manifest.shards : [])
+      .map((shard) => [
+        normalizeArtifactPath(shard?.filename),
+        normalizeOptionalPositiveInteger(shard?.size, 0),
+      ])
+      .filter(([filename, size]) => filename && size >= 0)
+  );
+  const readRangeWithCache = createHttpRangeBlockCache(options);
 
   const readRange = async (relativePath, offset = 0, length = null) => {
     const filename = normalizeArtifactPath(relativePath);
     if (!filename) {
       throw new Error('Artifact file path is required.');
     }
-    return fetchBytes(`${root}/${filename}`, offset, length);
+    const url = `${root}/${filename}`;
+    if (readRangeWithCache) {
+      return readRangeWithCache(url, shardSizeByPath.get(filename) ?? null, offset, length);
+    }
+    return fetchBytes(url, offset, length);
   };
   const readText = async (relativePath) => {
     const filename = normalizeArtifactPath(relativePath);
     if (!filename) {
       return null;
     }
-    const response = await fetch(`${root}/${filename}`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch ${filename} from ${root}: ${response.status}`);
+    const url = `${root}/${filename}`;
+    try {
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error(`Failed to fetch ${filename} from ${root}: ${response.status}`);
+      }
+      return response.text();
+    } catch (error) {
+      throw createHttpArtifactFetchError(error, url);
     }
-    return response.text();
   };
   const readBinary = async (relativePath) => {
     const filename = normalizeArtifactPath(relativePath);

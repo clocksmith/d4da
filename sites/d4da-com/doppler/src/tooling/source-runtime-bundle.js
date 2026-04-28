@@ -20,8 +20,12 @@ import {
   resolveTensorRole,
   sortGroupIds,
 } from '../formats/rdrr/index.js';
+import { normalizeTensorSourceTransform } from '../formats/rdrr/source-transform-contract.js';
 import { createRuntimeModelContract } from '../inference/runtime-model.js';
 import { computeHash, createStreamingHasher } from '../storage/shard-manager.js';
+import { cloneJsonValue } from '../utils/clone-json.js';
+import { encodeUtf8 } from '../utils/encode-utf8.js';
+import { toArrayBuffer } from '../utils/array-buffer.js';
 
 export const DIRECT_SOURCE_RUNTIME_MODE = 'direct-source';
 export const DIRECT_SOURCE_RUNTIME_SCHEMA_VERSION = 1;
@@ -34,22 +38,8 @@ function toPathKey(value) {
   return String(value || '').trim().replace(/\\/g, '/');
 }
 
-function toArrayBuffer(value, label) {
-  if (value instanceof ArrayBuffer) {
-    return value;
-  }
-  if (value instanceof Uint8Array) {
-    return value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength);
-  }
-  throw new Error(`${label} must return ArrayBuffer or Uint8Array.`);
-}
-
 function toUint8Chunk(value, label) {
   return value instanceof Uint8Array ? value : new Uint8Array(toArrayBuffer(value, label));
-}
-
-function encodeUtf8(value) {
-  return new TextEncoder().encode(String(value ?? ''));
 }
 
 function bytesToHex(bytes) {
@@ -278,6 +268,49 @@ function buildSourceTensorTransform(tensor, shardIndexByPath, tensorName) {
       storageShape: transform.storageShape,
       quantAxis: transform.quantAxis,
       scaleSource: buildTransformScaleSource(transform, shardIndexByPath, tensorName),
+      ...(typeof transform.scaleCompanionDtype === 'string'
+        ? {
+          scaleCompanionDtype: transform.scaleCompanionDtype,
+        }
+        : {}),
+      ...(transform.scaleCompanionDequant && typeof transform.scaleCompanionDequant === 'object'
+        ? {
+          scaleCompanionDequant: {
+            scale: transform.scaleCompanionDequant.scale,
+            zeroPoint: transform.scaleCompanionDequant.zeroPoint,
+          },
+        }
+        : {}),
+      ...(sumSource
+        ? {
+          sumSource,
+        }
+        : {}),
+    };
+  }
+  if (transform.kind === 'litert_axis_blocked_dequant') {
+    const sumSource = buildTransformCompanionSource(
+      transform,
+      shardIndexByPath,
+      tensorName,
+      'sumSourcePath',
+      'sumOffset',
+      'sumSize',
+      'sum'
+    );
+    return {
+      kind: transform.kind,
+      scheme: transform.scheme,
+      sourceDtype: transform.sourceDtype,
+      targetDtype: transform.targetDtype,
+      storageEncoding: transform.storageEncoding,
+      scaleSemantics: transform.scaleSemantics,
+      scaleDivisor: transform.scaleDivisor,
+      storageShape: transform.storageShape,
+      quantAxis: transform.quantAxis,
+      storageBlockSize: transform.storageBlockSize,
+      storageLaneOrder: transform.storageLaneOrder,
+      scaleSource: buildTransformScaleSource(transform, shardIndexByPath, tensorName),
       ...(sumSource
         ? {
           sumSource,
@@ -327,7 +360,7 @@ function buildSourceTensorLocations(tensors, shardIndexByPath, modelType) {
       : null;
     const sourceTransform = buildSourceTensorTransform(tensor, shardIndexByPath, name);
 
-    locations[name] = {
+    const location = {
       shard,
       offset,
       size,
@@ -338,6 +371,10 @@ function buildSourceTensorLocations(tensors, shardIndexByPath, modelType) {
       ...(layout ? { layout } : {}),
       ...(sourceTransform ? { sourceTransform } : {}),
     };
+    if (sourceTransform) {
+      normalizeTensorSourceTransform(location, name, { errorPrefix: '[SourceRuntime]' });
+    }
+    locations[name] = location;
   }
 
   return locations;
@@ -573,14 +610,6 @@ function resolveModelQuantization(options, tensorLocations) {
     quantizationInfo: effectiveQuantizationInfo,
     manifestQuantization,
   };
-}
-
-function cloneJsonValue(value) {
-  if (value == null) return value;
-  if (typeof structuredClone === 'function') {
-    return structuredClone(value);
-  }
-  return JSON.parse(JSON.stringify(value));
 }
 
 function buildSourceRuntimeInference(options, tensorLocations) {
@@ -822,6 +851,9 @@ export function createSourceStorageContext(options = {}) {
   const readBinary = typeof options.readBinary === 'function'
     ? options.readBinary
     : null;
+  const close = typeof options.close === 'function'
+    ? options.close
+    : null;
   const sourceFileMap = new Map(
     shardSources.map((entry) => [entry.path, entry])
   );
@@ -1019,5 +1051,6 @@ export function createSourceStorageContext(options = {}) {
     loadTokenizerJson,
     loadTokenizerModel,
     verifyHashes,
+    close,
   };
 }

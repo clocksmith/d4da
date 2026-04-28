@@ -5,17 +5,38 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runNodeCommand } from '../tooling/node-command-runner.js';
 import { runBrowserCommandInNode } from '../tooling/node-browser-command-runner.js';
+import { writeProgramBundle, writeReferenceReceipt } from '../tooling/program-bundle.js';
 import {
   TOOLING_COMMANDS,
   normalizeToolingCommandRequest,
 } from '../tooling/command-api.js';
 import { createToolingErrorEnvelope } from '../tooling/command-envelope.js';
-import { buildHfResolveBaseUrl } from '../utils/hf-resolve-url.js';
-import { DEFAULT_EXTERNAL_MODELS_ROOT } from '../tooling/hf-registry-utils.js';
+import {
+  asStringOrNull,
+  resolveBrowserModelUrl,
+  resolveNodeModelUrl,
+  resolveStaticRootDir,
+  resolveRdrrRoot,
+} from './cli-model-resolution.js';
+import { isPlainObject } from '../utils/plain-object.js';
+import {
+  toSummary,
+  formatNumber,
+  formatMs,
+  saveBenchResult,
+  loadBaseline,
+  compareBenchResults,
+  printManifestSummary,
+  printDeviceInfo,
+  printConvertContractSummary,
+  printConvertReportSummary,
+  printMetricsSummary,
+} from './cli-output.js';
+
+export { resolveBrowserModelUrl, resolveNodeModelUrl } from './cli-model-resolution.js';
 
 const NODE_WEBGPU_INCOMPLETE_MESSAGE = 'node command: WebGPU runtime is incomplete in Node';
 const CLI_POLICY_PATH = fileURLToPath(new URL('./config/doppler-cli-policy.json', import.meta.url));
-const DEFAULT_EXTERNAL_RDRR_ROOT = path.join(DEFAULT_EXTERNAL_MODELS_ROOT, 'rdrr');
 const DEFAULT_CLI_POLICY = {
   defaults: {
     surface: {
@@ -49,25 +70,23 @@ const COMMON_CLI_FLAGS = Object.freeze([
   'runtime-config',
 ]);
 
-function asStringOrNull(value) {
-  if (value === undefined || value === null) return null;
-  if (typeof value === 'string') {
-    const trimmed = value.trim();
-    if (!trimmed.length) return null;
-    return trimmed;
-  }
-  return String(value);
-}
-
 function usage() {
   return [
     'Usage:',
     '  doppler convert --config <path|url|json> [--surface auto|node]',
+    '  doppler refresh-integrity --config <path|url|json> [--surface auto|node]',
     '  doppler debug --config <path|url|json> [--runtime-config <path|url|json>] [--surface auto|node|browser]',
     '  doppler bench --config <path|url|json> [--runtime-config <path|url|json>] [--surface auto|node|browser]',
     '  doppler verify --config <path|url|json> [--runtime-config <path|url|json>] [--surface auto|node|browser]',
     '  doppler lora --config <path|url|json> [--surface auto|node]',
     '  doppler distill --config <path|url|json> [--surface auto|node]',
+    '  doppler program-bundle --config <path|json>',
+    '  doppler program-bundle --manifest <path> --reference-report <path> --out <path> [--conversion-config <path>]',
+    '  doppler reference-receipt --config <path|json>',
+    '  doppler reference-receipt --manifest <path> --reference-transcript <path> --out <path>',
+    '  doppler intake --convert-config <path|json> [--manifest <path>] [--out <intake-report.json>]',
+    '  doppler bundle --manifest <path> --out <dir> [--prompt <text>] [--max-tokens <n>] [--surface node|browser]',
+    '  doppler bundle --convert-config <path|json> --out <dir>',
     '',
     'Flags:',
     '  --config <path|url|json>        Required command config payload (file path, URL, or JSON object string).',
@@ -88,6 +107,9 @@ function usage() {
     '',
     'Example:',
     '  doppler verify --config \'{"request":{"workload":"inference","modelId":"gemma-3-270m-it-f16-af32"}}\'',
+    '  doppler refresh-integrity --config \'{"request":{"modelDir":"models/local/gemma-3-270m-it-q4k-ehf16-af32"}}\'',
+    '  doppler verify --config \'{"request":{"workload":"inference","workloadType":"program-bundle","programBundlePath":"examples/program-bundles/gemma-3-270m-it-q4k-ehf16-af32.program-bundle.json"}}\'',
+    '  doppler program-bundle --config \'{"manifestPath":"models/local/gemma-3-270m-it-q4k-ehf16-af32/manifest.json","referenceReportPath":"tests/fixtures/reports/gemma-3-270m-it-q4k-ehf16-af32/2026-03-18T13-33-38.973Z.json","outputPath":"examples/program-bundles/gemma-3-270m-it-q4k-ehf16-af32.program-bundle.json"}\'',
   ].join('\n');
 }
 
@@ -119,6 +141,8 @@ function parseArgs(argv) {
       || key === 'pretty'
       || key === 'help'
       || key === 'h'
+      || key === 'skip-convert'
+      || key === 'skip-capture'
     ) {
       out.flags[key] = true;
       continue;
@@ -206,6 +230,96 @@ function validateCommandFlags(parsed) {
       throw new Error(`Unknown flag --${key} for "${command}". Did you mean --${suggestion}?`);
     }
     throw new Error(`Unknown flag --${key} for "${command}".`);
+  }
+}
+
+function validateProgramBundleFlags(parsed) {
+  const allowedFlags = new Set([
+    'config',
+    'manifest',
+    'model-dir',
+    'reference-report',
+    'conversion-config',
+    'runtime-config',
+    'out',
+    'bundle-id',
+    'created-at',
+    'pretty',
+    'json',
+    'help',
+    'h',
+  ]);
+  for (const key of Object.keys(parsed.flags || {})) {
+    if (allowedFlags.has(key)) continue;
+    throw new Error(`Unknown flag --${key} for "program-bundle".`);
+  }
+}
+
+function validateIntakeFlags(parsed) {
+  const allowedFlags = new Set([
+    'convert-config',
+    'manifest',
+    'model-dir',
+    'out',
+    'skip-convert',
+    'pretty',
+    'json',
+    'help',
+    'h',
+  ]);
+  for (const key of Object.keys(parsed.flags || {})) {
+    if (allowedFlags.has(key)) continue;
+    throw new Error(`Unknown flag --${key} for "intake".`);
+  }
+}
+
+function validateBundleFlags(parsed) {
+  const allowedFlags = new Set([
+    'convert-config',
+    'manifest',
+    'model-dir',
+    'model-url',
+    'conversion-config',
+    'prompt',
+    'max-tokens',
+    'surface',
+    'runtime-config',
+    'out',
+    'bundle-id',
+    'receipt-id',
+    'created-at',
+    'skip-convert',
+    'skip-capture',
+    'reference-report',
+    'reference-transcript',
+    'pretty',
+    'json',
+    'help',
+    'h',
+  ]);
+  for (const key of Object.keys(parsed.flags || {})) {
+    if (allowedFlags.has(key)) continue;
+    throw new Error(`Unknown flag --${key} for "bundle".`);
+  }
+}
+
+function validateReferenceReceiptFlags(parsed) {
+  const allowedFlags = new Set([
+    'config',
+    'manifest',
+    'model-dir',
+    'reference-transcript',
+    'out',
+    'receipt-id',
+    'created-at',
+    'pretty',
+    'json',
+    'help',
+    'h',
+  ]);
+  for (const key of Object.keys(parsed.flags || {})) {
+    if (allowedFlags.has(key)) continue;
+    throw new Error(`Unknown flag --${key} for "reference-receipt".`);
   }
 }
 
@@ -329,6 +443,622 @@ async function readJsonObjectInput(inputValue, label) {
   return readJsonObjectFile(normalized, label);
 }
 
+async function buildProgramBundleOptions(parsed) {
+  const repoRoot = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
+  const configValue = asStringOrNull(parsed.flags.config);
+  const config = configValue
+    ? await readJsonObjectInput(configValue, '--config')
+    : {};
+  return {
+    repoRoot,
+    ...config,
+    manifestPath: parsed.flags.manifest ?? config.manifestPath ?? null,
+    modelDir: parsed.flags['model-dir'] ?? config.modelDir ?? null,
+    referenceReportPath: parsed.flags['reference-report'] ?? config.referenceReportPath ?? null,
+    conversionConfigPath: parsed.flags['conversion-config'] ?? config.conversionConfigPath ?? null,
+    runtimeConfigPath: parsed.flags['runtime-config'] ?? config.runtimeConfigPath ?? null,
+    outputPath: parsed.flags.out ?? config.outputPath ?? config.out ?? null,
+    bundleId: parsed.flags['bundle-id'] ?? config.bundleId ?? null,
+    createdAtUtc: parsed.flags['created-at'] ?? config.createdAtUtc ?? null,
+  };
+}
+
+async function runProgramBundleCommand(parsed, jsonOutput) {
+  const result = await writeProgramBundle(await buildProgramBundleOptions(parsed));
+  const summary = {
+    ok: true,
+    outputPath: path.relative(process.cwd(), result.outputPath),
+    modelId: result.bundle.modelId,
+    bundleId: result.bundle.bundleId,
+    executionGraphHash: result.bundle.sources.executionGraph.hash,
+    artifactCount: result.bundle.artifacts.length,
+    wgslModuleCount: result.bundle.wgslModules.length,
+  };
+  if (jsonOutput) {
+    console.log(JSON.stringify(summary, null, 2));
+    return;
+  }
+  console.log(
+    `[ok] wrote ${summary.outputPath} ` +
+    `(modelId=${summary.modelId}, artifacts=${summary.artifactCount}, wgsl=${summary.wgslModuleCount})`
+  );
+}
+
+const INTAKE_SCHEMA_ID = 'doppler.intake-report/v1';
+
+export async function performIntake({
+  convertConfigValue = null,
+  manifestFlag = null,
+  modelDir = null,
+  skipConvert = false,
+} = {}) {
+  const { extractExecutionContractFacts, validateExecutionContractFacts } = await import(
+    '../config/execution-contract-check.js'
+  );
+  const fsMod = await import('node:fs/promises');
+
+  const stages = [];
+  const blockers = [];
+  let manifest = null;
+
+  let manifestPath = null;
+  if (manifestFlag) {
+    manifestPath = path.resolve(manifestFlag);
+  } else if (modelDir) {
+    manifestPath = path.resolve(modelDir, 'manifest.json');
+  }
+
+  if (convertConfigValue && !skipConvert) {
+    stages.push({ stage: 'convert', status: 'starting' });
+    try {
+      const convertConfig = await readJsonObjectInput(convertConfigValue, '--convert-config');
+      const request = normalizeToolingCommandRequest({
+        command: 'convert',
+        convertPayload: convertConfig,
+      });
+      const response = await runCommandOnSurface(request, 'node', {}, true);
+      stages[stages.length - 1] = {
+        stage: 'convert',
+        status: 'succeeded',
+        convertReport: response?.result?.report ?? null,
+      };
+      if (!manifestPath) {
+        const inferredModelBaseId =
+          convertConfig?.output?.modelBaseId
+          || convertConfig?.converterConfig?.output?.modelBaseId
+          || null;
+        const inferredBaseDir =
+          convertConfig?.output?.baseDir
+          || convertConfig?.converterConfig?.output?.baseDir
+          || 'models/local';
+        if (inferredModelBaseId) {
+          manifestPath = path.resolve(inferredBaseDir, inferredModelBaseId, 'manifest.json');
+        }
+      }
+    } catch (error) {
+      stages[stages.length - 1] = {
+        stage: 'convert',
+        status: 'failed',
+        error: error?.message || String(error),
+      };
+      blockers.push({
+        stage: 'convert',
+        code: error?.code || 'convert_failed',
+        message: error?.message || String(error),
+      });
+    }
+  } else {
+    stages.push({ stage: 'convert', status: skipConvert ? 'skipped' : 'not_requested' });
+  }
+
+  if (blockers.length === 0 && manifestPath) {
+    stages.push({ stage: 'manifest_load', status: 'starting' });
+    try {
+      const raw = await fsMod.readFile(manifestPath, 'utf8');
+      manifest = JSON.parse(raw);
+      stages[stages.length - 1] = {
+        stage: 'manifest_load',
+        status: 'succeeded',
+        manifestPath,
+        modelId: manifest?.modelId ?? null,
+      };
+
+      stages.push({ stage: 'execution_contract_check', status: 'starting' });
+      try {
+        const facts = extractExecutionContractFacts(manifest);
+        const validation = validateExecutionContractFacts(facts);
+        stages[stages.length - 1] = {
+          stage: 'execution_contract_check',
+          status: 'succeeded',
+          stepCount: facts.steps.length,
+          checks: Array.isArray(validation?.checks) ? validation.checks.length : null,
+        };
+      } catch (error) {
+        stages[stages.length - 1] = {
+          stage: 'execution_contract_check',
+          status: 'failed',
+          error: error?.message || String(error),
+        };
+        blockers.push({
+          stage: 'execution_contract_check',
+          code: 'unsupported_op_or_contract_violation',
+          message: error?.message || String(error),
+        });
+      }
+    } catch (error) {
+      stages[stages.length - 1] = {
+        stage: 'manifest_load',
+        status: 'failed',
+        error: error?.message || String(error),
+      };
+      blockers.push({
+        stage: 'manifest_load',
+        code: 'manifest_unreadable',
+        message: error?.message || String(error),
+      });
+    }
+  } else if (blockers.length === 0) {
+    stages.push({ stage: 'manifest_load', status: 'skipped' });
+    blockers.push({
+      stage: 'manifest_load',
+      code: 'no_manifest_path',
+      message:
+        'intake: no manifest path resolved. Provide --manifest, --model-dir, or a convert-config with output.modelBaseId.',
+    });
+  }
+
+  const report = {
+    schema: INTAKE_SCHEMA_ID,
+    ok: blockers.length === 0,
+    blockers,
+    stages,
+    createdAtUtc: new Date().toISOString(),
+  };
+
+  return { report, manifestPath, manifest };
+}
+
+async function runIntakeCommand(parsed, jsonOutput) {
+  const fsMod = await import('node:fs/promises');
+  const { report } = await performIntake({
+    convertConfigValue: asStringOrNull(parsed.flags['convert-config']),
+    manifestFlag: asStringOrNull(parsed.flags.manifest),
+    modelDir: asStringOrNull(parsed.flags['model-dir']),
+    skipConvert: parsed.flags['skip-convert'] === true
+      || String(parsed.flags['skip-convert'] ?? '').toLowerCase() === 'true',
+  });
+
+  const outputPath = asStringOrNull(parsed.flags.out);
+  if (outputPath) {
+    const resolved = path.resolve(outputPath);
+    await fsMod.mkdir(path.dirname(resolved), { recursive: true });
+    await fsMod.writeFile(resolved, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+    report.outputPath = path.relative(process.cwd(), resolved);
+  }
+
+  if (jsonOutput) {
+    console.log(JSON.stringify(report, null, 2));
+  } else if (report.ok) {
+    console.log(`[ok] intake passed (${report.stages.length} stages, 0 blockers)`);
+  } else {
+    console.log(`[fail] intake found ${report.blockers.length} blocker(s):`);
+    for (const b of report.blockers) {
+      console.log(`  - [${b.stage}] ${b.code}: ${b.message}`);
+    }
+  }
+
+  if (!report.ok) {
+    process.exitCode = 1;
+  }
+}
+
+async function buildReferenceReceiptOptions(parsed) {
+  const repoRoot = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
+  const configValue = asStringOrNull(parsed.flags.config);
+  const config = configValue
+    ? await readJsonObjectInput(configValue, '--config')
+    : {};
+  return {
+    repoRoot,
+    ...config,
+    manifestPath: parsed.flags.manifest ?? config.manifestPath ?? null,
+    modelDir: parsed.flags['model-dir'] ?? config.modelDir ?? null,
+    referenceTranscriptPath:
+      parsed.flags['reference-transcript'] ?? config.referenceTranscriptPath ?? null,
+    outputPath: parsed.flags.out ?? config.outputPath ?? config.out ?? null,
+    receiptId: parsed.flags['receipt-id'] ?? config.receiptId ?? null,
+    createdAtUtc: parsed.flags['created-at'] ?? config.createdAtUtc ?? null,
+  };
+}
+
+async function runReferenceReceiptCommand(parsed, jsonOutput) {
+  const result = await writeReferenceReceipt(await buildReferenceReceiptOptions(parsed));
+  const summary = {
+    ok: true,
+    outputPath: path.relative(process.cwd(), result.outputPath),
+    modelId: result.receipt.modelId,
+    receiptId: result.receipt.receiptId,
+    executionGraphHash: result.receipt.sources.executionGraph.hash,
+    tokensGenerated: result.receipt.referenceTranscript?.output?.tokensGenerated ?? null,
+    stopReason: result.receipt.referenceTranscript?.output?.stopReason ?? null,
+  };
+  if (jsonOutput) {
+    console.log(JSON.stringify(summary, null, 2));
+    return;
+  }
+  console.log(
+    `[ok] wrote ${summary.outputPath} ` +
+    `(modelId=${summary.modelId}, tokens=${summary.tokensGenerated}, stopReason=${summary.stopReason})`
+  );
+}
+
+const BUNDLE_SUMMARY_SCHEMA_ID = 'doppler.bundle-summary/v1';
+const DEFAULT_BUNDLE_PROMPT = 'The color of the sky is';
+const DEFAULT_BUNDLE_MAX_TOKENS = 8;
+
+export async function checkCapturePrecondition(surface) {
+  const skipCaptureHint = 'Alternatively, use --skip-capture with pre-existing --reference-report and --reference-transcript paths.';
+  if (surface === 'node') {
+    const { bootstrapNodeWebGPU } = await import('../tooling/node-webgpu.js');
+    const { hasNodeWebGPUSupport } = await import('../tooling/node-command-runner.js');
+    const bootstrap = await bootstrapNodeWebGPU();
+    if (bootstrap.ok && hasNodeWebGPUSupport()) {
+      return { ok: true, surface, provider: bootstrap.provider ?? null };
+    }
+    return {
+      ok: false,
+      surface,
+      code: 'capture_precondition_node_webgpu_unavailable',
+      provider: bootstrap.provider ?? null,
+      detail: bootstrap.detail ?? null,
+      message:
+        'bundle: --surface node requires a working Node WebGPU binding. '
+        + `Bootstrap attempt failed: ${bootstrap.detail ?? 'no provider produced a usable adapter'}`
+        + '. Install a Node WebGPU binding (for example `npm install webgpu`) '
+        + 'or set DOPPLER_NODE_WEBGPU_MODULE to a custom specifier; '
+        + 'alternatively use --surface browser after `npx playwright install chromium`. '
+        + skipCaptureHint,
+    };
+  }
+  if (surface === 'browser') {
+    let playwright = null;
+    try {
+      playwright = await import('playwright');
+    } catch (error) {
+      return {
+        ok: false,
+        surface,
+        code: 'capture_precondition_playwright_missing',
+        detail: error?.message ?? null,
+        message:
+          'bundle: --surface browser requires the `playwright` package. '
+          + 'Run `npm install --save-dev playwright` then `npx playwright install chromium`. '
+          + 'Alternatively use --surface node after installing a Node WebGPU binding (e.g. `npm install webgpu`). '
+          + skipCaptureHint,
+      };
+    }
+    let executablePath = null;
+    try {
+      executablePath = playwright.chromium?.executablePath?.() ?? null;
+    } catch (error) {
+      return {
+        ok: false,
+        surface,
+        code: 'capture_precondition_playwright_chromium_missing',
+        detail: error?.message ?? null,
+        message:
+          'bundle: Playwright is installed but Chromium binaries are missing. '
+          + 'Run `npx playwright install chromium` to download them. '
+          + skipCaptureHint,
+      };
+    }
+    const fsSync = await import('node:fs');
+    if (!executablePath || !fsSync.existsSync(executablePath)) {
+      return {
+        ok: false,
+        surface,
+        code: 'capture_precondition_playwright_chromium_missing',
+        detail: executablePath ? `executable not found at ${executablePath}` : 'executablePath returned null',
+        message:
+          'bundle: Playwright Chromium binaries are not installed. '
+          + 'Run `npx playwright install chromium` to download them. '
+          + skipCaptureHint,
+      };
+    }
+    return { ok: true, surface, executablePath };
+  }
+  return {
+    ok: false,
+    surface,
+    code: 'capture_precondition_unsupported_surface',
+    detail: null,
+    message: `bundle: --surface must be 'browser' or 'node', got '${surface}'.`,
+  };
+}
+
+async function runBundleCommand(parsed, jsonOutput) {
+  const {
+    runReferenceCapture,
+    extractReferenceReport,
+    extractReferenceTranscriptSeed,
+    writeReferenceReport,
+    writeReferenceTranscript,
+    normalizeModelUrl,
+  } = await import('../tooling/reference-verify.js');
+  const { writeProgramBundle, writeReferenceReceipt } = await import('../tooling/program-bundle.js');
+  const fsMod = await import('node:fs/promises');
+
+  const outDir = asStringOrNull(parsed.flags.out);
+  if (!outDir) {
+    throw new Error('bundle: --out <dir> is required.');
+  }
+  const skipCapture = parsed.flags['skip-capture'] === true
+    || String(parsed.flags['skip-capture'] ?? '').toLowerCase() === 'true';
+  const resolvedOut = path.resolve(outDir);
+  await fsMod.mkdir(resolvedOut, { recursive: true });
+
+  const repoRoot = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
+  const stages = [];
+  const blockers = [];
+  const artifactPaths = {};
+
+  stages.push({ stage: 'intake', status: 'starting' });
+  const intakeResult = await performIntake({
+    convertConfigValue: asStringOrNull(parsed.flags['convert-config']),
+    manifestFlag: asStringOrNull(parsed.flags.manifest),
+    modelDir: asStringOrNull(parsed.flags['model-dir']),
+    skipConvert: parsed.flags['skip-convert'] === true
+      || String(parsed.flags['skip-convert'] ?? '').toLowerCase() === 'true',
+  });
+  const intakeReportPath = path.join(resolvedOut, 'intake-report.json');
+  await fsMod.writeFile(intakeReportPath, `${JSON.stringify(intakeResult.report, null, 2)}\n`, 'utf8');
+  artifactPaths.intakeReport = path.relative(process.cwd(), intakeReportPath);
+  if (!intakeResult.report.ok) {
+    stages[stages.length - 1] = { stage: 'intake', status: 'failed', blockers: intakeResult.report.blockers };
+    blockers.push(...intakeResult.report.blockers.map((b) => ({ ...b, stage: `intake:${b.stage}` })));
+    return emitBundleSummary({ ok: false, stages, blockers, artifactPaths, jsonOutput, resolvedOut });
+  }
+  stages[stages.length - 1] = {
+    stage: 'intake',
+    status: 'succeeded',
+    manifestPath: intakeResult.manifestPath,
+    modelId: intakeResult.manifest?.modelId ?? null,
+  };
+
+  const manifestPath = intakeResult.manifestPath;
+  const manifest = intakeResult.manifest;
+  const modelDirResolved = asStringOrNull(parsed.flags['model-dir'])
+    ? path.resolve(asStringOrNull(parsed.flags['model-dir']))
+    : path.dirname(manifestPath);
+  const modelId = manifest?.modelId ?? null;
+  if (!modelId) {
+    blockers.push({ stage: 'bundle', code: 'missing_model_id', message: 'manifest.modelId is required for bundle composition.' });
+    return emitBundleSummary({ ok: false, stages, blockers, artifactPaths, jsonOutput, resolvedOut });
+  }
+
+  const referenceReportPath = path.join(resolvedOut, 'reference-report.json');
+  const referenceTranscriptPath = path.join(resolvedOut, 'reference-transcript.json');
+
+  if (!skipCapture) {
+    const surface = asStringOrNull(parsed.flags.surface) ?? 'browser';
+    stages.push({ stage: 'capture', status: 'starting', surface });
+    const precondition = await checkCapturePrecondition(surface);
+    if (!precondition.ok) {
+      stages[stages.length - 1] = {
+        stage: 'capture',
+        status: 'blocked',
+        surface,
+        precondition: {
+          code: precondition.code,
+          detail: precondition.detail ?? null,
+          provider: precondition.provider ?? null,
+        },
+      };
+      blockers.push({
+        stage: 'capture',
+        code: precondition.code,
+        message: precondition.message,
+        surface,
+        detail: precondition.detail ?? null,
+        provider: precondition.provider ?? null,
+      });
+      return emitBundleSummary({ ok: false, stages, blockers, artifactPaths, jsonOutput, resolvedOut });
+    }
+    try {
+      const modelUrl = normalizeModelUrl(asStringOrNull(parsed.flags['model-url']), modelDirResolved);
+      const maxTokensRaw = asStringOrNull(parsed.flags['max-tokens']);
+      const maxTokens = maxTokensRaw == null ? DEFAULT_BUNDLE_MAX_TOKENS : Number(maxTokensRaw);
+      if (!Number.isFinite(maxTokens) || maxTokens <= 0) {
+        throw new Error('--max-tokens must be a positive number.');
+      }
+      const response = await runReferenceCapture({
+        manifest,
+        modelId,
+        modelUrl,
+        surface,
+        prompt: asStringOrNull(parsed.flags.prompt) ?? DEFAULT_BUNDLE_PROMPT,
+        maxTokens,
+        runtimeConfig: asStringOrNull(parsed.flags['runtime-config']),
+        repoRoot,
+      });
+      const report = extractReferenceReport(response);
+      await writeReferenceReport(report, referenceReportPath);
+      artifactPaths.referenceReport = path.relative(process.cwd(), referenceReportPath);
+      const transcript = extractReferenceTranscriptSeed(report);
+      await writeReferenceTranscript(transcript, referenceTranscriptPath);
+      artifactPaths.referenceTranscript = path.relative(process.cwd(), referenceTranscriptPath);
+      stages[stages.length - 1] = {
+        stage: 'capture',
+        status: 'succeeded',
+        surface,
+        tokensGenerated: transcript.output?.tokensGenerated ?? null,
+        stopReason: transcript.output?.stopReason ?? null,
+      };
+    } catch (error) {
+      stages[stages.length - 1] = {
+        stage: 'capture',
+        status: 'failed',
+        error: error?.message || String(error),
+      };
+      blockers.push({ stage: 'capture', code: 'capture_failed', message: error?.message || String(error) });
+      return emitBundleSummary({ ok: false, stages, blockers, artifactPaths, jsonOutput, resolvedOut });
+    }
+  } else {
+    stages.push({ stage: 'capture', status: 'skipped' });
+    const preExistingReport = asStringOrNull(parsed.flags['reference-report']);
+    const preExistingTranscript = asStringOrNull(parsed.flags['reference-transcript']);
+    if (preExistingReport) artifactPaths.referenceReport = preExistingReport;
+    if (preExistingTranscript) artifactPaths.referenceTranscript = preExistingTranscript;
+    if (!preExistingReport || !preExistingTranscript) {
+      blockers.push({
+        stage: 'capture',
+        code: 'skip_capture_requires_artifacts',
+        message: 'bundle: --skip-capture requires existing --reference-report and --reference-transcript paths.',
+      });
+      return emitBundleSummary({ ok: false, stages, blockers, artifactPaths, jsonOutput, resolvedOut });
+    }
+  }
+
+  stages.push({ stage: 'bundle', status: 'starting' });
+  try {
+    const bundleOutputPath = path.join(resolvedOut, 'program-bundle.json');
+    const bundleResult = await writeProgramBundle({
+      repoRoot,
+      manifestPath,
+      modelDir: modelDirResolved,
+      referenceReportPath: artifactPaths.referenceReport
+        ? path.resolve(artifactPaths.referenceReport)
+        : referenceReportPath,
+      conversionConfigPath: asStringOrNull(parsed.flags['conversion-config']),
+      outputPath: bundleOutputPath,
+      bundleId: asStringOrNull(parsed.flags['bundle-id']),
+      createdAtUtc: asStringOrNull(parsed.flags['created-at']),
+    });
+    artifactPaths.programBundle = path.relative(process.cwd(), bundleResult.outputPath);
+    stages[stages.length - 1] = {
+      stage: 'bundle',
+      status: 'succeeded',
+      bundleId: bundleResult.bundle.bundleId,
+      executionGraphHash: bundleResult.bundle.sources.executionGraph.hash,
+      artifactCount: bundleResult.bundle.artifacts.length,
+      wgslModuleCount: bundleResult.bundle.wgslModules.length,
+    };
+  } catch (error) {
+    stages[stages.length - 1] = {
+      stage: 'bundle',
+      status: 'failed',
+      error: error?.message || String(error),
+    };
+    blockers.push({ stage: 'bundle', code: 'bundle_export_failed', message: error?.message || String(error) });
+    return emitBundleSummary({ ok: false, stages, blockers, artifactPaths, jsonOutput, resolvedOut });
+  }
+
+  stages.push({ stage: 'receipt', status: 'starting' });
+  try {
+    const receiptOutputPath = path.join(resolvedOut, 'reference-receipt.json');
+    const receiptResult = await writeReferenceReceipt({
+      repoRoot,
+      manifestPath,
+      modelDir: modelDirResolved,
+      referenceTranscriptPath: artifactPaths.referenceTranscript
+        ? path.resolve(artifactPaths.referenceTranscript)
+        : referenceTranscriptPath,
+      outputPath: receiptOutputPath,
+      receiptId: asStringOrNull(parsed.flags['receipt-id']),
+      createdAtUtc: asStringOrNull(parsed.flags['created-at']),
+    });
+    artifactPaths.referenceReceipt = path.relative(process.cwd(), receiptResult.outputPath);
+    stages[stages.length - 1] = {
+      stage: 'receipt',
+      status: 'succeeded',
+      receiptId: receiptResult.receipt.receiptId,
+      executionGraphHash: receiptResult.receipt.sources.executionGraph.hash,
+      tokensGenerated: receiptResult.receipt.referenceTranscript?.output?.tokensGenerated ?? null,
+      stopReason: receiptResult.receipt.referenceTranscript?.output?.stopReason ?? null,
+    };
+  } catch (error) {
+    stages[stages.length - 1] = {
+      stage: 'receipt',
+      status: 'failed',
+      error: error?.message || String(error),
+    };
+    blockers.push({ stage: 'receipt', code: 'receipt_write_failed', message: error?.message || String(error) });
+    return emitBundleSummary({ ok: false, stages, blockers, artifactPaths, jsonOutput, resolvedOut });
+  }
+
+  stages.push({ stage: 'parity', status: 'starting' });
+  try {
+    const { checkProgramBundleParity } = await import('../tooling/program-bundle-parity.js');
+    const parityOutputPath = path.join(resolvedOut, 'program-bundle-parity.json');
+    const bundlePath = artifactPaths.programBundle
+      ? path.resolve(artifactPaths.programBundle)
+      : path.join(resolvedOut, 'program-bundle.json');
+    const parityReport = await checkProgramBundleParity({
+      bundlePath,
+      mode: 'contract',
+      repoRoot,
+    });
+    await fs.writeFile(parityOutputPath, `${JSON.stringify(parityReport, null, 2)}\n`, 'utf8');
+    artifactPaths.programBundleParity = path.relative(process.cwd(), parityOutputPath);
+    stages[stages.length - 1] = {
+      stage: 'parity',
+      status: 'succeeded',
+      mode: parityReport.mode,
+      ok: parityReport.ok,
+      parityHash: parityReport.parityHash,
+      providers: parityReport.providers.map((result) => ({
+        provider: result.provider,
+        status: result.status,
+        ok: result.ok,
+      })),
+    };
+  } catch (error) {
+    stages[stages.length - 1] = {
+      stage: 'parity',
+      status: 'failed',
+      error: error?.message || String(error),
+    };
+    blockers.push({ stage: 'parity', code: 'parity_check_failed', message: error?.message || String(error) });
+    return emitBundleSummary({ ok: false, stages, blockers, artifactPaths, jsonOutput, resolvedOut });
+  }
+
+  return emitBundleSummary({ ok: true, stages, blockers, artifactPaths, jsonOutput, resolvedOut });
+}
+
+async function emitBundleSummary({ ok, stages, blockers, artifactPaths, jsonOutput, resolvedOut }) {
+  const fsMod = await import('node:fs/promises');
+  const summary = {
+    schema: BUNDLE_SUMMARY_SCHEMA_ID,
+    ok,
+    stages,
+    blockers,
+    artifactPaths,
+    outputDir: path.relative(process.cwd(), resolvedOut),
+    createdAtUtc: new Date().toISOString(),
+  };
+  const summaryPath = path.join(resolvedOut, 'bundle-summary.json');
+  await fsMod.writeFile(summaryPath, `${JSON.stringify(summary, null, 2)}\n`, 'utf8');
+  summary.summaryPath = path.relative(process.cwd(), summaryPath);
+
+  if (jsonOutput) {
+    console.log(JSON.stringify(summary, null, 2));
+  } else if (ok) {
+    console.log(`[ok] bundle composed under ${summary.outputDir} (${stages.length} stages)`);
+    for (const [key, value] of Object.entries(artifactPaths)) {
+      console.log(`  - ${key}: ${value}`);
+    }
+  } else {
+    console.log(`[fail] bundle composition stopped with ${blockers.length} blocker(s):`);
+    for (const b of blockers) {
+      console.log(`  - [${b.stage}] ${b.code}: ${b.message}`);
+    }
+  }
+  if (!ok) {
+    process.exitCode = 1;
+  }
+  return summary;
+}
+
 function resolveCommandConfigFlag(parsed) {
   const config = asStringOrNull(parsed.flags.config);
   if (!config) {
@@ -364,264 +1094,6 @@ function parseBrowserArgs(value) {
   return Array.isArray(value) ? value.map((item) => String(item)) : [String(value)];
 }
 
-async function pathExists(filePath) {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function resolveStaticRootDir(browserOptions = {}) {
-  const configured = asStringOrNull(browserOptions.staticRootDir);
-  if (configured) {
-    return path.resolve(String(configured));
-  }
-  return process.cwd();
-}
-
-function resolveRdrrRoot(options = {}) {
-  return path.resolve(asStringOrNull(options.rdrrRoot) || DEFAULT_EXTERNAL_RDRR_ROOT);
-}
-
-async function findResolvableModelCandidate(candidates) {
-  const discoveredManifestCandidates = [];
-
-  for (const candidate of candidates) {
-    if (!await pathExists(candidate.manifestPath)) {
-      continue;
-    }
-    discoveredManifestCandidates.push(candidate);
-
-    const modelDir = path.dirname(candidate.manifestPath);
-    try {
-      const files = await fs.readdir(modelDir, { withFileTypes: true });
-      const hasShards = files.some((entry) =>
-        entry.isFile() && /^shard_\d+\.bin$/u.test(entry.name)
-      );
-      if (hasShards) {
-        return { candidate, discoveredManifestCandidates };
-      }
-    } catch {
-      return { candidate, discoveredManifestCandidates };
-    }
-  }
-
-  return { candidate: null, discoveredManifestCandidates };
-}
-
-async function resolveExternalModelDirectory(rdrrRoot, modelId) {
-  const directModelDir = path.join(rdrrRoot, modelId);
-  const directManifestPath = path.join(directModelDir, 'manifest.json');
-  if (await pathExists(directManifestPath)) {
-    return {
-      modelDir: directModelDir,
-      manifestPath: directManifestPath,
-    };
-  }
-
-  let entries = [];
-  try {
-    entries = await fs.readdir(rdrrRoot, { withFileTypes: true });
-  } catch {
-    return null;
-  }
-
-  const matches = [];
-  for (const entry of entries) {
-    if (!entry.isDirectory()) {
-      continue;
-    }
-    const manifestPath = path.join(rdrrRoot, entry.name, 'manifest.json');
-    if (!await pathExists(manifestPath)) {
-      continue;
-    }
-    let manifest = null;
-    try {
-      manifest = JSON.parse(await fs.readFile(manifestPath, 'utf8'));
-    } catch {
-      continue;
-    }
-    if (manifest?.modelId !== modelId) {
-      continue;
-    }
-    matches.push({
-      modelDir: path.join(rdrrRoot, entry.name),
-      manifestPath,
-    });
-  }
-
-  if (matches.length > 1) {
-    const matchPaths = matches.map((match) => match.modelDir).join(', ');
-    throw new Error(
-      `Model "${modelId}" matched multiple external directories. ` +
-      `Disambiguate by setting request.modelUrl in --config. Matches: ${matchPaths}`
-    );
-  }
-
-  return matches[0] || null;
-}
-
-const CATALOG_PATH = fileURLToPath(new URL('../../models/catalog.json', import.meta.url));
-
-async function resolveCatalogEntry(modelId) {
-  let catalog;
-  try {
-    catalog = JSON.parse(await fs.readFile(CATALOG_PATH, 'utf8'));
-  } catch {
-    return null;
-  }
-  if (!Array.isArray(catalog?.models)) {
-    return null;
-  }
-  return catalog.models.find((entry) => (
-    entry.modelId === modelId
-    || (Array.isArray(entry.aliases) && entry.aliases.includes(modelId))
-  )) || null;
-}
-
-function buildCatalogModelUrl(entry) {
-  if (!entry?.hf?.repoId || !entry?.hf?.path) {
-    return null;
-  }
-  return buildHfResolveBaseUrl(entry.hf);
-}
-
-export async function resolveBrowserModelUrl(request, browserOptions = {}) {
-  if (request.modelUrl || !request.modelId) {
-    return request;
-  }
-
-  const modelId = String(request.modelId);
-  const encodedModelId = encodeURIComponent(modelId);
-
-  if (asStringOrNull(browserOptions.baseUrl)) {
-    return {
-      ...request,
-      modelUrl: `/models/${encodedModelId}`,
-    };
-  }
-
-  const staticRootDir = resolveStaticRootDir(browserOptions);
-  const externalModel = await resolveExternalModelDirectory(resolveRdrrRoot(browserOptions), modelId);
-  const candidates = [
-    {
-    modelUrl: `/models/local/${encodedModelId}`,
-    manifestPath: path.join(staticRootDir, 'models', 'local', modelId, 'manifest.json'),
-    },
-    {
-    modelUrl: `/models/${encodedModelId}`,
-    manifestPath: path.join(staticRootDir, 'models', modelId, 'manifest.json'),
-    },
-    {
-      modelUrl: `/models/external/${encodeURIComponent(path.basename(externalModel?.modelDir || modelId))}`,
-      manifestPath: externalModel?.manifestPath || path.join(resolveRdrrRoot(browserOptions), modelId, 'manifest.json'),
-    },
-  ];
-
-  const { candidate, discoveredManifestCandidates } = await findResolvableModelCandidate(candidates);
-  if (candidate) {
-    return {
-      ...request,
-      modelUrl: candidate.modelUrl,
-    };
-  }
-
-  if (discoveredManifestCandidates.length > 0) {
-    const paths = discoveredManifestCandidates
-      .map((candidate) => candidate.modelUrl)
-      .join(', ');
-    throw new Error(
-      `Model "${modelId}" was found, but no shard files (shard_*.bin) are present. ` +
-      `Checked: ${paths}. Add shard files beside the manifest, or set request.modelUrl in --config to a complete model directory.`
-    );
-  }
-
-  const catalogEntry = await resolveCatalogEntry(modelId);
-  if (catalogEntry) {
-    const hfUrl = buildCatalogModelUrl(catalogEntry);
-    if (hfUrl) {
-      return {
-        ...request,
-        modelUrl: hfUrl,
-      };
-    }
-  }
-
-  return {
-    ...request,
-    modelUrl: `/models/${encodedModelId}`,
-  };
-}
-
-export async function resolveNodeModelUrl(request, options = {}) {
-  if (request.modelUrl || !request.modelId) {
-    return request;
-  }
-
-  const modelId = String(request.modelId);
-  const staticRootDir = resolveStaticRootDir(options);
-  const rdrrRoot = resolveRdrrRoot(options);
-  const externalModel = await resolveExternalModelDirectory(rdrrRoot, modelId);
-  const localCandidates = [
-    {
-      modelDir: path.join(staticRootDir, 'models', 'local', modelId),
-      manifestPath: path.join(staticRootDir, 'models', 'local', modelId, 'manifest.json'),
-    },
-    {
-      modelDir: path.join(staticRootDir, 'models', modelId),
-      manifestPath: path.join(staticRootDir, 'models', modelId, 'manifest.json'),
-    },
-  ];
-  const candidates = [
-    ...localCandidates,
-    {
-      modelDir: externalModel?.modelDir || path.join(rdrrRoot, modelId),
-      manifestPath: externalModel?.manifestPath || path.join(rdrrRoot, modelId, 'manifest.json'),
-    },
-  ];
-  const { candidate, discoveredManifestCandidates } =
-    await findResolvableModelCandidate(candidates);
-
-  if (candidate) {
-    return {
-      ...request,
-      modelUrl: pathToFileURL(candidate.modelDir).href.replace(/\/$/, ''),
-    };
-  }
-
-  if (discoveredManifestCandidates.length > 0) {
-    const paths = discoveredManifestCandidates
-      .map((candidate) => candidate.modelDir)
-      .join(', ');
-    throw new Error(
-      `Model "${modelId}" was found, but no shard files (shard_*.bin) are present. ` +
-      `Checked: ${paths}. Add shard files beside the manifest, or set request.modelUrl to a complete model directory.`
-    );
-  }
-
-  const catalogEntry = await resolveCatalogEntry(modelId);
-  if (catalogEntry) {
-    const hfUrl = buildCatalogModelUrl(catalogEntry);
-    if (hfUrl) {
-      return {
-        ...request,
-        modelUrl: hfUrl,
-      };
-    }
-    throw new Error(
-      `Model "${modelId}" found in catalog as "${catalogEntry.modelId}" but has no HF source configured.`
-    );
-  }
-
-  throw new Error(
-    `Model "${modelId}" not found. Searched local: ${rdrrRoot}. Not in catalog. `
-    + 'Set request.modelUrl to a file:// or https:// URL, '
-    + 'or set DOPPLER_EXTERNAL_MODELS_ROOT to the parent of your rdrr/ folder.'
-  );
-}
-
 function parseSurface(value, command, policy = DEFAULT_CLI_POLICY) {
   const normalizedInput = asStringOrNull(value);
   const normalizedSurface = policy.defaults && policy.defaults.surface && policy.defaults.surface.default
@@ -634,17 +1106,13 @@ function parseSurface(value, command, policy = DEFAULT_CLI_POLICY) {
   if (!allowedSurfaces.includes(normalized)) {
     throw new Error('--surface must be one of auto, node, browser');
   }
-  if (command === 'convert' && normalized === 'browser') {
-    throw new Error('convert is not supported on browser relay. Use --surface node or --surface auto.');
+  if ((command === 'convert' || command === 'refresh-integrity') && normalized === 'browser') {
+    throw new Error(`${command} is not supported on browser relay. Use --surface node or --surface auto.`);
   }
   if ((command === 'lora' || command === 'distill') && normalized === 'browser') {
     throw new Error(`${command} is not supported on browser relay. Use --surface node or --surface auto.`);
   }
   return normalized;
-}
-
-function isPlainObject(value) {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
 const CONFIG_ENVELOPE_KNOWN_KEYS = new Set([
@@ -996,7 +1464,7 @@ async function runCommandOnSurface(request, surface, runConfig, jsonOutput) {
 }
 
 async function runWithAutoSurface(request, runConfig, jsonOutput, policy = DEFAULT_CLI_POLICY) {
-  if (request.command === 'convert') {
+  if (request.command === 'convert' || request.command === 'refresh-integrity') {
     return runCommandOnSurface(request, 'node', runConfig, jsonOutput);
   }
   const fallbackPolicy = policy?.surfaceFallback || { enabled: false };
@@ -1032,168 +1500,6 @@ async function runWithAutoSurface(request, runConfig, jsonOutput, policy = DEFAU
   }
 }
 
-function toSummary(result) {
-  if (!result || typeof result !== 'object') {
-    return 'ok';
-  }
-
-  if (result.manifest?.modelId) {
-    const contractStatus = result.executionContractArtifact?.ok === true
-      ? ' contract=pass'
-      : result.executionContractArtifact
-        ? ' contract=fail'
-        : '';
-    return `converted ${result.manifest.modelId} (${result.tensorCount} tensors, ${result.shardCount} shards)${contractStatus}`;
-  }
-
-  if (result.kind === 'lora' || result.kind === 'distill') {
-    const workloadId = result.workloadId || 'unknown';
-    const action = result.action || 'run';
-    const runRoot = result.runRoot || 'n/a';
-    return `${result.kind} ${action} workload=${workloadId} runRoot=${runRoot}`;
-  }
-
-  const suite = result.suite || result.report?.suite || 'suite';
-  const modelId = result.modelId || result.report?.modelId || 'unknown';
-  const passed = Number.isFinite(result.passed) ? result.passed : null;
-  const failed = Number.isFinite(result.failed) ? result.failed : null;
-  const duration = Number.isFinite(result.duration) ? `${result.duration.toFixed(1)}ms` : 'n/a';
-  if (passed !== null && failed !== null) {
-    return `${suite} model=${modelId} passed=${passed} failed=${failed} duration=${duration}`;
-  }
-  return `${suite} model=${modelId}`;
-}
-
-function formatNumber(value, digits = 2) {
-  return Number.isFinite(value) ? Number(value).toFixed(digits) : 'n/a';
-}
-
-function formatMs(value) {
-  return Number.isFinite(value) ? `${Number(value).toFixed(1)}ms` : 'n/a';
-}
-
-function quoteOneLine(value) {
-  const s = String(value ?? '').replace(/\s+/g, ' ').trim();
-  if (!s) return '""';
-  const clipped = s.length > 120 ? `${s.slice(0, 117)}...` : s;
-  return JSON.stringify(clipped);
-}
-
-function quoteOneLineOrStructured(value) {
-  if (typeof value === 'string') return quoteOneLine(value);
-  if (value == null) return null;
-  try {
-    return quoteOneLine(JSON.stringify(value));
-  } catch {
-    return quoteOneLine(String(value));
-  }
-}
-
-function compactTimestamp() {
-  return new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, '');
-}
-
-async function saveBenchResult(result, saveDir) {
-  await fs.mkdir(saveDir, { recursive: true });
-  const modelId = String(result?.modelId || 'unknown').replace(/[^a-zA-Z0-9_-]/g, '_');
-  const ts = compactTimestamp();
-  const filename = `${modelId}_${ts}.json`;
-  const filePath = path.join(saveDir, filename);
-  const json = JSON.stringify(result, null, 2);
-  await fs.writeFile(filePath, json, 'utf-8');
-  await fs.writeFile(path.join(saveDir, 'latest.json'), json, 'utf-8');
-  return filePath;
-}
-
-async function loadBaseline(comparePath, saveDir) {
-  const resolved = comparePath === 'last'
-    ? path.join(saveDir, 'latest.json')
-    : path.resolve(comparePath);
-  try {
-    const raw = await fs.readFile(resolved, 'utf-8');
-    return JSON.parse(raw);
-  } catch (error) {
-    console.error(`[compare] failed to load baseline from ${resolved}: ${error.message}`);
-    return null;
-  }
-}
-
-function normalizeBenchMetrics(result) {
-  const m = result?.metrics;
-  if (!m) return m;
-  return {
-    decodeTokensPerSec: m.decodeTokensPerSec,
-    prefillTokensPerSec: m.prefillTokensPerSec,
-    firstTokenMs: m.firstTokenMs,
-    firstResponseMs: m.firstResponseMs,
-    prefillMs: m.prefillMs,
-    decodeMs: m.decodeMs,
-    totalRunMs: m.totalRunMs,
-    modelLoadMs: m.modelLoadMs,
-    decodeMsPerTokenP50: m.decodeMsPerTokenP50,
-    decodeMsPerTokenP95: m.decodeMsPerTokenP95,
-    decodeMsPerTokenP99: m.decodeMsPerTokenP99,
-  };
-}
-
-function compareBenchResults(current, baseline) {
-  const cm = normalizeBenchMetrics(current);
-  const bm = normalizeBenchMetrics(baseline);
-  if (!cm || !bm) {
-    console.error('[compare] missing metrics in current or baseline result');
-    return { regressions: [], improvements: [] };
-  }
-
-  const isCrossEngine = (current?.env?.library) !== (baseline?.env?.library);
-  const regressions = [];
-  const improvements = [];
-
-  const metrics = [
-    { label: 'decode tok/s', cur: cm.decodeTokensPerSec, base: bm.decodeTokensPerSec, higherBetter: true },
-    { label: 'prefill tok/s', cur: cm.prefillTokensPerSec, base: bm.prefillTokensPerSec, higherBetter: true },
-    { label: 'first token', cur: cm.firstTokenMs, base: bm.firstTokenMs, higherBetter: false },
-    { label: 'prefill ms', cur: cm.prefillMs, base: bm.prefillMs, higherBetter: false },
-    { label: 'decode ms', cur: cm.decodeMs, base: bm.decodeMs, higherBetter: false },
-    { label: 'first response', cur: cm.firstResponseMs, base: bm.firstResponseMs, higherBetter: false },
-    { label: 'total run', cur: cm.totalRunMs, base: bm.totalRunMs, higherBetter: false },
-    { label: 'model load', cur: cm.modelLoadMs, base: bm.modelLoadMs, higherBetter: false },
-  ];
-
-  // GPU phase metrics only available in Doppler-vs-Doppler comparisons
-  const cg = current?.metrics?.gpu;
-  const bg = baseline?.metrics?.gpu;
-  if (cg && bg) {
-    metrics.push(
-      { label: 'gpu record ms', cur: cg.decodeRecordMs?.median, base: bg.decodeRecordMs?.median, higherBetter: false },
-      { label: 'gpu submit_wait', cur: cg.decodeSubmitWaitMs?.median, base: bg.decodeSubmitWaitMs?.median, higherBetter: false },
-      { label: 'gpu readback', cur: cg.decodeReadbackWaitMs?.median, base: bg.decodeReadbackWaitMs?.median, higherBetter: false },
-    );
-  }
-
-  const curLabel = isCrossEngine ? (current?.env?.library || 'current') : 'current';
-  const baseLabel = isCrossEngine ? (baseline?.env?.library || 'baseline') : 'baseline';
-  const baseModelId = baseline.modelId || 'unknown';
-  console.log(`[compare] vs ${baseLabel} model=${baseModelId}`);
-  console.log(`[compare] ${'metric'.padEnd(20)} ${baseLabel.padStart(14)} ${curLabel.padStart(14)} ${'delta'.padStart(10)}`);
-
-  for (const m of metrics) {
-    if (!Number.isFinite(m.cur) || !Number.isFinite(m.base) || m.base === 0) continue;
-    const deltaPct = ((m.cur - m.base) / Math.abs(m.base)) * 100;
-    const sign = deltaPct >= 0 ? '+' : '';
-    const deltaStr = `${sign}${deltaPct.toFixed(1)}%`;
-    const isRegression = m.higherBetter ? deltaPct < -10 : deltaPct > 10;
-    const isImprovement = m.higherBetter ? deltaPct > 10 : deltaPct < -10;
-    const flag = isRegression ? ' !!REGRESSION' : isImprovement ? ' *improved' : '';
-    console.log(`[compare] ${m.label.padEnd(20)} ${formatNumber(m.base, 1).padStart(14)} ${formatNumber(m.cur, 1).padStart(14)} ${deltaStr.padStart(10)}${flag}`);
-    if (isRegression) regressions.push(m.label);
-    if (isImprovement) improvements.push(m.label);
-  }
-
-  if (regressions.length) {
-    console.log(`[compare] ${regressions.length} regression(s) detected (>10% threshold)`);
-  }
-  return { regressions, improvements };
-}
 
 async function loadManifest(manifestPath) {
   const raw = await fs.readFile(path.resolve(manifestPath), 'utf-8');
@@ -1290,294 +1596,6 @@ async function runManifestSweep(manifest, commandContext, jsonOutput, policy = D
   return results;
 }
 
-function printManifestSummary(results) {
-  const completed = results.filter((r) => r.response && !r.error);
-  const failed = results.filter((r) => r.error);
-  console.log(`[sweep] ${completed.length} completed, ${failed.length} failed`);
-
-  for (const r of results) {
-    if (r.error) {
-      console.log(`  ${r.label.padEnd(30)} FAILED`);
-      continue;
-    }
-    const m = r.response?.result?.metrics;
-    if (!m) {
-      console.log(`  ${r.label.padEnd(30)} no metrics`);
-      continue;
-    }
-    console.log(
-      `  ${r.label.padEnd(30)} ` +
-      `${formatNumber(m.decodeTokensPerSec)} decode tok/s  ` +
-      `prefill=${formatNumber(m.prefillTokensPerSec)}  ` +
-      `first=${formatMs(m.firstTokenMs)}`
-    );
-  }
-}
-
-function formatMB(bytes) {
-  return Number.isFinite(bytes) ? `${(bytes / (1024 * 1024)).toFixed(1)}MB` : 'n/a';
-}
-
-function printDeviceInfo(result) {
-  const info = result?.deviceInfo;
-  if (!info) return;
-  const ai = info.adapterInfo;
-  if (ai) {
-    console.log(`[device] vendor=${ai.vendor || 'unknown'} arch=${ai.architecture || 'unknown'} device=${ai.device || 'unknown'}`);
-  }
-  console.log(
-    `[device] f16=${info.hasF16 ? 'yes' : 'no'} subgroups=${info.hasSubgroups ? 'yes' : 'no'} timestamp_query=${info.hasTimestampQuery ? 'yes' : 'no'}`
-  );
-}
-
-function printGpuPhases(metrics) {
-  if (typeof metrics?.decodeMode === 'string' && metrics.decodeMode.length > 0) {
-    const reason = typeof metrics?.batchGuardReason === 'string' && metrics.batchGuardReason.length > 0
-      ? ` guard=${metrics.batchGuardReason}`
-      : '';
-    console.log(`[decode] mode=${metrics.decodeMode}${reason}`);
-  }
-  const gpu = metrics?.gpu;
-  if (!gpu) return;
-  const rm = gpu.decodeRecordMs?.median;
-  const sw = gpu.decodeSubmitWaitMs?.median;
-  const rw = gpu.decodeReadbackWaitMs?.median;
-  if (Number.isFinite(rm) || Number.isFinite(sw) || Number.isFinite(rw)) {
-    console.log(`[gpu] decode record=${formatMs(rm)} submit_wait=${formatMs(sw)} readback_wait=${formatMs(rw)} (median)`);
-  }
-  const pm = gpu.prefillMs?.median;
-  const dm = gpu.decodeMs?.median;
-  if (Number.isFinite(pm) || Number.isFinite(dm)) {
-    console.log(`[gpu] prefill=${formatMs(pm)} decode=${formatMs(dm)} (median gpu time)`);
-  }
-  const sts = gpu.singleTokenSubmitWaitMs?.median;
-  const str = gpu.singleTokenReadbackWaitMs?.median;
-  const sto = gpu.singleTokenOrchestrationMs?.median;
-  if (Number.isFinite(sts) || Number.isFinite(str) || Number.isFinite(sto)) {
-    console.log(
-      `[gpu] single-token submit=${formatMs(sts)} readback=${formatMs(str)} ` +
-      `orchestration=${formatMs(sto)} (median)`
-    );
-  }
-  const batching = metrics?.batching;
-  const batchedCalls = batching?.batchedForwardCalls?.median;
-  const unbatchedCalls = batching?.unbatchedForwardCalls?.median;
-  const batchedTime = batching?.totalBatchedTimeMs?.median;
-  const unbatchedTime = batching?.totalUnbatchedTimeMs?.median;
-  const submissions = batching?.gpuSubmissions?.median;
-  if (
-    Number.isFinite(batchedCalls)
-    || Number.isFinite(unbatchedCalls)
-    || Number.isFinite(batchedTime)
-    || Number.isFinite(unbatchedTime)
-    || Number.isFinite(submissions)
-  ) {
-    console.log(
-      `[batching] batched_calls=${formatNumber(batchedCalls)} unbatched_calls=${formatNumber(unbatchedCalls)} ` +
-      `batched_time=${formatMs(batchedTime)} unbatched_time=${formatMs(unbatchedTime)} ` +
-      `gpu_submissions=${formatNumber(submissions)}`
-    );
-  }
-}
-
-function printMemoryReport(result) {
-  const mem = result?.memoryStats;
-  if (!mem) return;
-  const parts = [`used=${formatMB(mem.used)}`];
-  if (mem.pool && Number.isFinite(mem.pool.currentBytesAllocated)) {
-    parts.push(`pool=${formatMB(mem.pool.currentBytesAllocated)}`);
-  }
-  if (mem.kvCache) {
-    parts.push(`kv_cache=${formatMB(mem.kvCache.allocated)}`);
-    if (Number.isFinite(mem.kvCache.seqLen) && Number.isFinite(mem.kvCache.maxSeqLen)) {
-      parts.push(`(seq=${mem.kvCache.seqLen}/${mem.kvCache.maxSeqLen})`);
-    }
-  }
-  console.log(`[memory] ${parts.join(' ')}`);
-}
-
-function printExecutionContractSummary(result) {
-  const artifact = result?.metrics?.executionContractArtifact;
-  if (!artifact || typeof artifact !== 'object') return;
-  const checks = Array.isArray(artifact.checks) ? artifact.checks : [];
-  const passedChecks = checks.filter((entry) => entry?.ok === true).length;
-  const session = artifact.session && typeof artifact.session === 'object'
-    ? artifact.session
-    : null;
-  const attentionPhases = artifact.steps?.attentionPhases && typeof artifact.steps.attentionPhases === 'object'
-    ? artifact.steps.attentionPhases
-    : null;
-  const parts = [
-    `status=${artifact.ok === true ? 'pass' : 'fail'}`,
-    checks.length > 0 ? `checks=${passedChecks}/${checks.length}` : 'checks=n/a',
-  ];
-  if (session?.layout) {
-    parts.push(`layout=${session.layout}`);
-  }
-  if (attentionPhases) {
-    parts.push(
-      `attn(prefill=${attentionPhases.prefill ?? 'n/a'},decode=${attentionPhases.decode ?? 'n/a'},both=${attentionPhases.both ?? 'n/a'})`
-    );
-  }
-  console.log(`[contract] ${parts.join(' ')}`);
-  if (artifact.ok !== true && Array.isArray(artifact.errors)) {
-    for (const error of artifact.errors.slice(0, 3)) {
-      console.log(`[contract] error=${quoteOneLine(error)}`);
-    }
-  }
-}
-
-function printSimpleArtifactSummary(label, artifact) {
-  if (!artifact || typeof artifact !== 'object') return;
-  const checks = Array.isArray(artifact.checks) ? artifact.checks : [];
-  const passedChecks = checks.filter((entry) => entry?.ok === true).length;
-  console.log(
-    `[${label}] status=${artifact.ok === true ? 'pass' : 'fail'} ` +
-    `checks=${checks.length > 0 ? `${passedChecks}/${checks.length}` : 'n/a'}`
-  );
-  if (artifact.ok !== true && Array.isArray(artifact.errors)) {
-    for (const error of artifact.errors.slice(0, 2)) {
-      console.log(`[${label}] error=${quoteOneLine(error)}`);
-    }
-  }
-}
-
-function printConvertContractSummary(result) {
-  const artifact = result?.executionContractArtifact;
-  if (!artifact || typeof artifact !== 'object') return;
-  const checks = Array.isArray(artifact.checks) ? artifact.checks : [];
-  const passedChecks = checks.filter((entry) => entry?.ok === true).length;
-  const session = artifact.session && typeof artifact.session === 'object'
-    ? artifact.session
-    : null;
-  console.log(
-    `[contract] status=${artifact.ok === true ? 'pass' : 'fail'} ` +
-    `checks=${checks.length > 0 ? `${passedChecks}/${checks.length}` : 'n/a'} ` +
-    `layout=${session?.layout ?? 'n/a'}`
-  );
-  if (artifact.ok !== true && Array.isArray(artifact.errors)) {
-    for (const error of artifact.errors.slice(0, 3)) {
-      console.log(`[contract] error=${quoteOneLine(error)}`);
-    }
-  }
-  printSimpleArtifactSummary('layer-pattern', result?.layerPatternContractArtifact);
-  printSimpleArtifactSummary('required-inference', result?.requiredInferenceFieldsArtifact);
-}
-
-function printConvertReportSummary(result) {
-  const reportInfo = result?.reportInfo;
-  if (!reportInfo || typeof reportInfo !== 'object') return;
-  if (typeof reportInfo.path !== 'string' || reportInfo.path.length === 0) return;
-  console.log(`[report] ${reportInfo.path}`);
-}
-
-function printMetricsSummary(result) {
-  if (!result || typeof result !== 'object') return;
-  if (result.kind === 'distill') {
-    const stageCount = Array.isArray(result.stageResults) ? result.stageResults.length : 0;
-    console.log(
-      `[metrics] kind=distill action=${result.action || 'run'} stages=${stageCount} runRoot=${quoteOneLine(result.runRoot)}`
-    );
-    return;
-  }
-  if (result.kind === 'lora') {
-    const exportCount = Array.isArray(result.exports) ? result.exports.length : 0;
-    console.log(
-      `[metrics] kind=lora action=${result.action || 'run'} exports=${exportCount} runRoot=${quoteOneLine(result.runRoot)}`
-    );
-    return;
-  }
-  const suite = String(result.suite || '');
-  const metrics = result.metrics;
-  if (!metrics || typeof metrics !== 'object') return;
-
-  if (suite === 'inference' || suite === 'debug') {
-    const prompt = quoteOneLine(metrics.prompt);
-    console.log(`[metrics] prompt=${prompt}`);
-    console.log(
-      `[metrics] load=${formatMs(metrics.modelLoadMs)} ` +
-      `prefillTokens=${Number.isFinite(metrics.prefillTokens) ? Math.round(metrics.prefillTokens) : 'n/a'} ` +
-      `decodeTokens=${Number.isFinite(metrics.decodeTokens) ? Math.round(metrics.decodeTokens) : 'n/a'} ` +
-      `maxTokens=${Number.isFinite(metrics.maxTokens) ? Math.round(metrics.maxTokens) : 'n/a'}`
-    );
-    console.log(
-      `[metrics] first=${formatMs(metrics.firstTokenMs)} prefill=${formatMs(metrics.prefillMs)} ` +
-      `decode=${formatMs(metrics.decodeMs)} total=${formatMs(metrics.totalRunMs)}`
-    );
-    console.log(
-      `[metrics] tok/s=${formatNumber(metrics.decodeTokensPerSec)} ` +
-      `prefill=${formatNumber(metrics.prefillTokensPerSec)} ` +
-      `decode=${formatNumber(metrics.decodeTokensPerSec)}`
-    );
-    if (typeof result.output === 'string' && result.output.length > 0) {
-      console.log(`[output] ${quoteOneLine(result.output)}`);
-    }
-    printExecutionContractSummary(result);
-    return;
-  }
-
-  if (suite === 'bench') {
-    if (Number.isFinite(metrics.embeddingDim) || Number.isFinite(metrics.avgEmbeddingMs)) {
-      console.log(`[metrics] prompt=${quoteOneLine(metrics.prompt)}`);
-      console.log(
-        `[metrics] load=${formatMs(metrics.modelLoadMs)} runs=${Number.isFinite(metrics.warmupRuns) ? metrics.warmupRuns : 'n/a'}+${Number.isFinite(metrics.timedRuns) ? metrics.timedRuns : 'n/a'}`
-      );
-      console.log(
-        `[metrics] embedding dim=${Number.isFinite(metrics.embeddingDim) ? Math.round(metrics.embeddingDim) : 'n/a'} ` +
-        `median=${formatMs(metrics.medianEmbeddingMs)} avg=${formatMs(metrics.avgEmbeddingMs)} ` +
-        `eps=${formatNumber(metrics.avgEmbeddingsPerSec)}`
-      );
-      printExecutionContractSummary(result);
-        return;
-    }
-
-    console.log(`[metrics] prompt=${quoteOneLine(metrics.prompt)}`);
-    console.log(
-      `[metrics] load=${formatMs(metrics.modelLoadMs)} runs=${Number.isFinite(metrics.warmupRuns) ? metrics.warmupRuns : 'n/a'}+${Number.isFinite(metrics.timedRuns) ? metrics.timedRuns : 'n/a'} ` +
-      `maxTokens=${Number.isFinite(metrics.maxTokens) ? Math.round(metrics.maxTokens) : 'n/a'}`
-    );
-    console.log(
-      `[metrics] tokens prefill(avg)=${Number.isFinite(metrics.avgPrefillTokens) ? Math.round(metrics.avgPrefillTokens) : 'n/a'} ` +
-      `decode(avg)=${Number.isFinite(metrics.avgDecodeTokens) ? Math.round(metrics.avgDecodeTokens) : 'n/a'} ` +
-      `generated(avg)=${Number.isFinite(metrics.avgTokensGenerated) ? Math.round(metrics.avgTokensGenerated) : 'n/a'}`
-    );
-    console.log(
-      `[metrics] decode tok/s=${formatNumber(metrics.decodeTokensPerSec)} avg=${formatNumber(metrics.avgDecodeTokensPerSec)} ` +
-      `prefill=${formatNumber(metrics.prefillTokensPerSec)} avg=${formatNumber(metrics.avgPrefillTokensPerSec)}`
-    );
-    console.log(
-      `[metrics] latency first=${formatMs(metrics.firstTokenMs)} ` +
-      `prefill=${formatMs(metrics.prefillMs)} decode=${formatMs(metrics.decodeMs)}`
-    );
-    printExecutionContractSummary(result);
-    printDeviceInfo(result);
-    printGpuPhases(metrics);
-    printMemoryReport(result);
-    const samplePrompt = quoteOneLineOrStructured(metrics.promptInput);
-    if (samplePrompt !== null) {
-      console.log(`[sample] prompt=${samplePrompt}`);
-    }
-    if (typeof metrics.generatedText === 'string' && metrics.generatedText.length > 0) {
-      console.log(`[sample] text=${quoteOneLine(metrics.generatedText)}`);
-    }
-    return;
-  }
-
-  if (suite === 'training') {
-    const selectedTests = Array.isArray(metrics.selectedTests)
-      ? metrics.selectedTests.length
-      : 'n/a';
-    const availableTests = Array.isArray(metrics.availableTests)
-      ? metrics.availableTests.length
-      : 'n/a';
-    const stage = typeof metrics.trainingStage === 'string' ? metrics.trainingStage : 'n/a';
-    console.log(
-      `[metrics] training tests=${Number.isFinite(metrics.testsRun) ? metrics.testsRun : 'n/a'} ` +
-      `selected=${selectedTests} available=${availableTests} stage=${stage}`
-    );
-  }
-}
-
 async function main() {
   const argv = process.argv.slice(2);
   const jsonOutputRequested = !argv.includes('--pretty');
@@ -1596,6 +1614,26 @@ async function main() {
     const parsed = parseArgs(argv);
     if (parsed.flags.help === true || parsed.flags.h === true) {
       console.log(usage());
+      return;
+    }
+    if (parsed.command === 'program-bundle') {
+      validateProgramBundleFlags(parsed);
+      await runProgramBundleCommand(parsed, parsed.flags.pretty !== true);
+      return;
+    }
+    if (parsed.command === 'reference-receipt') {
+      validateReferenceReceiptFlags(parsed);
+      await runReferenceReceiptCommand(parsed, parsed.flags.pretty !== true);
+      return;
+    }
+    if (parsed.command === 'intake') {
+      validateIntakeFlags(parsed);
+      await runIntakeCommand(parsed, parsed.flags.pretty !== true);
+      return;
+    }
+    if (parsed.command === 'bundle') {
+      validateBundleFlags(parsed);
+      await runBundleCommand(parsed, parsed.flags.pretty !== true);
       return;
     }
     validateCommandFlags(parsed);

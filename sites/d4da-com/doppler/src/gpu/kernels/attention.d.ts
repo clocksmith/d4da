@@ -96,25 +96,6 @@ export interface BDPAAttentionOptions extends OutputBufferOptions {
 
 export type AttentionTier = 'subgroup' | 'tiled_large' | 'tiled_small' | 'streaming';
 
-/** Context for attention tier selection rules. */
-export interface AttentionTierContext {
-  canSubgroup: boolean;
-  canLarge: boolean;
-  canSmall: boolean;
-  isDecode: boolean;
-}
-
-/** Context for attention variant selection rules. */
-export interface AttentionVariantContext {
-  tier: AttentionTier;
-  useF16KV: boolean;
-  canUseChunked: boolean;
-  canUseDecodeSubgroup: boolean;
-  canUseDecodeOptimized?: boolean;
-  isPaged?: boolean;
-  isDecode?: boolean;
-}
-
 /**
  * Run attention operation
  */
@@ -236,3 +217,31 @@ export declare function resolveAttentionPlanForTest(
   useF16KV: boolean;
   isDecode: boolean;
 };
+
+/**
+ * Run contiguous-quantized attention (submit + wait).
+ * Types mirror runAttentionTieredQuant above.
+ */
+export declare function runAttentionContiguousQuant(
+  Q: Tensor,
+  packedK: GPUBuffer,
+  packedV: GPUBuffer,
+  scalesK: GPUBuffer,
+  scalesV: GPUBuffer,
+  numHeads: number,
+  headDim: number,
+  options?: AttentionOptions
+): Promise<Tensor>;
+
+/** Record contiguous-quantized attention onto a CommandRecorder. */
+export declare function recordAttentionContiguousQuant(
+  recorder: CommandRecorder,
+  Q: Tensor,
+  packedK: GPUBuffer,
+  packedV: GPUBuffer,
+  scalesK: GPUBuffer,
+  scalesV: GPUBuffer,
+  numHeads: number,
+  headDim: number,
+  options?: AttentionOptions
+): Promise<Tensor>;

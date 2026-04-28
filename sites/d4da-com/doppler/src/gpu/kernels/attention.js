@@ -1,7 +1,7 @@
 
 
 import { getDevice, getDeviceEpoch, getDeviceLimits, getKernelCapabilities } from '../device.js';
-import { acquireBuffer } from '../../memory/buffer-pool.js';
+import { acquireBuffer, releaseBuffer } from '../../memory/buffer-pool.js';
 import { createTensor } from '../tensor.js';
 import { KernelBase } from './kernel-base.js';
 import { TILE_SIZES } from './constants.js';
@@ -351,17 +351,31 @@ function resolveAttentionVariant(
 }
 
 
-function calculateAttentionWorkgroups(tier, seqLen, numHeads) {
+function resolveAttentionQueryBlockSize(tier, variant = null) {
+  if (variant) {
+    const metadataBlockSize = getKernelConfig('attention', variant).variantMetadata?.queryBlockSize;
+    if (metadataBlockSize != null) {
+      if (!Number.isInteger(metadataBlockSize) || metadataBlockSize <= 0) {
+        throw new Error(`Attention kernel "${variant}" has invalid variantMetadata.queryBlockSize=${metadataBlockSize}.`);
+      }
+      return metadataBlockSize;
+    }
+  }
+  if (tier === 'tiled_large') {
+    return TILE_SIZES.ATTENTION_LARGE_BLOCK_SIZE;
+  }
+  return TILE_SIZES.ATTENTION_SMALL_BLOCK_SIZE;
+}
+
+function calculateAttentionWorkgroups(tier, seqLen, numHeads, variant = null) {
   if (tier === 'subgroup') {
     return numHeads;
   }
   if (tier === 'streaming') {
     return seqLen * numHeads;
   }
-  if (tier === 'tiled_large') {
-    return Math.ceil(seqLen / TILE_SIZES.ATTENTION_LARGE_BLOCK_SIZE) * numHeads;
-  }
-  return Math.ceil(seqLen / TILE_SIZES.ATTENTION_SMALL_BLOCK_SIZE) * numHeads;
+  const queryBlockSize = resolveAttentionQueryBlockSize(tier, variant);
+  return Math.ceil(seqLen / queryBlockSize) * numHeads;
 }
 
 
@@ -561,7 +575,7 @@ function resolveAttentionPlan(
         caps,
         sharedLimit
       );
-      const workgroups = calculateAttentionWorkgroups(adaptiveSelection.tier, seqLen, numHeads);
+      const workgroups = calculateAttentionWorkgroups(adaptiveSelection.tier, seqLen, numHeads, adaptiveVariant);
       logKernelSelectionOnce('attention', {
         variant: adaptiveVariant,
         reason: `path_override_fallback:${adaptiveSelection.tier}`,
@@ -603,7 +617,7 @@ function resolveAttentionPlan(
     }
 
     const tier = inferAttentionTierFromVariant(variantOverride);
-    const workgroups = calculateAttentionWorkgroups(tier, seqLen, numHeads);
+    const workgroups = calculateAttentionWorkgroups(tier, seqLen, numHeads, variantOverride);
     logKernelSelectionOnce('attention', {
       variant: variantOverride,
       reason: `${selectionReason}:${tier}`,
@@ -635,7 +649,7 @@ function resolveAttentionPlan(
     kvLen,
     sharedLimit
   );
-  const workgroups = calculateAttentionWorkgroups(tier, seqLen, numHeads);
+  const workgroups = calculateAttentionWorkgroups(tier, seqLen, numHeads, variant);
 
   logKernelSelectionOnce('attention', {
     variant: validatedVariant,
@@ -1039,6 +1053,79 @@ async function executeAttention(
     );
   }
 
+  // ORT-style single-pass flash attention (adapted from microsoft/onnxruntime
+  // flash_attention.wgsl.template). Single kernel, no reduce pass — each WG
+  // handles one (head, query-tile) and processes all K online. Gated by
+  // useOrtFlashPrefill; takes precedence over the split+reduce flash path.
+  if (
+    options.useOrtFlashPrefill === true
+    && headDim === FLASH_HEAD_DIM
+    && seqLen > 1
+    && kvLayout === 'contiguous'
+    && bidirectionalSpanLength === 0
+    && indirectBuffer == null
+    && K?.dtype === 'f16'
+    && V?.dtype === 'f16'
+  ) {
+    return executeOrtFlashAttentionPrefill(recorder, Q, K, V, numHeads, headDim, {
+      seqLen,
+      kvLen,
+      numKVHeads,
+      scale,
+      causal,
+      startPos,
+      outputBuffer,
+      attnSoftcap,
+      slidingWindow,
+      kvLenBuffer,
+      kvStart,
+      kvLayout,
+      kvPageTable,
+      kvPageSize,
+    });
+  }
+
+  // Flash-attention prefill path: raises RDNA3 occupancy via KV-axis workgroup
+  // splitting + online-softmax reduction. Gated by options.useFlashPrefill so
+  // callers opt in deliberately (runtime config flag). Conservative conditions:
+  // head_dim=256, prefill (seqLen>1), contiguous KV, no bidirectional span.
+  if (!globalThis.__DOPPLER_FLASH_TRACE2__ && options.useFlashPrefill === true) {
+    globalThis.__DOPPLER_FLASH_TRACE2__ = true;
+    process.stderr.write('[FLASH2] useFlash=' + options.useFlashPrefill
+      + ' hd=' + headDim + '/' + FLASH_HEAD_DIM
+      + ' seq=' + seqLen + ' kvL=' + kvLayout
+      + ' biDir=' + bidirectionalSpanLength
+      + ' indirect=' + (indirectBuffer == null ? 'n' : 'y')
+      + ' K=' + K?.dtype + ' V=' + V?.dtype + '\n');
+  }
+  if (
+    options.useFlashPrefill === true
+    && headDim === FLASH_HEAD_DIM
+    && seqLen > 1
+    && kvLayout === 'contiguous'
+    && bidirectionalSpanLength === 0
+    && indirectBuffer == null
+    && K?.dtype === 'f16'
+    && V?.dtype === 'f16'
+  ) {
+    return executeFlashAttentionPrefill(recorder, Q, K, V, numHeads, headDim, {
+      seqLen,
+      kvLen,
+      numKVHeads,
+      scale,
+      causal,
+      startPos,
+      outputBuffer,
+      attnSoftcap,
+      slidingWindow,
+      kvLenBuffer,
+      kvStart,
+      kvLayout,
+      kvPageTable,
+      kvPageSize,
+    });
+  }
+
   const limits = getDeviceLimits();
   const sharedLimit = limits?.maxComputeWorkgroupStorageSize ?? Infinity;
   const caps = getKernelCapabilities();
@@ -1153,6 +1240,353 @@ async function executeAttention(
   releaseAttentionUniform(execution, uniformBuffer);
 
   return createTensor(outputBuf, outputDtype, [seqLen, numHeads, headDim], 'attention_output');
+}
+
+// -----------------------------------------------------------------------------
+// Flash-attention prefill path (head_dim = 256, f16 KV)
+// -----------------------------------------------------------------------------
+// Two-pass kernel to raise RDNA3 occupancy: pass 1 processes one KV slice per
+// workgroup and writes per-split (acc, m, l) partials; pass 2 merges across
+// splits with online softmax. Single recorder, two dispatches — queue order
+// handles the read-after-write between passes.
+
+const FLASH_BLOCK_SIZE = 32;
+const FLASH_HEAD_DIM = 256;
+const FLASH_HEAD_DIM_VECS = 64;
+const FLASH_REDUCE_WG = 64;
+
+let flashPrefillKernel = null;
+let flashReduceKernel = null;
+
+class FlashAttentionPrefillKernel extends KernelBase {
+  async getPipeline(variant) {
+    return this.getPipelineFor('attention', variant);
+  }
+  record(recorder, pipeline, bindGroup, workgroups) {
+    this.recordKernel(recorder, pipeline, bindGroup, workgroups, 'attention');
+  }
+  dispatch(pipeline, bindGroup, workgroups) {
+    this.dispatchKernel(pipeline, bindGroup, workgroups, 'attention');
+  }
+}
+
+function getFlashPrefillKernel(device) {
+  if (!flashPrefillKernel) {
+    flashPrefillKernel = new FlashAttentionPrefillKernel(device);
+  }
+  return flashPrefillKernel;
+}
+
+function getFlashReduceKernel(device) {
+  if (!flashReduceKernel) {
+    flashReduceKernel = new FlashAttentionPrefillKernel(device);
+  }
+  return flashReduceKernel;
+}
+
+function createFlashAttentionUniformBuffer(device, recorder, params) {
+  // Layout mirrors the flash kernel's Uniforms struct (see
+  // attention_prefill_flash_head256_f16kv.wgsl). 64 bytes total.
+  return createUniformBufferWithView(
+    'attention_flash_uniforms',
+    64,
+    (view) => {
+      view.setUint32(0, params.numHeads, true);
+      view.setUint32(4, params.numKVHeads, true);
+      view.setUint32(8, params.headDim, true);
+      view.setUint32(12, params.kvLen, true);
+      view.setUint32(16, params.seqLen, true);
+      view.setFloat32(20, params.scale, true);
+      view.setUint32(24, params.causal ? 1 : 0, true);
+      view.setUint32(28, params.startPos, true);
+      view.setFloat32(32, params.attnSoftcap, true);
+      view.setUint32(36, params.slidingWindow, true);
+      view.setUint32(40, params.kvLenSource, true);
+      view.setUint32(44, params.kvStart ?? 0, true);
+      view.setUint32(48, params.pageSize ?? 0, true);
+      view.setUint32(52, params.kvLayout ?? 0, true);
+      view.setUint32(56, params.numKvSplits, true);
+      view.setUint32(60, 0, true);
+    },
+    recorder,
+    device
+  );
+}
+
+function createFlashReduceUniformBuffer(device, recorder, params) {
+  return createUniformBufferWithView(
+    'attention_flash_reduce_uniforms',
+    16,
+    (view) => {
+      view.setUint32(0, params.numHeads, true);
+      view.setUint32(4, params.queryLen, true);
+      view.setUint32(8, params.numKvSplits, true);
+      view.setUint32(12, 0, true);
+    },
+    recorder,
+    device
+  );
+}
+
+function chooseFlashNumKvSplits(kvLen) {
+  // Target roughly 32 workgroups × num_heads × num_kv_splits ≈ 4x RDNA3
+  // compute-unit count. Keep at least 2× FLASH_BLOCK_SIZE KV positions per
+  // split so each workgroup has enough work to amortise dispatch overhead.
+  // Short prefills (kvLen ≤ 2 × BLOCK_SIZE) take the single-split fast path
+  // which skips the reduce pass entirely.
+  if (kvLen <= 2 * FLASH_BLOCK_SIZE) return 1;
+  const maxSplits = Math.min(8, Math.floor(kvLen / (2 * FLASH_BLOCK_SIZE)));
+  return Math.max(1, maxSplits);
+}
+
+async function executeFlashAttentionPrefill(recorder, Q, K, V, numHeads, headDim, options = {}) {
+  if (headDim !== FLASH_HEAD_DIM) {
+    throw new Error(`[FlashAttention] headDim must be ${FLASH_HEAD_DIM}, got ${headDim}.`);
+  }
+  const execution = resolveAttentionExecution(recorder);
+  const {
+    seqLen = 1,
+    kvLen = seqLen,
+    numKVHeads = numHeads,
+    scale = 1.0 / Math.sqrt(headDim),
+    causal = true,
+    startPos = 0,
+    outputBuffer = null,
+    attnSoftcap = 0,
+    slidingWindow = 0,
+    kvLenBuffer = null,
+    kvStart = 0,
+    kvLayout = 'contiguous',
+    kvPageTable = null,
+    kvPageSize = 0,
+  } = options;
+
+  if (kvLayout !== 'contiguous') {
+    throw new Error(`[FlashAttention] kvLayout must be "contiguous", got "${kvLayout}".`);
+  }
+
+  const device = execution.device;
+  const numQueryBlocks = Math.max(1, Math.ceil(seqLen / FLASH_BLOCK_SIZE));
+  const numKvSplits = chooseFlashNumKvSplits(kvLen);
+  const singleSplit = numKvSplits === 1;
+
+  // Final output buffer (always allocated; bound to slot 4 on the single-split
+  // fast path where the kernel writes normalised output directly).
+  const paddedHiddenSize = padToQ4KBlock(numHeads * headDim);
+  const outputSize = seqLen * paddedHiddenSize * 4;
+  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'attention_flash_output');
+
+  // Intermediate buffers for the multi-split path. On the single-split fast
+  // path we bypass the reduce pass entirely and bind the output buffer in
+  // slot 4 (partial_acc slot) while m/l bindings get tiny stub buffers — the
+  // kernel skips writes to them.
+  const partialAccBytes = singleSplit
+    ? 4
+    : numQueryBlocks * numHeads * numKvSplits * FLASH_BLOCK_SIZE * FLASH_HEAD_DIM * 4;
+  const partialStatsBytes = singleSplit
+    ? 4
+    : numQueryBlocks * numHeads * numKvSplits * FLASH_BLOCK_SIZE * 4;
+  const partialAcc = singleSplit
+    ? outputBuf
+    : acquireBuffer(partialAccBytes, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, 'flash_partial_acc');
+  const partialM = acquireBuffer(
+    partialStatsBytes,
+    GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    'flash_partial_m'
+  );
+  const partialL = acquireBuffer(
+    partialStatsBytes,
+    GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    'flash_partial_l'
+  );
+
+  // Pass 1 uniforms + dispatch.
+  const flashUniform = createFlashAttentionUniformBuffer(device, execution.recorder, {
+    numHeads,
+    numKVHeads,
+    headDim,
+    kvLen,
+    seqLen,
+    scale,
+    causal,
+    startPos,
+    attnSoftcap,
+    slidingWindow,
+    kvLenSource: kvLenBuffer ? 1 : 0,
+    kvStart,
+    pageSize: kvPageSize,
+    kvLayout: 0, // contiguous only for now
+    numKvSplits,
+  });
+
+  const flashKernel = getFlashPrefillKernel(device);
+  const flashPipeline = await flashKernel.getPipeline('prefill_flash_head256_f16kv');
+  const kvLenBinding = kvLenBuffer || getKvLenFallbackBuffer(device);
+  const pageTableBinding = kvPageTable || getPageTableFallbackBuffer(device);
+
+  const flashBindGroup = device.createBindGroup({
+    label: 'attention_flash_prefill_bg',
+    layout: flashPipeline.getBindGroupLayout(0),
+    entries: [
+      { binding: 0, resource: { buffer: flashUniform } },
+      { binding: 1, resource: { buffer: Q.buffer } },
+      { binding: 2, resource: { buffer: K.buffer } },
+      { binding: 3, resource: { buffer: V.buffer } },
+      { binding: 4, resource: { buffer: partialAcc } },
+      { binding: 5, resource: { buffer: partialM } },
+      { binding: 6, resource: { buffer: partialL } },
+      { binding: 7, resource: { buffer: kvLenBinding } },
+      { binding: 8, resource: { buffer: pageTableBinding } },
+    ],
+  });
+
+  dispatchAttentionKernel(
+    execution,
+    flashKernel,
+    flashPipeline,
+    flashBindGroup,
+    numQueryBlocks * numHeads * numKvSplits
+  );
+  releaseAttentionUniform(execution, flashUniform);
+
+  // Pass 2 — reduce. Skipped on the single-split fast path where pass 1
+  // already wrote the final normalised output directly to outputBuf.
+  if (!singleSplit) {
+    const reduceUniform = createFlashReduceUniformBuffer(device, execution.recorder, {
+      numHeads,
+      queryLen: seqLen,
+      numKvSplits,
+    });
+
+    const reduceKernel = getFlashReduceKernel(device);
+    const reducePipeline = await reduceKernel.getPipeline('prefill_flash_reduce');
+
+    const reduceBindGroup = device.createBindGroup({
+      label: 'attention_flash_reduce_bg',
+      layout: reducePipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: reduceUniform } },
+        { binding: 1, resource: { buffer: partialAcc } },
+        { binding: 2, resource: { buffer: partialM } },
+        { binding: 3, resource: { buffer: partialL } },
+        { binding: 4, resource: { buffer: outputBuf } },
+      ],
+    });
+
+    const totalQh = seqLen * numHeads;
+    const reduceWgX = Math.ceil(totalQh / FLASH_REDUCE_WG);
+    dispatchAttentionKernel(
+      execution,
+      reduceKernel,
+      reducePipeline,
+      reduceBindGroup,
+      [reduceWgX, FLASH_HEAD_DIM_VECS, 1]
+    );
+    releaseAttentionUniform(execution, reduceUniform);
+  }
+
+  // Release intermediate buffers via the recorder's deferred cleanup so GPU
+  // work completes before they re-enter the pool. On the single-split path
+  // partialAcc IS the output buffer, so we skip it.
+  const intermediates = singleSplit ? [partialM, partialL] : [partialAcc, partialM, partialL];
+  if (execution.recorder) {
+    for (const buf of intermediates) {
+      execution.recorder.trackTemporaryBuffer(buf);
+    }
+  } else {
+    device.queue.onSubmittedWorkDone().then(() => {
+      for (const buf of intermediates) {
+        releaseBuffer(buf);
+      }
+    });
+  }
+
+  return createTensor(outputBuf, 'f32', [seqLen, numHeads, headDim], 'attention_flash_output');
+}
+
+// Single-pass flash-attention dispatcher (ORT-style). 7-binding contract —
+// same as attention_head256_f16kv. One kernel launch, no reduce pass.
+// Workgroups: (num_heads, ceil(seqLen / ORT_FLASH_WG), 1) with ORT_FLASH_WG=64.
+const ORT_FLASH_WG = 64;
+
+async function executeOrtFlashAttentionPrefill(recorder, Q, K, V, numHeads, headDim, options = {}) {
+  if (headDim !== FLASH_HEAD_DIM) {
+    throw new Error(`[OrtFlashAttention] headDim must be ${FLASH_HEAD_DIM}, got ${headDim}.`);
+  }
+  const execution = resolveAttentionExecution(recorder);
+  const {
+    seqLen = 1,
+    kvLen = seqLen,
+    numKVHeads = numHeads,
+    scale = 1.0 / Math.sqrt(headDim),
+    causal = true,
+    startPos = 0,
+    outputBuffer = null,
+    attnSoftcap = 0,
+    slidingWindow = 0,
+    kvLenBuffer = null,
+    kvStart = 0,
+    kvLayout = 'contiguous',
+    kvPageTable = null,
+    kvPageSize = 0,
+  } = options;
+
+  if (kvLayout !== 'contiguous') {
+    throw new Error(`[OrtFlashAttention] kvLayout must be "contiguous", got "${kvLayout}".`);
+  }
+
+  const device = execution.device;
+  const paddedHiddenSize = padToQ4KBlock(numHeads * headDim);
+  const outputSize = seqLen * paddedHiddenSize * 4;
+  const outputBuf = outputBuffer || acquireBuffer(outputSize, undefined, 'attention_ort_flash_output');
+
+  const uniform = createAttentionUniformBuffer(device, execution.recorder, {
+    numHeads,
+    numKVHeads,
+    headDim,
+    kvLen,
+    seqLen,
+    scale,
+    causal,
+    startPos,
+    attnSoftcap,
+    slidingWindow,
+    kvLenSource: kvLenBuffer ? 1 : 0,
+    kvStart,
+    pageSize: kvPageSize,
+    kvLayout: 0, // contiguous only
+  });
+
+  const kernel = new AttentionKernel(device);
+  const pipeline = await kernel.getPipeline('prefill_flash_ort_head256_f16kv');
+  const kvLenBinding = kvLenBuffer || getKvLenFallbackBuffer(device);
+  const pageTableBinding = kvPageTable || getPageTableFallbackBuffer(device);
+
+  const bindGroup = device.createBindGroup({
+    label: 'attention_ort_flash_prefill_bg',
+    layout: pipeline.getBindGroupLayout(0),
+    entries: [
+      { binding: 0, resource: { buffer: uniform } },
+      { binding: 1, resource: { buffer: Q.buffer } },
+      { binding: 2, resource: { buffer: K.buffer } },
+      { binding: 3, resource: { buffer: V.buffer } },
+      { binding: 4, resource: { buffer: outputBuf } },
+      { binding: 5, resource: { buffer: kvLenBinding } },
+      { binding: 6, resource: { buffer: pageTableBinding } },
+    ],
+  });
+
+  const numSeqTiles = Math.max(1, Math.ceil(seqLen / ORT_FLASH_WG));
+  const workgroups = [numHeads, numSeqTiles, 1];
+
+  if (execution.recorder) {
+    kernel.record(execution.recorder, pipeline, bindGroup, workgroups);
+  } else {
+    kernel.dispatch(pipeline, bindGroup, workgroups);
+  }
+
+  if (uniform) releaseUniformBuffer(uniform);
+  return createTensor(outputBuf, 'f32', [seqLen, numHeads, headDim], 'attention_ort_flash_output');
 }
 
 async function executeAttentionTiered(

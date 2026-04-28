@@ -1,3 +1,4 @@
+import { cloneJsonValue as cloneConfigTree } from '../../utils/clone-json.js';
 import { DEFAULT_LOADING_CONFIG } from './loading.schema.js';
 import { DEFAULT_SHARED_RUNTIME_CONFIG } from './shared-runtime.schema.js';
 import { DEFAULT_EMULATION_CONFIG, createEmulationConfig } from './emulation.schema.js';
@@ -24,6 +25,14 @@ export const DEFAULT_CHAT_TEMPLATE_CONFIG = Object.freeze({
   thinking: false,
 });
 
+export const DEFAULT_LARGE_WEIGHT_CONFIG = Object.freeze({
+  enabled: true,
+  safetyRatio: 0.9,
+  preferF16: true,
+  lmHeadChunkRows: null,
+  gpuResidentOverrides: null,
+});
+
 export const DEFAULT_RUNTIME_CONFIG = {
   shared: DEFAULT_SHARED_RUNTIME_CONFIG,
   loading: DEFAULT_LOADING_CONFIG,
@@ -39,7 +48,7 @@ export const DEFAULT_RUNTIME_CONFIG = {
     },
     compute: {},
     tokenizer: {},
-    largeWeights: {},
+    largeWeights: DEFAULT_LARGE_WEIGHT_CONFIG,
     kvcache: DEFAULT_KVCACHE_CONFIG,
     diffusion: {},
     energy: {},
@@ -48,9 +57,85 @@ export const DEFAULT_RUNTIME_CONFIG = {
     generation: {
       disableMultiTokenDecode: false,
     },
+    kernelPathPolicy: mergeKernelPathPolicy(undefined, {
+      mode: 'capability-aware',
+      sourceScope: ['model', 'manifest', 'config'],
+      onIncompatible: 'remap',
+    }),
     chatTemplate: DEFAULT_CHAT_TEMPLATE_CONFIG,
     session: {
       kvcache: DEFAULT_KVCACHE_CONFIG,
+      // "sync" (default): wait for each prefill chunk to finish on GPU before
+      //   recording the next. Required when profile timings are being
+      //   resolved and when low-memory constraints demand deterministic
+      //   buffer release per chunk.
+      // "async": queue each prefill chunk without waiting — GPU queue ordering
+      //   keeps commands correct and deferred cleanup releases tracked
+      //   buffers when work completes. Reduces CPU-GPU roundtrips; profile
+      //   paths override to sync automatically.
+      prefillChunkSubmitMode: 'sync',
+      // Number of transformer layers recorded per prefill command recorder
+      // before a chunk boundary fires. Larger values → fewer chunk
+      // transitions but longer intermediate-buffer lifetime. Default 4 is
+      // memory-conservative; profiles with known-safe memory can raise it.
+      prefillChunkLayers: 4,
+      // Opt into the flash-attention prefill kernel (head_dim=256, f16 KV,
+      // contiguous layout). Two-pass dispatch raises RDNA3 workgroup
+      // occupancy by KV-axis splitting. The kernel itself enforces head_dim
+      // and layout preconditions at runtime. Default false until parity is
+      // validated on target hardware.
+      useFlashPrefillAttention: false,
+      // Opt into the fused gate + up projection + GeGLU activation prefill
+      // kernel (replaces gate_proj + up_proj + gelu activation dispatches
+      // with a single fused compute pass). Requires f16 weights + gelu
+      // activation + no LoRA on gate/up. Default false until parity is
+      // validated on target hardware.
+      useFusedGateUpGelu: false,
+      // Opt into the register-tiled Q4_K prefill matmul kernel (64x64 outputs
+      // per workgroup via 4x4 register tile per thread). Amortizes Q4_K
+      // dequantization across 16x the outputs of q4_fused_batched_f16a,
+      // replacing ~1024x too many launched workgroups on prefill shapes.
+      // Applied only to Q4_K-weight matmuls with f16 activations, f16 output,
+      // hasSubgroups, M>=16. Default false until parity is validated.
+      useTiledQ4KPrefill: false,
+      // Force the loader to retain Q4_K packed weights alongside the
+      // dequantized dense buffer ("mixed" materialization mode). Without a
+      // fused projection kernel declared in the execution graph, the default
+      // is "dense" which drops the Q4_K buffer after dequant — preventing the
+      // FFN fusion rule from firing its `hasQ4KMaterialization=true` branch.
+      // Memory cost: ~50% extra weight storage for Q4_K matmul weights.
+      retainQ4KMaterialization: false,
+      // Opt into the WideTile Q4_K prefill matmul (adapted from ORT
+      // MatMulNBitsWideTile). Register-tiled accumulation, 1 thread per
+      // output column, TILE_M rows accumulated simultaneously. Dramatically
+      // fewer workgroups launched vs q4_fused_batched_f16 at prefill shapes.
+      // Requires f32 activations + Q4_K weights + shader-f16 + M >= TILE_M.
+      // Default false until correctness + perf parity validated on target
+      // hardware.
+      useWideTileQ4KPrefill: false,
+      // Opt into the single-pass flash attention prefill kernel adapted from
+      // ORT's flash_attention.wgsl.template. 64 threads = 64 queries per WG;
+      // private Q/O tiles, shared K/V tiles, online softmax, no reduce pass.
+      // At Gemma 4 E2B prefill=64 this dispatches 8 WGs total (vs ~32 for the
+      // split+reduce Doppler flash path). Requires head_dim=256, f16 KV,
+      // contiguous KV layout, seqLen > 1. Supersedes useFlashPrefillAttention
+      // when both flags are set (this path is picked first). Default false.
+      useOrtFlashPrefillAttention: false,
+      // Opt into the WideTile Q4_K matmul + residual fusion at the ffn_down
+      // + ffn_residual call site (dense.js). Eliminates one separate residual
+      // dispatch per layer (~0.85 ms bubble × 35 layers ≈ 30 ms prefill
+      // savings). Requires f32 activations + Q4_K weights retained + prefill.
+      // Default false until correctness + perf validated.
+      useWideTileResidualFusion: false,
+      // Opt into the RMSNorm + WideTile Q4_K matmul fusion at pre-matmul
+      // norm sites (input_norm→q/k/v_proj, pre_feedforward_norm→gate/up).
+      // Each fused call recomputes RMS internally (redundant across q/k/v
+      // but negligible) and skips the standalone rmsnorm dispatch upstream.
+      // Saves ~2 dispatches/layer × 35 layers = 70 dispatches × ~0.85 ms
+      // bubble ≈ 60 ms prefill savings. Requires f32 activations + Q4_K
+      // weights retained + prefill. Default false until wiring lands and
+      // correctness validates.
+      useFusedRmsnormWideTile: false,
     },
     executionPatch: {},
   },
@@ -65,13 +150,6 @@ export const DEFAULT_DOPPLER_CONFIG = {
   model: undefined,
   runtime: DEFAULT_RUNTIME_CONFIG,
 };
-
-function cloneConfigTree(value) {
-  if (typeof structuredClone === 'function') {
-    return structuredClone(value);
-  }
-  return JSON.parse(JSON.stringify(value));
-}
 
 // =============================================================================
 // Factory Function
@@ -297,7 +375,7 @@ function mergeInferenceConfig(
     speculative: { ...base.speculative, ...overrides.speculative },
     generation: { ...base.generation, ...overrides.generation },
     pipeline: overrides.pipeline ?? base.pipeline,
-    kernelPath: chooseDefined(overrides.kernelPath, base.kernelPath),
+    kernelPath: mergeRuntimeKernelPath(base.kernelPath, overrides.kernelPath),
     kernelPathSource: overrides.kernelPathSource ?? base.kernelPathSource,
     kernelPathPolicy: mergeKernelPathPolicy(baseKernelPathPolicy, overrideKernelPathPolicy),
     chatTemplate: mergeShallowObject(base.chatTemplate, overrides.chatTemplate),
@@ -323,6 +401,32 @@ function mergeInferenceConfig(
     // Model-specific inference overrides (merged with manifest.inference at load time)
     modelOverrides: overrides.modelOverrides ?? base.modelOverrides,
   };
+}
+
+function mergeRuntimeKernelPath(
+  baseKernelPath,
+  overrideKernelPath
+) {
+  const kernelPath = chooseDefined(overrideKernelPath, baseKernelPath);
+  assertRuntimeKernelPath(kernelPath);
+  return kernelPath;
+}
+
+function assertRuntimeKernelPath(kernelPath) {
+  if (kernelPath === undefined || kernelPath === null) {
+    return;
+  }
+  if (typeof kernelPath === 'string') {
+    throw new Error(
+      'DopplerConfigError: runtime.inference.kernelPath no longer accepts string registry IDs. ' +
+      'Use an inline kernel path object generated from execution-v1, or leave kernelPath null.'
+    );
+  }
+  if (typeof kernelPath !== 'object' || Array.isArray(kernelPath)) {
+    throw new Error(
+      'DopplerConfigError: runtime.inference.kernelPath must be an inline kernel path object or null.'
+    );
+  }
 }
 
 function mergeKernelThresholds(
@@ -355,6 +459,9 @@ function mergeDebugConfig(
     logLevel: { ...base.logLevel, ...overrides.logLevel },
     trace: { ...base.trace, ...overrides.trace },
     pipeline: { ...base.pipeline, ...overrides.pipeline },
+    loader: { ...base.loader, ...overrides.loader },
+    matmul: { ...base.matmul, ...overrides.matmul },
+    kernelTrace: { ...base.kernelTrace, ...overrides.kernelTrace },
     probes: overrides.probes ?? base.probes,
     profiler: { ...base.profiler, ...overrides.profiler },
     perfGuards: { ...base.perfGuards, ...overrides.perfGuards },

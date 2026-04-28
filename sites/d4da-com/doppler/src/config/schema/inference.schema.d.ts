@@ -282,9 +282,9 @@ export interface InferenceConfigSchema {
   /** Chat template for instruct models */
   chatTemplate?: ChatTemplateSchema;
   /**
-   * Kernel path for explicit kernel dispatch ordering.
-   * Specifies exactly which kernels run, in what order, with what configs.
-   * Can be a registered kernel-path ID (e.g., 'gemma2-q4k-fused-f32a') or inline KernelPathSchema.
+   * Inline kernel path for explicit kernel dispatch ordering.
+   * String registry IDs were removed; execution-v1 manifests normally derive
+   * this object during compile. Use null for no explicit override.
    */
   kernelPath?: KernelPathRef;
 }

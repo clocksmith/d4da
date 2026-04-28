@@ -208,7 +208,7 @@ export function applyModelBatchingRuntimeDefaults(runtimeConfig, manifest, model
     runtimeConfig,
     manifest,
     runtimeOverrides,
-    arguments.length > 3
+    runtimeOverrides != null
   );
   if (!patch) {
     return runtimeConfig;
@@ -266,10 +266,29 @@ export function applyModelBatchingRuntimeDefaults(runtimeConfig, manifest, model
   dl.readbackMode = resolvedReadbackMode;
   patch.batching.readbackMode = resolvedReadbackMode;
 
+  // Promote the resolved session and manifest largeWeights into runtimeConfig
+  // so existing pipeline reads of getRuntimeConfig().inference.session.* and
+  // .largeWeights.* pick up per-model values. buildResolvedDecodeLoopRuntimePatch()
+  // already applied runtime-over-manifest session precedence field-by-field.
+  // For largeWeights, an explicit runtime array wins, including [] to disable
+  // manifest gpu-resident overrides on constrained verification hosts.
+  const manifestInf = manifest?.inference ?? {};
+  const manifestLargeWeights = manifestInf.largeWeights;
+  const runtimeLargeWeightsOverrides =
+    runtimeConfig?.inference?.largeWeights?.gpuResidentOverrides;
+  const hasRuntimeLargeWeightsOverride = Array.isArray(runtimeLargeWeightsOverrides);
+  const largeWeightsPatch = (!hasRuntimeLargeWeightsOverride
+    && manifestLargeWeights && typeof manifestLargeWeights === 'object'
+    && Array.isArray(manifestLargeWeights.gpuResidentOverrides)
+    && manifestLargeWeights.gpuResidentOverrides.length > 0)
+    ? { gpuResidentOverrides: manifestLargeWeights.gpuResidentOverrides }
+    : null;
+
   const nextRuntimeConfig = mergeRuntimeValues(runtimeConfig, {
     inference: {
       session: patch.session,
       batching: patch.batching,
+      ...(largeWeightsPatch ? { largeWeights: largeWeightsPatch } : {}),
     },
   });
   log.info(
@@ -425,8 +444,6 @@ function summarizeUnsupportedKernelUsages(usages) {
 }
 
 function assertKernelPathFeatureCompatibility(
-  configuredKernelPathRef,
-  effectiveKernelPathRef,
   resolvedKernelPath,
   kernelPathSource,
   capabilities,
@@ -439,16 +456,13 @@ function assertKernelPathFeatureCompatibility(
   const policyAllowsSource = kernelPathPolicy.mode === 'capability-aware'
     && sourceScope.includes(kernelPathSource);
   const remapRequested = policyAllowsSource && kernelPathPolicy.onIncompatible === 'remap';
-  const remapApplied = typeof configuredKernelPathRef === 'string'
-    && typeof effectiveKernelPathRef === 'string'
-    && configuredKernelPathRef !== effectiveKernelPathRef;
   const summary = summarizeUnsupportedKernelUsages(unsupportedUsages);
 
-  if (remapRequested && !remapApplied) {
+  if (remapRequested) {
     throw new Error(
       `KernelPath "${resolvedKernelPath?.id ?? 'unknown'}" requires unsupported GPU features (${summary}) ` +
-      `and no explicit auto-select remap matched for source "${kernelPathSource}". ` +
-      'Add a kernel-path remap rule or choose a compatible kernelPath.'
+      `for source "${kernelPathSource}". String registry remaps are removed; use execution graph ` +
+      'capability transforms or choose a compatible inline kernelPath.'
     );
   }
 
@@ -748,8 +762,6 @@ export function resolveKernelPathState(options) {
 
     if (capabilities) {
       assertKernelPathFeatureCompatibility(
-        configuredKernelPathRef,
-        configuredKernelPathRef,
         resolvedKernelPath,
         kernelPathSource,
         capabilities,
@@ -788,12 +800,6 @@ export function activateKernelPathState(kernelPathState) {
     kernelPathState?.kernelPathSource ?? 'none',
     kernelPathState?.kernelPathPolicy ?? null
   );
-}
-
-export function resolveAndActivateKernelPath(options) {
-  const state = resolveKernelPathState(options);
-  activateKernelPathState(state);
-  return state;
 }
 
 export async function initTokenizerFromManifest(manifest, baseUrl, storageContext = null) {

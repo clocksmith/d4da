@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
-export const DEFAULT_HF_REPO_ID = 'Clocksmith/rdrr';
+const DEFAULT_HF_REPO_ID = 'Clocksmith/rdrr';
 export const DEFAULT_HF_REGISTRY_PATH = 'registry/catalog.json';
 export const DEFAULT_HF_REGISTRY_URL = `https://huggingface.co/${DEFAULT_HF_REPO_ID}/resolve/main/${DEFAULT_HF_REGISTRY_PATH}`;
 
@@ -10,15 +10,11 @@ export function normalizeText(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-export function normalizeToken(value) {
-  return normalizeText(value).toLowerCase();
-}
-
-export function normalizeRepoPath(value) {
+function normalizeRepoPath(value) {
   return normalizeText(value).replace(/^\/+/, '');
 }
 
-export function detectDefaultExternalModelsRoot() {
+function detectDefaultExternalModelsRoot() {
   const envRoot = normalizeText(process.env.DOPPLER_EXTERNAL_MODELS_ROOT);
   if (envRoot) {
     return envRoot;
@@ -137,7 +133,7 @@ export function collectDuplicateModelIds(models) {
   return [...duplicates].sort((a, b) => a.localeCompare(b));
 }
 
-export function sortCatalogEntries(models) {
+function sortCatalogEntries(models) {
   models.sort((left, right) => {
     const leftSort = Number.isFinite(Number(left?.sortOrder)) ? Number(left.sortOrder) : Number.MAX_SAFE_INTEGER;
     const rightSort = Number.isFinite(Number(right?.sortOrder)) ? Number(right.sortOrder) : Number.MAX_SAFE_INTEGER;
@@ -208,6 +204,10 @@ export function buildHostedRegistryPayload(payload, revisionOverrides = new Map(
     ? source.models
       .filter((entry) => isHostedRegistryApprovedEntry(entry))
       .map((entry) => {
+        const shapeErrors = validateRegistryEntryArtifactIdentity(entry, 'for hosted registry entries');
+        if (shapeErrors.length > 0) {
+          throw new Error(shapeErrors.join('\n'));
+        }
         const modelId = normalizeText(entry?.modelId);
         const revisionOverride = normalizeText(normalizedOverrides.get(modelId));
         if (revisionOverride) {
@@ -235,6 +235,26 @@ export function extractCommitShaFromUrl(value) {
   return directMatch ? directMatch[1].toLowerCase() : '';
 }
 
+function validateRegistryEntryArtifactIdentity(entry, suffix) {
+  const errors = [];
+  const modelId = normalizeText(entry?.modelId) || 'unknown-model';
+  for (const field of ['sourceCheckpointId', 'weightPackId', 'manifestVariantId']) {
+    if (!normalizeText(entry?.[field])) {
+      errors.push(`${modelId}: ${field} is required ${suffix}`);
+    }
+  }
+  if (entry?.artifactCompleteness !== 'complete') {
+    errors.push(`${modelId}: artifactCompleteness must be "complete" ${suffix}`);
+  }
+  if (entry?.runtimePromotionState !== 'manifest-owned') {
+    errors.push(`${modelId}: runtimePromotionState must be "manifest-owned" ${suffix}`);
+  }
+  if (typeof entry?.weightsRefAllowed !== 'boolean') {
+    errors.push(`${modelId}: weightsRefAllowed must be a boolean ${suffix}`);
+  }
+  return errors;
+}
+
 export function validateLocalHfEntryShape(entry) {
   const errors = [];
   const modelId = normalizeText(entry?.modelId) || 'unknown-model';
@@ -248,6 +268,7 @@ export function validateLocalHfEntryShape(entry) {
   if (!hfSpec.path) {
     errors.push(`${modelId}: hf.path is required when lifecycle.availability.hf=true`);
   }
+  errors.push(...validateRegistryEntryArtifactIdentity(entry, 'when lifecycle.availability.hf=true'));
   return errors;
 }
 

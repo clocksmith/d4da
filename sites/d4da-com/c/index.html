@@ -4,2041 +4,926 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>d4da.com : Doppler → Doe → Cerebras</title>
+  <title>d4da.com : browser models to Cerebras wafers</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
   <style>
     :root {
-      --doppler: #C73E3E;
-      --doe-blue: #2B6CB0;
-      --doe-light-blue: #90B8DC;
-      --doe-purple: #6B46C1;
-      --doe-light-purple: #B8A0E0;
-      --cerebras: #F05A28;
-      --cerebras-light: #FDBA8C;
-      --cerebras-charcoal: #252525;
-      --gray: #64748B;
-      --light-gray: #CBD5E1;
-      --gold: #D69E2E;
+      /* Lane palette — each color encodes one meaning */
+      --doppler: #C73E3E;        /* red — reference / browser */
+      --doe: #2B6CB0;            /* blue — semantics / IR */
+      --doe-validate: #6B46C1;   /* purple — receipt / validation */
+      --cerebras: #E55A1F;       /* orange — target / wafer */
+
+      /* Tone */
+      --ink: #0F172A;
+      --body: #334155;
+      --muted: #64748B;
+      --line: #E2E8F0;
+      --hairline: #EEF2F7;
+      --bg: #FAFAFA;
       --surface: #FFFFFF;
-      --surface-soft: #F8FAFC;
-      --surface-muted: #F1F5F9;
-      --surface-blue: #EBF4FB;
-      --surface-purple: #F5F0FF;
-      --surface-gold: #FFFBEB;
-      --surface-orange: #FFFAF0;
-      --line-soft: #EDF2F7;
-      --bg: #F7FAFC;
-      --line: #CBD5E0;
-      --body: #4A5568;
-      --ink: #1A202C;
-      --doppler-wash: rgba(199, 62, 62, 0.06);
-      --doppler-code: rgba(199, 62, 62, 0.08);
-      --doe-wash: rgba(43, 108, 176, 0.06);
-      --doe-code: rgba(43, 108, 176, 0.08);
-      --doe-blue-soft: rgba(43, 108, 176, 0.15);
-      --cerebras-soft: rgba(240, 90, 40, 0.15);
-      --gray-soft: rgba(100, 116, 139, 0.15);
-      --gray-code: rgba(100, 116, 139, 0.12);
+
+      /* Subtle washes — only inside active boxes */
+      --red-wash: rgba(199, 62, 62, 0.035);
+      --blue-wash: rgba(43, 108, 176, 0.035);
+      --purple-wash: rgba(107, 70, 193, 0.04);
+      --orange-wash: rgba(229, 90, 31, 0.035);
+
+      /* Lane-tinted hairlines (full-perimeter borders) */
+      --red-edge: rgba(199, 62, 62, 0.42);
+      --blue-edge: rgba(43, 108, 176, 0.42);
+      --purple-edge: rgba(107, 70, 193, 0.42);
+      --orange-edge: rgba(229, 90, 31, 0.42);
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     html {
       scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      margin: 0;
       background: var(--bg);
       color: var(--body);
-      margin: 0;
-      line-height: 1.55;
+      font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
       -webkit-font-smoothing: antialiased;
     }
 
-    .deck {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 3rem 1.5rem 6rem;
-    }
-
-    .deck-title {
-      font-size: 1.05rem;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--gray);
-      margin: 0 0 0.5rem;
-      font-weight: 500;
-    }
-
-    .deck-tag {
-      font-size: 2rem;
-      font-weight: 700;
+    a {
       color: var(--ink);
-      margin: 0 0 3rem;
+      text-decoration: none;
+      border-bottom: 1px dotted var(--line);
+    }
+    a:hover { border-bottom-color: var(--ink); }
+
+    h1, h2, h3 {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      color: var(--ink);
+      font-weight: 600;
       letter-spacing: -0.02em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.1rem, 4.4vw, 3.4rem);
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(1.4rem, 2.4vw, 1.95rem);
       line-height: 1.2;
     }
 
-    .deck-tag .arr {
-      color: var(--gold);
-      margin: 0 0.4rem;
-    }
-
-    .deck-tag .red {
-      color: var(--doppler);
-    }
-
-    .deck-tag .blue {
-      color: var(--doe-blue);
-    }
-
-    .deck-tag .or {
-      color: var(--cerebras);
-    }
-
-    .slide {
-      margin: 0 0 5rem;
-      padding-top: 1rem;
-    }
-
-    .slide-header {
-      display: flex;
-      align-items: baseline;
-      gap: 1rem;
-      margin-bottom: 1.25rem;
-    }
-
-    .slide-num {
-      font-size: 0.75rem;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--gray);
-      font-weight: 600;
-      font-feature-settings: "tnum";
-    }
-
-    .slide-title {
-      font-size: 1.4rem;
-      font-weight: 600;
-      color: var(--ink);
+    h3 {
       margin: 0;
-      line-height: 1.3;
+      font-size: 1rem;
+      font-weight: 600;
     }
 
-    .visual {
-      background: var(--surface);
-      border-radius: 14px;
-      padding: 2.5rem 2rem;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 4px 12px rgba(0, 0, 0, 0.04);
-      margin-bottom: 1.25rem;
-      overflow-x: auto;
+    code, pre, .mono {
+      font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
     }
 
-    .caption {
-      color: var(--body);
-      font-size: 0.95rem;
+    :not(pre) > code {
+      padding: 0.1rem 0.32rem;
+      border-radius: 3px;
+      background: var(--hairline);
+      color: var(--ink);
+      font-size: 0.86em;
+    }
+
+    pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+      border-radius: 0;
+    }
+
+    .page {
+      width: min(1100px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 4rem 0 5rem;
+    }
+
+    /* HERO -------------------------------------------------- */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(260px, 0.42fr);
+      gap: 1.4rem;
+      align-items: end;
+      margin: 0 0 2.5rem;
+    }
+
+    .hero-main {
       max-width: 760px;
     }
 
-    .caption p {
-      margin: 0 0 0.6rem;
-    }
-
-    .caption strong {
-      color: var(--ink);
-      font-weight: 600;
-    }
-
-    code {
-      font-family: "SF Mono", Menlo, Consolas, monospace;
-      font-size: 0.85em;
-      background: var(--surface-muted);
-      padding: 1px 5px;
-      border-radius: 3px;
-      color: var(--ink);
-    }
-
-    /* Shared chip / box styles */
-    .chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 0.4rem 0.8rem;
-      border-radius: 6px;
-      font-weight: 500;
-      font-size: 0.825rem;
-      color: var(--surface);
-      line-height: 1;
-    }
-
-    .chip.doppler {
-      background: var(--doppler);
-    }
-
-    .chip.doe-blue {
-      background: var(--doe-blue);
-    }
-
-    .chip.doe-purple {
-      background: var(--doe-purple);
-    }
-
-    .chip.cerebras {
-      background: var(--cerebras);
-    }
-
-    .chip.gold {
-      background: var(--gold);
-      color: var(--ink);
-    }
-
-    .chip.gray {
-      background: var(--gray);
-    }
-
-    .chip.outline {
-      background: var(--surface);
-      color: var(--gray);
-      border: 1px solid var(--line);
-    }
-
-    .card,
-    .flow-node,
-    .pane,
-    .decision-card,
-    .loop-node {
-      border-radius: 10px;
-      padding: 1.1rem 1.25rem;
-      background: var(--surface);
-      border: 1px solid var(--line);
-    }
-
-    .card {
-      min-height: 100%;
-    }
-
-    .card.doppler {
-      border-color: var(--doppler);
-    }
-
-    .card.doppler .card-tag {
-      color: var(--doppler);
-    }
-
-    .card.doe-blue {
-      border-color: var(--doe-blue);
-    }
-
-    .card.doe-blue .card-tag {
-      color: var(--doe-blue);
-    }
-
-    .card.doe-purple {
-      border-color: var(--doe-purple);
-    }
-
-    .card.doe-purple .card-tag {
-      color: var(--doe-purple);
-    }
-
-    .card.cerebras {
-      border-color: var(--cerebras);
-    }
-
-    .card.cerebras .card-tag {
-      color: var(--cerebras);
-    }
-
-    .card.gold {
-      border-color: var(--gold);
-      background: var(--surface-gold);
-    }
-
-    .card.gold .card-tag {
-      color: var(--gold);
-    }
-
-    .card.gray {
-      border-color: var(--light-gray);
-      background: var(--surface-soft);
-    }
-
-    .card.gray .card-tag {
-      color: var(--gray);
-    }
-
-    .card-tag {
+    .eyebrow {
+      margin: 0 0 1rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
       font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .hero-copy {
+      max-width: 680px;
+      margin: 1.4rem 0 0;
+      color: var(--body);
+      font-size: 1.08rem;
+      line-height: 1.6;
+    }
+
+    .hero-copy strong { color: var(--ink); }
+
+    .model-shelf {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .model-card {
+      padding: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .model-card.gemma { background: var(--red-wash); border-color: var(--red-edge); }
+    .model-card.qwen { background: var(--purple-wash); border-color: var(--purple-edge); }
+
+    .model-label {
+      display: block;
+      margin-bottom: 0.42rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem;
+      font-weight: 500;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      font-weight: 700;
-      margin-bottom: 0.4rem;
     }
 
-    .card-title {
-      font-size: 1rem;
-      font-weight: 600;
+    .model-card strong {
+      display: block;
       color: var(--ink);
-      margin: 0 0 0.35rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.08;
     }
 
-    .card-body {
-      font-size: 0.86rem;
+    .model-card span:last-child {
+      display: block;
+      margin-top: 0.42rem;
       color: var(--body);
-      margin: 0;
+      font-size: 0.86rem;
       line-height: 1.45;
     }
 
-    /* ===== 01 cover ===== */
-    .cover-stack {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 1rem;
-      margin-bottom: 1.5rem;
+    /* References render as actual links — no box, label as quiet prefix */
+    .btn {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.42rem;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      color: var(--doe-validate);
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.94rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color 140ms, color 140ms;
     }
 
-    .cover-arrow {
-      text-align: center;
-      color: var(--gold);
-      font-size: 1.5rem;
-      font-weight: 600;
+    .btn:hover { border-bottom-color: var(--doe-validate); }
+
+    .btn-label {
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
     }
 
-    .path-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
+    /* SECTIONS — hairline rule + lane cap ------------------- */
+    section {
+      position: relative;
+      margin: 0 0 3.5rem;
+      padding-top: 2.5rem;
+      border-top: 1px solid var(--line);
     }
 
-    .path-card {
-      border-radius: 10px;
-      padding: 1.25rem;
-      background: var(--surface);
-      border: 2px dashed var(--cerebras);
-      text-align: center;
+    section::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 0;
+      width: 56px;
+      height: 4px;
+      background: var(--cap, var(--ink));
     }
 
-    .path-card .label {
+    section.lane-red { --cap: var(--doppler); }
+    section.lane-blue { --cap: var(--doe); }
+    section.lane-purple { --cap: var(--doe-validate); }
+    section.lane-orange { --cap: var(--cerebras); }
+    section.lane-neutral { --cap: var(--ink); }
+
+    .section-head {
+      max-width: 860px;
+      margin-bottom: 1.6rem;
+    }
+
+    .kicker {
+      margin: 0 0 0.7rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
       font-size: 0.7rem;
+      font-weight: 500;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: var(--cerebras);
-      font-weight: 700;
     }
 
-    .path-card .text {
+    .section-note {
+      max-width: 640px;
+      margin: 0.65rem 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .lane-word {
+      font-weight: 600;
+    }
+
+    .lane-word.red { color: var(--doppler); }
+    .lane-word.blue { color: var(--doe); }
+    .lane-word.orange { color: var(--cerebras); }
+
+    /* CARDS — flat hairline, lane-tinted full perimeter ----- */
+    .card {
+      position: relative;
+      padding: 1.15rem 1.25rem 1.3rem;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .card.red.active { background: var(--red-wash); border-color: var(--red-edge); }
+    .card.blue.active { background: var(--blue-wash); border-color: var(--blue-edge); }
+    .card.purple.active { background: var(--purple-wash); border-color: var(--purple-edge); }
+    .card.orange.active { background: var(--orange-wash); border-color: var(--orange-edge); }
+
+    .card-title {
+      margin: 0.7rem 0 0.45rem;
+      color: var(--ink);
+      font-family: 'Space Grotesk', sans-serif;
       font-size: 1.05rem;
       font-weight: 600;
-      color: var(--ink);
-      margin-top: 0.4rem;
     }
 
-    .path-card .sub {
-      font-size: 0.82rem;
-      color: var(--body);
-      margin-top: 0.25rem;
+    .card-copy {
+      margin: 0;
+      font-size: 0.94rem;
     }
 
-    .ask-line {
-      font-size: 0.7rem;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--gray);
-      font-weight: 700;
-      margin-bottom: 0.75rem;
-    }
-
-    /* ===== 02 glossary ===== */
-    .gloss-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 0.75rem;
-    }
-
-    @media (max-width: 800px) {
-      .gloss-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
-
-    .gloss-grid .card {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .gloss-grid .backends {
-      margin-top: 0.5rem;
-      display: flex;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-
-    .gloss-grid .backends .mini {
+    /* TAGS — outline only, lane-colored --------------------- */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.18rem 0.5rem;
+      font-family: 'Space Grotesk', sans-serif;
       font-size: 0.65rem;
-      padding: 2px 5px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      border: 1px solid currentColor;
       border-radius: 3px;
-      background: var(--doe-light-blue);
-      color: var(--surface);
-      font-weight: 500;
+      background: transparent;
+      color: var(--muted);
     }
+    .tag.red { color: var(--doppler); }
+    .tag.blue { color: var(--doe); }
+    .tag.purple { color: var(--doe-validate); }
+    .tag.orange { color: var(--cerebras); }
 
-    /* ===== 03 problem ===== */
+    /* PROBLEM GRID ------------------------------------------ */
     .problem-grid {
       display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      gap: 1rem;
-      align-items: center;
-      margin-bottom: 1.25rem;
-    }
-
-    .opaque-box {
-      background: var(--gray);
-      color: var(--surface);
-      padding: 1.5rem;
-      border-radius: 10px;
-      text-align: center;
-    }
-
-    .opaque-box .signal {
-      font-size: 0.7rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      opacity: 0.8;
-    }
-
-    .opaque-box .body {
-      font-family: "SF Mono", Menlo, monospace;
-      font-size: 1rem;
-      margin-top: 0.4rem;
-      opacity: 0.6;
-    }
-
-    .opaque-box .hint {
-      font-size: 0.75rem;
-      margin-top: 0.6rem;
-      opacity: 0.7;
-      font-style: italic;
-    }
-
-    .exposed-box {
-      background: var(--surface);
-      border: 2px solid var(--doe-blue);
-      padding: 1.25rem;
-      border-radius: 10px;
-    }
-
-    .exposed-box .signal {
-      font-size: 0.7rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--doe-blue);
-      font-weight: 700;
-    }
-
-    .slot-grid {
-      display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 5px;
-      margin-top: 0.6rem;
+      gap: 1rem;
     }
 
-    .slot {
-      background: var(--surface-blue);
-      color: var(--doe-blue);
-      padding: 5px 8px;
-      border-radius: 4px;
-      font-size: 0.78rem;
-      font-family: "SF Mono", Menlo, monospace;
-    }
-
-    .vs-arrow {
-      font-size: 1.2rem;
-      color: var(--gold);
-      font-weight: 700;
-    }
-
-    .pe-grid {
-      background: var(--cerebras);
-      color: var(--surface);
-      padding: 0.75rem 1rem;
-      border-radius: 8px;
-      text-align: center;
-      font-weight: 600;
-    }
-
-    /* ===== 04 stack overview funnel ===== */
-    .funnel {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1.25rem;
-    }
-
-    .funnel-row {
-      display: flex;
-      align-items: center;
-      gap: 1.5rem;
-      width: 100%;
-    }
-
-    .funnel-row .main {
-      flex: 1;
-    }
-
-    .funnel-row .branch {
-      width: 220px;
-    }
-
-    .funnel-card {
-      width: 100%;
-      padding: 1.1rem 1.4rem;
-      border-radius: 10px;
-      color: var(--surface);
-      text-align: center;
-    }
-
-    .funnel-card.doppler {
-      background: var(--doppler);
-    }
-
-    .funnel-card.doe-blue {
-      background: var(--doe-blue);
-    }
-
-    .funnel-card.doe-purple {
-      background: var(--doe-purple);
-    }
-
-    .funnel-card.cerebras {
-      background: var(--cerebras);
-    }
-
-    .funnel-card .t {
-      font-size: 0.95rem;
-      font-weight: 600;
-    }
-
-    .funnel-card .s {
-      font-size: 0.78rem;
-      opacity: 0.9;
-      margin-top: 0.2rem;
-    }
-
-    .funnel-arrow {
-      color: var(--gold);
-      font-size: 1.5rem;
-      font-weight: 700;
-    }
-
-    .oracle-box {
-      border: 1px dashed var(--doe-light-blue);
+    /* PARITY LOOP / PIPELINE — hero artifact --------------- */
+    .diagram {
+      padding: 1.4rem;
       background: var(--surface);
-      border-radius: 8px;
-      padding: 0.75rem;
-    }
-
-    .oracle-box .label {
-      font-size: 0.65rem;
-      letter-spacing: 0.14em;
-      color: var(--gray);
-      text-transform: uppercase;
-      font-weight: 600;
-    }
-
-    .oracle-chips {
-      display: flex;
-      gap: 4px;
-      flex-wrap: wrap;
-      margin-top: 0.4rem;
-    }
-
-    .oracle-chip {
-      font-size: 0.7rem;
-      padding: 3px 6px;
-      border-radius: 4px;
-      background: var(--doe-light-blue);
-      color: var(--surface);
-      font-weight: 500;
-    }
-
-    /* ===== 04a architecture mapping ===== */
-    .arch-table {
-      display: grid;
-      grid-template-columns: 1.15fr 1fr 1.25fr 1.3fr;
-      gap: 0;
-      border-radius: 10px;
-      overflow: hidden;
       border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
-    .arch-h {
-      padding: 0.75rem 1rem;
-      font-weight: 700;
-      font-size: 0.76rem;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--surface);
-    }
-
-    .arch-h.doppler {
-      background: var(--doppler);
-    }
-
-    .arch-h.gray {
-      background: var(--gray);
-    }
-
-    .arch-h.doe-blue {
-      background: var(--doe-blue);
-    }
-
-    .arch-h.gold {
-      background: var(--gold);
-      color: var(--ink);
-    }
-
-    .arch-cell {
-      padding: 0.7rem 0.9rem;
-      border-top: 1px solid var(--line);
-      font-size: 0.82rem;
-    }
-
-    .arch-cell code {
-      background: var(--doppler-code);
-    }
-
-    .arch-cell.py {
-      background: var(--surface-muted);
-      color: var(--gray);
-      font-style: italic;
-    }
-
-    .arch-cell.py code {
-      background: var(--gray-code);
-      color: var(--gray);
-      font-style: normal;
-    }
-
-    .arch-cell.r code {
-      background: var(--doe-code);
-    }
-
-    .arch-cell.r {
-      background: var(--surface-soft);
-    }
-
-    .arch-cell.why {
-      background: var(--surface-gold);
-      color: var(--body);
-      font-size: 0.8rem;
-    }
-
-    .arch-cell a {
-      color: inherit;
-      text-decoration: none;
-      border-bottom: 1px dotted currentColor;
-    }
-
-    .arch-cell a:hover {
-      border-bottom-style: solid;
-    }
-
-    .arch-cell .src {
-      display: block;
-      font-size: 0.72rem;
-      margin-top: 4px;
-      opacity: 0.7;
-      font-family: "SF Mono", Menlo, monospace;
-    }
-
-    /* ===== 04b component flow ===== */
-    .flow-cols {
+    .pipeline {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 0.5rem;
+      grid-template-columns: repeat(5, minmax(150px, 1fr));
+      gap: 0.85rem;
+      min-width: 820px;
       align-items: stretch;
     }
 
-    @media (max-width: 1000px) {
-      .flow-cols {
-        grid-template-columns: repeat(3, 1fr);
-      }
-
-      .flow-edges {
-        display: none;
-      }
+    .pipe-node {
+      position: relative;
+      min-height: 158px;
+      padding: 1rem;
+      background: var(--node-bg, var(--surface));
+      border: 1px solid var(--node-edge, var(--line));
+      border-radius: 5px;
     }
 
-    .flow-col {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
+    .pipe-node.red { --node-bg: var(--red-wash); --node-edge: var(--red-edge); }
+    .pipe-node.blue { --node-bg: var(--blue-wash); --node-edge: var(--blue-edge); }
+    .pipe-node.purple { --node-bg: var(--purple-wash); --node-edge: var(--purple-edge); }
+    .pipe-node.orange { --node-bg: var(--orange-wash); --node-edge: var(--orange-edge); }
 
-    .flow-col .col-h {
-      font-size: 0.7rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      font-weight: 700;
-      text-align: center;
-      padding: 0.5rem 0;
-      border-radius: 6px 6px 0 0;
-      color: var(--surface);
-      margin-bottom: 0.25rem;
-    }
-
-    .flow-col .col-h.doppler {
-      background: var(--doppler);
-    }
-
-    .flow-col .col-h.gold {
-      background: var(--gold);
-      color: var(--ink);
-    }
-
-    .flow-col .col-h.doe-blue {
-      background: var(--doe-blue);
-    }
-
-    .flow-col .col-h.cerebras {
-      background: var(--cerebras);
-    }
-
-    .flow-node {
-      border-radius: 6px;
-      padding: 0.55rem 0.65rem;
-      font-size: 0.74rem;
-      line-height: 1.35;
-    }
-
-    .flow-node.bundle {
-      border-color: var(--gold);
-      background: var(--surface-gold);
-    }
-
-    .flow-node code {
-      font-size: 0.95em;
-      background: transparent;
-      padding: 0;
-      color: var(--ink);
-    }
-
-    .flow-node .nt {
-      font-weight: 600;
-      color: var(--ink);
-      display: block;
-    }
-
-    .flow-node .nh {
-      font-size: 0.68rem;
-      color: var(--gray);
-      margin-top: 2px;
-    }
-
-    .flow-edges {
+    .pipe-node:not(:last-child)::after {
+      content: '→';
+      position: absolute;
+      top: 50%;
+      right: -0.95rem;
+      z-index: 2;
+      width: 1.4rem;
+      height: 1.4rem;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 0.5rem;
-      margin-top: 0.5rem;
-      padding: 0 12.5%;
-    }
-
-    .flow-edge {
-      text-align: center;
-      font-size: 0.7rem;
-      color: var(--gold);
-      font-weight: 600;
-      font-style: italic;
-    }
-
-    .flow-sinks {
-      display: flex;
-      gap: 1rem;
-      justify-content: flex-end;
-      margin-top: 1rem;
-    }
-
-    .flow-sink {
-      padding: 0.5rem 0.85rem;
-      border-radius: 6px;
+      place-items: center;
+      transform: translateY(-50%);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      color: var(--ink);
+      font-family: 'JetBrains Mono', monospace;
       font-size: 0.78rem;
-      color: var(--surface);
       font-weight: 500;
     }
 
-    .flow-sink.doe-purple {
-      background: var(--doe-purple);
+    .pipe-title {
+      margin: 0.6rem 0 0.4rem;
+      color: var(--ink);
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
     }
 
-    .flow-sink.cerebras {
-      background: var(--cerebras);
+    .pipe-body {
+      font-size: 0.86rem;
+      color: var(--body);
+      line-height: 1.5;
     }
 
-    /* ===== 05 hardware primer table ===== */
-    .compare-table {
+    .pipe-link {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0.4rem;
+      margin-top: 0.85rem;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      color: var(--doe-validate);
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.84rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color 140ms;
+    }
+    .pipe-link:hover { border-bottom-color: var(--doe-validate); }
+    .pipe-link .btn-label { font-size: 0.58rem; }
+
+    /* TABLE — flat, lane via colored first cell ------------ */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+    }
+
+    table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.86rem;
+      min-width: 760px;
+      font-size: 0.92rem;
     }
 
-    .compare-table th,
-    .compare-table td {
+    th, td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--hairline);
       text-align: left;
-      padding: 0.75rem 0.85rem;
-      border-bottom: 1px solid var(--line);
       vertical-align: top;
     }
 
-    .compare-table th {
-      background: var(--surface-muted);
-      font-weight: 700;
+    th {
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      border-bottom-color: var(--line);
+    }
+
+    tbody tr td:first-child {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      color: var(--rail, var(--ink));
+    }
+
+    tbody tr.red { --rail: var(--doppler); }
+    tbody tr.blue { --rail: var(--doe); }
+    tbody tr.purple { --rail: var(--doe-validate); }
+    tbody tr.orange { --rail: var(--cerebras); }
+
+    tbody tr.fit td:first-child {
+      color: var(--doe-validate);
+    }
+    tbody tr.fit { background: var(--purple-wash); }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* CODE PANELS ---------------------------------------- */
+    .comparison {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .comparison + .comparison {
+      margin-top: 1rem;
+    }
+
+    .code-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .code-panel.red {
+      border-color: var(--red-edge);
+      --code-rail: var(--doppler);
+      --code-edge: var(--red-edge);
+      --code-head-bg: var(--red-wash);
+      --code-lang: "WGSL";
+    }
+
+    .code-panel.orange {
+      border-color: var(--orange-edge);
+      --code-rail: var(--cerebras);
+      --code-edge: var(--orange-edge);
+      --code-head-bg: var(--orange-wash);
+      --code-lang: "CSL";
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.7rem 1rem;
+      border-bottom: 1px solid var(--code-edge, var(--line));
+      background: var(--code-head-bg, var(--surface));
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 0.92rem;
+    }
+
+    .code-head > span:first-child {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .code-head > span:first-child::before {
+      content: var(--code-lang);
+      display: inline-flex;
+      align-items: center;
+      min-height: 1.5rem;
+      padding: 0 0.55rem;
+      background: var(--code-rail, var(--ink));
+      color: var(--surface);
+      border-radius: 3px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+    }
+
+    pre {
+      margin: 0;
+      padding: 1rem;
+      overflow-x: auto;
+      background: var(--surface);
       color: var(--ink);
       font-size: 0.78rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      line-height: 1.6;
     }
 
-    .compare-table tr.us {
-      background: linear-gradient(90deg, var(--doppler-wash), var(--doe-wash));
-      font-weight: 500;
+    /* SOURCE GRID ---------------------------------------- */
+    .source-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
     }
 
-    .compare-table .path-tag {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 4px;
-      font-size: 0.72rem;
-      font-weight: 600;
+    .source-card {
+      padding: 1.15rem 1.25rem 1.3rem;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
     }
 
-    .compare-table .path-tag.alt {
-      background: var(--gray-soft);
-      color: var(--gray);
+    .source-card.red { background: var(--red-wash); border-color: var(--red-edge); }
+    .source-card.blue { background: var(--blue-wash); border-color: var(--blue-edge); }
+    .source-card.orange { background: var(--orange-wash); border-color: var(--orange-edge); }
+
+    .source-card h3 {
+      margin: 0.55rem 0 0.45rem;
+      color: var(--ink);
     }
 
-    .compare-table .path-tag.fit {
-      background: var(--doppler);
-      color: var(--surface);
+    .source-card .source-copy {
+      margin: 0 0 0.85rem;
+      font-size: 0.92rem;
+      color: var(--body);
     }
 
-    /* ===== 06 hostplan identity spine ===== */
-    .spine {
-      position: relative;
-      padding: 1rem 0;
+    .source-card .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
     }
 
-    .spine-bar {
-      position: absolute;
-      left: 5%;
-      right: 5%;
-      top: 50%;
-      height: 4px;
-      background: var(--gold);
-      border-radius: 2px;
-      transform: translateY(-50%);
-      z-index: 0;
-    }
-
-    .spine-row {
+    /* ASK GRID ------------------------------------------- */
+    .ask {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       gap: 1rem;
-      position: relative;
-      z-index: 1;
     }
 
-    .spine-node {
-      background: var(--surface);
-      border-radius: 8px;
-      padding: 0.85rem 1rem;
-      border: 2px solid;
-      text-align: center;
+    /* FOOTER --------------------------------------------- */
+    .foot {
+      margin-top: 4rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.82rem;
+      max-width: 720px;
     }
 
-    .spine-node.doppler {
-      border-color: var(--doppler);
-    }
-
-    .spine-node.doe {
-      border-color: var(--doe-blue);
-    }
-
-    .spine-node.cer {
-      border-color: var(--cerebras);
-    }
-
-    .spine-node .lab {
-      font-size: 0.7rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      font-weight: 700;
-    }
-
-    .spine-node.doppler .lab {
-      color: var(--doppler);
-    }
-
-    .spine-node.doe .lab {
-      color: var(--doe-blue);
-    }
-
-    .spine-node.cer .lab {
-      color: var(--cerebras);
-    }
-
-    .spine-node ul {
-      margin: 0.5rem 0 0;
-      padding: 0;
-      list-style: none;
-      font-size: 0.75rem;
-      color: var(--body);
-      text-align: left;
-    }
-
-    .spine-node li {
-      padding: 2px 0;
-    }
-
-    .spine-node li::before {
-      content: "·";
-      color: var(--gold);
-      margin-right: 6px;
-      font-weight: 700;
-    }
-
-    /* ===== 07 rmsnorm 4-pane ===== */
-    .panes {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr 1fr;
-      gap: 0.75rem;
-    }
-
-    @media (max-width: 800px) {
-      .panes {
+    /* RESPONSIVE ----------------------------------------- */
+    @media (max-width: 920px) {
+      .hero,
+      .problem-grid,
+      .comparison,
+      .ask {
+        grid-template-columns: 1fr;
+      }
+      .source-grid {
         grid-template-columns: 1fr 1fr;
       }
     }
 
-    .pane {
-      padding: 1rem;
-      border-radius: 8px;
-      border: 1px solid;
-    }
-
-    .pane.wgsl {
-      border-color: var(--doppler);
-    }
-
-    .pane.tsir,
-    .pane.csl {
-      border-color: var(--doe-blue);
-    }
-
-    .pane.pe {
-      border-color: var(--cerebras);
-    }
-
-    .pane .ph {
-      font-size: 0.7rem;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      font-weight: 700;
-    }
-
-    .pane.wgsl .ph {
-      color: var(--doppler);
-    }
-
-    .pane.tsir .ph,
-    .pane.csl .ph {
-      color: var(--doe-blue);
-    }
-
-    .pane.pe .ph {
-      color: var(--cerebras);
-    }
-
-    .pane pre {
-      margin: 0.6rem 0 0;
-      font-family: "SF Mono", Menlo, monospace;
-      font-size: 0.7rem;
-      line-height: 1.5;
-      color: var(--ink);
-      background: var(--surface-soft);
-      padding: 0.6rem;
-      border-radius: 5px;
-      overflow-x: auto;
-    }
-
-    .pane .axis {
-      display: inline-block;
-      background: var(--gold);
-      color: var(--ink);
-      font-family: monospace;
-      font-size: 0.7rem;
-      padding: 1px 4px;
-      border-radius: 3px;
-    }
-
-    /* ===== 08 evidence ledger ===== */
-    .ledger {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.83rem;
-    }
-
-    .ledger td {
-      padding: 0.45rem 0.5rem;
-      border-bottom: 1px solid var(--line-soft);
-      vertical-align: top;
-    }
-
-    .ledger tr.in-hand {
-      border-left: 3px solid var(--doe-blue);
-    }
-
-    .ledger tr.gated {
-      border-left: 3px dashed var(--cerebras);
-      background: var(--surface-orange);
-    }
-
-    .ledger .row-name {
-      font-weight: 600;
-      color: var(--ink);
-    }
-
-    .ledger .row-state {
-      color: var(--body);
-    }
-
-    .ledger .badge {
-      display: inline-block;
-      font-size: 0.7rem;
-      padding: 1px 6px;
-      border-radius: 3px;
-      font-weight: 600;
-      margin-right: 5px;
-    }
-
-    .badge.in-hand {
-      background: var(--doe-blue-soft);
-      color: var(--doe-blue);
-    }
-
-    .badge.gated {
-      background: var(--cerebras-soft);
-      color: var(--cerebras);
-    }
-
-    /* ===== 09 decode kv flow ===== */
-    .decode-row {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    .decode-step {
-      background: var(--surface);
-      padding: 0.7rem 0.95rem;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      font-size: 0.83rem;
-      font-weight: 600;
-      color: var(--ink);
-      font-family: "SF Mono", Menlo, monospace;
-    }
-
-    .decode-step.kv {
-      border-color: var(--doe-purple);
-      background: var(--surface-purple);
-      color: var(--doe-purple);
-    }
-
-    .decode-arrow {
-      color: var(--gold);
-      font-weight: 700;
-    }
-
-    .decode-bound {
-      margin-top: 1rem;
-      padding: 0.6rem 1rem;
-      background: var(--cerebras);
-      color: var(--surface);
-      border-radius: 6px;
-      font-size: 0.82rem;
-      text-align: center;
-      font-weight: 500;
-    }
-
-    /* ===== 10 refresh loop ===== */
-    .loop-diagram {
-      display: grid;
-      grid-template-columns: minmax(120px, 1fr) minmax(150px, 1.15fr) minmax(120px, 1fr);
-      grid-template-rows: auto auto auto;
-      gap: 0.85rem 1rem;
-      max-width: 620px;
-      margin: 0 auto;
-      align-items: center;
-      justify-items: center;
-      padding: 0.5rem 0;
-    }
-
-    .loop-node {
-      width: 100%;
-      min-height: 66px;
-      color: var(--surface);
-      text-align: center;
-      border: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 0.85rem 1rem;
-    }
-
-    .loop-node.doppler {
-      grid-column: 2;
-      grid-row: 1;
-      background: var(--doppler);
-    }
-
-    .loop-node.doe-blue {
-      grid-column: 3;
-      grid-row: 2;
-      background: var(--doe-blue);
-    }
-
-    .loop-node.doe-purple {
-      grid-column: 2;
-      grid-row: 3;
-      background: var(--doe-purple);
-    }
-
-    .loop-node.cerebras {
-      grid-column: 1;
-      grid-row: 2;
-      background: var(--cerebras);
-    }
-
-    .loop-node .node-title {
-      font-size: 0.86rem;
-      font-weight: 700;
-      line-height: 1.2;
-    }
-
-    .loop-node .node-sub {
-      font-size: 0.74rem;
-      opacity: 0.9;
-      margin-top: 0.25rem;
-    }
-
-    .loop-center {
-      grid-column: 2;
-      grid-row: 2;
-      width: min(100%, 170px);
-      min-height: 82px;
-      border: 1.5px dashed var(--gold);
-      border-radius: 999px;
-      color: var(--gold);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      font-family: "SF Mono", Menlo, Consolas, monospace;
-      font-size: 0.76rem;
-      font-weight: 700;
-      text-align: center;
-      background: var(--surface);
-    }
-
-    .loop-center span + span {
-      font-size: 0.68rem;
-      margin-top: 0.15rem;
-    }
-
-    .loop-arrow {
-      color: var(--gold);
-      font-size: 1.35rem;
-      font-weight: 700;
-      line-height: 1;
-    }
-
-    .loop-arrow.a1 {
-      grid-column: 3;
-      grid-row: 1;
-      align-self: end;
-      justify-self: start;
-    }
-
-    .loop-arrow.a2 {
-      grid-column: 3;
-      grid-row: 3;
-      align-self: start;
-      justify-self: start;
-    }
-
-    .loop-arrow.a3 {
-      grid-column: 1;
-      grid-row: 3;
-      align-self: start;
-      justify-self: end;
-    }
-
-    .loop-arrow.a4 {
-      grid-column: 1;
-      grid-row: 1;
-      align-self: end;
-      justify-self: end;
-    }
-
-    /* ===== 11 limits checklist ===== */
-    .limits ul {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-
-    .limits li {
-      padding: 0.7rem 0.95rem;
-      border-radius: 8px;
-      background: var(--surface-soft);
-      border-left: 4px solid var(--gray);
-      margin-bottom: 0.5rem;
-      font-size: 0.88rem;
-      color: var(--body);
-    }
-
-    .limits li strong {
-      color: var(--ink);
-      display: block;
-      font-size: 0.78rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 0.15rem;
-    }
-
-    /* ===== 12 decision ===== */
-    .decision-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
-    }
-
-    .decision-card {
-      border: 2px solid var(--cerebras);
-      border-radius: 10px;
-      padding: 1.25rem;
-      background: var(--surface);
-    }
-
-    .decision-card .tag {
-      font-size: 0.7rem;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      font-weight: 700;
-      color: var(--cerebras);
-    }
-
-    .decision-card .head {
-      font-size: 1.05rem;
-      font-weight: 600;
-      color: var(--ink);
-      margin: 0.3rem 0 0.4rem;
-    }
-
-    .decision-card .body {
-      font-size: 0.86rem;
-      color: var(--body);
-    }
-
-    .decision-merge {
-      text-align: center;
-      margin-top: 1rem;
-      color: var(--gold);
-      font-size: 1.5rem;
-      font-weight: 700;
-    }
-
-    .decision-receipt {
-      margin: 0.4rem auto 0;
-      max-width: 280px;
-      background: var(--cerebras);
-      color: var(--surface);
-      text-align: center;
-      padding: 0.75rem;
-      border-radius: 8px;
-      font-weight: 600;
-    }
-
-    .mini-spine {
-      margin: 1rem auto 0;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 0.45rem;
-      flex-wrap: wrap;
-      color: var(--gold);
-      font-family: "SF Mono", Menlo, Consolas, monospace;
-      font-size: 0.72rem;
-      font-weight: 700;
-    }
-
-    .mini-spine span:not(.join) {
-      border: 1px solid var(--gold);
-      border-radius: 999px;
-      padding: 0.25rem 0.55rem;
-      background: var(--surface);
-    }
-
-    .mini-spine .join {
-      color: var(--gold);
-    }
-
-    @media (max-width: 720px) {
-      .loop-diagram {
+    @media (max-width: 680px) {
+      .page {
+        width: min(100% - 1.3rem, 1180px);
+        padding-top: 2rem;
+      }
+      section {
+        margin-bottom: 2.25rem;
+        padding-top: 1.8rem;
+      }
+      .source-grid {
         grid-template-columns: 1fr;
-        grid-template-rows: none;
       }
-
-      .loop-node.doppler,
-      .loop-node.doe-blue,
-      .loop-node.doe-purple,
-      .loop-node.cerebras,
-      .loop-center,
-      .loop-arrow {
-        grid-column: 1;
-        grid-row: auto;
+      .pipeline {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
       }
-
-      .loop-arrow {
-        transform: rotate(90deg);
+      .pipe-node { min-height: 0; }
+      .pipe-node:not(:last-child)::after {
+        top: auto;
+        right: 50%;
+        bottom: -0.7rem;
+        transform: translateX(50%) rotate(90deg);
       }
-    }
-
-    /* footer note */
-    .footer-note {
-      margin-top: 5rem;
-      padding-top: 2rem;
-      border-top: 1px solid var(--line);
-      color: var(--gray);
-      font-size: 0.78rem;
-      text-align: center;
-    }
-
-    .footer-note a {
-      color: var(--doe-blue);
-      text-decoration: none;
+      table { min-width: 720px; }
+      pre { white-space: pre-wrap; word-break: break-word; }
     }
   </style>
 </head>
 
 <body>
-  <div class="deck">
-    <p class="deck-title">d4da.com</p>
-    <h1 class="deck-tag">
-      <span class="red">Doppler</span> <span class="arr">→</span>
-      <span class="blue">Doe</span> <span class="arr">→</span>
-      <span class="or">Cerebras</span>
-    </h1>
-
-    <!-- ============ 01 ============ -->
-    <article class="slide" id="s01">
-      <div class="slide-header">
-        <span class="slide-num">01</span>
-        <h2 class="slide-title">Same program, browser to wafer</h2>
+  <main class="page">
+    <header class="hero">
+      <div class="hero-main">
+        <p class="eyebrow">Doppler · Doe · Cerebras</p>
+        <h1>Browser models to Cerebras wafers with parity reports</h1>
+        <p class="hero-copy">
+          New models move fastest in accessible runtimes: Python, JavaScript, WebGPU, and the browser. Doppler + Doe captures that code as a reference, lowers it toward Cerebras, and checks simulator or wafer output against the same behavior.
+        </p>
       </div>
-      <div class="visual">
-        <p class="ask-line">Request</p>
-        <div class="cover-stack">
-          <div class="card doppler">
-            <p class="card-tag">Doppler · product</p>
-            <p class="card-title">Gemma 4 31B Program Bundle</p>
-            <p class="card-body">Closed JS, declared WGSL closure, manifest, weights, tokenizer, browser reference
-              transcript.</p>
-          </div>
-          <div class="card doe-blue">
-            <p class="card-tag">Doe Cerebras lane</p>
-            <p class="card-title">Lowering + receipts</p>
-            <p class="card-body">HostPlan, CSL, simfabric/SDK runners, parity binding.</p>
-          </div>
-          <div class="card cerebras">
-            <p class="card-tag">Cerebras · target</p>
-            <p class="card-title">Hardware receipt</p>
-            <p class="card-body">WSE-3 execution + dispatch parity bind back to Doppler identity hashes.</p>
-          </div>
+      <aside class="model-shelf" aria-label="Headline model targets">
+        <div class="model-card gemma">
+          <span class="model-label">first proof</span>
+          <strong>Gemma 4 31B</strong>
+          <span>Dense 60-layer path: RMSNorm, RoPE, KV decode, Q4K GEMV, HostPlan/CSL.</span>
         </div>
-        <div class="path-grid">
-          <div class="path-card">
-            <p class="label">Path A</p>
-            <p class="text">Endpoint access</p>
-            <p class="sub">We run the bundle with <code>--cmaddr</code></p>
-          </div>
-          <div class="path-card">
-            <p class="label">Path B</p>
-            <p class="text">Assisted run</p>
-            <p class="sub">Cerebras runs the bundle, returns the receipt</p>
-          </div>
+        <div class="model-card qwen">
+          <span class="model-label">parallel proof</span>
+          <strong>Qwen 3.6 27B</strong>
+          <span>Hybrid 64-layer path: full attention, gated-DeltaNet SSM, Q/K norm, linear attention.</span>
         </div>
-      </div>
-      <div class="caption">
-        <p>We have a Gemma 4 31B Program Bundle that already runs on browser WebGPU and compiles cleanly against the
-          WSE-3 simulator (23/23 kernels, host-plan hash-linked). What's missing is real silicon to (a) confirm dispatch
-          parity and (b) measure tok/s.</p>
-      </div>
-    </article>
+      </aside>
+    </header>
 
-    <!-- ============ 02 ============ -->
-    <article class="slide" id="s02">
-      <div class="slide-header">
-        <span class="slide-num">02</span>
-        <h2 class="slide-title">Quick glossary alignment</h2>
+    <section class="lane-purple" aria-labelledby="loop-title">
+      <div class="section-head">
+        <p class="kicker">01 · CHECK LOOP</p>
+        <h2 id="loop-title">The browser run checks every generated artifact</h2>
       </div>
-      <div class="visual">
-        <div class="gloss-grid">
-          <div class="card doppler">
-            <p class="card-tag">Source</p>
-            <p class="card-title">Program Bundle</p>
-            <p class="card-body">Doppler's closed portable artifact: manifest, execution graph, JS, WGSL, weights,
-              transcript.</p>
+      <div class="diagram" role="img" aria-label="Browser to wafer parity loop">
+        <div class="pipeline">
+          <div class="pipe-node red">
+            <span class="tag red">REFERENCE</span>
+            <div class="pipe-title">Browser model</div>
+            <div class="pipe-body">JS and WGSL the model-author pool already runs and debugs locally.</div>
+            <a class="pipe-link" href="https://github.com/clocksmith/doppler/blob/main/docs/integration/program-bundle.md"><span class="btn-label">DOCS</span> Program Bundle</a>
           </div>
-          <div class="card doe-blue">
-            <p class="card-tag">Semantic IR</p>
-            <p class="card-title">TSIR</p>
-            <p class="card-body">Shared semantic IR: axes, bindings, reductions, body op.</p>
-            <div class="backends">
-              <span class="mini">ref</span><span class="mini">WebGPU</span><span class="mini">MSL</span><span
-                class="mini">SPIR-V</span><span class="mini">DXIL</span><span class="mini">CSL</span>
-            </div>
+          <div class="pipe-node red">
+            <span class="tag red">REFERENCE</span>
+            <div class="pipe-title">Doppler bundle</div>
+            <div class="pipe-body">Portable graph, kernels, shapes, parameters, and expected output.</div>
+            <a class="pipe-link" href="/doppler/"><span class="btn-label">HOSTED</span> Doppler demo</a>
           </div>
-          <div class="card doe-blue">
-            <p class="card-tag">Plan</p>
-            <p class="card-title">HostPlan</p>
-            <p class="card-body">Ordered launch list: symbols, compile targets, tensor bindings, identity hashes.</p>
+          <div class="pipe-node blue">
+            <span class="tag blue">IR</span>
+            <div class="pipe-title">Doe TSIR</div>
+            <div class="pipe-body">Tiled Spatial IR keeps shape and operation intent explicit.</div>
+            <a class="pipe-link" href="https://github.com/doe-gpu/doe/tree/main/runtime/zig/src/tsir"><span class="btn-label">SOURCE</span> TSIR tree</a>
           </div>
-          <div class="card cerebras">
-            <p class="card-tag">Target language</p>
-            <p class="card-title">CSL</p>
-            <p class="card-body">Cerebras Software Language. Code emitted for PE-grid execution.</p>
+          <div class="pipe-node orange">
+            <span class="tag orange">TARGET</span>
+            <div class="pipe-title">CSL + HostPlan</div>
+            <div class="pipe-body">PE kernels, routing intent, and host orchestration emitted from the IR.</div>
+            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/main/docs/csl-architecture.md"><span class="btn-label">DOCS</span> CSL architecture</a>
           </div>
-          <div class="card doe-purple">
-            <p class="card-tag">Simulator</p>
-            <p class="card-title">simfabric</p>
-            <p class="card-body">SDK simulator. Useful for bounded evidence; <strong>not</strong> a substitute for
-              hardware.</p>
+          <div class="pipe-node purple">
+            <span class="tag purple">REPORT</span>
+            <div class="pipe-title">Diff against browser</div>
+            <div class="pipe-body">Simulator or wafer output checked against the browser reference trace.</div>
+            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/main/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Parity report</a>
           </div>
         </div>
       </div>
-    </article>
+    </section>
 
-    <!-- ============ 03 ============ -->
-    <article class="slide" id="s03">
-      <div class="slide-header">
-        <span class="slide-num">03</span>
-        <h2 class="slide-title">Why Cerebras needs a different contract</h2>
+    <section class="lane-red" aria-labelledby="problem-title">
+      <div class="section-head">
+        <p class="kicker">02 · ACTUAL PROBLEM</p>
+        <h2 id="problem-title">The hard part is trusting the generated wafer program</h2>
+        <p class="section-note"><span class="lane-word red">Doppler</span> keeps the model runnable in accessible code. <span class="lane-word blue">Doe</span> lowers that reference into Cerebras code. The browser run checks whether the generated program matches the original behavior.</p>
       </div>
-      <div class="visual">
-        <div class="problem-grid">
-          <div class="opaque-box">
-            <p class="signal">Op-graph compilers see</p>
-            <p class="body">MatMul(...)</p>
-            <p class="hint">body and placement opaque</p>
-          </div>
-          <div class="vs-arrow">vs</div>
-          <div class="exposed-box">
-            <p class="signal">Program Bundle exposes</p>
-            <div class="slot-grid">
-              <div class="slot">axes</div>
-              <div class="slot">bindings</div>
-              <div class="slot">reduction</div>
-              <div class="slot">launch</div>
-              <div class="slot">symbols</div>
-              <div class="slot">h2d / d2h</div>
-            </div>
-          </div>
-        </div>
-        <div class="pe-grid">→ all of this lines up against the WSE-3 PE grid as declared facts, not inferred ones</div>
+      <div class="problem-grid">
+        <article class="card red active">
+          <span class="tag red">REFERENCE</span>
+          <h3 class="card-title">Starting from CSL alone</h3>
+          <p class="card-copy">Start in CSL. Lose the JS and WGSL author pool. Verify only against simulator runs.</p>
+        </article>
+        <article class="card blue active">
+          <span class="tag blue">IR</span>
+          <h3 class="card-title">With Doppler + Doe</h3>
+          <p class="card-copy">Start with the browser reference. Keep the same shapes, math, and outputs through Doe IR. Verify wafer output against the browser trace.</p>
+        </article>
       </div>
-      <div class="caption">
-        <p>Cerebras spatial compute needs per-PE layout, fabric colors, memcpy channels, reduction shapes, and
-          symbol/launch order. ONNX/PyTorch hand over signatures and let the backend guess the rest. Doppler declares
-          the contract in the Program Bundle; Doe's lowering preserves it all the way to CSL kernels.</p>
-      </div>
-    </article>
+    </section>
 
-    <!-- ============ 04 ============ -->
-    <article class="slide" id="s04">
-      <div class="slide-header">
-        <span class="slide-num">04</span>
-        <h2 class="slide-title">The fit: Doppler + Doe Cerebras lane</h2>
+    <section class="lane-neutral" aria-labelledby="why-title">
+      <div class="section-head">
+        <p class="kicker">03 · STACK CHOICES</p>
+        <h2 id="why-title">Each path solves a different part of the stack</h2>
+        <p class="section-note">Compare where code starts, how it is checked, and how it reaches Cerebras.</p>
       </div>
-      <div class="visual">
-        <div class="funnel">
-          <div class="funnel-row">
-            <div class="main">
-              <div class="funnel-card doppler">
-                <div class="t">Doppler Program Bundle</div>
-                <div class="s">browser WebGPU inference, kernels, KV, sampling, multi-model</div>
-              </div>
-            </div>
-            <div class="branch"></div>
-          </div>
-          <div class="funnel-arrow">↓ closed program bundle</div>
-          <div class="funnel-row">
-            <div class="main">
-              <div class="funnel-card doe-blue">
-                <div class="t">Doe Cerebras lowering</div>
-                <div class="s">HostPlan · TSIR · CSL emit</div>
-              </div>
-            </div>
-            <div class="branch">
-              <div class="oracle-box">
-                <div class="label">TSIR oracles</div>
-                <div class="oracle-chips">
-                  <span class="oracle-chip">ref</span>
-                  <span class="oracle-chip">WebGPU</span>
-                  <span class="oracle-chip">MSL</span>
-                  <span class="oracle-chip">SPIR-V</span>
-                  <span class="oracle-chip">DXIL</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="funnel-arrow">↓ spatial lowering</div>
-          <div class="funnel-row">
-            <div class="main">
-              <div class="funnel-card doe-purple">
-                <div class="t">simfabric runners + receipts</div>
-                <div class="s">parity bind, identity-pinned evidence</div>
-              </div>
-            </div>
-            <div class="branch"></div>
-          </div>
-          <div class="funnel-arrow">↓ hardware ask</div>
-          <div class="funnel-row">
-            <div class="main">
-              <div class="funnel-card cerebras">
-                <div class="t">Cerebras WSE-3 receipt</div>
-                <div class="s">dispatch parity + speed measurement</div>
-              </div>
-            </div>
-            <div class="branch"></div>
-          </div>
-        </div>
-      </div>
-      <div class="caption">
-        <p>The Program Bundle that runs through WebGPU in a consumer browser is the same artifact lowered to CSL. Source
-          identity, kernel closure, weights, and reference transcript are identical at both ends. Only the execution
-          target changes.</p>
-      </div>
-    </article>
-
-    <!-- ============ 05 ============ -->
-    <article class="slide" id="s05">
-      <div class="slide-header">
-        <span class="slide-num">05</span>
-        <h2 class="slide-title">Why the WGSL+JS shape lowers cleanly to CSL</h2>
-      </div>
-      <div class="visual">
-        <div class="arch-table">
-          <div class="arch-h doppler">Doppler · WebGPU</div>
-          <div class="arch-h gray">PyTorch eager</div>
-          <div class="arch-h doe-blue">Doe-CSL · WSE-3</div>
-          <div class="arch-h gold">Why it lowers</div>
-
-          <div class="arch-cell">
-            <a
-              href="https://github.com/clocksmith/doppler/blob/main/src/gpu/kernels/rmsnorm.wgsl"><code>kernel.wgsl</code></a>
-            — per-thread math
-            <span class="src">src/gpu/kernels/rmsnorm.wgsl</span>
-          </div>
-          <div class="arch-cell py">opaque cuDNN / ATen call; body never surfaces</div>
-          <div class="arch-cell r">
-            <a
-              href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/tsir/emit_kernel_body_attention.zig"><code>pe_program.csl</code></a>
-            — per-PE math
-            <span class="src">runtime/zig/src/tsir/emit_kernel_body_attention.zig</span>
-          </div>
-          <div class="arch-cell why">Both write what one unit does. Framework runs many in parallel.</div>
-
-          <div class="arch-cell">
-            <a
-              href="https://github.com/clocksmith/doppler/blob/main/src/gpu/kernels/rmsnorm.js"><code>kernel.js</code></a>
-            — dispatch + bindings
-            <span class="src">src/gpu/kernels/rmsnorm.js</span>
-          </div>
-          <div class="arch-cell py">eager Python <code>model(x)</code> — runtime decides launch</div>
-          <div class="arch-cell r">
-            <a
-              href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig#L43"><code>layout.csl</code></a>
-            + host plan
-            <span class="src">runtime/zig/src/doe_wgsl/emit_csl_matmul.zig#L43</span>
-          </div>
-          <div class="arch-cell why">Topology declared separately from math. Lowering preserves the split.</div>
-
-          <div class="arch-cell">
-            <a
-              href="https://github.com/clocksmith/doppler/blob/main/src/gpu/kernels/softmax_subgroup.wgsl#L82"><code>subgroupAdd</code></a>,
-            <code>subgroupBroadcast</code>
-            <span class="src">src/gpu/kernels/softmax_subgroup.wgsl#L82</span>
-          </div>
-          <div class="arch-cell py">no exposed primitive; reductions buried in NCCL</div>
-          <div class="arch-cell r">
-            <a
-              href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig#L61"><code>mpi_x.broadcast</code></a>
-            (collectives_2d)
-            <span class="src">runtime/zig/src/doe_wgsl/emit_csl_matmul.zig#L61</span>
-          </div>
-          <div class="arch-cell why">Cheap intra-region collectives. Same primitive, different scale.</div>
-
-          <div class="arch-cell">
-            <a
-              href="https://github.com/clocksmith/doppler/blob/main/src/gpu/kernels/rmsnorm.js#L48"><code>GPUBuffer</code></a>
-            + usage flags + <code>Float32Array</code>
-            <span class="src">src/gpu/kernels/rmsnorm.js#L48</span>
-          </div>
-          <div class="arch-cell py"><code>torch.tensor</code> — allocator-managed, lifetime dynamic</div>
-          <div class="arch-cell r">
-            <a
-              href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/tsir/emit_kernel_body_attention.zig#L113"><code>var x: [N]f32 = @zeros(...)</code></a>
-            + <code>@export_memcpy</code>
-            <span class="src">runtime/zig/src/tsir/emit_kernel_body_attention.zig#L113</span>
-          </div>
-          <div class="arch-cell why">No implicit allocation. Lifetime, dtype, visibility static.</div>
-
-          <div class="arch-cell">
-            <a
-              href="https://github.com/clocksmith/doppler/blob/main/src/gpu/kernels/rmsnorm.wgsl#L115"><code>@compute @workgroup_size(...)</code></a>
-            <span class="src">src/gpu/kernels/rmsnorm.wgsl#L115</span>
-          </div>
-          <div class="arch-cell py"><code>model.forward(x)</code> — entry point is whichever Python you ran</div>
-          <div class="arch-cell r">
-            <a
-              href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig#L170"><code>task fn compute()</code></a>
-            + <code>@bind_local_task</code>
-            <span class="src">runtime/zig/src/doe_wgsl/emit_csl_matmul.zig#L170</span>
-          </div>
-          <div class="arch-cell why">One named entry, declared launch shape. Not implicit graph traversal.</div>
-        </div>
-      </div>
-      <div class="caption">
-        <p>Both architectures are <strong>explicit-parallel SIMT</strong>: write what one unit does, declare topology
-          separately, framework fans out. Lowering implicit-execution stacks (PyTorch eager) means recovering topology
-          by inference. Lowering an explicit-parallel stack means re-emitting code that already declares it.</p>
-      </div>
-    </article>
-
-    <!-- ============ 06 ============ -->
-    <article class="slide" id="s06">
-      <div class="slide-header">
-        <span class="slide-num">06</span>
-        <h2 class="slide-title">Component flow: Doppler → host plan → Doe → TSIR → CSL</h2>
-      </div>
-      <div class="visual">
-        <div class="flow-cols">
-          <div class="flow-col">
-            <div class="col-h doppler">Doppler authoring</div>
-            <div class="flow-node"><span class="nt">*.wgsl</span><span class="nh">per-thread math</span></div>
-            <div class="flow-node"><span class="nt">*.js sidecars</span><span class="nh">dispatch + bindings</span>
-            </div>
-            <div class="flow-node"><span class="nt">pipeline JS</span><span class="nh">execution graph</span></div>
-            <div class="flow-node"><span class="nt">conversion config</span><span class="nh">architecture spec</span>
-            </div>
-          </div>
-          <div class="flow-col">
-            <div class="col-h gold">Program Bundle</div>
-            <div class="flow-node bundle">
-              <span class="nt">manifest hash</span>
-              <span class="nh">execution-v1 graph<br>WGSL closure<br>weights + tokenizer<br>reference transcript</span>
-            </div>
-          </div>
-          <div class="flow-col">
-            <div class="col-h doe-blue">Doe ingest</div>
-            <div class="flow-node"><span class="nt">csl_host_plan_tool.zig</span><span class="nh">reads bundle, emits
-                host plan</span></div>
-            <div class="flow-node"><span class="nt">doe_wgsl frontend</span><span class="nh">WGSL → TSIR semantic
-                body</span></div>
-            <div class="flow-node"><span class="nt">host-plan.json</span><span class="nh">launch list, kernel keys,
-                shapes</span></div>
-          </div>
-          <div class="flow-col">
-            <div class="col-h doe-blue">TSIR + emit</div>
-            <div class="flow-node"><span class="nt">schema.zig</span><span class="nh">SemanticBodyOp enum</span></div>
-            <div class="flow-node"><span class="nt">emit_kernel_body*.zig</span><span class="nh">per-op CSL emit</span>
-            </div>
-            <div class="flow-node"><span class="nt">reference_interpreter.zig</span><span class="nh">parity
-                oracle</span></div>
-          </div>
-          <div class="flow-col">
-            <div class="col-h cerebras">CSL program</div>
-            <div class="flow-node"><span class="nt">pe_program.csl</span><span class="nh">×17 kernel classes
-                (Gemma)</span>
-            </div>
-            <div class="flow-node"><span class="nt">layout.csl</span><span class="nh">PE grid + fabric</span></div>
-            <div class="flow-node"><span class="nt">simulator-plan.json</span><span class="nh">simfabric run
-                config</span></div>
-          </div>
-        </div>
-        <div class="flow-edges">
-          <div class="flow-edge">closed contract →</div>
-          <div class="flow-edge">manifest + WGSL →</div>
-          <div class="flow-edge">semantic body ops →</div>
-          <div class="flow-edge">emit + layout →</div>
-        </div>
-        <div class="flow-sinks">
-          <div class="flow-sink doe-purple">simfabric (today)</div>
-          <div class="flow-sink cerebras">hardware receipt (asked)</div>
-        </div>
-      </div>
-      <div class="caption">
-        <p>Every node names a real source file or directory. The Program Bundle is the closed contract that crosses repo
-          boundaries; everything to its right is Doe-side lowering and emit.</p>
-      </div>
-    </article>
-
-    <!-- ============ 07 ============ -->
-    <article class="slide" id="s07">
-      <div class="slide-header">
-        <span class="slide-num">07</span>
-        <h2 class="slide-title">Why the usual paths are weaker</h2>
-      </div>
-      <div class="visual">
-        <table class="compare-table">
+      <div class="table-wrap">
+        <table>
           <thead>
             <tr>
               <th>Path</th>
               <th>Good at</th>
-              <th>Cerebras gap</th>
+              <th>Gap</th>
+              <th>Where it still fits</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><span class="path-tag alt">PyTorch
-                  trace</span></td>
-              <td>Flexible dev</td>
-              <td>Eager traces aren't source identity; placement context discarded.</td>
+              <td>CSL SDK direct</td>
+              <td>Native wafer control and precise hardware mapping.</td>
+              <td>Specialized CSL expertise; harder verification loop for new model behavior.</td>
+              <td>Best place for final tuning and hardware-specific control.</td>
             </tr>
             <tr>
-              <td><span class="path-tag alt">ONNX</span></td>
-              <td>Portable signatures</td>
-              <td>Op bodies + placement opaque; spatial compiler must infer per-PE residency.</td>
+              <td>Simulator only</td>
+              <td>Validating Cerebras code before hardware runs.</td>
+              <td>No original model trace to compare against; no onboarding for JS/WebGPU builders.</td>
+              <td>One checkpoint inside the parity report.</td>
             </tr>
             <tr>
-              <td><span class="path-tag alt">llama.cpp</span>
-              </td>
-              <td>CPU/GPU kernels</td>
-              <td>Per-backend C/C++/Metal — kernels are the product, not portable source.</td>
+              <td>CUDA / Triton</td>
+              <td>GPU kernels and existing ML engineering workflows.</td>
+              <td>GPU mental models diverge from wafer-scale PE routing and memory movement.</td>
+              <td>Source inspiration and baseline comparisons.</td>
             </tr>
             <tr>
-              <td><span class="path-tag alt">XLA / IREE /
-                  MLIR / Triton</span></td>
-              <td>Shared lowering frameworks</td>
-              <td>Recover signatures + ops, not Doppler's closed JS/WGSL identity.</td>
+              <td>XLA / TVM / MLIR</td>
+              <td>Compiler infrastructure and many backend patterns.</td>
+              <td>Heavy stack; browser demos and parity reports sit outside the default workflow.</td>
+              <td>Useful ideas for internal lowering choices.</td>
             </tr>
             <tr>
-              <td><span class="path-tag alt">Custom CSL
-                  rewrite</span></td>
-              <td>Direct hardware control</td>
-              <td>Loses same-program identity unless separately proven.</td>
+              <td>WebGPU alone</td>
+              <td>Accessible model runtime, browser demos, wide developer base.</td>
+              <td>Requires a lowering and verification path to reach Cerebras.</td>
+              <td>The original model behavior.</td>
             </tr>
-            <tr class="us">
-              <td><span class="path-tag fit">Doppler + Doe</span></td>
-              <td>Inference product + lowering receipts</td>
-              <td>Requires covered kernels + hardware validation.</td>
+            <tr class="fit">
+              <td>Doppler + Doe</td>
+              <td>Browser package to Doe IR to Cerebras code.</td>
+              <td>Starts from accessible code and checks each generated output.</td>
+              <td>The bridge from accessible models to wafer execution.</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <div class="caption">
-        <p>Every alternative discards exactly the placement context — per-PE residency, memcpy channels, fabric colors,
-          reduction shapes — that a spatial compiler then has to recover by guessing. The Doppler contract removes that
-          recovery step.</p>
-      </div>
-    </article>
+    </section>
 
-    <!-- ============ 08 ============ -->
-    <article class="slide" id="s08">
-      <div class="slide-header">
-        <span class="slide-num">08</span>
-        <h2 class="slide-title">Identity chain: Doppler contract → receipt</h2>
+    <section class="lane-orange" aria-labelledby="side-title">
+      <div class="section-head">
+        <p class="kicker">04 · SIDE BY SIDE</p>
+        <h2 id="side-title">Cerebras output checked against the browser run</h2>
+        <p class="section-note">The excerpts show the same RoPE and RMSNorm math across the browser reference and generated CSL code.</p>
       </div>
-      <div class="visual">
-        <div class="spine">
-          <div class="spine-bar"></div>
-          <div class="spine-row">
-            <div class="spine-node doppler">
-              <p class="lab">Doppler contract</p>
-              <ul>
-                <li>manifest hash</li>
-                <li>execution graph hash</li>
-                <li>WGSL digests</li>
-                <li>weight shard hashes</li>
-                <li>weight-format metadata</li>
-                <li>tokenizer + prompt</li>
-                <li>reference transcript</li>
-              </ul>
-            </div>
-            <div class="spine-node doe">
-              <p class="lab">Doe lowering</p>
-              <ul>
-                <li>HostPlan hash</li>
-                <li>compile target hashes</li>
-                <li>emitted CSL bytes</li>
-                <li>runner version</li>
-              </ul>
-            </div>
-            <div class="spine-node cer">
-              <p class="lab">Receipt</p>
-              <ul>
-                <li>WebGPU transcript</li>
-                <li>simfabric transcript</li>
-                <li>hardware receipt</li>
-                <li>parity bind</li>
-              </ul>
-            </div>
+      <div class="comparison">
+        <article class="code-panel red">
+          <div class="code-head">
+            <span>RoPE</span>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/bench/tools/doppler_webgpu_reference_export.cjs"><span class="btn-label">SOURCE</span> rope.wgsl</a>
           </div>
-        </div>
-      </div>
-      <div class="caption">
-        <p>Hashes carry through Doppler's source, Doe's lowering, and the final receipt. Identity isn't correctness —
-          parity still needs comparison — but a receipt with a different upstream hash is a different program.</p>
-      </div>
-    </article>
+          <pre><code>let q0: f32 = buf_out[q_base + a + 0u];
+let q1: f32 = buf_out[q_base + a + 1u];
+let qc: f32 = rope_cos_at(kv_len, d);
+let qs_: f32 = rope_sin_at(kv_len, d);
 
-    <!-- ============ 09 ============ -->
-    <article class="slide" id="s09">
-      <div class="slide-header">
-        <span class="slide-num">09</span>
-        <h2 class="slide-title">How one kernel maps to spatial compute (RMSNorm)</h2>
-      </div>
-      <div class="visual">
-        <div class="panes">
-          <div class="pane wgsl">
-            <p class="ph">WGSL</p>
-            <pre>@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) g) {
-  let <span class="axis">d</span> = g.x;
-  // sum across <span class="axis">d</span>, divide,
-  // multiply by weight
-}</pre>
+q_rot[a + 0u] = (qc * q0) - (qs_ * q1);
+q_rot[a + 1u] = (qs_ * q0) + (qc * q1);</code></pre>
+        </article>
+        <article class="code-panel orange">
+          <div class="code-head">
+            <span>RoPE</span>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rope.csl</a>
           </div>
-          <div class="pane tsir">
-            <p class="ph">TSIR</p>
-            <pre>body: rms_norm
-axes: [<span class="axis">d</span>]
-bindings: x, w → y
-reduction: sum_sq over <span class="axis">d</span>
-epsilon: 1e-6</pre>
-          </div>
-          <div class="pane csl">
-            <p class="ph">CSL</p>
-            <pre>fn compute() void {
-  for (range(<span class="axis">d</span>)) |i| {
-    sum_sq += x[i] * x[i];
-  }
-  inv = 1.0 / sqrt(sum_sq/D + eps);
-  for (range(<span class="axis">d</span>)) |i| {
-    y[i] = x[i] * inv * w[i];
-  }
-}</pre>
-          </div>
-          <div class="pane pe">
-            <p class="ph">PE grid</p>
-            <pre>each PE owns hidden chunk
-fabric reduce for sum_sq
-local divide + multiply
-no cross-PE write traffic</pre>
-          </div>
-        </div>
-      </div>
-      <div class="caption">
-        <p>Same kernel, same axis <code>d ∈ [0, hidden_size)</code>, four stages of one lowering. WGSL declares the
-          per-thread math; TSIR names the axis and reduction; CSL emits per-PE work + fabric reduce; PE grid runs it.
-          The axis labeling is the load-bearing invariant — every stage must agree on it. (Different from a backend in
-          the Doe sense — Vulkan, Metal, and CSL backends all consume TSIR.)</p>
-      </div>
-    </article>
+          <pre><code>const q0: f32 = buf_out[q_base + a + 0];
+const q1: f32 = buf_out[q_base + a + 1];
+const qc: f32 = rope_cos_at(kv_len_per_head, d);
+const qs_: f32 = rope_sin_at(kv_len_per_head, d);
 
-    <!-- ============ 10 ============ -->
-    <article class="slide" id="s10">
-      <div class="slide-header">
-        <span class="slide-num">10</span>
-        <h2 class="slide-title">Evidence</h2>
+q_rot[a + 0] = (qc * q0) - (qs_ * q1);
+q_rot[a + 1] = (qs_ * q0) + (qc * q1);</code></pre>
+        </article>
       </div>
-      <div class="visual">
-        <table class="ledger">
-          <tbody>
-            <tr class="in-hand">
-              <td><span class="badge in-hand">in hand</span><span class="row-name">Doppler Gemma 4 31B Program
-                  Bundle</span></td>
-            </tr>
-            <tr class="in-hand">
-              <td><span class="badge in-hand">in hand</span><span class="row-name">Multi-model coverage</span> <span
-                  class="row-state">— Gemma 4 (E2B, 31B) + Qwen 3.5 (0.8B, 2B) + Qwen 3.6 27B bundle shape</span>
-              </td>
-            </tr>
-            <tr class="in-hand">
-              <td><span class="badge in-hand">in hand</span><span class="row-name">31B full-graph cslc compile</span>
-                <span class="row-state">— Gemma 4 31B 23/23 succeeded, blocker.class="none"</span>
-              </td>
-            </tr>
-            <tr class="in-hand">
-              <td><span class="badge in-hand">in hand</span><span class="row-name">27B full-graph cslc compile</span>
-                <span class="row-state">— Qwen 3.6 27B: 17 of 19 compiled; 2 still skipped</span>
-              </td>
-            </tr>
-            <tr class="in-hand">
-              <td><span class="badge in-hand">in hand</span><span class="row-name">TSIR cross-backend canary</span>
-                <span class="row-state">— 24/24 across reference, Doe-WebGPU, CSL simfabric</span>
-              </td>
-            </tr>
-            <tr class="in-hand">
-              <td><span class="badge in-hand">in hand</span><span class="row-name">Qwen 3.6 coverage</span> <span
-                  class="row-state">— additional Qwen kernels are bound in Doe</span></td>
-            </tr>
-            <tr class="in-hand">
-              <td><span class="badge in-hand">in hand</span><span class="row-name">TSIR-CSL attention emit</span> <span
-                  class="row-state">— two-pass-stable softmax, single-PE + kv-axis sharded; 20/20 numerical
-                  identity</span></td>
-            </tr>
-            <tr class="in-hand">
-              <td><span class="badge in-hand">in hand</span><span class="row-name">Frozen Doppler reference
-                  fixtures</span> <span class="row-state">— Gemma 8cc17070fed…; Qwen 9c57150e98a95f6f…</span></td>
-            </tr>
-            <tr class="in-hand">
-              <td><span class="badge in-hand">in hand</span><span class="row-name">Hash + budget gates</span>
-                <span class="row-state">— manifest_shape* hash checks; budget decision=allow</span>
-              </td>
-            </tr>
-            <tr class="in-hand">
-              <td><span class="badge in-hand">in hand</span><span class="row-name">Bounded multi-token decode
-                  chains</span> <span class="row-state">— Gemma + Qwen subprocess-isolated receipts</span></td>
-            </tr>
-            <tr class="in-hand">
-              <td><span class="badge in-hand">in hand</span><span class="row-name">Cross-model parity gate</span> <span
-                  class="row-state">— Gemma + Qwen verdict=bound</span></td>
-            </tr>
-            <tr class="gated">
-              <td><span class="badge gated">hardware</span><span class="row-name">Hardware receipts</span> <span
-                  class="row-state">— Gemma 31B and Qwen 27B still need WSE runs</span></td>
-            </tr>
-            <tr class="gated">
-              <td><span class="badge gated">hardware</span><span class="row-name">Speed measurement (tok/s)</span> <span
-                  class="row-state">— simfabric is correctness-only</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="caption">
-        <p>Each row resolves to a runnable test or a digest in the repo.</p>
-      </div>
-    </article>
+      <div class="comparison">
+        <article class="code-panel red">
+          <div class="code-head">
+            <span>RMSNorm</span>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/tests/tsir/real/rmsnorm/rmsnorm.wgsl"><span class="btn-label">SOURCE</span> rmsnorm.wgsl</a>
+          </div>
+          <pre><code>var sum_sq: f32 = 0.0;
+for (var i: u32 = 0u; i &lt; u.hidden_size; i = i + 1u) {
+    let v = input[i];
+    sum_sq = sum_sq + v * v;
+}
 
-    <!-- ============ 11 ============ -->
-    <article class="slide" id="s11">
-      <div class="slide-header">
-        <span class="slide-num">11</span>
-        <h2 class="slide-title">Refresh loop: future evidence is cheap</h2>
-      </div>
-      <div class="visual">
-        <div class="loop-diagram">
-          <div class="loop-arrow a4">↗</div>
-          <div class="loop-node doppler">
-            <span class="node-title">Doppler</span>
-            <span class="node-sub">new Program Bundle</span>
-          </div>
-          <div class="loop-arrow a1">↘</div>
-          <div class="loop-node cerebras">
-            <span class="node-title">Cerebras</span>
-            <span class="node-sub">hardware run</span>
-          </div>
-          <div class="loop-center">
-            <span>identity hash</span>
-            <span>spine</span>
-          </div>
-          <div class="loop-node doe-blue">
-            <span class="node-title">Doe lane</span>
-            <span class="node-sub">re-lowers</span>
-          </div>
-          <div class="loop-arrow a3">↖</div>
-          <div class="loop-node doe-purple">
-            <span class="node-title">Receipt</span>
-            <span class="node-sub">parity bind</span>
-          </div>
-          <div class="loop-arrow a2">↙</div>
-        </div>
-      </div>
-      <div class="caption">
-        <p>New model version, new prompt, new kernel path: Doppler emits a new closed Program Bundle, Doe re-ingests,
-          re-lowers, re-runs. Same identity hashes carry through. Refresh moves the receipt across execution targets —
-          it does not rewrite the model. Unsupported kernels stay out of the claim until they are landed.</p>
-      </div>
-    </article>
+let mean_sq = sum_sq / f32(u.hidden_size);
+let inv_rms = 1.0 / sqrt(mean_sq + u.eps);
 
-    <!-- ============ 12 ============ -->
-    <article class="slide" id="s12">
-      <div class="slide-header">
-        <span class="slide-num">12</span>
-        <h2 class="slide-title">Limits and non-claims</h2>
-      </div>
-      <div class="visual limits">
-        <ul>
-          <li><strong>Not a performance claim</strong>simfabric measures correctness; tok/s requires real silicon.</li>
-          <li><strong>Not hardware-validated</strong>Gemma 23/23 is compiled; Qwen has 17 of 19 compile targets in
-            hand. WSE hardware receipt is what's asked.</li>
-          <li><strong>Bounded TSIR coverage</strong>cross-backend canary + emit covers named supported kernels; new ops
-            stay out of the claim until landed.</li>
-          <li><strong>Same identity ≠ correctness</strong>parity still needs comparison receipts; identity is necessary
-            but not sufficient.</li>
-          <li><strong>Real-weight pinning is source identity</strong>not Cerebras execution evidence.</li>
-          <li><strong>Hardware validation is the decision</strong>this deck asks Cerebras to help close.</li>
-        </ul>
-      </div>
-    </article>
-
-    <!-- ============ 13 ============ -->
-    <article class="slide" id="s13">
-      <div class="slide-header">
-        <span class="slide-num">13</span>
-        <h2 class="slide-title">Cerebras decision</h2>
-      </div>
-      <div class="visual">
-        <div class="decision-row">
-          <div class="decision-card">
-            <p class="tag">Path A</p>
-            <p class="head">Endpoint access</p>
-            <p class="body">Provide <code>--cmaddr</code> or WSC. We run the bundle with the Cerebras SDK, return the
-              hardware receipt under our own runner.</p>
+output[d] = input[d] * inv_rms * weight[d];</code></pre>
+        </article>
+        <article class="code-panel orange">
+          <div class="code-head">
+            <span>RMSNorm</span>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rmsnorm.csl</a>
           </div>
-          <div class="decision-card">
-            <p class="tag">Path B</p>
-            <p class="head">Assisted run</p>
-            <p class="body">Cerebras runs the packed evidence bundle internally and returns the hardware receipt against
-              the pinned identity hashes.</p>
-          </div>
-        </div>
-        <div class="decision-merge">↓</div>
-        <div class="decision-receipt">Hardware receipt — bound to Doppler identity</div>
-        <div class="mini-spine">
-          <span>Doppler hash</span>
-          <span class="join">→</span>
-          <span>HostPlan hash</span>
-          <span class="join">→</span>
-          <span>receipt</span>
-        </div>
-      </div>
-      <div class="caption">
-        <p>Either path produces a hardware receipt or an explicit blocker, both bound to the same Doppler Program Bundle
-          identity hash chain. Whichever is easier on your side works for us.</p>
-      </div>
-    </article>
+          <pre><code>var sum_sq: f32 = 0.0;
+for (@range(u16, size)) |i| {
+    sum_sq = sum_sq + (buf_rows[i] * buf_rows[i]);
+}
+const mean_sq: f32 = sum_sq / @as(f32, size);
+const rms: f32     = sqrt_nr(mean_sq + rmsnorm_eps);
+const inv_rms: f32 = 1.0 / rms;
 
-    <p class="footer-note">
-      <a href="mailto:anthony@d4da.com">anthony@d4da.com</a>
+for (@range(u16, size)) |i| {
+    buf_out[i] = (buf_rows[i] * inv_rms) * buf_proj[i];
+}</code></pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="lane-blue" aria-labelledby="source-title">
+      <div class="section-head">
+        <p class="kicker">05 · IMPLEMENTATION MAP</p>
+        <h2 id="source-title">Where the code lives</h2>
+      </div>
+      <div class="source-grid">
+        <article class="source-card red">
+          <span class="tag red">REFERENCE</span>
+          <h3>Doppler browser input</h3>
+          <p class="source-copy">Browser model packaging, runtime expectations, and hosted demo.</p>
+          <div class="links">
+            <a class="btn" href="https://github.com/clocksmith/doppler/blob/main/docs/integration/program-bundle.md"><span class="btn-label">DOCS</span> Bundle</a>
+            <a class="btn" href="/doppler/demo/"><span class="btn-label">HOSTED</span> Demo</a>
+            <a class="btn" href="/doppler/src/"><span class="btn-label">SOURCE</span> Synced</a>
+          </div>
+        </article>
+        <article class="source-card blue">
+          <span class="tag blue">IR</span>
+          <h3>Doe lowering path</h3>
+          <p class="source-copy">Ingest boundary, TSIR, reference interpreter, and kernel body emitter.</p>
+          <div class="links">
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/doppler-ingest.md"><span class="btn-label">DOCS</span> Ingest</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/tsir/reference_interpreter.zig"><span class="btn-label">SOURCE</span> Interpreter</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/tsir/emit_kernel_body.zig"><span class="btn-label">SOURCE</span> Emitter</a>
+          </div>
+        </article>
+        <article class="source-card orange">
+          <span class="tag orange">TARGET</span>
+          <h3>Cerebras check path</h3>
+          <p class="source-copy">CSL architecture, SDK driver, evidence bundle, and report schema.</p>
+          <div class="links">
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/csl-architecture.md"><span class="btn-label">DOCS</span> Architecture</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/tools/csl_sdk_driver.py"><span class="btn-label">SOURCE</span> SDK driver</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/cerebras-evidence-bundle.md"><span class="btn-label">DOCS</span> Evidence</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Report</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="lane-purple" aria-labelledby="ask-title">
+      <div class="section-head">
+        <p class="kicker">06 · ASK</p>
+        <h2 id="ask-title">Run the bound bundles on WSE-3</h2>
+        <p class="section-note">Gemma 4 31B and Qwen 3.6 27B are bound before hardware. Publish the WSE-3 parity reports.</p>
+      </div>
+      <div class="ask">
+        <article class="card red active">
+          <span class="tag red">REFERENCE</span>
+          <h3 class="card-title">Browser reference</h3>
+          <p class="card-copy">Start with a browser model. Keep its expected output trace. Verify simulator or wafer behavior against it.</p>
+        </article>
+        <article class="card orange active">
+          <span class="tag orange">TARGET</span>
+          <h3 class="card-title">Generated Cerebras code</h3>
+          <p class="card-copy">Start with Doe lowering. Check shape, memory, and routing assumptions. Verify CSL and HostPlan emission.</p>
+        </article>
+        <article class="card purple active">
+          <span class="tag purple">REPORT</span>
+          <h3 class="card-title">Evidence bundle</h3>
+          <p class="card-copy">Start with the report schema. Include the source, generated code, output, and diff.</p>
+        </article>
+      </div>
+    </section>
+
+    <p class="foot">
+      <a href="https://github.com/clocksmith/doppler">github.com/clocksmith/doppler</a> · <a href="https://github.com/doe-gpu/doe">github.com/doe-gpu/doe</a> · <a href="mailto:x@d4da.com">x@d4da.com</a>
     </p>
-  </div>
+  </main>
 </body>
 
 </html>
