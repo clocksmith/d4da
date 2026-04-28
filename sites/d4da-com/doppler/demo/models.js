@@ -5,7 +5,6 @@ import {
   saveTensorsToStore,
   saveTokenizer,
   saveTokenizerModel,
-  saveAuxFile,
   writeShard,
   loadManifestFromStore,
   loadTensorsFromStore,
@@ -30,9 +29,8 @@ import { clearOutput } from './output.js';
 import { setExportEnabled } from './report.js';
 
 const HF_RESOLVE_BASE = 'https://huggingface.co';
-const AUX_FILENAMES = ['config.json', 'generation_config.json', 'tokenizer_config.json', 'special_tokens_map.json'];
 const CATALOG_URL = typeof window === 'object' && window.location?.origin
-  ? new URL('/doppler/models/catalog.json', window.location.origin).toString()
+  ? new URL('/models/catalog.json', window.location.origin).toString()
   : new URL('../models/catalog.json', import.meta.url).toString();
 
 let catalog = [];
@@ -240,6 +238,18 @@ export function selectDemoCatalogEntries(models, options = {}) {
     if (!entry?.modes?.includes('text')) {
       return false;
     }
+    if (entry?.quickstart !== true) {
+      return false;
+    }
+    if (entry?.artifactCompleteness !== 'complete') {
+      return false;
+    }
+    if (entry?.runtimePromotionState !== 'manifest-owned') {
+      return false;
+    }
+    if (entry?.weightsRefAllowed !== false) {
+      return false;
+    }
     if (localBaseUrls.has(entry.modelId)) {
       return true;
     }
@@ -296,10 +306,17 @@ async function resolveManifestSource(entry, signal) {
     const manifestUrl = buildArtifactUrl(candidate.baseUrl, 'manifest.json');
     try {
       const manifestText = await fetchText(manifestUrl, signal);
+      const manifest = parseManifest(manifestText);
+      const missingArtifacts = await validateManifestArtifacts(candidate.baseUrl, manifest, signal);
+      if (missingArtifacts.length > 0) {
+        errors.push(`${candidate.kind}: missing files [${missingArtifacts.join(', ')}]`);
+        continue;
+      }
       return {
         kind: candidate.kind,
         baseUrl: candidate.baseUrl,
         manifestText,
+        manifest,
       };
     } catch (error) {
       errors.push(`${candidate.kind}: ${error.message}`);
@@ -310,6 +327,67 @@ async function resolveManifestSource(entry, signal) {
     `Could not fetch manifest for "${entry?.modelId ?? 'unknown'}" from any configured source. ` +
     errors.join(' | ')
   );
+}
+
+async function validateManifestArtifacts(baseUrl, manifest, signal) {
+  const requiredFiles = [];
+  if (typeof manifest?.tokenizer?.file === 'string' && manifest.tokenizer.file.trim().length > 0) {
+    requiredFiles.push(manifest.tokenizer.file.trim());
+  }
+  if (
+    typeof manifest?.tokenizer?.sentencepieceModel === 'string'
+    && manifest.tokenizer.sentencepieceModel.trim().length > 0
+  ) {
+    requiredFiles.push(manifest.tokenizer.sentencepieceModel.trim());
+  }
+  if (typeof manifest?.tensorsFile === 'string' && manifest.tensorsFile.trim().length > 0) {
+    requiredFiles.push(manifest.tensorsFile.trim());
+  }
+  if (Array.isArray(manifest?.shards)) {
+    for (const shard of manifest.shards) {
+      if (typeof shard?.filename === 'string' && shard.filename.trim().length > 0) {
+        requiredFiles.push(shard.filename.trim());
+      }
+    }
+  }
+
+  if (requiredFiles.length === 0) {
+    return [];
+  }
+
+  const checks = await Promise.all(requiredFiles.map(async (file) => ({
+    file,
+    present: await probeManifestAsset(baseUrl, file, signal),
+  })));
+  return checks.filter((entry) => !entry.present).map((entry) => entry.file);
+}
+
+async function probeManifestAsset(baseUrl, path, signal, fetchImpl = fetch) {
+  if (!baseUrl || typeof path !== 'string' || path.trim().length === 0) {
+    return false;
+  }
+  const url = `${buildArtifactUrl(baseUrl, path.trim())}?probe=${Date.now()}`;
+  try {
+    const head = await fetchImpl(url, {
+      method: 'HEAD',
+      signal,
+      cache: 'no-store',
+    });
+    if (head.ok) {
+      return true;
+    }
+    if (head.status !== 405) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  try {
+    const get = await fetchImpl(url, { signal, cache: 'no-store' });
+    return get.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function loadCatalog() {
@@ -408,7 +486,11 @@ export function renderModelCards() {
       card.appendChild(bar);
     }
 
-    card.addEventListener('click', () => handleCardClick(entry));
+    card.addEventListener('click', () => {
+      void handleCardClick(entry).catch((error) => {
+        console.error(`Failed to load model ${entry.modelId}:`, error);
+      });
+    });
     container.appendChild(card);
   }
 }
@@ -445,7 +527,7 @@ async function downloadAndLoad(entry) {
     const resolvedSource = await resolveManifestSource(entry, signal);
 
     // Fetch manifest and patch compat fields before storing
-    const manifest = patchManifestCompat(parseManifest(resolvedSource.manifestText));
+    const manifest = patchManifestCompat(resolvedSource.manifest ?? parseManifest(resolvedSource.manifestText));
     manifest.modelId = modelId;
 
     await openModelStore(modelId);
@@ -467,16 +549,6 @@ async function downloadAndLoad(entry) {
     if (manifest.tensorsFile) {
       const text = await fetchText(buildArtifactUrl(resolvedSource.baseUrl, manifest.tensorsFile), signal);
       await saveTensorsToStore(text);
-    }
-
-    // Aux files
-    for (const name of AUX_FILENAMES) {
-      try {
-        const bytes = await fetchBytes(buildArtifactUrl(resolvedSource.baseUrl, name), signal);
-        await saveAuxFile(name, bytes.buffer);
-      } catch (e) {
-        if (!String(e?.message).includes('404')) throw e;
-      }
     }
 
     // Shards
