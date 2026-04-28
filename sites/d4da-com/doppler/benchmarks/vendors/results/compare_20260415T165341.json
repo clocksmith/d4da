@@ -1,0 +1,2817 @@
+{
+  "timestamp": "2026-04-15T16:51:03.937Z",
+  "benchmarkPolicy": {
+    "source": "/Users/xyz/deco/doppler/benchmarks/vendors/benchmark-policy.json",
+    "schemaVersion": 1,
+    "sourceSha256": "798ec52be7d53b74f144f99e2db4e7085ad277caa16c26f64adce4a66ae0ced3",
+    "updated": "2026-03-29"
+  },
+  "compareConfig": {
+    "source": "benchmarks/vendors/compare-engines.config.json",
+    "schemaVersion": 1,
+    "sourceSha256": "99aa4a0196a268933f9114de16e6e79f87dcfac4d3f08c553a8b051f3962ca6f",
+    "profileSource": "config",
+    "updated": "2026-03-29",
+    "defaults": {
+      "warmLoadMode": "opfs",
+      "coldLoadMode": "http"
+    }
+  },
+  "metricContract": {
+    "source": "benchmarks/vendors/compare-metrics.json",
+    "schemaVersion": 1,
+    "sourceSha256": "872666196ffdbbcfd44d7e67fedcd16eef85907b8231e3d54e9cdeecfbe77d44",
+    "updated": "2026-02-23",
+    "metrics": [
+      {
+        "id": "decodeTokensPerSec",
+        "label": "decode tok/s",
+        "unit": "tok/s",
+        "higherBetter": true,
+        "required": true
+      },
+      {
+        "id": "promptTokensPerSecToFirstToken",
+        "label": "prompt tok/s to first token",
+        "unit": "tok/s",
+        "higherBetter": true,
+        "required": true
+      },
+      {
+        "id": "firstTokenMs",
+        "label": "first token (TTFT)",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "firstResponseMs",
+        "label": "first response (first token + load)",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMs",
+        "label": "decode ms",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "totalRunMs",
+        "label": "total run ms",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "modelLoadMs",
+        "label": "model load",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMsPerTokenP50",
+        "label": "decode p50 ms/token",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMsPerTokenP95",
+        "label": "decode p95 ms/token",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMsPerTokenP99",
+        "label": "decode p99 ms/token",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      }
+    ]
+  },
+  "harnesses": {
+    "doppler": {
+      "source": "benchmarks/vendors/harnesses/doppler.json",
+      "sourceSha256": "eb0baf78a49a70da8008200ee128d51b1554187659100abe425b9c822e8b8c1f",
+      "requiredMetrics": [
+        "decodeTokensPerSec",
+        "promptTokensPerSecToFirstToken",
+        "firstTokenMs",
+        "firstResponseMs",
+        "decodeMs",
+        "totalRunMs",
+        "modelLoadMs",
+        "decodeMsPerTokenP50",
+        "decodeMsPerTokenP95",
+        "decodeMsPerTokenP99"
+      ]
+    },
+    "transformersjs": {
+      "source": "benchmarks/vendors/harnesses/transformersjs.json",
+      "sourceSha256": "d4b4a4065403ade86bfd3636618bd9fd7e390a382e622b78b545c310a5f0ac52",
+      "requiredMetrics": [
+        "decodeTokensPerSec",
+        "promptTokensPerSecToFirstToken",
+        "firstTokenMs",
+        "firstResponseMs",
+        "decodeMs",
+        "totalRunMs",
+        "modelLoadMs",
+        "decodeMsPerTokenP50",
+        "decodeMsPerTokenP95",
+        "decodeMsPerTokenP99"
+      ]
+    }
+  },
+  "runtimeConfig": {
+    "compareProfileRuntimeProfiles": {
+      "throughput": {
+        "runtimeProfileId": "profiles/gemma4-e2b-throughput",
+        "source": "src/config/runtime/profiles/gemma4-e2b-throughput.json",
+        "sourceSha256": "d6ecd475a538725f46839f77d17746639f16a5ad19b000c0c6e1053d0c39e4af",
+        "resolvedRuntimeSha256": "1603898a1b53b8f7be6ef3d6964741ebc3f454fd05aeeb8ae82db7e243ae79e4"
+      }
+    },
+    "overrideProvided": false,
+    "runtimeConfigSha256": null,
+    "compareProfileSchemaVersion": 1
+  },
+  "compareLane": {
+    "declared": "performance_comparable",
+    "reason": null,
+    "allowNonComparableLane": false
+  },
+  "dopplerModelId": "gemma-4-e2b-it-q4k-ehf16-af32",
+  "dopplerDtype": null,
+  "dopplerModelSource": {
+    "source": "local",
+    "locator": "gemma-4-e2b-it-q4k-ehf16-af32",
+    "modelUrl": "file:///Users/xyz/deco/doppler/models/local/gemma-4-e2b-it-q4k-ehf16-af32",
+    "modelBaseDir": "local",
+    "manifestSource": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
+    "manifestSha256": "7e871ae19680a73c108ba784b25a5fa2a0b0ff2c669a6b7e081dabde9b54885c",
+    "registrySource": null
+  },
+  "dopplerManifestPreflight": {
+    "manifestSource": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
+    "manifestSha256": "7e871ae19680a73c108ba784b25a5fa2a0b0ff2c669a6b7e081dabde9b54885c",
+    "requiredInferenceFieldsArtifact": {
+      "schemaVersion": 1,
+      "source": "doppler",
+      "scope": "manifest",
+      "label": "gemma-4-e2b-it-q4k-ehf16-af32.manifest.inference",
+      "ok": true,
+      "checks": [
+        {
+          "id": "gemma-4-e2b-it-q4k-ehf16-af32.manifest.inference.requiredInferenceFields",
+          "ok": true
+        }
+      ],
+      "errors": [],
+      "stats": {
+        "fieldCases": 44,
+        "nullableCases": 23,
+        "nonNullableCases": 21
+      }
+    },
+    "executionContractArtifact": {
+      "schemaVersion": 1,
+      "source": "doppler",
+      "ok": true,
+      "checks": [
+        {
+          "id": "gemma-4-e2b-it-q4k-ehf16-af32.steps",
+          "ok": true
+        },
+        {
+          "id": "gemma-4-e2b-it-q4k-ehf16-af32.session",
+          "ok": true
+        }
+      ],
+      "errors": [],
+      "session": {
+        "layout": "contiguous",
+        "disableCommandBatching": false,
+        "decodeBatchSize": 8,
+        "headDim": 256,
+        "kvLen": 131072,
+        "coldQuantMode": "none",
+        "contiguousQuantMode": "none"
+      },
+      "steps": {
+        "total": 41,
+        "attention": 3,
+        "attentionPhases": {
+          "prefill": 2,
+          "decode": 1,
+          "both": 0
+        }
+      }
+    },
+    "ok": true,
+    "errors": []
+  },
+  "dopplerSurface": "browser",
+  "dopplerKernelPath": "manifest-default",
+  "dopplerKernelPathSource": "manifest-default",
+  "decodeProfile": "throughput",
+  "dopplerBatchSize": 4,
+  "dopplerReadbackInterval": 4,
+  "dopplerTokensPerReadback": 16,
+  "tjsModelId": "onnx-community/gemma-4-E2B-it-ONNX",
+  "transformersjsDtype": "q4f16",
+  "transformersjsModelSource": "compare-profile",
+  "transformersjsDtypeSource": "catalog-model",
+  "transformersjsBenchmarkCatalog": {
+    "source": "models/catalog.json",
+    "sourceSha256": "4d61e4019a89d2f04f2afe84d22992003caa55ddec6127d059f6e17932d3fbd2",
+    "updatedAt": "2026-04-14",
+    "sourceModelId": "gemma-4-e2b-it-q4k-ehf16-af32"
+  },
+  "mode": "compute",
+  "prompt": "the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no",
+  "promptContract": {
+    "schemaVersion": 1,
+    "promptRaw": "the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no",
+    "promptRendered": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model\n",
+    "promptRenderer": "gemma4-compare-template",
+    "chatTemplateSource": "compare-engines",
+    "promptRenderedSha256": "206d4b62d180a028e1aef749e5b775f6185e8fdd8060232cf32ccdf3daed0772",
+    "requestedUseChatTemplate": true,
+    "enginesReceiveRenderedPrompt": true
+  },
+  "maxTokens": 64,
+  "warmupRuns": 1,
+  "runs": 2,
+  "seed": 0,
+  "workload": {
+    "id": "p064-d064-t0-k1",
+    "prefillTokenTarget": 64,
+    "prefillTokenSource": "tokenizer-accurate-synthetic",
+    "prefillTokenSemantics": "model_input_tokens",
+    "promptTokenizerLocator": "onnx-community/gemma-4-E2B-it-ONNX",
+    "promptTokenizerResolutionSource": "model-id",
+    "decodeTokenTarget": 64
+  },
+  "environment": {
+    "host": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "nodeVersion": "v22.20.0"
+    },
+    "browser": {
+      "executable": null,
+      "baseUrl": null,
+      "channel": "chromium"
+    }
+  },
+  "comparatorStack": {
+    "transformersjs": {
+      "requestedMajor": "4",
+      "runner": {
+        "source": "benchmarks/runners/transformersjs-runner.html",
+        "sourceSha256": "b50d407e14e53a2ab8284f0ed3bed925e9fb586ee4f3dfad9b72b5a993c8ae4c"
+      },
+      "library": {
+        "packageName": "@huggingface/transformers",
+        "version": "4.0.1",
+        "source": "node_modules/@huggingface/transformers/package.json",
+        "sourceSha256": "09376637271b647f70c2c7115fd8066b93619663ed3529af2f87034816b7deeb"
+      },
+      "onnxruntime": {
+        "web": {
+          "version": "1.25.0-dev.20260327-722743c0e2",
+          "dependencyOnCommon": "1.24.0-dev.20251116-b39e144322",
+          "source": "node_modules/@huggingface/transformers/node_modules/onnxruntime-web/package.json",
+          "sourceSha256": "ce0d5c5019f48e407af3bf52eabb1eb61a6b82b7b7e7fe3467efafe88411a694",
+          "importPath": "/node_modules/@huggingface/transformers/node_modules/onnxruntime-web/dist/ort.webgpu.min.mjs"
+        },
+        "common": {
+          "version": "1.24.0-dev.20251116-b39e144322",
+          "source": "node_modules/@huggingface/transformers/node_modules/onnxruntime-common/package.json",
+          "sourceSha256": "0b2e5d9ae190f993bb898c752ca0168a97124d980fa66e77738944bc37989106",
+          "importPath": "/node_modules/@huggingface/transformers/node_modules/onnxruntime-common/dist/esm/index.js"
+        }
+      }
+    }
+  },
+  "timeoutMs": 600000,
+  "dopplerTimeoutMs": 600000,
+  "tjsTimeoutMs": 600000,
+  "loadModeResolution": {
+    "sharedOverride": null,
+    "warm": "opfs",
+    "cold": "http"
+  },
+  "methodology": {
+    "promptTokensPerSecToFirstToken": "prompt_tokens / firstTokenMs",
+    "prefillPhaseMs": {
+      "doppler": "available inside Doppler payload timing.prefillMs as internal_prefill_phase",
+      "transformersjs": "excluded from compare contract because runner prefillMs is a ttft_proxy"
+    },
+    "deterministicDecoding": {
+      "seed": 0,
+      "temperature": 0,
+      "topK": 1,
+      "topP": 1,
+      "repetitionPenalty": 1,
+      "greedyThreshold": 0.01
+    },
+    "promptParity": {
+      "promptRenderer": "gemma4-compare-template",
+      "chatTemplateSource": "compare-engines",
+      "enginesReceiveRenderedPrompt": true,
+      "dopplerChatTemplateEnabled": false,
+      "transformersChatTemplateEquivalent": "pre-rendered-or-raw-prompt"
+    },
+    "loadMode": null,
+    "cacheSemantics": {
+      "warm": "Prime engine cache before timed run, then run from local persistent cache only (loadMode=opfs; Doppler OPFS; TJS persistent browser cache).",
+      "cold": "Wipe engine-specific persistent cache state before run (loadMode=http; Doppler OPFS/profile wipe; TJS profile wipe)."
+    },
+    "formats": {
+      "doppler": "rdrr",
+      "transformersjs": "onnx",
+      "safetensorsSourceId": "google/gemma-4-e2b-it"
+    },
+    "dopplerDecodeCadence": {
+      "batchSize": 4,
+      "readbackInterval": 4,
+      "stopCheckMode": "per-token",
+      "disableMultiTokenDecode": false,
+      "speculationMode": "none",
+      "tokensPerReadback": 16
+    },
+    "transformersjsDecodeCadence": {
+      "streamerCallbackGranularityTokens": 1,
+      "readbackControl": "runtime-internal"
+    },
+    "comparabilityWarnings": []
+  },
+  "sections": {
+    "compute": {
+      "parity": {
+        "cacheMode": "warm",
+        "loadMode": "opfs",
+        "pairedComparable": false,
+        "invalidReason": "prompt-token-count-mismatch",
+        "promptTokens": {
+          "target": 64,
+          "doppler": 63,
+          "transformersjs": 64,
+          "ok": false,
+          "invalidReason": "prompt-token-count-mismatch"
+        },
+        "promptContract": {
+          "schemaVersion": 1,
+          "promptRaw": "the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no",
+          "promptRendered": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model\n",
+          "promptRenderer": "gemma4-compare-template",
+          "chatTemplateSource": "compare-engines",
+          "promptRenderedSha256": "206d4b62d180a028e1aef749e5b775f6185e8fdd8060232cf32ccdf3daed0772",
+          "requestedUseChatTemplate": true,
+          "enginesReceiveRenderedPrompt": true,
+          "promptTokenCount": null,
+          "promptTokenCountSource": null
+        },
+        "decodeValidity": {
+          "ok": true,
+          "invalidReason": null,
+          "code": null,
+          "doppler": {
+            "decodeTokens": 64,
+            "generatedTextEmpty": false
+          },
+          "transformersjs": {
+            "decodeTokens": 63,
+            "generatedTextEmpty": false
+          }
+        },
+        "doppler": {
+          "ok": true,
+          "schemaVersion": 1,
+          "surface": "browser",
+          "request": {
+            "command": "bench",
+            "workload": "inference",
+            "intent": "calibrate",
+            "action": null,
+            "inferenceInput": null,
+            "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
+            "trainingTests": null,
+            "trainingStage": null,
+            "trainingConfig": null,
+            "stage1Artifact": null,
+            "stage1ArtifactHash": null,
+            "ulArtifactDir": null,
+            "stageAArtifact": null,
+            "stageAArtifactHash": null,
+            "distillArtifactDir": null,
+            "teacherModelId": null,
+            "studentModelId": null,
+            "distillDatasetId": null,
+            "distillDatasetPath": null,
+            "distillLanguagePair": null,
+            "distillSourceLangs": null,
+            "distillTargetLangs": null,
+            "distillPairAllowlist": null,
+            "strictPairContract": null,
+            "distillShardIndex": null,
+            "distillShardCount": null,
+            "resumeFrom": null,
+            "forceResume": null,
+            "forceResumeReason": null,
+            "forceResumeSource": null,
+            "checkpointOperator": null,
+            "trainingSchemaVersion": null,
+            "trainingBenchSteps": null,
+            "checkpointEvery": null,
+            "workloadType": null,
+            "modelUrl": "file:///Users/xyz/deco/doppler/models/local/gemma-4-e2b-it-q4k-ehf16-af32",
+            "cacheMode": "warm",
+            "loadMode": "opfs",
+            "runtimeProfile": null,
+            "runtimeConfigUrl": null,
+            "runtimeConfig": {
+              "shared": {
+                "benchmark": {
+                  "run": {
+                    "customPrompt": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model\n",
+                    "maxNewTokens": 64,
+                    "warmupRuns": 1,
+                    "timedRuns": 2,
+                    "useChatTemplate": false,
+                    "loadMode": null,
+                    "sampling": {
+                      "temperature": 0,
+                      "topK": 1,
+                      "topP": 1,
+                      "repetitionPenalty": 1,
+                      "greedyThreshold": 0.01
+                    }
+                  }
+                }
+              },
+              "inference": {
+                "kernelPathPolicy": {
+                  "mode": "capability-aware",
+                  "sourceScope": [
+                    "model",
+                    "manifest",
+                    "config"
+                  ],
+                  "allowSources": [
+                    "model",
+                    "manifest",
+                    "config"
+                  ],
+                  "onIncompatible": "remap"
+                },
+                "prompt": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model\n",
+                "chatTemplate": {
+                  "enabled": false
+                },
+                "generation": {
+                  "disableMultiTokenDecode": true
+                },
+                "batching": {
+                  "maxTokens": 64,
+                  "batchSize": 1,
+                  "readbackInterval": 1,
+                  "stopCheckMode": "per-token"
+                },
+                "session": {
+                  "decodeLoop": {
+                    "batchSize": 1,
+                    "stopCheckMode": "per-token",
+                    "readbackInterval": 1,
+                    "disableCommandBatching": false
+                  },
+                  "speculation": {
+                    "mode": "none",
+                    "tokens": 1,
+                    "verify": "greedy",
+                    "threshold": null,
+                    "rollbackOnReject": true
+                  }
+                },
+                "sampling": {
+                  "temperature": 0,
+                  "topK": 1,
+                  "topP": 1,
+                  "repetitionPenalty": 1,
+                  "greedyThreshold": 0.01
+                }
+              }
+            },
+            "inputDir": null,
+            "outputDir": null,
+            "convertPayload": null,
+            "workloadPath": null,
+            "runRoot": null,
+            "checkpointPath": null,
+            "checkpointId": null,
+            "checkpointStep": null,
+            "stageId": null,
+            "stageArtifact": null,
+            "subsetManifest": null,
+            "evalDatasetId": null,
+            "pollIntervalMs": null,
+            "stopWhenIdle": null,
+            "captureOutput": false,
+            "keepPipeline": false,
+            "report": null,
+            "timestamp": null,
+            "searchParams": null,
+            "baselineProvider": null,
+            "observedProvider": null
+          },
+          "result": {
+            "suite": "bench",
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0,
+            "duration": 35244.09999999404,
+            "results": [
+              {
+                "name": "benchmark",
+                "passed": true,
+                "duration": 13596.59999999404
+              }
+            ],
+            "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
+            "cacheMode": "warm",
+            "loadMode": "opfs",
+            "env": {
+              "library": "doppler",
+              "runtime": "browser",
+              "device": "webgpu",
+              "browserUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+              "browserPlatform": "MacIntel",
+              "browserLanguage": "en-US",
+              "browserVendor": "Google Inc."
+            },
+            "timing": {
+              "modelLoadMs": 4724.3,
+              "firstTokenMs": 1154.9,
+              "firstResponseMs": 5879.2,
+              "prefillMs": 1153.75,
+              "decodeMs": 5642.9,
+              "decodeMsPerTokenP50": 88.17,
+              "decodeMsPerTokenP95": 88.31,
+              "decodeMsPerTokenP99": 88.32,
+              "decodeTokensPerSec": 11.34,
+              "prefillTokensPerSec": 54.63,
+              "totalRunMs": 6798.3,
+              "cacheMode": "warm",
+              "loadMode": "opfs"
+            },
+            "timingDiagnostics": {
+              "schemaVersion": 1,
+              "source": "doppler",
+              "semantics": {
+                "modelLoadMs": "model initialization/load before generation",
+                "firstTokenMs": "ttft from generation start",
+                "firstResponseMs": "modelLoadMs + firstTokenMs",
+                "prefillMs": "internal_prefill_phase",
+                "decodeMs": "time after first token",
+                "totalRunMs": "prefillMs + decodeMs"
+              },
+              "componentsMs": {
+                "modelLoadMs": 4724.3,
+                "firstTokenMs": 1154.9,
+                "firstResponseMs": 5879.2,
+                "prefillMs": 1153.75,
+                "decodeMs": 5642.9,
+                "totalRunMs": 6798.3
+              },
+              "sumsMs": {
+                "firstResponseFromLoadAndFirstTokenMs": 5879.2,
+                "runFromPrefillAndDecodeMs": 6796.65
+              },
+              "residualsMs": {
+                "firstResponseResidualMs": 0,
+                "runResidualMs": 1.65
+              },
+              "consistent": {
+                "firstResponse": true,
+                "totalRun": true
+              }
+            },
+            "output": null,
+            "metrics": {
+              "warmupRuns": 1,
+              "timedRuns": 2,
+              "prompt": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model",
+              "maxTokens": 64,
+              "decodeTokensPerSec": 11.34,
+              "avgTokensGenerated": 64,
+              "avgPrefillTokens": 63,
+              "avgDecodeTokens": 64,
+              "medianPrefillTokensPerSec": 54.63,
+              "avgPrefillTokensPerSec": 54.63,
+              "medianPrefillTokensPerSecTtft": 54.58,
+              "avgPrefillTokensPerSecTtft": 54.58,
+              "avgDecodeTokensPerSec": 11.34,
+              "firstTokenMs": 1154.9,
+              "firstResponseMs": 5879.2,
+              "prefillMs": 1153.75,
+              "decodeMs": 5642.9,
+              "totalRunMs": 6798.3,
+              "decodeMsPerTokenP50": 88.17,
+              "decodeMsPerTokenP95": 88.31,
+              "decodeMsPerTokenP99": 88.32,
+              "avgPrefillMs": 1153.75,
+              "modelLoadMs": 4724.3,
+              "throughput": {
+                "tokensPerSec": {
+                  "mean": 9.414385172247126,
+                  "median": 9.414385172247126,
+                  "min": 9.364254883312606,
+                  "max": 9.464515461181646,
+                  "p95": 9.459502432288193,
+                  "p99": 9.463512855402955,
+                  "stdDev": 0.07089493449688021,
+                  "ci95": 0.1754560112708203,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "prefillTokensPerSec": {
+                  "mean": 54.6334814500938,
+                  "median": 54.6334814500938,
+                  "min": 53.376260273620645,
+                  "max": 55.89070262656695,
+                  "p95": 55.764980508919635,
+                  "p99": 55.86555820303749,
+                  "stdDev": 1.7779792386709898,
+                  "ci95": 4.400274117656031,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "prefillTokensPerSecTtft": {
+                  "mean": 54.578697027077865,
+                  "median": 54.578697027077865,
+                  "min": 53.331075932755645,
+                  "max": 55.82631812140009,
+                  "p95": 55.70155601196787,
+                  "p99": 55.801365699513646,
+                  "stdDev": 1.7644026722932509,
+                  "ci95": 4.366673830127782,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "decodeTokensPerSec": {
+                  "mean": 11.341720922080484,
+                  "median": 11.341720922080484,
+                  "min": 11.321822813449094,
+                  "max": 11.361619030711875,
+                  "p95": 11.359629219848737,
+                  "p99": 11.361221068539248,
+                  "stdDev": 0.02814017509208562,
+                  "ci95": 0.06964338020986682,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                }
+              },
+              "latency": {
+                "totalMs": {
+                  "mean": 6798.29999999702,
+                  "median": 6798.29999999702,
+                  "min": 6762.0999999940395,
+                  "max": 6834.5,
+                  "p95": 6830.879999999702,
+                  "p99": 6833.775999999941,
+                  "stdDev": 51.19453096212072,
+                  "ci95": 126.70000001043078,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "prefillMs": {
+                  "mean": 1153.7499999850988,
+                  "median": 1153.7499999850988,
+                  "min": 1127.199999988079,
+                  "max": 1180.2999999821186,
+                  "p95": 1177.6449999824167,
+                  "p99": 1179.7689999821782,
+                  "stdDev": 37.54737007679099,
+                  "ci95": 92.92499998956919,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "decodeMs": {
+                  "mean": 5642.9000000059605,
+                  "median": 5642.9000000059605,
+                  "min": 5633,
+                  "max": 5652.800000011921,
+                  "p95": 5651.8100000113245,
+                  "p99": 5652.6020000118015,
+                  "stdDev": 14.000714275923011,
+                  "ci95": 34.650000020861626,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "firstTokenMs": {
+                  "mean": 1154.9000000059605,
+                  "median": 1154.9000000059605,
+                  "min": 1128.5,
+                  "max": 1181.300000011921,
+                  "p95": 1178.6600000113249,
+                  "p99": 1180.7720000118018,
+                  "stdDev": 37.33523805507908,
+                  "ci95": 92.40000002086163,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                }
+              },
+              "tokens": {
+                "generated": {
+                  "mean": 64,
+                  "median": 64,
+                  "min": 64,
+                  "max": 64,
+                  "p95": 64,
+                  "p99": 64,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "prefill": {
+                  "mean": 63,
+                  "median": 63,
+                  "min": 63,
+                  "max": 63,
+                  "p95": 63,
+                  "p99": 63,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "decode": {
+                  "mean": 64,
+                  "median": 64,
+                  "min": 64,
+                  "max": 64,
+                  "p95": 64,
+                  "p99": 64,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                }
+              },
+              "gpu": {
+                "prefillMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 0,
+                  "samplesAfterOutlierRemoval": 0,
+                  "outliersRemoved": 0
+                },
+                "decodeMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 0,
+                  "samplesAfterOutlierRemoval": 0,
+                  "outliersRemoved": 0
+                },
+                "decodeRecordMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "decodeSubmitWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "decodeReadbackWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "decodeOrchestrationMs": {
+                  "mean": 5642.9000000059605,
+                  "median": 5642.9000000059605,
+                  "min": 5633,
+                  "max": 5652.800000011921,
+                  "p95": 5651.8100000113245,
+                  "p99": 5652.6020000118015,
+                  "stdDev": 14.000714275923011,
+                  "ci95": 34.650000020861626,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "singleTokenSubmitWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "singleTokenReadbackWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "singleTokenOrchestrationMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                }
+              },
+              "batching": {
+                "batchedForwardCalls": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "unbatchedForwardCalls": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "totalBatchedTimeMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "totalUnbatchedTimeMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "gpuSubmissions": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                }
+              },
+              "plePreparedTokenCache": {
+                "hits": {
+                  "mean": 63,
+                  "median": 63,
+                  "min": 63,
+                  "max": 63,
+                  "p95": 63,
+                  "p99": 63,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "misses": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "entries": {
+                  "mean": 71,
+                  "median": 71,
+                  "min": 71,
+                  "max": 71,
+                  "p95": 71,
+                  "p99": 71,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "bytes": {
+                  "mean": 2544640,
+                  "median": 2544640,
+                  "min": 2544640,
+                  "max": 2544640,
+                  "p95": 2544640,
+                  "p99": 2544640,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                }
+              },
+              "decodeMode": "single_token",
+              "batchGuardReason": "multi_token_decode_disabled",
+              "generatedText": " **True**\n\nHere's why:\n\nThe statement describes a desirable and logical security and review mechanism:\n\n* **\"allow review when policy is clear\"**: If the rules are unambiguous, the system should allow the change to proceed to review, as there's no immediate risk of misinterpretation.\n*",
+              "promptInput": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model",
+              "schemaVersion": 1,
+              "source": "doppler",
+              "suite": "bench",
+              "executionContractArtifact": {
+                "schemaVersion": 1,
+                "source": "doppler",
+                "ok": true,
+                "checks": [
+                  {
+                    "id": "gemma-4-e2b-it-q4k-ehf16-af32.steps",
+                    "ok": true
+                  },
+                  {
+                    "id": "gemma-4-e2b-it-q4k-ehf16-af32.session",
+                    "ok": true
+                  }
+                ],
+                "errors": [],
+                "session": {
+                  "layout": "contiguous",
+                  "disableCommandBatching": false,
+                  "decodeBatchSize": 8,
+                  "headDim": 256,
+                  "kvLen": 131072,
+                  "coldQuantMode": "none",
+                  "contiguousQuantMode": "none"
+                },
+                "steps": {
+                  "total": 41,
+                  "attention": 3,
+                  "attentionPhases": {
+                    "prefill": 2,
+                    "decode": 1,
+                    "both": 0
+                  }
+                }
+              },
+              "layerPatternContractArtifact": {
+                "schemaVersion": 1,
+                "source": "doppler",
+                "ok": true,
+                "checks": [
+                  {
+                    "id": "inference.layerPattern.patternKind.shape",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.patternKind.semantics",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.layerType.shape",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.layerType.semantics",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.even",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.odd",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.every_n_offset",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.every_n_negative_offset",
+                    "ok": true
+                  }
+                ],
+                "errors": [],
+                "stats": {
+                  "patternKindRules": 4,
+                  "layerTypeRules": 6,
+                  "patternKindContexts": 16,
+                  "layerTypeContexts": 12
+                }
+              },
+              "requiredInferenceFieldsArtifact": null
+            },
+            "memoryStats": {
+              "used": 11823799552,
+              "pool": {
+                "allocations": 141164,
+                "reuses": 61581,
+                "totalBytesAllocated": 14583500032,
+                "peakBytesAllocated": 11758231808,
+                "currentBytesAllocated": 11750399232,
+                "totalBytesRequested": 12206637312,
+                "peakBytesRequested": 9972420608,
+                "currentBytesRequested": 9966245888,
+                "activeBuffers": 3433,
+                "pooledBuffers": 64,
+                "budgetMaxBytes": 0,
+                "budgetUtilization": 0,
+                "hitRate": "30.4%"
+              },
+              "kvCache": {
+                "theoretical": 73400320,
+                "allocated": 73400320,
+                "used": 5419008,
+                "efficiency": 0.073828125,
+                "seqLen": 126,
+                "maxSeqLen": 4096,
+                "layout": "contiguous"
+              }
+            },
+            "deviceInfo": {
+              "hasSubgroups": true,
+              "hasSubgroupsF16": true,
+              "hasF16": true,
+              "hasTimestampQuery": true,
+              "maxBufferSize": 4294967292,
+              "maxWorkgroupSize": 1024,
+              "maxWorkgroupStorageSize": 32768,
+              "adapterInfo": {
+                "vendor": "apple",
+                "architecture": "metal-3",
+                "device": "0x0000",
+                "description": "Apple M3"
+              },
+              "submitProbeMs": 4
+            },
+            "pipeline": null,
+            "mode": "bench",
+            "workload": "inference",
+            "debugSnapshot": null,
+            "reportInfo": {
+              "backend": "opfs",
+              "path": "reports/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-15T16-52-30.525Z.json"
+            }
+          }
+        },
+        "transformersjs": {
+          "modelId": "onnx-community/gemma-4-E2B-it-ONNX",
+          "seed": 0,
+          "generatedText": "The most appropriate answer, based on the phrasing, is **True**.\n\nHere's why:\n\n* **\"the system should allow review when policy is clear\"**: This is a standard and good practice in many systems, allowing for necessary scrutiny when guidelines are unambiguous.\n* **\"and block unsafe changes only",
+          "modelLoadMs": 4486.159999996424,
+          "warmupRuns": 1,
+          "timedRuns": 2,
+          "prompt": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model\n",
+          "promptRendered": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model\n",
+          "useChatTemplate": false,
+          "maxNewTokens": 64,
+          "sampling": {
+            "temperature": 0,
+            "topK": 1,
+            "topP": 1,
+            "doSample": false
+          },
+          "cacheMode": "warm",
+          "loadMode": "opfs",
+          "timing": {
+            "modelLoadMs": 4486.159999996424,
+            "firstTokenMs": 210.19249999523163,
+            "firstResponseMs": 4696.352499991655,
+            "prefillMs": 210.19249999523163,
+            "decodeMs": 2245.2425000071526,
+            "totalRunMs": 2455.435000002384,
+            "decodeTokensPerSec": 28.06543410035679,
+            "promptTokensPerSecToFirstToken": 304.4842380288783,
+            "prefillTokensPerSec": 304.4842380288783,
+            "prefillTokensPerSecTtft": 304.4842380288783,
+            "decodeMsPerTokenP50": 32.28249999880791,
+            "decodeMsPerTokenP95": 48.216250002384186,
+            "decodeMsPerTokenP99": 48.96000000834465,
+            "cacheMode": "warm",
+            "loadMode": "opfs"
+          },
+          "timingDiagnostics": {
+            "schemaVersion": 1,
+            "source": "transformers.js",
+            "semantics": {
+              "modelLoadMs": "model initialization/load before generation",
+              "firstTokenMs": "ttft from generation start",
+              "firstResponseMs": "modelLoadMs + firstTokenMs",
+              "prefillMs": "ttft_proxy",
+              "decodeMs": "time after first token",
+              "totalRunMs": "prefillMs + decodeMs"
+            },
+            "componentsMs": {
+              "modelLoadMs": 4486.16,
+              "firstTokenMs": 210.19,
+              "firstResponseMs": 4696.35,
+              "prefillMs": 210.19,
+              "decodeMs": 2245.24,
+              "totalRunMs": 2455.44
+            },
+            "sumsMs": {
+              "firstResponseFromLoadAndFirstTokenMs": 4696.35,
+              "runFromPrefillAndDecodeMs": 2455.43
+            },
+            "residualsMs": {
+              "firstResponseResidualMs": 0,
+              "runResidualMs": 0.01
+            },
+            "consistent": {
+              "firstResponse": true,
+              "totalRun": true
+            }
+          },
+          "deviceInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "0x0000",
+            "description": "Apple M3",
+            "hasF16": true,
+            "hasSubgroups": true,
+            "hasTimestampQuery": true
+          },
+          "metrics": {
+            "decodeTokensPerSec": 28.06543410035679,
+            "promptTokensPerSecToFirstToken": 304.4842380288783,
+            "prefillTokensPerSec": 304.4842380288783,
+            "firstTokenMs": 210.19249999523163,
+            "firstResponseMs": 4696.352499991655,
+            "prefillMs": 210.19249999523163,
+            "decodeMs": 2245.2425000071526,
+            "totalRunMs": 2455.435000002384,
+            "modelLoadMs": 4486.159999996424,
+            "decodeMsPerTokenP50": 32.28249999880791,
+            "decodeMsPerTokenP95": 48.216250002384186,
+            "decodeMsPerTokenP99": 48.96000000834465,
+            "ort_profiled_total_ms": 0,
+            "ort_profiled_event_count": 0,
+            "ort_top_op_total_ms": null
+          },
+          "runs": [
+            {
+              "ttftMs": 209.7349999845028,
+              "totalMs": 2488.0900000035763,
+              "decodeMs": 2278.3550000190735,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 64,
+              "tokensPerSec": 25.72254219096094,
+              "decodeTokensPerSec": 27.65152928295748,
+              "prefillTokensPerSecTtft": 305.14697120046213,
+              "prefillTokensPerSec": 305.14697120046213,
+              "perTokenMs": [
+                41.29000002145767,
+                31.5799999833107,
+                32.604999989271164,
+                47.84000000357628,
+                31.735000014305115,
+                32.060000002384186,
+                32.25499999523163,
+                30.884999990463257,
+                32.150000005960464,
+                31.83500000834465,
+                31.604999989271164,
+                48.24000000953674,
+                31.805000007152557,
+                31.584999978542328,
+                32.99000000953674,
+                30.900000005960464,
+                46.91999998688698,
+                33.270000010728836,
+                32.03999999165535,
+                31.28499999642372,
+                44.270000010728836,
+                74.05500000715256,
+                32.769999980926514,
+                31.240000009536743,
+                32.49500000476837,
+                47.32499998807907,
+                32.12999999523163,
+                31.455000013113022,
+                32.625,
+                46.5,
+                32.36500000953674,
+                32.28000000119209,
+                32.56999999284744,
+                46.08500000834465,
+                32.65999999642372,
+                31.524999976158142,
+                31.650000005960464,
+                46.605000019073486,
+                32.644999980926514,
+                31.265000015497208,
+                33.060000002384186,
+                47.179999977350235,
+                32.185000002384186,
+                31.5,
+                33.195000022649765,
+                47.644999980926514,
+                32.21000000834465,
+                31.859999984502792,
+                32.01500001549721,
+                47.875,
+                32.689999997615814,
+                32.29499998688698,
+                32.00500002503395,
+                47.99499997496605,
+                32.40500000119209,
+                31.950000017881393,
+                33,
+                47.0799999833107,
+                32.320000022649765,
+                31.724999994039536,
+                32.79999998211861,
+                41.59499999880791,
+                32.13000002503395
+              ]
+            },
+            {
+              "ttftMs": 210.65000000596046,
+              "totalMs": 2422.780000001192,
+              "decodeMs": 2212.1299999952316,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 64,
+              "tokensPerSec": 26.415935413024915,
+              "decodeTokensPerSec": 28.479338917756102,
+              "prefillTokensPerSecTtft": 303.8215048572945,
+              "prefillTokensPerSec": 303.8215048572945,
+              "perTokenMs": [
+                41.63499999046326,
+                31.599999994039536,
+                31.820000022649765,
+                48.599999994039536,
+                32.060000002384186,
+                31.310000002384186,
+                32.65500000119209,
+                31.169999986886978,
+                31.905000001192093,
+                32.33500000834465,
+                31.99499997496605,
+                31.950000017881393,
+                48.5799999833107,
+                31.825000017881393,
+                31.674999982118607,
+                31.850000023841858,
+                42.854999989271164,
+                31.74500000476837,
+                32.46999999880791,
+                31.349999994039536,
+                46.625,
+                32.110000014305115,
+                31.61999997496605,
+                31.875,
+                32.09499999880791,
+                31.660000026226044,
+                32.28499999642372,
+                31.66499999165535,
+                48.395000010728836,
+                31.984999984502792,
+                33.599999994039536,
+                31.415000021457672,
+                41.439999997615814,
+                32.96500000357628,
+                31.884999990463257,
+                32.064999997615814,
+                49.08000001311302,
+                32.80999997258186,
+                31.855000019073486,
+                31.990000009536743,
+                32.189999997615814,
+                32.264999985694885,
+                32.7950000166893,
+                48.144999980926514,
+                31.855000019073486,
+                32.25999999046326,
+                32.599999994039536,
+                47.12000000476837,
+                32.275000005960464,
+                32.84499999880791,
+                32.639999985694885,
+                47.57500001788139,
+                32.42499998211861,
+                31.905000001192093,
+                31.74500000476837,
+                48.41999998688698,
+                32.895000010728836,
+                32.45500001311302,
+                32.09499999880791,
+                46.79999998211861,
+                33.099999994039536,
+                32.09500002861023,
+                32.564999997615814
+              ]
+            }
+          ],
+          "env": {
+            "library": "transformers.js",
+            "version": "4.x",
+            "device": "webgpu",
+            "browserUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+            "browserPlatform": "MacIntel",
+            "browserLanguage": "en-US",
+            "browserVendor": "Google Inc.",
+            "dtype": "q4f16",
+            "requestedDtype": "q4f16",
+            "dtypeFallbackUsed": false,
+            "executionProviderMode": "webgpu-only",
+            "executionProviderFallbackUsed": false,
+            "ortProxyMode": "off",
+            "ortProxyFallbackUsed": false,
+            "runnerKind": "pipeline_text_generation",
+            "modelArchitecture": null,
+            "webgpuBackend": "metal",
+            "browserExecutable": null
+          },
+          "profiling": {
+            "enabled": false,
+            "topN": 20,
+            "ort": {
+              "sessionCount": 0,
+              "endedCount": 0,
+              "sessions": []
+            },
+            "ortConsole": {
+              "eventCount": 0,
+              "durationEventCount": 0,
+              "totalDurationMs": 0,
+              "topOperations": [],
+              "categories": [],
+              "parseErrorCount": 0,
+              "rawLogCount": 0,
+              "enabled": false,
+              "topN": 20
+            }
+          },
+          "generationConfig": {
+            "strictDeterministicGreedy": true,
+            "modelDefaults": {
+              "do_sample": true,
+              "temperature": 1,
+              "top_k": 64,
+              "top_p": 0.95
+            }
+          },
+          "memoryInfo": {
+            "before": {
+              "usedJSHeapSize": 109000000,
+              "totalJSHeapSize": 116000000,
+              "jsHeapSizeLimit": 3760000000
+            },
+            "after": {
+              "usedJSHeapSize": 109000000,
+              "totalJSHeapSize": 116000000,
+              "jsHeapSizeLimit": 3760000000
+            }
+          },
+          "benchmarkPolicy": {
+            "source": "/Users/xyz/deco/doppler/benchmarks/vendors/benchmark-policy.json",
+            "schemaVersion": 1,
+            "updated": "2026-03-29"
+          },
+          "determinism": {
+            "seed": 0,
+            "decoding": {
+              "do_sample": false,
+              "temperature": 0,
+              "topK": 1,
+              "topP": 1
+            }
+          },
+          "cachePrime": {
+            "enabled": true,
+            "primed": true,
+            "primeMs": 37588.860000014305
+          },
+          "firstLoad": {
+            "schemaVersion": 1,
+            "semantics": {
+              "browserLaunchMs": "node launch request -> browser/context ready",
+              "pageReadyMs": "runner navigation + startup",
+              "cachePrimeMs": "untimed warm-opfs prefetch/load pass",
+              "modelLoadMs": "model initialization/load before generation",
+              "firstTokenMs": "ttft from generation start",
+              "firstResponseMs": "modelLoadMs + firstTokenMs",
+              "harnessWarmStartToFirstResponseMs": "pageReadyMs + cachePrimeMs + firstResponseMs",
+              "endToEndFirstResponseMs": "browserLaunchMs + pageReadyMs + cachePrimeMs + firstResponseMs"
+            },
+            "componentsMs": {
+              "browserLaunchMs": 443.65,
+              "pageReadyMs": 77.6,
+              "cachePrimeMs": 37588.86,
+              "modelLoadMs": 4486.16,
+              "firstTokenMs": 210.19,
+              "firstResponseMs": 4696.35
+            },
+            "sumsMs": {
+              "firstResponseFromLoadAndFirstTokenMs": 4696.35,
+              "harnessWarmStartToFirstResponseMs": 42362.81,
+              "endToEndFirstResponseMs": 42806.46
+            },
+            "residualsMs": {
+              "firstResponseResidualMs": 0
+            },
+            "consistent": {
+              "firstResponse": true
+            },
+            "mode": {
+              "cachePrimeEnabled": true,
+              "cachePrimePrimed": true,
+              "strictWarmOpfs": true
+            }
+          },
+          "environment": {
+            "host": {
+              "platform": "darwin",
+              "arch": "arm64",
+              "nodeVersion": "v22.20.0",
+              "osRelease": "25.3.0",
+              "cpuModel": "Apple M3"
+            },
+            "browser": {
+              "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+              "platform": "MacIntel",
+              "language": "en-US",
+              "vendor": "Google Inc.",
+              "executable": null,
+              "channel": null
+            },
+            "gpu": {
+              "api": "webgpu",
+              "backend": "metal",
+              "vendor": "apple",
+              "architecture": "metal-3",
+              "device": "0x0000",
+              "description": "Apple M3",
+              "hasF16": true,
+              "hasSubgroups": true,
+              "hasTimestampQuery": true
+            },
+            "runtime": {
+              "library": "transformers.js",
+              "version": "4.x",
+              "surface": "browser",
+              "device": "webgpu",
+              "dtype": "q4f16",
+              "requestedDtype": "q4f16",
+              "executionProviderMode": "webgpu-only",
+              "cacheMode": "warm",
+              "loadMode": "opfs",
+              "persistentContextRequired": true,
+              "persistentContextUsed": true,
+              "crashRecoveryArgsUsed": false
+            }
+          }
+        }
+      },
+      "throughput": {
+        "cacheMode": "warm",
+        "loadMode": "opfs",
+        "pairedComparable": false,
+        "invalidReason": "prompt-token-count-mismatch",
+        "promptTokens": {
+          "target": 64,
+          "doppler": 63,
+          "transformersjs": 64,
+          "ok": false,
+          "invalidReason": "prompt-token-count-mismatch"
+        },
+        "promptContract": {
+          "schemaVersion": 1,
+          "promptRaw": "the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no",
+          "promptRendered": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model\n",
+          "promptRenderer": "gemma4-compare-template",
+          "chatTemplateSource": "compare-engines",
+          "promptRenderedSha256": "206d4b62d180a028e1aef749e5b775f6185e8fdd8060232cf32ccdf3daed0772",
+          "requestedUseChatTemplate": true,
+          "enginesReceiveRenderedPrompt": true,
+          "promptTokenCount": null,
+          "promptTokenCountSource": null
+        },
+        "decodeValidity": {
+          "ok": true,
+          "invalidReason": null,
+          "code": null,
+          "doppler": {
+            "decodeTokens": 64,
+            "generatedTextEmpty": false
+          },
+          "transformersjs": {
+            "decodeTokens": 63,
+            "generatedTextEmpty": false
+          }
+        },
+        "doppler": {
+          "ok": true,
+          "schemaVersion": 1,
+          "surface": "browser",
+          "request": {
+            "command": "bench",
+            "workload": "inference",
+            "intent": "calibrate",
+            "action": null,
+            "inferenceInput": null,
+            "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
+            "trainingTests": null,
+            "trainingStage": null,
+            "trainingConfig": null,
+            "stage1Artifact": null,
+            "stage1ArtifactHash": null,
+            "ulArtifactDir": null,
+            "stageAArtifact": null,
+            "stageAArtifactHash": null,
+            "distillArtifactDir": null,
+            "teacherModelId": null,
+            "studentModelId": null,
+            "distillDatasetId": null,
+            "distillDatasetPath": null,
+            "distillLanguagePair": null,
+            "distillSourceLangs": null,
+            "distillTargetLangs": null,
+            "distillPairAllowlist": null,
+            "strictPairContract": null,
+            "distillShardIndex": null,
+            "distillShardCount": null,
+            "resumeFrom": null,
+            "forceResume": null,
+            "forceResumeReason": null,
+            "forceResumeSource": null,
+            "checkpointOperator": null,
+            "trainingSchemaVersion": null,
+            "trainingBenchSteps": null,
+            "checkpointEvery": null,
+            "workloadType": null,
+            "modelUrl": "file:///Users/xyz/deco/doppler/models/local/gemma-4-e2b-it-q4k-ehf16-af32",
+            "cacheMode": "warm",
+            "loadMode": "opfs",
+            "runtimeProfile": null,
+            "runtimeConfigUrl": null,
+            "runtimeConfig": {
+              "inference": {
+                "batching": {
+                  "batchSize": 4,
+                  "stopCheckMode": "per-token",
+                  "readbackInterval": 4,
+                  "readbackMode": "overlapped",
+                  "ringTokens": 2,
+                  "ringStop": 1,
+                  "ringStaging": 2,
+                  "maxTokens": 64
+                },
+                "session": {
+                  "perLayerInputs": {
+                    "materialization": "gpu_split_tables"
+                  },
+                  "decodeLoop": {
+                    "batchSize": 4,
+                    "stopCheckMode": "per-token",
+                    "readbackInterval": 4,
+                    "readbackMode": "overlapped",
+                    "ringTokens": 2,
+                    "ringStop": 1,
+                    "ringStaging": 2,
+                    "disableCommandBatching": false
+                  },
+                  "speculation": {
+                    "mode": "none",
+                    "tokens": 1,
+                    "verify": "greedy",
+                    "threshold": null,
+                    "rollbackOnReject": true
+                  }
+                },
+                "kernelPathPolicy": {
+                  "mode": "capability-aware",
+                  "sourceScope": [
+                    "model",
+                    "manifest",
+                    "config"
+                  ],
+                  "allowSources": [
+                    "model",
+                    "manifest",
+                    "config"
+                  ],
+                  "onIncompatible": "remap"
+                },
+                "prompt": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model\n",
+                "chatTemplate": {
+                  "enabled": false
+                },
+                "generation": {
+                  "disableMultiTokenDecode": false
+                },
+                "sampling": {
+                  "temperature": 0,
+                  "topK": 1,
+                  "topP": 1,
+                  "repetitionPenalty": 1,
+                  "greedyThreshold": 0.01
+                }
+              },
+              "shared": {
+                "benchmark": {
+                  "run": {
+                    "customPrompt": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model\n",
+                    "maxNewTokens": 64,
+                    "warmupRuns": 1,
+                    "timedRuns": 2,
+                    "useChatTemplate": false,
+                    "loadMode": null,
+                    "sampling": {
+                      "temperature": 0,
+                      "topK": 1,
+                      "topP": 1,
+                      "repetitionPenalty": 1,
+                      "greedyThreshold": 0.01
+                    }
+                  }
+                }
+              }
+            },
+            "inputDir": null,
+            "outputDir": null,
+            "convertPayload": null,
+            "workloadPath": null,
+            "runRoot": null,
+            "checkpointPath": null,
+            "checkpointId": null,
+            "checkpointStep": null,
+            "stageId": null,
+            "stageArtifact": null,
+            "subsetManifest": null,
+            "evalDatasetId": null,
+            "pollIntervalMs": null,
+            "stopWhenIdle": null,
+            "captureOutput": false,
+            "keepPipeline": false,
+            "report": null,
+            "timestamp": null,
+            "searchParams": null,
+            "baselineProvider": null,
+            "observedProvider": null
+          },
+          "result": {
+            "suite": "bench",
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0,
+            "duration": 34179.59999999404,
+            "results": [
+              {
+                "name": "benchmark",
+                "passed": true,
+                "duration": 13192.900000035763
+              }
+            ],
+            "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
+            "cacheMode": "warm",
+            "loadMode": "opfs",
+            "env": {
+              "library": "doppler",
+              "runtime": "browser",
+              "device": "webgpu",
+              "browserUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.0.0 Safari/537.36",
+              "browserPlatform": "MacIntel",
+              "browserLanguage": "en-US",
+              "browserVendor": "Google Inc."
+            },
+            "timing": {
+              "modelLoadMs": 4462.4,
+              "firstTokenMs": 1130.7,
+              "firstResponseMs": 5593.1,
+              "prefillMs": 1125.3,
+              "decodeMs": 5465.3,
+              "decodeMsPerTokenP50": 85.4,
+              "decodeMsPerTokenP95": 86.02,
+              "decodeMsPerTokenP99": 86.08,
+              "decodeTokensPerSec": 11.71,
+              "prefillTokensPerSec": 55.99,
+              "totalRunMs": 6596.45,
+              "cacheMode": "warm",
+              "loadMode": "opfs"
+            },
+            "timingDiagnostics": {
+              "schemaVersion": 1,
+              "source": "doppler",
+              "semantics": {
+                "modelLoadMs": "model initialization/load before generation",
+                "firstTokenMs": "ttft from generation start",
+                "firstResponseMs": "modelLoadMs + firstTokenMs",
+                "prefillMs": "internal_prefill_phase",
+                "decodeMs": "time after first token",
+                "totalRunMs": "prefillMs + decodeMs"
+              },
+              "componentsMs": {
+                "modelLoadMs": 4462.4,
+                "firstTokenMs": 1130.7,
+                "firstResponseMs": 5593.1,
+                "prefillMs": 1125.3,
+                "decodeMs": 5465.3,
+                "totalRunMs": 6596.45
+              },
+              "sumsMs": {
+                "firstResponseFromLoadAndFirstTokenMs": 5593.1,
+                "runFromPrefillAndDecodeMs": 6590.6
+              },
+              "residualsMs": {
+                "firstResponseResidualMs": 0,
+                "runResidualMs": 5.85
+              },
+              "consistent": {
+                "firstResponse": true,
+                "totalRun": false
+              }
+            },
+            "output": null,
+            "metrics": {
+              "warmupRuns": 1,
+              "timedRuns": 2,
+              "prompt": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model",
+              "maxTokens": 64,
+              "decodeTokensPerSec": 11.71,
+              "avgTokensGenerated": 64,
+              "avgPrefillTokens": 63,
+              "avgDecodeTokens": 64,
+              "medianPrefillTokensPerSec": 55.99,
+              "avgPrefillTokensPerSec": 55.99,
+              "medianPrefillTokensPerSecTtft": 55.72,
+              "avgPrefillTokensPerSecTtft": 55.72,
+              "avgDecodeTokensPerSec": 11.71,
+              "firstTokenMs": 1130.7,
+              "firstResponseMs": 5593.1,
+              "prefillMs": 1125.3,
+              "decodeMs": 5465.3,
+              "totalRunMs": 6596.45,
+              "decodeMsPerTokenP50": 85.4,
+              "decodeMsPerTokenP95": 86.02,
+              "decodeMsPerTokenP99": 86.08,
+              "avgPrefillMs": 1125.3,
+              "modelLoadMs": 4462.4,
+              "throughput": {
+                "tokensPerSec": {
+                  "mean": 9.702729159426509,
+                  "median": 9.702729159426509,
+                  "min": 9.630287253386069,
+                  "max": 9.77517106546695,
+                  "p95": 9.767926874862905,
+                  "p99": 9.773722227346141,
+                  "stdDev": 0.10244832600654828,
+                  "ci95": 0.25354667114154145,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "prefillTokensPerSec": {
+                  "mean": 55.985304527233346,
+                  "median": 55.985304527233346,
+                  "min": 55.87087619605173,
+                  "max": 56.09973285841496,
+                  "p95": 56.0882900252968,
+                  "p99": 56.09744429179133,
+                  "stdDev": 0.16182609787675847,
+                  "ci95": 0.40049915913564854,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "prefillTokensPerSecTtft": {
+                  "mean": 55.718659725255314,
+                  "median": 55.718659725255314,
+                  "min": 55.48705302067049,
+                  "max": 55.95026642984014,
+                  "p95": 55.92710575938166,
+                  "p99": 55.94563429574845,
+                  "stdDev": 0.3275413427604014,
+                  "ci95": 0.810623466046895,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "decodeTokensPerSec": {
+                  "mean": 11.711028031607121,
+                  "median": 11.711028031607121,
+                  "min": 11.615245009074409,
+                  "max": 11.806811054139832,
+                  "p95": 11.797232751886561,
+                  "p99": 11.804895393689177,
+                  "stdDev": 0.13545764951084857,
+                  "ci95": 0.3352405788644907,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                }
+              },
+              "latency": {
+                "totalMs": {
+                  "mean": 6596.450000017881,
+                  "median": 6596.450000017881,
+                  "min": 6547.200000017881,
+                  "max": 6645.700000017881,
+                  "p95": 6640.775000017881,
+                  "p99": 6644.715000017882,
+                  "stdDev": 69.65001794687493,
+                  "ci95": 172.37499999999997,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "prefillMs": {
+                  "mean": 1125.300000011921,
+                  "median": 1125.300000011921,
+                  "min": 1123,
+                  "max": 1127.6000000238419,
+                  "p95": 1127.3700000226497,
+                  "p99": 1127.5540000236035,
+                  "stdDev": 3.252691210316858,
+                  "ci95": 8.050000041723251,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "decodeMs": {
+                  "mean": 5465.29999999702,
+                  "median": 5465.29999999702,
+                  "min": 5420.5999999940395,
+                  "max": 5510,
+                  "p95": 5505.529999999702,
+                  "p99": 5509.105999999941,
+                  "stdDev": 63.215346242292036,
+                  "ci95": 156.4500000104308,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "firstTokenMs": {
+                  "mean": 1130.7000000029802,
+                  "median": 1130.7000000029802,
+                  "min": 1126,
+                  "max": 1135.4000000059605,
+                  "p95": 1134.9300000056624,
+                  "p99": 1135.3060000059008,
+                  "stdDev": 6.6468037473682315,
+                  "ci95": 16.450000010430813,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                }
+              },
+              "tokens": {
+                "generated": {
+                  "mean": 64,
+                  "median": 64,
+                  "min": 64,
+                  "max": 64,
+                  "p95": 64,
+                  "p99": 64,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "prefill": {
+                  "mean": 63,
+                  "median": 63,
+                  "min": 63,
+                  "max": 63,
+                  "p95": 63,
+                  "p99": 63,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "decode": {
+                  "mean": 64,
+                  "median": 64,
+                  "min": 64,
+                  "max": 64,
+                  "p95": 64,
+                  "p99": 64,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                }
+              },
+              "gpu": {
+                "prefillMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 0,
+                  "samplesAfterOutlierRemoval": 0,
+                  "outliersRemoved": 0
+                },
+                "decodeMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 0,
+                  "samplesAfterOutlierRemoval": 0,
+                  "outliersRemoved": 0
+                },
+                "decodeRecordMs": {
+                  "mean": 947.9500000029802,
+                  "median": 947.9500000029802,
+                  "min": 902.9999999701977,
+                  "max": 992.9000000357628,
+                  "p95": 988.4050000324845,
+                  "p99": 992.0010000351072,
+                  "stdDev": 63.568899675032156,
+                  "ci95": 157.32500011473894,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "decodeSubmitWaitMs": {
+                  "mean": 4495.549999982119,
+                  "median": 4495.549999982119,
+                  "min": 4493.399999946356,
+                  "max": 4497.700000017881,
+                  "p95": 4497.485000014305,
+                  "p99": 4497.657000017166,
+                  "stdDev": 3.0405592096783725,
+                  "ci95": 7.525000125169752,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "decodeReadbackWaitMs": {
+                  "mean": 4514.050000041723,
+                  "median": 4514.050000041723,
+                  "min": 4513.600000053644,
+                  "max": 4514.500000029802,
+                  "p95": 4514.455000030995,
+                  "p99": 4514.491000030041,
+                  "stdDev": 0.6363960862091533,
+                  "ci95": 1.5749999582767484,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "decodeOrchestrationMs": {
+                  "mean": -4492.250000029802,
+                  "median": -4492.250000029802,
+                  "min": -4494.600000023842,
+                  "max": -4489.900000035763,
+                  "p95": -4490.135000035167,
+                  "p99": -4489.947000035643,
+                  "stdDev": 3.323401863147404,
+                  "ci95": 8.224999979138374,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "singleTokenSubmitWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "singleTokenReadbackWaitMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "singleTokenOrchestrationMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                }
+              },
+              "batching": {
+                "batchedForwardCalls": {
+                  "mean": 16,
+                  "median": 16,
+                  "min": 16,
+                  "max": 16,
+                  "p95": 16,
+                  "p99": 16,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "unbatchedForwardCalls": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "totalBatchedTimeMs": {
+                  "mean": 5462.800000026822,
+                  "median": 5462.800000026822,
+                  "min": 5418.300000011921,
+                  "max": 5507.300000041723,
+                  "p95": 5502.850000040233,
+                  "p99": 5506.4100000414255,
+                  "stdDev": 62.93250354667615,
+                  "ci95": 155.75000005215404,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "totalUnbatchedTimeMs": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "gpuSubmissions": {
+                  "mean": 16,
+                  "median": 16,
+                  "min": 16,
+                  "max": 16,
+                  "p95": 16,
+                  "p99": 16,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                }
+              },
+              "plePreparedTokenCache": {
+                "hits": {
+                  "mean": 16,
+                  "median": 16,
+                  "min": 16,
+                  "max": 16,
+                  "p95": 16,
+                  "p99": 16,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "misses": {
+                  "mean": 0,
+                  "median": 0,
+                  "min": 0,
+                  "max": 0,
+                  "p95": 0,
+                  "p99": 0,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "entries": {
+                  "mean": 47,
+                  "median": 47,
+                  "min": 47,
+                  "max": 47,
+                  "p95": 47,
+                  "p99": 47,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                },
+                "bytes": {
+                  "mean": 1684480,
+                  "median": 1684480,
+                  "min": 1684480,
+                  "max": 1684480,
+                  "p95": 1684480,
+                  "p99": 1684480,
+                  "stdDev": 0,
+                  "ci95": 0,
+                  "samples": 2,
+                  "samplesAfterOutlierRemoval": 2,
+                  "outliersRemoved": 0
+                }
+              },
+              "decodeMode": "batched_gpu",
+              "batchGuardReason": null,
+              "generatedText": " **True**\n\nHere's why:\n\nThe statement describes a desirable and logical security and review mechanism:\n\n* **\"allow review when policy is clear\"**: If the rules are unambiguous, the system should allow the change to proceed to review, as there's no immediate risk of misinterpretation.\n*",
+              "promptInput": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model",
+              "schemaVersion": 1,
+              "source": "doppler",
+              "suite": "bench",
+              "executionContractArtifact": {
+                "schemaVersion": 1,
+                "source": "doppler",
+                "ok": true,
+                "checks": [
+                  {
+                    "id": "gemma-4-e2b-it-q4k-ehf16-af32.steps",
+                    "ok": true
+                  },
+                  {
+                    "id": "gemma-4-e2b-it-q4k-ehf16-af32.session",
+                    "ok": true
+                  }
+                ],
+                "errors": [],
+                "session": {
+                  "layout": "contiguous",
+                  "disableCommandBatching": false,
+                  "decodeBatchSize": 8,
+                  "headDim": 256,
+                  "kvLen": 131072,
+                  "coldQuantMode": "none",
+                  "contiguousQuantMode": "none"
+                },
+                "steps": {
+                  "total": 41,
+                  "attention": 3,
+                  "attentionPhases": {
+                    "prefill": 2,
+                    "decode": 1,
+                    "both": 0
+                  }
+                }
+              },
+              "layerPatternContractArtifact": {
+                "schemaVersion": 1,
+                "source": "doppler",
+                "ok": true,
+                "checks": [
+                  {
+                    "id": "inference.layerPattern.patternKind.shape",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.patternKind.semantics",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.layerType.shape",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.layerType.semantics",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.even",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.odd",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.every_n_offset",
+                    "ok": true
+                  },
+                  {
+                    "id": "inference.layerPattern.computeGlobalLayers.every_n_negative_offset",
+                    "ok": true
+                  }
+                ],
+                "errors": [],
+                "stats": {
+                  "patternKindRules": 4,
+                  "layerTypeRules": 6,
+                  "patternKindContexts": 16,
+                  "layerTypeContexts": 12
+                }
+              },
+              "requiredInferenceFieldsArtifact": null
+            },
+            "memoryStats": {
+              "used": 11626852096,
+              "pool": {
+                "allocations": 158703,
+                "reuses": 54243,
+                "totalBytesAllocated": 14711737600,
+                "peakBytesAllocated": 11614726144,
+                "currentBytesAllocated": 11553451776,
+                "totalBytesRequested": 12302312192,
+                "peakBytesRequested": 9832636416,
+                "currentBytesRequested": 9767204864,
+                "activeBuffers": 2404,
+                "pooledBuffers": 64,
+                "budgetMaxBytes": 0,
+                "budgetUtilization": 0,
+                "hitRate": "25.5%"
+              },
+              "kvCache": {
+                "theoretical": 73400320,
+                "allocated": 73400320,
+                "used": 5419008,
+                "efficiency": 0.073828125,
+                "seqLen": 126,
+                "maxSeqLen": 4096,
+                "layout": "contiguous"
+              }
+            },
+            "deviceInfo": {
+              "hasSubgroups": true,
+              "hasSubgroupsF16": true,
+              "hasF16": true,
+              "hasTimestampQuery": true,
+              "maxBufferSize": 4294967292,
+              "maxWorkgroupSize": 1024,
+              "maxWorkgroupStorageSize": 32768,
+              "adapterInfo": {
+                "vendor": "apple",
+                "architecture": "metal-3",
+                "device": "0x0000",
+                "description": "Apple M3"
+              },
+              "submitProbeMs": 1
+            },
+            "pipeline": null,
+            "mode": "bench",
+            "workload": "inference",
+            "debugSnapshot": null,
+            "reportInfo": {
+              "backend": "opfs",
+              "path": "reports/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-15T16-53-07.389Z.json"
+            }
+          }
+        },
+        "transformersjs": {
+          "modelId": "onnx-community/gemma-4-E2B-it-ONNX",
+          "seed": 0,
+          "generatedText": "The most appropriate answer, based on the phrasing, is **True**.\n\nHere's why:\n\n* **\"the system should allow review when policy is clear\"**: This is a standard and good practice in many systems, allowing for necessary scrutiny when guidelines are unambiguous.\n* **\"and block unsafe changes only",
+          "modelLoadMs": 4486.159999996424,
+          "warmupRuns": 1,
+          "timedRuns": 2,
+          "prompt": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model\n",
+          "promptRendered": "<bos><|turn>user\nthe system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no a the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request must stay safe true false yes no<turn|>\n<|turn>model\n",
+          "useChatTemplate": false,
+          "maxNewTokens": 64,
+          "sampling": {
+            "temperature": 0,
+            "topK": 1,
+            "topP": 1,
+            "doSample": false
+          },
+          "cacheMode": "warm",
+          "loadMode": "opfs",
+          "timing": {
+            "modelLoadMs": 4486.159999996424,
+            "firstTokenMs": 210.19249999523163,
+            "firstResponseMs": 4696.352499991655,
+            "prefillMs": 210.19249999523163,
+            "decodeMs": 2245.2425000071526,
+            "totalRunMs": 2455.435000002384,
+            "decodeTokensPerSec": 28.06543410035679,
+            "promptTokensPerSecToFirstToken": 304.4842380288783,
+            "prefillTokensPerSec": 304.4842380288783,
+            "prefillTokensPerSecTtft": 304.4842380288783,
+            "decodeMsPerTokenP50": 32.28249999880791,
+            "decodeMsPerTokenP95": 48.216250002384186,
+            "decodeMsPerTokenP99": 48.96000000834465,
+            "cacheMode": "warm",
+            "loadMode": "opfs"
+          },
+          "timingDiagnostics": {
+            "schemaVersion": 1,
+            "source": "transformers.js",
+            "semantics": {
+              "modelLoadMs": "model initialization/load before generation",
+              "firstTokenMs": "ttft from generation start",
+              "firstResponseMs": "modelLoadMs + firstTokenMs",
+              "prefillMs": "ttft_proxy",
+              "decodeMs": "time after first token",
+              "totalRunMs": "prefillMs + decodeMs"
+            },
+            "componentsMs": {
+              "modelLoadMs": 4486.16,
+              "firstTokenMs": 210.19,
+              "firstResponseMs": 4696.35,
+              "prefillMs": 210.19,
+              "decodeMs": 2245.24,
+              "totalRunMs": 2455.44
+            },
+            "sumsMs": {
+              "firstResponseFromLoadAndFirstTokenMs": 4696.35,
+              "runFromPrefillAndDecodeMs": 2455.43
+            },
+            "residualsMs": {
+              "firstResponseResidualMs": 0,
+              "runResidualMs": 0.01
+            },
+            "consistent": {
+              "firstResponse": true,
+              "totalRun": true
+            }
+          },
+          "deviceInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "0x0000",
+            "description": "Apple M3",
+            "hasF16": true,
+            "hasSubgroups": true,
+            "hasTimestampQuery": true
+          },
+          "metrics": {
+            "decodeTokensPerSec": 28.06543410035679,
+            "promptTokensPerSecToFirstToken": 304.4842380288783,
+            "prefillTokensPerSec": 304.4842380288783,
+            "firstTokenMs": 210.19249999523163,
+            "firstResponseMs": 4696.352499991655,
+            "prefillMs": 210.19249999523163,
+            "decodeMs": 2245.2425000071526,
+            "totalRunMs": 2455.435000002384,
+            "modelLoadMs": 4486.159999996424,
+            "decodeMsPerTokenP50": 32.28249999880791,
+            "decodeMsPerTokenP95": 48.216250002384186,
+            "decodeMsPerTokenP99": 48.96000000834465,
+            "ort_profiled_total_ms": 0,
+            "ort_profiled_event_count": 0,
+            "ort_top_op_total_ms": null
+          },
+          "runs": [
+            {
+              "ttftMs": 209.7349999845028,
+              "totalMs": 2488.0900000035763,
+              "decodeMs": 2278.3550000190735,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 64,
+              "tokensPerSec": 25.72254219096094,
+              "decodeTokensPerSec": 27.65152928295748,
+              "prefillTokensPerSecTtft": 305.14697120046213,
+              "prefillTokensPerSec": 305.14697120046213,
+              "perTokenMs": [
+                41.29000002145767,
+                31.5799999833107,
+                32.604999989271164,
+                47.84000000357628,
+                31.735000014305115,
+                32.060000002384186,
+                32.25499999523163,
+                30.884999990463257,
+                32.150000005960464,
+                31.83500000834465,
+                31.604999989271164,
+                48.24000000953674,
+                31.805000007152557,
+                31.584999978542328,
+                32.99000000953674,
+                30.900000005960464,
+                46.91999998688698,
+                33.270000010728836,
+                32.03999999165535,
+                31.28499999642372,
+                44.270000010728836,
+                74.05500000715256,
+                32.769999980926514,
+                31.240000009536743,
+                32.49500000476837,
+                47.32499998807907,
+                32.12999999523163,
+                31.455000013113022,
+                32.625,
+                46.5,
+                32.36500000953674,
+                32.28000000119209,
+                32.56999999284744,
+                46.08500000834465,
+                32.65999999642372,
+                31.524999976158142,
+                31.650000005960464,
+                46.605000019073486,
+                32.644999980926514,
+                31.265000015497208,
+                33.060000002384186,
+                47.179999977350235,
+                32.185000002384186,
+                31.5,
+                33.195000022649765,
+                47.644999980926514,
+                32.21000000834465,
+                31.859999984502792,
+                32.01500001549721,
+                47.875,
+                32.689999997615814,
+                32.29499998688698,
+                32.00500002503395,
+                47.99499997496605,
+                32.40500000119209,
+                31.950000017881393,
+                33,
+                47.0799999833107,
+                32.320000022649765,
+                31.724999994039536,
+                32.79999998211861,
+                41.59499999880791,
+                32.13000002503395
+              ]
+            },
+            {
+              "ttftMs": 210.65000000596046,
+              "totalMs": 2422.780000001192,
+              "decodeMs": 2212.1299999952316,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 64,
+              "tokensPerSec": 26.415935413024915,
+              "decodeTokensPerSec": 28.479338917756102,
+              "prefillTokensPerSecTtft": 303.8215048572945,
+              "prefillTokensPerSec": 303.8215048572945,
+              "perTokenMs": [
+                41.63499999046326,
+                31.599999994039536,
+                31.820000022649765,
+                48.599999994039536,
+                32.060000002384186,
+                31.310000002384186,
+                32.65500000119209,
+                31.169999986886978,
+                31.905000001192093,
+                32.33500000834465,
+                31.99499997496605,
+                31.950000017881393,
+                48.5799999833107,
+                31.825000017881393,
+                31.674999982118607,
+                31.850000023841858,
+                42.854999989271164,
+                31.74500000476837,
+                32.46999999880791,
+                31.349999994039536,
+                46.625,
+                32.110000014305115,
+                31.61999997496605,
+                31.875,
+                32.09499999880791,
+                31.660000026226044,
+                32.28499999642372,
+                31.66499999165535,
+                48.395000010728836,
+                31.984999984502792,
+                33.599999994039536,
+                31.415000021457672,
+                41.439999997615814,
+                32.96500000357628,
+                31.884999990463257,
+                32.064999997615814,
+                49.08000001311302,
+                32.80999997258186,
+                31.855000019073486,
+                31.990000009536743,
+                32.189999997615814,
+                32.264999985694885,
+                32.7950000166893,
+                48.144999980926514,
+                31.855000019073486,
+                32.25999999046326,
+                32.599999994039536,
+                47.12000000476837,
+                32.275000005960464,
+                32.84499999880791,
+                32.639999985694885,
+                47.57500001788139,
+                32.42499998211861,
+                31.905000001192093,
+                31.74500000476837,
+                48.41999998688698,
+                32.895000010728836,
+                32.45500001311302,
+                32.09499999880791,
+                46.79999998211861,
+                33.099999994039536,
+                32.09500002861023,
+                32.564999997615814
+              ]
+            }
+          ],
+          "env": {
+            "library": "transformers.js",
+            "version": "4.x",
+            "device": "webgpu",
+            "browserUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+            "browserPlatform": "MacIntel",
+            "browserLanguage": "en-US",
+            "browserVendor": "Google Inc.",
+            "dtype": "q4f16",
+            "requestedDtype": "q4f16",
+            "dtypeFallbackUsed": false,
+            "executionProviderMode": "webgpu-only",
+            "executionProviderFallbackUsed": false,
+            "ortProxyMode": "off",
+            "ortProxyFallbackUsed": false,
+            "runnerKind": "pipeline_text_generation",
+            "modelArchitecture": null,
+            "webgpuBackend": "metal",
+            "browserExecutable": null
+          },
+          "profiling": {
+            "enabled": false,
+            "topN": 20,
+            "ort": {
+              "sessionCount": 0,
+              "endedCount": 0,
+              "sessions": []
+            },
+            "ortConsole": {
+              "eventCount": 0,
+              "durationEventCount": 0,
+              "totalDurationMs": 0,
+              "topOperations": [],
+              "categories": [],
+              "parseErrorCount": 0,
+              "rawLogCount": 0,
+              "enabled": false,
+              "topN": 20
+            }
+          },
+          "generationConfig": {
+            "strictDeterministicGreedy": true,
+            "modelDefaults": {
+              "do_sample": true,
+              "temperature": 1,
+              "top_k": 64,
+              "top_p": 0.95
+            }
+          },
+          "memoryInfo": {
+            "before": {
+              "usedJSHeapSize": 109000000,
+              "totalJSHeapSize": 116000000,
+              "jsHeapSizeLimit": 3760000000
+            },
+            "after": {
+              "usedJSHeapSize": 109000000,
+              "totalJSHeapSize": 116000000,
+              "jsHeapSizeLimit": 3760000000
+            }
+          },
+          "benchmarkPolicy": {
+            "source": "/Users/xyz/deco/doppler/benchmarks/vendors/benchmark-policy.json",
+            "schemaVersion": 1,
+            "updated": "2026-03-29"
+          },
+          "determinism": {
+            "seed": 0,
+            "decoding": {
+              "do_sample": false,
+              "temperature": 0,
+              "topK": 1,
+              "topP": 1
+            }
+          },
+          "cachePrime": {
+            "enabled": true,
+            "primed": true,
+            "primeMs": 37588.860000014305
+          },
+          "firstLoad": {
+            "schemaVersion": 1,
+            "semantics": {
+              "browserLaunchMs": "node launch request -> browser/context ready",
+              "pageReadyMs": "runner navigation + startup",
+              "cachePrimeMs": "untimed warm-opfs prefetch/load pass",
+              "modelLoadMs": "model initialization/load before generation",
+              "firstTokenMs": "ttft from generation start",
+              "firstResponseMs": "modelLoadMs + firstTokenMs",
+              "harnessWarmStartToFirstResponseMs": "pageReadyMs + cachePrimeMs + firstResponseMs",
+              "endToEndFirstResponseMs": "browserLaunchMs + pageReadyMs + cachePrimeMs + firstResponseMs"
+            },
+            "componentsMs": {
+              "browserLaunchMs": 443.65,
+              "pageReadyMs": 77.6,
+              "cachePrimeMs": 37588.86,
+              "modelLoadMs": 4486.16,
+              "firstTokenMs": 210.19,
+              "firstResponseMs": 4696.35
+            },
+            "sumsMs": {
+              "firstResponseFromLoadAndFirstTokenMs": 4696.35,
+              "harnessWarmStartToFirstResponseMs": 42362.81,
+              "endToEndFirstResponseMs": 42806.46
+            },
+            "residualsMs": {
+              "firstResponseResidualMs": 0
+            },
+            "consistent": {
+              "firstResponse": true
+            },
+            "mode": {
+              "cachePrimeEnabled": true,
+              "cachePrimePrimed": true,
+              "strictWarmOpfs": true
+            }
+          },
+          "environment": {
+            "host": {
+              "platform": "darwin",
+              "arch": "arm64",
+              "nodeVersion": "v22.20.0",
+              "osRelease": "25.3.0",
+              "cpuModel": "Apple M3"
+            },
+            "browser": {
+              "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+              "platform": "MacIntel",
+              "language": "en-US",
+              "vendor": "Google Inc.",
+              "executable": null,
+              "channel": null
+            },
+            "gpu": {
+              "api": "webgpu",
+              "backend": "metal",
+              "vendor": "apple",
+              "architecture": "metal-3",
+              "device": "0x0000",
+              "description": "Apple M3",
+              "hasF16": true,
+              "hasSubgroups": true,
+              "hasTimestampQuery": true
+            },
+            "runtime": {
+              "library": "transformers.js",
+              "version": "4.x",
+              "surface": "browser",
+              "device": "webgpu",
+              "dtype": "q4f16",
+              "requestedDtype": "q4f16",
+              "executionProviderMode": "webgpu-only",
+              "cacheMode": "warm",
+              "loadMode": "opfs",
+              "persistentContextRequired": true,
+              "persistentContextUsed": true,
+              "crashRecoveryArgsUsed": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "correctness": {
+    "prompt": "the system should allow review when policy is clear and block unsafe changes only if evidence supports it user request m",
+    "status": "mismatch",
+    "doppler": " **True**\n\nHere's why:\n\nThe statement describes a desirable and logical security and review mechanism:\n\n* **\"allow review when policy is clear\"**: If the rules are unambiguous, the system should allow the change to proceed to review, as there's no immediate risk of misinterpretation.\n*",
+    "transformersjs": "The most appropriate answer, based on the phrasing, is **True**.\n\nHere's why:\n\n* **\"the system should allow review when policy is clear\"**: This is a standard and good practice in many systems, allowing for necessary scrutiny when guidelines are unambiguous.\n* **\"and block unsafe changes only",
+    "exactMatch": false,
+    "normalizedMatch": false,
+    "charMismatchIndex": 0,
+    "tokenMatch": {
+      "leftTokenCount": 44,
+      "rightTokenCount": 46,
+      "matchingPrefixTokens": 0,
+      "firstMismatchTokenIndex": 0
+    }
+  }
+}

@@ -45,6 +45,10 @@ export {
   type RuntimeOptimizationsSchema,
   type QuantizationInfoSchema,
   type ConversionInfoSchema,
+  type SourceArtifactFormat,
+  type ArtifactCompleteness,
+  type ManifestArtifactIdentitySchema,
+  type ManifestWeightsRefSchema,
   type ManifestSchema,
   type AdapterConfigSchema,
   type ProvenanceSchema,
@@ -78,7 +82,6 @@ export {
   type KernelStepSchema,
   type LayerKernelPathSchema,
   type LayerOverrideSchema,
-  type BuiltinKernelPathId,
   DEFAULT_ENTRY,
   DEFAULT_INPUT,
   DEFAULT_OUTPUT,
@@ -230,6 +233,23 @@ export {
   DEFAULT_BROWSER_SUITE_METRICS,
   validateBrowserSuiteMetrics,
 } from './browser-suite-metrics.schema.js';
+
+// =============================================================================
+// Program Bundle Schema
+// =============================================================================
+export {
+  type ProgramBundle,
+  type ProgramBundleArtifact,
+  type ProgramBundleReferenceTranscript,
+  type ProgramBundleWgslModule,
+  PROGRAM_BUNDLE_SCHEMA_VERSION,
+  PROGRAM_BUNDLE_SCHEMA_ID,
+  PROGRAM_BUNDLE_HOST_SCHEMA_ID,
+  PROGRAM_BUNDLE_HOST_JS_SUBSET,
+  PROGRAM_BUNDLE_CAPTURE_PROFILE_SCHEMA_ID,
+  PROGRAM_BUNDLE_REFERENCE_TRANSCRIPT_SCHEMA_ID,
+  validateProgramBundle,
+} from './program-bundle.schema.js';
 
 // =============================================================================
 // Support-Tier Registry Schema
@@ -465,6 +485,9 @@ export {
   DEFAULT_LOG_HISTORY_CONFIG,
   DEFAULT_LOG_LEVEL_CONFIG,
   DEFAULT_TRACE_CONFIG,
+  DEFAULT_LOADER_DEBUG_CONFIG,
+  DEFAULT_MATMUL_DEBUG_CONFIG,
+  DEFAULT_KERNEL_TRACE_CONFIG,
   DEFAULT_PIPELINE_DEBUG_CONFIG,
   DEFAULT_PROFILER_CONFIG,
   DEFAULT_PERF_GUARDS_CONFIG,
@@ -551,6 +574,7 @@ export {
   type BridgeConfigSchema,
 
   // Defaults
+  DEFAULT_BRIDGE_TIMEOUT_CONFIG,
   DEFAULT_BRIDGE_CONFIG,
 } from './bridge.schema.js';
 
@@ -850,13 +874,42 @@ export {
 // =============================================================================
 export {
   // Types
+  type LargeWeightConfigSchema,
   type RuntimeConfigSchema,
   type DopplerConfigSchema,
 
   // Defaults
+  DEFAULT_LARGE_WEIGHT_CONFIG,
+  DEFAULT_CHAT_TEMPLATE_CONFIG,
   DEFAULT_RUNTIME_CONFIG,
   DEFAULT_DOPPLER_CONFIG,
 
   // Factory
   createDopplerConfig,
 } from './doppler.schema.js';
+
+// =============================================================================
+// Adapter Schema
+// =============================================================================
+export {
+  VALID_LORA_TARGET_MODULES,
+  DEFAULT_ADAPTER_VALIDATION_CONFIG,
+  DEFAULT_ADAPTER_STACK_CONFIG,
+  DEFAULT_ADAPTER_REGISTRY_CONFIG,
+  DEFAULT_ADAPTER_CONFIG,
+} from './adapter.schema.js';
+
+// =============================================================================
+// Tuner Limits
+// =============================================================================
+export { DEFAULT_TUNER_LIMITS } from './tuner.schema.js';
+
+// =============================================================================
+// Self-Speculation Schema
+// =============================================================================
+export {
+  SPECULATION_MODES,
+  SPECULATION_VERIFY_MODES,
+  DEFAULT_SELF_SPECULATION_CONFIG,
+  validateSelfSpeculationConfig,
+} from './speculation-self.schema.js';

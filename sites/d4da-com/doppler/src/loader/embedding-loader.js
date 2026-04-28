@@ -16,6 +16,7 @@ import { createTensor } from '../gpu/tensor.js';
 import { castF16ToF32 } from '../gpu/kernel-selector.js';
 import { releaseBuffer } from '../memory/buffer-pool.js';
 import { loadTensorRange } from './tensors/tensor-reader.js';
+import { hasSourceTransform } from './tensors/source-transform.js';
 
 // ============================================================================
 // Constants
@@ -61,6 +62,34 @@ function createRangeBackedWeightBuffer(ctx, name, location) {
   return createCpuWeightBuffer(source, dtype, layout, location.shape, name);
 }
 
+function shouldUseRangeBackedEmbeddingSource(ctx, name, location) {
+  if (!location) {
+    return false;
+  }
+  if (String(location.dtype ?? '').toUpperCase() === 'F16' && ctx.hostHasShaderF16 === false) {
+    log.info(
+      'Loader',
+      `Embedding "${name}" range-backed: F16 source on device without shader-f16 support.`
+    );
+    return true;
+  }
+  if (hasSourceTransform(location) && typeof ctx.loadShardRange === 'function') {
+    log.info(
+      'Loader',
+      `Embedding "${name}" range-backed: sourceTransform.kind="${location.sourceTransform.kind}" defers full materialization.`
+    );
+    return true;
+  }
+  const stream = ctx.shouldStreamLargeWeight(name, location, 'Embedding');
+  if (!stream) {
+    log.info(
+      'Loader',
+      `Embedding "${name}" GPU-resident: shouldStreamLargeWeight returned false.`
+    );
+  }
+  return stream;
+}
+
 // ============================================================================
 // Main Function
 // ============================================================================
@@ -83,11 +112,7 @@ export async function loadEmbeddings(ctx) {
 
   for (const name of candidates) {
     const loc = ctx.tensorLocations.get(name);
-    const requiresCpuFloatFallback = loc
-      && String(loc.dtype ?? '').toUpperCase() === 'F16'
-      && ctx.hostHasShaderF16 === false;
-    const shouldStream = requiresCpuFloatFallback
-      || (loc ? ctx.shouldStreamLargeWeight(name, loc, 'Embedding') : false);
+    const shouldStream = shouldUseRangeBackedEmbeddingSource(ctx, name, loc);
 
     // Load tensor (to CPU if streaming, to GPU otherwise)
     const tensor = shouldStream

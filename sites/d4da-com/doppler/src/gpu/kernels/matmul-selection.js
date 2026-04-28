@@ -441,9 +441,76 @@ export function selectMatmulVariantAndFlags(mode, M, N, K, aDtype, bDtype, trans
   const fusedAllowed = !fusedQ4KDisabled;
   const isQ4K = bDtype === 'q4k';
   const wantF16Output = requestedOutputDtype === 'f16' && capabilities.hasF16;
-  const q4kVariant = isQ4K && capabilities.hasSubgroups && fusedAllowed
+  let q4kVariant = isQ4K && capabilities.hasSubgroups && fusedAllowed
     ? selectQ4KFusedVariant(M === 1, wantF16Output, aDtype, phase)
     : null;
+  // Opt-in override: when useTiledQ4KPrefill is set on options, replace the
+  // default batched f16-output variant with the register-tiled variant
+  // whenever the shape (Q4_K weights, f16 output, prefill M>=16) and
+  // capability (hasF16) match. Matches both batched_f16 (f32 activations)
+  // and batched_f16a (f16 activations); the tiled kernel takes f32 A and
+  // f16 C per the q4_fused_batched_f16 binding contract. Decoupled from
+  // subgroups because the tiled kernel does not use subgroup reduction.
+  if (
+    q4kVariant === 'q4_fused_batched_f16'
+    && options.useTiledQ4KPrefill === true
+    && phase === 'prefill'
+    && M >= 16
+    && aDtype === 'f32'
+    && wantF16Output
+    && capabilities.hasF16 === true
+  ) {
+    q4kVariant = 'q4_fused_prefill_tiled_f16';
+  }
+  // WideTile override (ported from ORT MatMulNBitsWideTile): register-tiled,
+  // 1 thread per output column × TILE_M rows accumulated in registers.
+  // Orthogonal to useTiledQ4KPrefill — if both flags are set, WideTile wins
+  // because it has materially fewer workgroups at Gemma-4-scale prefill.
+  // Routes to the f16-output or f32-output WideTile variant depending on
+  // what the caller asked for (Gemma 4's FFN picks q4_fused_batched with
+  // f32 output; attention projections may want f16).
+  if (
+    options.useWideTileQ4KPrefill === true
+    && phase === 'prefill'
+    && M >= 4
+    && aDtype === 'f32'
+    && capabilities.hasF16 === true
+  ) {
+    if (
+      wantF16Output
+      && (q4kVariant === 'q4_fused_batched_f16' || q4kVariant === 'q4_fused_prefill_tiled_f16')
+    ) {
+      q4kVariant = 'q4_fused_widetile_f16';
+    } else if (
+      !wantF16Output
+      && q4kVariant === 'q4_fused_batched'
+    ) {
+      q4kVariant = 'q4_fused_widetile';
+    }
+  }
+  // Residual-fused WideTile override: when the caller passes a residualTensor
+  // and opts into the fusion via useWideTileResidualFusion, route the
+  // f32-output WideTile variant to its residual-epilogue twin. Saves one
+  // downstream doResidualAdd dispatch per fusion point.
+  if (
+    options.useWideTileResidualFusion === true
+    && options.residualTensor != null
+    && q4kVariant === 'q4_fused_widetile'
+  ) {
+    q4kVariant = 'q4_fused_widetile_residual';
+  }
+  // RMSNorm-fused WideTile override: when the caller passes normWeight and
+  // opts into the fusion via useFusedRmsnormWideTile, route the f32-output
+  // WideTile variant to its rmsnorm-prologue twin. Each q/k/v or gate/up
+  // call runs the norm internally; upstream standalone rmsnorm is skipped
+  // by the caller when all downstream matmuls at that site use this variant.
+  if (
+    options.useFusedRmsnormWideTile === true
+    && options.normWeight != null
+    && q4kVariant === 'q4_fused_widetile'
+  ) {
+    q4kVariant = 'q4_fused_rmsnorm_widetile';
+  }
 
   const effectiveBDtype = bDtype === 'q4k' ? 'f32' : bDtype;
   const matmulVariant = selectMatmulKernel({

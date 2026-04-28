@@ -36,6 +36,7 @@ export const OPERATOR_CLASSES = Object.freeze({
 export const STAGES = Object.freeze({
   // Embedding
   EMBED_OUT: 'embed.out',
+  PER_LAYER_EMBED_OUT: 'per_layer_embed.out',
 
   // Attention stages (per-layer, prefixed with attn.)
   ATTN_INPUT: 'attn.input',
@@ -51,6 +52,7 @@ export const STAGES = Object.freeze({
   ATTN_K_ROPE: 'attn.k_rope',
   ATTN_SCORES: 'attn.scores',
   ATTN_SOFTMAX: 'attn.softmax',
+  ATTN_CORE_OUT: 'attn.core_out',
   ATTN_OUT: 'attn.out',
   ATTN_O_PROJ: 'attn.o_proj',
   ATTN_POST_ATTN: 'attn.post_attn',
@@ -102,6 +104,7 @@ export const STAGES = Object.freeze({
 
 const STAGE_TO_CLASS_MAP = Object.freeze({
   [STAGES.EMBED_OUT]: OPERATOR_CLASSES.EMBEDDING,
+  [STAGES.PER_LAYER_EMBED_OUT]: OPERATOR_CLASSES.EMBEDDING,
 
   [STAGES.ATTN_INPUT]: OPERATOR_CLASSES.NORMALIZATION,
   [STAGES.ATTN_POST_INPUT_NORM]: OPERATOR_CLASSES.NORMALIZATION,
@@ -116,6 +119,7 @@ const STAGE_TO_CLASS_MAP = Object.freeze({
   [STAGES.ATTN_K_ROPE]: OPERATOR_CLASSES.ROPE,
   [STAGES.ATTN_SCORES]: OPERATOR_CLASSES.ATTENTION,
   [STAGES.ATTN_SOFTMAX]: OPERATOR_CLASSES.ATTENTION,
+  [STAGES.ATTN_CORE_OUT]: OPERATOR_CLASSES.ATTENTION,
   [STAGES.ATTN_OUT]: OPERATOR_CLASSES.ATTENTION,
   [STAGES.ATTN_O_PROJ]: OPERATOR_CLASSES.PROJECTION,
   [STAGES.ATTN_POST_ATTN]: OPERATOR_CLASSES.RESIDUAL,
@@ -159,6 +163,7 @@ const STAGE_TO_CLASS_MAP = Object.freeze({
 
 export const PROBE_TO_CANONICAL = Object.freeze({
   embed_out: STAGES.EMBED_OUT,
+  per_layer_embed_out: STAGES.PER_LAYER_EMBED_OUT,
   attn_input: STAGES.ATTN_INPUT,
   post_input_norm: STAGES.ATTN_POST_INPUT_NORM,
   attn_normed: STAGES.ATTN_NORMED,
@@ -175,6 +180,7 @@ export const PROBE_TO_CANONICAL = Object.freeze({
   q_rope: STAGES.ATTN_Q_ROPE,
   k_rope: STAGES.ATTN_K_ROPE,
   attn_scores: STAGES.ATTN_SCORES,
+  attn_core_out: STAGES.ATTN_CORE_OUT,
   attn_out: STAGES.ATTN_OUT,
   o_proj: STAGES.ATTN_O_PROJ,
   post_attn: STAGES.ATTN_POST_ATTN,

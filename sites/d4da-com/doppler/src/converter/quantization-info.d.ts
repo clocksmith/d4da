@@ -9,11 +9,7 @@ import type { ConverterConfigSchema, QuantizationInfoSchema } from '../config/in
 
 export declare function normalizeQuantTag(value: string | null | undefined): string;
 
-export declare function validateQuantType(value: string | null, flagName: string): void;
-
 export declare function resolveManifestQuantization(quantize: string | null, fallback: string): string;
-
-export declare function buildVariantTag(info: QuantizationInfoSchema): string;
 
 export declare function normalizeQ4KLayout(value: string | null | undefined): string | null;
 
@@ -35,3 +31,8 @@ export declare function resolveModelId(
 ): string;
 
 export declare function toWebGPUDtype(dtype: string): string;
+
+export declare function resolveEffectiveQuantizationInfo(
+  baseInfo: QuantizationInfoSchema,
+  tensors: Record<string, unknown>
+): QuantizationInfoSchema;

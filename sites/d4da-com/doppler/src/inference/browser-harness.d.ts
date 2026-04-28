@@ -11,16 +11,6 @@ import type { EnergyPipeline } from './pipelines/energy/pipeline.js';
 import type { SavedReportInfo, SaveReportOptions } from '../storage/reports.js';
 import type { DebugSnapshot } from '../debug/history.js';
 
-export interface BrowserHarnessOptions extends InferenceHarnessOptions {
-  modelUrl: string;
-  modelId?: string;
-  report?: Record<string, unknown> | null;
-  buildReport?: (
-    result: InitializeResult & { runtime: RuntimeOverrides }
-  ) => Promise<Record<string, unknown>> | Record<string, unknown>;
-  timestamp?: string | Date;
-  searchParams?: URLSearchParams;
-}
 
 export interface RuntimeConfigLoadOptions {
   baseUrl?: string;
@@ -133,12 +123,6 @@ export interface BrowserSuiteTiming {
   loadMode: 'opfs' | 'http' | 'memory' | null;
 }
 
-export interface BrowserHarnessResult extends InitializeResult {
-  runtime: RuntimeOverrides;
-  report: Record<string, unknown>;
-  reportInfo: SavedReportInfo;
-}
-
 export interface BrowserSuiteResult extends SuiteSummary {
   mode?: BrowserHarnessMode;
   workload?: BrowserWorkload;
@@ -183,10 +167,6 @@ export interface BrowserManifestResult {
   reportInfo: SavedReportInfo | null;
 }
 
-export declare function initializeBrowserHarness(
-  options: BrowserHarnessOptions
-): Promise<InitializeResult & { runtime: RuntimeOverrides }>;
-
 export declare function loadRuntimeConfigFromUrl(
   url: string,
   options?: RuntimeConfigLoadOptions
@@ -212,15 +192,6 @@ export declare function applyRuntimeForRun(
   options?: RuntimeConfigLoadOptions & { runtime?: RuntimeOverrides }
 ): Promise<void>;
 
-export declare function saveBrowserReport(
-  modelId: string,
-  report: Record<string, unknown>,
-  options?: SaveReportOptions
-): Promise<SavedReportInfo>;
-
-export declare function runBrowserHarness(
-  options: BrowserHarnessOptions
-): Promise<BrowserHarnessResult>;
 
 export declare function runBrowserSuite(
   options: BrowserSuiteOptions

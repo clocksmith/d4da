@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Doppler is a browser-native desktop-style workspace for local AI inference, tracing, and kernel x-ray workflows.">
   <title>Doppler</title>
-  <link rel="icon" type="image/svg+xml" href="/demo/favicon.svg">
-  <link rel="apple-touch-icon" href="/demo/assets/pwa/icon-192.png">
-  <link rel="manifest" href="/demo/pwa-manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/doppler/demo/favicon.svg">
+  <link rel="apple-touch-icon" href="/doppler/demo/assets/pwa/icon-192.png">
+  <link rel="manifest" href="/doppler/demo/pwa-manifest.json">
   <style>
     /* Critical boot styles are inline so the first HTML response animates even
        if the service worker serves a stale app.css during update turnover. */
@@ -124,17 +124,17 @@
       97%, 100% { transform: scale(0.45) translate(0px, 35px); opacity: 0.5; }
     }
   </style>
-  <link rel="stylesheet" href="/demo/styles/rd.css">
-  <link rel="stylesheet" href="/demo/ui/styles/app.css">
-  <link rel="stylesheet" href="/demo/ui/token-press/styles.css">
-  <link rel="stylesheet" href="/demo/ui/xray/styles.css">
+  <link rel="stylesheet" href="/doppler/demo/styles/rd.css">
+  <link rel="stylesheet" href="/doppler/demo/ui/styles/app.css">
+  <link rel="stylesheet" href="/doppler/demo/ui/token-press/styles.css">
+  <link rel="stylesheet" href="/doppler/demo/ui/xray/styles.css">
   <script type="importmap">
     {
       "imports": {
-        "doppler-gpu": "/src/index-browser.js",
-        "doppler-gpu/tooling": "/src/tooling-exports.browser.js",
-        "doppler-gpu/tooling-experimental": "/src/tooling-experimental-exports.browser.js",
-        "doppler-gpu/generation": "/src/generation/index.js"
+        "doppler-gpu": "/doppler/src/index-browser.js",
+        "doppler-gpu/tooling": "/doppler/src/tooling-exports.browser.js",
+        "doppler-gpu/tooling-experimental": "/doppler/src/tooling-experimental-exports.browser.js",
+        "doppler-gpu/generation": "/doppler/src/generation/index.js"
       }
     }
   </script>
@@ -399,7 +399,7 @@
     </form>
   </dialog>
 
-  <script type="module" src="/demo/demo.js"></script>
+  <script type="module" src="/doppler/demo/demo.js"></script>
 </body>
 
 </html>

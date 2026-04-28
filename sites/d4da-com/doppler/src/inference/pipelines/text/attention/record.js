@@ -31,6 +31,7 @@ import {
   applyAttentionValueNorm,
 } from './projections.js';
 import { prepareAttentionProjectionInput } from './output-projection.js';
+import { runProbes } from '../probes.js';
 
 import { releaseOrTrack, shouldDebugLayer } from './types.js';
 import {
@@ -47,10 +48,12 @@ import {
   buildContiguousQuantAttentionOptions,
 } from './quant-options.js';
 import { assertImplicitDtypeTransitionAllowed } from '../dtype-contract.js';
+import { getRuntimeConfig } from '../../../../config/runtime.js';
 import {
   resolveAttentionPrecisionContract,
   isAttentionKvDtypeExplicit,
 } from './precision-contract.js';
+import { canUseRmsNormWideTileProjectionFusion } from './rmsnorm-fusion-gate.js';
 
 const ATTENTION_DTYPE_LOGGED = new Set();
 
@@ -135,6 +138,7 @@ export async function recordLayerAttentionGPU(
   let finalOutput = null;
   let oProjInputTemp = null;
   let retainSharedKvBuffers = false;
+  let valueAliasesKey = false;
   if (!allowF16Attention && input.dtype !== attentionActivationDtype) {
     assertAttentionDtypeTransitionAllowed(
       state,
@@ -160,9 +164,37 @@ export async function recordLayerAttentionGPU(
   const kvSize = numTokens * numKVHeads * headDim;
 
   // 1. Input norm
+  // Opt-in fusion: when useFusedRmsnormWideTile is set, defer the standalone
+  // rmsnorm into each q/k/v_proj matmul (fused kernel runs norm internally).
+  let fusedNormWeightRec = null;
+  let fusedNormEpsRec = null;
+  let fusedNormOffsetRec = false;
+  let fusedNormOwnedRec = false;
+  // state.runtimeConfig is a stale snapshot whose inference.session is an empty
+  // object; the live module-level runtime config carries the merged
+  // profile/override session. Read session-level flags from getRuntimeConfig().
+  const rmsNormFusionFlagRec = getRuntimeConfig()?.inference?.session?.useFusedRmsnormWideTile === true;
+  const canSelectFusedRmsNormProjectionRec = canUseRmsNormWideTileProjectionFusion(
+    layerWeights,
+    sharedKVSourceLayerIdx != null
+  );
+  const canFuseInputNormProjRec = rmsNormFusionFlagRec
+    && canSelectFusedRmsNormProjectionRec
+    && !skipInputNorm
+    && layerWeights.inputNorm
+    && getNormWeightBuffer
+    && isPrefill
+    && numTokens > 1
+    && attentionInput.dtype === 'f32';
 
   try {
-  if (!skipInputNorm && layerWeights.inputNorm && getNormWeightBuffer) {
+  if (canFuseInputNormProjRec) {
+    fusedNormWeightRec = getNormWeightBuffer(layerWeights.inputNorm, 'input_norm');
+    fusedNormEpsRec = rmsNormEps;
+    fusedNormOffsetRec = config.rmsNormWeightOffset === true;
+    fusedNormOwnedRec = !isGpuBufferInstance(layerWeights.inputNorm) && !isWeightBuffer(layerWeights.inputNorm);
+    // Keep normed = attentionInput (raw). Each q/k/v_proj matmul runs norm internally.
+  } else if (!skipInputNorm && layerWeights.inputNorm && getNormWeightBuffer) {
     const normWeightBuf = getNormWeightBuffer(layerWeights.inputNorm, 'input_norm');
     normed = await recordRMSNorm(recorder, attentionInput, normWeightBuf, rmsNormEps, {
       batchSize: numTokens,
@@ -170,6 +202,11 @@ export async function recordLayerAttentionGPU(
       rmsNormWeightOffset: config.rmsNormWeightOffset,
     });
     if (!isGpuBufferInstance(layerWeights.inputNorm) && !isWeightBuffer(layerWeights.inputNorm)) releaseOrTrack(recorder, normWeightBuf);
+    await runProbes('post_input_norm', normed.buffer, {
+      layerIdx, numTokens, hiddenSize,
+      probes: state.debugProbes, recorder,
+      operatorDiagnostics: state.operatorDiagnostics, dtype: normed.dtype,
+    });
   }
 
   const debugLayers = debugFlags.debugLayers;
@@ -217,7 +254,7 @@ export async function recordLayerAttentionGPU(
   }
   const reusesSharedKV = sharedKVEntry != null;
   retainSharedKvBuffers = reusesSharedKV || storeSharedKV;
-  ({ qTensor, qGateTensor, kTensor, vTensor, usedFusedQKV } = await projectAttentionQKV({
+  ({ qTensor, qGateTensor, kTensor, vTensor, usedFusedQKV, valueAliasesKey } = await projectAttentionQKV({
     recorder,
     normed,
     layerWeights,
@@ -242,7 +279,33 @@ export async function recordLayerAttentionGPU(
         trace.attn(layerIdx, `Using fused QKV path: ${qSizeFused}+${kSizeFused}+${vSizeFused}=${totalSize}`);
       }
       : null,
+    fusedNormWeight: fusedNormWeightRec,
+    fusedNormEps: fusedNormEpsRec,
+    fusedNormOffset: fusedNormOffsetRec,
   }));
+  // Deferred release of the norm weight buffer for fused path.
+  if (fusedNormWeightRec && fusedNormOwnedRec) {
+    releaseOrTrack(recorder, fusedNormWeightRec);
+  }
+  await runProbes('q_proj', qTensor.buffer, {
+    layerIdx, numTokens, hiddenSize: numHeads * headDim,
+    probes: state.debugProbes, recorder,
+    operatorDiagnostics: state.operatorDiagnostics, dtype: qTensor.dtype,
+  });
+  if (kTensor) {
+    await runProbes('k_proj', kTensor.buffer, {
+      layerIdx, numTokens, hiddenSize: numKVHeads * headDim,
+      probes: state.debugProbes, recorder,
+      operatorDiagnostics: state.operatorDiagnostics, dtype: kTensor.dtype,
+    });
+  }
+  if (vTensor) {
+    await runProbes('v_proj', vTensor.buffer, {
+      layerIdx, numTokens, hiddenSize: numKVHeads * headDim,
+      probes: state.debugProbes, recorder,
+      operatorDiagnostics: state.operatorDiagnostics, dtype: vTensor.dtype,
+    });
+  }
 
   // Optional per-head Q/K normalization.
   // Some models use RMSNorm with (1+weight) offset formula, controlled by rmsNormWeightOffset.
@@ -264,9 +327,23 @@ export async function recordLayerAttentionGPU(
     rmsNormWeightOffset: config.rmsNormWeightOffset,
     releaseTemporary: (buffer) => releaseOrTrack(recorder, buffer),
     skipKNorm: reusesSharedKV,
+    retainKInput: valueAliasesKey,
   }));
+  await runProbes('q_norm', qTensor.buffer, {
+    layerIdx, numTokens, hiddenSize: numHeads * headDim,
+    probes: state.debugProbes, recorder,
+    operatorDiagnostics: state.operatorDiagnostics, dtype: qTensor.dtype,
+  });
+  if (kTensor) {
+    await runProbes('k_norm', kTensor.buffer, {
+      layerIdx, numTokens, hiddenSize: numKVHeads * headDim,
+      probes: state.debugProbes, recorder,
+      operatorDiagnostics: state.operatorDiagnostics, dtype: kTensor.dtype,
+    });
+  }
 
   if (config.valueNorm === true && !reusesSharedKV) {
+    const valueNormInputAliasesKey = vTensor.buffer === kTensor.buffer;
     vTensor = await applyAttentionValueNorm({
       recorder,
       vTensor,
@@ -274,7 +351,16 @@ export async function recordLayerAttentionGPU(
       numTokens,
       numKVHeads,
       headDim,
-      releaseTemporary: (buffer) => releaseOrTrack(recorder, buffer),
+      releaseTemporary: (buffer) => {
+        if (!valueNormInputAliasesKey) {
+          releaseOrTrack(recorder, buffer);
+        }
+      },
+    });
+    await runProbes('v_norm', vTensor.buffer, {
+      layerIdx, numTokens, hiddenSize: numKVHeads * headDim,
+      probes: state.debugProbes, recorder,
+      operatorDiagnostics: state.operatorDiagnostics, dtype: vTensor.dtype,
     });
   }
 
@@ -287,6 +373,7 @@ export async function recordLayerAttentionGPU(
       numHeads,
       headDim,
       rotaryDim: config.ropeRotaryDim,
+      pairSpanDim: config.ropeFrequencyBaseDim ?? config.ropeRotaryDim,
       interleaved: config.ropeInterleaved,
       startPos: currentSeqLen,
       executionPolicies: state.executionPolicies ?? null,
@@ -296,6 +383,7 @@ export async function recordLayerAttentionGPU(
         numHeads: numKVHeads,
         headDim,
         rotaryDim: config.ropeRotaryDim,
+        pairSpanDim: config.ropeFrequencyBaseDim ?? config.ropeRotaryDim,
         interleaved: config.ropeInterleaved,
         startPos: currentSeqLen,
         executionPolicies: state.executionPolicies ?? null,
@@ -507,6 +595,15 @@ export async function recordLayerAttentionGPU(
         if (kTensor.dtype !== 'f16') recorder.trackTemporaryBuffer(kCasted.buffer);
         if (vTensor.dtype !== 'f16') recorder.trackTemporaryBuffer(vCasted.buffer);
       }
+      // Session precedence is runtime-over-manifest per config-style-guide
+      // §Category Rules. getRuntimeConfig() returns the merged session (manifest
+      // is the base layer, runtime fields win field-by-field via merge.js).
+      // Kernel enforces head_dim=256, f16 KV, contiguous layout; only applies
+      // when numTokens > 1 (prefill). Same flag semantics as the non-recorder
+      // path in ./run.js.
+      const mergedSessionRec = getRuntimeConfig()?.inference?.session;
+      const useFlashPrefillRec = mergedSessionRec?.useFlashPrefillAttention === true && numTokens > 1;
+      const useOrtFlashPrefillRec = mergedSessionRec?.useOrtFlashPrefillAttention === true && numTokens > 1;
       return recordAttention(recorder, qTensor, kForAttn, vForAttn, null, numHeads, headDim, {
         seqLen: numTokens,
         kvLen: kvState.kvLenForAttention,
@@ -524,6 +621,8 @@ export async function recordLayerAttentionGPU(
         kvPageTable: kvState.kvPageTable,
         kvPageSize: kvState.kvPageSize,
         kernelPath,
+        useFlashPrefill: useFlashPrefillRec,
+        useOrtFlashPrefill: useOrtFlashPrefillRec,
       });
     },
   };
@@ -533,13 +632,25 @@ export async function recordLayerAttentionGPU(
   }
 
   attnOutput = await runAttentionKernel();
+  await runProbes('attn_core_out', attnOutput.buffer, {
+    layerIdx,
+    numTokens,
+    hiddenSize: numHeads * headDim,
+    probes: state.debugProbes,
+    recorder,
+    operatorDiagnostics: state.operatorDiagnostics,
+    dtype: attnOutput.dtype,
+  });
 
   attnForProjection = attnOutput;
   if (qGateTensor) {
+    // Mirror run.js gate dispatch. Qwen3_5/Qwen 3.6 full attention applies
+    // sigmoid(gate) even when the HF config surfaces `output_gate_type=swish`.
+    const gateActivation = 'sigmoid';
     attnForProjection = await recordSiLU(recorder, attnOutput, {
       size: numTokens * numHeads * headDim,
       gate: qGateTensor,
-      gateActivation: 'sigmoid',
+      gateActivation,
       inputActivation: 'identity',
       swigluLimit: null,
     });
@@ -659,7 +770,9 @@ export async function recordLayerAttentionGPU(
   }
   if (!retainSharedKvBuffers) {
     recorder.trackTemporaryBuffer(kTensor.buffer);
-    recorder.trackTemporaryBuffer(vTensor.buffer);
+    if (vTensor.buffer !== kTensor.buffer) {
+      recorder.trackTemporaryBuffer(vTensor.buffer);
+    }
   }
   for (const buffer of buffersToTrack) {
     recorder.trackTemporaryBuffer(buffer);

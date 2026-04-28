@@ -12,6 +12,7 @@ import {
   resolveWeightBufferMaterialization,
 } from '../../../../gpu/weight-buffer.js';
 import { getDevice, getKernelCapabilities } from '../../../../gpu/device.js';
+import { getRuntimeConfig } from '../../../../config/runtime.js';
 import { acquireBuffer, releaseBuffer } from '../../../../memory/buffer-pool.js';
 import {
   runFusedFFN,
@@ -145,8 +146,20 @@ export function resolveDenseFFNFusedPathDtypes(options = {}) {
 }
 
 function hasExplicitMatmulPrecision(role, phase, layerIdx, kernelPath) {
+  // Only treat precision as "explicit split" when declared on the role's OWN
+  // step. The FUSED_FFN_PRECISION_FALLBACK_ROLES fallback that resolves via
+  // the aggregate `ffn` step's precision applies identically to gate/up/down
+  // and must NOT force the split path — otherwise a manifest-declared `ffn`
+  // precision permanently blocks the fused gate_up_activation kernel.
   const precision = getKernelPathMatmulPrecision(role, phase, layerIdx, kernelPath);
-  return precision?.inputDtype != null || precision?.outputDtype != null;
+  if (!precision) return false;
+  const fallbackPrecision = getKernelPathMatmulPrecision('ffn', phase, layerIdx, kernelPath);
+  const inheritedFromFfn = fallbackPrecision
+    && fallbackPrecision.inputDtype === precision.inputDtype
+    && fallbackPrecision.outputDtype === precision.outputDtype
+    && fallbackPrecision.activationDtype === precision.activationDtype;
+  if (inheritedFromFfn) return false;
+  return precision.inputDtype != null || precision.outputDtype != null;
 }
 
 export function canUseNativeF16FusedGateUp(options = {}) {
@@ -434,6 +447,22 @@ export async function runDenseFFNGPU(
       releaseBuffer(gateUpOutput.buffer);
     }
 
+    // Opt-in WideTile+residual fusion: if the caller (processFFNStandard)
+    // staged a residual tensor on the context AND no LoRA is present on
+    // down_proj (LoRA requires the pre-residual output for its add), route
+    // this matmul to the q4_fused_widetile_residual variant which produces
+    // (ffn_down_result + residual) in one dispatch. Tell the caller via a
+    // context flag so processFFNStandard skips its downstream doResidualAdd.
+    const pendingResidual = context.__pendingFfnResidualTensor;
+    const downLoraProbe = getLoRAModule(lora, layerIdx, 'down_proj');
+    const mergedSession = getRuntimeConfig().inference?.session;
+    const tryFuseDownResidual = pendingResidual != null
+      && !downLoraProbe
+      && numTokens > 1
+      && activatedOutput.dtype === 'f32'
+      && downOutputDtype === 'f32'
+      && pendingResidual.dtype === 'f32';
+    let residualFusedHere = false;
     let output = await doMatmul(
       activatedOutput, downWeight,
       numTokens, hiddenSize, intermediateSize,
@@ -445,9 +474,26 @@ export async function runDenseFFNGPU(
         outputDtype: downOutputDtype,
         role: 'ffn_down',
         executionPolicies: context.executionPolicies ?? null,
+        residualTensor: tryFuseDownResidual ? pendingResidual : null,
       },
       recorder
     );
+    // Detect whether the fusion fired: if the selected variant for ffn_down
+    // matmul was q4_fused_widetile_residual, then output IS post-residual.
+    // We infer this cheaply by re-checking the conditions the selector uses.
+    // (A cleaner signal would require a return-shape change across all
+    // dense.js paths; this local signal is enough for correctness.)
+    {
+      if (tryFuseDownResidual
+          && getKernelCapabilities().hasF16 === true
+          && mergedSession?.useWideTileResidualFusion === true
+          && mergedSession?.useWideTileQ4KPrefill === true
+          && mergedSession?.retainQ4KMaterialization === true
+      ) {
+        residualFusedHere = true;
+        context.__ffnResidualFusedFired = true;
+      }
+    }
 
     const loraDown = getLoRAModule(lora, layerIdx, 'down_proj');
     if (loraDown) {
@@ -608,6 +654,16 @@ export async function runDenseFFNGPU(
       releaseOrTrack(recorder, isWeightBuffer(upWeight) ? upWeight.buffer : upWeight);
     }
 
+    // Opt-in WideTile+residual fusion (fused-gate-up path).
+    const pendingResidualFused = context.__pendingFfnResidualTensor;
+    const downLoraProbeFused = getLoRAModule(lora, layerIdx, 'down_proj');
+    const mergedSessionFused = getRuntimeConfig().inference?.session;
+    const tryFuseDownResidualFused = pendingResidualFused != null
+      && !downLoraProbeFused
+      && numTokens > 1
+      && downInput.dtype === 'f32'
+      && fusedDownOutputDtype === 'f32'
+      && pendingResidualFused.dtype === 'f32';
     let output = await doMatmul(
       downInput,
       downWeight,
@@ -622,9 +678,20 @@ export async function runDenseFFNGPU(
         outputDtype: fusedDownOutputDtype,
         role: 'ffn_down',
         executionPolicies: context.executionPolicies ?? null,
+        residualTensor: tryFuseDownResidualFused ? pendingResidualFused : null,
       },
       recorder
     );
+    {
+      if (tryFuseDownResidualFused
+          && getKernelCapabilities().hasF16 === true
+          && mergedSessionFused?.useWideTileResidualFusion === true
+          && mergedSessionFused?.useWideTileQ4KPrefill === true
+          && mergedSessionFused?.retainQ4KMaterialization === true
+      ) {
+        context.__ffnResidualFusedFired = true;
+      }
+    }
 
     const loraDown = getLoRAModule(lora, layerIdx, 'down_proj');
     if (loraDown) {
@@ -747,6 +814,84 @@ export async function runDenseFFNGPU(
       transitionDeclaredBy: 'step_precision',
     });
     sharedInputOwned = sharedInputTensor !== inputTensor;
+  }
+  // Opt-in fused gate + up + GeGLU path. Replaces 3 separate dispatches
+  // (gate_proj + up_proj + gelu activation) with a single fused kernel when
+  // preconditions match: prefill (M>1), f16-materialisable weights + f16
+  // activations, gelu activation, no LoRA on gate/up. Gated by
+  // runtime.inference.session.useFusedGateUpGelu (default false).
+  const gateF16 = resolveWeightBufferMaterialization(layerWeights.gate, 'f16');
+  const upF16 = resolveWeightBufferMaterialization(layerWeights.up, 'f16');
+  const gateF16Dtype = getWeightDtype(gateF16);
+  const upF16Dtype = getWeightDtype(upF16);
+  const earlyLoraGate = getLoRAModule(lora, layerIdx, 'gate_proj');
+  const earlyLoraUp = getLoRAModule(lora, layerIdx, 'up_proj');
+  const fusedGateUpGeluCandidate = context.useFusedGateUpGelu === true
+    && numTokens > 1
+    && hiddenActivation === 'gelu'
+    && !earlyLoraGate && !earlyLoraUp
+    && sharedInputTensor.dtype === 'f16'
+    && gateF16Dtype === 'f16'
+    && upF16Dtype === 'f16';
+  if (fusedGateUpGeluCandidate) {
+    const { runFusedGateUpGelu, recordFusedGateUpGelu } =
+      await import('../../../../gpu/kernels/fused-gate-up-gelu.js');
+    const fused = recorder
+      ? await recordFusedGateUpGelu(recorder, sharedInputTensor, gateF16, upF16, {
+        M: numTokens,
+        hiddenSize,
+        intermediateSize,
+        transposeB: true,
+      })
+      : await runFusedGateUpGelu(sharedInputTensor, gateF16, upF16, {
+        M: numTokens,
+        hiddenSize,
+        intermediateSize,
+        transposeB: true,
+      });
+    if (sharedInputOwned) {
+      if (recorder) { recorder.trackTemporaryBuffer(sharedInputTensor.buffer); }
+      else { releaseBuffer(sharedInputTensor.buffer); }
+    }
+    // Proceed directly to down_proj with the fused activation output.
+    const downWeight = getWeightBuffer(layerWeights.down, 'ffn_down');
+    let downInputTensor = fused;
+    let downInputOwned = false;
+    if (downInputDtype && fused.dtype !== downInputDtype) {
+      downInputTensor = await coerceTensorDtype(fused, downInputDtype, recorder, {
+        executionPolicies: context.executionPolicies ?? null,
+        op: 'ffn_down_input',
+        transitionDeclaredBy: 'step_precision',
+      });
+      downInputOwned = downInputTensor !== fused;
+    }
+    let outFused = await doMatmul(
+      downInputTensor,
+      downWeight,
+      numTokens,
+      hiddenSize,
+      intermediateSize,
+      {
+        transposeB: 'auto',
+        label: `L${layerIdx}.ffn_down`,
+        layerIdx,
+        kernelPath,
+        outputDtype: downOutputDtype,
+        role: 'ffn_down',
+        executionPolicies: context.executionPolicies ?? null,
+      },
+      recorder
+    );
+    if (!isGpuBufferInstance(layerWeights.down) && !isWeightBuffer(layerWeights.down)) {
+      releaseOrTrack(recorder, isWeightBuffer(downWeight) ? downWeight.buffer : downWeight);
+    }
+    if (downInputOwned) {
+      if (recorder) { recorder.trackTemporaryBuffer(downInputTensor.buffer); }
+      else { releaseBuffer(downInputTensor.buffer); }
+    }
+    if (recorder) { recorder.trackTemporaryBuffer(fused.buffer); }
+    else { releaseBuffer(fused.buffer); }
+    return outFused;
   }
   const gateWeight = getWeightBuffer(layerWeights.gate, 'ffn_gate');
   let gateOutput = await doMatmul(

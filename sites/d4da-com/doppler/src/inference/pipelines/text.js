@@ -30,6 +30,7 @@ import {
   resolveKernelPathState,
   initTokenizerFromManifest,
 } from './text/model-load.js';
+import { resolvePerLayerInputsSession } from './text/generator-helpers.js';
 import { getKernelPathActivationDtype } from '../../config/kernel-path-loader.js';
 import { applyPipelineDebugConfig } from './text/debug-utils.js';
 import { resolveLayerPipeline } from './text/layer-plan.js';
@@ -52,6 +53,35 @@ import { destroyPleBufferCache, destroyPleRuntimeCache } from './text/per-layer-
 function destroyMoERouter(router) {
   if (router && typeof router.destroy === 'function') {
     router.destroy();
+  }
+}
+
+function createPipelineLoadPhaseError(error, phase, context = {}) {
+  const message = error?.message || String(error);
+  const wrapped = new Error(
+    `Pipeline load phase "${phase}" failed: ${message}`,
+    error instanceof Error ? { cause: error } : undefined
+  );
+  wrapped.name = error?.name || 'Error';
+  if (error?.code !== undefined) {
+    wrapped.code = error.code;
+  }
+  wrapped.details = {
+    ...(error?.details && typeof error.details === 'object' ? error.details : {}),
+    pipelineLoadPhase: phase,
+    ...context,
+  };
+  return wrapped;
+}
+
+async function withPipelineLoadPhase(phase, context, run) {
+  try {
+    return await run();
+  } catch (error) {
+    if (error?.details?.pipelineLoadPhase) {
+      throw error;
+    }
+    throw createPipelineLoadPhaseError(error, phase, context);
   }
 }
 
@@ -377,10 +407,14 @@ export class InferencePipeline extends PipelineState {
     const kernelInfo = this.resolvedKernelPath ? `kernelPath=${this.resolvedKernelPath.id}` : 'kernelPath=none';
     log.info('Pipeline', `${cfg.numLayers}L/${cfg.hiddenSize}H/${cfg.numHeads}heads (${cfg.headDim}dim)${moeStr}, ${kernelInfo}`);
 
-    this.tokenizer = await initTokenizerFromManifest(
-      manifest,
-      this.baseUrl,
-      this.storageContext
+    this.tokenizer = await withPipelineLoadPhase(
+      'tokenizer',
+      { modelId: manifest.modelId ?? null },
+      () => initTokenizerFromManifest(
+        manifest,
+        this.baseUrl,
+        this.storageContext
+      )
     );
     const tokenizerVocabSize = this.tokenizer.getVocabSize();
     if (Number.isFinite(tokenizerVocabSize) && tokenizerVocabSize > 0) {
@@ -464,7 +498,11 @@ export class InferencePipeline extends PipelineState {
     }
 
     // Load weights
-    await this._loadWeights();
+    await withPipelineLoadPhase(
+      'loadWeights',
+      { modelId: manifest.modelId ?? null },
+      () => this._loadWeights()
+    );
 
     // Initialize RoPE frequencies
     await this._initRoPE();
@@ -491,8 +529,10 @@ export class InferencePipeline extends PipelineState {
         kernelPathSource: this.kernelPathSource,
         keepF32Weights: this.runtimeConfig.inference.compute.keepF32Weights === true,
         loaderDebug: this.runtimeConfig?.shared?.debug?.loader ?? null,
-        perLayerInputSession:
-          this.runtimeConfig.inference.session?.perLayerInputs ?? this.modelConfig.perLayerInputsSession,
+        perLayerInputSession: resolvePerLayerInputsSession(
+          this.modelConfig.perLayerInputsSession ?? null,
+          this.runtimeConfig?.inference?.session?.perLayerInputs ?? null
+        ),
         onProgress: (info) => {
           if (info.stage !== 'layers' && info.stage !== 'shards') {
             log.verbose('Loader', `${info.stage}: ${Math.round(info.progress * 100)}%${info.message ? ` - ${info.message}` : ''}`);
@@ -1548,6 +1588,8 @@ export class InferencePipeline extends PipelineState {
 
 
   async unload() {
+    const storageContext = this.storageContext;
+    this.storageContext = null;
     await destroyEmulation(this.emulation);
     this.emulation = null;
     this.decodeRing?.release();
@@ -1569,6 +1611,9 @@ export class InferencePipeline extends PipelineState {
     if (this.sampleReadbackBuffer) {
       this.sampleReadbackBuffer.destroy();
       this.sampleReadbackBuffer = null;
+    }
+    if (typeof storageContext?.close === 'function') {
+      await storageContext.close();
     }
     this.isLoaded = false;
     this.currentSeqLen = 0;

@@ -14,15 +14,11 @@ import {
   validateCaptureConfig,
 } from '../../../debug/index.js';
 import { validateCallTimeOptions } from '../../../config/param-validator.js';
-import { mergeRuntimeValues } from '../../../config/runtime-merge.js';
 import { selectRuleValue } from '../../../rules/rule-registry.js';
-import { castF32ToF16 } from '../../../gpu/kernels/cast.js';
-import { f32ToF16Array } from '../../kv-cache/types.js';
 
 // Pipeline sub-modules
 import { sample, applyRepetitionPenalty, logitsSanity, getTopK } from './sampling.js';
-import { applyChatTemplate, createKVCache, isStopToken } from './init.js';
-import { formatChatMessages } from './chat-format.js';
+import { createKVCache, isStopToken } from './init.js';
 import { embed } from './embed.js';
 import { processLayer } from './layer.js';
 import { computeLogits, recordLogitsGPU, extractLastPositionLogits, applySoftcapping } from './logits/index.js';
@@ -43,6 +39,7 @@ import {
   debugCheckBuffer as debugCheckBufferHelper,
   getLogitsConfig,
   getLogitsWeights,
+  resolvePerLayerInputsSession,
   releaseSharedAttentionState,
 } from './generator-helpers.js';
 import {
@@ -61,12 +58,14 @@ import { resolveSamplingConfig } from './sampling-config.js';
 import { decodeReadback, getLogitsHealth } from './debug-utils/index.js';
 import { parseFinitenessStatusWords } from './finiteness-guard-status.js';
 import { resolveDeferredRoundingWindowTokens } from './finiteness-policy.js';
+import { drainPendingTsirReads } from './tsir-fixture-writer.js';
 import {
   activateFallbackExecutionPlan,
   hasFallbackExecutionPlan,
   rebaseExecutionSessionPlan,
   resetActiveExecutionPlan,
   resolveMaxBatchDecodeTokens,
+  resolvePrefillRecorderChunkLayers,
   resolveActiveExecutionPlan,
   setActiveExecutionPlan,
 } from './execution-plan.js';
@@ -80,15 +79,37 @@ import {
   preparePerLayerInputs,
   createPleBufferCache,
   prefetchPerLayerRow,
-  ensurePleScaledProjectionNormWeight,
-  ensurePleGpuHotVocabularyRuntime,
-  ensurePleGpuSplitTablesRuntime,
   getPleHotVocabularyRuntime,
   hasGpuSplitPerLayerInputEmbeddings,
   hasRangeBackedPerLayerInputEmbeddings,
 } from './per-layer-inputs.js';
 import { createTensor } from '../../../gpu/tensor.js';
-import { assertImplicitDtypeTransitionAllowed } from './dtype-contract.js';
+
+// Extracted standalone helpers
+import {
+  resolvePromptInput,
+  releasePerLayerInputBuffer,
+  normalizePrefixEmbeddingOverride,
+  resolvePrefillEmbeddingInputIds,
+  resolvePrefillMultimodalBidirectionalSpan,
+  applyPrefixEmbeddingOverride,
+  shouldDisablePrefillCommandBatching,
+} from './generator-prefill-helpers.js';
+import {
+  shouldDisableBatchDecodeAfterShortBatch,
+  resolveHotVocabularyBatchDecodeAvailability,
+  primePleDecodeRuntimeCache,
+  recordPrefillProfileStep,
+  resolveTokenText,
+  usesReplayPrefillDecode,
+  assertIncrementalDecodeSupport,
+  summarizeExecutionPlan,
+  shouldRetryWithFinitenessFallback,
+  createUnhandledFinitenessPolicyError,
+  resolveTargetPlanKVDtype,
+  resolveCurrentKVCacheDtype,
+  cloneRuntimeInferenceWithKVDtype,
+} from './generator-decode-policy.js';
 
 let intentBundleModulePromise = null;
 
@@ -97,507 +118,6 @@ async function getExperimentalIntentBundleModule() {
   return intentBundleModulePromise;
 }
 
-function isStructuredChatRequest(prompt) {
-  return prompt != null
-    && typeof prompt === 'object'
-    && !Array.isArray(prompt)
-    && Array.isArray(prompt.messages);
-}
-
-export function shouldDisableBatchDecodeAfterShortBatch({ hitStop, actualCount, requestedCount }) {
-  return hitStop !== true
-    && Number.isInteger(actualCount)
-    && Number.isInteger(requestedCount)
-    && actualCount > 0
-    && actualCount < requestedCount;
-}
-
-export function resolveHotVocabularyBatchDecodeAvailability({
-  hasRangeBackedPerLayerInputs,
-  pleHotVocabularyRuntime,
-  tokenId,
-}) {
-  if (hasRangeBackedPerLayerInputs !== true) {
-    return false;
-  }
-  if (!pleHotVocabularyRuntime || typeof pleHotVocabularyRuntime !== 'object') {
-    return false;
-  }
-  const sentinelIndex = pleHotVocabularyRuntime.sentinelIndex;
-  if (!Number.isInteger(sentinelIndex)) {
-    return false;
-  }
-  if (!Number.isInteger(tokenId)) {
-    return false;
-  }
-  const hotTokenIndex = pleHotVocabularyRuntime.hotTokenIndexMap?.[tokenId] ?? sentinelIndex;
-  return hotTokenIndex !== sentinelIndex;
-}
-
-async function primePleDecodeRuntimeCache(state, seedTokenIds = null) {
-  await ensurePleGpuHotVocabularyRuntime({
-    config: state.modelConfig,
-    weights: state.weights,
-    perLayerInputsSession: state.runtimeConfig.inference.session?.perLayerInputs ?? state.modelConfig?.perLayerInputsSession ?? null,
-    debugFlags: state.debugFlags,
-    tokenizer: state.tokenizer ?? null,
-    seedTokenIds: Array.isArray(seedTokenIds) ? seedTokenIds : null,
-  });
-  await ensurePleGpuSplitTablesRuntime({
-    config: state.modelConfig,
-    weights: state.weights,
-    perLayerInputsSession: state.runtimeConfig.inference.session?.perLayerInputs ?? state.modelConfig?.perLayerInputsSession ?? null,
-    debugFlags: state.debugFlags,
-  });
-  await ensurePleScaledProjectionNormWeight({
-    config: state.modelConfig,
-    weights: state.weights,
-    weightConfig: {
-      rmsNormWeightOffset: state.modelConfig?.rmsNormWeightOffset ?? false,
-    },
-    debugFlags: state.debugFlags,
-  });
-}
-
-function recordPrefillProfileStep(state, entry) {
-  if (!entry?.timings || Object.keys(entry.timings).length === 0) return;
-  if (!state.stats.prefillProfileSteps) {
-    state.stats.prefillProfileSteps = [];
-  }
-  state.stats.prefillProfileSteps.push(entry);
-}
-
-function resolvePromptInput(state, prompt, useChatTemplate, contextLabel) {
-  const chatOptions = state.modelConfig.chatTemplateThinking === true ? { thinking: true } : undefined;
-  if (typeof prompt === 'string') {
-    if (useChatTemplate && state.modelConfig.chatTemplateType) {
-      if (state.modelConfig.chatTemplateType === 'translategemma') {
-        throw new Error(
-          `[Pipeline] ${contextLabel}: translategemma chat template requires structured messages. ` +
-          'Pass { messages: [...] } instead of a plain string prompt.'
-        );
-      }
-      return applyChatTemplate(prompt, state.modelConfig.chatTemplateType, chatOptions);
-    }
-    return prompt;
-  }
-
-  if (prompt != null && typeof prompt === 'object' && !Array.isArray(prompt) && 'messages' in prompt && !Array.isArray(prompt.messages)) {
-    throw new Error(
-      `[Pipeline] ${contextLabel}: prompt.messages must be an array of chat messages, got ${typeof prompt.messages}. ` +
-      'Pass { messages: [{ role: "user", content: "..." }, ...] }.'
-    );
-  }
-  const messages = isStructuredChatRequest(prompt)
-    ? prompt.messages
-    : (Array.isArray(prompt) ? prompt : null);
-  if (!messages) {
-    throw new Error(
-      `[Pipeline] ${contextLabel}: prompt must be a string, chat message array, or { messages: [...] }.`
-    );
-  }
-  const templateType = useChatTemplate ? state.modelConfig.chatTemplateType : null;
-  return formatChatMessages(messages, templateType, chatOptions);
-}
-
-function releasePerLayerInputBuffer(buffer, recorder, decodeBuffers, pleCache = null) {
-  if (!buffer) {
-    return;
-  }
-  const ownsBuffer = decodeBuffers?.ownsBuffer(buffer) ?? false;
-  if (ownsBuffer) {
-    return;
-  }
-  const cachedPleBuffer = pleCache?.ownedBuffers instanceof Set && pleCache.ownedBuffers.has(buffer);
-  if (cachedPleBuffer) {
-    return;
-  }
-  if (recorder) {
-    recorder.trackTemporaryBuffer(buffer);
-    return;
-  }
-  releaseBuffer(buffer);
-}
-
-function normalizePrefixEmbeddingOverride(override, hiddenSize, numTokens, contextLabel) {
-  if (override == null) {
-    return null;
-  }
-  if (typeof override !== 'object') {
-    throw new Error(`[Pipeline] ${contextLabel}: embeddingOverrides must be an object when provided.`);
-  }
-
-  const prefixLength = Number(override.prefixLength);
-  if (!Number.isFinite(prefixLength) || prefixLength < 0 || Math.floor(prefixLength) !== prefixLength) {
-    throw new Error(
-      `[Pipeline] ${contextLabel}: embeddingOverrides.prefixLength must be a non-negative integer.`
-    );
-  }
-  if (prefixLength === 0) {
-    return null;
-  }
-
-  const offset = Number(override.offset ?? 0);
-  if (!Number.isFinite(offset) || offset < 0 || Math.floor(offset) !== offset) {
-    throw new Error(
-      `[Pipeline] ${contextLabel}: embeddingOverrides.offset must be a non-negative integer.`
-    );
-  }
-  if (offset + prefixLength > numTokens) {
-    throw new Error(
-      `[Pipeline] ${contextLabel}: embedding override offset=${offset} + prefixLength=${prefixLength} exceeds numTokens=${numTokens}.`
-    );
-  }
-
-  const embeddings = override.embeddings ?? null;
-  if (!embeddings) {
-    throw new Error(`[Pipeline] ${contextLabel}: embeddingOverrides.embeddings is required when prefixLength > 0.`);
-  }
-
-  const expectedLength = prefixLength * hiddenSize;
-  if (embeddings instanceof Float32Array) {
-    if (embeddings.length !== expectedLength) {
-      throw new Error(
-        `[Pipeline] ${contextLabel}: embedding override length mismatch ` +
-        `(expected=${expectedLength}, got=${embeddings.length}).`
-      );
-    }
-  } else if (isGpuBufferInstance(embeddings)) {
-    const expectedBytes = expectedLength * Float32Array.BYTES_PER_ELEMENT;
-    if (embeddings.size < expectedBytes) {
-      throw new Error(
-        `[Pipeline] ${contextLabel}: embedding override GPUBuffer too small ` +
-        `(expected>=${expectedBytes} bytes, got=${embeddings.size}).`
-      );
-    }
-  } else {
-    throw new Error(
-      `[Pipeline] ${contextLabel}: embeddingOverrides.embeddings must be a Float32Array or GPUBuffer.`
-    );
-  }
-
-  return {
-    prefixLength,
-    offset,
-    embeddings,
-    expectedLength,
-    byteLength: expectedLength * Float32Array.BYTES_PER_ELEMENT,
-    byteOffset: offset * hiddenSize * Float32Array.BYTES_PER_ELEMENT,
-  };
-}
-
-function resolvePrefillEmbeddingInputIds(inputIds, embeddingInputSpan, contextLabel) {
-  if (embeddingInputSpan == null) {
-    return inputIds;
-  }
-  if (typeof embeddingInputSpan !== 'object') {
-    throw new Error(`[Pipeline] ${contextLabel}: embeddingInputSpan must be an object when provided.`);
-  }
-
-  const offset = Number(embeddingInputSpan.offset);
-  const length = Number(embeddingInputSpan.length);
-  const tokenId = Number(embeddingInputSpan.tokenId);
-  if (!Number.isFinite(offset) || Math.floor(offset) !== offset || offset < 0) {
-    throw new Error(`[Pipeline] ${contextLabel}: embeddingInputSpan.offset must be a non-negative integer.`);
-  }
-  if (!Number.isFinite(length) || Math.floor(length) !== length || length < 0) {
-    throw new Error(`[Pipeline] ${contextLabel}: embeddingInputSpan.length must be a non-negative integer.`);
-  }
-  if (!Number.isFinite(tokenId) || Math.floor(tokenId) !== tokenId || tokenId < 0) {
-    throw new Error(`[Pipeline] ${contextLabel}: embeddingInputSpan.tokenId must be a non-negative integer.`);
-  }
-  if (offset + length > inputIds.length) {
-    throw new Error(
-      `[Pipeline] ${contextLabel}: embeddingInputSpan offset=${offset} + length=${length} ` +
-      `exceeds inputIds length ${inputIds.length}.`
-    );
-  }
-  const replacedInputIds = Array.from(inputIds);
-  replacedInputIds.fill(tokenId, offset, offset + length);
-  return replacedInputIds;
-}
-
-function resolvePrefillMultimodalBidirectionalSpan(inputIds, bidirectionalSpan, contextLabel) {
-  if (bidirectionalSpan == null) {
-    return null;
-  }
-  if (typeof bidirectionalSpan !== 'object') {
-    throw new Error(`[Pipeline] ${contextLabel}: multimodalBidirectionalSpan must be an object when provided.`);
-  }
-
-  const offset = Number(bidirectionalSpan.offset);
-  const length = Number(bidirectionalSpan.length);
-  if (!Number.isFinite(offset) || Math.floor(offset) !== offset || offset < 0) {
-    throw new Error(`[Pipeline] ${contextLabel}: multimodalBidirectionalSpan.offset must be a non-negative integer.`);
-  }
-  if (!Number.isFinite(length) || Math.floor(length) !== length || length < 1) {
-    throw new Error(`[Pipeline] ${contextLabel}: multimodalBidirectionalSpan.length must be a positive integer.`);
-  }
-  if ((offset + length) > inputIds.length) {
-    throw new Error(
-      `[Pipeline] ${contextLabel}: multimodalBidirectionalSpan offset=${offset} + length=${length} ` +
-      `exceeds inputIds length ${inputIds.length}.`
-    );
-  }
-  return { offset, length };
-}
-
-async function applyPrefixEmbeddingOverride(baseTensor, override, hiddenSize, contextLabel, executionPolicies = null) {
-  if (!override) {
-    return baseTensor;
-  }
-  if (baseTensor.dtype !== 'f32' && baseTensor.dtype !== 'f16') {
-    throw new Error(
-      `[Pipeline] ${contextLabel}: embedding overrides require f32 or f16 activations, got ${baseTensor.dtype}.`
-    );
-  }
-
-  const device = getDevice();
-  if (!device) {
-    throw new Error(`[Pipeline] ${contextLabel}: GPU device is required for embedding overrides.`);
-  }
-
-  const outputBuffer = acquireBuffer(baseTensor.buffer.size, undefined, 'prefill_embedding_override');
-  const targetElementOffset = override.offset * hiddenSize;
-  const targetByteOffset = targetElementOffset * (baseTensor.dtype === 'f16' ? 2 : 4);
-  try {
-    const encoder = device.createCommandEncoder();
-    encoder.copyBufferToBuffer(baseTensor.buffer, 0, outputBuffer, 0, baseTensor.buffer.size);
-    if (baseTensor.dtype === 'f32') {
-      if (isGpuBufferInstance(override.embeddings)) {
-        encoder.copyBufferToBuffer(override.embeddings, 0, outputBuffer, override.byteOffset, override.byteLength);
-        device.queue.submit([encoder.finish()]);
-      } else {
-        device.queue.submit([encoder.finish()]);
-        uploadData(outputBuffer, override.embeddings, override.byteOffset);
-      }
-      return createTensor(outputBuffer, baseTensor.dtype, [...baseTensor.shape], 'prefill_embedding_override');
-    }
-
-    if (isGpuBufferInstance(override.embeddings)) {
-      const overrideTensor = createTensor(
-        override.embeddings,
-        'f32',
-        [override.prefixLength, hiddenSize],
-        'prefill_embedding_override_f32'
-      );
-      assertImplicitDtypeTransitionAllowed({
-        executionPolicies,
-        fromDtype: 'f32',
-        toDtype: 'f16',
-        op: 'prefill_embedding_override',
-        detail: 'Prefix embedding override would pack GPU-provided f32 features into an f16 activation buffer.',
-      });
-      const castedOverride = await castF32ToF16(overrideTensor);
-      try {
-        encoder.copyBufferToBuffer(
-          castedOverride.buffer,
-          0,
-          outputBuffer,
-          targetByteOffset,
-          castedOverride.buffer.size
-        );
-        device.queue.submit([encoder.finish()]);
-      } finally {
-        releaseBuffer(castedOverride.buffer);
-      }
-    } else {
-      assertImplicitDtypeTransitionAllowed({
-        executionPolicies,
-        fromDtype: 'f32',
-        toDtype: 'f16',
-        op: 'prefill_embedding_override',
-        detail: 'Prefix embedding override would pack CPU-provided f32 features into an f16 activation buffer.',
-      });
-      const packedOverride = f32ToF16Array(override.embeddings);
-      device.queue.submit([encoder.finish()]);
-      uploadData(outputBuffer, packedOverride, targetByteOffset);
-    }
-    return createTensor(outputBuffer, baseTensor.dtype, [...baseTensor.shape], 'prefill_embedding_override');
-  } catch (error) {
-    releaseBuffer(outputBuffer);
-    throw error;
-  }
-}
-
-/**
- * Resolve display text for a token ID sequence.
- *
- * Preference order:
- *   1. renderTokenText (custom primary renderer) — if provided and returns non-empty string.
- *   2. tokenizer.decode (default primary) — if renderTokenText is not provided.
- *   3. renderFallbackTokenText (custom fallback) — if provided and returns non-empty string,
- *      unless primary returned empty string and fallback looks like a special token (<...>),
- *      in which case empty string is preserved to keep skip-special behavior deterministic.
- *   4. tokenizer.decode with skipSpecialTokens=false (default fallback) — same special-token guard.
- *   5. fallbackText — static fallback string (default '?').
- */
-function resolveTokenText(tokenizer, tokenIds, fallbackText = '?', renderTokenText, renderFallbackTokenText) {
-  const renderPrimary = typeof renderTokenText === 'function'
-    ? renderTokenText
-    : (ids) => tokenizer?.decode?.(ids);
-  const renderFallback = typeof renderFallbackTokenText === 'function'
-    ? renderFallbackTokenText
-    : (ids) => tokenizer?.decode?.(ids, false);
-
-  const primaryText = renderPrimary(tokenIds);
-  if (typeof primaryText === 'string' && primaryText.length > 0) {
-    return primaryText;
-  }
-
-  const fallback = renderFallback(tokenIds);
-  if (typeof fallback === 'string' && fallback.length > 0) {
-    // Keep skip-special behavior deterministic: if primary decoding filtered this
-    // token to empty, do not reintroduce obvious special-token text via fallback.
-    if (
-      primaryText === ''
-      && /^<[^>\n]{1,80}>$/.test(fallback.trim())
-    ) {
-      return '';
-    }
-    return fallback;
-  }
-
-  return fallbackText;
-}
-
-function usesReplayPrefillDecode(state) {
-  return state?.modelConfig?.decodeStrategy === 'replay_prefill';
-}
-
-export function shouldDisablePrefillCommandBatching(state, opts, multimodalBidirectionalSpan) {
-  if (
-    opts?.disableCommandBatching === true
-    || opts?.debug === true
-    || (Array.isArray(opts?.debugLayers) && opts.debugLayers.length > 0)
-  ) {
-    return true;
-  }
-  if (state?.kvCache?.layout === 'bdpa_paged') {
-    return true;
-  }
-  if (multimodalBidirectionalSpan == null) {
-    return false;
-  }
-  if (state?.kvCache?.hasGPUCache?.() !== true) {
-    return false;
-  }
-  // WORKAROUND: recorded prefill with live KV-cache writes regresses Gemma 4
-  // multimodal logits on the first generated token. Keep this lane fail-closed
-  // until the recorder/cache interaction is numerically matched to the direct path.
-  return true;
-}
-
-function assertIncrementalDecodeSupport(state, operation) {
-  if (!usesReplayPrefillDecode(state)) {
-    return;
-  }
-  throw new Error(
-    `[Pipeline] ${operation} is not supported for models that require replay-prefill decode. ` +
-    'Incremental KV-cache decode and prefix snapshots stay disabled when the model config does not resolve ' +
-    'explicit layerTypes for mixed-geometry/shared-KV decode.'
-  );
-}
-
-function summarizeExecutionPlan(plan) {
-  if (!plan) {
-    return null;
-  }
-  if (typeof plan !== 'object') {
-    log.warn('Pipeline', `summarizeExecutionPlan: expected object, got ${typeof plan}`);
-    return null;
-  }
-  if (typeof plan.id !== 'string') {
-    log.warn('Pipeline', 'summarizeExecutionPlan: plan is missing required string property "id"');
-  }
-  if (typeof plan.activationDtype !== 'string') {
-    log.warn('Pipeline', 'summarizeExecutionPlan: plan is missing required string property "activationDtype"');
-  }
-  return {
-    id: plan.id,
-    kernelPathId: plan.kernelPathId ?? null,
-    kernelPathSource: plan.kernelPathSource ?? 'none',
-    activationDtype: plan.activationDtype,
-    readbackInterval: plan.readbackInterval ?? null,
-    batchSize: plan.defaultBatchSize,
-    stopCheckMode: plan.defaultStopCheckMode,
-    ringTokens: plan.ringTokens ?? null,
-    ringStop: plan.ringStop ?? null,
-    ringStaging: plan.ringStaging ?? null,
-  };
-}
-
-export function shouldRetryWithFinitenessFallback(error) {
-  if (error?.name === 'FinitenessError') {
-    return true;
-  }
-  const message = typeof error?.message === 'string'
-    ? error.message
-    : (typeof error === 'string' ? error : '');
-  if (!message.startsWith('[Sampling]')) {
-    return false;
-  }
-  return message.includes('no finite candidate logits after masking the pad token')
-    || message.includes('Softmax produced no finite candidate probabilities');
-}
-
-function createUnhandledFinitenessPolicyError(state, contextLabel, error) {
-  const activePlan = resolveActiveExecutionPlan(state);
-  const wrapped = new Error(
-    `[Pipeline] ${contextLabel}: finiteness guard triggered for kernelPath ` +
-    `"${activePlan.kernelPathId ?? 'none'}" under fail-fast policy. ` +
-    'Resolve the unstable path with an explicit capability-aware execution override, ' +
-    'or opt into alternate-plan recovery with ' +
-    'runtime.inference.compute.rangeAwareSelectiveWidening.onTrigger="fallback-plan".',
-    error instanceof Error ? { cause: error } : undefined
-  );
-  wrapped.name = error?.name === 'FinitenessError' ? error.name : 'FinitenessError';
-  return wrapped;
-}
-
-function assertResolvedKVDtype(kvDtype, contextLabel) {
-  if (kvDtype === 'f16' || kvDtype === 'f32') {
-    return kvDtype;
-  }
-  throw new Error(
-    `[Pipeline] ${contextLabel}: expected execution-plan kvDtype to resolve to "f16" or "f32", ` +
-    `got ${JSON.stringify(kvDtype)}.`
-  );
-}
-
-function resolveTargetPlanKVDtype(plan, contextLabel) {
-  return assertResolvedKVDtype(
-    plan?.kernelPath?.kvDtype ?? plan?.activationDtype ?? null,
-    contextLabel
-  );
-}
-
-function resolveCurrentKVCacheDtype(state, plan, contextLabel) {
-  return assertResolvedKVDtype(
-    state?.kvCache?.kvDtype
-      ?? plan?.kernelPath?.kvDtype
-      ?? state?.runtimeConfig?.inference?.session?.kvcache?.kvDtype
-      ?? plan?.activationDtype
-      ?? null,
-    contextLabel
-  );
-}
-
-function cloneRuntimeInferenceWithKVDtype(state, kvDtype) {
-  const runtimeInference = state?.runtimeConfig?.inference;
-  if (!runtimeInference?.session?.kvcache) {
-    throw new Error(
-      '[Pipeline] runtime.inference.session.kvcache is required for finiteness fallback KV-cache recovery.'
-    );
-  }
-  return mergeRuntimeValues(runtimeInference, {
-    session: {
-      kvcache: {
-        kvDtype,
-      },
-    },
-  });
-}
 
 export class PipelineGenerator {
 
@@ -797,14 +317,36 @@ export class PipelineGenerator {
   _sampleNextTokenFromLogits(logits, generatedIds, opts) {
     const sampledLogits = Float32Array.from(logits);
     applyRepetitionPenalty(sampledLogits, generatedIds, opts.repetitionPenalty);
+    // Optional pre-sample logit mask. Callers pass `opts.logitMaskFn` to
+    // implement grammar/schema-constrained decoding. The hook receives the
+    // mutable logit buffer (after repetition penalty) plus the running token
+    // sequence so it can track parse state across decode steps.
+    if (typeof opts?.logitMaskFn === "function") {
+      try {
+        opts.logitMaskFn(sampledLogits, {
+          generatedIds,
+          tokenizer: this.#state.tokenizer ?? null,
+          vocabSize: this.#state.modelConfig?.vocabSize ?? sampledLogits.length,
+        });
+      } catch (maskError) {
+        log.warn("Pipeline", `logitMaskFn threw; continuing without mask: ${maskError}`);
+      }
+    }
     const padTokenId = this.#state.tokenizer?.getSpecialTokens?.()?.pad;
-    return sample(sampledLogits, {
+    const tokenId = sample(sampledLogits, {
       temperature: opts.temperature,
       topP: opts.topP,
       topK: opts.topK,
       padTokenId,
       seed: opts.seed,
     });
+    if (typeof opts.onLogits === 'function') {
+      opts.onLogits(sampledLogits, {
+        tokenId,
+        inputTokenCount: Array.isArray(generatedIds) ? generatedIds.length : null,
+      });
+    }
+    return tokenId;
   }
 
   async _prefillPromptToLogits(prompt, opts, contextLabel) {
@@ -865,6 +407,11 @@ export class PipelineGenerator {
     return this._matchesStopSequence(generatedIds, runtime.stopSequenceStart, opts.stopSequences);
   }
 
+  _recordStopReason(reason, tokenId = null) {
+    this.#state.stats.stopReason = reason;
+    this.#state.stats.stopTokenId = Number.isInteger(tokenId) ? tokenId : null;
+  }
+
   async *_generateTokensInternal(prompt, options = {}, mode = 'text') {
     if (!this.#state.isLoaded) throw new Error('Model not loaded');
     if (this.#state.isGenerating) throw new Error('Generation already in progress');
@@ -878,6 +425,8 @@ export class PipelineGenerator {
     this.#state.stats.decodeRecordMs = 0;
     this.#state.stats.decodeSubmitWaitMs = 0;
     this.#state.stats.decodeReadbackWaitMs = 0;
+    this.#state.stats.prefillRecordMs = 0;
+    this.#state.stats.prefillSubmitWaitMs = 0;
     this.#state.stats.singleTokenSubmitWaitMs = 0;
     this.#state.stats.singleTokenReadbackWaitMs = 0;
     this.#state.stats.singleTokenOrchestrationMs = 0;
@@ -889,10 +438,14 @@ export class PipelineGenerator {
     this.#state.stats.plePreparedTokenCacheBytes = 0;
     this.#state.stats.decodeMode = null;
     this.#state.stats.batchGuardReason = null;
+    this.#state.stats.stopReason = null;
+    this.#state.stats.stopTokenId = null;
     this.#state.stats.ttftMs = 0;
     const startTime = performance.now();
 
     const opts = resolveGenerateOptions(this.#state, options);
+    opts.onLogits = typeof options.onLogits === 'function' ? options.onLogits : null;
+    opts.onLogits = typeof options.onLogits === 'function' ? options.onLogits : null;
     // Validate and normalize sampling parameters through single source of truth
     const samplingConfig = resolveSamplingConfig(options, this.#state.runtimeConfig);
     opts.temperature = samplingConfig.temperature;
@@ -901,7 +454,8 @@ export class PipelineGenerator {
     opts.repetitionPenalty = samplingConfig.repetitionPenalty;
     const diagnosticsEnabled = options?.diagnostics?.enabled === true
       || this.#state.runtimeConfig?.shared?.harness?.mode === 'diagnose';
-    if (diagnosticsEnabled) {
+    const tsirFixtureCfg = this.#state.runtimeConfig?.shared?.harness?.tsirFixture ?? null;
+    if (diagnosticsEnabled || tsirFixtureCfg) {
       const captureConfig = {
         ...createDefaultCaptureConfig(),
         enabled: true,
@@ -910,13 +464,20 @@ export class PipelineGenerator {
       };
       validateCaptureConfig(captureConfig);
       this.#state.operatorDiagnostics = {
-        enabled: true,
+        enabled: diagnosticsEnabled === true,
         captureConfig,
-        emitter: new OperatorEventEmitter({
+        emitter: diagnosticsEnabled ? new OperatorEventEmitter({
           modelHash: this.#state.manifest?.modelId ?? null,
           runtimeConfigHash: this.#state.resolvedKernelPath?.id ?? null,
           executionPlanHash: opts.executionPlan?.id ?? null,
-        }),
+        }) : null,
+        tsirFixture: tsirFixtureCfg ? {
+          dir: tsirFixtureCfg.dir,
+          layerFilter: Array.isArray(tsirFixtureCfg.layerFilter)
+            ? tsirFixtureCfg.layerFilter
+            : null,
+          records: [],
+        } : null,
       };
     }
     const activePlan = opts.executionPlan ?? resolveActiveExecutionPlan(this.#state);
@@ -1036,6 +597,7 @@ export class PipelineGenerator {
       yield* emitToken(this, firstToken, decodeToken);
 
       if (this._shouldStopAfterAppendedToken(generatedIds, firstToken, opts, decodeRuntime)) {
+        this._recordStopReason('stop-token-or-sequence', firstToken);
         this.#state.stats.decodeTimeMs = 0;
         this.#state.stats.tokensGenerated = 1;
         this.#state.stats.decodeTokens = 1;
@@ -1262,6 +824,31 @@ export class PipelineGenerator {
   // Generation Public API
   // ==========================================================================
 
+  /**
+   * Truncate the KV cache back to `seqLen` tokens and set `currentSeqLen` to
+   * match. Intended for "prefix-reuse" workflows where a caller wants to run
+   * several decodes that share a common prompt prefix: prefill once with the
+   * shared prefix, decode the first tail, then `resetToSeqLen(prefixLen)` to
+   * drop the tail's KV entries and reuse the prefix KV for the next tail.
+   *
+   * Only valid when no decode is in progress.
+   */
+  resetToSeqLen(seqLen) {
+    if (this.#state.isGenerating) {
+      throw new Error('InferencePipeline.resetToSeqLen: cannot reset while generation is in progress');
+    }
+    const target = Math.max(0, Math.floor(Number(seqLen) || 0));
+    if (!Number.isFinite(target)) {
+      throw new Error('InferencePipeline.resetToSeqLen: seqLen must be a finite non-negative integer');
+    }
+    if (target > this.#state.currentSeqLen) {
+      throw new Error(
+        `InferencePipeline.resetToSeqLen: target ${target} exceeds currentSeqLen ${this.#state.currentSeqLen}`
+      );
+    }
+    this.#state.kvCache?.truncate?.(target);
+    this.#state.currentSeqLen = target;
+  }
 
   async *generate(prompt, options = {}) {
     yield* this._generateTokensInternal(prompt, options, 'text');
@@ -1284,6 +871,8 @@ export class PipelineGenerator {
     this.#state.stats.decodeRecordMs = 0;
     this.#state.stats.decodeSubmitWaitMs = 0;
     this.#state.stats.decodeReadbackWaitMs = 0;
+    this.#state.stats.prefillRecordMs = 0;
+    this.#state.stats.prefillSubmitWaitMs = 0;
     this.#state.stats.singleTokenSubmitWaitMs = 0;
     this.#state.stats.singleTokenReadbackWaitMs = 0;
     this.#state.stats.singleTokenOrchestrationMs = 0;
@@ -1295,15 +884,46 @@ export class PipelineGenerator {
     this.#state.stats.plePreparedTokenCacheBytes = 0;
     this.#state.stats.decodeMode = null;
     this.#state.stats.batchGuardReason = null;
+    this.#state.stats.stopReason = null;
+    this.#state.stats.stopTokenId = null;
     this.#state.stats.ttftMs = 0;
     const startTime = performance.now();
     const opts = resolveGenerateOptions(this.#state, options);
+    opts.onLogits = typeof options.onLogits === 'function' ? options.onLogits : null;
     // Validate and normalize sampling parameters through single source of truth
     const samplingConfig = resolveSamplingConfig(options, this.#state.runtimeConfig);
     opts.temperature = samplingConfig.temperature;
     opts.topP = samplingConfig.topP;
     opts.topK = samplingConfig.topK;
     opts.repetitionPenalty = samplingConfig.repetitionPenalty;
+    const diagnosticsEnabled = options?.diagnostics?.enabled === true
+      || this.#state.runtimeConfig?.shared?.harness?.mode === 'diagnose';
+    const tsirFixtureCfg = this.#state.runtimeConfig?.shared?.harness?.tsirFixture ?? null;
+    if (diagnosticsEnabled || tsirFixtureCfg) {
+      const captureConfig = {
+        ...createDefaultCaptureConfig(),
+        enabled: true,
+        defaultLevel: CAPTURE_LEVELS.SLICE,
+        ...(options?.diagnostics?.captureConfig ?? {}),
+      };
+      validateCaptureConfig(captureConfig);
+      this.#state.operatorDiagnostics = {
+        enabled: diagnosticsEnabled === true,
+        captureConfig,
+        emitter: diagnosticsEnabled ? new OperatorEventEmitter({
+          modelHash: this.#state.manifest?.modelId ?? null,
+          runtimeConfigHash: this.#state.resolvedKernelPath?.id ?? null,
+          executionPlanHash: opts.executionPlan?.id ?? null,
+        }) : null,
+        tsirFixture: tsirFixtureCfg ? {
+          dir: tsirFixtureCfg.dir,
+          layerFilter: Array.isArray(tsirFixtureCfg.layerFilter)
+            ? tsirFixtureCfg.layerFilter
+            : null,
+          records: [],
+        } : null,
+      };
+    }
 
     try {
       const prefillStartSeqLen = this.#state.currentSeqLen;
@@ -1353,6 +973,7 @@ export class PipelineGenerator {
           tokenIds.push(tokenId);
         }
       } else {
+        this._recordStopReason('stop-token-or-sequence', firstToken);
         this.#state.stats.decodeTimeMs = 0;
         this.#state.stats.tokensGenerated = 1;
         this.#state.stats.decodeTokens = 1;
@@ -1370,6 +991,14 @@ export class PipelineGenerator {
         this.#state.stats.executionPlan.finalActivePlanId = this.#state.executionPlanState?.activePlanId ?? null;
       }
       resetActiveExecutionPlan(this.#state);
+      this.#state.stats.operatorDiagnostics = this.#state.operatorDiagnostics?.emitter
+        ? {
+          enabled: true,
+          timeline: this.#state.operatorDiagnostics.emitter.getTimeline(),
+          recordCount: this.#state.operatorDiagnostics.emitter.length,
+        }
+        : null;
+      this.#state.operatorDiagnostics = null;
       this.#state.isGenerating = false;
     }
   }
@@ -1683,6 +1312,7 @@ export class PipelineGenerator {
       if (options.onToken) options.onToken(firstToken, firstText);
 
       if (this._shouldStopAfterAppendedToken(generatedIds, firstToken, opts, decodeRuntime)) {
+        this._recordStopReason('stop-token-or-sequence', firstToken);
         this.#state.stats.decodeTimeMs = 0;
         this.#state.stats.tokensGenerated = 1;
         this.#state.stats.decodeTokens = 1;
@@ -1729,6 +1359,10 @@ export class PipelineGenerator {
     }
 
     const decodeStart = performance.now();
+    const resolvedPerLayerInputsSession = resolvePerLayerInputsSession(
+      this.#state.modelConfig.perLayerInputsSession ?? null,
+      this.#state.runtimeConfig?.inference?.session?.perLayerInputs ?? null
+    );
     const lmHead = this.#state.weights.get('lm_head');
     const embedBuffer = this.#state.weights.get('embed');
     const hasCpuWeights = isCpuWeightBuffer(lmHead)
@@ -1805,7 +1439,10 @@ export class PipelineGenerator {
     }
 
     while (tokensGenerated < opts.maxTokens) {
-      if (options.signal?.aborted) break;
+      if (options.signal?.aborted) {
+        this._recordStopReason('aborted');
+        break;
+      }
       if (this._hasFinitenessFallbackWindow() && useBatchPath) {
         useBatchPath = false;
       }
@@ -1854,9 +1491,15 @@ export class PipelineGenerator {
           if (batchTokens.length > 0 && options.onBatch) options.onBatch(batchTokens);
           if (opts.stopSequences.length > 0) {
             const fullText = this.#state.tokenizer.decode(generatedIds.slice(stopSequenceStart), false);
-            if (opts.stopSequences.some((seq) => fullText.endsWith(seq))) break;
+            if (opts.stopSequences.some((seq) => fullText.endsWith(seq))) {
+              this._recordStopReason('stop-sequence', generatedIds[generatedIds.length - 1] ?? null);
+              break;
+            }
           }
-          if (hitStop) break;
+          if (hitStop) {
+            this._recordStopReason('stop-token');
+            break;
+          }
           if (shouldDisableBatchDecodeAfterShortBatch({
             hitStop,
             actualCount: batchResult.actualCount,
@@ -1894,7 +1537,10 @@ export class PipelineGenerator {
             if (options.onToken) options.onToken(nextToken, tokenText);
           }
           this._consumeFinitenessFallbackToken(opts);
-          if (isStopToken(nextToken, stopTokenIds, eosToken)) break;
+          if (isStopToken(nextToken, stopTokenIds, eosToken)) {
+            this._recordStopReason('stop-token', nextToken);
+            break;
+          }
         }
       } else if (opts.speculation?.mode === 'self') {
         // Self-speculation: decode one base token plus a configurable burst of
@@ -1932,11 +1578,17 @@ export class PipelineGenerator {
         }
         this._consumeFinitenessFallbackToken(opts);
 
-        if (isStopToken(baseToken, stopTokenIds, eosToken)) break;
+        if (isStopToken(baseToken, stopTokenIds, eosToken)) {
+          this._recordStopReason('stop-token', baseToken);
+          break;
+        }
         if (tokensGenerated >= opts.maxTokens) break;
         if (opts.stopSequences.length > 0) {
           const fullText = this.#state.tokenizer.decode(generatedIds.slice(stopSequenceStart), false);
-          if (opts.stopSequences.some((seq) => fullText.endsWith(seq))) break;
+          if (opts.stopSequences.some((seq) => fullText.endsWith(seq))) {
+            this._recordStopReason('stop-sequence', baseToken);
+            break;
+          }
         }
 
         for (let specIndex = 0; specIndex < speculativeBurstTokens; specIndex += 1) {
@@ -1975,19 +1627,27 @@ export class PipelineGenerator {
           }
 
           if (isStopToken(specToken, stopTokenIds, eosToken)) {
+            this._recordStopReason('stop-token', specToken);
             break;
           }
           if (opts.stopSequences.length > 0) {
             const fullText = this.#state.tokenizer.decode(generatedIds.slice(stopSequenceStart), false);
             if (opts.stopSequences.some((seq) => fullText.endsWith(seq))) {
+              this._recordStopReason('stop-sequence', specToken);
               break;
             }
           }
         }
-        if (isStopToken(generatedIds[generatedIds.length - 1], stopTokenIds, eosToken)) break;
+        if (isStopToken(generatedIds[generatedIds.length - 1], stopTokenIds, eosToken)) {
+          this._recordStopReason('stop-token', generatedIds[generatedIds.length - 1]);
+          break;
+        }
         if (opts.stopSequences.length > 0) {
           const fullText = this.#state.tokenizer.decode(generatedIds.slice(stopSequenceStart), false);
-          if (opts.stopSequences.some((seq) => fullText.endsWith(seq))) break;
+          if (opts.stopSequences.some((seq) => fullText.endsWith(seq))) {
+            this._recordStopReason('stop-sequence', generatedIds[generatedIds.length - 1] ?? null);
+            break;
+          }
         }
       } else {
         const tokenStart = performance.now();
@@ -2020,7 +1680,7 @@ export class PipelineGenerator {
               nextToken,
               pleWeights.embedTokensPerLayer,
               this.#state.modelConfig.numLayers * pleHiddenSize,
-              this.#state.runtimeConfig.inference.session?.perLayerInputs ?? this.#state.modelConfig.perLayerInputsSession,
+              resolvedPerLayerInputsSession,
             );
           }
         }
@@ -2041,14 +1701,23 @@ export class PipelineGenerator {
           log.debug('Decode', `#${tokensGenerated} "${tokenText}" ${tokenTime.toFixed(0)}ms (${tokPerSec.toFixed(2)} tok/s avg)`);
         }
 
-        if (isStopToken(nextToken, stopTokenIds, eosToken)) break;
+        if (isStopToken(nextToken, stopTokenIds, eosToken)) {
+          this._recordStopReason('stop-token', nextToken);
+          break;
+        }
         if (opts.stopSequences.length > 0) {
           const fullText = this.#state.tokenizer.decode(generatedIds.slice(stopSequenceStart), false);
-          if (opts.stopSequences.some((seq) => fullText.endsWith(seq))) break;
+          if (opts.stopSequences.some((seq) => fullText.endsWith(seq))) {
+            this._recordStopReason('stop-sequence', nextToken);
+            break;
+          }
         }
       }
     }
 
+    if (!this.#state.stats.stopReason) {
+      this._recordStopReason(tokensGenerated >= opts.maxTokens ? 'max-tokens' : 'completed');
+    }
     this.#state.stats.decodeTimeMs = performance.now() - decodeStart;
     this.#state.stats.tokensGenerated = tokensGenerated;
     this.#state.stats.decodeTokens = tokensGenerated;
@@ -2214,6 +1883,7 @@ export class PipelineGenerator {
         context,
         {
           numTokens,
+          pleCache: this.#state.pleCache ?? null,
         }
       );
     } catch (error) {
@@ -2273,16 +1943,23 @@ export class PipelineGenerator {
     // Chunked recorder submission: submit every N layers to release tracked intermediate
     // buffers, preventing unbounded memory growth during large prefills. Critical for
     // replay_prefill models where each decode step re-runs a prefill-style layer pass.
-    const PREFILL_RECORDER_CHUNK_LAYERS = 4;
+    const prefillRecorderChunkLayers = resolvePrefillRecorderChunkLayers({
+      hasGpuSplitPerLayerInputs: context.perLayerInputsSession?.materialization === 'gpu_split_tables',
+      numTokens,
+    });
 
     let currentHiddenBuffer = hiddenStates.buffer;
+    let prefillRecordMs = 0;
+    let prefillSubmitWaitMs = 0;
     try {
       for (let l = 0; l < config.numLayers; l++) {
         context.recorder = currentRecorder;
         context.perLayerInputBuffer = perLayerInputs?.[l] ?? null;
 
         const prevBuffer = currentHiddenBuffer;
+        const layerRecordStart = performance.now();
         const layerOutput = await processLayer(l, currentHiddenBuffer, numTokens, true, context);
+        prefillRecordMs += performance.now() - layerRecordStart;
         if (!isGpuBufferInstance(layerOutput)) throw new Error('Expected GPUBuffer from processLayer');
         currentHiddenBuffer = layerOutput;
         releasePerLayerInputBuffer(
@@ -2300,7 +1977,7 @@ export class PipelineGenerator {
         const isChunkBoundary = !isCheckpoint
           && currentRecorder
           && l < config.numLayers - 1
-          && (l + 1) % PREFILL_RECORDER_CHUNK_LAYERS === 0;
+          && (l + 1) % prefillRecorderChunkLayers === 0;
 
         if (isCheckpoint && currentRecorder) {
           currentHiddenBuffer = preserveBufferAcrossRecorderSubmit(
@@ -2360,8 +2037,25 @@ export class PipelineGenerator {
             currentRecorder,
             'prefill_chunk_carry'
           );
-          await currentRecorder.submitAndWait();
-          await recordProfile(currentRecorder);
+          // Chunk boundary exists only to bound intermediate buffer lifetime.
+          // When the runtime opts into async chunk submit AND profile timings
+          // are not being collected, skip the CPU-GPU wait: queue order is
+          // preserved across submits and deferred cleanup still releases
+          // tracked buffers when GPU work completes. Profile runs keep the
+          // sync path because resolveProfileTimings requires the submitted
+          // work to be done.
+          const manifestSubmit = this.#state.modelConfig?.sessionSettings?.prefillChunkSubmitMode;
+          const chunkSubmitMode = (manifestSubmit !== null && manifestSubmit !== undefined)
+            ? manifestSubmit
+            : (this.#state.runtimeConfig?.inference?.session?.prefillChunkSubmitMode ?? 'sync');
+          const chunkSubmitStart = performance.now();
+          if (chunkSubmitMode === 'async' && !opts.profile) {
+            currentRecorder.submit({ cleanup: 'deferred' });
+          } else {
+            await currentRecorder.submitAndWait();
+            await recordProfile(currentRecorder);
+          }
+          prefillSubmitWaitMs += performance.now() - chunkSubmitStart;
           currentRecorder = createRecorder('prefill-chunk');
         }
       }
@@ -2378,8 +2072,26 @@ export class PipelineGenerator {
         }
       }
       releaseSharedAttentionState(context.sharedAttentionState, currentRecorder);
+      this.#state.stats.prefillRecordMs = (this.#state.stats.prefillRecordMs ?? 0) + prefillRecordMs;
+      this.#state.stats.prefillSubmitWaitMs = (this.#state.stats.prefillSubmitWaitMs ?? 0) + prefillSubmitWaitMs;
     }
 
+    {
+      const tsirFixtureCfg = this.#state.operatorDiagnostics?.tsirFixture ?? null;
+      if (tsirFixtureCfg && Array.isArray(tsirFixtureCfg.pendingReads) && tsirFixtureCfg.pendingReads.length > 0) {
+        if (currentRecorder) {
+          currentHiddenBuffer = preserveBufferAcrossRecorderSubmit(
+            currentHiddenBuffer,
+            currentRecorder,
+            'prefill_tsir_drain_carry'
+          );
+          await currentRecorder.submitAndWait();
+          await recordProfile(currentRecorder);
+          currentRecorder = undefined;
+        }
+        await drainPendingTsirReads(tsirFixtureCfg);
+      }
+    }
     if (this.#state.finitenessBuffer) {
       if (currentRecorder) {
         currentHiddenBuffer = preserveBufferAcrossRecorderSubmit(

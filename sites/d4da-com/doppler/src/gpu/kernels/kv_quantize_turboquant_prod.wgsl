@@ -7,13 +7,11 @@
 
 enable f16;
 
-const MAX_WORKGROUP_SIZE: u32 = 256u;
 const MAX_HEAD_DIM: u32 = 256u;
 
 override WORKGROUP_SIZE: u32 = 256u;
 override BIT_WIDTH_MSE: u32 = 3u;
 override PACK_FACTOR_MSE: u32 = 10u;
-override NUM_CENTROIDS_MSE: u32 = 8u;
 override NUM_BOUNDARIES_MSE: u32 = 7u;
 
 struct Uniforms {

@@ -23,14 +23,23 @@ export interface CreateArtifactStorageContextOptions {
   ) => AsyncIterable<ArrayBuffer | Uint8Array>;
   readText?: (path: string) => Promise<string | Record<string, unknown> | null | undefined>;
   readBinary?: (path: string) => Promise<ArrayBuffer | Uint8Array | null | undefined>;
+  close?: (() => Promise<void>) | null;
   tokenizerJsonPath?: string | null;
   tokenizerModelPath?: string | null;
+  tensorsJsonPath?: string | null;
   verifyHashes?: boolean;
   hashesTrusted?: boolean;
 }
 
+export interface ArtifactStorageContext extends SourceStorageContext {
+  preflight?: () => Promise<void>;
+}
+
 export interface CreateHttpArtifactStorageContextOptions {
   verifyHashes?: boolean;
+  rangeCacheBlockBytes?: number;
+  rangeCacheMaxBytes?: number;
+  rangeCacheMinBytes?: number;
 }
 
 export declare function getArtifactFormat(
@@ -39,15 +48,15 @@ export declare function getArtifactFormat(
 
 export declare function createArtifactStorageContext(
   options: CreateArtifactStorageContextOptions
-): SourceStorageContext;
+): ArtifactStorageContext;
 
 export declare function createNodeFileArtifactStorageContext(
   baseUrl: string | null | undefined,
   manifest: RDRRManifest
-): SourceStorageContext | null;
+): ArtifactStorageContext | null;
 
 export declare function createHttpArtifactStorageContext(
   baseUrl: string | null | undefined,
   manifest: RDRRManifest,
   options?: CreateHttpArtifactStorageContextOptions
-): SourceStorageContext | null;
+): ArtifactStorageContext | null;

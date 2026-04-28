@@ -366,6 +366,29 @@ function deriveLmHeadDecodeF16KernelEntry(base) {
   return null;
 }
 
+function deriveDenseDecodeF16KernelEntry(base) {
+  if (typeof base?.kernel !== 'string') {
+    return null;
+  }
+  const precision = {
+    inputDtype: 'f16',
+    outputDtype: 'f16',
+  };
+  if (base.kernel === 'matmul_gemv_subgroup.wgsl') {
+    return {
+      ...deriveKernelEntry(base, 'matmul_gemv_subgroup_f16a.wgsl', base.entry ?? 'main'),
+      precision: {
+        ...(base.precision ?? {}),
+        ...precision,
+      },
+    };
+  }
+  if (base.kernel === 'matmul_gemv_subgroup_f16a.wgsl') {
+    return deriveKernelEntryWithPrecision(base, precision);
+  }
+  return null;
+}
+
 function deriveQ4DecodeF16KernelEntry(base) {
   if (typeof base?.kernel !== 'string') {
     return null;
@@ -605,6 +628,7 @@ const F16_TO_F32_ACTIVATION_MAP = new Map([
 const F32_TO_F16_ACTIVATION_MAP = new Map(
   Array.from(F16_TO_F32_ACTIVATION_MAP.entries(), ([from, to]) => [to, from])
 );
+F32_TO_F16_ACTIVATION_MAP.set('attention_head256_f16kv.wgsl', 'attention_small_f16.wgsl');
 
 function hasExplicitF32ActivationContract(entry) {
   const precision = entry?.precision;
@@ -632,12 +656,12 @@ const F16_TO_F32_CORRECTNESS_FALLBACK_MAP = new Map([
   ['matmul_gemv_subgroup_f16a.wgsl', 'matmul_gemv_subgroup.wgsl'],
   ['matmul_f16.wgsl', 'matmul_f16w_f32a.wgsl'],
   ['matmul_f16_tiled.wgsl', 'matmul_f16w_f32a_tiled.wgsl'],
-  ['attention_decode_online_f16.wgsl', 'attention_decode.wgsl'],
-  ['attention_decode_chunked_f16.wgsl', 'attention_decode.wgsl'],
+  ['attention_decode_online_f16.wgsl', 'attention_streaming.wgsl'],
+  ['attention_decode_chunked_f16.wgsl', 'attention_streaming.wgsl'],
   ['attention_small_f16.wgsl', 'attention_small.wgsl'],
   ['attention_streaming_f16.wgsl', 'attention_streaming.wgsl'],
-  ['attention_decode_online_f16kv.wgsl', 'attention_decode.wgsl'],
-  ['attention_decode_chunked_f16kv.wgsl', 'attention_decode.wgsl'],
+  ['attention_decode_online_f16kv.wgsl', 'attention_streaming.wgsl'],
+  ['attention_decode_chunked_f16kv.wgsl', 'attention_streaming.wgsl'],
   ['attention_small_f16kv.wgsl', 'attention_small.wgsl'],
   ['attention_streaming_f16kv.wgsl', 'attention_streaming.wgsl'],
 ]);
@@ -665,13 +689,13 @@ const FULL_F32_SHADER_MAP = new Map([
   ['matmul_f16w_f32a.wgsl', 'matmul_f32.wgsl'],
   ['matmul_f16w_f32a_tiled.wgsl', 'matmul_f32.wgsl'],
   // f16-activation attention → f32
-  ['attention_decode_online_f16.wgsl', 'attention_decode.wgsl'],
-  ['attention_decode_chunked_f16.wgsl', 'attention_decode.wgsl'],
+  ['attention_decode_online_f16.wgsl', 'attention_streaming.wgsl'],
+  ['attention_decode_chunked_f16.wgsl', 'attention_streaming.wgsl'],
   ['attention_small_f16.wgsl', 'attention_small.wgsl'],
   ['attention_streaming_f16.wgsl', 'attention_streaming.wgsl'],
   // f16kv attention (f32 Q, f16 KV) → f32
-  ['attention_decode_online_f16kv.wgsl', 'attention_decode.wgsl'],
-  ['attention_decode_chunked_f16kv.wgsl', 'attention_decode.wgsl'],
+  ['attention_decode_online_f16kv.wgsl', 'attention_streaming.wgsl'],
+  ['attention_decode_chunked_f16kv.wgsl', 'attention_streaming.wgsl'],
   ['attention_small_f16kv.wgsl', 'attention_small.wgsl'],
   ['attention_streaming_f16kv.wgsl', 'attention_streaming.wgsl'],
   ['attention_head256_f16kv.wgsl', 'attention_small.wgsl'],
@@ -812,6 +836,26 @@ const PREFILL_ATTENTION_PAIRS = new Map([
   ['attention_small_f16.wgsl', 'attention_streaming_f16.wgsl'],
 ]);
 
+function graphUsesKernelKeyInPrefill(graph, kernelKey) {
+  for (const entry of graph.prefill || []) {
+    if (Array.isArray(entry)) {
+      if (entry[1] === kernelKey) {
+        return true;
+      }
+      continue;
+    }
+    if (!entry || typeof entry !== 'object' || !Array.isArray(entry.steps)) {
+      continue;
+    }
+    for (const step of entry.steps) {
+      if (Array.isArray(step) && step[1] === kernelKey) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * Swap prefill attention kernel between streaming and small variants.
  *
@@ -847,8 +891,7 @@ export function swapPrefillAttention(graph, ctx, opts) {
     }
 
     if (target !== undefined) {
-      // Verify this kernel is actually used in a prefill step
-      const usedInPrefill = (graph.prefill || []).some((step) => step[1] === key);
+      const usedInPrefill = graphUsesKernelKeyInPrefill(graph, key);
       if (usedInPrefill) {
         result.kernels[key] = deriveKernelEntry(entry, target, entry.entry);
         changed = true;
@@ -864,6 +907,20 @@ export function swapPrefillAttention(graph, ctx, opts) {
 // =============================================================================
 
 /**
+ * Promote small-tile prefill attention onto the fixed 256-dim shared-block kernel.
+ *
+ * @param {import('./execution-graph-transforms.js').ExecutionGraph} graph
+ * @param {import('./execution-graph-transforms.js').TransformContext} ctx
+ * @returns {import('./execution-graph-transforms.js').ExecutionGraph | null}
+ */
+export function useHead256SmallPrefillAttention(graph, ctx) {
+  return swapPrefillAttention(graph, ctx, {
+    from: 'attention_small_f16kv.wgsl',
+    to: 'attention_head256_f16kv.wgsl',
+  });
+}
+
+/**
  * Promote prefill attention onto the fixed 256-dim shared-block kernel.
  *
  * @param {import('./execution-graph-transforms.js').ExecutionGraph} graph
@@ -871,16 +928,25 @@ export function swapPrefillAttention(graph, ctx, opts) {
  * @returns {import('./execution-graph-transforms.js').ExecutionGraph | null}
  */
 export function useHead256PrefillAttention(graph, ctx) {
-  return (
-    swapPrefillAttention(graph, ctx, {
-      from: 'attention_small_f16kv.wgsl',
-      to: 'attention_head256_f16kv.wgsl',
-    })
-    || swapPrefillAttention(graph, ctx, {
-      from: 'attention_streaming_f16kv.wgsl',
-      to: 'attention_head256_f16kv.wgsl',
-    })
-  );
+  let current = graph;
+  let changed = false;
+
+  const smallRemap = useHead256SmallPrefillAttention(current, ctx);
+  if (smallRemap) {
+    current = smallRemap;
+    changed = true;
+  }
+
+  const streamingRemap = swapPrefillAttention(current, ctx, {
+    from: 'attention_streaming_f16kv.wgsl',
+    to: 'attention_head256_f16kv.wgsl',
+  });
+  if (streamingRemap) {
+    current = streamingRemap;
+    changed = true;
+  }
+
+  return changed ? current : null;
 }
 
 // =============================================================================
@@ -1561,14 +1627,16 @@ export function useQwenDecodeF16Matmuls(graph, ctx) {
 // =============================================================================
 
 /**
- * Promote the Qwen 3.5 0.8B execution graph onto its fast f16 primary lane
- * when the runtime explicitly requests f16 activations.
+ * Promote the Qwen 3.5 0.8B execution graph onto its selective f16 primary
+ * lane when the runtime explicitly requests f16 activations.
  *
- * This transform narrows the hot matmul path while keeping `o_proj` on the
- * stable manifest-owned f32-output kernel. The residual stream feeds directly
- * into the next RMSNorm, and the Qwen 3.5 0.8B promoted f16 lane becomes
- * numerically unstable when `o_proj` writes f16 there (observed first at the
- * first full-attention block's post-attention RMSNorm).
+ * This transform narrows the decode projection and LM-head path while keeping
+ * `o_proj` on the stable manifest-owned f32-output kernel. The prefill path is
+ * already authored in the manifest on WideTile/head256 kernels and remains
+ * manifest-owned. The residual stream feeds directly into the next RMSNorm, and
+ * the Qwen 3.5 0.8B promoted f16 lane becomes numerically unstable when
+ * `o_proj` writes f16 there (observed first at the first full-attention block's
+ * post-attention RMSNorm).
  *
  * @param {import('./execution-graph-transforms.js').ExecutionGraph} graph
  * @param {import('./execution-graph-transforms.js').TransformContext} ctx
@@ -1673,6 +1741,100 @@ export function useQwenF16PrimaryMatmuls(graph, ctx) {
 }
 
 // =============================================================================
+// Transform: useGemma4Int4PleSelectiveF16Decode
+// =============================================================================
+
+/**
+ * Promote only Gemma 4 E2B INT4 PLE decode Q/K/V and online attention onto
+ * explicit f16 kernels. Prefill remains on manifest-owned f16kv fixed-head
+ * attention because the repository does not currently have pure-f16 head256 or
+ * head512 prefill kernels.
+ *
+ * @param {import('./execution-graph-transforms.js').ExecutionGraph} graph
+ * @param {import('./execution-graph-transforms.js').TransformContext} ctx
+ * @returns {import('./execution-graph-transforms.js').ExecutionGraph | null}
+ */
+export function useGemma4Int4PleSelectiveF16Decode(graph, ctx) {
+  const modelId = typeof ctx.modelId === 'string' ? ctx.modelId.trim() : '';
+  if (
+    modelId !== 'gemma-4-e2b-it-q4k-ehf16-af32-int4ple'
+    || ctx.activationDtype !== 'f16'
+    || ctx.capabilities?.hasF16 !== true
+    || ctx.capabilities?.hasSubgroups !== true
+  ) {
+    return null;
+  }
+
+  const result = cloneGraph(graph);
+  let changed = false;
+
+  const decodeProjectionStep = (result.decode || []).find((entry) => Array.isArray(entry) && entry[0] === 'q_proj');
+  const decodeProjectionKernel = decodeProjectionStep ? result.kernels[decodeProjectionStep[1]] : null;
+  const decodeProjectionEntry = deriveDenseDecodeF16KernelEntry(decodeProjectionKernel);
+  if (decodeProjectionStep && decodeProjectionEntry) {
+    const decodeProjectionKey = deriveKernelKey(result.kernels, decodeProjectionStep[1], '_gemma4_f16');
+    result.kernels[decodeProjectionKey] = decodeProjectionEntry;
+    for (const op of ['q_proj', 'k_proj', 'v_proj']) {
+      const phaseResult = replacePhaseStepKernelKey(result.decode, op, decodeProjectionKey);
+      if (phaseResult.changed) {
+        result.decode = phaseResult.steps;
+        changed = true;
+      }
+    }
+  }
+
+  for (const op of ['rope_q', 'rope_k']) {
+    const step = (result.decode || []).find((entry) => Array.isArray(entry) && entry[0] === op);
+    const kernelKey = step?.[1];
+    const kernelEntry = kernelKey ? result.kernels[kernelKey] : null;
+    const replacement = kernelEntry ? F32_TO_F16_ACTIVATION_MAP.get(kernelEntry.kernel) : null;
+    if (!step || !kernelKey || !replacement) {
+      continue;
+    }
+    const ropeKey = deriveKernelKey(result.kernels, kernelKey, '_gemma4_f16');
+    result.kernels[ropeKey] = deriveKernelEntryWithPrecision(
+      deriveKernelEntry(kernelEntry, replacement, kernelEntry.entry),
+      { inputDtype: 'f16', outputDtype: 'f16' }
+    );
+    const phaseResult = replacePhaseStepKernelKey(result.decode, op, ropeKey);
+    if (phaseResult.changed) {
+      result.decode = phaseResult.steps;
+      changed = true;
+    }
+  }
+
+  const attentionStep = (result.decode || []).find((entry) => Array.isArray(entry) && entry[0] === 'attention');
+  const attentionKernel = attentionStep ? result.kernels[attentionStep[1]] : null;
+  const attentionEntry = deriveF16AttentionKernelEntry(attentionKernel);
+  if (attentionStep && attentionEntry) {
+    const attentionKey = deriveKernelKey(result.kernels, attentionStep[1], '_gemma4_f16');
+    result.kernels[attentionKey] = attentionEntry;
+    const phaseResult = replacePhaseStepKernelKey(result.decode, 'attention', attentionKey);
+    if (phaseResult.changed) {
+      result.decode = phaseResult.steps;
+      changed = true;
+    }
+  }
+
+  const oProjStep = (result.decode || []).find((entry) => Array.isArray(entry) && entry[0] === 'o_proj');
+  const oProjKernel = oProjStep ? result.kernels[oProjStep[1]] : null;
+  if (oProjStep && oProjKernel) {
+    const oProjKey = deriveKernelKey(result.kernels, oProjStep[1], '_gemma4_f32_boundary');
+    result.kernels[oProjKey] = deriveKernelEntryWithPrecision(oProjKernel, {
+      inputDtype: 'f32',
+      outputDtype: 'f32',
+    });
+    const phaseResult = replacePhaseStepKernelKey(result.decode, 'o_proj', oProjKey);
+    if (phaseResult.changed) {
+      result.decode = phaseResult.steps;
+      changed = true;
+    }
+  }
+
+  return changed ? result : null;
+}
+
+// =============================================================================
 // Composition
 // =============================================================================
 
@@ -1698,6 +1860,12 @@ export function composeTransforms(...transforms) {
   };
 }
 
+// Session-only capability transform marker. The execution-v1 compiler applies
+// the matching runtime session patch; the graph itself is intentionally stable.
+export function disableRetainQ4KMaterialization() {
+  return null;
+}
+
 // =============================================================================
 // Registry
 // =============================================================================
@@ -1709,6 +1877,7 @@ export const TRANSFORMS = Object.freeze({
   widenToF32Activations,
   widenToF32CorrectnessFallback,
   swapPrefillAttention,
+  useHead256SmallPrefillAttention,
   useHead256PrefillAttention,
   widenProjectionWeightsToF32,
   remapDenseQ4KPrefillToQ4Native,
@@ -1718,7 +1887,9 @@ export const TRANSFORMS = Object.freeze({
   remapQ4KDecodeAttentionToGemv,
   remapQ4KDecodeAttentionToFusedQ4KGemv,
   remapQ4KDecodeFFNToGemv,
+  disableRetainQ4KMaterialization,
   useQwenF16PrimaryMatmuls,
   useQwenDecodeF16Matmuls,
+  useGemma4Int4PleSelectiveF16Decode,
   composeTransforms,
 });

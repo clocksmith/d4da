@@ -19,13 +19,6 @@ export interface DequantOptions extends OutputBufferOptions, OutputOffsetOptions
   dequantTileShape?: 'vec4' | 'scalar';
 }
 
-/** Context for dequant variant selection rules. */
-export interface DequantSelectionContext {
-  hasSubgroups: boolean;
-  wantsF16Out: boolean;
-  useVec4: boolean;
-}
-
 /**
  * Select the best dequantization kernel variant
  */
@@ -83,15 +76,6 @@ export declare function dequantizeMXFP4Expert(
  * Run Q6_K dequantization
  */
 export declare function dequantizeQ6K(
-  quantized: GPUBuffer,
-  numBlocks: number,
-  options?: DequantOptions
-): Promise<Tensor>;
-
-/**
- * Run Q8_0 dequantization
- */
-export declare function dequantizeQ8_0(
   quantized: GPUBuffer,
   numBlocks: number,
   options?: DequantOptions

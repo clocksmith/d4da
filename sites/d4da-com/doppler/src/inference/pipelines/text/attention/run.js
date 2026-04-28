@@ -2,6 +2,7 @@
 
 import { isGpuBufferInstance, isWeightBuffer, getWeightDtype } from '../../../../gpu/weight-buffer.js';
 import { getDevice } from '../../../../gpu/device.js';
+import { getRuntimeConfig } from '../../../../config/runtime.js';
 import { acquireBuffer, releaseBuffer } from '../../../../memory/buffer-pool.js';
 import {
   runMatmul,
@@ -58,6 +59,7 @@ import {
   resolveAttentionPrecisionContract,
   isAttentionKvDtypeExplicit,
 } from './precision-contract.js';
+import { canUseRmsNormWideTileProjectionFusion } from './rmsnorm-fusion-gate.js';
 
 const ATTENTION_DTYPE_LOGGED = new Set();
 
@@ -140,6 +142,7 @@ export async function runLayerAttentionGPU(
   let output = null;
   let finalOutput = null;
   let oProjInputTemp = null;
+  let valueAliasesKey = false;
   if (!allowF16Attention && input.dtype !== attentionActivationDtype) {
     assertAttentionDtypeTransitionAllowed(
       state,
@@ -192,9 +195,36 @@ export async function runLayerAttentionGPU(
   const reusesSharedKV = sharedKVEntry != null;
 
   // 1. Input norm
-  
+  // Opt-in fusion: when useFusedRmsnormWideTile is set AND preconditions match,
+  // defer the rmsnorm into each q/k/v_proj matmul via a dedicated WideTile
+  // variant. Saves one standalone rmsnorm dispatch per layer.
+  let fusedNormWeight = null;
+  let fusedNormEps = null;
+  let fusedNormOffset = false;
+  let fusedNormWeightOwned = false;
+  // state.runtimeConfig.inference.session is a stale snapshot ({}); the live
+  // module-level runtime config carries the merged profile/override session.
+  const rmsNormFusionFlag = getRuntimeConfig()?.inference?.session?.useFusedRmsnormWideTile === true;
+  const hasInputNormWeight = layerWeights?.inputNorm != null && getNormWeightBuffer != null;
+  const canSelectFusedRmsNormProjection = canUseRmsNormWideTileProjectionFusion(layerWeights, reusesSharedKV);
+  const canFuseInputNormIntoProjections = rmsNormFusionFlag
+    && hasInputNormWeight
+    && canSelectFusedRmsNormProjection
+    && !skipInputNorm
+    && isPrefill
+    && numTokens > 1
+    && attentionInput.dtype === 'f32';
+
   try {
-  if (!skipInputNorm && layerWeights.inputNorm && getNormWeightBuffer) {
+  if (canFuseInputNormIntoProjections) {
+    const normWeightBuf = getNormWeightBuffer(layerWeights.inputNorm, 'input_norm');
+    fusedNormWeight = normWeightBuf;
+    fusedNormEps = rmsNormEps;
+    fusedNormOffset = config.rmsNormWeightOffset === true;
+    fusedNormWeightOwned = !isGpuBufferInstance(layerWeights.inputNorm) && !isWeightBuffer(layerWeights.inputNorm);
+    // Keep normed = attentionInput (raw). Each q/k/v_proj matmul runs the
+    // norm internally via the fused kernel variant.
+  } else if (!skipInputNorm && layerWeights.inputNorm && getNormWeightBuffer) {
     const normWeightBuf = getNormWeightBuffer(layerWeights.inputNorm, 'input_norm');
     try {
       // Debug: norm weights for configured layers
@@ -275,7 +305,7 @@ export async function runLayerAttentionGPU(
     }),
   });
   let usedFusedQKV = false;
-  ({ qTensor, qGateTensor, kTensor, vTensor, usedFusedQKV } = await projectAttentionQKV({
+  ({ qTensor, qGateTensor, kTensor, vTensor, usedFusedQKV, valueAliasesKey } = await projectAttentionQKV({
     recorder: null,
     normed,
     layerWeights,
@@ -300,7 +330,14 @@ export async function runLayerAttentionGPU(
         trace.attn(layerIdx, `Using fused QKV path: ${qSizeFused}+${kSizeFused}+${vSizeFused}=${totalSize}`);
       }
       : null,
+    fusedNormWeight,
+    fusedNormEps,
+    fusedNormOffset,
   }));
+  // Release the in-flight norm weight buffer used by the fused projections.
+  if (fusedNormWeight && fusedNormWeightOwned) {
+    releaseBuffer(fusedNormWeight);
+  }
 
   // Trace Q/K/V projections
   if (kernelTrace.enabled) {
@@ -413,9 +450,11 @@ export async function runLayerAttentionGPU(
         });
       }
     : null,
+    retainKInput: valueAliasesKey,
   }));
 
   if (config.valueNorm === true && !reusesSharedKV) {
+    const valueNormInputAliasesKey = vTensor.buffer === kTensor.buffer;
     vTensor = await applyAttentionValueNorm({
       recorder: null,
       vTensor,
@@ -423,7 +462,19 @@ export async function runLayerAttentionGPU(
       numTokens,
       numKVHeads,
       headDim,
-      releaseTemporary: (buffer) => releaseBuffer(buffer),
+      releaseTemporary: (buffer) => {
+        if (!valueNormInputAliasesKey) {
+          releaseBuffer(buffer);
+        }
+      },
+    });
+    await runProbes('v_norm', vTensor.buffer, {
+      layerIdx,
+      numTokens,
+      hiddenSize: numKVHeads * headDim,
+      probes: state.debugProbes,
+      operatorDiagnostics: state.operatorDiagnostics,
+      dtype: vTensor.dtype,
     });
   }
 
@@ -456,6 +507,7 @@ export async function runLayerAttentionGPU(
       numHeads,
       headDim,
       rotaryDim: config.ropeRotaryDim,
+      pairSpanDim: config.ropeFrequencyBaseDim ?? config.ropeRotaryDim,
       interleaved: config.ropeInterleaved,
       startPos: currentSeqLen,
       executionPolicies: state.executionPolicies ?? null,
@@ -465,6 +517,7 @@ export async function runLayerAttentionGPU(
         numHeads: numKVHeads,
         headDim,
         rotaryDim: config.ropeRotaryDim,
+        pairSpanDim: config.ropeFrequencyBaseDim ?? config.ropeRotaryDim,
         interleaved: config.ropeInterleaved,
         startPos: currentSeqLen,
         executionPolicies: state.executionPolicies ?? null,
@@ -763,6 +816,15 @@ export async function runLayerAttentionGPU(
         kForAttn = createTensor(kCasted.buffer, kCasted.dtype, [kvState.kvLenForAttention, numKVHeads * headDim], 'cached_K');
         vForAttn = createTensor(vCasted.buffer, vCasted.dtype, [kvState.kvLenForAttention, numKVHeads * headDim], 'cached_V');
       }
+      // Session precedence is runtime-over-manifest per config-style-guide
+      // §Category Rules: `resolvedSession = merge(manifest.session, runtime.session)`
+      // with runtime fields winning. getRuntimeConfig() returns that merged
+      // session (state.runtimeConfig.inference.session is a stale snapshot —
+      // see comment above at the rmsNorm fusion check). The kernel itself
+      // enforces remaining preconditions (head_dim=256, etc.).
+      const mergedSession = getRuntimeConfig()?.inference?.session;
+      const useFlashPrefill = mergedSession?.useFlashPrefillAttention === true && numTokens > 1;
+      const useOrtFlashPrefill = mergedSession?.useOrtFlashPrefillAttention === true && numTokens > 1;
       const result = await runAttention(qTensor, kForAttn, vForAttn, null, numHeads, headDim, {
         seqLen: numTokens,
         kvLen: kvState.kvLenForAttention,
@@ -780,6 +842,8 @@ export async function runLayerAttentionGPU(
         kvPageTable: kvState.kvPageTable,
         kvPageSize: kvState.kvPageSize,
         kernelPath,
+        useFlashPrefill,
+        useOrtFlashPrefill,
       });
       if (prefillFallbackNeedsCast) {
         if (kTensor.dtype !== 'f16') releaseBuffer(kForAttn.buffer);
@@ -795,6 +859,14 @@ export async function runLayerAttentionGPU(
   }
 
   attnOutput = await runAttentionKernel();
+  await runProbes('attn_core_out', attnOutput.buffer, {
+    layerIdx,
+    numTokens,
+    hiddenSize: numHeads * headDim,
+    probes: state.debugProbes,
+    operatorDiagnostics: state.operatorDiagnostics,
+    dtype: attnOutput.dtype,
+  });
 
   // Trace attention output
   if (kernelTrace.enabled) {
@@ -819,10 +891,27 @@ export async function runLayerAttentionGPU(
 
   attnForProjection = attnOutput;
   if (qGateTensor) {
+    // The Qwen3_5 reference (HF transformers) full-attention path
+    // applies sigmoid(gate) — NOT silu(gate) — to the attention
+    // output regardless of how the architecture's gate label is
+    // surfaced in the HF config. See Qwen3_5Attention.forward in
+    // transformers/models/qwen3_5/modeling_qwen3_5.py:
+    //   attn_output = attn_output * torch.sigmoid(gate)
+    // The earlier `swish` -> `silu` mapping here was incorrect and
+    // produced sign-flipped output for any token whose gate value
+    // was negative (silu is sign-preserving via x * sigmoid(x);
+    // sigmoid is unconditionally in (0, 1)). At Qwen 3.6 27B scale
+    // this drove residual-stream divergence by L=3 (HF reference vs
+    // upstream rel_l2≈1.37, mean per-token correlation ≈ -0.96 — a
+    // sign-flip pattern). config.outputGateType is retained for
+    // future architectures whose gate truly is silu, but Qwen 3.6's
+    // `output_gate_type=swish` still routes here as sigmoid because
+    // that is what the reference forward computes.
+    const gateActivation = 'sigmoid';
     attnForProjection = await runSiLU(attnOutput, {
       size: numTokens * numHeads * headDim,
       gate: qGateTensor,
-      gateActivation: 'sigmoid',
+      gateActivation,
       inputActivation: 'identity',
       swigluLimit: null,
     });
@@ -973,7 +1062,9 @@ export async function runLayerAttentionGPU(
   }
   if (!reusesSharedKV && !storeSharedKV) {
     releaseBuffer(kTensor.buffer);
-    releaseBuffer(vTensor.buffer);
+    if (vTensor.buffer !== kTensor.buffer) {
+      releaseBuffer(vTensor.buffer);
+    }
   }
   for (const buffer of buffersToRelease) {
     releaseBuffer(buffer);

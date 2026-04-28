@@ -24,6 +24,18 @@ export declare const RDRR_VERSION: number;
 /** Default shard size (64MB) */
 export declare const SHARD_SIZE: number;
 
+/** Maximum manifest header size in bytes (safety cap for `MAX_HEADER_SIZE`) */
+export declare const MAX_HEADER_SIZE: number;
+
+/** Bytes read from the head of an RDRR manifest when probing the header */
+export declare const HEADER_READ_SIZE: number;
+
+/** Default epsilon for RMSNorm when the manifest does not pin one */
+export declare const DEFAULT_RMS_NORM_EPS: number;
+
+/** Default epsilon for high-precision ops when the manifest does not pin one */
+export declare const DEFAULT_HIGH_PRECISION_EPS: number;
+
 /** External tensors filename */
 export declare const TENSORS_FILENAME: string;
 
@@ -87,6 +99,7 @@ export interface QuantizationInfoSchema {
   audio?: QuantizationValue;       // Audio encoder (Whisper, wav2vec)
   tts?: QuantizationValue;         // TTS decoder
   projector?: QuantizationValue;   // Cross-modal projection layers
+  perLayerEmbeddings?: 'int4_per_row';
 
   // Runtime hints. `compute` may be included in variantTag when artifact naming
   // treats activation dtype as part of the published variant identity.
@@ -137,6 +150,56 @@ export interface ProvenanceSchema {
   tool?: string;
 }
 
+export type SourceArtifactFormat =
+  | 'safetensors'
+  | 'gguf'
+  | 'tflite'
+  | 'task'
+  | 'litertlm'
+  | 'direct-source'
+  | (string & {});
+
+export type ArtifactCompleteness =
+  | 'complete'
+  | 'weights-ref'
+  | 'incomplete';
+
+/**
+ * Additive artifact identity metadata.
+ *
+ * During the migration, this section may be absent from legacy manifests.
+ * When present, fields identify source bytes, converted weight pack identity,
+ * and manifest/runtime-policy variant identity without overloading modelId.
+ */
+export interface ManifestArtifactIdentitySchema {
+  sourceCheckpointId?: string;
+  sourceRepo?: string;
+  sourceRevision?: string;
+  sourceFormat?: SourceArtifactFormat;
+  conversionConfigPath?: string;
+  conversionConfigDigest?: string;
+  weightPackId?: string;
+  weightPackHash?: string;
+  manifestVariantId?: string;
+  modalitySet?: string[];
+  materializationProfile?: string;
+  artifactCompleteness?: ArtifactCompleteness;
+}
+
+/**
+ * Reference from a manifest variant to a shared/external weight pack.
+ *
+ * Runtime shard resolution does not consume this field yet. While migration is
+ * in progress, a manifest with incomplete local shards must still fail unless
+ * the loader path has explicit weightsRef support.
+ */
+export interface ManifestWeightsRefSchema {
+  weightPackId: string;
+  artifactRoot: string;
+  manifestDigest: string;
+  shardSetHash: string;
+}
+
 /** Model architecture parameters */
 export interface ArchitectureSchema {
   numLayers: number;
@@ -144,6 +207,7 @@ export interface ArchitectureSchema {
   intermediateSize: number;
   numAttentionHeads: number;
   numKeyValueHeads: number;
+  numGlobalKeyValueHeads?: number;
   headDim: number;
   globalHeadDim?: number;
   vocabSize: number;
@@ -437,6 +501,11 @@ export interface TensorSchema {
     scaleDivisor?: number;
     storageShape: [number, number];
     quantAxis: 0 | 1;
+    scaleCompanionDtype?: 'UINT8';
+    scaleCompanionDequant?: {
+      scale: number;
+      zeroPoint: number;
+    };
     scaleSource: {
       shard: number;
       shardIndex?: number;
@@ -506,7 +575,7 @@ export interface TokenizerSchema {
 
 /** Runtime optimization plan */
 export interface RuntimeOptimizationsSchema {
-  /** Preferred kernel path override */
+  /** Inline kernel path override. String registry IDs were removed. */
   kernelPath?: KernelPathRef;
 }
 
@@ -526,6 +595,8 @@ export interface ManifestSchema {
   modelType: ModelType;
   quantization: string;
   quantizationInfo?: QuantizationInfoSchema;
+  artifactIdentity?: ManifestArtifactIdentitySchema;
+  weightsRef?: ManifestWeightsRefSchema;
   hashAlgorithm: HashAlgorithm;
   totalSize: number;
   eos_token_id: number | number[] | null;

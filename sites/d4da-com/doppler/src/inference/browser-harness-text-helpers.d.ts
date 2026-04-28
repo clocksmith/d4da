@@ -16,6 +16,7 @@ export declare function resolveBenchmarkRunSettings(
   promptLabel: string;
   maxTokens: number;
   sampling: Record<string, unknown>;
+  seed?: number;
 };
 export declare function runEmbeddingSemanticChecks(
   pipeline: Record<string, unknown>,
@@ -28,6 +29,18 @@ export declare function runGeneration(
   runOverrides?: Record<string, unknown> | null
 ): Promise<Record<string, unknown>>;
 export declare function runEmbedding(
+  pipeline: Record<string, unknown>,
+  runtimeConfig: Record<string, unknown>,
+  runOverrides?: Record<string, unknown> | null
+): Promise<Record<string, unknown>>;
+
+export declare function runImageTranscription(
+  pipeline: Record<string, unknown>,
+  runtimeConfig: Record<string, unknown>,
+  runOverrides?: Record<string, unknown> | null
+): Promise<Record<string, unknown>>;
+
+export declare function runTextInference(
   pipeline: Record<string, unknown>,
   runtimeConfig: Record<string, unknown>,
   runOverrides?: Record<string, unknown> | null
