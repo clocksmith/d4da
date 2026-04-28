@@ -581,6 +581,13 @@
       gap: 0.4rem;
     }
 
+    .source-actions {
+      margin-top: 1.1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
     /* ASK GRID ------------------------------------------- */
     .ask {
       display: grid;
@@ -784,9 +791,60 @@
       </div>
     </section>
 
+    <section class="lane-blue" aria-labelledby="lang-title">
+      <div class="section-head">
+        <p class="kicker">04 · LANGUAGE FIT</p>
+        <h2 id="lang-title">The WGSL kernel shape lowers cleanly to CSL</h2>
+        <p class="section-note">Both runtimes write what one unit does and declare topology separately. Lowering preserves a split that already exists in the source instead of recovering one from a graph.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>WGSL and JS</th>
+              <th>CSL and host plan</th>
+              <th>Why it lowers</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>kernel.wgsl</code> per-thread math</td>
+              <td><code>pe_program.csl</code> per-PE math</td>
+              <td>Both write what one unit does. The framework runs many in parallel.</td>
+            </tr>
+            <tr>
+              <td><code>kernel.js</code> dispatch and bind groups</td>
+              <td><code>layout.csl</code> with host plan</td>
+              <td>Topology lives outside the math on both sides.</td>
+            </tr>
+            <tr>
+              <td><code>subgroupAdd</code>, <code>subgroupBroadcast</code></td>
+              <td><code>mpi_x.broadcast</code> in collectives_2d</td>
+              <td>Same primitive, different scale.</td>
+            </tr>
+            <tr>
+              <td><code>GPUBuffer</code> with usage flags, <code>Float32Array</code> view</td>
+              <td><code>var x: [N]f32 = @zeros(...)</code> with <code>@export_memcpy</code></td>
+              <td>No implicit allocation. Lifetime, dtype, and visibility are static.</td>
+            </tr>
+            <tr>
+              <td><code>@compute @workgroup_size(...)</code></td>
+              <td><code>task fn compute()</code> with <code>@bind_local_task</code></td>
+              <td>One named entry. Declared launch shape, not an inferred graph.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="source-actions">
+        <a class="btn" href="https://github.com/clocksmith/doppler/blob/main/src/gpu/kernels/rmsnorm.wgsl"><span class="btn-label">SOURCE</span> rmsnorm.wgsl</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/tsir/emit_kernel_body_attention.zig"><span class="btn-label">SOURCE</span> emit_kernel_body_attention.zig</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
+      </div>
+    </section>
+
     <section class="lane-orange" aria-labelledby="side-title">
       <div class="section-head">
-        <p class="kicker">04 · SIDE BY SIDE</p>
+        <p class="kicker">05 · SIDE BY SIDE</p>
         <h2 id="side-title">Cerebras output checked against the browser run</h2>
         <p class="section-note">The excerpts show the same RoPE and RMSNorm math across the browser reference and generated CSL code.</p>
       </div>
@@ -857,7 +915,7 @@ for (@range(u16, size)) |i| {
 
     <section class="lane-blue" aria-labelledby="source-title">
       <div class="section-head">
-        <p class="kicker">05 · IMPLEMENTATION MAP</p>
+        <p class="kicker">06 · IMPLEMENTATION MAP</p>
         <h2 id="source-title">Where the code lives</h2>
       </div>
       <div class="source-grid">
@@ -897,7 +955,7 @@ for (@range(u16, size)) |i| {
 
     <section class="lane-purple" aria-labelledby="ask-title">
       <div class="section-head">
-        <p class="kicker">06 · ASK</p>
+        <p class="kicker">07 · ASK</p>
         <h2 id="ask-title">Run the bound bundles on WSE-3</h2>
         <p class="section-note">Gemma 4 31B and Qwen 3.6 27B are bound before hardware. Publish the WSE-3 parity reports.</p>
       </div>
