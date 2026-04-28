@@ -5,6 +5,7 @@ import { initInput, setRunHandler } from './input.js';
 import { initSettings } from './settings.js';
 import { initReport } from './report.js';
 import { onModelLoaded, runGeneration, stopGeneration } from './core.js';
+import { initPrecisionReplay } from './ui/precision-replay/index.js';
 import { initXray, getXrayRuntimeNoticeText, isXrayProfilingNeeded } from './ui/xray/index.js';
 import { flushPwaLaunchState, initPwa } from './pwa.js';
 
@@ -32,7 +33,7 @@ async function init() {
   });
 
   // Init UI modules
-  initSettings();
+  await initSettings({ requireDefaultProfile: true });
   initReport();
   await initInput();
   flushPwaLaunchState();
@@ -51,10 +52,29 @@ async function init() {
   $('set-trace')?.addEventListener('change', refreshRuntimeNotice);
   refreshRuntimeNotice();
 
+  try {
+    await initPrecisionReplay();
+  } catch {
+    // precision replay is optional
+  }
+
   // Boot sequence
   await boot();
 }
 
+function showInitError(message) {
+  const statusEl = $('boot-status');
+  const errorEl = $('boot-error');
+  if (statusEl) {
+    statusEl.textContent = 'Initialization failed';
+  }
+  if (errorEl) {
+    errorEl.textContent = message || 'Unable to initialize demo runtime.';
+    errorEl.hidden = false;
+  }
+}
+
 init().catch((err) => {
   log.error('Demo', `Init failed: ${err.message}`);
+  showInitError(err?.message || String(err));
 });
