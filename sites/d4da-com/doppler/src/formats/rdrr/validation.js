@@ -1,6 +1,244 @@
 import { validateTensorConfigConsistency } from './tensor-config-validator.js';
 import { validateManifestExecutionContract } from '../../config/execution-contract-check.js';
 import { validateManifestInference } from '../../config/schema/index.js';
+import { validateTensorStorageDescriptor } from './storage-descriptor.js';
+
+const ARTIFACT_COMPLETENESS_VALUES = new Set([
+  'complete',
+  'weights-ref',
+  'incomplete',
+]);
+
+const LOWERING_EXACTNESS_CLASSES = new Set([
+  'bit_exact_solo',
+  'algorithm_exact',
+  'tolerance_bounded',
+]);
+
+const LOWERING_NULLABLE_STRING_FIELDS = [
+  'targetDescriptorCorrectnessHash',
+  'frontendVersion',
+  'tsirSemanticDigest',
+  'tsirRealizationDigest',
+  'emitterDigest',
+  'compilerVersion',
+];
+
+const LOWERING_ALGORITHM_EXACT_INVARIANTS = new Set([
+  'reduction_order',
+  'tree_shape',
+  'accum_dtype',
+  'associativity_grouping',
+]);
+
+function isPlainObject(value) {
+  return value != null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validateOptionalNonEmptyString(errors, object, field, prefix) {
+  if (object[field] === undefined) {
+    return;
+  }
+  if (typeof object[field] !== 'string' || object[field].trim().length === 0) {
+    errors.push(`Invalid ${prefix}.${field}`);
+  }
+}
+
+function validateRequiredNonEmptyString(errors, object, field, prefix) {
+  if (typeof object[field] !== 'string' || object[field].trim().length === 0) {
+    errors.push(`Missing or invalid ${prefix}.${field}`);
+  }
+}
+
+function validateIntegrityExtensionsContract(manifest, errors) {
+  const integrityExtensions = manifest.integrityExtensions;
+  if (integrityExtensions === undefined) {
+    return;
+  }
+  if (!isPlainObject(integrityExtensions)) {
+    errors.push('Invalid integrityExtensions field');
+    return;
+  }
+  if (integrityExtensions.contractVersion !== 1) {
+    errors.push(`Invalid integrityExtensions.contractVersion: ${integrityExtensions.contractVersion}`);
+  }
+  if (!isPlainObject(integrityExtensions.blockMerkle)) {
+    errors.push('Invalid integrityExtensions.blockMerkle');
+    return;
+  }
+  const blockSize = integrityExtensions.blockMerkle.blockSize;
+  if (!Number.isInteger(blockSize) || blockSize <= 0) {
+    errors.push('Invalid integrityExtensions.blockMerkle.blockSize');
+  }
+  const roots = integrityExtensions.blockMerkle.roots;
+  if (!isPlainObject(roots) || Object.keys(roots).length === 0) {
+    errors.push('Invalid integrityExtensions.blockMerkle.roots');
+    return;
+  }
+  for (const [tensorId, merkleRoot] of Object.entries(roots)) {
+    if (typeof tensorId !== 'string' || tensorId.trim().length === 0) {
+      errors.push('Invalid integrityExtensions.blockMerkle.roots tensor id');
+      continue;
+    }
+    if (typeof merkleRoot !== 'string' || merkleRoot.trim().length === 0) {
+      errors.push(`Invalid integrityExtensions.blockMerkle.roots.${tensorId}`);
+    }
+  }
+
+  validateLoweringsSection(integrityExtensions.lowerings, errors);
+}
+
+function validateLoweringsSection(lowerings, errors) {
+  if (lowerings === undefined) {
+    return;
+  }
+  if (!isPlainObject(lowerings)) {
+    errors.push('Invalid integrityExtensions.lowerings');
+    return;
+  }
+  if (lowerings.contractVersion !== 1) {
+    errors.push(`Invalid integrityExtensions.lowerings.contractVersion: ${lowerings.contractVersion}`);
+  }
+  if (!Array.isArray(lowerings.entries)) {
+    errors.push('Invalid integrityExtensions.lowerings.entries');
+    return;
+  }
+  const seen = new Set();
+  lowerings.entries.forEach((entry, index) => {
+    const prefix = `integrityExtensions.lowerings.entries[${index}]`;
+    if (!isPlainObject(entry)) {
+      errors.push(`${prefix} must be an object`);
+      return;
+    }
+    if (typeof entry.kernelRef !== 'string' || entry.kernelRef.trim().length === 0) {
+      errors.push(`${prefix}.kernelRef must be a non-empty string`);
+    }
+    if (typeof entry.backend !== 'string' || entry.backend.trim().length === 0) {
+      errors.push(`${prefix}.backend must be a non-empty string`);
+    }
+    if (typeof entry.kernelRef === 'string' && typeof entry.backend === 'string') {
+      const key = `${entry.kernelRef}::${entry.backend}`;
+      if (seen.has(key)) {
+        errors.push(`${prefix} duplicates (kernelRef, backend) pair already declared earlier`);
+      }
+      seen.add(key);
+    }
+    for (const field of LOWERING_NULLABLE_STRING_FIELDS) {
+      const value = entry[field];
+      if (value === undefined) {
+        errors.push(`${prefix}.${field} is required (use null for not-applicable)`);
+        continue;
+      }
+      if (value === null) continue;
+      if (typeof value !== 'string' || value.trim().length === 0) {
+        errors.push(`${prefix}.${field} must be a non-empty string or null`);
+      }
+    }
+    if (entry.exactness === undefined) {
+      errors.push(`${prefix}.exactness is required (use null for rejection entries)`);
+    } else if (entry.exactness !== null) {
+      if (!isPlainObject(entry.exactness)) {
+        errors.push(`${prefix}.exactness must be an object or null`);
+      } else {
+        if (!LOWERING_EXACTNESS_CLASSES.has(entry.exactness.class)) {
+          errors.push(`${prefix}.exactness.class must be one of bit_exact_solo, algorithm_exact, tolerance_bounded`);
+        }
+        if (!Array.isArray(entry.exactness.algorithmExactInvariants)) {
+          errors.push(`${prefix}.exactness.algorithmExactInvariants must be an array`);
+        } else {
+          entry.exactness.algorithmExactInvariants.forEach((inv, i) => {
+            if (typeof inv !== 'string' || !LOWERING_ALGORITHM_EXACT_INVARIANTS.has(inv)) {
+              errors.push(`${prefix}.exactness.algorithmExactInvariants[${i}] must be one of reduction_order, tree_shape, accum_dtype, associativity_grouping`);
+            }
+          });
+        }
+        if (typeof entry.exactness.toleranceMetric !== 'string') {
+          errors.push(`${prefix}.exactness.toleranceMetric must be a string`);
+        }
+        if (typeof entry.exactness.toleranceEpsilon !== 'number') {
+          errors.push(`${prefix}.exactness.toleranceEpsilon must be a number`);
+        }
+      }
+    }
+    if (entry.rejectionReasons === undefined) {
+      errors.push(`${prefix}.rejectionReasons is required (empty array when backend honored the kernel)`);
+    } else if (!Array.isArray(entry.rejectionReasons)) {
+      errors.push(`${prefix}.rejectionReasons must be an array (empty for success)`);
+    } else {
+      entry.rejectionReasons.forEach((reason, reasonIndex) => {
+        if (typeof reason !== 'string' || reason.trim().length === 0) {
+          errors.push(`${prefix}.rejectionReasons[${reasonIndex}] must be a non-empty string`);
+        }
+      });
+    }
+
+    // A lowering receipt is either a success (digests populated, rejectionReasons empty)
+    // or a rejection (digests null, rejectionReasons non-empty). Mixed states are invalid.
+    const hasDigests = (
+      typeof entry.tsirSemanticDigest === 'string'
+      && typeof entry.tsirRealizationDigest === 'string'
+      && typeof entry.emitterDigest === 'string'
+    );
+    const allDigestsNull = (
+      entry.tsirSemanticDigest === null
+      && entry.tsirRealizationDigest === null
+      && entry.emitterDigest === null
+    );
+    const hasRejection = Array.isArray(entry.rejectionReasons) && entry.rejectionReasons.length > 0;
+    if (hasRejection && hasDigests) {
+      errors.push(`${prefix} has both rejectionReasons and digests; must be one or the other`);
+    }
+    if (!hasRejection && !hasDigests && !allDigestsNull) {
+      errors.push(`${prefix} has inconsistent digests: all must be strings (success) or all null (rejection)`);
+    }
+    if (!hasRejection && allDigestsNull && !hasDigests) {
+      errors.push(`${prefix} declares no state: success requires populated digests with empty rejectionReasons, rejection requires null digests with non-empty rejectionReasons`);
+    }
+  });
+}
+
+function validateArtifactIdentityContract(manifest, errors) {
+  const identity = manifest.artifactIdentity;
+  if (identity !== undefined) {
+    if (!isPlainObject(identity)) {
+      errors.push('Invalid artifactIdentity field');
+    } else {
+      for (const field of [
+        'sourceCheckpointId',
+        'sourceRepo',
+        'sourceRevision',
+        'sourceFormat',
+        'conversionConfigPath',
+        'conversionConfigDigest',
+        'weightPackId',
+        'weightPackHash',
+        'manifestVariantId',
+        'materializationProfile',
+      ]) {
+        validateOptionalNonEmptyString(errors, identity, field, 'artifactIdentity');
+      }
+      if (identity.modalitySet !== undefined) {
+        if (!Array.isArray(identity.modalitySet) || identity.modalitySet.some((item) => typeof item !== 'string' || item.trim().length === 0)) {
+          errors.push('Invalid artifactIdentity.modalitySet');
+        }
+      }
+      if (identity.artifactCompleteness !== undefined && !ARTIFACT_COMPLETENESS_VALUES.has(identity.artifactCompleteness)) {
+        errors.push(`Invalid artifactIdentity.artifactCompleteness: ${identity.artifactCompleteness}`);
+      }
+    }
+  }
+
+  const weightsRef = manifest.weightsRef;
+  if (weightsRef !== undefined) {
+    if (!isPlainObject(weightsRef)) {
+      errors.push('Invalid weightsRef field');
+    } else {
+      for (const field of ['weightPackId', 'artifactRoot', 'manifestDigest', 'shardSetHash']) {
+        validateRequiredNonEmptyString(errors, weightsRef, field, 'weightsRef');
+      }
+    }
+  }
+}
 
 export function validateManifest(manifest) {
   const errors = [];
@@ -42,6 +280,9 @@ export function validateManifest(manifest) {
   } else if (manifest.hashAlgorithm !== 'sha256' && manifest.hashAlgorithm !== 'blake3') {
     errors.push(`Invalid hashAlgorithm: ${manifest.hashAlgorithm}`);
   }
+
+  validateArtifactIdentityContract(manifest, errors);
+  validateIntegrityExtensionsContract(manifest, errors);
 
   // EOS token ID (required for text models)
   const eosTokenId = manifest.eos_token_id;
@@ -128,6 +369,9 @@ export function validateManifest(manifest) {
     for (const [name, tensor] of Object.entries(manifest.tensors)) {
       if (!tensor.role || typeof tensor.role !== 'string') {
         errors.push(`Tensor "${name}" missing role`);
+      }
+      if (tensor.storage !== undefined) {
+        validateTensorStorageDescriptor(tensor.storage, `tensor "${name}"`, errors);
       }
     }
   }

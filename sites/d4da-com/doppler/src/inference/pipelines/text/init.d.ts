@@ -42,6 +42,7 @@ import type { KernelPathSource } from '../../../config/kernel-path-loader.js';
 import type { ExecutionV1PerLayerInputsSessionSchema } from '../../../config/schema/execution-v1.schema.js';
 
 export interface PipelineStorageContext {
+  preflight?: () => Promise<void>;
   loadShard?: (index: number) => Promise<ArrayBuffer | Uint8Array>;
   loadShardRange?: (
     index: number,
@@ -56,7 +57,9 @@ export interface PipelineStorageContext {
   ) => AsyncIterable<ArrayBuffer | Uint8Array>;
   loadTokenizerJson?: () => Promise<Record<string, unknown> | string | null | undefined>;
   loadTokenizerModel?: (path?: string) => Promise<ArrayBuffer | Uint8Array | null | undefined>;
+  loadTensorsJson?: () => Promise<string | Record<string, unknown> | null | undefined>;
   verifyHashes?: boolean;
+  close?: () => Promise<void>;
 }
 
 export function createNodeFileShardStorageContext(
@@ -74,6 +77,8 @@ export interface PipelineContexts {
   memory?: Record<string, unknown>;
   /** Storage context for custom shard loading */
   storage?: PipelineStorageContext;
+  /** Storage context alias used by several public call sites */
+  storageContext?: PipelineStorageContext;
   /** Base URL for loading model files */
   baseUrl?: string;
   /** Full runtime config (merged with defaults) */
@@ -223,6 +228,7 @@ export interface ResolvedQ4KConfig {
   q4kLayout: 'row' | 'col' | null;
   keepF32Weights: boolean;
   q4kMaterializationMode: 'dense' | 'fused' | 'mixed';
+  q4kFusedRoles: string[];
 }
 
 /** Options for loadWeights */
@@ -271,9 +277,9 @@ export function applyLlama3ChatTemplate(prompt: string): string;
 export function applyGptOssChatTemplate(prompt: string): string;
 
 /**
- * Apply ChatML template to a prompt.
+ * Apply Gemma 4 chat template to a prompt (multimodal-aware).
  */
-export function applyChatMLTemplate(prompt: string): string;
+export function applyGemma4ChatTemplate(prompt: string, options?: { thinking?: boolean }): string;
 
 /**
  * Apply Qwen chat template to a prompt.

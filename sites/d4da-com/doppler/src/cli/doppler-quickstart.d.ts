@@ -34,28 +34,12 @@ export declare function resolveQuickstartSettings(argv?: string[]): Promise<
   }
 >;
 
-export declare function runQuickstart(settings: {
-  json: boolean;
-  model: string;
-  prompt: string;
-  maxTokens: number;
-  temperature: number;
-  topK: number;
-}): Promise<{
-  ok: true;
-  schemaVersion: number;
-  version: string;
-  requestedModel: string;
-  modelId: string;
-  prompt: string;
-  content: string;
-  usage: {
-    promptTokens: number;
-    completionTokens: number;
-    totalTokens: number;
-  };
-  elapsedMs: number;
-  deviceInfo: Record<string, unknown> | null;
-}>;
+/**
+ * Extract the generated text from a quickstart result envelope, or
+ * throw with an actionable error when the result has no content.
+ */
+export declare function requireQuickstartContent(
+  result: { content?: unknown; modelId?: unknown } | null | undefined
+): string;
 
 export declare function main(argv?: string[]): Promise<void>;

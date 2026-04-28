@@ -1,37 +1,37 @@
 const CACHE_NAME = 'doppler-demo-shell-v3';
 const APP_SHELL = [
-  '/demo/index.html',
-  '/demo/pwa-manifest.json',
-  '/demo/favicon.svg',
-  '/demo/styles/rd.css',
-  '/demo/styles/rd-tokens.css',
-  '/demo/styles/rd-primitives.css',
-  '/demo/styles/rd-components.css',
-  '/demo/ui/styles/app.css',
-  '/demo/ui/token-press/styles.css',
-  '/demo/ui/xray/styles.css',
-  '/demo/demo.js',
-  '/demo/boot.js',
-  '/demo/core.js',
-  '/demo/input.js',
-  '/demo/models.js',
-  '/demo/output.js',
-  '/demo/pwa.js',
-  '/demo/report.js',
-  '/demo/settings.js',
-  '/demo/ui/token-press/metrics.js',
-  '/demo/examples.json',
-  '/demo/assets/pwa/icon-192.png',
-  '/demo/assets/pwa/icon-512.png',
-  '/demo/assets/pwa/icon-maskable-512.png',
-  '/demo/assets/pwa/shortcut-new-96.png',
-  '/demo/assets/pwa/shortcut-xray-96.png',
-  '/demo/assets/pwa/screenshot-desktop.png',
+  '/doppler/demo/index.html',
+  '/doppler/demo/pwa-manifest.json',
+  '/doppler/demo/favicon.svg',
+  '/doppler/demo/styles/rd.css',
+  '/doppler/demo/styles/rd-tokens.css',
+  '/doppler/demo/styles/rd-primitives.css',
+  '/doppler/demo/styles/rd-components.css',
+  '/doppler/demo/ui/styles/app.css',
+  '/doppler/demo/ui/token-press/styles.css',
+  '/doppler/demo/ui/xray/styles.css',
+  '/doppler/demo/demo.js',
+  '/doppler/demo/boot.js',
+  '/doppler/demo/core.js',
+  '/doppler/demo/input.js',
+  '/doppler/demo/models.js',
+  '/doppler/demo/output.js',
+  '/doppler/demo/pwa.js',
+  '/doppler/demo/report.js',
+  '/doppler/demo/settings.js',
+  '/doppler/demo/ui/token-press/metrics.js',
+  '/doppler/demo/examples.json',
+  '/doppler/demo/assets/pwa/icon-192.png',
+  '/doppler/demo/assets/pwa/icon-512.png',
+  '/doppler/demo/assets/pwa/icon-maskable-512.png',
+  '/doppler/demo/assets/pwa/shortcut-new-96.png',
+  '/doppler/demo/assets/pwa/shortcut-xray-96.png',
+  '/doppler/demo/assets/pwa/screenshot-desktop.png',
 ];
 
 function isDemoAsset(url) {
   return url.origin === self.location.origin
-    && (url.pathname.startsWith('/demo/') || url.pathname.startsWith('/src/'));
+    && (url.pathname.startsWith('/doppler/demo/') || url.pathname.startsWith('/src/'));
 }
 
 async function cacheShell() {
@@ -44,11 +44,11 @@ async function networkFirstNavigation(request) {
   try {
     const response = await fetch(request);
     if (response.ok) {
-      cache.put('/demo/index.html', response.clone());
+      cache.put('/doppler/demo/index.html', response.clone());
     }
     return response;
   } catch {
-    return (await cache.match('/demo/index.html')) ?? Response.error();
+    return (await cache.match('/doppler/demo/index.html')) ?? Response.error();
   }
 }
 

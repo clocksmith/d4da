@@ -1,12 +1,8 @@
-export declare const DEFAULT_HF_REPO_ID: string;
 export declare const DEFAULT_HF_REGISTRY_PATH: string;
 export declare const DEFAULT_HF_REGISTRY_URL: string;
 export declare const DEFAULT_EXTERNAL_MODELS_ROOT: string;
 
 export declare function normalizeText(value: unknown): string;
-export declare function normalizeToken(value: unknown): string;
-export declare function normalizeRepoPath(value: unknown): string;
-export declare function detectDefaultExternalModelsRoot(): string;
 export declare function isPlainObject(value: unknown): boolean;
 export declare function ensureCatalogPayload(payload: unknown, label?: string): {
   models: unknown[];
@@ -25,6 +21,7 @@ export declare function getEntryHfSpec(entry: unknown): {
   repoId: string;
   revision: string;
   path: string;
+  complete: boolean;
 };
 export declare function buildEntryRemoteBaseUrl(entry: unknown): string | null;
 export declare function resolveDemoRegistryEntryBaseUrl(entry: unknown, catalogSourceUrl: unknown): string | null;
@@ -32,7 +29,6 @@ export declare function shouldDemoSurfaceRemoteRegistryEntry(entry: unknown, cat
 export declare function buildManifestUrl(baseUrl: unknown): string;
 export declare function buildShardUrl(baseUrl: unknown, shard: unknown): string;
 export declare function collectDuplicateModelIds(models: unknown[]): string[];
-export declare function sortCatalogEntries(models: unknown[]): unknown[];
 export declare function findCatalogEntry(
   payload: { models?: unknown[] } | null | undefined,
   modelId: unknown
@@ -44,7 +40,7 @@ export declare function buildHostedRegistryPayload(
   revisionOverrides?: Map<string, string>
 ): Record<string, unknown>;
 export declare function extractCommitShaFromUrl(value: unknown): string | null;
-export declare function validateLocalHfEntryShape(entry: unknown): void;
+export declare function validateLocalHfEntryShape(entry: unknown): string[];
 export declare function probeUrl(
   url: string,
   options?: Record<string, unknown>

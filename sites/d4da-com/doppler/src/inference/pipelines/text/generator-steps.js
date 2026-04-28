@@ -19,6 +19,7 @@ import {
 import { sample, applyRepetitionPenalty, logitsSanity, getTopK } from './sampling.js';
 import { isStopToken } from './init.js';
 import { embed } from './embed.js';
+import { resolvePerLayerInputsSession } from './generator-helpers.js';
 import { processLayer } from './layer.js';
 import { computeLogits, computeLogitsGPU, recordLogitsGPU, extractLastPositionLogits, finalizeLogits, applySoftcapping } from './logits/index.js';
 import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, getWeightDtype } from '../../../gpu/weight-buffer.js';
@@ -111,12 +112,15 @@ function schedulePlePrefetchForToken(state, tokenId) {
   if (!pleWeights?.embedTokensPerLayer) {
     return;
   }
-  const perLayerInputsSession = state.runtimeConfig.inference.session?.perLayerInputs ?? config.perLayerInputsSession;
+  const resolvedPerLayerInputsSession = resolvePerLayerInputsSession(
+    config.perLayerInputsSession ?? null,
+    state.runtimeConfig?.inference?.session?.perLayerInputs ?? null
+  );
   state.plePrefetchPending = prefetchPerLayerRow(
     tokenId,
     pleWeights.embedTokensPerLayer,
     config.numLayers * pleHiddenSize,
-    perLayerInputsSession
+    resolvedPerLayerInputsSession
   );
 }
 
@@ -170,7 +174,7 @@ export function shouldUseFusedDecodeSampling(config) {
     && !hasConvLayers(config.layerTypes ?? []);
 }
 
-export function resolveBatchStop(tokens, stopFlags, stopTokenIds, eosTokenId) {
+function resolveBatchStop(tokens, stopFlags, stopTokenIds, eosTokenId) {
   let actualCount = tokens.length;
   if (stopFlags) {
     const maxFlags = Math.min(stopFlags.length, tokens.length);
@@ -217,7 +221,7 @@ export async function readSampledTokenFromStagingBuffer(stagingBuffer, options =
   try {
     await stagingBuffer.mapAsync(GPUMapMode.READ);
     mapped = true;
-    cleanupRecorder?.completeDeferredCleanup();
+    await cleanupRecorder?.completeDeferredCleanup();
     cleanupCompleted = true;
     const mappedWords = new Uint32Array(stagingBuffer.getMappedRange());
     return {
@@ -231,7 +235,7 @@ export async function readSampledTokenFromStagingBuffer(stagingBuffer, options =
       stagingBuffer.unmap();
     }
     if (!cleanupCompleted) {
-      cleanupRecorder?.completeDeferredCleanup({ discardPooled: true });
+      await cleanupRecorder?.completeDeferredCleanup({ discardPooled: true });
     }
     if (ownsStagingBuffer) {
       stagingBuffer.destroy();
@@ -293,7 +297,7 @@ export async function readBatchTokensFromStagingBuffers(options) {
     if (mapFailure) {
       throw mapFailure.reason;
     }
-    cleanupRecorder?.completeDeferredCleanup();
+    await cleanupRecorder?.completeDeferredCleanup();
     cleanupCompleted = true;
 
     const tokens = Array.from(
@@ -322,7 +326,7 @@ export async function readBatchTokensFromStagingBuffers(options) {
       stopStagingBuffer.unmap();
     }
     if (!cleanupCompleted) {
-      cleanupRecorder?.completeDeferredCleanup({ discardPooled: true });
+      await cleanupRecorder?.completeDeferredCleanup({ discardPooled: true });
     }
     if (ownsFinitenessStaging) {
       finitenessStagingBuffer.destroy();
@@ -1135,7 +1139,10 @@ async function generateNTokensGPUStepwiseRangeBackedPle(state, N, currentIds, op
     ? config.numLayers * pleHiddenSize
     : 0;
   const pleWeights = state.weights.get('per_layer_inputs');
-  const pleSession = state.runtimeConfig.inference.session?.perLayerInputs ?? config.perLayerInputsSession;
+  const resolvedPleSession = resolvePerLayerInputsSession(
+    config.perLayerInputsSession ?? null,
+    state.runtimeConfig?.inference?.session?.perLayerInputs ?? null
+  );
   const generatedTokens = [];
   const rollingIds = Array.isArray(currentIds) ? currentIds.slice() : Array.from(currentIds ?? []);
   let gpuSubmissions = 0;
@@ -1152,7 +1159,7 @@ async function generateNTokensGPUStepwiseRangeBackedPle(state, N, currentIds, op
         rollingIds[rollingIds.length - 1],
         pleWeights.embedTokensPerLayer,
         totalPerLayerHiddenSize,
-        pleSession
+        resolvedPleSession
       );
     }
 
@@ -1371,6 +1378,12 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
     const currentTokenIdsArray = [startToken];
 
     for (let i = 0; i < N; i++) {
+      // In the GPU batch path, only the start token (i=0) is known on the CPU.
+      // Subsequent tokens (i>0) are sampled on the GPU and not read back until
+      // after the full batch completes.  Set currentTokenIds to null for those
+      // iterations so downstream code (PLE cache, KV-cache update) gracefully
+      // skips CPU-side token-dependent optimizations.
+      currentTokenIdsArray[0] = i === 0 ? startToken : null;
       const currentPos = state.currentSeqLen + i;
       context.currentSeqLen = currentPos;
       context.currentTokenIds = currentTokenIdsArray;
@@ -1397,6 +1410,7 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
         indexOffset: i,
         perLayerTokenIds: pleInputTokensBuffer,
         perLayerIndexOffset: i,
+        tokenIdHint: i === 0 ? startToken : null,
         pleCache: state.pleCache ?? null,
       });
       try {

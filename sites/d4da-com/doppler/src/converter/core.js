@@ -38,7 +38,9 @@ import {
   quantizeToQ4KM,
   quantizeToQ4KMRowWise,
   quantizeToQ4KMColumnWise,
+  quantizeToInt4PerRowSymmetric,
 } from './quantizer.js';
+import { cloneJsonValue } from '../utils/clone-json.js';
 
 // ============================================================================
 // Re-exports for Backward Compatibility
@@ -255,13 +257,93 @@ function resolveConversionTensors(model, converterConfig) {
   if (hasLanguageModelNamespace) {
     return source.filter((tensor) => {
       const lower = normalizeTensorName(tensor).toLowerCase();
-      return lower.startsWith('language_model.') || lower.startsWith('model.language_model.');
+      // Keep top-level lm_head/output tensors alongside the language_model.*
+      // namespace. Multimodal HF models (e.g. Qwen 3.6-27B) place the
+      // language model body under model.language_model.* but expose the
+      // language modeling head at the bare top level (`lm_head.weight`).
+      // Dropping it leaves text-only conversion without an LM head and
+      // pipeline init fails at loadWeights.
+      return lower.startsWith('language_model.')
+        || lower.startsWith('model.language_model.')
+        || lower === 'lm_head.weight'
+        || lower === 'model.lm_head.weight';
     });
   }
 
   return source.filter((tensor) => (
     !shouldExcludeTextOnlyTensor(normalizeTensorName(tensor))
   ));
+}
+
+function shouldMaterializeTiedLmHead(tensors, options) {
+  if (options?.inference?.output?.tieWordEmbeddings !== true) {
+    return false;
+  }
+  if (normalizeStorageQuant(options?.quantizationInfo?.lmHead ?? null) !== 'q4k') {
+    return false;
+  }
+  const embeddingQuant = normalizeStorageQuant(options?.quantizationInfo?.embeddings ?? null);
+  if (embeddingQuant === 'q4k') {
+    return false;
+  }
+  return !tensors.some((tensor) => resolveTensorRole(tensor) === 'lm_head');
+}
+
+function resolveTiedLmHeadName(embeddingName) {
+  const name = typeof embeddingName === 'string' ? embeddingName.trim() : '';
+  if (name === 'model.language_model.model.embed_tokens.weight') {
+    return 'model.language_model.lm_head.weight';
+  }
+  if (name === 'language_model.model.embed_tokens.weight') {
+    return 'language_model.lm_head.weight';
+  }
+  if (name === 'model.language_model.embed_tokens.weight') {
+    return 'model.language_model.lm_head.weight';
+  }
+  if (name === 'language_model.embed_tokens.weight') {
+    return 'language_model.lm_head.weight';
+  }
+  if (name === 'model.embed_tokens.weight' || name === 'embed_tokens.weight') {
+    return 'lm_head.weight';
+  }
+  return 'lm_head.weight';
+}
+
+function resolveTiedEmbeddingTensor(tensors, modelType) {
+  const candidates = tensors.filter((tensor) => (
+    resolveTensorRole(tensor) === 'embedding'
+    && resolveTensorGroup(tensor, modelType) === 'embed'
+    && Array.isArray(tensor?.shape)
+    && tensor.shape.length === 2
+  ));
+  return candidates[0] ?? null;
+}
+
+function materializeTiedLmHeadTensor(tensors, options) {
+  if (!shouldMaterializeTiedLmHead(tensors, options)) {
+    return tensors;
+  }
+  const embedding = resolveTiedEmbeddingTensor(tensors, options?.modelType ?? 'transformer');
+  if (!embedding) {
+    throw new Error(
+      'Cannot materialize tied Q4K LM head: no 2D token embedding tensor was selected. '
+      + 'Check inference.output.tieWordEmbeddings and the conversion tensor filter.'
+    );
+  }
+  const name = resolveTiedLmHeadName(embedding.name);
+  if (tensors.some((tensor) => tensor?.name === name)) {
+    throw new Error(`Cannot materialize tied Q4K LM head: synthetic tensor name "${name}" already exists.`);
+  }
+  return [
+    ...tensors,
+    {
+      ...embedding,
+      name,
+      role: 'lm_head',
+      group: 'head',
+      sourceTensorName: embedding.name,
+    },
+  ];
 }
 
 function toFloat32ForQ4K(tensorData, sourceDtype, tensorName) {
@@ -722,6 +804,143 @@ export function shouldQuantize(tensorName, shape, options = {}) {
   return true;
 }
 
+const GEMMA4_PLE_TENSOR_SUFFIXES = [
+  'embed_tokens_per_layer.weight',
+  'per_layer_embeddings.weight',
+  // GGUF (unsloth / ggml-org) naming for Gemma 4's PLE table.
+  'per_layer_token_embd.weight',
+];
+
+export function isGemma4PerLayerEmbedTensor(tensorName) {
+  if (typeof tensorName !== 'string') return false;
+  const normalized = tensorName.trim().toLowerCase();
+  return GEMMA4_PLE_TENSOR_SUFFIXES.some((suffix) => normalized.endsWith(suffix));
+}
+
+function validateInt4PleMaterializationContract(tensorLocations, inference, modelId) {
+  const materialization = inference?.session?.perLayerInputs?.materialization;
+  if (materialization !== 'gpu_split_tables') {
+    return;
+  }
+  for (const [name, location] of Object.entries(tensorLocations ?? {})) {
+    const sourceTransform = location?.sourceTransform ?? null;
+    if (
+      isGemma4PerLayerEmbedTensor(name)
+      && sourceTransform?.kind === 'litert_axis_dequant'
+      && String(sourceTransform?.sourceDtype ?? '').toUpperCase() === 'INT4'
+    ) {
+      throw new Error(
+        `Manifest "${modelId}" Gemma 4 INT4 PLE tensor "${name}" cannot use ` +
+        'inference.session.perLayerInputs.materialization="gpu_split_tables". ' +
+        'Use materialization="range_backed" or disable INT4 PLE quantization.'
+      );
+    }
+  }
+}
+
+function resolveOriginalTensorShape(options) {
+  const shape = options?.originalTensorShape;
+  if (!Array.isArray(shape) || shape.length !== 2) {
+    return null;
+  }
+  const rows = Number(shape[0]);
+  const cols = Number(shape[1]);
+  if (!Number.isInteger(rows) || rows <= 0 || !Number.isInteger(cols) || cols <= 0) {
+    return null;
+  }
+  return [rows, cols];
+}
+
+function resolvePerLayerEmbeddingQuant(options) {
+  const value = (
+    options?.perLayerEmbeddings
+    ?? options?.quantizationInfo?.perLayerEmbeddings
+    ?? null
+  );
+  if (value == null) return null;
+  return String(value).trim().toLowerCase().replace(/\s+/g, '_') || null;
+}
+
+function canInt4QuantizePerRow(tensor, options) {
+  if (options?.skipInt4PlePerRow === true) return false;
+  if (resolvePerLayerEmbeddingQuant(options) !== 'int4_per_row') return false;
+  if (!Array.isArray(tensor.shape) || tensor.shape.length !== 2) return false;
+  const [rows, cols] = tensor.shape;
+  if (!Number.isInteger(rows) || rows <= 0) return false;
+  if (!Number.isInteger(cols) || cols <= 0) return false;
+  if ((cols & 1) !== 0) return false;
+  const originalShape = resolveOriginalTensorShape(options);
+  if (originalShape && originalShape[1] !== cols) return false;
+  // Per-row symmetric INT4 produces one scale per row. PLE semantics require
+  // one scale per VOCAB token (typically 262144 for Gemma 4). HF stores PLE
+  // as [vocab, hidden] (rows = vocab ≫ cols). GGUF stores it transposed as
+  // [hidden, vocab] (rows = hidden ≪ cols). Quantizing the GGUF layout with
+  // per-row would wrongly share a single scale across all vocab tokens.
+  // Require the tensor to already be in [vocab, hidden] layout. Callers that
+  // have a GGUF PLE must transpose before reaching this function.
+  if (rows <= cols && (!originalShape || originalShape[0] <= originalShape[1])) return false;
+  const srcDtype = String(tensor.dtype || '').toUpperCase();
+  return srcDtype === 'F32' || srcDtype === 'F16' || srcDtype === 'BF16';
+}
+
+function toFloat32FromTensor(bytes, sourceDtype, tensorName) {
+  const src = String(sourceDtype || '').toUpperCase();
+  if (src === 'F32') {
+    if (bytes.byteLength % 4 !== 0) {
+      throw new Error(`Invalid F32 tensor byte length for ${tensorName}: ${bytes.byteLength}`);
+    }
+    return new Float32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4);
+  }
+  if (src === 'F16') {
+    if (bytes.byteLength % 2 !== 0) {
+      throw new Error(`Invalid F16 tensor byte length for ${tensorName}: ${bytes.byteLength}`);
+    }
+    const src16 = new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2);
+    const out = new Float32Array(src16.length);
+    for (let i = 0; i < src16.length; i++) out[i] = float16ToFloat32(src16[i]);
+    return out;
+  }
+  if (src === 'BF16') {
+    if (bytes.byteLength % 2 !== 0) {
+      throw new Error(`Invalid BF16 tensor byte length for ${tensorName}: ${bytes.byteLength}`);
+    }
+    const src16 = new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2);
+    const out = new Float32Array(src16.length);
+    for (let i = 0; i < src16.length; i++) out[i] = bf16ToFloat32(src16[i]);
+    return out;
+  }
+  throw new Error(`Unsupported source dtype "${sourceDtype}" for PLE INT4 quantization of ${tensorName}`);
+}
+
+function buildInt4PerRowPleTransform(tensor, bytes, sourceDtype, options = {}) {
+  const f32 = toFloat32FromTensor(bytes, sourceDtype, tensor.name);
+  const { quantized, scales } = quantizeToInt4PerRowSymmetric(f32, tensor.shape);
+  const scalesBytes = new Uint8Array(scales.buffer, scales.byteOffset, scales.byteLength);
+  const [rows, cols] = resolveOriginalTensorShape(options) ?? tensor.shape;
+  return {
+    tensorData: quantized,
+    companionData: scalesBytes,
+    // outDtype is the LOGICAL dtype the tensor resolves to after dequant at
+    // load time. Storage dtype (INT4) is carried in sourceTransform.sourceDtype.
+    outDtype: 'F16',
+    outLayout: 'row',
+    sourceDtype: String(sourceDtype || '').toUpperCase(),
+    tensorTargetQuant: 'int4_per_row_ple',
+    sourceTransform: {
+      kind: 'litert_axis_dequant',
+      scheme: 'per_axis_affine',
+      sourceDtype: 'INT4',
+      targetDtype: 'F16',
+      storageEncoding: 'offset_binary',
+      scaleSemantics: 'step',
+      storageShape: [rows, cols],
+      quantAxis: 1,
+      // scaleSource gets filled in by the writer with the scales companion's
+      // shard/offset/size after appendTensorBytes().
+    },
+  };
+}
+
 export function transformTensorBytes(tensor, rawData, options = {}) {
   const tensorDataInput = rawData instanceof Uint8Array ? rawData : new Uint8Array(rawData);
   let tensorData = tensorDataInput;
@@ -749,6 +968,15 @@ export function transformTensorBytes(tensor, rawData, options = {}) {
       ? options.forceQuantizeDecision
       : null
   );
+
+  // Gemma 4 per-layer embeddings use MediaPipe's INT4 per-row symmetric
+  // quantization (verified against gemma-4-E2B-it.litertlm composites:
+  // quantizedDimension=0, one F32 scale per vocab row, zero_point=0). Saves
+  // ~3.5 GB per model vs the default F16 path. Runtime reads via
+  // sourceTransform.kind=litert_axis_dequant with scaleSemantics=step.
+  if (isGemma4PerLayerEmbedTensor(tensor.name) && canInt4QuantizePerRow(tensor, options)) {
+    return buildInt4PerRowPleTransform(tensor, tensorDataInput, sourceDtype, options);
+  }
 
   if (tensorTargetQuant === 'q4k') {
     const sourceQuant = normalizeStorageQuant(sourceDtype);
@@ -963,6 +1191,7 @@ export function extractArchitecture(config, ggufConfig) {
       'num_attention_heads'
     );
     const numKVHeads = fromConfig('num_key_value_heads', 'num_kv_heads') ?? numHeads;
+    const numGlobalKVHeads = fromConfig('num_global_key_value_heads', 'num_global_kv_heads');
     const headDimFromConfig = fromConfig('head_dim') ?? Math.floor(hiddenSize / numHeads);
     const vocabSize = requireNumber(
       fromConfig('vocab_size', 'n_vocab'),
@@ -1006,6 +1235,7 @@ export function extractArchitecture(config, ggufConfig) {
       intermediateSize,
       numAttentionHeads: numHeads,
       numKeyValueHeads: numKVHeads,
+      numGlobalKeyValueHeads: numGlobalKVHeads ?? undefined,
       headDim: headDimFromConfig,
       vocabSize,
       maxSeqLen,
@@ -1052,15 +1282,35 @@ export function extractArchitecture(config, ggufConfig) {
       'contextLength'
     );
 
+    // Gemma 4-specific fields (optional — undefined on non-Gemma-4 GGUFs).
+    // key_length is per-head; pick the larger of (key_length, key_length_swa)
+    // for globalHeadDim and the smaller for headDim. Matches the mixed-geometry
+    // KV cache expected by src/inference/pipelines/text/layer.js.
+    const keyLen = firstNumber(c.attentionKeyLength);
+    const keyLenSwa = firstNumber(c.attentionKeyLengthSwa);
+    const headDimFromGguf = keyLenSwa != null && keyLen != null
+      ? Math.min(keyLen, keyLenSwa)
+      : (keyLenSwa ?? Math.floor(hiddenSize / numHeads));
+    const globalHeadDim = (keyLen != null && keyLenSwa != null && keyLen !== keyLenSwa)
+      ? Math.max(keyLen, keyLenSwa)
+      : undefined;
+    const numKvSharedLayers = firstNumber(c.numKvSharedLayers);
+    const hiddenSizePerLayerInput = firstNumber(c.hiddenSizePerLayerInput);
+    const vocabSizePerLayerInput = hiddenSizePerLayerInput != null ? vocabSize : undefined;
+
     return {
       numLayers,
       hiddenSize,
       intermediateSize,
       numAttentionHeads: numHeads,
       numKeyValueHeads: numKVHeads,
-      headDim: Math.floor(hiddenSize / numHeads),
+      headDim: headDimFromGguf,
       vocabSize,
       maxSeqLen,
+      ...(globalHeadDim != null ? { globalHeadDim } : {}),
+      ...(numKvSharedLayers != null ? { numKvSharedLayers } : {}),
+      ...(hiddenSizePerLayerInput != null ? { hiddenSizePerLayerInput } : {}),
+      ...(vocabSizePerLayerInput != null ? { vocabSizePerLayerInput } : {}),
     };
   }
 
@@ -1229,14 +1479,6 @@ export function resolveConvertedAt(value) {
   return new Date(parsed).toISOString();
 }
 
-function cloneJsonValue(value) {
-  if (value == null) return value;
-  if (typeof structuredClone === 'function') {
-    return structuredClone(value);
-  }
-  return JSON.parse(JSON.stringify(value));
-}
-
 export function resolveManifestMultimodalConfig(rawConfig, manifestConfig = null) {
   const explicitVisionConfig = manifestConfig?.visionConfig;
   const explicitAudioConfig = manifestConfig?.audioConfig;
@@ -1246,6 +1488,214 @@ export function resolveManifestMultimodalConfig(rawConfig, manifestConfig = null
     vision_config: visionConfig ? cloneJsonValue(visionConfig) : null,
     audio_config: audioConfig ? cloneJsonValue(audioConfig) : null,
   };
+}
+
+function isPlainRecord(value) {
+  return value != null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function stripUndefined(value) {
+  if (Array.isArray(value)) {
+    return value.map(stripUndefined);
+  }
+  if (!isPlainRecord(value)) {
+    return value;
+  }
+  const out = {};
+  for (const key of Object.keys(value).sort()) {
+    const item = value[key];
+    if (item !== undefined) {
+      out[key] = stripUndefined(item);
+    }
+  }
+  return out;
+}
+
+function canonicalJson(value) {
+  return JSON.stringify(stripUndefined(value));
+}
+
+function normalizeDigest(value, label) {
+  const digest = typeof value === 'string' ? value.trim() : '';
+  if (!digest) {
+    throw new Error(`Missing ${label} digest`);
+  }
+  return digest.startsWith('sha256:') ? digest : `sha256:${digest}`;
+}
+
+function digestSuffix(value, length = 12) {
+  return String(value || '').replace(/^sha256:/, '').slice(0, length);
+}
+
+async function hashArtifactValue(hashString, value, label) {
+  if (typeof hashString !== 'function') {
+    return null;
+  }
+  const digest = await hashString(canonicalJson(value));
+  return normalizeDigest(digest, label);
+}
+
+function resolveArtifactSourceFormat(options) {
+  const explicit = typeof options?.sourceFormat === 'string' ? options.sourceFormat.trim() : '';
+  if (explicit) return explicit;
+  const sourcePath = typeof options?.sourcePath === 'string' ? options.sourcePath.trim().toLowerCase() : '';
+  if (sourcePath.endsWith('.gguf')) return 'gguf';
+  if (sourcePath.endsWith('.tflite')) return 'tflite';
+  if (sourcePath.endsWith('.task')) return 'task';
+  if (sourcePath.endsWith('.litertlm')) return 'litertlm';
+  return 'safetensors';
+}
+
+function resolveSourceCheckpointIdentity(explicit, options) {
+  const sourceRepo = typeof explicit?.sourceRepo === 'string' && explicit.sourceRepo.trim()
+    ? explicit.sourceRepo.trim()
+    : null;
+  const sourceRevision = typeof explicit?.sourceRevision === 'string' && explicit.sourceRevision.trim()
+    ? explicit.sourceRevision.trim()
+    : null;
+  const sourcePath = typeof options?.sourcePath === 'string' && options.sourcePath.trim()
+    ? options.sourcePath.trim()
+    : null;
+  const source = typeof options?.source === 'string' && options.source.trim()
+    ? options.source.trim()
+    : null;
+  const sourceCheckpointId = typeof explicit?.sourceCheckpointId === 'string' && explicit.sourceCheckpointId.trim()
+    ? explicit.sourceCheckpointId.trim()
+    : (
+        sourceRepo && sourceRevision
+          ? `${sourceRepo}@${sourceRevision}`
+          : (sourceRepo ?? source ?? sourcePath ?? null)
+      );
+  return {
+    sourceCheckpointId,
+    sourceRepo,
+    sourceRevision,
+  };
+}
+
+function inferArtifactModalitySet(modelType, tensorLocations, converterConfig) {
+  if (modelType === 'diffusion') {
+    return ['image'];
+  }
+  const names = Object.keys(tensorLocations ?? {}).map((name) => name.toLowerCase());
+  const modalities = new Set();
+  if (modelType === 'embedding') {
+    modalities.add('embedding');
+  } else {
+    modalities.add('text');
+  }
+  if (converterConfig?.output?.textOnly === true) {
+    return [...modalities].sort();
+  }
+  if (names.some((name) => name.includes('vision') || name.includes('visual') || name.includes('image'))) {
+    modalities.add('vision');
+  }
+  if (names.some((name) => name.includes('audio'))) {
+    modalities.add('audio');
+  }
+  if (names.some((name) => name.includes('projector') || name.includes('mm_projector'))) {
+    modalities.add('projector');
+  }
+  return [...modalities].sort();
+}
+
+function resolveMaterializationProfile(quantizationInfo, inference) {
+  const materialization = typeof inference?.session?.perLayerInputs?.materialization === 'string'
+    ? inference.session.perLayerInputs.materialization
+    : 'standard';
+  const perLayerEmbeddings = typeof quantizationInfo?.perLayerEmbeddings === 'string'
+    ? quantizationInfo.perLayerEmbeddings
+    : null;
+  return perLayerEmbeddings ? `${materialization}-${perLayerEmbeddings}` : materialization;
+}
+
+async function buildArtifactIdentity(options) {
+  const explicit = isPlainRecord(options?.explicitArtifactIdentity)
+    ? options.explicitArtifactIdentity
+    : {};
+  const hashString = options?.hashString;
+  if (typeof hashString !== 'function' && Object.keys(explicit).length > 0) {
+    return stripUndefined(explicit);
+  }
+  if (typeof hashString !== 'function') {
+    return null;
+  }
+
+  const sourceIdentity = resolveSourceCheckpointIdentity(explicit, options);
+  const sourceFormat = typeof explicit.sourceFormat === 'string' && explicit.sourceFormat.trim()
+    ? explicit.sourceFormat.trim()
+    : resolveArtifactSourceFormat(options);
+  const conversionConfigDigest = explicit.conversionConfigDigest
+    ?? (options.conversionConfig
+      ? await hashArtifactValue(hashString, options.conversionConfig, 'conversionConfig')
+      : null);
+  const shardSetHash = explicit.weightPackHash
+    ?? await hashArtifactValue(
+      hashString,
+      {
+        hashAlgorithm: options.hashAlgorithm,
+        shards: (options.shards ?? []).map((shard) => ({
+          index: shard.index,
+          filename: shard.filename,
+          size: shard.size,
+          hash: shard.hash,
+          offset: shard.offset,
+        })),
+      },
+      'shardSet'
+    );
+  const modalitySet = Array.isArray(explicit.modalitySet) && explicit.modalitySet.length > 0
+    ? [...explicit.modalitySet]
+    : inferArtifactModalitySet(options.modelType, options.tensorLocations, options.converterConfig);
+  const materializationProfile = explicit.materializationProfile
+    ?? resolveMaterializationProfile(options.quantizationInfo, options.inference);
+  const weightPackInput = {
+    sourceCheckpointId: sourceIdentity.sourceCheckpointId,
+    sourceFormat,
+    modelType: options.modelType,
+    modalitySet,
+    quantizationInfo: options.quantizationInfo,
+    materializationProfile,
+    shardSetHash,
+    sharding: {
+      shardSizeBytes: options.converterConfig?.sharding?.shardSizeBytes ?? null,
+    },
+    output: {
+      textOnly: options.converterConfig?.output?.textOnly === true,
+    },
+  };
+  const weightPackHash = explicit.weightPackHash
+    ?? await hashArtifactValue(hashString, weightPackInput, 'weightPack');
+  const weightPackId = explicit.weightPackId
+    ?? `${sanitizeModelId(options.modelId) ?? 'model'}-wp-${digestSuffix(weightPackHash)}`;
+  const manifestVariantHash = await hashArtifactValue(
+    hashString,
+    {
+      weightPackId,
+      modelType: options.modelType,
+      inference: options.inference,
+      config: options.manifestConfig ?? null,
+    },
+    'manifestVariant'
+  );
+  const manifestVariantId = explicit.manifestVariantId
+    ?? `${sanitizeModelId(options.modelId) ?? 'model'}-mv-${digestSuffix(manifestVariantHash)}`;
+
+  return stripUndefined({
+    ...explicit,
+    sourceCheckpointId: sourceIdentity.sourceCheckpointId,
+    sourceRepo: sourceIdentity.sourceRepo ?? undefined,
+    sourceRevision: sourceIdentity.sourceRevision ?? undefined,
+    sourceFormat,
+    conversionConfigPath: explicit.conversionConfigPath ?? options.conversionConfigPath ?? undefined,
+    conversionConfigDigest: conversionConfigDigest ?? undefined,
+    weightPackId,
+    weightPackHash,
+    manifestVariantId,
+    modalitySet,
+    materializationProfile,
+    artifactCompleteness: explicit.artifactCompleteness ?? 'complete',
+  });
 }
 
 
@@ -1344,6 +1794,8 @@ export function createManifest(
     modelType: resolvedModelType,
     quantization: resolvedQuantization,
     quantizationInfo: options.quantizationInfo,
+    ...(options.artifactIdentity ? { artifactIdentity: options.artifactIdentity } : {}),
+    ...(options.weightsRef ? { weightsRef: options.weightsRef } : {}),
     architecture: resolvedArchitecture,
     moeConfig,
     inference,
@@ -1394,7 +1846,7 @@ export function createManifest(
 // Main Converter (uses I/O adapter)
 // ============================================================================
 
-const MAX_TENSOR_TYPED_ARRAY_BYTES = 0xffff_ffff;
+const MAX_TENSOR_TYPED_ARRAY_BYTES = 0x7fff_ffff;
 
 export async function convertModel(model, io, options = {}) {
   const { onProgress, signal } = options;
@@ -1413,7 +1865,14 @@ export async function convertModel(model, io, options = {}) {
   if (!modelId) {
     throw new Error('Missing modelId for conversion');
   }
-  const tensors = resolveConversionTensors(model, converterConfig);
+  const tensors = materializeTiedLmHeadTensor(
+    resolveConversionTensors(model, converterConfig),
+    {
+      inference: options.inference ?? converterConfig?.inference ?? null,
+      quantizationInfo: options.quantizationInfo ?? null,
+      modelType: options.modelType ?? model.modelType ?? 'transformer',
+    }
+  );
   if (!Array.isArray(tensors) || tensors.length === 0) {
     const textOnly = converterConfig?.output?.textOnly === true;
     if (textOnly) {
@@ -1550,6 +2009,12 @@ export async function convertModel(model, io, options = {}) {
       }
 
       let emittedChunk = false;
+      // For PLE INT4 per-row quantization, each row-chunk returns its own
+      // per-row F32 scale slice via companionData. Accumulate them across
+      // chunks; after the stream completes, write the concatenated scales
+      // blob and attach sourceTransform.scaleSource pointing at it.
+      const companionChunks = [];
+      let accumulatedSourceTransform = null;
       await options.largeTensorTransformer({
         tensor,
         transformContext,
@@ -1575,11 +2040,56 @@ export async function convertModel(model, io, options = {}) {
           }
           tensorSize += tensorData.byteLength;
           await appendTensorBytes(tensorData, tensorSpans);
+
+          if (result?.companionData instanceof Uint8Array && result.companionData.byteLength > 0) {
+            if (!result.sourceTransform) {
+              throw new Error(
+                `Large tensor chunk returned companionData without sourceTransform for ${tensor.name}.`
+              );
+            }
+            companionChunks.push(result.companionData);
+            if (!accumulatedSourceTransform) {
+              accumulatedSourceTransform = { ...result.sourceTransform };
+            }
+          } else if (result?.sourceTransform && !accumulatedSourceTransform) {
+            accumulatedSourceTransform = { ...result.sourceTransform };
+          }
         },
       });
 
       if (!emittedChunk) {
         throw new Error(`Large tensor transformer did not emit any bytes for ${tensor.name}.`);
+      }
+
+      if (accumulatedSourceTransform) {
+        let companionBytes = null;
+        if (companionChunks.length > 0) {
+          let totalCompanionBytes = 0;
+          for (const chunk of companionChunks) totalCompanionBytes += chunk.byteLength;
+          companionBytes = new Uint8Array(totalCompanionBytes);
+          let offset = 0;
+          for (const chunk of companionChunks) {
+            companionBytes.set(chunk, offset);
+            offset += chunk.byteLength;
+          }
+          const companionSpans = [];
+          await appendTensorBytes(companionBytes, companionSpans);
+          if (companionSpans.length !== 1) {
+            throw new Error(
+              `Companion scales for ${tensor.name} must land in a single shard (got ${companionSpans.length}).`
+            );
+          }
+          transformContext._pleSourceTransform = {
+            ...accumulatedSourceTransform,
+            scaleSource: {
+              shard: companionSpans[0].shardIndex,
+              offset: companionSpans[0].offset,
+              size: companionBytes.byteLength,
+            },
+          };
+        } else {
+          transformContext._pleSourceTransform = accumulatedSourceTransform;
+        }
       }
     } else {
       const data = await io.readTensorData(tensor);
@@ -1603,11 +2113,44 @@ export async function convertModel(model, io, options = {}) {
       outLayout = transformResult?.outLayout ?? null;
       tensorSize = tensorData.byteLength;
       await appendTensorBytes(tensorData, tensorSpans);
+
+      // Companion data (e.g., INT4 per-row scales for PLE) writes to its own
+      // spans and is referenced from sourceTransform.scaleSource on the
+      // primary tensor location.
+      const companionData = transformResult?.companionData;
+      if (companionData instanceof Uint8Array && companionData.byteLength > 0) {
+        if (!transformResult?.sourceTransform) {
+          throw new Error(
+            `Tensor transformer returned companionData without sourceTransform for ${tensor.name}.`
+          );
+        }
+        const companionSpans = [];
+        await appendTensorBytes(companionData, companionSpans);
+        if (companionSpans.length !== 1) {
+          throw new Error(
+            `Companion scales for ${tensor.name} must land in a single shard (got ${companionSpans.length}).`
+          );
+        }
+        transformContext._pleSourceTransform = {
+          ...transformResult.sourceTransform,
+          scaleSource: {
+            shard: companionSpans[0].shardIndex,
+            offset: companionSpans[0].offset,
+            size: companionData.byteLength,
+          },
+        };
+      } else if (transformResult?.sourceTransform) {
+        transformContext._pleSourceTransform = transformResult.sourceTransform;
+      } else {
+        transformContext._pleSourceTransform = null;
+      }
     }
 
     // Record tensor location
     const role = resolveTensorRole(tensor);
     const group = resolveTensorGroup(tensor, tensorGroupModelType);
+    const pleSourceTransform = transformContext._pleSourceTransform ?? null;
+    transformContext._pleSourceTransform = null;
 
     if (tensorSpans.length === 1) {
       tensorLocations[tensor.name] = {
@@ -1619,6 +2162,7 @@ export async function convertModel(model, io, options = {}) {
         role,
         group,
         ...(outLayout ? { layout: outLayout } : {}),
+        ...(pleSourceTransform ? { sourceTransform: pleSourceTransform } : {}),
       };
     } else {
       tensorLocations[tensor.name] = {
@@ -1629,6 +2173,7 @@ export async function convertModel(model, io, options = {}) {
         role,
         group,
         ...(outLayout ? { layout: outLayout } : {}),
+        ...(pleSourceTransform ? { sourceTransform: pleSourceTransform } : {}),
       };
     }
 
@@ -1662,11 +2207,34 @@ export async function convertModel(model, io, options = {}) {
     options.quantization ?? model.quantization
   );
 
+  validateInt4PleMaterializationContract(tensorLocations, options.inference, modelId);
+
+  const artifactIdentity = await buildArtifactIdentity({
+    modelId,
+    modelType: options.modelType,
+    source: options.source,
+    sourcePath: options.sourcePath,
+    sourceFormat: options.sourceFormat,
+    conversionConfigPath: options.conversionConfigPath,
+    conversionConfig: options.conversionConfig,
+    explicitArtifactIdentity: converterConfig?.manifest?.artifactIdentity ?? options.artifactIdentity ?? null,
+    hashString: options.hashString,
+    hashAlgorithm: converterConfig.manifest.hashAlgorithm,
+    shards,
+    tensorLocations,
+    quantizationInfo: effectiveQuantizationInfo,
+    inference: options.inference,
+    manifestConfig: converterConfig?.manifest ?? null,
+    converterConfig,
+  });
+
   const manifest = createManifest(modelId, model, shards, tensorLocations, {
-    source: 'convert-core',
+    source: options.source ?? 'convert-core',
     modelType: options.modelType,
     quantization: effectiveManifestQuantization,
     quantizationInfo: effectiveQuantizationInfo,
+    artifactIdentity,
+    weightsRef: converterConfig?.manifest?.weightsRef ?? options.weightsRef ?? null,
     hashAlgorithm: converterConfig.manifest.hashAlgorithm,
     architecture: options.architecture,
     inference: options.inference,

@@ -94,7 +94,31 @@ export function resolveWeightLayout(location) {
   });
 }
 
-export function shouldStreamLargeWeight(name, location, label, gpuCapabilities, keepF32Weights) {
+export function resolveLargeWeightOverrides(manifestOverrides, runtimeOverrides) {
+  if (Array.isArray(runtimeOverrides)) {
+    return runtimeOverrides;
+  }
+  if (Array.isArray(manifestOverrides)) {
+    return manifestOverrides;
+  }
+  return runtimeOverrides ?? null;
+}
+
+export function shouldStreamLargeWeight(name, location, label, gpuCapabilities, keepF32Weights, manifestOverrides = null) {
+  // Runtime profiles may explicitly replace manifest residency overrides with
+  // an array, including [] to request ordinary large-weight streaming policy.
+  const overrides = resolveLargeWeightOverrides(
+    manifestOverrides,
+    getLargeWeightConfig().gpuResidentOverrides
+  );
+  if (Array.isArray(overrides) && overrides.includes(name)) {
+    log.info(
+      'Loader',
+      `${label} weight "${name}" forced GPU-resident via inference.largeWeights.gpuResidentOverrides.`
+    );
+    return false;
+  }
+
   const maxBytes = getLargeWeightMaxBytes();
   if (!maxBytes) return false;
 

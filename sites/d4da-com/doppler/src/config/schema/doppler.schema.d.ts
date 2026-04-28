@@ -18,6 +18,15 @@ import type { LoadingConfigSchema } from './loading.schema.js';
 import type { ExecutionV1PatchSchema, ExecutionV1SessionSchema } from './execution-v1.schema.js';
 import type { SharedRuntimeConfigSchema } from './shared-runtime.schema.js';
 import type { EmulationConfigSchema } from './emulation.schema.js';
+import type { KernelPathSchema } from './kernel-path.schema.js';
+
+export interface LargeWeightConfigSchema {
+  enabled: boolean;
+  safetyRatio: number;
+  preferF16: boolean;
+  lmHeadChunkRows: number | null;
+  gpuResidentOverrides: string[] | null;
+}
 
 export interface RuntimeInferenceConfigSchema {
   prompt?: string | null;
@@ -26,7 +35,7 @@ export interface RuntimeInferenceConfigSchema {
   sampling: Record<string, unknown>;
   compute: Record<string, unknown>;
   tokenizer: Record<string, unknown>;
-  largeWeights: Record<string, unknown>;
+  largeWeights: LargeWeightConfigSchema;
   kvcache: Record<string, unknown>;
   diffusion: Record<string, unknown>;
   energy: Record<string, unknown>;
@@ -36,8 +45,8 @@ export interface RuntimeInferenceConfigSchema {
   chatTemplate: Record<string, unknown>;
   session: Partial<ExecutionV1SessionSchema>;
   executionPatch: ExecutionV1PatchSchema | Record<string, unknown>;
-  kernelPath?: unknown;
-  kernelPathSource?: 'runtime' | 'config' | 'model' | 'manifest' | 'none';
+  kernelPath?: KernelPathSchema | null;
+  kernelPathSource?: 'config' | 'model' | 'manifest' | 'execution-v1' | 'execution-v1-transform' | 'none';
   kernelPathPolicy?: Record<string, unknown> | null;
   modelOverrides?: Record<string, unknown>;
   pipeline?: Record<string, unknown> | null;
@@ -63,7 +72,16 @@ export interface RuntimeConfigSchema {
   emulation: EmulationConfigSchema;
 }
 
+/** Chat-template defaults (enabled/type/thinking tri-state) */
+export interface ChatTemplateDefaultConfigSchema {
+  enabled: boolean | null;
+  type: string | null;
+  thinking: boolean;
+}
+
 /** Default runtime configuration */
+export declare const DEFAULT_LARGE_WEIGHT_CONFIG: LargeWeightConfigSchema;
+export declare const DEFAULT_CHAT_TEMPLATE_CONFIG: ChatTemplateDefaultConfigSchema;
 export declare const DEFAULT_RUNTIME_CONFIG: RuntimeConfigSchema;
 
 /**

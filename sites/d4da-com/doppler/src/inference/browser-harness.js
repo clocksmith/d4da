@@ -33,6 +33,7 @@ import {
   normalizeWorkloadType,
   assertDiffusionPerformanceArtifact,
   toTimingNumber,
+  buildFirstLoadComposition,
   safeToFixed,
   sampleTimingNumber,
   buildCanonicalTiming,
@@ -56,6 +57,8 @@ import {
   runEnergySuite,
 } from './browser-harness-diffusion-energy-suites.js';
 import { collectTrainingArtifactsFromSuiteResult } from './browser-harness-report-helpers.js';
+import { sha256Hex } from '../utils/sha256.js';
+import { stableSortObject } from '../utils/stable-sort-object.js';
 
 const TRAINING_SUITE_MODULE_PATH = '../experimental/training/suite.js';
 let trainingSuiteModulePromise = null;
@@ -65,15 +68,6 @@ async function loadTrainingSuiteModule() {
     trainingSuiteModulePromise = import(TRAINING_SUITE_MODULE_PATH);
   }
   return trainingSuiteModulePromise;
-}
-
-/**
- * Clear the cached training suite module promise.
- * Useful for testing or when the training module needs to be re-imported
- * after configuration changes.
- */
-export function clearTrainingSuiteModule() {
-  trainingSuiteModulePromise = null;
 }
 
 export async function runTrainingSuite(options = {}) {
@@ -93,48 +87,6 @@ export {
 async function runTrainingBenchSuite(options = {}) {
   const module = await loadTrainingSuiteModule();
   return module.runTrainingBenchSuite(options);
-}
-
-export async function initializeBrowserHarness(options = {}) {
-  const { modelUrl, onProgress, log } = options;
-  if (!modelUrl) {
-    throw new Error('modelUrl is required');
-  }
-
-  const runtime = resolveRuntime(options);
-  const result = await initializeInference(modelUrl, {
-    runtime,
-    onProgress,
-    log,
-  });
-
-  return { ...result, runtime };
-}
-
-export async function saveBrowserReport(modelId, report, options = {}) {
-  return saveReport(modelId, report, options);
-}
-
-export async function runBrowserHarness(options = {}) {
-  const harness = await initializeBrowserHarness(options);
-  const reportTimestamp = resolveReportTimestamp(options.timestamp, 'runBrowserHarness timestamp');
-  const modelId = options.modelId || harness.manifest?.modelId || 'unknown';
-
-  let report = options.report || null;
-  if (!report && typeof options.buildReport === 'function') {
-    report = await options.buildReport(harness);
-  }
-  if (!report) {
-    report = {
-      modelId,
-      timestamp: reportTimestamp,
-    };
-  } else if (!report.timestamp) {
-    report = { ...report, timestamp: reportTimestamp };
-  }
-
-  const reportInfo = await saveReport(modelId, report, { timestamp: report.timestamp || reportTimestamp });
-  return { ...harness, report, reportInfo };
 }
 
 const BROWSER_WORKLOAD_SET = Object.freeze([
@@ -296,6 +248,147 @@ function resolveDispatchSuite(mode, workload) {
   return workload;
 }
 
+function stableJson(value) {
+  return JSON.stringify(stableSortObject(value)) ?? 'null';
+}
+
+function hashStableJson(value) {
+  return `sha256:${sha256Hex(stableJson(value))}`;
+}
+
+export function resolveExecutionGraphHash(manifest) {
+  const execution = manifest?.inference?.execution;
+  if (!execution || typeof execution !== 'object') {
+    return null;
+  }
+  return hashStableJson(execution);
+}
+
+function buildPerStepTokenProof(tokenIds) {
+  return tokenIds.map((tokenId, index) => ({
+    index,
+    tokenId,
+    tokenHash: hashStableJson({ index, tokenId }),
+  }));
+}
+
+function buildKvCacheTranscriptSeed(kvCache, byteProof = null) {
+  const source = kvCache && typeof kvCache === 'object' ? kvCache : null;
+  const proof = byteProof && typeof byteProof === 'object' ? byteProof : null;
+  const seed = {
+    mode: proof ? 'stats+sha256-layer-kv-bytes' : (source ? 'stats' : 'not-captured'),
+    layout: typeof source?.layout === 'string' ? source.layout : null,
+    kvDtype: typeof source?.kvDtype === 'string' ? source.kvDtype : null,
+    seqLen: Number.isFinite(source?.seqLen) ? source.seqLen : null,
+    maxSeqLen: Number.isFinite(source?.maxSeqLen) ? source.maxSeqLen : null,
+    usedBytes: Number.isFinite(source?.usedBytes) ? source.usedBytes : null,
+    allocatedBytes: Number.isFinite(source?.allocatedBytes) ? source.allocatedBytes : null,
+    counters: source?.counters ?? null,
+    byteDigestMode: typeof proof?.mode === 'string' ? proof.mode : null,
+    byteDigest: typeof proof?.digest === 'string' ? proof.digest : null,
+    byteDigests: Array.isArray(proof?.layers) ? proof.layers : null,
+  };
+  return {
+    ...seed,
+    stateHash: hashStableJson(seed),
+  };
+}
+
+export function buildReferenceTranscriptSeed(run, context = {}) {
+  const promptPayload = run.promptInput ?? run.prompt ?? null;
+  const outputText = typeof run.output === 'string' ? run.output : '';
+  const tokenIds = Array.isArray(run.tokenIds)
+    ? run.tokenIds.map((value) => Number(value)).filter((value) => Number.isInteger(value))
+    : [];
+  const promptTokenIds = Array.isArray(run.promptTokenIds)
+    ? run.promptTokenIds.map((value) => Number(value)).filter((value) => Number.isInteger(value))
+    : null;
+  const logitsDigests = Array.isArray(run.logitsDigests)
+    ? run.logitsDigests
+    : [];
+  const hasCompleteLogitsDigests = logitsDigests.length === tokenIds.length && tokenIds.length > 0;
+  const transcript = {
+    schema: 'doppler.reference-transcript/v1',
+    source: {
+      kind: 'inline-browser-suite',
+      path: 'inline',
+      hash: 'sha256:' + '0'.repeat(64),
+    },
+    executionGraphHash: context.executionGraphHash ?? null,
+    surface: 'browser-webgpu',
+    prompt: {
+      identity: typeof run.prompt === 'string' && run.prompt.trim() ? run.prompt : 'promptInput',
+      hash: hashStableJson(promptPayload),
+      tokenIdsHash: promptTokenIds ? hashStableJson(promptTokenIds) : null,
+      tokenCount: promptTokenIds ? promptTokenIds.length : null,
+    },
+    output: {
+      textHash: `sha256:${sha256Hex(outputText)}`,
+      tokensGenerated: tokenIds.length,
+      stopReason: typeof run.phase?.stopReason === 'string' ? run.phase.stopReason : 'unknown',
+      stopTokenId: Number.isInteger(run.phase?.stopTokenId) ? run.phase.stopTokenId : null,
+    },
+    tokens: {
+      ids: tokenIds,
+      generatedTokenIdsHash: hashStableJson(tokenIds),
+      generatedTextHash: `sha256:${sha256Hex(outputText)}`,
+      preview: Array.isArray(run.tokenDiagnostics?.preview) ? run.tokenDiagnostics.preview : [],
+      perStep: buildPerStepTokenProof(tokenIds),
+      coverage: {
+        mode: 'full-token-ids',
+        omitted: 0,
+      },
+    },
+    phase: {
+      prefillMs: Number.isFinite(run.phase?.prefillMs) ? run.phase.prefillMs : null,
+      decodeMs: Number.isFinite(run.phase?.decodeMs) ? run.phase.decodeMs : null,
+      prefillTokens: Number.isFinite(run.phase?.prefillTokens) ? run.phase.prefillTokens : null,
+      decodeTokens: Number.isFinite(run.phase?.decodeTokens) ? run.phase.decodeTokens : null,
+    },
+    kvCache: buildKvCacheTranscriptSeed(
+      run.phase?.kvCache ?? context.kvCache ?? null,
+      run.kvCacheByteProof ?? null
+    ),
+    logits: hasCompleteLogitsDigests ? {
+      mode: 'sha256-per-step',
+      perStepDigests: logitsDigests.map((entry) => entry.digest),
+      steps: logitsDigests,
+    } : {
+      mode: 'not-captured',
+      reason: logitsDigests.length > 0
+        ? 'Per-step logits digest count did not match generated token count.'
+        : 'Per-step logits digests were not requested for this browser harness run.',
+      perStepDigests: null,
+    },
+    tolerance: {
+      tokenPolicy: 'exact generated token IDs',
+      logitsPolicy: hasCompleteLogitsDigests
+        ? 'exact sha256 digest per generated step over finalized f32 logits before sampling'
+        : 'not captured',
+      kvPolicy: run.kvCacheByteProof
+        ? 'exact sha256 digest over used KV cache bytes by layer/key/value'
+        : 'metadata hash only; KV tensor bytes are not read back by default',
+    },
+  };
+  return {
+    ...transcript,
+    source: {
+      ...transcript.source,
+      hash: hashStableJson({
+        prompt: transcript.prompt,
+        output: transcript.output,
+        tokens: {
+          generatedTokenIdsHash: transcript.tokens.generatedTokenIdsHash,
+          generatedTextHash: transcript.tokens.generatedTextHash,
+        },
+        phase: transcript.phase,
+        kvCache: transcript.kvCache,
+        logits: transcript.logits,
+      }),
+    },
+  };
+}
+
 async function runKernelSuite(options = {}) {
   const startTime = performance.now();
   const { testHarness, initGPU } = await import('../../tests/kernels/browser/test-page.js');
@@ -324,7 +417,17 @@ async function runKernelSuite(options = {}) {
 
 async function runInferenceSuite(options = {}) {
   const startTime = performance.now();
-  const harness = await initializeSuiteModel(options);
+  const cacheMode = normalizeCacheMode(options.cacheMode);
+  const loadMode = normalizeLoadMode(options.loadMode, !!options.modelUrl, options.modelUrl);
+  const harness = await withHarnessPhase(
+    'inference.initializeSuiteModel',
+    {
+      modelId: options.modelId ?? null,
+      loadMode,
+      cacheMode,
+    },
+    () => initializeSuiteModel(options)
+  );
   const runtimeConfig = getRuntimeConfig();
   const modelType = harness.manifest?.modelType || 'transformer';
   if (options.expectedModelType === 'embedding' && modelType !== 'embedding') {
@@ -332,8 +435,6 @@ async function runInferenceSuite(options = {}) {
       `Expected an embedding model for workload "${options.workload || 'inference'}", got "${modelType}".`
     );
   }
-  const cacheMode = normalizeCacheMode(options.cacheMode);
-  const loadMode = normalizeLoadMode(options.loadMode, !!options.modelUrl, options.modelUrl);
   const safeModelLoadMs = toTimingNumber(harness.modelLoadMs, 0);
 
   let results;
@@ -464,6 +565,8 @@ async function runInferenceSuite(options = {}) {
       decodeMs: safeToFixed(run.phase.decodeMs),
       prefillTokens: Math.round(run.phase.prefillTokens),
       decodeTokens: Math.round(run.phase.decodeTokens),
+      stopReason: run.phase.stopReason ?? null,
+      stopTokenId: Number.isInteger(run.phase.stopTokenId) ? run.phase.stopTokenId : null,
       prefillTokensPerSec: safeToFixed(run.phase.prefillTokensPerSec),
       prefillTokensPerSecTtft: safeToFixed(run.phase.prefillTokensPerSecTtft),
       decodeTokensPerSec: safeToFixed(run.phase.decodeTokensPerSec),
@@ -476,6 +579,11 @@ async function runInferenceSuite(options = {}) {
       kernelPathId: run.phase.kernelPathId,
       kernelPathSource: run.phase.kernelPathSource,
       generationDiagnostics: run.tokenDiagnostics,
+      kvCache: run.phase.kvCache ?? null,
+      referenceTranscript: buildReferenceTranscriptSeed(run, {
+        executionGraphHash: resolveExecutionGraphHash(harness.manifest),
+        kvCache: run.phase.kvCache ?? null,
+      }),
       operatorDiagnostics: run.phase.operatorDiagnostics ?? null,
     };
   }
@@ -509,6 +617,11 @@ async function runInferenceSuite(options = {}) {
     source: 'doppler',
     prefillSemantics: 'internal_prefill_phase',
   });
+  const firstLoad = buildFirstLoadComposition({
+    modelLoadMs: timing.modelLoadMs,
+    firstTokenMs: timing.firstTokenMs,
+    firstResponseMs: timing.firstResponseMs,
+  });
   const metricsWithContracts = buildSuiteContractMetrics(
     options.suiteName || 'inference',
     metrics,
@@ -530,6 +643,7 @@ async function runInferenceSuite(options = {}) {
     },
     timing,
     timingDiagnostics,
+    firstLoad,
     output,
     metrics: metricsWithContracts,
     memoryStats,
@@ -584,6 +698,11 @@ async function runBenchSuite(options = {}) {
       source: 'doppler',
       prefillSemantics: 'not_applicable_training_workload',
     });
+    const firstLoad = buildFirstLoadComposition({
+      modelLoadMs: timing.modelLoadMs,
+      firstTokenMs: timing.firstTokenMs,
+      firstResponseMs: timing.firstResponseMs,
+    });
     return {
       ...trainingBench,
       modelId: trainingBench.modelId || options.modelId || options.modelUrl || 'training',
@@ -600,6 +719,7 @@ async function runBenchSuite(options = {}) {
       },
       timing,
       timingDiagnostics,
+      firstLoad,
       output: null,
       memoryStats: null,
       deviceInfo: trainingBench.deviceInfo ?? resolveDeviceInfo(),
@@ -639,7 +759,15 @@ async function runBenchSuite(options = {}) {
     };
   }
 
-  const harness = await initializeSuiteModel(options);
+  const harness = await withHarnessPhase(
+    'bench.initializeSuiteModel',
+    {
+      modelId: options.modelId ?? null,
+      loadMode,
+      cacheMode,
+    },
+    () => initializeSuiteModel(options)
+  );
   const benchRun = resolveBenchmarkRunSettings(runtimeConfig, harness.pipeline ?? harness);
   const modelType = harness.manifest?.modelType || 'transformer';
   if (options.expectedModelType === 'embedding' && modelType !== 'embedding') {
@@ -775,6 +903,9 @@ async function runBenchSuite(options = {}) {
     const gpuDecodeRecordMs = [];
     const gpuDecodeSubmitWaitMs = [];
     const gpuDecodeReadbackWaitMs = [];
+    const gpuDecodeOrchestrationMs = [];
+    const gpuPrefillRecordMs = [];
+    const gpuPrefillSubmitWaitMs = [];
     const singleTokenSubmitWaitMs = [];
     const singleTokenReadbackWaitMs = [];
     const singleTokenOrchestrationMs = [];
@@ -794,10 +925,20 @@ async function runBenchSuite(options = {}) {
     let lastBatchGuardReason = null;
     for (let i = 0; i < warmupRuns + timedRuns; i++) {
       harness.pipeline.reset?.();
-      const run = await runTextInference(harness.pipeline, runtimeConfig, {
-        ...benchRun,
-        ...(options.inferenceInput ?? {}),
-      });
+      const run = await withHarnessPhase(
+        `bench.runTextInference[${i}]`,
+        {
+          modelId: options.modelId ?? harness.manifest?.modelId ?? null,
+          loadMode,
+          cacheMode,
+          warmupRuns,
+          timedRuns,
+        },
+        () => runTextInference(harness.pipeline, runtimeConfig, {
+          ...benchRun,
+          ...(options.inferenceInput ?? {}),
+        })
+      );
       if (i === warmupRuns + timedRuns - 1) {
         generatedText = run?.output ?? null;
         generatedPromptInput = run?.promptInput ?? null;
@@ -829,6 +970,11 @@ async function runBenchSuite(options = {}) {
         if (Number.isFinite(phaseGpu?.decodeRecordMs)) gpuDecodeRecordMs.push(phaseGpu.decodeRecordMs);
         if (Number.isFinite(phaseGpu?.decodeSubmitWaitMs)) gpuDecodeSubmitWaitMs.push(phaseGpu.decodeSubmitWaitMs);
         if (Number.isFinite(phaseGpu?.decodeReadbackWaitMs)) gpuDecodeReadbackWaitMs.push(phaseGpu.decodeReadbackWaitMs);
+        if (Number.isFinite(phaseGpu?.prefillRecordMs)) gpuPrefillRecordMs.push(phaseGpu.prefillRecordMs);
+        if (Number.isFinite(phaseGpu?.prefillSubmitWaitMs)) gpuPrefillSubmitWaitMs.push(phaseGpu.prefillSubmitWaitMs);
+        if (Number.isFinite(phaseGpu?.decodeOrchestrationMs)) {
+          gpuDecodeOrchestrationMs.push(phaseGpu.decodeOrchestrationMs);
+        }
         if (Number.isFinite(phaseGpu?.singleTokenSubmitWaitMs)) singleTokenSubmitWaitMs.push(phaseGpu.singleTokenSubmitWaitMs);
         if (Number.isFinite(phaseGpu?.singleTokenReadbackWaitMs)) singleTokenReadbackWaitMs.push(phaseGpu.singleTokenReadbackWaitMs);
         if (Number.isFinite(phaseGpu?.singleTokenOrchestrationMs)) singleTokenOrchestrationMs.push(phaseGpu.singleTokenOrchestrationMs);
@@ -858,6 +1004,7 @@ async function runBenchSuite(options = {}) {
     const decodeTokensStats = computeSampleStats(decodeTokens);
     const hasGpuStats = gpuPrefillMs.length > 0 || gpuDecodeMs.length > 0 || gpuDecodeRecordMs.length > 0
       || gpuDecodeSubmitWaitMs.length > 0 || gpuDecodeReadbackWaitMs.length > 0
+      || gpuDecodeOrchestrationMs.length > 0
       || singleTokenSubmitWaitMs.length > 0 || singleTokenReadbackWaitMs.length > 0
       || singleTokenOrchestrationMs.length > 0;
     const gpuPhaseStats = hasGpuStats
@@ -867,6 +1014,9 @@ async function runBenchSuite(options = {}) {
         decodeRecordMs: computeSampleStats(gpuDecodeRecordMs),
         decodeSubmitWaitMs: computeSampleStats(gpuDecodeSubmitWaitMs),
         decodeReadbackWaitMs: computeSampleStats(gpuDecodeReadbackWaitMs),
+        decodeOrchestrationMs: computeSampleStats(gpuDecodeOrchestrationMs),
+        prefillRecordMs: computeSampleStats(gpuPrefillRecordMs),
+        prefillSubmitWaitMs: computeSampleStats(gpuPrefillSubmitWaitMs),
         singleTokenSubmitWaitMs: computeSampleStats(singleTokenSubmitWaitMs),
         singleTokenReadbackWaitMs: computeSampleStats(singleTokenReadbackWaitMs),
         singleTokenOrchestrationMs: computeSampleStats(singleTokenOrchestrationMs),
@@ -913,6 +1063,7 @@ async function runBenchSuite(options = {}) {
     metrics = {
       warmupRuns,
       timedRuns,
+      ...(Number.isFinite(benchRun?.seed) ? { seed: benchRun.seed } : {}),
       prompt: benchRun.promptLabel,
       maxTokens: benchRun.maxTokens,
       decodeTokensPerSec: sampleTimingNumber(decodeTokensPerSecStats, 'median'),
@@ -993,6 +1144,11 @@ async function runBenchSuite(options = {}) {
     source: 'doppler',
     prefillSemantics: 'internal_prefill_phase',
   });
+  const firstLoad = buildFirstLoadComposition({
+    modelLoadMs: timing.modelLoadMs,
+    firstTokenMs: timing.firstTokenMs,
+    firstResponseMs: timing.firstResponseMs,
+  });
   const metricsWithContracts = buildSuiteContractMetrics('bench', metrics, harness.manifest);
   return {
     ...summary,
@@ -1010,6 +1166,7 @@ async function runBenchSuite(options = {}) {
     },
     timing,
     timingDiagnostics,
+    firstLoad,
     output,
     metrics: metricsWithContracts,
     memoryStats,
@@ -1065,6 +1222,35 @@ function shouldCaptureDebugSnapshot(mode, runtimeConfig) {
     || logLevel === 'verbose';
 }
 
+function createHarnessPhaseError(error, phase, context = {}) {
+  const message = error?.message || String(error);
+  const wrapped = new Error(
+    `Browser harness phase "${phase}" failed: ${message}`,
+    error instanceof Error ? { cause: error } : undefined
+  );
+  wrapped.name = error?.name || 'Error';
+  if (error?.code !== undefined) {
+    wrapped.code = error.code;
+  }
+  wrapped.details = {
+    ...(error?.details && typeof error.details === 'object' ? error.details : {}),
+    harnessPhase: phase,
+    ...context,
+  };
+  return wrapped;
+}
+
+async function withHarnessPhase(phase, context, run) {
+  try {
+    return await run();
+  } catch (error) {
+    if (error?.details?.harnessPhase) {
+      throw error;
+    }
+    throw createHarnessPhaseError(error, phase, context);
+  }
+}
+
 export async function runBrowserSuite(options = {}) {
   return runWithRuntimeIsolationForSuite(async () => {
     const suiteTimestamp = resolveReportTimestamp(options.timestamp, 'runBrowserSuite timestamp');
@@ -1076,12 +1262,21 @@ export async function runBrowserSuite(options = {}) {
     if (captureDebugSnapshot) {
       clearLogHistory();
     }
-    const suiteResult = await dispatchBrowserSuite(mode, workload, {
-      ...options,
-      mode,
-      workload,
-      suite,
-    });
+    const suiteResult = await withHarnessPhase(
+      'dispatchBrowserSuite',
+      {
+        mode,
+        workload,
+        modelId: options.modelId ?? null,
+        loadMode: options.loadMode ?? null,
+      },
+      () => dispatchBrowserSuite(mode, workload, {
+        ...options,
+        mode,
+        workload,
+        suite,
+      })
+    );
     if (!suiteResult) {
       throw createUnsupportedWorkloadError(workload, { ...harnessContext, mode });
     }

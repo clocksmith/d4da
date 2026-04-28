@@ -1,0 +1,1386 @@
+{
+  "timestamp": "2026-04-15T13:53:22.037Z",
+  "benchmarkPolicy": {
+    "source": "/Users/xyz/deco/doppler/benchmarks/vendors/benchmark-policy.json",
+    "schemaVersion": 1,
+    "sourceSha256": "798ec52be7d53b74f144f99e2db4e7085ad277caa16c26f64adce4a66ae0ced3",
+    "updated": "2026-03-29"
+  },
+  "compareConfig": {
+    "source": "benchmarks/vendors/compare-engines.config.json",
+    "schemaVersion": 1,
+    "sourceSha256": "99aa4a0196a268933f9114de16e6e79f87dcfac4d3f08c553a8b051f3962ca6f",
+    "profileSource": "config",
+    "updated": "2026-03-29",
+    "defaults": {
+      "warmLoadMode": "opfs",
+      "coldLoadMode": "http"
+    }
+  },
+  "metricContract": {
+    "source": "benchmarks/vendors/compare-metrics.json",
+    "schemaVersion": 1,
+    "sourceSha256": "872666196ffdbbcfd44d7e67fedcd16eef85907b8231e3d54e9cdeecfbe77d44",
+    "updated": "2026-02-23",
+    "metrics": [
+      {
+        "id": "decodeTokensPerSec",
+        "label": "decode tok/s",
+        "unit": "tok/s",
+        "higherBetter": true,
+        "required": true
+      },
+      {
+        "id": "promptTokensPerSecToFirstToken",
+        "label": "prompt tok/s to first token",
+        "unit": "tok/s",
+        "higherBetter": true,
+        "required": true
+      },
+      {
+        "id": "firstTokenMs",
+        "label": "first token (TTFT)",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "firstResponseMs",
+        "label": "first response (first token + load)",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMs",
+        "label": "decode ms",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "totalRunMs",
+        "label": "total run ms",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "modelLoadMs",
+        "label": "model load",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMsPerTokenP50",
+        "label": "decode p50 ms/token",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMsPerTokenP95",
+        "label": "decode p95 ms/token",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      },
+      {
+        "id": "decodeMsPerTokenP99",
+        "label": "decode p99 ms/token",
+        "unit": "ms",
+        "higherBetter": false,
+        "required": true
+      }
+    ]
+  },
+  "harnesses": {
+    "doppler": {
+      "source": "benchmarks/vendors/harnesses/doppler.json",
+      "sourceSha256": "eb0baf78a49a70da8008200ee128d51b1554187659100abe425b9c822e8b8c1f",
+      "requiredMetrics": [
+        "decodeTokensPerSec",
+        "promptTokensPerSecToFirstToken",
+        "firstTokenMs",
+        "firstResponseMs",
+        "decodeMs",
+        "totalRunMs",
+        "modelLoadMs",
+        "decodeMsPerTokenP50",
+        "decodeMsPerTokenP95",
+        "decodeMsPerTokenP99"
+      ]
+    },
+    "transformersjs": {
+      "source": "benchmarks/vendors/harnesses/transformersjs.json",
+      "sourceSha256": "d4b4a4065403ade86bfd3636618bd9fd7e390a382e622b78b545c310a5f0ac52",
+      "requiredMetrics": [
+        "decodeTokensPerSec",
+        "promptTokensPerSecToFirstToken",
+        "firstTokenMs",
+        "firstResponseMs",
+        "decodeMs",
+        "totalRunMs",
+        "modelLoadMs",
+        "decodeMsPerTokenP50",
+        "decodeMsPerTokenP95",
+        "decodeMsPerTokenP99"
+      ]
+    }
+  },
+  "runtimeConfig": {
+    "compareProfileRuntimeProfiles": {
+      "throughput": {
+        "runtimeProfileId": "profiles/gemma4-e2b-throughput",
+        "source": "src/config/runtime/profiles/gemma4-e2b-throughput.json",
+        "sourceSha256": "d6ecd475a538725f46839f77d17746639f16a5ad19b000c0c6e1053d0c39e4af",
+        "resolvedRuntimeSha256": "1603898a1b53b8f7be6ef3d6964741ebc3f454fd05aeeb8ae82db7e243ae79e4"
+      }
+    },
+    "overrideProvided": false,
+    "runtimeConfigSha256": null,
+    "compareProfileSchemaVersion": 1
+  },
+  "compareLane": {
+    "declared": "performance_comparable",
+    "reason": null,
+    "allowNonComparableLane": false
+  },
+  "dopplerModelId": "gemma-4-e2b-it-q4k-ehf16-af32",
+  "dopplerDtype": null,
+  "dopplerModelSource": {
+    "source": "local",
+    "locator": "gemma-4-e2b-it-q4k-ehf16-af32",
+    "modelUrl": "file:///Users/xyz/deco/doppler/models/local/gemma-4-e2b-it-q4k-ehf16-af32",
+    "modelBaseDir": "local",
+    "manifestSource": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
+    "manifestSha256": "7e871ae19680a73c108ba784b25a5fa2a0b0ff2c669a6b7e081dabde9b54885c",
+    "registrySource": null
+  },
+  "dopplerManifestPreflight": {
+    "manifestSource": "models/local/gemma-4-e2b-it-q4k-ehf16-af32/manifest.json",
+    "manifestSha256": "7e871ae19680a73c108ba784b25a5fa2a0b0ff2c669a6b7e081dabde9b54885c",
+    "requiredInferenceFieldsArtifact": {
+      "schemaVersion": 1,
+      "source": "doppler",
+      "scope": "manifest",
+      "label": "gemma-4-e2b-it-q4k-ehf16-af32.manifest.inference",
+      "ok": true,
+      "checks": [
+        {
+          "id": "gemma-4-e2b-it-q4k-ehf16-af32.manifest.inference.requiredInferenceFields",
+          "ok": true
+        }
+      ],
+      "errors": [],
+      "stats": {
+        "fieldCases": 44,
+        "nullableCases": 23,
+        "nonNullableCases": 21
+      }
+    },
+    "executionContractArtifact": {
+      "schemaVersion": 1,
+      "source": "doppler",
+      "ok": true,
+      "checks": [
+        {
+          "id": "gemma-4-e2b-it-q4k-ehf16-af32.steps",
+          "ok": true
+        },
+        {
+          "id": "gemma-4-e2b-it-q4k-ehf16-af32.session",
+          "ok": true
+        }
+      ],
+      "errors": [],
+      "session": {
+        "layout": "contiguous",
+        "disableCommandBatching": false,
+        "decodeBatchSize": 8,
+        "headDim": 256,
+        "kvLen": 131072,
+        "coldQuantMode": "none",
+        "contiguousQuantMode": "none"
+      },
+      "steps": {
+        "total": 41,
+        "attention": 3,
+        "attentionPhases": {
+          "prefill": 2,
+          "decode": 1,
+          "both": 0
+        }
+      }
+    },
+    "ok": true,
+    "errors": []
+  },
+  "dopplerSurface": "node",
+  "dopplerKernelPath": "manifest-default",
+  "dopplerKernelPathSource": "manifest-default",
+  "decodeProfile": "parity",
+  "dopplerBatchSize": 1,
+  "dopplerReadbackInterval": 1,
+  "dopplerTokensPerReadback": 1,
+  "tjsModelId": "onnx-community/gemma-4-E2B-it-ONNX",
+  "transformersjsDtype": "q4f16",
+  "transformersjsModelSource": "compare-profile",
+  "transformersjsDtypeSource": "catalog-model",
+  "transformersjsBenchmarkCatalog": {
+    "source": "models/catalog.json",
+    "sourceSha256": "4d61e4019a89d2f04f2afe84d22992003caa55ddec6127d059f6e17932d3fbd2",
+    "updatedAt": "2026-04-14",
+    "sourceModelId": "gemma-4-e2b-it-q4k-ehf16-af32"
+  },
+  "mode": "compute",
+  "prompt": "<bos><|turn>user\nThe sky is clear and beautiful.<turn|>\n<|turn>model\n",
+  "maxTokens": 64,
+  "warmupRuns": 1,
+  "runs": 3,
+  "seed": 12345,
+  "workload": {
+    "id": null,
+    "prefillTokenTarget": null,
+    "prefillTokenSource": "explicit-prompt",
+    "prefillTokenSemantics": "model_input_tokens",
+    "promptTokenizerLocator": null,
+    "promptTokenizerResolutionSource": null,
+    "decodeTokenTarget": 64
+  },
+  "environment": {
+    "host": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "nodeVersion": "v22.20.0"
+    },
+    "browser": {
+      "executable": null,
+      "baseUrl": null,
+      "channel": "chromium"
+    }
+  },
+  "comparatorStack": {
+    "transformersjs": {
+      "requestedMajor": "4",
+      "runner": {
+        "source": "benchmarks/runners/transformersjs-runner.html",
+        "sourceSha256": "b50d407e14e53a2ab8284f0ed3bed925e9fb586ee4f3dfad9b72b5a993c8ae4c"
+      },
+      "library": {
+        "packageName": "@huggingface/transformers",
+        "version": "4.0.1",
+        "source": "node_modules/@huggingface/transformers/package.json",
+        "sourceSha256": "09376637271b647f70c2c7115fd8066b93619663ed3529af2f87034816b7deeb"
+      },
+      "onnxruntime": {
+        "web": {
+          "version": "1.25.0-dev.20260327-722743c0e2",
+          "dependencyOnCommon": "1.24.0-dev.20251116-b39e144322",
+          "source": "node_modules/@huggingface/transformers/node_modules/onnxruntime-web/package.json",
+          "sourceSha256": "ce0d5c5019f48e407af3bf52eabb1eb61a6b82b7b7e7fe3467efafe88411a694",
+          "importPath": "/node_modules/@huggingface/transformers/node_modules/onnxruntime-web/dist/ort.webgpu.min.mjs"
+        },
+        "common": {
+          "version": "1.24.0-dev.20251116-b39e144322",
+          "source": "node_modules/@huggingface/transformers/node_modules/onnxruntime-common/package.json",
+          "sourceSha256": "0b2e5d9ae190f993bb898c752ca0168a97124d980fa66e77738944bc37989106",
+          "importPath": "/node_modules/@huggingface/transformers/node_modules/onnxruntime-common/dist/esm/index.js"
+        }
+      }
+    }
+  },
+  "timeoutMs": 600000,
+  "dopplerTimeoutMs": 600000,
+  "tjsTimeoutMs": 600000,
+  "loadModeResolution": {
+    "sharedOverride": null,
+    "warm": "opfs",
+    "cold": "http"
+  },
+  "methodology": {
+    "promptTokensPerSecToFirstToken": "prompt_tokens / firstTokenMs",
+    "prefillPhaseMs": {
+      "doppler": "available inside Doppler payload timing.prefillMs as internal_prefill_phase",
+      "transformersjs": "excluded from compare contract because runner prefillMs is a ttft_proxy"
+    },
+    "deterministicDecoding": {
+      "seed": 12345,
+      "temperature": 0,
+      "topK": 1,
+      "topP": 1,
+      "repetitionPenalty": 1,
+      "greedyThreshold": 0.01
+    },
+    "promptParity": {
+      "dopplerChatTemplateEnabled": false,
+      "transformersChatTemplateEquivalent": "raw-prompt"
+    },
+    "loadMode": null,
+    "cacheSemantics": {
+      "warm": "Prime engine cache before timed run, then run from local persistent cache only (loadMode=opfs; Doppler node runtime cache; TJS persistent browser cache).",
+      "cold": "Wipe engine-specific persistent cache state before run (loadMode=http; Doppler node runtime cache/profile wipe; TJS profile wipe)."
+    },
+    "formats": {
+      "doppler": "rdrr",
+      "transformersjs": "onnx",
+      "safetensorsSourceId": "google/gemma-4-e2b-it"
+    },
+    "dopplerDecodeCadence": {
+      "batchSize": 1,
+      "readbackInterval": 1,
+      "stopCheckMode": "per-token",
+      "disableMultiTokenDecode": true,
+      "speculationMode": "none",
+      "tokensPerReadback": 1
+    },
+    "transformersjsDecodeCadence": {
+      "streamerCallbackGranularityTokens": 1,
+      "readbackControl": "runtime-internal"
+    }
+  },
+  "sections": {
+    "compute": {
+      "parity": {
+        "cacheMode": "warm",
+        "loadMode": "opfs",
+        "pairedComparable": false,
+        "invalidReason": "doppler-failed",
+        "promptTokens": {
+          "target": null,
+          "doppler": null,
+          "transformersjs": 16,
+          "ok": false,
+          "invalidReason": "missing-prompt-token-count"
+        },
+        "doppler": {
+          "failed": true,
+          "env": {
+            "library": "doppler"
+          },
+          "error": {
+            "message": "Could not parse strict JSON payload from Doppler (warm). Full output tail:\nnference.layerPattern.computeGlobalLayers.every_n_offset\",\n            \"ok\": true\n          },\n          {\n            \"id\": \"inference.layerPattern.computeGlobalLayers.every_n_negative_offset\",\n            \"ok\": true\n          }\n        ],\n        \"errors\": [],\n        \"stats\": {\n          \"patternKindRules\": 4,\n          \"layerTypeRules\": 6,\n          \"patternKindContexts\": 16,\n          \"layerTypeContexts\": 12\n        }\n      },\n      \"requiredInferenceFieldsArtifact\": null\n    },\n    \"memoryStats\": {\n      \"used\": 11633861888,\n      \"pool\": {\n        \"allocations\": 32979,\n        \"reuses\": 15282,\n        \"totalBytesAllocated\": 12307864064,\n        \"peakBytesAllocated\": 11569931520,\n        \"currentBytesAllocated\": 11560461568,\n        \"totalBytesRequested\": 10372736512,\n        \"peakBytesRequested\": 9814426624,\n        \"currentBytesRequested\": 9808251904,\n        \"activeBuffers\": 1569,\n        \"pooledBuffers\": 64,\n        \"budgetMaxBytes\": 0,\n        \"budgetUtilization\": 0,\n        \"hitRate\": \"31.7%\"\n      },\n      \"kvCache\": {\n        \"theoretical\": 73400320,\n        \"allocated\": 73400320,\n        \"used\": 1075200,\n        \"efficiency\": 0.0146484375,\n        \"seqLen\": 25,\n        \"maxSeqLen\": 4096,\n        \"layout\": \"contiguous\"\n      }\n    },\n    \"deviceInfo\": {\n      \"hasSubgroups\": true,\n      \"hasSubgroupsF16\": true,\n      \"hasF16\": true,\n      \"hasTimestampQuery\": true,\n      \"maxBufferSize\": 4294967295,\n      \"maxWorkgroupSize\": 1024,\n      \"maxWorkgroupStorageSize\": 32768,\n      \"adapterInfo\": {\n        \"vendor\": \"apple\",\n        \"architecture\": \"metal-3\",\n        \"device\": \"apple-m3\",\n        \"description\": \"Metal driver on macOS Version 26.3 (Build 25D125)\"\n      },\n      \"submitProbeMs\": 1.5559170000000222\n    },\n    \"pipeline\": null,\n    \"mode\": \"bench\",\n    \"workload\": \"inference\",\n    \"debugSnapshot\": null,\n    \"reportInfo\": {\n      \"backend\": \"node-fs\",\n      \"path\": \"reports/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-15T13-54-15.983Z.json\"\n    }\n  }\n}\n",
+            "code": null,
+            "signal": null,
+            "killed": false,
+            "stderrTail": ""
+          }
+        },
+        "transformersjs": {
+          "modelId": "onnx-community/gemma-4-E2B-it-ONNX",
+          "seed": 12345,
+          "generatedText": "That sounds lovely! What a wonderful way to start or end the day.\n\nIs there anything else you'd like to share or talk about? For example, are you:\n\n* **Looking for a description** of what the weather might feel like?\n* **Sharing a feeling** or mood?\n*",
+          "modelLoadMs": 4605.2249999940395,
+          "warmupRuns": 1,
+          "timedRuns": 3,
+          "prompt": "<bos><|turn>user\nThe sky is clear and beautiful.<turn|>\n<|turn>model\n",
+          "promptRendered": "<bos><|turn>user\nThe sky is clear and beautiful.<turn|>\n<|turn>model\n",
+          "useChatTemplate": false,
+          "maxNewTokens": 64,
+          "sampling": {
+            "temperature": 0,
+            "topK": 1,
+            "topP": 1,
+            "doSample": false
+          },
+          "cacheMode": "warm",
+          "loadMode": "opfs",
+          "timing": {
+            "modelLoadMs": 4605.2249999940395,
+            "firstTokenMs": 89.51999998092651,
+            "firstResponseMs": 4694.744999974966,
+            "prefillMs": 89.51999998092651,
+            "decodeMs": 1995.2900000214577,
+            "totalRunMs": 2084.625,
+            "decodeTokensPerSec": 31.57435761183712,
+            "promptTokensPerSecToFirstToken": 178.7310098682867,
+            "prefillTokensPerSec": 178.7310098682867,
+            "prefillTokensPerSecTtft": 178.7310098682867,
+            "decodeMsPerTokenP50": 31.109999984502792,
+            "decodeMsPerTokenP95": 31.928000009059907,
+            "decodeMsPerTokenP99": 37.8119999969007,
+            "cacheMode": "warm",
+            "loadMode": "opfs"
+          },
+          "timingDiagnostics": {
+            "schemaVersion": 1,
+            "source": "transformers.js",
+            "semantics": {
+              "modelLoadMs": "model initialization/load before generation",
+              "firstTokenMs": "ttft from generation start",
+              "firstResponseMs": "modelLoadMs + firstTokenMs",
+              "prefillMs": "ttft_proxy",
+              "decodeMs": "time after first token",
+              "totalRunMs": "prefillMs + decodeMs"
+            },
+            "componentsMs": {
+              "modelLoadMs": 4605.22,
+              "firstTokenMs": 89.52,
+              "firstResponseMs": 4694.74,
+              "prefillMs": 89.52,
+              "decodeMs": 1995.29,
+              "totalRunMs": 2084.63
+            },
+            "sumsMs": {
+              "firstResponseFromLoadAndFirstTokenMs": 4694.74,
+              "runFromPrefillAndDecodeMs": 2084.81
+            },
+            "residualsMs": {
+              "firstResponseResidualMs": 0,
+              "runResidualMs": -0.18
+            },
+            "consistent": {
+              "firstResponse": true,
+              "totalRun": true
+            }
+          },
+          "deviceInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "0x0000",
+            "description": "Apple M3",
+            "hasF16": true,
+            "hasSubgroups": true,
+            "hasTimestampQuery": true
+          },
+          "metrics": {
+            "decodeTokensPerSec": 31.57435761183712,
+            "promptTokensPerSecToFirstToken": 178.7310098682867,
+            "prefillTokensPerSec": 178.7310098682867,
+            "firstTokenMs": 89.51999998092651,
+            "firstResponseMs": 4694.744999974966,
+            "prefillMs": 89.51999998092651,
+            "decodeMs": 1995.2900000214577,
+            "totalRunMs": 2084.625,
+            "modelLoadMs": 4605.2249999940395,
+            "decodeMsPerTokenP50": 31.109999984502792,
+            "decodeMsPerTokenP95": 31.928000009059907,
+            "decodeMsPerTokenP99": 37.8119999969007,
+            "ort_profiled_total_ms": 0,
+            "ort_profiled_event_count": 0,
+            "ort_top_op_total_ms": null
+          },
+          "runs": [
+            {
+              "ttftMs": 89.33499997854233,
+              "totalMs": 2084.625,
+              "decodeMs": 1995.2900000214577,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 16,
+              "tokensPerSec": 30.7009654014511,
+              "decodeTokensPerSec": 31.57435761183712,
+              "prefillTokensPerSecTtft": 179.10113621585148,
+              "prefillTokensPerSec": 179.10113621585148,
+              "perTokenMs": [
+                30.78499999642372,
+                30.440000027418137,
+                30.11999997496605,
+                65.9500000178814,
+                30.650000005960464,
+                30.509999990463257,
+                30.514999985694885,
+                30.38000002503395,
+                30.679999977350235,
+                30.625,
+                30.950000017881393,
+                30.40999999642372,
+                30.62999999523163,
+                30.55000001192093,
+                30.49499997496605,
+                30.490000009536743,
+                30.759999990463257,
+                30.855000019073486,
+                30.984999984502792,
+                30.75,
+                31.055000007152557,
+                31.259999990463257,
+                31.92500001192093,
+                30.680000007152557,
+                30.894999980926514,
+                30.844999998807907,
+                31.344999998807907,
+                31.12000000476837,
+                31.025000005960464,
+                31.12000000476837,
+                31.020000010728836,
+                31.060000002384186,
+                31.604999989271164,
+                30.905000001192093,
+                30.810000002384186,
+                30.37999999523163,
+                31.055000007152557,
+                31.439999997615814,
+                31.37999999523163,
+                31.12000000476837,
+                31.189999997615814,
+                31.354999989271164,
+                31.00499999523163,
+                30.46000000834465,
+                31.4200000166893,
+                31.349999994039536,
+                31.155000001192093,
+                31.280000001192093,
+                31.62999999523163,
+                31.23999997973442,
+                31.530000001192093,
+                32.605000019073486,
+                31.484999984502792,
+                31.270000010728836,
+                33.974999994039536,
+                31.610000014305115,
+                31.694999992847443,
+                31.435000002384186,
+                31.71500000357628,
+                31.109999984502792,
+                31.80000001192093,
+                31.729999989271164,
+                31.53999999165535
+              ]
+            },
+            {
+              "ttftMs": 90.52500000596046,
+              "totalMs": 2096.7549999952316,
+              "decodeMs": 2006.2299999892712,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 16,
+              "tokensPerSec": 30.523356329254273,
+              "decodeTokensPerSec": 31.40218220260733,
+              "prefillTokensPerSecTtft": 176.7467550284066,
+              "prefillTokensPerSec": 176.7467550284066,
+              "perTokenMs": [
+                30.62999999523163,
+                30.355000019073486,
+                30.584999978542328,
+                30.46500000357628,
+                30.689999997615814,
+                30.515000015497208,
+                30.424999982118607,
+                30.03499999642372,
+                30.555000007152557,
+                30.84000000357628,
+                31.189999997615814,
+                30.96000000834465,
+                30.474999994039536,
+                30.53499999642372,
+                30.819999992847443,
+                30.435000002384186,
+                30.87000000476837,
+                30.650000005960464,
+                30.849999994039536,
+                31.0450000166893,
+                31.399999976158142,
+                31.240000009536743,
+                31.12999999523163,
+                30.63500002026558,
+                30.899999976158142,
+                30.75,
+                31.00500002503395,
+                31.189999997615814,
+                31.349999994039536,
+                31.280000001192093,
+                31.060000002384186,
+                30.899999976158142,
+                31.110000014305115,
+                31.28999999165535,
+                31.280000001192093,
+                31.525000005960464,
+                31.314999997615814,
+                31.25,
+                31.110000014305115,
+                30.609999984502792,
+                30.700000017881393,
+                31.109999984502792,
+                30.814999997615814,
+                31.2950000166893,
+                31.15999999642372,
+                31.21500000357628,
+                31.274999976158142,
+                30.5,
+                31.50500002503395,
+                31.28999999165535,
+                31.564999997615814,
+                83.56000000238419,
+                31.394999980926514,
+                31.615000009536743,
+                31.530000001192093,
+                30.67500001192093,
+                31.12999999523163,
+                31.28499999642372,
+                31.294999986886978,
+                31.13000002503395,
+                31.729999989271164,
+                31.44999998807907,
+                31.63000002503395
+              ]
+            },
+            {
+              "ttftMs": 89.51999998092651,
+              "totalMs": 2052.6349999904633,
+              "decodeMs": 1963.1150000095367,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 16,
+              "tokensPerSec": 31.179435213906686,
+              "decodeTokensPerSec": 32.091854017565936,
+              "prefillTokensPerSecTtft": 178.7310098682867,
+              "prefillTokensPerSec": 178.7310098682867,
+              "perTokenMs": [
+                30.895000010728836,
+                30.775000005960464,
+                30.405000001192093,
+                30.2049999833107,
+                30.320000022649765,
+                30.464999973773956,
+                30.365000009536743,
+                30.21500000357628,
+                30.645000010728836,
+                30.875,
+                30.389999985694885,
+                30.125,
+                30.555000007152557,
+                30.544999986886978,
+                30.655000001192093,
+                30.475000023841858,
+                30.90499997138977,
+                32.24500000476837,
+                31.05000001192093,
+                30.389999985694885,
+                31.060000002384186,
+                31.12000000476837,
+                31.140000015497208,
+                30.669999986886978,
+                31.2950000166893,
+                32.30999997258186,
+                31.610000014305115,
+                30.775000005960464,
+                31.930000007152557,
+                31.28499999642372,
+                31.40999999642372,
+                31.014999985694885,
+                31.21000000834465,
+                31.82499998807907,
+                31.5450000166893,
+                30.875,
+                31.314999997615814,
+                31.564999997615814,
+                31.025000005960464,
+                30.919999986886978,
+                31.13500002026558,
+                31.32499998807907,
+                31.219999998807907,
+                30.71000000834465,
+                31.064999997615814,
+                31.25,
+                31.12000000476837,
+                30.944999992847443,
+                32.00499999523163,
+                31.969999998807907,
+                31.794999986886978,
+                30.940000027418137,
+                31.439999997615814,
+                31.57499998807907,
+                31.810000002384186,
+                31.37999999523163,
+                31.694999992847443,
+                31.640000015497208,
+                33.34000000357628,
+                31.060000002384186,
+                31.530000001192093,
+                31.78499999642372,
+                31.854999989271164
+              ]
+            }
+          ],
+          "env": {
+            "library": "transformers.js",
+            "version": "4.x",
+            "device": "webgpu",
+            "browserUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+            "browserPlatform": "MacIntel",
+            "browserLanguage": "en-US",
+            "browserVendor": "Google Inc.",
+            "dtype": "q4f16",
+            "requestedDtype": "q4f16",
+            "dtypeFallbackUsed": false,
+            "executionProviderMode": "webgpu-only",
+            "executionProviderFallbackUsed": false,
+            "ortProxyMode": "off",
+            "ortProxyFallbackUsed": false,
+            "runnerKind": "pipeline_text_generation",
+            "modelArchitecture": null,
+            "webgpuBackend": "metal",
+            "browserExecutable": null
+          },
+          "profiling": {
+            "enabled": false,
+            "topN": 20,
+            "ort": {
+              "sessionCount": 0,
+              "endedCount": 0,
+              "sessions": []
+            },
+            "ortConsole": {
+              "eventCount": 0,
+              "durationEventCount": 0,
+              "totalDurationMs": 0,
+              "topOperations": [],
+              "categories": [],
+              "parseErrorCount": 0,
+              "rawLogCount": 0,
+              "enabled": false,
+              "topN": 20
+            }
+          },
+          "generationConfig": {
+            "strictDeterministicGreedy": true,
+            "modelDefaults": {
+              "do_sample": true,
+              "temperature": 1,
+              "top_k": 64,
+              "top_p": 0.95
+            }
+          },
+          "memoryInfo": {
+            "before": {
+              "usedJSHeapSize": 81400000,
+              "totalJSHeapSize": 91700000,
+              "jsHeapSizeLimit": 3760000000
+            },
+            "after": {
+              "usedJSHeapSize": 81400000,
+              "totalJSHeapSize": 91700000,
+              "jsHeapSizeLimit": 3760000000
+            }
+          },
+          "benchmarkPolicy": {
+            "source": "/Users/xyz/deco/doppler/benchmarks/vendors/benchmark-policy.json",
+            "schemaVersion": 1,
+            "updated": "2026-03-29"
+          },
+          "determinism": {
+            "seed": 12345,
+            "decoding": {
+              "do_sample": false,
+              "temperature": 0,
+              "topK": 1,
+              "topP": 1
+            }
+          },
+          "cachePrime": {
+            "enabled": true,
+            "primed": true,
+            "primeMs": 38976.889999985695
+          },
+          "firstLoad": {
+            "schemaVersion": 1,
+            "semantics": {
+              "browserLaunchMs": "node launch request -> browser/context ready",
+              "pageReadyMs": "runner navigation + startup",
+              "cachePrimeMs": "untimed warm-opfs prefetch/load pass",
+              "modelLoadMs": "model initialization/load before generation",
+              "firstTokenMs": "ttft from generation start",
+              "firstResponseMs": "modelLoadMs + firstTokenMs",
+              "harnessWarmStartToFirstResponseMs": "pageReadyMs + cachePrimeMs + firstResponseMs",
+              "endToEndFirstResponseMs": "browserLaunchMs + pageReadyMs + cachePrimeMs + firstResponseMs"
+            },
+            "componentsMs": {
+              "browserLaunchMs": 456.78,
+              "pageReadyMs": 72.21,
+              "cachePrimeMs": 38976.89,
+              "modelLoadMs": 4605.22,
+              "firstTokenMs": 89.52,
+              "firstResponseMs": 4694.74
+            },
+            "sumsMs": {
+              "firstResponseFromLoadAndFirstTokenMs": 4694.74,
+              "harnessWarmStartToFirstResponseMs": 43743.84,
+              "endToEndFirstResponseMs": 44200.62
+            },
+            "residualsMs": {
+              "firstResponseResidualMs": 0
+            },
+            "consistent": {
+              "firstResponse": true
+            },
+            "mode": {
+              "cachePrimeEnabled": true,
+              "cachePrimePrimed": true,
+              "strictWarmOpfs": true
+            }
+          },
+          "environment": {
+            "host": {
+              "platform": "darwin",
+              "arch": "arm64",
+              "nodeVersion": "v22.20.0",
+              "osRelease": "25.3.0",
+              "cpuModel": "Apple M3"
+            },
+            "browser": {
+              "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+              "platform": "MacIntel",
+              "language": "en-US",
+              "vendor": "Google Inc.",
+              "executable": null,
+              "channel": null
+            },
+            "gpu": {
+              "api": "webgpu",
+              "backend": "metal",
+              "vendor": "apple",
+              "architecture": "metal-3",
+              "device": "0x0000",
+              "description": "Apple M3",
+              "hasF16": true,
+              "hasSubgroups": true,
+              "hasTimestampQuery": true
+            },
+            "runtime": {
+              "library": "transformers.js",
+              "version": "4.x",
+              "surface": "browser",
+              "device": "webgpu",
+              "dtype": "q4f16",
+              "requestedDtype": "q4f16",
+              "executionProviderMode": "webgpu-only",
+              "cacheMode": "warm",
+              "loadMode": "opfs",
+              "persistentContextRequired": true,
+              "persistentContextUsed": true,
+              "crashRecoveryArgsUsed": false
+            }
+          }
+        }
+      },
+      "throughput": {
+        "cacheMode": "warm",
+        "loadMode": "opfs",
+        "pairedComparable": false,
+        "invalidReason": "doppler-failed",
+        "promptTokens": {
+          "target": null,
+          "doppler": null,
+          "transformersjs": 16,
+          "ok": false,
+          "invalidReason": "missing-prompt-token-count"
+        },
+        "doppler": {
+          "failed": true,
+          "env": {
+            "library": "doppler"
+          },
+          "error": {
+            "message": "Could not parse strict JSON payload from Doppler (warm). Full output tail:\ninference.layerPattern.computeGlobalLayers.every_n_offset\",\n            \"ok\": true\n          },\n          {\n            \"id\": \"inference.layerPattern.computeGlobalLayers.every_n_negative_offset\",\n            \"ok\": true\n          }\n        ],\n        \"errors\": [],\n        \"stats\": {\n          \"patternKindRules\": 4,\n          \"layerTypeRules\": 6,\n          \"patternKindContexts\": 16,\n          \"layerTypeContexts\": 12\n        }\n      },\n      \"requiredInferenceFieldsArtifact\": null\n    },\n    \"memoryStats\": {\n      \"used\": 11633861888,\n      \"pool\": {\n        \"allocations\": 32979,\n        \"reuses\": 15282,\n        \"totalBytesAllocated\": 12307864064,\n        \"peakBytesAllocated\": 11569931520,\n        \"currentBytesAllocated\": 11560461568,\n        \"totalBytesRequested\": 10372736512,\n        \"peakBytesRequested\": 9814426624,\n        \"currentBytesRequested\": 9808251904,\n        \"activeBuffers\": 1569,\n        \"pooledBuffers\": 64,\n        \"budgetMaxBytes\": 0,\n        \"budgetUtilization\": 0,\n        \"hitRate\": \"31.7%\"\n      },\n      \"kvCache\": {\n        \"theoretical\": 73400320,\n        \"allocated\": 73400320,\n        \"used\": 1075200,\n        \"efficiency\": 0.0146484375,\n        \"seqLen\": 25,\n        \"maxSeqLen\": 4096,\n        \"layout\": \"contiguous\"\n      }\n    },\n    \"deviceInfo\": {\n      \"hasSubgroups\": true,\n      \"hasSubgroupsF16\": true,\n      \"hasF16\": true,\n      \"hasTimestampQuery\": true,\n      \"maxBufferSize\": 4294967295,\n      \"maxWorkgroupSize\": 1024,\n      \"maxWorkgroupStorageSize\": 32768,\n      \"adapterInfo\": {\n        \"vendor\": \"apple\",\n        \"architecture\": \"metal-3\",\n        \"device\": \"apple-m3\",\n        \"description\": \"Metal driver on macOS Version 26.3 (Build 25D125)\"\n      },\n      \"submitProbeMs\": 1.836041000000023\n    },\n    \"pipeline\": null,\n    \"mode\": \"bench\",\n    \"workload\": \"inference\",\n    \"debugSnapshot\": null,\n    \"reportInfo\": {\n      \"backend\": \"node-fs\",\n      \"path\": \"reports/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-15T13-54-28.046Z.json\"\n    }\n  }\n}\n",
+            "code": null,
+            "signal": null,
+            "killed": false,
+            "stderrTail": ""
+          }
+        },
+        "transformersjs": {
+          "modelId": "onnx-community/gemma-4-E2B-it-ONNX",
+          "seed": 12345,
+          "generatedText": "That sounds lovely! What a wonderful way to start or end the day.\n\nIs there anything else you'd like to share or talk about? For example, are you:\n\n* **Looking for a description** of what the weather might feel like?\n* **Sharing a feeling** or mood?\n*",
+          "modelLoadMs": 4605.2249999940395,
+          "warmupRuns": 1,
+          "timedRuns": 3,
+          "prompt": "<bos><|turn>user\nThe sky is clear and beautiful.<turn|>\n<|turn>model\n",
+          "promptRendered": "<bos><|turn>user\nThe sky is clear and beautiful.<turn|>\n<|turn>model\n",
+          "useChatTemplate": false,
+          "maxNewTokens": 64,
+          "sampling": {
+            "temperature": 0,
+            "topK": 1,
+            "topP": 1,
+            "doSample": false
+          },
+          "cacheMode": "warm",
+          "loadMode": "opfs",
+          "timing": {
+            "modelLoadMs": 4605.2249999940395,
+            "firstTokenMs": 89.51999998092651,
+            "firstResponseMs": 4694.744999974966,
+            "prefillMs": 89.51999998092651,
+            "decodeMs": 1995.2900000214577,
+            "totalRunMs": 2084.625,
+            "decodeTokensPerSec": 31.57435761183712,
+            "promptTokensPerSecToFirstToken": 178.7310098682867,
+            "prefillTokensPerSec": 178.7310098682867,
+            "prefillTokensPerSecTtft": 178.7310098682867,
+            "decodeMsPerTokenP50": 31.109999984502792,
+            "decodeMsPerTokenP95": 31.928000009059907,
+            "decodeMsPerTokenP99": 37.8119999969007,
+            "cacheMode": "warm",
+            "loadMode": "opfs"
+          },
+          "timingDiagnostics": {
+            "schemaVersion": 1,
+            "source": "transformers.js",
+            "semantics": {
+              "modelLoadMs": "model initialization/load before generation",
+              "firstTokenMs": "ttft from generation start",
+              "firstResponseMs": "modelLoadMs + firstTokenMs",
+              "prefillMs": "ttft_proxy",
+              "decodeMs": "time after first token",
+              "totalRunMs": "prefillMs + decodeMs"
+            },
+            "componentsMs": {
+              "modelLoadMs": 4605.22,
+              "firstTokenMs": 89.52,
+              "firstResponseMs": 4694.74,
+              "prefillMs": 89.52,
+              "decodeMs": 1995.29,
+              "totalRunMs": 2084.63
+            },
+            "sumsMs": {
+              "firstResponseFromLoadAndFirstTokenMs": 4694.74,
+              "runFromPrefillAndDecodeMs": 2084.81
+            },
+            "residualsMs": {
+              "firstResponseResidualMs": 0,
+              "runResidualMs": -0.18
+            },
+            "consistent": {
+              "firstResponse": true,
+              "totalRun": true
+            }
+          },
+          "deviceInfo": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "0x0000",
+            "description": "Apple M3",
+            "hasF16": true,
+            "hasSubgroups": true,
+            "hasTimestampQuery": true
+          },
+          "metrics": {
+            "decodeTokensPerSec": 31.57435761183712,
+            "promptTokensPerSecToFirstToken": 178.7310098682867,
+            "prefillTokensPerSec": 178.7310098682867,
+            "firstTokenMs": 89.51999998092651,
+            "firstResponseMs": 4694.744999974966,
+            "prefillMs": 89.51999998092651,
+            "decodeMs": 1995.2900000214577,
+            "totalRunMs": 2084.625,
+            "modelLoadMs": 4605.2249999940395,
+            "decodeMsPerTokenP50": 31.109999984502792,
+            "decodeMsPerTokenP95": 31.928000009059907,
+            "decodeMsPerTokenP99": 37.8119999969007,
+            "ort_profiled_total_ms": 0,
+            "ort_profiled_event_count": 0,
+            "ort_top_op_total_ms": null
+          },
+          "runs": [
+            {
+              "ttftMs": 89.33499997854233,
+              "totalMs": 2084.625,
+              "decodeMs": 1995.2900000214577,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 16,
+              "tokensPerSec": 30.7009654014511,
+              "decodeTokensPerSec": 31.57435761183712,
+              "prefillTokensPerSecTtft": 179.10113621585148,
+              "prefillTokensPerSec": 179.10113621585148,
+              "perTokenMs": [
+                30.78499999642372,
+                30.440000027418137,
+                30.11999997496605,
+                65.9500000178814,
+                30.650000005960464,
+                30.509999990463257,
+                30.514999985694885,
+                30.38000002503395,
+                30.679999977350235,
+                30.625,
+                30.950000017881393,
+                30.40999999642372,
+                30.62999999523163,
+                30.55000001192093,
+                30.49499997496605,
+                30.490000009536743,
+                30.759999990463257,
+                30.855000019073486,
+                30.984999984502792,
+                30.75,
+                31.055000007152557,
+                31.259999990463257,
+                31.92500001192093,
+                30.680000007152557,
+                30.894999980926514,
+                30.844999998807907,
+                31.344999998807907,
+                31.12000000476837,
+                31.025000005960464,
+                31.12000000476837,
+                31.020000010728836,
+                31.060000002384186,
+                31.604999989271164,
+                30.905000001192093,
+                30.810000002384186,
+                30.37999999523163,
+                31.055000007152557,
+                31.439999997615814,
+                31.37999999523163,
+                31.12000000476837,
+                31.189999997615814,
+                31.354999989271164,
+                31.00499999523163,
+                30.46000000834465,
+                31.4200000166893,
+                31.349999994039536,
+                31.155000001192093,
+                31.280000001192093,
+                31.62999999523163,
+                31.23999997973442,
+                31.530000001192093,
+                32.605000019073486,
+                31.484999984502792,
+                31.270000010728836,
+                33.974999994039536,
+                31.610000014305115,
+                31.694999992847443,
+                31.435000002384186,
+                31.71500000357628,
+                31.109999984502792,
+                31.80000001192093,
+                31.729999989271164,
+                31.53999999165535
+              ]
+            },
+            {
+              "ttftMs": 90.52500000596046,
+              "totalMs": 2096.7549999952316,
+              "decodeMs": 2006.2299999892712,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 16,
+              "tokensPerSec": 30.523356329254273,
+              "decodeTokensPerSec": 31.40218220260733,
+              "prefillTokensPerSecTtft": 176.7467550284066,
+              "prefillTokensPerSec": 176.7467550284066,
+              "perTokenMs": [
+                30.62999999523163,
+                30.355000019073486,
+                30.584999978542328,
+                30.46500000357628,
+                30.689999997615814,
+                30.515000015497208,
+                30.424999982118607,
+                30.03499999642372,
+                30.555000007152557,
+                30.84000000357628,
+                31.189999997615814,
+                30.96000000834465,
+                30.474999994039536,
+                30.53499999642372,
+                30.819999992847443,
+                30.435000002384186,
+                30.87000000476837,
+                30.650000005960464,
+                30.849999994039536,
+                31.0450000166893,
+                31.399999976158142,
+                31.240000009536743,
+                31.12999999523163,
+                30.63500002026558,
+                30.899999976158142,
+                30.75,
+                31.00500002503395,
+                31.189999997615814,
+                31.349999994039536,
+                31.280000001192093,
+                31.060000002384186,
+                30.899999976158142,
+                31.110000014305115,
+                31.28999999165535,
+                31.280000001192093,
+                31.525000005960464,
+                31.314999997615814,
+                31.25,
+                31.110000014305115,
+                30.609999984502792,
+                30.700000017881393,
+                31.109999984502792,
+                30.814999997615814,
+                31.2950000166893,
+                31.15999999642372,
+                31.21500000357628,
+                31.274999976158142,
+                30.5,
+                31.50500002503395,
+                31.28999999165535,
+                31.564999997615814,
+                83.56000000238419,
+                31.394999980926514,
+                31.615000009536743,
+                31.530000001192093,
+                30.67500001192093,
+                31.12999999523163,
+                31.28499999642372,
+                31.294999986886978,
+                31.13000002503395,
+                31.729999989271164,
+                31.44999998807907,
+                31.63000002503395
+              ]
+            },
+            {
+              "ttftMs": 89.51999998092651,
+              "totalMs": 2052.6349999904633,
+              "decodeMs": 1963.1150000095367,
+              "newTokens": 64,
+              "decodeTokens": 63,
+              "prefillTokens": 16,
+              "tokensPerSec": 31.179435213906686,
+              "decodeTokensPerSec": 32.091854017565936,
+              "prefillTokensPerSecTtft": 178.7310098682867,
+              "prefillTokensPerSec": 178.7310098682867,
+              "perTokenMs": [
+                30.895000010728836,
+                30.775000005960464,
+                30.405000001192093,
+                30.2049999833107,
+                30.320000022649765,
+                30.464999973773956,
+                30.365000009536743,
+                30.21500000357628,
+                30.645000010728836,
+                30.875,
+                30.389999985694885,
+                30.125,
+                30.555000007152557,
+                30.544999986886978,
+                30.655000001192093,
+                30.475000023841858,
+                30.90499997138977,
+                32.24500000476837,
+                31.05000001192093,
+                30.389999985694885,
+                31.060000002384186,
+                31.12000000476837,
+                31.140000015497208,
+                30.669999986886978,
+                31.2950000166893,
+                32.30999997258186,
+                31.610000014305115,
+                30.775000005960464,
+                31.930000007152557,
+                31.28499999642372,
+                31.40999999642372,
+                31.014999985694885,
+                31.21000000834465,
+                31.82499998807907,
+                31.5450000166893,
+                30.875,
+                31.314999997615814,
+                31.564999997615814,
+                31.025000005960464,
+                30.919999986886978,
+                31.13500002026558,
+                31.32499998807907,
+                31.219999998807907,
+                30.71000000834465,
+                31.064999997615814,
+                31.25,
+                31.12000000476837,
+                30.944999992847443,
+                32.00499999523163,
+                31.969999998807907,
+                31.794999986886978,
+                30.940000027418137,
+                31.439999997615814,
+                31.57499998807907,
+                31.810000002384186,
+                31.37999999523163,
+                31.694999992847443,
+                31.640000015497208,
+                33.34000000357628,
+                31.060000002384186,
+                31.530000001192093,
+                31.78499999642372,
+                31.854999989271164
+              ]
+            }
+          ],
+          "env": {
+            "library": "transformers.js",
+            "version": "4.x",
+            "device": "webgpu",
+            "browserUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+            "browserPlatform": "MacIntel",
+            "browserLanguage": "en-US",
+            "browserVendor": "Google Inc.",
+            "dtype": "q4f16",
+            "requestedDtype": "q4f16",
+            "dtypeFallbackUsed": false,
+            "executionProviderMode": "webgpu-only",
+            "executionProviderFallbackUsed": false,
+            "ortProxyMode": "off",
+            "ortProxyFallbackUsed": false,
+            "runnerKind": "pipeline_text_generation",
+            "modelArchitecture": null,
+            "webgpuBackend": "metal",
+            "browserExecutable": null
+          },
+          "profiling": {
+            "enabled": false,
+            "topN": 20,
+            "ort": {
+              "sessionCount": 0,
+              "endedCount": 0,
+              "sessions": []
+            },
+            "ortConsole": {
+              "eventCount": 0,
+              "durationEventCount": 0,
+              "totalDurationMs": 0,
+              "topOperations": [],
+              "categories": [],
+              "parseErrorCount": 0,
+              "rawLogCount": 0,
+              "enabled": false,
+              "topN": 20
+            }
+          },
+          "generationConfig": {
+            "strictDeterministicGreedy": true,
+            "modelDefaults": {
+              "do_sample": true,
+              "temperature": 1,
+              "top_k": 64,
+              "top_p": 0.95
+            }
+          },
+          "memoryInfo": {
+            "before": {
+              "usedJSHeapSize": 81400000,
+              "totalJSHeapSize": 91700000,
+              "jsHeapSizeLimit": 3760000000
+            },
+            "after": {
+              "usedJSHeapSize": 81400000,
+              "totalJSHeapSize": 91700000,
+              "jsHeapSizeLimit": 3760000000
+            }
+          },
+          "benchmarkPolicy": {
+            "source": "/Users/xyz/deco/doppler/benchmarks/vendors/benchmark-policy.json",
+            "schemaVersion": 1,
+            "updated": "2026-03-29"
+          },
+          "determinism": {
+            "seed": 12345,
+            "decoding": {
+              "do_sample": false,
+              "temperature": 0,
+              "topK": 1,
+              "topP": 1
+            }
+          },
+          "cachePrime": {
+            "enabled": true,
+            "primed": true,
+            "primeMs": 38976.889999985695
+          },
+          "firstLoad": {
+            "schemaVersion": 1,
+            "semantics": {
+              "browserLaunchMs": "node launch request -> browser/context ready",
+              "pageReadyMs": "runner navigation + startup",
+              "cachePrimeMs": "untimed warm-opfs prefetch/load pass",
+              "modelLoadMs": "model initialization/load before generation",
+              "firstTokenMs": "ttft from generation start",
+              "firstResponseMs": "modelLoadMs + firstTokenMs",
+              "harnessWarmStartToFirstResponseMs": "pageReadyMs + cachePrimeMs + firstResponseMs",
+              "endToEndFirstResponseMs": "browserLaunchMs + pageReadyMs + cachePrimeMs + firstResponseMs"
+            },
+            "componentsMs": {
+              "browserLaunchMs": 456.78,
+              "pageReadyMs": 72.21,
+              "cachePrimeMs": 38976.89,
+              "modelLoadMs": 4605.22,
+              "firstTokenMs": 89.52,
+              "firstResponseMs": 4694.74
+            },
+            "sumsMs": {
+              "firstResponseFromLoadAndFirstTokenMs": 4694.74,
+              "harnessWarmStartToFirstResponseMs": 43743.84,
+              "endToEndFirstResponseMs": 44200.62
+            },
+            "residualsMs": {
+              "firstResponseResidualMs": 0
+            },
+            "consistent": {
+              "firstResponse": true
+            },
+            "mode": {
+              "cachePrimeEnabled": true,
+              "cachePrimePrimed": true,
+              "strictWarmOpfs": true
+            }
+          },
+          "environment": {
+            "host": {
+              "platform": "darwin",
+              "arch": "arm64",
+              "nodeVersion": "v22.20.0",
+              "osRelease": "25.3.0",
+              "cpuModel": "Apple M3"
+            },
+            "browser": {
+              "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+              "platform": "MacIntel",
+              "language": "en-US",
+              "vendor": "Google Inc.",
+              "executable": null,
+              "channel": null
+            },
+            "gpu": {
+              "api": "webgpu",
+              "backend": "metal",
+              "vendor": "apple",
+              "architecture": "metal-3",
+              "device": "0x0000",
+              "description": "Apple M3",
+              "hasF16": true,
+              "hasSubgroups": true,
+              "hasTimestampQuery": true
+            },
+            "runtime": {
+              "library": "transformers.js",
+              "version": "4.x",
+              "surface": "browser",
+              "device": "webgpu",
+              "dtype": "q4f16",
+              "requestedDtype": "q4f16",
+              "executionProviderMode": "webgpu-only",
+              "cacheMode": "warm",
+              "loadMode": "opfs",
+              "persistentContextRequired": true,
+              "persistentContextUsed": true,
+              "crashRecoveryArgsUsed": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "correctness": {
+    "prompt": "<bos><|turn>user\nThe sky is clear and beautiful.<turn|>\n<|turn>model\n",
+    "status": "unavailable",
+    "reason": "engine-run-failed",
+    "engines": {
+      "doppler": "Could not parse strict JSON payload from Doppler (warm). Full output tail:\nnference.layerPattern.computeGlobalLayers.every_n_offset\",\n            \"ok\": true\n          },\n          {\n            \"id\": \"inference.layerPattern.computeGlobalLayers.every_n_negative_offset\",\n            \"ok\": true\n          }\n        ],\n        \"errors\": [],\n        \"stats\": {\n          \"patternKindRules\": 4,\n          \"layerTypeRules\": 6,\n          \"patternKindContexts\": 16,\n          \"layerTypeContexts\": 12\n        }\n      },\n      \"requiredInferenceFieldsArtifact\": null\n    },\n    \"memoryStats\": {\n      \"used\": 11633861888,\n      \"pool\": {\n        \"allocations\": 32979,\n        \"reuses\": 15282,\n        \"totalBytesAllocated\": 12307864064,\n        \"peakBytesAllocated\": 11569931520,\n        \"currentBytesAllocated\": 11560461568,\n        \"totalBytesRequested\": 10372736512,\n        \"peakBytesRequested\": 9814426624,\n        \"currentBytesRequested\": 9808251904,\n        \"activeBuffers\": 1569,\n        \"pooledBuffers\": 64,\n        \"budgetMaxBytes\": 0,\n        \"budgetUtilization\": 0,\n        \"hitRate\": \"31.7%\"\n      },\n      \"kvCache\": {\n        \"theoretical\": 73400320,\n        \"allocated\": 73400320,\n        \"used\": 1075200,\n        \"efficiency\": 0.0146484375,\n        \"seqLen\": 25,\n        \"maxSeqLen\": 4096,\n        \"layout\": \"contiguous\"\n      }\n    },\n    \"deviceInfo\": {\n      \"hasSubgroups\": true,\n      \"hasSubgroupsF16\": true,\n      \"hasF16\": true,\n      \"hasTimestampQuery\": true,\n      \"maxBufferSize\": 4294967295,\n      \"maxWorkgroupSize\": 1024,\n      \"maxWorkgroupStorageSize\": 32768,\n      \"adapterInfo\": {\n        \"vendor\": \"apple\",\n        \"architecture\": \"metal-3\",\n        \"device\": \"apple-m3\",\n        \"description\": \"Metal driver on macOS Version 26.3 (Build 25D125)\"\n      },\n      \"submitProbeMs\": 1.5559170000000222\n    },\n    \"pipeline\": null,\n    \"mode\": \"bench\",\n    \"workload\": \"inference\",\n    \"debugSnapshot\": null,\n    \"reportInfo\": {\n      \"backend\": \"node-fs\",\n      \"path\": \"reports/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-15T13-54-15.983Z.json\"\n    }\n  }\n}\n",
+      "transformersjs": null
+    },
+    "doppler": null,
+    "transformersjs": "That sounds lovely! What a wonderful way to start or end the day.\n\nIs there anything else you'd like to share or talk about? For example, are you:\n\n* **Looking for a description** of what the weather might feel like?\n* **Sharing a feeling** or mood?\n*",
+    "exactMatch": null,
+    "normalizedMatch": null
+  }
+}

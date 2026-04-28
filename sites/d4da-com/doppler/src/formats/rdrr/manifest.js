@@ -1,51 +1,11 @@
 
 
-import {
-  RDRR_VERSION,
-  SHARD_SIZE,
-} from './types.js';
+import { RDRR_VERSION } from './types.js';
 import { validateManifest } from './validation.js';
-import { getShardInfo } from './parsing.js';
-import { createDopplerError, ERROR_CODES } from '../../errors/index.js';
+import { createDopplerError, ERROR_CODES } from '../../errors/doppler-error.js';
 
 export function generateShardFilename(index) {
   return `shard_${String(index).padStart(5, '0')}.bin`;
-}
-
-export function calculateShardCount(totalSize, shardSize = SHARD_SIZE) {
-  return Math.ceil(totalSize / shardSize);
-}
-
-export function createShardLayout(
-  totalSize,
-  hashes,
-  shardSize = SHARD_SIZE
-) {
-  const numShards = calculateShardCount(totalSize, shardSize);
-
-  if (hashes.length !== numShards) {
-    throw new Error(`Hash count mismatch: expected ${numShards}, got ${hashes.length}`);
-  }
-
-  const shards = [];
-  let offset = 0;
-
-  for (let i = 0; i < numShards; i++) {
-    const isLast = i === numShards - 1;
-    const size = isLast ? totalSize - offset : shardSize;
-
-    shards.push({
-      index: i,
-      filename: generateShardFilename(i),
-      size,
-      hash: hashes[i],
-      offset,
-    });
-
-    offset += size;
-  }
-
-  return shards;
 }
 
 export function createManifest(options) {
@@ -55,6 +15,8 @@ export function createManifest(options) {
     modelType: options.modelType,
     quantization: options.quantization,
     quantizationInfo: options.quantizationInfo,
+    artifactIdentity: options.artifactIdentity,
+    weightsRef: options.weightsRef,
     hashAlgorithm: options.hashAlgorithm,
     architecture: options.architecture,
     groups: options.groups,
@@ -68,6 +30,7 @@ export function createManifest(options) {
     conversion: options.conversion,
     blake3Full: options.blake3Full,
     metadata: options.metadata,
+    integrityExtensions: options.integrityExtensions,
     inference: options.inference,
   };
 
@@ -82,24 +45,8 @@ export function createManifest(options) {
   return manifest;
 }
 
-export function serializeTensorMap(tensorMap) {
-  return JSON.stringify(tensorMap, null, 2);
-}
-
 export function serializeManifest(manifest) {
   return JSON.stringify(manifest, null, 2);
-}
-
-export function getShardUrl(baseUrl, shardIndex) {
-  const shard = getShardInfo(shardIndex);
-  if (!shard) {
-    throw createDopplerError(
-      ERROR_CODES.LOADER_SHARD_INDEX_INVALID,
-      `Invalid shard index: ${shardIndex}`
-    );
-  }
-  const base = baseUrl.replace(/\/$/, '');
-  return `${base}/${shard.filename}`;
 }
 
 export function getManifestUrl(baseUrl) {

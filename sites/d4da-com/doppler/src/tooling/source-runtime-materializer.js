@@ -7,13 +7,7 @@ import {
   DIRECT_SOURCE_RUNTIME_SCHEMA_VERSION,
   getSourceRuntimeMetadata,
 } from './source-runtime-bundle.js';
-
-function cloneJsonValue(value) {
-  if (typeof structuredClone === 'function') {
-    return structuredClone(value);
-  }
-  return JSON.parse(JSON.stringify(value));
-}
+import { cloneJsonValue } from '../utils/clone-json.js';
 
 function toRelativeArtifactPath(value, artifactDir, label) {
   const raw = String(value || '').trim();
@@ -21,7 +15,9 @@ function toRelativeArtifactPath(value, artifactDir, label) {
     throw new Error(`${label} path is required.`);
   }
   const resolvedArtifactDir = path.resolve(artifactDir);
-  const resolvedTarget = path.resolve(raw);
+  const resolvedTarget = path.isAbsolute(raw)
+    ? path.resolve(raw)
+    : path.resolve(resolvedArtifactDir, raw);
   const relativePath = path.relative(resolvedArtifactDir, resolvedTarget).replace(/\\/g, '/');
   if (!relativePath || relativePath.startsWith('../') || relativePath === '..') {
     throw new Error(

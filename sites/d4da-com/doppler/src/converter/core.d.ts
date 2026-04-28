@@ -27,6 +27,8 @@ import type {
   MoEConfigSchema,
   ConversionInfoSchema,
   ConverterManifestConfigSchema,
+  ManifestArtifactIdentitySchema,
+  ManifestWeightsRefSchema,
 } from '../config/schema/index.js';
 import type { ExecutionContractArtifact } from '../config/execution-contract-check.js';
 import type {
@@ -147,6 +149,8 @@ export interface RDRRManifest {
   modelType: string;
   quantization: string;
   quantizationInfo?: QuantizationInfoSchema;
+  artifactIdentity?: ManifestArtifactIdentitySchema;
+  weightsRef?: ManifestWeightsRefSchema;
   architecture: ArchitectureConfig | string;
   moeConfig?: MoEConfigSchema | null;
   inference: ManifestInferenceSchema;
@@ -180,6 +184,8 @@ export interface CreateManifestOptions {
   convertedAt?: string | null;
   conversionInfo?: ConversionInfoSchema | null;
   manifestConfig?: ConverterManifestConfigSchema | null;
+  artifactIdentity?: ManifestArtifactIdentitySchema | null;
+  weightsRef?: ManifestWeightsRefSchema | null;
 }
 
 /**
@@ -206,6 +212,14 @@ export declare const RDRR_VERSION: number;
  * Sanitize model ID for filesystem/URL safety
  */
 export declare function sanitizeModelId(name: string): string | null;
+
+export declare function inferEmbeddingOutputConfig(
+  tensorLocations:
+    | Map<string, { role?: string; shape?: readonly number[] } & Record<string, unknown>>
+    | Record<string, { role?: string; shape?: readonly number[] } & Record<string, unknown>>
+    | null
+    | undefined
+): { embeddingTranspose: boolean; embeddingVocabSize: number | null };
 
 /**
  * Resolve bundled tokenizer vocab size from Hugging Face tokenizer.json payloads.
@@ -306,5 +320,48 @@ export declare function convertModel(
       outDtype?: string | null;
       outLayout?: string | null;
     } | void>) | null;
+    source?: string | null;
+    sourcePath?: string | null;
+    sourceFormat?: string | null;
+    conversionConfigPath?: string | null;
+    conversionConfig?: Record<string, unknown> | null;
+    hashString?: ((value: string) => Promise<string> | string) | null;
+    artifactIdentity?: ManifestArtifactIdentitySchema | null;
+    weightsRef?: ManifestWeightsRefSchema | null;
   }
 ): Promise<ConvertResult>;
+
+/** Resolve the manifest MoE config block for a given model. */
+export declare function resolveManifestMoEConfig(
+  model: ParsedModel,
+  options: ConvertOptions,
+  rawConfig: Record<string, unknown>,
+  resolvedModelType: string
+): Record<string, unknown> | null;
+
+/** Build a sentencepiece tokenizer manifest block. */
+export declare function buildSentencepieceTokenizer(
+  tokenizerConfig: Record<string, unknown> | null,
+  rawConfig: Record<string, unknown>,
+  architecture: string,
+  modelTokenizerModel: string | null
+): Record<string, unknown>;
+
+/** Build a bundled tokenizer manifest block from a tokenizer.json. */
+export declare function buildBundledTokenizer(
+  tokenizerJson: Record<string, unknown>,
+  tokenizerConfig: Record<string, unknown> | null,
+  rawConfig: Record<string, unknown>
+): Record<string, unknown>;
+
+/** True when `tensorName` is a Gemma4 per-layer embedding tensor. */
+export declare function isGemma4PerLayerEmbedTensor(tensorName: string): boolean;
+
+/** Normalize a convertedAt value to an ISO timestamp string. */
+export declare function resolveConvertedAt(value: unknown): string;
+
+/** Resolve the manifest multimodal config block for a given model. */
+export declare function resolveManifestMultimodalConfig(
+  rawConfig: Record<string, unknown>,
+  manifestConfig?: Record<string, unknown> | null
+): Record<string, unknown> | null;

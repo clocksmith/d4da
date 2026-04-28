@@ -61,6 +61,14 @@ export interface DeviceLimits {
   maxComputeWorkgroupsPerDimension: number;
 }
 
+export interface DeviceLossInfo {
+  message: string;
+  reason: string;
+  deviceEpoch: number;
+  timestampMs: number;
+  adapterInfo: AdapterInfo | null;
+}
+
 /**
  * Feature flags detected during initialization
  */
@@ -120,10 +128,10 @@ export function getDeviceEpoch(): number;
 export function getPlatformConfig(): ResolvedPlatformConfig | null;
 
 /**
- * Check if platform and registry are initialized
- * @returns True if platform detection succeeded
+ * Most recent device-lost record for diagnostics, or null if no loss has been observed
+ * since the current device was initialized.
  */
-export function isPlatformInitialized(): boolean;
+export function getLastDeviceLossInfo(): DeviceLossInfo | null;
 
 /**
  * Destroy the device and clear cache
@@ -142,3 +150,9 @@ export function hasFeature(feature: string): boolean;
  * @returns Device limits or null if device not initialized
  */
 export function getDeviceLimits(): DeviceLimits | null;
+
+/**
+ * Reset all cached device-level state (adapter, device, features, limits).
+ * Used by tests and teardown paths that need a clean re-init.
+ */
+export declare function resetDeviceState(): void;

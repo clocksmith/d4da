@@ -7,6 +7,7 @@ import {
   PER_LAYER_INPUT_PREFETCH_MODES,
   PER_LAYER_INPUT_GPU_UPLOAD_MODES,
   PER_LAYER_INPUT_HOT_CACHE_MODES,
+  PREFILL_CHUNK_SUBMIT_MODES,
 } from '../../../config/schema/execution-v1.schema.js';
 
 const UNSUPPORTED_RUNTIME_MODEL_TYPES = new Set(['mamba', 'rwkv']);
@@ -34,7 +35,7 @@ const KNOWN_CHAT_TEMPLATE_TYPES = new Set([
  * @param {string} modelId - Model identifier for diagnostic messages.
  * @returns {boolean} True if the type is valid or null.
  */
-export function validateChatTemplateType(type, modelId) {
+function validateChatTemplateType(type, modelId) {
   if (type === null || type === undefined) return true;
   if (KNOWN_CHAT_TEMPLATE_TYPES.has(type)) return true;
   throw new Error(
@@ -194,6 +195,58 @@ function resolvePerLayerInputsSession(inferenceConfig, modelId) {
       outputDtype: hotOutputDtype,
     },
   };
+}
+
+function resolveSessionSettings(inferenceConfig, modelId) {
+  // All four fields are optional on the manifest today for backwards compatibility;
+  // when absent we fall through to the runtime config (getRuntimeConfig()). When
+  // present on the manifest, manifest wins unless an explicit runtime profile overrides.
+  // The merge layer in src/config/merge.js already applies that precedence — this
+  // resolver just validates the manifest-supplied values and normalizes them.
+  const session = inferenceConfig?.session;
+  const submit = session?.prefillChunkSubmitMode;
+  if (submit !== undefined && submit !== null && !PREFILL_CHUNK_SUBMIT_MODES.includes(submit)) {
+    throw new Error(
+      `Manifest "${modelId}" has invalid inference.session.prefillChunkSubmitMode ` +
+      `"${String(submit)}"; expected one of ${PREFILL_CHUNK_SUBMIT_MODES.join(', ')}.`
+    );
+  }
+  const flash = session?.useFlashPrefillAttention;
+  if (flash !== undefined && flash !== null && typeof flash !== 'boolean') {
+    throw new Error(`Manifest "${modelId}" has invalid inference.session.useFlashPrefillAttention "${String(flash)}"; expected boolean.`);
+  }
+  const wide = session?.useWideTileQ4KPrefill;
+  if (wide !== undefined && wide !== null && typeof wide !== 'boolean') {
+    throw new Error(`Manifest "${modelId}" has invalid inference.session.useWideTileQ4KPrefill "${String(wide)}"; expected boolean.`);
+  }
+  const retain = session?.retainQ4KMaterialization;
+  if (retain !== undefined && retain !== null && typeof retain !== 'boolean') {
+    throw new Error(`Manifest "${modelId}" has invalid inference.session.retainQ4KMaterialization "${String(retain)}"; expected boolean.`);
+  }
+  return {
+    prefillChunkSubmitMode: submit ?? null,
+    useFlashPrefillAttention: flash ?? null,
+    useWideTileQ4KPrefill: wide ?? null,
+    retainQ4KMaterialization: retain ?? null,
+  };
+}
+
+function resolveLargeWeightsConfig(inferenceConfig, modelId) {
+  const lw = inferenceConfig?.largeWeights;
+  if (lw === undefined || lw === null) return { gpuResidentOverrides: null };
+  if (typeof lw !== 'object' || Array.isArray(lw)) {
+    throw new Error(`Manifest "${modelId}" has invalid inference.largeWeights (must be object).`);
+  }
+  const overrides = lw.gpuResidentOverrides;
+  if (overrides !== null && overrides !== undefined) {
+    if (!Array.isArray(overrides) || !overrides.every((v) => typeof v === 'string' && v.length > 0)) {
+      throw new Error(
+        `Manifest "${modelId}" has invalid inference.largeWeights.gpuResidentOverrides; ` +
+        `expected array of non-empty strings or null.`
+      );
+    }
+  }
+  return { gpuResidentOverrides: overrides ?? null };
 }
 
 // =============================================================================
@@ -541,7 +594,7 @@ export function resolveLayerIntermediateSize(config, layerIdx) {
 // =============================================================================
 
 
-export function hasManifestInference(manifest) {
+function hasManifestInference(manifest) {
   return 'inference' in manifest && manifest.inference != null;
 }
 
@@ -1120,7 +1173,7 @@ function parseLinearNormMode(value, sharedFlag = null, modelId = 'unknown') {
 }
 
 
-export function toParsedConfigFromMerged(merged, manifest) {
+function toParsedConfigFromMerged(merged, manifest) {
   const mergedConfig = merged?.config ?? manifest.config ?? {};
   const rawConfig = mergedConfig.text_config ?? mergedConfig;
   const config = {
@@ -1397,6 +1450,49 @@ export function toParsedConfigFromMerged(merged, manifest) {
     return Math.trunc(num);
   };
 
+  const resolveTensorOutputRows = (tensorInfo, hiddenSize) => {
+    const shape = Array.isArray(tensorInfo?.shape) ? tensorInfo.shape : null;
+    if (!shape || shape.length < 2) return null;
+    const dim0 = Number(shape[0]);
+    const dim1 = Number(shape[1]);
+    if (!Number.isFinite(dim0) || !Number.isFinite(dim1)) return null;
+    if (dim1 === hiddenSize) return Math.trunc(dim0);
+    if (dim0 === hiddenSize) return Math.trunc(dim1);
+    return null;
+  };
+
+  const deriveGlobalKVHeadsFromManifest = () => {
+    if (!Array.isArray(layerTypes) || archGlobalHeadDim == null) {
+      return null;
+    }
+    const tensors = manifest?.tensors && typeof manifest.tensors === 'object' ? manifest.tensors : null;
+    if (!tensors) return null;
+    const globalLayerIdx = layerTypes.findIndex((layerType) => {
+      const normalized = typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
+      return normalized && normalized !== 'sliding_attention' && normalized !== 'local_attention'
+        && normalized !== 'local' && normalized !== 'sliding';
+    });
+    if (globalLayerIdx < 0) return null;
+    const layerMarker = `.layers.${globalLayerIdx}.`;
+    for (const [tensorName, tensorInfo] of Object.entries(tensors)) {
+      if (!tensorName.includes(layerMarker) || !tensorName.includes('.self_attn.k_proj.weight')) {
+        continue;
+      }
+      const rows = resolveTensorOutputRows(tensorInfo, arch.hiddenSize);
+      if (rows != null && rows % archGlobalHeadDim === 0) {
+        return rows / archGlobalHeadDim;
+      }
+    }
+    return null;
+  };
+
+  const archNumGlobalKVHeads = parsePositiveInt(
+    arch.numGlobalKeyValueHeads
+      ?? arch.numGlobalKVHeads
+      ?? config.num_global_key_value_heads
+      ?? config.num_global_kv_heads
+  ) ?? deriveGlobalKVHeadsFromManifest();
+
   const linearNumKeyHeads = parsePositiveInt(arch.linearNumKeyHeads ?? config.linear_num_key_heads);
   const linearNumValueHeads = parsePositiveInt(arch.linearNumValueHeads ?? config.linear_num_value_heads);
   const linearKeyHeadDim = parsePositiveInt(arch.linearKeyHeadDim ?? config.linear_key_head_dim);
@@ -1414,6 +1510,8 @@ export function toParsedConfigFromMerged(merged, manifest) {
     ? 'replay_prefill'
     : 'incremental';
   const perLayerInputsSession = resolvePerLayerInputsSession(inf, merged.modelId);
+  const sessionSettings = resolveSessionSettings(inf, merged.modelId);
+  const largeWeightsConfig = resolveLargeWeightsConfig(inf, merged.modelId);
 
   return {
     numLayers: arch.numLayers,
@@ -1423,6 +1521,7 @@ export function toParsedConfigFromMerged(merged, manifest) {
     maxIntermediateSize,
     numHeads: archNumHeads,
     numKVHeads: archNumKVHeads,
+    numGlobalKVHeads: archNumGlobalKVHeads,
     headDim: archHeadDim,
     globalHeadDim: archGlobalHeadDim,
     vocabSize: arch.vocabSize,
@@ -1482,6 +1581,7 @@ export function toParsedConfigFromMerged(merged, manifest) {
     queryKeyNorm: inf.attention.queryKeyNorm,
     valueNorm: inf.attention.valueNorm,
     attentionOutputGate: inf.attention.attentionOutputGate === true,
+    outputGateType: inf.attention.outputGateType ?? null,
     queryPreAttnScalar,
     layerPipeline: inf.pipeline ?? null,
     chatTemplateType,
@@ -1489,6 +1589,8 @@ export function toParsedConfigFromMerged(merged, manifest) {
     chatTemplateThinking,
     decodeStrategy,
     perLayerInputsSession,
+    sessionSettings,
+    largeWeightsConfig,
     kernelPath: null,
     visionConfig: resolveVisionConfig(config, manifest),
     audioConfig: resolveAudioConfig(config, manifest),

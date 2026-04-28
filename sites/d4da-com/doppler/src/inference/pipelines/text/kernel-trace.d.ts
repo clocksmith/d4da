@@ -68,24 +68,6 @@ export interface TraceOptions {
 // Tensor Snapshot Utility
 // ============================================================================
 
-/**
- * Create a snapshot of a GPU tensor (requires readback - expensive!).
- */
-export function snapshotTensor(
-  buffer: GPUBuffer,
-  shape?: number[],
-  dtype?: string
-): Promise<TensorSnapshot>;
-
-/**
- * Create a snapshot from a Float32Array (CPU data).
- */
-export function snapshotFromArray(
-  arr: Float32Array,
-  shape: number[],
-  dtype?: string
-): TensorSnapshot;
-
 // ============================================================================
 // KernelTrace Class
 // ============================================================================
@@ -135,18 +117,3 @@ export function traceStep(
     timeMs?: number;
   }
 ): Promise<void>;
-
-/**
- * Sync version for when you already have the data as Float32Array.
- */
-export function traceStepSync(
-  name: string,
-  label: string,
-  layer: number,
-  outputData: Float32Array,
-  outputShape: number[],
-  options?: {
-    variant?: string;
-    timeMs?: number;
-  }
-): void;

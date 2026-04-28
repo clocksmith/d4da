@@ -6,8 +6,8 @@ import {
 } from './finiteness-policy.js';
 import { log } from '../../../debug/index.js';
 
-export const PRIMARY_EXECUTION_PLAN_ID = 'primary';
-export const FINITENESS_FALLBACK_EXECUTION_PLAN_ID = 'finiteness_fallback';
+const PRIMARY_EXECUTION_PLAN_ID = 'primary';
+const FINITENESS_FALLBACK_EXECUTION_PLAN_ID = 'finiteness_fallback';
 const DEFAULT_MAX_TOKENS = 256;
 
 function assertOptionalBoolean(value, label) {
@@ -439,6 +439,19 @@ export function resolveMaxBatchDecodeTokens(config) {
   if (!Number.isInteger(value) || value < 1) {
     throw new Error(
       `[ExecutionPlan] maxBatchDecodeTokens must be null or a positive integer; got ${JSON.stringify(value)}.`
+    );
+  }
+  return value;
+}
+
+export function resolvePrefillRecorderChunkLayers(config) {
+  const value = selectRuleValue('inference', 'execution', 'prefillRecorderChunkLayers', {
+    hasGpuSplitPerLayerInputs: config.hasGpuSplitPerLayerInputs === true,
+    numTokens: config.numTokens,
+  });
+  if (!Number.isInteger(value) || value < 1) {
+    throw new Error(
+      `[ExecutionPlan] prefillRecorderChunkLayers must be a positive integer; got ${JSON.stringify(value)}.`
     );
   }
   return value;

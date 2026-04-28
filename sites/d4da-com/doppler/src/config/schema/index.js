@@ -63,6 +63,19 @@ export {
 } from './browser-suite-metrics.schema.js';
 
 // =============================================================================
+// Program Bundle Schema
+// =============================================================================
+export {
+  PROGRAM_BUNDLE_SCHEMA_VERSION,
+  PROGRAM_BUNDLE_SCHEMA_ID,
+  PROGRAM_BUNDLE_HOST_SCHEMA_ID,
+  PROGRAM_BUNDLE_HOST_JS_SUBSET,
+  PROGRAM_BUNDLE_CAPTURE_PROFILE_SCHEMA_ID,
+  PROGRAM_BUNDLE_REFERENCE_TRANSCRIPT_SCHEMA_ID,
+  validateProgramBundle,
+} from './program-bundle.schema.js';
+
+// =============================================================================
 // Support-Tier Registry Schema
 // =============================================================================
 export {
@@ -327,6 +340,7 @@ export {
   DEFAULT_TRAINING_PRECISION_CONFIG,
   DEFAULT_TRAINING_ATTENTION_CONFIG,
   DEFAULT_TRAINING_LOSS_SCALING_CONFIG,
+  DEFAULT_TRAINING_TELEMETRY_CONFIG,
   DEFAULT_TRAINING_SETTINGS,
 } from './training.schema.js';
 
@@ -487,6 +501,7 @@ export {
 // =============================================================================
 export {
   // Defaults
+  DEFAULT_LARGE_WEIGHT_CONFIG,
   DEFAULT_CHAT_TEMPLATE_CONFIG,
   DEFAULT_RUNTIME_CONFIG,
   DEFAULT_DOPPLER_CONFIG,

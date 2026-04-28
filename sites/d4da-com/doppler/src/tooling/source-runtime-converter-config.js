@@ -5,15 +5,9 @@ import {
   DEFAULT_MANIFEST_INFERENCE,
 } from '../config/schema/index.js';
 import { buildRoPEConfig } from '../converter/rope-config.js';
+import { cloneJsonValue } from '../utils/clone-json.js';
 
 const ZERO_DIGEST = 'sha256:' + '0'.repeat(64);
-
-function cloneJsonValue(value) {
-  if (typeof structuredClone === 'function') {
-    return structuredClone(value);
-  }
-  return JSON.parse(JSON.stringify(value));
-}
 
 function readRawConfigField(rawConfig, key) {
   if (!rawConfig || typeof rawConfig !== 'object') {
@@ -125,6 +119,16 @@ function applyExplicitAttentionConfig(inference, rawConfig) {
     inference.attention.valueNorm = valueNorm;
   }
 
+  // HF `output_gate_type` selects the activation applied to the
+  // attention-output gate when `attention.attentionOutputGate=true`.
+  // Qwen 3.5 leaves the field unset (defaulting to sigmoid in
+  // Doppler's runSiLU dispatch); Qwen 3.6 explicitly sets
+  // "swish" (== silu).
+  const outputGateTypeRaw = readRawConfigField(rawConfig, 'output_gate_type');
+  if (typeof outputGateTypeRaw === 'string' && outputGateTypeRaw.trim()) {
+    inference.attention.outputGateType = outputGateTypeRaw.trim().toLowerCase();
+  }
+
   const finalLogitSoftcapping = asFinitePositiveNumber(readRawConfigField(rawConfig, 'final_logit_softcapping'));
   if (finalLogitSoftcapping != null) {
     inference.output.finalLogitSoftcapping = finalLogitSoftcapping;
@@ -233,7 +237,7 @@ export function createSourceRuntimeInference(rawConfig = null) {
   return inference;
 }
 
-export function createSourceRuntimeExecution() {
+function createSourceRuntimeExecution() {
   return {
     kernels: {
       embed: {
@@ -254,7 +258,7 @@ export function createSourceRuntimeExecution() {
   };
 }
 
-export function createSourceRuntimeSession() {
+function createSourceRuntimeSession() {
   return cloneJsonValue(DEFAULT_EXECUTION_V1_SESSION);
 }
 
