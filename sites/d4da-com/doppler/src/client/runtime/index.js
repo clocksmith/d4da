@@ -3,11 +3,17 @@ import { createPipeline } from '../../generation/index.js';
 import { listQuickstartModels } from '../doppler-registry.js';
 import {
   createDefaultNodeLoadProgressLogger,
-  fetchManifestFromBaseUrl,
+  fetchManifestPayloadFromBaseUrl,
+  resolveManifestArtifactSource,
   resolveLoadProgressHandlers,
   resolveModelSource,
 } from './model-source.js';
 import { assertSupportedGenerationOptions, createModelHandle } from './model-session.js';
+import {
+  createHttpArtifactStorageContext,
+  createNodeFileArtifactStorageContext,
+} from '../../storage/artifact-storage-context.js';
+import { isNodeRuntime } from '../../utils/runtime-env.js';
 
 function emitLoadProgress(callback, phase, percent, message) {
   if (typeof callback !== 'function') return;
@@ -27,6 +33,36 @@ function assertDopplerOptions(options, apiName) {
       `${apiName} does not accept load-affecting options. Use doppler.load(model, options) instead.`
     );
   }
+}
+
+async function resolveCachedNodeQuickstartSource(resolved, manifestPayload, onProgress) {
+  if (!isNodeRuntime()) {
+    return null;
+  }
+  const { resolveNodeQuickstartCachedSource } = await import('./node-quickstart-cache.js');
+  return resolveNodeQuickstartCachedSource(resolved, manifestPayload, {
+    onProgress,
+  });
+}
+
+async function resolveNodeArtifactStorageContext(loadSource) {
+  if (!isNodeRuntime() || !loadSource?.cache || !loadSource?.baseUrl || !loadSource?.manifest) {
+    return null;
+  }
+  return createNodeFileArtifactStorageContext(
+    loadSource.storageBaseUrl ?? loadSource.baseUrl,
+    loadSource.storageManifest ?? loadSource.manifest
+  );
+}
+
+function resolveArtifactStorageContext(loadSource) {
+  const baseUrl = loadSource?.storageBaseUrl ?? loadSource?.baseUrl;
+  const manifest = loadSource?.storageManifest ?? loadSource?.manifest;
+  if (!baseUrl || !manifest) {
+    return null;
+  }
+  return createNodeFileArtifactStorageContext(baseUrl, manifest)
+    ?? createHttpArtifactStorageContext(baseUrl, manifest);
 }
 
 export function createDopplerRuntimeService({
@@ -54,11 +90,27 @@ export function createDopplerRuntimeService({
     await ensureWebGPUAvailable();
 
     emitLoadProgress(userProgress, 'manifest', 15, 'Fetching manifest');
-    const manifest = resolved.manifest ?? await fetchManifestFromBaseUrl(resolved.baseUrl);
+    const manifestPayload = resolved.manifest
+      ? { text: JSON.stringify(resolved.manifest), manifest: resolved.manifest }
+      : await fetchManifestPayloadFromBaseUrl(resolved.baseUrl);
+    const resolvedArtifactSource = await resolveManifestArtifactSource(resolved, manifestPayload);
+    const cachedResolved = manifestPayload.manifest?.weightsRef == null
+      ? await resolveCachedNodeQuickstartSource(
+        resolvedArtifactSource,
+        manifestPayload,
+        userProgress
+      )
+      : null;
+    const loadSource = cachedResolved ?? resolvedArtifactSource;
+    const nodeStorageContext = await resolveNodeArtifactStorageContext(loadSource);
+    const storageContext = nodeStorageContext ?? resolveArtifactStorageContext(loadSource);
+    await storageContext?.preflight?.();
 
+    const effectiveBaseUrl = loadSource.storageBaseUrl ?? loadSource.baseUrl;
     emitLoadProgress(userProgress, 'load', 25, 'Loading weights');
-    const pipeline = await createPipeline(manifest, {
-      baseUrl: resolved.baseUrl ?? undefined,
+    const pipeline = await createPipeline(loadSource.manifest, {
+      baseUrl: effectiveBaseUrl ?? undefined,
+      storage: storageContext ?? undefined,
       runtimeConfig: options.runtimeConfig,
       onProgress: pipelineProgress
         ? (progress) => emitLoadProgress(

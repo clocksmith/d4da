@@ -53,6 +53,8 @@ export interface InferenceHarnessOptions {
   baseUrl?: string;
   /** Runtime overrides for kernel selection */
   runtime?: RuntimeOverrides;
+  /** Explicit source loading mode from the command/suite request */
+  loadMode?: 'opfs' | 'http' | 'memory' | 'file' | null;
   /** Progress callback */
   onProgress?: (phase: string, progress: number, detail?: string) => void;
   /** Log function (default: debug log) */
@@ -112,36 +114,18 @@ export declare function parseRuntimeOverridesFromURL(
  * @param log - Optional logging function
  * @returns Async function that loads a shard by index
  */
-export declare function createHttpShardLoader(
-  baseUrl: string,
-  manifest: RDRRManifest,
-  log?: (msg: string, level?: string) => void
-): (idx: number) => Promise<Uint8Array>;
-
 export declare function createHarnessShardStorageContext(
   modelUrl: string,
   manifest: RDRRManifest,
-  log?: (msg: string, level?: string) => void
+  log?: (msg: string, level?: string) => void,
+  options?: {
+    loadMode?: 'opfs' | 'http' | 'memory' | 'file' | null;
+  }
 ): PipelineStorageContext;
 
 // ============================================================================
 // Pipeline Initialization
 // ============================================================================
-
-/**
- * Fetch and parse a model manifest from a URL.
- *
- * @param manifestUrl - URL to manifest.json
- * @returns Parsed manifest
- */
-export declare function fetchManifest(manifestUrl: string): Promise<RDRRManifest>;
-
-/**
- * Initialize the WebGPU device and return capabilities.
- *
- * @returns Kernel capabilities
- */
-export declare function initializeDevice(): Promise<KernelCapabilities>;
 
 /**
  * Initialize a complete inference pipeline from a model URL.

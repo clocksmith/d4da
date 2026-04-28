@@ -144,19 +144,23 @@
         "maxBytes": 134217728,
         "outputDtype": "f32"
       }
-    }
+    },
+    "prefillChunkSubmitMode": "sync",
+    "useFlashPrefillAttention": false,
+    "useWideTileQ4KPrefill": false,
+    "retainQ4KMaterialization": false
   },
   "execution": {
     "kernels": {
       "embed": {
         "kernel": "gather.wgsl",
         "entry": "main",
-        "digest": "sha256:777991fb6e4b3b506e4493b47ee998afe541924ddd7c04e1eadf4cb7fd719ef8"
+        "digest": "sha256:4b12653c53247b32ebde7f6cf6a989d6248977e3816c761540b990b5f9818cb6"
       },
       "rmsnorm": {
         "kernel": "rmsnorm.wgsl",
         "entry": "main",
-        "digest": "sha256:f516b3e4bde2015f2a207c3ca5b8c9820c7809fa8f8d0786f90c568e0f1ac077"
+        "digest": "sha256:c723c0300cc8f93396d79d1a274c0a90ccf1eb8ce82c0d778b8cd4659615fe45"
       },
       "tiled": {
         "kernel": "matmul_f16w_f32a.wgsl",
@@ -166,7 +170,7 @@
       "rope": {
         "kernel": "rope.wgsl",
         "entry": "main",
-        "digest": "sha256:238e989aad7da731046cd54d7bb3c80a6f26daf5d7a8e435607161de902e5882"
+        "digest": "sha256:b2da9d396668981dab9794c2973b668279f768994466b083d2105730555e1a5b"
       },
       "attn_small": {
         "kernel": "attention_small.wgsl",
@@ -342,6 +346,17 @@
       "unsupportedPrecision": "error",
       "dtypeTransition": "require_cast_step",
       "unresolvedKernel": "error"
+    }
+  },
+  "largeWeights": {
+    "gpuResidentOverrides": null
+  },
+  "manifest": {
+    "artifactIdentity": {
+      "sourceCheckpointId": "google/embeddinggemma-300m",
+      "weightPackId": "google-embeddinggemma-300m-q4k-ehf16-af32-wp-catalog-v1",
+      "manifestVariantId": "google-embeddinggemma-300m-q4k-ehf16-af32-mv-exec-v1",
+      "artifactCompleteness": "complete"
     }
   }
 }

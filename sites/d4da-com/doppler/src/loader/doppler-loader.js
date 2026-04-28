@@ -40,6 +40,7 @@ import {
   loadTensorToGPU,
   loadTensorToCPU,
 } from './tensors/tensor-loader.js';
+import { annotateWeightLoadError } from '../inference/pipelines/text/load-errors.js';
 import { loadEmbeddings } from './embedding-loader.js';
 import { loadPerLayerInputWeights } from './per-layer-input-loader.js';
 import { loadLayer } from './layer-loader.js';
@@ -64,6 +65,17 @@ function hasExpertGroups(manifest) {
   return Object.keys(manifest.groups).some((groupId) => groupId.includes('.expert.'));
 }
 
+function isDirectSourceRuntimeManifest(manifest) {
+  const sourceRuntime = manifest?.metadata?.sourceRuntime;
+  const mode = typeof sourceRuntime?.mode === 'string'
+    ? sourceRuntime.mode.trim().toLowerCase()
+    : '';
+  const sourceKind = typeof sourceRuntime?.sourceKind === 'string'
+    ? sourceRuntime.sourceKind.trim().toLowerCase()
+    : '';
+  return mode === 'direct-source' && sourceKind !== 'rdrr';
+}
+
 /**
  * Detect whether a manifest describes a Mixture-of-Experts model.
  * Validates that manifests with expert groups also have moeConfig.
@@ -82,6 +94,25 @@ function detectMoE(manifest) {
 
 function isGpuBufferInstance(value) {
   return typeof GPUBuffer !== 'undefined' && value instanceof GPUBuffer;
+}
+
+function getTensorShardIndices(location) {
+  if (Array.isArray(location?.spans) && location.spans.length > 0) {
+    return Array.from(new Set(location.spans.map((span) => span?.shardIndex).filter(Number.isInteger)));
+  }
+  return Number.isInteger(location?.shardIndex) ? [location.shardIndex] : [];
+}
+
+function annotateTensorLoadError(error, name, location, details = {}) {
+  return annotateWeightLoadError(error, {
+    tensorName: name,
+    tensorRole: location?.role ?? null,
+    tensorDtype: location?.dtype ?? null,
+    tensorShape: Array.isArray(location?.shape) ? [...location.shape] : null,
+    tensorSizeBytes: Number.isFinite(location?.size) ? location.size : null,
+    tensorShardIndices: getTensorShardIndices(location),
+    ...details,
+  });
 }
 
 // Re-export types for backward compatibility
@@ -168,6 +199,8 @@ export class DopplerLoader {
 
   q4kMaterializationMode = 'dense';
 
+  q4kFusedRoles = [];
+
   // Internal tracking
   
   #normOffsetLogged = false;
@@ -177,6 +210,7 @@ export class DopplerLoader {
   #memoryMonitor = null;
   
   #tensorsJsonUrl = null;
+  #loadTensorsJson = null;
   
   #loadShardOverride = null;
 
@@ -223,6 +257,9 @@ export class DopplerLoader {
     this.q4kLayout = config.q4kLayout;
     this.keepF32Weights = config.keepF32Weights;
     this.q4kMaterializationMode = config.q4kMaterializationMode ?? 'dense';
+    this.q4kFusedRoles = Array.isArray(config.q4kFusedRoles)
+      ? [...new Set(config.q4kFusedRoles.map((role) => String(role)).filter(Boolean))].sort()
+      : [];
   }
 
   
@@ -283,6 +320,10 @@ export class DopplerLoader {
   
   setTensorsJsonUrl(url) {
     this.#tensorsJsonUrl = url;
+  }
+
+  setTensorsJsonLoader(loadTensorsJson) {
+    this.#loadTensorsJson = typeof loadTensorsJson === 'function' ? loadTensorsJson : null;
   }
 
   
@@ -371,7 +412,8 @@ export class DopplerLoader {
 
   
   #shouldStreamLargeWeight(name, location, label) {
-    return shouldStreamLargeWeight(name, location, label, this.gpuCapabilities, this.keepF32Weights);
+    const manifestOverrides = this.manifest?.inference?.largeWeights?.gpuResidentOverrides ?? null;
+    return shouldStreamLargeWeight(name, location, label, this.gpuCapabilities, this.keepF32Weights, manifestOverrides);
   }
 
   
@@ -434,15 +476,14 @@ export class DopplerLoader {
       log.warn('Loader', 'Dense model on discrete GPU - performance limited. Consider MoE model.');
     }
 
-    if (verifyHashes && !this.shardCache.hasCustomLoader) {
-      // Avoid a full re-hash on every warm load. Presence check is enough to
-      // decide "cached vs missing"; hash verification is performed at download/import time.
+    if (!this.shardCache.hasCustomLoader) {
       const integrity = await verifyIntegrity({ checkHashes: false });
       if (!integrity.valid) {
         throw new Error(
-          `Model integrity check failed. ` +
+          `Artifact contract preflight failed for "${this.manifest?.modelId ?? modelId}". ` +
           `Missing shards: ${integrity.missingShards.length}, ` +
-          `Corrupt shards: ${integrity.corruptShards.length}`
+          `corrupt shards: ${integrity.corruptShards.length}. ` +
+          'Re-import, re-download, or provide a manifest with a valid weightsRef.'
         );
       }
     }
@@ -667,6 +708,7 @@ export class DopplerLoader {
 
     const locations = await buildTensorLocations(this.manifest, {
       tensorsJsonUrl: this.#tensorsJsonUrl,
+      loadTensorsJson: this.#loadTensorsJson,
       hasCustomLoader: this.shardCache.hasCustomLoader,
     });
 
@@ -730,7 +772,20 @@ export class DopplerLoader {
     // Range-capable custom loaders are expected to serve fine-grained tensor reads.
     // Whole-shard prefetch defeats that contract and can force invalid >4 GiB reads
     // for direct-source SafeTensors bundles.
-    if (this.shardCache.hasCustomLoader && this.shardCache.canStreamRanges) return;
+    if (this.shardCache.hasCustomLoader && this.shardCache.canStreamRanges) {
+      if (prefetch.allowRangeLoaderPrefetch !== true) return;
+      if (isDirectSourceRuntimeManifest(this.manifest)) {
+        throw new Error(
+          'runtime.loading.prefetch.allowRangeLoaderPrefetch is only supported for RDRR shard manifests; ' +
+          'direct-source artifacts must use range reads.'
+        );
+      }
+      if (!Array.isArray(this.manifest?.shards) || this.manifest.shards.length === 0) {
+        throw new Error(
+          'runtime.loading.prefetch.allowRangeLoaderPrefetch requires a manifest with explicit RDRR shards.'
+        );
+      }
+    }
 
     const layersAhead = prefetch.layersAhead;
     if (!Number.isFinite(layersAhead) || layersAhead <= 0) return;
@@ -769,9 +824,19 @@ export class DopplerLoader {
       debugTrace.loader(`Loading ${name}: shape=${JSON.stringify(location.shape)}, size=${location.size}, dtype=${location.dtype}, spans=${!!location.spans}`);
     }
 
-    let shardData = (toGPU && this.#shouldStreamUploadToGPU(location))
-      ? await this.#assembleShardDataToGpuBuffer(location, name)
-      : await this.#assembleShardData(location, name);
+    const streamedUpload = toGPU && this.#shouldStreamUploadToGPU(location);
+    let shardData;
+    try {
+      shardData = streamedUpload
+        ? await this.#assembleShardDataToGpuBuffer(location, name)
+        : await this.#assembleShardData(location, name);
+    } catch (error) {
+      throw annotateTensorLoadError(error, name, location, {
+        tensorLoadStage: streamedUpload ? 'streamShardToGpuBuffer' : 'assembleShardData',
+        toGPU,
+        streamedUpload,
+      });
+    }
 
     if (toGPU) {
       const device = getDevice();
@@ -792,6 +857,7 @@ export class DopplerLoader {
       const config = {
         useFusedQ4K: this.useFusedQ4K,
         q4kMaterializationMode: this.q4kMaterializationMode,
+        q4kFusedRoles: this.q4kFusedRoles,
         keepF32Weights: this.keepF32Weights,
         q4kLayout: this.q4kLayout,
         loaderDebug: this.#loaderDebug,
@@ -799,7 +865,19 @@ export class DopplerLoader {
         allowF32UpcastNonMatmul,
       };
 
-      const result = await loadTensorToGPU(shardData, location, name, config);
+      let result;
+      try {
+        result = await loadTensorToGPU(shardData, location, name, config);
+      } catch (error) {
+        if (isGpuBufferInstance(shardData)) {
+          releaseBuffer(shardData);
+        }
+        throw annotateTensorLoadError(error, name, location, {
+          tensorLoadStage: 'materializeTensorToGPU',
+          toGPU: true,
+          streamedUpload,
+        });
+      }
 
       for (const buffer of result.allocatedBuffers) {
         this.gpuBuffers.add(buffer);
@@ -859,7 +937,7 @@ export class DopplerLoader {
       let pendingBytes = null;
       const writeAlignedChunk = (bytes) => {
         if (bytes.byteLength === 0) return;
-        device.queue.writeBuffer(raw, dstOffset, bytes, bytes.byteOffset, bytes.byteLength);
+        device.queue.writeBuffer(raw, dstOffset, bytes, 0, bytes.byteLength);
         dstOffset += bytes.byteLength;
       };
       const uploadChunk = (bytes) => {

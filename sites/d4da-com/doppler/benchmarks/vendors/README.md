@@ -46,10 +46,22 @@ Use these before turning a compare result into README copy, a chart, or a releas
 
 - Correctness must be clean on the promoted lane.
   A mismatch compare artifact is diagnostic evidence, not claimable speed evidence.
+- Prompt rendering must be explicit and shared.
+  `tools/compare-engines.js` records `promptContract` with raw/rendered prompt
+  text and passes the same rendered model-input prompt to both engines whenever
+  compare-owned rendering is used.
+- Zero-decode runs are invalid evidence.
+  If an engine returns no decode tokens or an empty generated text sample for a
+  multi-token benchmark, the compare artifact must mark the lane non-comparable
+  instead of reporting a speed claim.
 - Verify the measured artifact source.
   Published HF artifacts, local manifests, and compare-profile defaults can diverge; claim only from the source the artifact actually used.
 - Use the real performance lane.
   Do not promote timing from a debug-only `f32`, `http`, or otherwise investigation-specific profile as if it were the warmed compare lane.
+- Separate product-engine wins from format-identical wins.
+  A Doppler RDRR or direct-source LiteRT lane may be compared with the best
+  available Transformers.js ONNX/WebGPU lane, but the artifact and claim must
+  say the formats differ.
 - Keep one traceable artifact per claim.
   A claim should point back to one saved compare JSON and one reproducible command.
 - If a chart mixes legacy `warm` fixtures with newer `compute/parity` fixtures, the chart tool must normalize that intentionally and have a regression test covering it.
@@ -182,6 +194,9 @@ each model profile has:
 - `defaultDopplerSource` (`quickstart-registry|local`) so compare runs resolve the same artifact source on every machine
 - `compareLane` (`performance_comparable|capability_only`) so support-only rows do not turn into accidental speed claims
 - `dopplerRuntimeProfileByDecodeProfile` so model-scoped Doppler tuning is explicit for parity/throughput lanes
+- `defaultLoadMode` and `defaultLoadModeReason` when a model needs a
+  shared load-mode override to keep both engines runnable under the same
+  recorded cache/load contract
 - `defaultDopplerFormat`, `defaultTjsFormat`, and `safetensorsSourceId`
   (the HF repo with the original F16/BF16 weights)
 
@@ -198,6 +213,30 @@ artifact is stale. Capability-only lanes are rejected unless you pass
 Capabilities in [capabilities.json](./capabilities.json): the `format`
 feature category tracks `rdrr_runtime`, `onnx_runtime`, `safetensors_runtime`,
 and `format_matrix_compare` per target.
+
+## LiteRT/TFLite Goal Lane
+
+Doppler has an experimental direct-source path for `.tflite`, `.task`, and
+`.litertlm` inputs. Treat that as a capability/best-available-web goal lane,
+not as part of the default claim matrix until the harness produces a saved
+compare artifact.
+
+The useful product claim, if the receipt supports it, is:
+
+> Doppler runs Gemma 4 E2B in the browser faster than the best available
+> Transformers.js WebGPU/ONNX path under the same prompt, token, sampling,
+> cache, and hardware contract.
+
+That claim is valid only if the artifact shows:
+
+- Doppler is running the declared browser artifact path (`rdrr` or direct-source
+  LiteRT/TFLite), not a Node-only surrogate.
+- Transformers.js is running its supported browser path (`onnx` or
+  `safetensors` in this harness), not an unavailable LiteRT surrogate.
+- The `promptContract` is shared and both engines produce non-empty text with
+  non-zero decode tokens.
+- The compare section explicitly records the differing formats and does not
+  imply a format-identical kernel benchmark.
 
 ## Closed Workstream Snapshot (2026-02-22 UTC)
 
@@ -268,11 +307,12 @@ When `--compare-result` is provided, matrix generation also captures host/browse
 - Harness mappings allow ordered fallback path arrays (`normalization.metricPaths` / `metadataPaths`).
 - Path order is canonicalized in harness files and validated before comparison.
 - Metric paths are canonicalized through [harnesses/](./harnesses) and validated as required before any comparison.
-- [tools/compare-engines.js](../../tools/compare-engines.js) defaults to `--decode-profile parity` (Doppler `batchSize=1`, `readbackInterval=1`, `disableMultiTokenDecode=true`, `session.speculation.mode=none`) for closer Transformers.js decode cadence matching; use `--decode-profile throughput` for Doppler-tuned runs.
+- [tools/compare-engines.js](../../tools/compare-engines.js) defaults to `--decode-profile parity` with the release decode cadence from [benchmark-policy.json](./benchmark-policy.json) (currently Doppler `batchSize=4`, `readbackInterval=4`, `disableMultiTokenDecode=false`, `session.speculation.mode=none`); use `--decode-profile throughput` for the same cadence with throughput-lane labeling.
 - When a compare model profile declares `dopplerRuntimeProfileByDecodeProfile`, [tools/compare-engines.js](../../tools/compare-engines.js) loads that runtime profile first and then reapplies compare-managed prompt/sampling/cadence fields on top, so model-specific tuning stays explicit without silently changing the lane contract.
 - [tools/compare-engines.js](../../tools/compare-engines.js) records the exact installed Transformers.js / ONNX Runtime stack in each compare artifact and validates that the v4 runner is pinned to the same nested ORT modules before timing starts.
 - [tools/compare-engines.js](../../tools/compare-engines.js) applies the explicit Doppler compare-lane `runtime.inference.kernelPathPolicy` from [benchmark-policy.json](./benchmark-policy.json); capability-aware remaps used for known platform/runtime constraints are therefore part of the recorded engine overlay, not a hidden runtime fallback.
 - [tools/compare-engines.js](../../tools/compare-engines.js) also applies the explicit Doppler browser channel from [benchmark-policy.json](./benchmark-policy.json) unless `--doppler-browser-channel` overrides it, so compare runs do not silently drift across locally installed browser channels.
+- [tools/compare-engines.js](../../tools/compare-engines.js) applies the explicit Doppler load-mode runtime overlays from [benchmark-policy.json](./benchmark-policy.json). The `http` overlay pins direct HTTP range reads, disables eager full-shard hash verification, coalesces ranges into 64 MiB blocks with a 512 MiB range cache and 8 concurrent loads, and opts RDRR manifests into bounded 8-shard whole-shard prefetch for cold browser compare runs; the compare artifact records the overlay JSON and hash.
 - [tools/compare-engines.js](../../tools/compare-engines.js) resolves warm/cold load modes from one explicit contract only: `--load-mode` or the root `defaults` block in [compare-engines.config.json](./compare-engines.config.json). It does not derive load mode from `cacheMode`.
 - [tools/compare-engines.js](../../tools/compare-engines.js) resolves the default Transformers.js repo/dtype from [models/catalog.json](../../models/catalog.json) vendor-benchmark metadata before falling back to generic defaults, so claim lanes stay pinned to the cataloged comparable baseline.
 - The Transformers.js warm `opfs` lane now performs an untimed one-token generation prime, not just a bare model load, before the offline timed pass. This is required for models that lazily fetch generation assets on first decode.

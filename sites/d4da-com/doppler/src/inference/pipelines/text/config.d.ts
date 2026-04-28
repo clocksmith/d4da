@@ -46,6 +46,8 @@ export interface RawConfig {
   n_head?: number;
   attentionHeadCount?: number;
   num_key_value_heads?: number;
+  num_global_key_value_heads?: number;
+  num_global_kv_heads?: number;
   attentionHeadCountKV?: number;
   head_dim?: number;
   global_head_dim?: number;
@@ -109,12 +111,6 @@ export interface TensorInfo {
 
 export type Manifest = RuntimeModelContract;
 
-export interface AttentionParams {
-  numHeads: number;
-  numKVHeads: number;
-  headDim: number;
-}
-
 export interface ParsedModelConfig {
   numLayers: number;
   hiddenSize: number;
@@ -123,6 +119,7 @@ export interface ParsedModelConfig {
   maxIntermediateSize: number;
   numHeads: number;
   numKVHeads: number;
+  numGlobalKVHeads: number | null;
   headDim: number;
   globalHeadDim: number | null;
   vocabSize: number;
@@ -251,12 +248,6 @@ export function getStopTokenIds(manifest: Manifest): number[];
 export function resolveLayerIntermediateSize(config: ParsedModelConfig, layerIdx: number): number;
 
 /**
- * Validate that a chatTemplate.type is a known formatter type.
- * Logs a warning for unknown types. Returns true if valid or null.
- */
-export function validateChatTemplateType(type: string | null | undefined, modelId: string): boolean;
-
-/**
  * Extended manifest with inference config for manifest-first parsing.
  */
 export interface ManifestWithInference {
@@ -270,23 +261,10 @@ export interface ManifestWithInference {
   eos_token_id: number | number[];
 }
 
-/**
- * Check if manifest has inference config for manifest-first parsing.
- */
-export function hasManifestInference(manifest: Manifest): manifest is Manifest & { inference: ManifestInferenceSchema };
-
 export function validateRequiredInferenceFields(
   inf: ManifestInferenceSchema,
   modelId: string
 ): void;
-
-/**
- * Convert MergedConfig to ParsedModelConfig.
- */
-export function toParsedConfigFromMerged(
-  merged: MergedConfig,
-  manifest: ManifestWithInference
-): ParsedModelConfig;
 
 /**
  * Parse model config from manifest using manifest-first resolution.

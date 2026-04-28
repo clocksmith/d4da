@@ -55,27 +55,21 @@
 
 export {
   SIGNALS,
-  SignalType,
-  DonePayload,
   signalDone,
   signalResult,
   signalError,
   signalProgress,
 } from './signals.js';
 
+export type { SignalType, DonePayload } from './signals.js';
+
 // ============================================================================
 // Re-exports from config.js
 // ============================================================================
 
 export {
-  // Types and constants
   LOG_LEVELS,
   TRACE_CATEGORIES,
-  LogLevel,
-  LogLevelValue,
-  TraceCategory,
-  LogEntry,
-  // Configuration functions
   setLogLevel,
   getLogLevel,
   setTrace,
@@ -88,12 +82,17 @@ export {
   shouldBreakOnAnomaly,
   setSilentMode,
   isSilentMode,
-  setBenchmarkMode,
-  isBenchmarkMode,
   enableModules,
   disableModules,
   resetModuleFilters,
   setGPUDevice,
+} from './config.js';
+
+export type {
+  LogLevel,
+  LogLevelValue,
+  TraceCategory,
+  LogEntry,
 } from './config.js';
 
 // ============================================================================
@@ -112,19 +111,14 @@ export { trace } from './trace.js';
 // Re-exports from tensor.js
 // ============================================================================
 
-export {
-  tensor,
+export { tensor } from './tensor.js';
+
+export type {
   TensorStats,
   TensorCompareResult,
   TensorHealthResult,
   TensorInspectOptions,
 } from './tensor.js';
-
-// ============================================================================
-// Re-exports from perf.js
-// ============================================================================
-
-export { perf } from './perf.js';
 
 // ============================================================================
 // Re-exports from history.js
@@ -135,9 +129,23 @@ export {
   clearLogHistory,
   printLogSummary,
   getDebugSnapshot,
-  LogHistoryFilter,
-  DebugSnapshot,
 } from './history.js';
+
+export type { LogHistoryFilter, DebugSnapshot } from './history.js';
+
+// ============================================================================
+// Re-exports from capture-policy.js
+// ============================================================================
+
+export {
+  CAPTURE_LEVELS,
+  resolveCapturePolicy,
+  escalateCaptureLevel,
+  buildCaptureArtifact,
+  createEscalationPolicy,
+  createDefaultCaptureConfig,
+  validateCaptureConfig,
+} from './capture-policy.js';
 
 // ============================================================================
 // Browser Console Global API
@@ -146,7 +154,6 @@ export {
 import { log } from './log.js';
 import { trace } from './trace.js';
 import { tensor } from './tensor.js';
-import { perf } from './perf.js';
 import {
   SIGNALS,
   signalDone,
@@ -162,8 +169,6 @@ import {
   isTraceEnabled,
   setSilentMode,
   isSilentMode,
-  setBenchmarkMode,
-  isBenchmarkMode,
 } from './config.js';
 import {
   getLogHistory,
@@ -186,13 +191,9 @@ export interface DopplerDebugAPI {
   // Tensor inspection
   tensor: typeof tensor;
   inspect: typeof tensor.inspect;
-  // Performance
-  perf: typeof perf;
   // Other
   setSilentMode: typeof setSilentMode;
   isSilentMode: typeof isSilentMode;
-  setBenchmarkMode: typeof setBenchmarkMode;
-  isBenchmarkMode: typeof isBenchmarkMode;
   // History
   getLogHistory: typeof getLogHistory;
   printLogSummary: typeof printLogSummary;
@@ -213,7 +214,6 @@ declare const _default: {
   log: typeof log;
   trace: typeof trace;
   tensor: typeof tensor;
-  perf: typeof perf;
   setLogLevel: typeof setLogLevel;
   getLogLevel: typeof getLogLevel;
   setTrace: typeof setTrace;
@@ -221,8 +221,6 @@ declare const _default: {
   isTraceEnabled: typeof isTraceEnabled;
   setSilentMode: typeof setSilentMode;
   isSilentMode: typeof isSilentMode;
-  setBenchmarkMode: typeof setBenchmarkMode;
-  isBenchmarkMode: typeof isBenchmarkMode;
   setGPUDevice: (device: GPUDevice) => void;
   enableModules: (...modules: string[]) => void;
   disableModules: (...modules: string[]) => void;

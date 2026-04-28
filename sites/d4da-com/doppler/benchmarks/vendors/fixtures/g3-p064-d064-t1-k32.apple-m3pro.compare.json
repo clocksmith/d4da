@@ -3,13 +3,13 @@
   "benchmarkPolicy": {
     "source": "benchmarks/vendors/benchmark-policy.json",
     "schemaVersion": 1,
-    "sourceSha256": "798ec52be7d53b74f144f99e2db4e7085ad277caa16c26f64adce4a66ae0ced3",
+    "sourceSha256": "f5053f65272002f5f2bd8ba379b5de5f5c64c0a19657908f36974dfeefcdcba3",
     "updated": "2026-03-29"
   },
   "compareConfig": {
     "source": "benchmarks/vendors/compare-engines.config.json",
     "schemaVersion": 1,
-    "sourceSha256": "faa4ea51b207b67f82d16688b34e99ad268bd6e73ace9ec60584ace010439c63",
+    "sourceSha256": "f34f1cf353202e1bd98b26f109afd058dfccb735e2ad8c2245bb2d3d93b4b0f3",
     "profileSource": "config",
     "updated": "2026-03-08"
   },

@@ -17,15 +17,11 @@ export interface RoPEOptions extends OutputBufferOptions {
   numHeads?: number;
   headDim?: number;
   rotaryDim?: number;
+  pairSpanDim?: number;
   interleaved?: boolean;
   ropeTheta?: number;
   startPos?: number;
   executionPolicies?: ExecutionV1PoliciesSchema | null;
-}
-
-/** Context for RoPE variant selection rules. */
-export interface RoPESelectionContext {
-  useF16: boolean;
 }
 
 /**

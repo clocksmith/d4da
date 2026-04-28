@@ -97,6 +97,7 @@ export declare class DopplerLoader {
   q4kLayout: 'row' | 'col' | null;
   keepF32Weights: boolean;
   q4kMaterializationMode: 'dense' | 'fused' | 'mixed';
+  q4kFusedRoles: string[];
 
   constructor(loadingConfig?: LoadingConfigSchema);
 
@@ -111,6 +112,8 @@ export declare class DopplerLoader {
   setCustomShardLoader(loadShardFn: CustomShardLoader, options?: CustomShardLoaderOptions): void;
 
   setTensorsJsonUrl(url: string | null): void;
+
+  setTensorsJsonLoader(loadTensorsJson: (() => Promise<string | Record<string, unknown> | null | undefined>) | null): void;
 
   init(): Promise<void>;
 

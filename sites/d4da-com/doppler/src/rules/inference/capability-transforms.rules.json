@@ -2,6 +2,15 @@
   "capabilityTransforms": [
     {
       "match": {
+        "modelId": { "startsWith": "gemma-4-e2b-it-q4k-" },
+        "platformVendor": "apple",
+        "retainQ4KMaterialization": true
+      },
+      "transforms": ["disableRetainQ4KMaterialization"],
+      "reason": "Gemma 4 E2B retained Q4K materialization produces NaN in L0.ffn_down on Apple Metal"
+    },
+    {
+      "match": {
         "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
         "activationDtype": "f16",
         "hasSubgroups": true,
@@ -9,6 +18,28 @@
       },
       "transforms": ["useQwenF16PrimaryMatmuls"],
       "reason": "Runtime requested the promoted f16 primary lane for Qwen 3.5 0.8B"
+    },
+    {
+      "match": {
+        "modelId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
+        "activationDtype": "f16",
+        "hasSubgroups": true,
+        "hasF16": true
+      },
+      "transforms": ["useGemma4Int4PleSelectiveF16Decode"],
+      "reason": "Runtime requested the experimental selective f16 decode lane for Gemma 4 E2B INT4 PLE"
+    },
+    {
+      "match": {
+        "modelId": { "contains": "gemma-4-e2b" },
+        "activationDtype": "f32",
+        "headDim": 256,
+        "kvDtype": "f16",
+        "hasF16": true,
+        "maxWorkgroupStorageSize": { "gte": 16384 }
+      },
+      "transforms": ["useHead256SmallPrefillAttention"],
+      "reason": "Gemma 4 E2B promotes only small-tile prefill attention onto the head256 kernel on capable GPUs"
     },
     {
       "match": {

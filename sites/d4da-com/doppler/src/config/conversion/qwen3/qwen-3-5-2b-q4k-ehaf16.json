@@ -9,7 +9,7 @@
   "quantization": {
     "weights": "q4k",
     "embeddings": "f16",
-    "lmHead": "f16",
+    "lmHead": "q4k",
     "vision": "f16",
     "projector": "f16",
     "modulesToNotConvert": [
@@ -17,11 +17,17 @@
       "linear_attn.in_proj_a.weight",
       "linear_attn.in_proj_b.weight"
     ],
-    "computePrecision": "f16",
+    "computePrecision": "f32",
     "q4kLayout": "row"
   },
   "manifest": {
-    "hashAlgorithm": "blake3"
+    "hashAlgorithm": "blake3",
+    "artifactIdentity": {
+      "sourceCheckpointId": "Qwen/Qwen3.5-2B",
+      "weightPackId": "qwen-3-5-2b-q4k-ehaf16-wp-catalog-v1",
+      "manifestVariantId": "qwen-3-5-2b-q4k-ehaf16-mv-exec-v1",
+      "artifactCompleteness": "complete"
+    }
   },
   "inference": {
     "attention": {
@@ -116,13 +122,13 @@
       "enabled": true
     }
   },
-    "session": {
+  "session": {
     "compute": {
       "defaults": {
-        "activationDtype": "f16",
-        "mathDtype": "f16",
-        "accumDtype": "f16",
-        "outputDtype": "f16"
+        "activationDtype": "f32",
+        "mathDtype": "f32",
+        "accumDtype": "f32",
+        "outputDtype": "f32"
       }
     },
     "kvcache": {
@@ -135,7 +141,7 @@
       }
     },
     "decodeLoop": {
-      "batchSize": 8,
+      "batchSize": 12,
       "stopCheckMode": "batch",
       "readbackInterval": 32,
       "readbackMode": "sequential",
@@ -174,7 +180,14 @@
       "verify": "greedy",
       "threshold": null,
       "rollbackOnReject": true
-    }
+    },
+    "prefillChunkSubmitMode": "async",
+    "useFlashPrefillAttention": false,
+    "useWideTileQ4KPrefill": false,
+    "retainQ4KMaterialization": false
+  },
+  "largeWeights": {
+    "gpuResidentOverrides": null
   },
   "execution": {
     "inlineKernelPath": true,
@@ -182,83 +195,102 @@
       "embed": {
         "kernel": "gather_f16.wgsl",
         "entry": "main",
-        "digest": "sha256:257973dd762541d8a2c4b16ad8ad1d071199199e81e477ab644dce915961a989"
+        "digest": "sha256:e9f8056a8764360ca23e53289a5f133c2e3d6da122f6437f5eb0d78a46e8f049"
       },
       "rmsnorm": {
-        "kernel": "rmsnorm_f16.wgsl",
+        "kernel": "rmsnorm.wgsl",
         "entry": "main",
-        "digest": "sha256:6ff712c215fa8ea07b653ad51666620854b4ed03b2371b1e97ba2322efdfa665"
+        "digest": "sha256:c723c0300cc8f93396d79d1a274c0a90ccf1eb8ce82c0d778b8cd4659615fe45"
       },
       "q4_decode": {
-        "kernel": "fused_matmul_q4_multicol_f16a.wgsl",
-        "entry": "main_multicol_f16a",
-        "digest": "sha256:eb13c120d8c9829adc8bbd45cc44774e9be9f8f14c5e37ea68d747ad41e2eb4b",
-        "precision": {
-          "inputDtype": "f16",
-          "outputDtype": "f16"
-        }
+        "kernel": "fused_matmul_q4.wgsl",
+        "entry": "main_multicol",
+        "digest": "sha256:c97827b7ca42c0215756d91c7166106e189174c1a64fe473f0c017b3eb27188e"
+      },
+      "q4_decode_gemv": {
+        "kernel": "fused_matmul_q4.wgsl",
+        "entry": "main_gemv",
+        "digest": "sha256:c547743b9806fec47142c6a9f9ac2bd047981fd8cded46ce40dc01725e8aa71d"
       },
       "rope": {
-        "kernel": "rope_f16.wgsl",
+        "kernel": "rope.wgsl",
         "entry": "main",
-        "digest": "sha256:26ab977df73442f99f3a70c8eb45681bfa12b3f8c4303313207aeb9c668ac044"
+        "digest": "sha256:b2da9d396668981dab9794c2973b668279f768994466b083d2105730555e1a5b"
       },
       "attn_decode": {
-        "kernel": "attention_decode_online_f16.wgsl",
+        "kernel": "attention_decode_online_f16kv.wgsl",
         "entry": "main",
-        "digest": "sha256:23ac23b33e1ca30bc6a0ebb90d1bcde0236604bf57217c1763186046e0fe03de",
+        "digest": "sha256:beee4722aa6281f58b74e1d055e192017b5555c189a58dd13dd158fe1511a7b8",
         "precision": {
           "kvDtype": "f16"
         }
       },
       "residual": {
-        "kernel": "residual_f16.wgsl",
+        "kernel": "residual.wgsl",
         "entry": "main",
-        "digest": "sha256:5e843d5336d093da3c1bc042c39a570562e2744fce8e394bd57c3705076122c7"
+        "digest": "sha256:f1abd88c959c5d8dd27b9353d487e37b2a96850ed9d90c365212e260399cc2a7"
       },
       "silu": {
-        "kernel": "silu_f16.wgsl",
+        "kernel": "silu.wgsl",
         "entry": "main",
-        "digest": "sha256:24ce5e7aba948b074b57953e8d9279196231d9d26732f30bc1199ce979d39941",
+        "digest": "sha256:7b52d30fb741beef2dbf728e0c4ecffe5b08d9661d63c306caecb4cb3ced85e5",
         "constants": {
           "HAS_GATE": true
         }
       },
       "q4_prefill": {
-        "kernel": "fused_matmul_q4_batched_f16a.wgsl",
-        "entry": "main_batched_f16a",
-        "digest": "sha256:6f63a9c3b7c8b2ae8570987fb3314c1d8e5ab0b629c1ae1695ed2c45137c8564",
-        "precision": {
-          "inputDtype": "f16",
-          "outputDtype": "f16"
-        }
+        "kernel": "fused_matmul_q4_batched_multicol_shared.wgsl",
+        "entry": "main",
+        "digest": "sha256:142817adcacb28750a92793996cd15c2d9fe13d03e0c2d0aadf3e674dc7a35d6"
+      },
+      "q4_widetile": {
+        "kernel": "fused_matmul_q4_widetile.wgsl",
+        "entry": "main",
+        "digest": "sha256:5631ce6f19f805c7ac85722bac17365048bc7b9e2c422f3ef9477b63cb8dad62"
       },
       "tiled": {
-        "kernel": "matmul_f16.wgsl",
+        "kernel": "matmul_f16w_f32a.wgsl",
         "entry": "main",
-        "digest": "sha256:7e9f23f326b5750fc7783a1959334c237aff4a23da6f87176608c5c4eb4fc278"
+        "digest": "sha256:027a8f1cd9713cbe0b0ada160bd175e0542bb90896ad85441b023522d9a1befc"
       },
       "attn_stream": {
-        "kernel": "attention_small_f16.wgsl",
+        "kernel": "attention_streaming_f16kv.wgsl",
         "entry": "main",
-        "digest": "sha256:83f15e3d360f6425c13fc9fa9d0aab04c1de3616447de576eb0c5a6c89cfc4d0",
+        "digest": "sha256:76eda2dfc1b4323ed4fd02b91d1ce448de65ce9b31898dee8ae635b1d5b94d3a",
+        "precision": {
+          "kvDtype": "f16"
+        }
+      },
+      "attn_head256": {
+        "kernel": "attention_head256_f16kv.wgsl",
+        "entry": "main",
+        "digest": "sha256:4ecdc079e322a770350414244cb383d72ae7ffa47ed620c64ff425c93413e97a",
         "precision": {
           "kvDtype": "f16"
         }
       },
       "lm_head_gemv": {
-        "kernel": "matmul_gemv_subgroup_f16a.wgsl",
+        "kernel": "matmul_gemv_subgroup.wgsl",
         "entry": "main_multicol",
-        "digest": "sha256:cc31df534551ba5dd7feebbddb2822d1c53f7d6a98fd0d772c294620602b51e5",
+        "digest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
         "constants": {
           "MULTICOL_COLS_PER_WG": 64,
           "MULTICOL_THREADS_PER_COL": 4
         }
       },
+      "lm_head_q4": {
+        "kernel": "fused_matmul_q4.wgsl",
+        "entry": "main_gemv",
+        "digest": "sha256:c547743b9806fec47142c6a9f9ac2bd047981fd8cded46ce40dc01725e8aa71d",
+        "constants": {
+          "COLS_PER_WG": 64,
+          "THREADS_PER_COL_GEMV": 4
+        }
+      },
       "sample": {
-        "kernel": "sample_f16.wgsl",
+        "kernel": "sample.wgsl",
         "entry": "sample_single_pass",
-        "digest": "sha256:ac0bacc17b3efb877b8b69a21a529f2ef2b21dd3307e3a7ce12f8cc0f785e275"
+        "digest": "sha256:7ff3dd675b4737d920e0b3889e15c4fedde8410a353bbc6d4651db76ce69eb9b"
       }
     },
     "preLayer": [
@@ -275,17 +307,17 @@
       ],
       [
         "q_proj",
-        "q4_decode",
+        "q4_decode_gemv",
         "layer.{L}.self_attn.q_proj"
       ],
       [
         "k_proj",
-        "q4_decode",
+        "q4_decode_gemv",
         "layer.{L}.self_attn.k_proj"
       ],
       [
         "v_proj",
-        "q4_decode",
+        "q4_decode_gemv",
         "layer.{L}.self_attn.v_proj"
       ],
       [
@@ -302,7 +334,7 @@
       ],
       [
         "o_proj",
-        "q4_decode",
+        "q4_decode_gemv",
         "layer.{L}.self_attn.o_proj"
       ],
       [
@@ -315,12 +347,12 @@
       ],
       [
         "gate_proj",
-        "q4_decode",
+        "q4_decode_gemv",
         "layer.{L}.mlp.gate_proj"
       ],
       [
         "up_proj",
-        "q4_decode",
+        "q4_decode_gemv",
         "layer.{L}.mlp.up_proj"
       ],
       [
@@ -329,7 +361,7 @@
       ],
       [
         "down_proj",
-        "q4_decode",
+        "q4_decode_gemv",
         "layer.{L}.mlp.down_proj"
       ],
       [
@@ -344,17 +376,17 @@
       ],
       [
         "q_proj",
-        "q4_prefill",
+        "q4_widetile",
         "layer.{L}.self_attn.q_proj"
       ],
       [
         "k_proj",
-        "q4_prefill",
+        "q4_widetile",
         "layer.{L}.self_attn.k_proj"
       ],
       [
         "v_proj",
-        "q4_prefill",
+        "q4_widetile",
         "layer.{L}.self_attn.v_proj"
       ],
       [
@@ -367,11 +399,11 @@
       ],
       [
         "attention",
-        "attn_stream"
+        "attn_head256"
       ],
       [
         "o_proj",
-        "q4_prefill",
+        "q4_widetile",
         "layer.{L}.self_attn.o_proj"
       ],
       [
@@ -384,12 +416,12 @@
       ],
       [
         "gate_proj",
-        "q4_prefill",
+        "q4_widetile",
         "layer.{L}.mlp.gate_proj"
       ],
       [
         "up_proj",
-        "q4_prefill",
+        "q4_widetile",
         "layer.{L}.mlp.up_proj"
       ],
       [
@@ -398,7 +430,7 @@
       ],
       [
         "down_proj",
-        "q4_prefill",
+        "q4_widetile",
         "layer.{L}.mlp.down_proj"
       ],
       [
@@ -413,7 +445,7 @@
       ],
       [
         "lm_head",
-        "lm_head_gemv",
+        "lm_head_q4",
         "lm_head"
       ],
       [

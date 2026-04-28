@@ -42,8 +42,6 @@ export {
   shouldBreakOnAnomaly,
   setSilentMode,
   isSilentMode,
-  setBenchmarkMode,
-  isBenchmarkMode,
   enableModules,
   disableModules,
   resetModuleFilters,
@@ -83,12 +81,6 @@ export {
 } from './capture-policy.js';
 
 // ============================================================================
-// Re-exports from perf.js
-// ============================================================================
-
-export { perf } from './perf.js';
-
-// ============================================================================
 // Re-exports from history.js
 // ============================================================================
 
@@ -106,7 +98,6 @@ export {
 import { log } from './log.js';
 import { trace } from './trace.js';
 import { tensor } from './tensor.js';
-import { perf } from './perf.js';
 import {
   SIGNALS,
   signalDone,
@@ -124,8 +115,6 @@ import {
   isTraceEnabled,
   setSilentMode,
   isSilentMode,
-  setBenchmarkMode,
-  isBenchmarkMode,
   enableModules,
   disableModules,
   resetModuleFilters,
@@ -150,13 +139,9 @@ const DOPPLER_API = {
   // Tensor inspection
   tensor,
   inspect: tensor.inspect.bind(tensor),
-  // Performance
-  perf,
   // Other
   setSilentMode,
   isSilentMode,
-  setBenchmarkMode,
-  isBenchmarkMode,
   // History
   getLogHistory,
   printLogSummary,
@@ -186,7 +171,6 @@ export default {
   log,
   trace,
   tensor,
-  perf,
   setLogLevel,
   getLogLevel,
   setTrace,
@@ -194,8 +178,6 @@ export default {
   isTraceEnabled,
   setSilentMode,
   isSilentMode,
-  setBenchmarkMode,
-  isBenchmarkMode,
   setGPUDevice,
   enableModules,
   disableModules,

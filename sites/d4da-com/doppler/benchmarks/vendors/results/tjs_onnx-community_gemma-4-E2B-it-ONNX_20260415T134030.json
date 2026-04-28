@@ -1,0 +1,548 @@
+{
+  "modelId": "onnx-community/gemma-4-E2B-it-ONNX",
+  "seed": 12345,
+  "generatedText": "",
+  "modelLoadMs": 39439.61500000954,
+  "warmupRuns": 1,
+  "timedRuns": 5,
+  "prompt": "The sky is clear and beautiful.",
+  "promptRendered": "The sky is clear and beautiful.",
+  "useChatTemplate": false,
+  "maxNewTokens": 64,
+  "sampling": {
+    "temperature": 0,
+    "topK": 1,
+    "topP": 1,
+    "doSample": false
+  },
+  "cacheMode": "warm",
+  "loadMode": "http",
+  "timing": {
+    "modelLoadMs": 39439.61500000954,
+    "firstTokenMs": 121.38500002026558,
+    "firstResponseMs": 39561.0000000298,
+    "prefillMs": 121.38500002026558,
+    "decodeMs": 0.11499997973442078,
+    "totalRunMs": 121.5,
+    "decodeTokensPerSec": 0,
+    "promptTokensPerSecToFirstToken": 57.667751359981295,
+    "prefillTokensPerSec": 57.667751359981295,
+    "prefillTokensPerSecTtft": 57.667751359981295,
+    "decodeMsPerTokenP50": 0,
+    "decodeMsPerTokenP95": 0,
+    "decodeMsPerTokenP99": 0,
+    "cacheMode": "warm",
+    "loadMode": "http"
+  },
+  "timingDiagnostics": {
+    "schemaVersion": 1,
+    "source": "transformers.js",
+    "semantics": {
+      "modelLoadMs": "model initialization/load before generation",
+      "firstTokenMs": "ttft from generation start",
+      "firstResponseMs": "modelLoadMs + firstTokenMs",
+      "prefillMs": "ttft_proxy",
+      "decodeMs": "time after first token",
+      "totalRunMs": "prefillMs + decodeMs"
+    },
+    "componentsMs": {
+      "modelLoadMs": 39439.62,
+      "firstTokenMs": 121.39,
+      "firstResponseMs": 39561,
+      "prefillMs": 121.39,
+      "decodeMs": 0.11,
+      "totalRunMs": 121.5
+    },
+    "sumsMs": {
+      "firstResponseFromLoadAndFirstTokenMs": 39561.01,
+      "runFromPrefillAndDecodeMs": 121.5
+    },
+    "residualsMs": {
+      "firstResponseResidualMs": -0.01,
+      "runResidualMs": 0
+    },
+    "consistent": {
+      "firstResponse": true,
+      "totalRun": true
+    }
+  },
+  "deviceInfo": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "0x0000",
+    "description": "Apple M3",
+    "hasF16": true,
+    "hasSubgroups": true,
+    "hasTimestampQuery": true
+  },
+  "metrics": {
+    "decodeTokensPerSec": 0,
+    "promptTokensPerSecToFirstToken": 57.667751359981295,
+    "prefillTokensPerSec": 57.667751359981295,
+    "firstTokenMs": 121.38500002026558,
+    "firstResponseMs": 39561.0000000298,
+    "prefillMs": 121.38500002026558,
+    "decodeMs": 0.11499997973442078,
+    "totalRunMs": 121.5,
+    "modelLoadMs": 39439.61500000954,
+    "decodeMsPerTokenP50": 0,
+    "decodeMsPerTokenP95": 0,
+    "decodeMsPerTokenP99": 0,
+    "ort_profiled_total_ms": 3643.9469999997987,
+    "ort_profiled_event_count": 14446,
+    "ort_top_op_total_ms": 1252.68
+  },
+  "runs": [
+    {
+      "ttftMs": 126.59000000357628,
+      "totalMs": 126.7199999988079,
+      "decodeMs": 0.12999999523162842,
+      "newTokens": 1,
+      "decodeTokens": 0,
+      "prefillTokens": 7,
+      "tokensPerSec": 7.8914141414883785,
+      "decodeTokensPerSec": 0,
+      "prefillTokensPerSecTtft": 55.296626904196565,
+      "prefillTokensPerSec": 55.296626904196565,
+      "perTokenMs": []
+    },
+    {
+      "ttftMs": 123.53499999642372,
+      "totalMs": 123.6550000011921,
+      "decodeMs": 0.12000000476837158,
+      "newTokens": 1,
+      "decodeTokens": 0,
+      "prefillTokens": 7,
+      "tokensPerSec": 8.087016295259872,
+      "decodeTokensPerSec": 0,
+      "prefillTokensPerSecTtft": 56.66410329220582,
+      "prefillTokensPerSec": 56.66410329220582,
+      "perTokenMs": []
+    },
+    {
+      "ttftMs": 120.74500000476837,
+      "totalMs": 120.8449999988079,
+      "decodeMs": 0.1,
+      "newTokens": 1,
+      "decodeTokens": 0,
+      "prefillTokens": 7,
+      "tokensPerSec": 8.275063097437748,
+      "decodeTokensPerSec": 0,
+      "prefillTokensPerSecTtft": 57.97341504595272,
+      "prefillTokensPerSec": 57.97341504595272,
+      "perTokenMs": []
+    },
+    {
+      "ttftMs": 121.38500002026558,
+      "totalMs": 121.5,
+      "decodeMs": 0.11499997973442078,
+      "newTokens": 1,
+      "decodeTokens": 0,
+      "prefillTokens": 7,
+      "tokensPerSec": 8.23045267489712,
+      "decodeTokensPerSec": 0,
+      "prefillTokensPerSecTtft": 57.667751359981295,
+      "prefillTokensPerSec": 57.667751359981295,
+      "perTokenMs": []
+    },
+    {
+      "ttftMs": 119.86000001430511,
+      "totalMs": 119.94500002264977,
+      "decodeMs": 0.1,
+      "newTokens": 1,
+      "decodeTokens": 0,
+      "prefillTokens": 7,
+      "tokensPerSec": 8.337154527584854,
+      "decodeTokensPerSec": 0,
+      "prefillTokensPerSecTtft": 58.40146837280627,
+      "prefillTokensPerSec": 58.40146837280627,
+      "perTokenMs": []
+    }
+  ],
+  "env": {
+    "library": "transformers.js",
+    "version": "4.x",
+    "device": "webgpu",
+    "browserUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+    "browserPlatform": "MacIntel",
+    "browserLanguage": "en-US",
+    "browserVendor": "Google Inc.",
+    "dtype": "q4f16",
+    "requestedDtype": "q4f16",
+    "dtypeFallbackUsed": false,
+    "executionProviderMode": "webgpu-only",
+    "executionProviderFallbackUsed": false,
+    "ortProxyMode": "off",
+    "ortProxyFallbackUsed": false,
+    "runnerKind": "pipeline_text_generation",
+    "modelArchitecture": null,
+    "webgpuBackend": "metal",
+    "browserExecutable": null
+  },
+  "profiling": {
+    "enabled": true,
+    "topN": 20,
+    "ort": {
+      "sessionCount": 2,
+      "endedCount": 2,
+      "sessions": [
+        {
+          "name": "embed_tokens",
+          "ended": true,
+          "method": "session.endProfiling",
+          "error": null
+        },
+        {
+          "name": "decoder_model_merged",
+          "ended": true,
+          "method": "session.endProfiling",
+          "error": null
+        }
+      ]
+    },
+    "ortConsole": {
+      "eventCount": 14446,
+      "durationEventCount": 14446,
+      "totalDurationMs": 3643.9469999997987,
+      "topOperations": [
+        {
+          "name": "model_run",
+          "count": 12,
+          "totalMs": 1252.68,
+          "avgMs": 104.39,
+          "maxMs": 386.9,
+          "categories": [
+            "Session"
+          ]
+        },
+        {
+          "name": "SequentialExecutor::Execute",
+          "count": 12,
+          "totalMs": 739.9319999999998,
+          "avgMs": 61.66099999999998,
+          "maxMs": 360.47,
+          "categories": [
+            "Session"
+          ]
+        },
+        {
+          "name": "session_initialization",
+          "count": 2,
+          "totalMs": 466.54499999999996,
+          "avgMs": 233.27249999999998,
+          "maxMs": 253.035,
+          "categories": [
+            "Session"
+          ]
+        },
+        {
+          "name": "/model/embed_tokens_per_layer/Not_audio_kernel_time",
+          "count": 6,
+          "totalMs": 172.711,
+          "avgMs": 28.78516666666667,
+          "maxMs": 172.425,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/embed_tokens_per_layer/And_image_kernel_time",
+          "count": 6,
+          "totalMs": 73.72600000000001,
+          "avgMs": 12.287666666666668,
+          "maxMs": 73.614,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/per_layer_projection/MatMul_Quant_kernel_time",
+          "count": 6,
+          "totalMs": 71.539,
+          "avgMs": 11.923166666666667,
+          "maxMs": 71.345,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/layers.4/attn/manual/scores/MatMul_kernel_time",
+          "count": 6,
+          "totalMs": 50.35300000000001,
+          "avgMs": 8.392166666666668,
+          "maxMs": 50.084,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/layers.0/attn/GroupQueryAttention_kernel_time",
+          "count": 6,
+          "totalMs": 46.62799999999999,
+          "avgMs": 7.771333333333332,
+          "maxMs": 46.324,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/lm_head/MatMul_Quant&MatMulNBits&MatMulNBitsWideTile",
+          "count": 6,
+          "totalMs": 39.894000000000005,
+          "avgMs": 6.649000000000001,
+          "maxMs": 6.869,
+          "categories": [
+            "Api"
+          ]
+        },
+        {
+          "name": "model_loading_array",
+          "count": 2,
+          "totalMs": 31.694,
+          "avgMs": 15.847,
+          "maxMs": 22.179,
+          "categories": [
+            "Session"
+          ]
+        },
+        {
+          "name": "/lm_head/softcap/Div_kernel_time",
+          "count": 6,
+          "totalMs": 30.883,
+          "avgMs": 5.147166666666666,
+          "maxMs": 30.81,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/lm_head/softcap/Tanh_kernel_time",
+          "count": 6,
+          "totalMs": 29.127000000000002,
+          "avgMs": 4.854500000000001,
+          "maxMs": 29.04,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/layers.4/attn/manual/scores/Where_kernel_time",
+          "count": 6,
+          "totalMs": 23.785999999999998,
+          "avgMs": 3.964333333333333,
+          "maxMs": 23.675,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/layers.0/attn/k_rotary/RotaryEmbedding_kernel_time",
+          "count": 6,
+          "totalMs": 16.017,
+          "avgMs": 2.6694999999999998,
+          "maxMs": 15.889,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/layers.4/attn/manual/softmax/Softmax_kernel_time",
+          "count": 6,
+          "totalMs": 11.612000000000002,
+          "avgMs": 1.9353333333333336,
+          "maxMs": 11.534,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/layers.4/attn/manual/k_transpose_kernel_time",
+          "count": 6,
+          "totalMs": 9.239,
+          "avgMs": 1.5398333333333334,
+          "maxMs": 9.145,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/layers.0/mlp/gate_up_proj/Split_kernel_time",
+          "count": 6,
+          "totalMs": 8.934999999999997,
+          "avgMs": 1.489166666666666,
+          "maxMs": 8.819,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/layers.4/attn/manual/k_concat_kernel_time",
+          "count": 6,
+          "totalMs": 8.334,
+          "avgMs": 1.389,
+          "maxMs": 8.234,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/lm_head/num_logits_to_keep/Slice_kernel_time",
+          "count": 6,
+          "totalMs": 8.318999999999999,
+          "avgMs": 1.3864999999999998,
+          "maxMs": 8.174,
+          "categories": [
+            "Node"
+          ]
+        },
+        {
+          "name": "/model/layers.34/per_layer/slice_per_layer/Gather_kernel_time",
+          "count": 6,
+          "totalMs": 8.043,
+          "avgMs": 1.3404999999999998,
+          "maxMs": 7.774,
+          "categories": [
+            "Node"
+          ]
+        }
+      ],
+      "categories": [
+        {
+          "name": "Session",
+          "totalMs": 2490.851
+        },
+        {
+          "name": "Node",
+          "totalMs": 716.0540000000054
+        },
+        {
+          "name": "Api",
+          "totalMs": 437.04199999998366
+        }
+      ],
+      "parseErrorCount": 0,
+      "rawLogCount": 14465,
+      "enabled": true,
+      "topN": 20
+    }
+  },
+  "generationConfig": {
+    "strictDeterministicGreedy": true,
+    "modelDefaults": {
+      "do_sample": true,
+      "temperature": 1,
+      "top_k": 64,
+      "top_p": 0.95
+    }
+  },
+  "memoryInfo": {
+    "before": {
+      "usedJSHeapSize": 10000000,
+      "totalJSHeapSize": 10000000,
+      "jsHeapSizeLimit": 3760000000
+    },
+    "after": {
+      "usedJSHeapSize": 10000000,
+      "totalJSHeapSize": 10000000,
+      "jsHeapSizeLimit": 3760000000
+    }
+  },
+  "benchmarkPolicy": {
+    "source": "/Users/xyz/deco/doppler/benchmarks/vendors/benchmark-policy.json",
+    "schemaVersion": 1,
+    "updated": "2026-03-29"
+  },
+  "determinism": {
+    "seed": 12345,
+    "decoding": {
+      "do_sample": false,
+      "temperature": 0,
+      "topK": 1,
+      "topP": 1
+    }
+  },
+  "cachePrime": {
+    "enabled": false,
+    "primed": false,
+    "primeMs": 0
+  },
+  "firstLoad": {
+    "schemaVersion": 1,
+    "semantics": {
+      "browserLaunchMs": "node launch request -> browser/context ready",
+      "pageReadyMs": "runner navigation + startup",
+      "cachePrimeMs": "untimed warm-opfs prefetch/load pass",
+      "modelLoadMs": "model initialization/load before generation",
+      "firstTokenMs": "ttft from generation start",
+      "firstResponseMs": "modelLoadMs + firstTokenMs",
+      "harnessWarmStartToFirstResponseMs": "pageReadyMs + cachePrimeMs + firstResponseMs",
+      "endToEndFirstResponseMs": "browserLaunchMs + pageReadyMs + cachePrimeMs + firstResponseMs"
+    },
+    "componentsMs": {
+      "browserLaunchMs": 434.87,
+      "pageReadyMs": 79.27,
+      "cachePrimeMs": 0,
+      "modelLoadMs": 39439.62,
+      "firstTokenMs": 121.39,
+      "firstResponseMs": 39561
+    },
+    "sumsMs": {
+      "firstResponseFromLoadAndFirstTokenMs": 39561.01,
+      "harnessWarmStartToFirstResponseMs": 39640.27,
+      "endToEndFirstResponseMs": 40075.14
+    },
+    "residualsMs": {
+      "firstResponseResidualMs": -0.01
+    },
+    "consistent": {
+      "firstResponse": true
+    },
+    "mode": {
+      "cachePrimeEnabled": false,
+      "cachePrimePrimed": false,
+      "strictWarmOpfs": false
+    }
+  },
+  "environment": {
+    "host": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "nodeVersion": "v22.20.0",
+      "osRelease": "25.3.0",
+      "cpuModel": "Apple M3"
+    },
+    "browser": {
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/145.0.7632.6 Safari/537.36",
+      "platform": "MacIntel",
+      "language": "en-US",
+      "vendor": "Google Inc.",
+      "executable": null,
+      "channel": null
+    },
+    "gpu": {
+      "api": "webgpu",
+      "backend": "metal",
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "device": "0x0000",
+      "description": "Apple M3",
+      "hasF16": true,
+      "hasSubgroups": true,
+      "hasTimestampQuery": true
+    },
+    "runtime": {
+      "library": "transformers.js",
+      "version": "4.x",
+      "surface": "browser",
+      "device": "webgpu",
+      "dtype": "q4f16",
+      "requestedDtype": "q4f16",
+      "executionProviderMode": "webgpu-only",
+      "cacheMode": "warm",
+      "loadMode": "http",
+      "persistentContextRequired": true,
+      "persistentContextUsed": true,
+      "crashRecoveryArgsUsed": false
+    }
+  }
+}
