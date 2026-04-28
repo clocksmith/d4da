@@ -50,6 +50,10 @@
       ],
       "rewrites": [
         {
+          "source": "/c",
+          "destination": "/c/index.html"
+        },
+        {
           "source": "/research",
           "destination": "/research/index.html"
         },
