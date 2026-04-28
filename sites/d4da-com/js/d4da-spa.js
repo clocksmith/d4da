@@ -216,10 +216,22 @@
     shell.detailSource.textContent = route.title + ' / overview';
   }
 
+  function dispatchShellEvent(name, detail) {
+    try {
+      global.dispatchEvent(new CustomEvent(name, { detail: detail }));
+    } catch (e) {
+      // CustomEvent unsupported or dispatch failed; ignore
+    }
+  }
+
   function commitSelection(routeId, nodeId, options) {
     var nextRouteId = routeId || state.currentRouteId;
     var nextNodeId = nodeId || null;
-    var changed = state.currentRouteId !== nextRouteId || state.activeNodeId !== nextNodeId;
+    var prevRouteId = state.currentRouteId;
+    var prevNodeId = state.activeNodeId;
+    var routeChanged = prevRouteId !== nextRouteId;
+    var nodeChanged = prevNodeId !== nextNodeId;
+    var changed = routeChanged || nodeChanged;
     state.currentRouteId = nextRouteId;
     state.activeNodeId = nextNodeId;
     syncSelectionUi();
@@ -228,6 +240,21 @@
         (options && options.kind) || (nextNodeId ? 'node' : 'route'),
         options
       );
+    }
+    if (routeChanged) {
+      dispatchShellEvent('d4da:routechange', {
+        routeId: nextRouteId,
+        previousRouteId: prevRouteId,
+        path: global.location.pathname,
+        silent: Boolean(options && options.silent),
+      });
+    }
+    if (nodeChanged) {
+      dispatchShellEvent('d4da:nodechange', {
+        routeId: nextRouteId,
+        nodeId: nextNodeId,
+        previousNodeId: prevNodeId,
+      });
     }
   }
 
