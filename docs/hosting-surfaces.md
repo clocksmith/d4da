@@ -47,6 +47,7 @@ Primary URL map:
 - `/systems` -> `systems/index.html`
 - `/research` -> `research/index.html`
 - `/infra` -> `infra/index.html`
+- `/c` -> `c/index.html`
 - `/doe` -> `doe/index.html`
 - `/doppler` -> `doppler/index.html`
 - `/reploid` -> `reploid/index.html`
@@ -82,6 +83,7 @@ Owned by `sites/d4da-com/`:
 - world shell HTML and route pages
 - world sprites and media assets under `assets/`
 - shared JS and CSS for the world renderer
+- the hosted Cerebras deck under `c/`
 - the hosted `doe/` static surface, including:
   - `doe/index.html`
   - `doe/fawn-heavy-particles.html`
@@ -130,6 +132,12 @@ The `d4da.com/doe` surface is a direct copy of the current Fawn HTML demos from
 
 These files are refreshed by the same pre-deploy world sync that updates the
 hosted Doppler surface.
+
+## Cerebras deck surface
+
+The `d4da.com/c` surface is owned directly by this repo at
+`sites/d4da-com/c/`. The HTML deck and companion diagram specs live there as
+the canonical editable source.
 
 ## Canonical rule
 
