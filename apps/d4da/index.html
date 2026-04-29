@@ -22,5 +22,41 @@
 
     <script type="module" src="/apps/d4da/d4da-main.js"></script>
     <script type="module" src="/apps/d4da/d4da-effects.js"></script>
+
+    <style>
+      .d4da-footer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 0.9rem 1.25rem 1rem;
+        text-align: center;
+        font-family: 'IBM Plex Sans', system-ui, sans-serif;
+        font-size: 0.78rem;
+        color: rgba(255, 255, 255, 0.55);
+        z-index: 10;
+        pointer-events: auto;
+      }
+      .d4da-footer a {
+        color: rgba(255, 255, 255, 0.78);
+        text-decoration: none;
+        border-bottom: 1px dotted rgba(255, 255, 255, 0.5);
+        padding-bottom: 1px;
+        transition: border-bottom-style 120ms;
+      }
+      .d4da-footer a:hover {
+        border-bottom-style: solid;
+        color: #fff;
+      }
+      .d4da-footer span {
+        margin: 0 0.5rem;
+        opacity: 0.5;
+      }
+    </style>
+    <footer class="d4da-footer" aria-label="Project links">
+      <a href="https://github.com/clocksmith/doppler" target="_blank" rel="noopener">github.com/clocksmith/doppler</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://www.npmjs.com/package/doppler-gpu" target="_blank" rel="noopener">npmjs.com/package/doppler-gpu</a>
+    </footer>
   </body>
 </html>
