@@ -655,17 +655,17 @@
         <p class="eyebrow">Doppler · Doe · Cerebras</p>
         <h1>Browser models to Cerebras wafers with parity reports</h1>
         <p class="hero-copy">
-          New models move fastest in accessible runtimes: JavaScript, WebGPU, and the browser. Doppler + Doe captures that code as a reference, lowers it toward Cerebras, and checks simulator or wafer output against the same behavior.
+          Model authors already debug these paths in JavaScript, WebGPU, and browser demos. Doppler + Doe captures that code as a reference, lowers it toward Cerebras, and checks simulator or wafer output against the same behavior.
         </p>
       </div>
       <aside class="model-shelf" aria-label="Headline model targets">
         <div class="model-card gemma">
-          <span class="model-label">first proof</span>
+          <span class="model-label">31B dense path</span>
           <strong>Gemma 4 31B</strong>
           <span>Dense 60-layer path: RMSNorm, RoPE, KV decode, Q4K GEMV, HostPlan/CSL.</span>
         </div>
         <div class="model-card qwen">
-          <span class="model-label">parallel proof</span>
+          <span class="model-label">27B hybrid path</span>
           <strong>Qwen 3.6 27B</strong>
           <span>Hybrid 64-layer path: full attention, gated-DeltaNet SSM, Q/K norm, linear attention.</span>
         </div>
@@ -675,7 +675,7 @@
     <section class="lane-purple" aria-labelledby="loop-title">
       <div class="section-head">
         <p class="kicker">01 · CHECK LOOP</p>
-        <h2 id="loop-title">The browser run checks every generated artifact</h2>
+        <h2 id="loop-title">Browser reference to parity report</h2>
         <p class="section-note">The parity receipt schema records the reference source, lowering identity, backend status, exactness class, and numeric epsilon for simulator or hardware comparisons.</p>
       </div>
       <div class="diagram" role="img" aria-label="Browser to wafer parity loop">
@@ -717,19 +717,19 @@
     <section class="lane-red" aria-labelledby="problem-title">
       <div class="section-head">
         <p class="kicker">02 · ACTUAL PROBLEM</p>
-        <h2 id="problem-title">The hard part is trusting the generated wafer program</h2>
-        <p class="section-note"><span class="lane-word red">Doppler</span> keeps the model runnable in accessible code. <span class="lane-word blue">Doe</span> lowers that reference into Cerebras code. The browser run checks whether the generated program matches the original behavior.</p>
+        <h2 id="problem-title">Browser traces check Cerebras output</h2>
+        <p class="section-note"><span class="lane-word red">Doppler</span> keeps the model runnable in accessible code, <span class="lane-word blue">Doe</span> lowers that reference into Cerebras code, and the browser run checks whether the generated program matches the original behavior.</p>
       </div>
       <div class="problem-grid">
         <article class="card red active">
           <span class="tag red">REFERENCE</span>
-          <h3 class="card-title">Starting from CSL alone</h3>
-          <p class="card-copy">Start in CSL. Lose the JS and WGSL author pool. Verify only against simulator runs.</p>
+          <h3 class="card-title">CSL-only path</h3>
+          <p class="card-copy">A CSL-only path begins at the target language and relies on simulator evidence without a browser reference trace.</p>
         </article>
         <article class="card blue active">
           <span class="tag blue">IR</span>
-          <h3 class="card-title">With Doppler + Doe</h3>
-          <p class="card-copy">Start with the browser reference. Keep the same shapes, math, and outputs through Doe IR. Verify wafer output against the browser trace.</p>
+          <h3 class="card-title">Browser-reference path</h3>
+          <p class="card-copy">The browser-reference path carries shapes, math, and expected outputs through Doe IR before checking generated code.</p>
         </article>
       </div>
     </section>
@@ -784,8 +784,8 @@
             <tr class="fit">
               <td>Doppler + Doe</td>
               <td>Browser package to Doe IR to Cerebras code.</td>
-              <td>Starts from accessible code and checks each generated output.</td>
-              <td>The bridge from accessible models to wafer execution.</td>
+              <td>Same browser-reference dependency as the WebGPU row; new ops need TSIR coverage before lowering.</td>
+              <td>The path from browser-runnable bundles to Cerebras host plans and CSL.</td>
             </tr>
           </tbody>
         </table>
@@ -811,7 +811,7 @@
             <tr>
               <td><code>kernel.wgsl</code> per-thread math</td>
               <td><code>pe_program.csl</code> per-PE math</td>
-              <td>Both write what one unit does. The framework runs many in parallel.</td>
+              <td>Per-unit math; framework fan-out.</td>
             </tr>
             <tr>
               <td><code>kernel.js</code> dispatch and bind groups</td>
@@ -971,7 +971,7 @@ for (@range(u16, size)) |i| {
         <article class="card blue active">
           <span class="tag blue">CLOSED</span>
           <h3 class="card-title">Cross-backend canary</h3>
-          <p class="card-copy">24/24 pass across 6 kernels and 4 backends. Bootstrap canary 12/12 across <code>webgpu-generic</code>, <code>wse3</code>, <code>msl</code>, <code>spir-v</code>. Identity gate, not full-model coverage.</p>
+          <p class="card-copy">24/24 pass across 6 kernels and 4 backends. Bootstrap canary 12/12 across <code>webgpu-generic</code>, <code>wse3</code>, <code>msl</code>, <code>spir-v</code>. Scope is per-kernel identity; full-model WSE coverage remains open.</p>
         </article>
         <article class="card blue active">
           <span class="tag blue">CLOSED</span>
@@ -990,8 +990,8 @@ for (@range(u16, size)) |i| {
         </article>
         <article class="card red active">
           <span class="tag red">GATED</span>
-          <h3 class="card-title">Not claimed</h3>
-          <p class="card-copy">WSE hardware execution receipt and manifest-shape hardware parity are still gated. Section 08 is the ask to close them.</p>
+          <h3 class="card-title">Remaining WSE gates</h3>
+          <p class="card-copy">The current evidence covers pre-hardware gates. WSE execution and manifest-shape parity remain open.</p>
         </article>
       </div>
       <div class="source-actions">
@@ -1013,17 +1013,17 @@ for (@range(u16, size)) |i| {
         <article class="card red active">
           <span class="tag red">REFERENCE</span>
           <h3 class="card-title">Browser reference</h3>
-          <p class="card-copy">Start with a browser model. Keep its expected output trace. Verify simulator or wafer behavior against it.</p>
+          <p class="card-copy">Preserve the browser model and expected output trace for simulator or wafer comparison.</p>
         </article>
         <article class="card orange active">
           <span class="tag orange">TARGET</span>
           <h3 class="card-title">Generated Cerebras code</h3>
-          <p class="card-copy">Start with Doe lowering. Check shape, memory, and routing assumptions. Verify CSL and HostPlan emission.</p>
+          <p class="card-copy">Review generated CSL and HostPlan assumptions for shape, memory, routing, and emitter identity.</p>
         </article>
         <article class="card purple active">
           <span class="tag purple">REPORT</span>
           <h3 class="card-title">Evidence bundle</h3>
-          <p class="card-copy">Start with the report schema. Include the source, generated code, output, and diff.</p>
+          <p class="card-copy">Publish the source, generated code, output, and diff under the parity receipt schema.</p>
         </article>
       </div>
     </section>
