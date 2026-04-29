@@ -956,9 +956,56 @@ for (@range(u16, size)) |i| {
       </div>
     </section>
 
+    <section class="lane-blue" aria-labelledby="bound-title">
+      <div class="section-head">
+        <p class="kicker">07 · BOUND TODAY</p>
+        <h2 id="bound-title">Closed non-hardware evidence</h2>
+        <p class="section-note">Receipts that already exist before WSE hardware. Manifest compile, kernel identity, and the frozen browser reference are in-tree under <code>doe/bench/</code>. WSE hardware execution is the remaining gate.</p>
+      </div>
+      <div class="problem-grid">
+        <article class="card blue active">
+          <span class="tag blue">CLOSED</span>
+          <h3 class="card-title">Full-graph compile</h3>
+          <p class="card-copy">Gemma 4 31B manifest compile is closed: 23/23 targets, <code>blocker.class="none"</code>. Receipt at <code>bench/out/r3-1-31b-full-graph-compile-attempt/receipt.json</code>; generator and audit doc pinned below.</p>
+        </article>
+        <article class="card blue active">
+          <span class="tag blue">CLOSED</span>
+          <h3 class="card-title">Cross-backend canary</h3>
+          <p class="card-copy">24/24 pass across 6 kernels and 4 backends. Bootstrap canary 12/12 across <code>webgpu-generic</code>, <code>wse3</code>, <code>msl</code>, <code>spir-v</code>. Identity gate, not full-model coverage.</p>
+        </article>
+        <article class="card blue active">
+          <span class="tag blue">CLOSED</span>
+          <h3 class="card-title">Per-kernel byte identity</h3>
+          <p class="card-copy">17 shared kernels emit byte-identical <code>layout.csl</code>, <code>pe_program.csl</code>, and metadata across single-layer and full-shape Gemma host plans.</p>
+        </article>
+        <article class="card blue active">
+          <span class="tag blue">CLOSED</span>
+          <h3 class="card-title">Frozen browser reference</h3>
+          <p class="card-copy">Doppler WebGPU fixture binds the prompt "The color of the sky is" to "blue". Greedy decode, fixture digest pinned, validator script in-tree.</p>
+        </article>
+        <article class="card blue active">
+          <span class="tag blue">CLOSED</span>
+          <h3 class="card-title">Qwen path</h3>
+          <p class="card-copy">Qwen 3.6 27B mirrors the same pre-hardware evidence trail: smoke-config manifest, frozen Doppler fixture, per-kernel byte identity, simfabric cells.</p>
+        </article>
+        <article class="card red active">
+          <span class="tag red">GATED</span>
+          <h3 class="card-title">Not claimed</h3>
+          <p class="card-copy">WSE hardware execution receipt and manifest-shape hardware parity are still gated. Section 08 is the ask to close them.</p>
+        </article>
+      </div>
+      <div class="source-actions">
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/docs/cerebras-north-star.md"><span class="btn-label">DOCS</span> North star</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/docs/cerebras-31b-evidence.md"><span class="btn-label">DOCS</span> Gemma evidence</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/docs/cerebras-27b-qwen-evidence.md"><span class="btn-label">DOCS</span> Qwen evidence</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/bench/tools/synthesize_full_graph_compile_attempt_receipt.py"><span class="btn-label">SOURCE</span> Gemma compile receipt generator</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/bench/tools/synthesize_qwen_3_6_27b_full_graph_compile_attempt_receipt.py"><span class="btn-label">SOURCE</span> Qwen compile receipt generator</a>
+      </div>
+    </section>
+
     <section class="lane-purple" aria-labelledby="ask-title">
       <div class="section-head">
-        <p class="kicker">07 · ASK</p>
+        <p class="kicker">08 · ASK</p>
         <h2 id="ask-title">Run the bound bundles on WSE-3</h2>
         <p class="section-note">Gemma 4 31B and Qwen 3.6 27B are bound before hardware. Publish the WSE-3 parity reports.</p>
       </div>
