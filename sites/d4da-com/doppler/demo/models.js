@@ -15,6 +15,7 @@ import {
   removeRegisteredModel,
   deleteModel,
   initDevice,
+  getKernelCapabilities,
   formatBytes,
   DEFAULT_MANIFEST_INFERENCE,
 } from 'doppler-gpu/tooling';
@@ -77,13 +78,81 @@ export function canRemoveModelStatus(status) {
   return status === 'stored' || status === 'loaded';
 }
 
+function isWeightsRefEntry(entry) {
+  return entry?.artifactCompleteness === 'weights-ref';
+}
+
+function hasF16DemoLaneSupport(capabilities) {
+  return capabilities?.hasF16 === true && capabilities?.hasSubgroups === true;
+}
+
+// Locate the catalog entry for the primary lane that owns a given weight pack.
+// A primary lane is artifactCompleteness=complete + weightsRefAllowed=false.
+// Exported for tests; used by the download and load paths to follow weightsRef
+// onto the OPFS slot that actually holds the shared bytes. After the demo
+// surfaces an af16 sibling as the visible card, the af32 primary lives nested
+// inside that card's demoFallbackVariant — walk both shapes so lookup works
+// against either the raw catalog or the post-selection surfaced view.
+function isPrimaryLaneFor(entry, weightPackId) {
+  return entry?.weightPackId === weightPackId
+    && entry?.artifactCompleteness === 'complete'
+    && entry?.weightsRefAllowed === false;
+}
+
+export function findPrimaryForWeightPack(catalogEntries, weightPackId) {
+  if (!Array.isArray(catalogEntries) || !weightPackId) return null;
+  for (const entry of catalogEntries) {
+    if (isPrimaryLaneFor(entry, weightPackId)) return entry;
+    if (isPrimaryLaneFor(entry?.demoFallbackVariant, weightPackId)) {
+      return entry.demoFallbackVariant;
+    }
+  }
+  return null;
+}
+
+// Verify that a weights-ref sibling can be downloaded. The primary lane must
+// be in the catalog and already stored in OPFS; without it, neither the
+// download (manifest-only HF publish has no shards) nor the load (OPFS slot
+// is empty) can succeed. Throws a typed error with the primary modelId so
+// the UX can tell the user exactly what to download first.
+export function assertWeightsRefPrimaryAvailable(entry, catalogEntries, storedModelIds) {
+  if (!isWeightsRefEntry(entry)) return null;
+  const primary = findPrimaryForWeightPack(catalogEntries, entry?.weightPackId);
+  if (!primary) {
+    throw new Error(
+      `${entry?.modelId ?? 'unknown'}: weights-ref sibling has no primary lane in the ` +
+      `catalog (weightPackId=${entry?.weightPackId ?? 'unknown'}).`
+    );
+  }
+  const storedSet = storedModelIds instanceof Set
+    ? storedModelIds
+    : new Set(Array.isArray(storedModelIds) ? storedModelIds : []);
+  if (!storedSet.has(primary.modelId)) {
+    throw new Error(
+      `${entry?.modelId ?? 'unknown'} shares weights with ${primary.modelId}. ` +
+      `Download ${primary.modelId} first; the sibling reuses those bytes.`
+    );
+  }
+  return primary;
+}
+
 export function buildRemoveConfirmText(entry) {
+  // A surfaced af16 card (weights-ref shape with a fallback variant) owns
+  // both the af16 manifest and the af32 weight pack — removing it wipes
+  // both, not just the manifest. Treat it like a regular sized download.
+  if (isWeightsRefEntry(entry) && !entry?.demoFallbackVariant) {
+    return 'Remove this manifest from OPFS? Shared weights remain.';
+  }
   const sizeTxt = sizeLabel(entry?.sizeBytes);
   return sizeTxt ? `Remove ${sizeTxt} from OPFS?` : 'Remove this model from OPFS?';
 }
 
 export function buildModelCardDetail(entry, status) {
-  const sizeTxt = sizeLabel(entry?.sizeBytes);
+  const sizeTxt = (isWeightsRefEntry(entry) && !entry?.demoFallbackVariant)
+    ? (entry?.weightsRefPrimary
+      ? `Shared with ${entry.weightsRefPrimary}`
+      : 'Shared weights')
+    : sizeLabel(entry?.sizeBytes);
   const STATUS_LABELS = {
     loaded: 'Active',
     loading: 'Loading to GPU...',
@@ -124,9 +193,13 @@ function clearLoadedModelState() {
 
 async function confirmRemoveModel(entry) {
   const message = buildRemoveConfirmText(entry);
-  const detailText = entry?.label
-    ? `${entry.label} will be removed from OPFS and will need to be downloaded again.`
-    : 'This model will be removed from OPFS and will need to be downloaded again.';
+  const detailText = isWeightsRefEntry(entry)
+    ? (entry?.label
+      ? `${entry.label} manifest will be removed from OPFS. Shared weights remain.`
+      : 'This manifest will be removed from OPFS. Shared weights remain.')
+    : (entry?.label
+      ? `${entry.label} will be removed from OPFS and will need to be downloaded again.`
+      : 'This model will be removed from OPFS and will need to be downloaded again.');
   const dialog = $('remove-model-dialog');
   const messageEl = $('remove-model-message');
   const detailEl = $('remove-model-detail');
@@ -157,24 +230,86 @@ async function confirmRemoveModel(entry) {
   });
 }
 
+// Find weights-ref siblings (across the live catalog) that depend on the
+// given primary's weight pack and are currently registered in OPFS.
+// Exported for tests.
+export function findRegisteredSiblingsOf(primaryEntry, catalogEntries, storedModelIds) {
+  if (!primaryEntry || primaryEntry.weightsRefAllowed !== false) return [];
+  if (primaryEntry.artifactCompleteness !== 'complete') return [];
+  const storedSet = storedModelIds instanceof Set
+    ? storedModelIds
+    : new Set(Array.isArray(storedModelIds) ? storedModelIds : []);
+  return (Array.isArray(catalogEntries) ? catalogEntries : []).filter((entry) =>
+    entry?.weightPackId === primaryEntry.weightPackId
+    && entry?.artifactCompleteness === 'weights-ref'
+    && entry?.weightsRefAllowed === true
+    && storedSet.has(entry.modelId)
+  );
+}
+
 async function removeStoredModel(entry) {
   if (!entry?.modelId || state.generating || state.prefilling) {
     return;
   }
+
+  // A surfaced af16 card aliases two storage lanes (the af16 manifest and the
+  // af32 weight pack). Either or both may be in OPFS depending on which lane
+  // ran last. Walk the lane group, refuse to remove an af32 primary that
+  // backs registered af16 siblings outside this card's group, then wipe what
+  // is actually stored.
+  const lanes = [entry];
+  if (entry.demoFallbackVariant) lanes.push(entry.demoFallbackVariant);
+  const ownLaneIds = new Set(lanes.map((lane) => lane.modelId));
+
+  const registered = await listRegisteredModels();
+  const storedIds = new Set(registered.map((r) => r.modelId));
+  const stored = lanes.filter((lane) => storedIds.has(lane.modelId));
+
+  if (stored.length === 0) {
+    for (const lane of lanes) {
+      state.modelStatus[lane.modelId] = 'available';
+    }
+    renderModelCards();
+    return;
+  }
+
+  for (const lane of stored) {
+    if (lane.artifactCompleteness === 'complete' && lane.weightsRefAllowed === false) {
+      const siblings = findRegisteredSiblingsOf(lane, catalog, storedIds)
+        .filter((sibling) => !ownLaneIds.has(sibling.modelId));
+      if (siblings.length > 0) {
+        const ids = siblings.map((s) => s.modelId).join(', ');
+        throw new Error(
+          `${lane.modelId} backs the registered manifest-only sibling${siblings.length > 1 ? 's' : ''} ${ids}. ` +
+          `Remove the sibling${siblings.length > 1 ? 's' : ''} first, then ${lane.modelId}.`
+        );
+      }
+    }
+  }
+
   const confirmed = await confirmRemoveModel(entry);
   if (!confirmed) {
     return;
   }
 
-  const removed = await deleteModel(entry.modelId);
-  if (!removed) {
-    throw new Error(`Could not remove ${entry.modelId} from OPFS.`);
+  for (const lane of stored) {
+    const removed = await deleteModel(lane.modelId);
+    if (!removed) {
+      throw new Error(`Could not remove ${lane.modelId} from OPFS.`);
+    }
+    await removeRegisteredModel(lane.modelId);
   }
-  await removeRegisteredModel(entry.modelId);
-  if (state.modelId === entry.modelId || state.modelStatus[entry.modelId] === 'loaded') {
+
+  const cardWasLoaded = lanes.some((lane) =>
+    state.modelId === lane.modelId
+    || state.modelStatus[lane.modelId] === 'loaded'
+  );
+  if (cardWasLoaded) {
     clearLoadedModelState();
   }
-  state.modelStatus[entry.modelId] = 'available';
+  for (const lane of lanes) {
+    state.modelStatus[lane.modelId] = 'available';
+  }
   renderModelCards();
 }
 
@@ -248,40 +383,122 @@ async function resolveLocalCatalogSourceMap(entries, fetchImpl = fetch, origin =
   return localBaseUrls;
 }
 
+// Demo surfaces one card per model. The card identity prefers the af16
+// weights-ref sibling and falls back to the af32 primary when the device
+// can't run f16. Two shapes can produce a card:
+//   - af32 primary alone (artifactCompleteness=complete, weightsRefAllowed=
+//     =false). Used when no verified+reachable af16 sibling opts in.
+//   - af16 weights-ref sibling (artifactCompleteness=weights-ref,
+//     weightsRefAllowed=true) surfaced over its primary, with the primary
+//     attached as `demoFallbackVariant`. The primary opts in by setting
+//     `demoPreferredVariantId` to the af16's modelId. Surfacing requires
+//     the af16 to be verified-runtime + reachable; the primary owns the
+//     demo editorial (warningBadges, warningText, recommended, sortOrder,
+//     sizeBytes) when the af16 is silent on those fields.
+function isPrimaryEligible(entry) {
+  return entry?.artifactCompleteness === 'complete'
+    && entry?.weightsRefAllowed === false;
+}
+
+function isWeightsRefSurfaceEligible(entry) {
+  return entry?.artifactCompleteness === 'weights-ref'
+    && entry?.weightsRefAllowed === true;
+}
+
+function isVerifiedRuntimeEntry(entry) {
+  return entry?.lifecycle?.status?.runtime === 'active'
+    && entry?.lifecycle?.status?.tested === 'verified';
+}
+
+function resolveEntrySource(entry, localBaseUrls) {
+  if (localBaseUrls.has(entry?.modelId)) return localBaseUrls.get(entry.modelId);
+  const catalogBase = normalizeBaseUrl(entry?.baseUrl);
+  if (catalogBase) return catalogBase;
+  try {
+    return normalizeBaseUrl(buildHfModelBaseUrl(entry));
+  } catch {
+    return null;
+  }
+}
+
+function buildSurfacedAf16Entry(af16, primary, localBaseUrls) {
+  const merged = { ...af16 };
+  for (const key of ['demoWarningBadges', 'demoWarningText', 'recommended', 'sortOrder', 'sizeBytes', 'quickstart']) {
+    if (merged[key] == null) {
+      merged[key] = primary[key];
+    }
+  }
+  // The af16's own demoVisible flag does not gate its surfacing; the primary
+  // opts in via demoPreferredVariantId, which is the explicit signal.
+  merged.demoVisible = true;
+  merged.localBaseUrl = localBaseUrls.get(af16.modelId) ?? null;
+  merged.weightsRefPrimary = primary.modelId;
+  merged.demoFallbackVariant = {
+    ...primary,
+    localBaseUrl: localBaseUrls.get(primary.modelId) ?? null,
+    weightsRefPrimary: null,
+    demoFallbackVariant: null,
+  };
+  return merged;
+}
+
 export function selectDemoCatalogEntries(models, options = {}) {
   const entries = Array.isArray(models) ? models : [];
   const localBaseUrls = options.localBaseUrls instanceof Map ? options.localBaseUrls : new Map();
-  const selected = entries.filter((entry) => {
-    if (!entry?.modes?.includes('text')) {
-      return false;
+
+  // Index af32 primaries that pass every demo gate, keyed by weightPackId.
+  const primaryByWeightPackId = new Map();
+  for (const entry of entries) {
+    if (!entry?.modes?.includes('text')) continue;
+    if (!isDemoVisibleEntry(entry)) continue;
+    if (entry?.runtimePromotionState !== 'manifest-owned') continue;
+    if (!isPrimaryEligible(entry)) continue;
+    if (!resolveEntrySource(entry, localBaseUrls)) continue;
+    if (entry?.weightPackId) {
+      primaryByWeightPackId.set(entry.weightPackId, entry);
     }
-    if (!isDemoVisibleEntry(entry)) {
-      return false;
+  }
+
+  // For each primary that opts in via demoPreferredVariantId, find its af16
+  // sibling and check that the af16 is verified-runtime + reachable. The af16
+  // does not need its own demoVisible flag; the primary's opt-in is the gate.
+  const surfaceAf16ByPrimaryId = new Map();
+  for (const entry of entries) {
+    if (!entry?.modes?.includes('text')) continue;
+    if (entry?.runtimePromotionState !== 'manifest-owned') continue;
+    if (!isWeightsRefSurfaceEligible(entry)) continue;
+    if (!isVerifiedRuntimeEntry(entry)) continue;
+    const primary = primaryByWeightPackId.get(entry.weightPackId);
+    if (!primary) continue;
+    if (!resolveEntrySource(entry, localBaseUrls)) continue;
+    const requestedId = typeof primary.demoPreferredVariantId === 'string'
+      ? primary.demoPreferredVariantId.trim()
+      : '';
+    if (!requestedId || requestedId !== entry.modelId) continue;
+    surfaceAf16ByPrimaryId.set(primary.modelId, entry);
+  }
+
+  const selected = [];
+  for (const entry of entries) {
+    if (!entry?.modes?.includes('text')) continue;
+    if (!isDemoVisibleEntry(entry)) continue;
+    if (entry?.runtimePromotionState !== 'manifest-owned') continue;
+    if (!isPrimaryEligible(entry)) continue;
+    if (!resolveEntrySource(entry, localBaseUrls)) continue;
+
+    const surfaceAf16 = surfaceAf16ByPrimaryId.get(entry.modelId);
+    if (surfaceAf16) {
+      selected.push(buildSurfacedAf16Entry(surfaceAf16, entry, localBaseUrls));
+    } else {
+      selected.push({
+        ...entry,
+        localBaseUrl: localBaseUrls.get(entry.modelId) ?? null,
+        demoFallbackVariant: null,
+        weightsRefPrimary: null,
+      });
     }
-    if (entry?.artifactCompleteness !== 'complete') {
-      return false;
-    }
-    if (entry?.runtimePromotionState !== 'manifest-owned') {
-      return false;
-    }
-    if (entry?.weightsRefAllowed !== false) {
-      return false;
-    }
-    if (localBaseUrls.has(entry.modelId)) {
-      return true;
-    }
-    if (normalizeBaseUrl(entry?.baseUrl)) {
-      return true;
-    }
-    try {
-      return normalizeBaseUrl(buildHfModelBaseUrl(entry)) != null;
-    } catch {
-      return false;
-    }
-  }).map((entry) => ({
-    ...entry,
-    localBaseUrl: localBaseUrls.get(entry.modelId) ?? null,
-  }));
+  }
+
   selected.sort((a, b) => {
     if (a.recommended !== b.recommended) {
       return a.recommended ? -1 : 1;
@@ -292,6 +509,20 @@ export function selectDemoCatalogEntries(models, options = {}) {
     return String(a.label || a.modelId || '').localeCompare(String(b.label || b.modelId || ''));
   });
   return selected;
+}
+
+// Returns the lane that should actually run for a clicked card. Surfaced
+// af16 cards return themselves when the device reports f16 + subgroups; they
+// fall back to the attached af32 variant otherwise. Non-surfaced (af32-only)
+// cards return as-is.
+async function resolveDemoExecutionEntry(entry) {
+  const fallback = entry?.demoFallbackVariant;
+  if (!fallback) {
+    return entry;
+  }
+  await initDevice();
+  const capabilities = getKernelCapabilities();
+  return hasF16DemoLaneSupport(capabilities) ? entry : fallback;
 }
 
 export function buildModelSourceCandidates(entry) {
@@ -312,7 +543,7 @@ export function buildModelSourceCandidates(entry) {
   return candidates;
 }
 
-async function resolveManifestSource(entry, signal) {
+async function resolveManifestSource(entry, signal, options = {}) {
   const candidates = buildModelSourceCandidates(entry);
   if (candidates.length === 0) {
     throw new Error(`Model "${entry?.modelId ?? 'unknown'}" does not have a downloadable source.`);
@@ -324,7 +555,9 @@ async function resolveManifestSource(entry, signal) {
     try {
       const manifestText = await fetchText(manifestUrl, signal);
       const manifest = parseManifest(manifestText);
-      const missingArtifacts = await validateManifestArtifacts(candidate.baseUrl, manifest, signal);
+      const missingArtifacts = options.manifestOnly === true || manifest?.weightsRef != null
+        ? []
+        : await validateManifestArtifacts(candidate.baseUrl, manifest, signal);
       if (missingArtifacts.length > 0) {
         errors.push(`${candidate.kind}: missing files [${missingArtifacts.join(', ')}]`);
         continue;
@@ -422,21 +655,33 @@ export async function loadCatalog() {
   }
 }
 
+function laneIdsForCard(entry) {
+  const ids = [entry?.modelId].filter(Boolean);
+  const fallbackId = entry?.demoFallbackVariant?.modelId;
+  if (fallbackId && fallbackId !== entry?.modelId) ids.push(fallbackId);
+  return ids;
+}
+
 export async function checkStoredModels() {
   try {
     const registered = await listRegisteredModels();
     const storedIds = new Set(registered.map((r) => r.modelId));
     for (const entry of catalog) {
-      if (storedIds.has(entry.modelId)) {
-        state.modelStatus[entry.modelId] = 'stored';
-      } else {
-        state.modelStatus[entry.modelId] = 'available';
+      const lanes = laneIdsForCard(entry);
+      const cardStored = lanes.some((id) => storedIds.has(id));
+      state.modelStatus[entry.modelId] = cardStored ? 'stored' : 'available';
+      // Key per-lane status as well so download/load gates can branch on the
+      // execution lane (e.g., the af32 fallback) without re-scanning OPFS.
+      for (const id of lanes) {
+        state.modelStatus[id] = storedIds.has(id) ? 'stored' : 'available';
       }
     }
   } catch {
-    // OPFS unavailable — mark all as available for download
+    // OPFS unavailable; mark all as available for download
     for (const entry of catalog) {
-      state.modelStatus[entry.modelId] = 'available';
+      for (const id of laneIdsForCard(entry)) {
+        state.modelStatus[id] = 'available';
+      }
     }
   }
 }
@@ -543,19 +788,28 @@ async function handleCardClick(entry) {
 
   loadingLock = true;
   try {
-    if (status === 'stored') {
-      await loadModelFromStorage(entry.modelId);
+    const executionEntry = await resolveDemoExecutionEntry(entry);
+    const executionStatus = state.modelStatus[executionEntry.modelId];
+    if (executionStatus === 'stored') {
+      await loadModelFromStorage(executionEntry.modelId, { displayModelId: entry.modelId });
     } else {
-      await downloadAndLoad(entry);
+      await downloadAndLoad(executionEntry, { displayEntry: entry });
     }
   } finally {
     loadingLock = false;
   }
 }
 
-async function downloadAndLoad(entry) {
+async function downloadToStorage(entry, options = {}) {
   const { modelId } = entry;
+  const isWeightsRef = isWeightsRefEntry(entry);
+  const displayModelId = options.displayModelId || modelId;
 
+  if (state.modelStatus[modelId] === 'stored' || state.modelStatus[modelId] === 'loaded') {
+    return;
+  }
+
+  state.modelStatus[displayModelId] = 'downloading';
   state.modelStatus[modelId] = 'downloading';
   renderModelCards();
 
@@ -563,7 +817,7 @@ async function downloadAndLoad(entry) {
   const signal = abort.signal;
 
   try {
-    const resolvedSource = await resolveManifestSource(entry, signal);
+    const resolvedSource = await resolveManifestSource(entry, signal, { manifestOnly: isWeightsRef });
 
     // Fetch manifest and patch compat fields before storing
     const manifest = patchManifestCompat(resolvedSource.manifest ?? parseManifest(resolvedSource.manifestText));
@@ -572,50 +826,82 @@ async function downloadAndLoad(entry) {
     await openModelStore(modelId);
     await saveManifest(JSON.stringify(manifest, null, 2));
 
-    // Tokenizer
-    const tokFile = manifest?.tokenizer?.file;
-    if (tokFile) {
-      if (tokFile.endsWith('.model')) {
-        const bytes = await fetchBytes(buildArtifactUrl(resolvedSource.baseUrl, tokFile), signal);
-        await saveTokenizerModel(bytes.buffer);
-      } else {
-        const text = await fetchText(buildArtifactUrl(resolvedSource.baseUrl, tokFile), signal);
-        await saveTokenizer(text);
+    if (!isWeightsRef) {
+      // Tokenizer
+      const tokFile = manifest?.tokenizer?.file;
+      if (tokFile) {
+        if (tokFile.endsWith('.model')) {
+          const bytes = await fetchBytes(buildArtifactUrl(resolvedSource.baseUrl, tokFile), signal);
+          await saveTokenizerModel(bytes.buffer);
+        } else {
+          const text = await fetchText(buildArtifactUrl(resolvedSource.baseUrl, tokFile), signal);
+          await saveTokenizer(text);
+        }
       }
-    }
 
-    // Tensors map
-    if (manifest.tensorsFile) {
-      const text = await fetchText(buildArtifactUrl(resolvedSource.baseUrl, manifest.tensorsFile), signal);
-      await saveTensorsToStore(text);
-    }
+      // Tensors map
+      if (manifest.tensorsFile) {
+        const text = await fetchText(buildArtifactUrl(resolvedSource.baseUrl, manifest.tensorsFile), signal);
+        await saveTensorsToStore(text);
+      }
 
-    // Shards
-    const shards = manifest.shards || [];
-    for (let i = 0; i < shards.length; i++) {
-      const shard = shards[i];
-      const bytes = await fetchBytes(buildArtifactUrl(resolvedSource.baseUrl, shard.filename), signal);
-      await writeShard(shard.index, bytes, { verify: true });
+      // Shards
+      const shards = manifest.shards || [];
+      for (let i = 0; i < shards.length; i++) {
+        const shard = shards[i];
+        const bytes = await fetchBytes(buildArtifactUrl(resolvedSource.baseUrl, shard.filename), signal);
+        await writeShard(shard.index, bytes, { verify: true });
 
-      const percent = ((i + 1) / shards.length) * 100;
-      state.downloadProgress = { percent, currentShard: i + 1, totalShards: shards.length };
-      updateProgressBar(modelId, percent);
-      if (onProgress) onProgress({ modelId, percent, currentShard: i + 1, totalShards: shards.length });
+        const percent = ((i + 1) / shards.length) * 100;
+        state.downloadProgress = { percent, currentShard: i + 1, totalShards: shards.length };
+        updateProgressBar(modelId, percent);
+        if (onProgress) onProgress({ modelId, percent, currentShard: i + 1, totalShards: shards.length });
+      }
+    } else {
+      // Sibling slot owns just the manifest. Tokenizer, tensors map, and
+      // shards are read from the primary's slot at load time.
+      state.downloadProgress = { percent: 100, currentShard: 0, totalShards: 0 };
+      updateProgressBar(modelId, 100);
+      if (onProgress) onProgress({ modelId, percent: 100, currentShard: 0, totalShards: 0 });
     }
 
     await registerModel({ modelId });
     state.modelStatus[modelId] = 'stored';
+    state.modelStatus[displayModelId] = 'stored';
     state.downloadProgress = null;
     renderModelCards();
-
-    // Auto-load after download
-    await loadModelFromStorage(modelId);
   } catch (err) {
     state.modelStatus[modelId] = 'available';
+    state.modelStatus[displayModelId] = 'available';
     state.downloadProgress = null;
     renderModelCards();
     throw err;
   }
+}
+
+async function downloadAndLoad(entry, options = {}) {
+  const { modelId } = entry;
+  const displayEntry = options.displayEntry || entry;
+  const displayModelId = displayEntry.modelId || modelId;
+
+  if (isWeightsRefEntry(entry)) {
+    const primary = findPrimaryForWeightPack(catalog, entry?.weightPackId);
+    if (!primary) {
+      throw new Error(
+        `${entry?.modelId ?? 'unknown'}: weights-ref sibling has no primary lane in the ` +
+        `catalog (weightPackId=${entry?.weightPackId ?? 'unknown'}).`
+      );
+    }
+    const registered = await listRegisteredModels();
+    const storedIds = new Set(registered.map((r) => r.modelId));
+    if (!storedIds.has(primary.modelId)) {
+      await downloadToStorage(primary, { displayModelId });
+    }
+    assertWeightsRefPrimaryAvailable(entry, catalog, new Set((await listRegisteredModels()).map((r) => r.modelId)));
+  }
+
+  await downloadToStorage(entry, { displayModelId });
+  await loadModelFromStorage(modelId, { displayModelId });
 }
 
 export function patchManifestCompat(manifest) {
@@ -661,7 +947,9 @@ export function patchManifestCompat(manifest) {
   return manifest;
 }
 
-async function loadModelFromStorage(modelId) {
+async function loadModelFromStorage(modelId, options = {}) {
+  const displayModelId = options.displayModelId || modelId;
+  state.modelStatus[displayModelId] = 'loading';
   state.modelStatus[modelId] = 'loading';
   renderModelCards();
 
@@ -672,6 +960,30 @@ async function loadModelFromStorage(modelId) {
   const manifest = patchManifestCompat(parseManifest(manifestText));
   // Re-save patched manifest so the loader reads compat fields from OPFS
   await saveManifest(JSON.stringify(manifest, null, 2));
+
+  // For a weights-ref sibling, switch the active OPFS slot to the primary
+  // so subsequent tokenizer/tensors/shard reads land on the shared bytes.
+  // The af16 manifest is already in scope (parsed above); shard reads are
+  // driven by the loader against the currently-open slot.
+  if (manifest.weightsRef) {
+    const primary = findPrimaryForWeightPack(catalog, manifest.weightsRef.weightPackId);
+    if (!primary || primary.modelId === modelId) {
+      throw new Error(
+        `${modelId}: manifest declares weightsRef but no primary lane was found in the ` +
+        `catalog (weightPackId=${manifest.weightsRef.weightPackId}). ` +
+        'Re-import or re-download the primary model.'
+      );
+    }
+    const registered = await listRegisteredModels();
+    if (!registered.some((r) => r.modelId === primary.modelId)) {
+      throw new Error(
+        `${modelId} shares weights with ${primary.modelId}, but ${primary.modelId} ` +
+        'is not in OPFS. Download the primary model first.'
+      );
+    }
+    await openModelStore(primary.modelId);
+  }
+
   await initDevice();
 
   const tensorsText = await loadTensorsFromStore();
@@ -690,6 +1002,7 @@ async function loadModelFromStorage(modelId) {
   }
   state.modelId = modelId;
   state.modelStatus[modelId] = 'loaded';
+  state.modelStatus[displayModelId] = 'loaded';
   state.pipeline = pipeline;
   renderModelCards();
 

@@ -352,9 +352,19 @@
       "artifact": {
         "format": "rdrr"
       },
-      "hf": null,
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "6d0914e3d0fef18b1aa12607bc963d700feed02c",
+        "path": "models/gemma-4-31b-it-text-q4k-ehf16-af32"
+      },
       "baseUrl": null,
       "quickstart": false,
+      "demoVisible": true,
+      "demoPreferredVariantId": "gemma-4-31b-it-text-q4k-ehf16-af16",
+      "demoWarningBadges": [
+        "19.3 GB / High RAM"
+      ],
+      "demoWarningText": "Large download. Use a high-RAM machine.",
       "sizeBytes": 19295019640,
       "recommended": false,
       "sortOrder": 16,
@@ -362,23 +372,97 @@
         "availability": {
           "curated": false,
           "local": true,
-          "hf": false
+          "hf": true
         },
         "status": {
-          "runtime": "experimental",
+          "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "none"
+          "tested": "verified"
         },
-        "tested": null
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "browser",
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-04-29",
+          "source": "f16-lane-weight-pack-primary",
+          "notes": "Complete Q4K weight pack is the hosted primary for the Gemma 4 31B f16 demo lane. The visible demo card prefers the f16 sibling on f16/subgroup-capable GPUs and uses this complete primary lane otherwise.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
       },
       "vendorBenchmark": null,
       "sourceCheckpointId": "google/gemma-4-31B-it",
       "weightPackId": "gemma-4-31b-it-text-q4k-ehf16-af32-wp-catalog-v1",
-      "manifestVariantId": "gemma-4-31b-it-text-q4k-ehf16-af32-mv-exec-v1",
+      "manifestVariantId": "gemma-4-31b-it-text-q4k-ehf16-af32-mv-q4-fused-v1",
       "artifactCompleteness": "complete",
       "runtimePromotionState": "manifest-owned",
       "weightsRefAllowed": false
+    },
+    {
+      "modelId": "gemma-4-31b-it-text-q4k-ehf16-af16",
+      "family": "gemma4",
+      "label": "Gemma 4 31B Instruct Text (Q4K/F16a)",
+      "description": "Gemma 4 31B text-only Doppler/WebGPU f16 activation variant. Shares the existing Q4K/F16 embedding and head weight pack; Doe/Cerebras f16 CSL lowering is intentionally unsupported.",
+      "modes": [
+        "text"
+      ],
+      "aliases": [
+        "gemma4-31b-f16",
+        "gemma4-31b-af16"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "e6f36589da5f860d9da9b10efdc945434f1f1be2",
+        "path": "models/gemma-4-31b-it-text-q4k-ehf16-af16"
+      },
+      "baseUrl": null,
+      "quickstart": false,
+      "demoVisible": false,
+      "sizeBytes": 19295019640,
+      "recommended": false,
+      "sortOrder": 17,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "browser",
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-04-29",
+          "source": "browser-node-webgpu-smoke",
+          "notes": "Browser/WebGPU report reports/gemma-4-31b-it-text-q4k-ehf16-af16/2026-04-29T17-25-41.735Z.json and program-bundle references both decode the sky prompt to blue with f16 compute.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
+      },
+      "vendorBenchmark": null,
+      "sourceCheckpointId": "google/gemma-4-31B-it",
+      "weightPackId": "gemma-4-31b-it-text-q4k-ehf16-af32-wp-catalog-v1",
+      "manifestVariantId": "gemma-4-31b-it-text-q4k-ehf16-af16-mv-f16-activations-v1",
+      "artifactCompleteness": "weights-ref",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": true
     },
     {
       "modelId": "translategemma-4b-it-q4k-ehf16-af32",
@@ -600,12 +684,13 @@
       },
       "hf": {
         "repoId": "Clocksmith/rdrr",
-        "revision": "2bc4bfd905fe214303545a00db61031d4088b379",
+        "revision": "b402f6f27837857d51636da5f78c12bcd47e2a03",
         "path": "models/qwen-3-6-27b-q4k-ehaf16"
       },
       "baseUrl": null,
       "quickstart": false,
       "demoVisible": true,
+      "demoPreferredVariantId": "qwen-3-6-27b-q4k-eaf16",
       "demoWarningBadges": [
         "15.8 GB / High RAM"
       ],
@@ -648,6 +733,67 @@
       "weightsRefAllowed": false
     },
     {
+      "modelId": "qwen-3-6-27b-q4k-eaf16",
+      "family": "qwen3",
+      "label": "Qwen 3.6 27B (Q4K/F16a)",
+      "description": "Qwen 3.6 27B text-only Doppler/WebGPU f16 lane. Shares the existing Q4K/F16 embedding weight pack; Doe/Cerebras f16 CSL lowering is intentionally unsupported.",
+      "modes": [
+        "text"
+      ],
+      "aliases": [
+        "qwen3.6-27b-f16",
+        "qwen-3-6-27b-af16"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "3dee21b3b12d65ac7fef9b24cbf759cacc953a67",
+        "path": "models/qwen-3-6-27b-q4k-eaf16"
+      },
+      "baseUrl": null,
+      "quickstart": false,
+      "demoVisible": false,
+      "sizeBytes": 16994352128,
+      "recommended": false,
+      "sortOrder": 23,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "browser",
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-04-29",
+          "source": "browser-node-webgpu-smoke",
+          "notes": "Browser/WebGPU report reports/qwen-3-6-27b-q4k-eaf16/2026-04-29T17-28-17.095Z.json and the Node program-bundle reference produce coherent sky prompt output with f16 compute.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
+      },
+      "vendorBenchmark": null,
+      "sourceCheckpointId": "Qwen/Qwen3.6-27B",
+      "weightPackId": "qwen-3-6-27b-q4k-ehaf16-wp-catalog-v1",
+      "manifestVariantId": "qwen-3-6-27b-q4k-eaf16-mv-exec-v1",
+      "artifactCompleteness": "weights-ref",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": true
+    },
+    {
       "modelId": "lfm2-5-1-2b-instruct-q4k-ehf16-af32",
       "family": "lfm2",
       "label": "LFM2.5 1.2B Instruct (Q4K/F32a)",
@@ -687,50 +833,6 @@
       "sourceCheckpointId": "LiquidAI/LFM2.5-1.2B-Instruct",
       "weightPackId": "lfm2-5-1-2b-instruct-q4k-ehf16-af32-wp-catalog-v1",
       "manifestVariantId": "lfm2-5-1-2b-instruct-q4k-ehf16-af32-mv-exec-v1",
-      "artifactCompleteness": "incomplete",
-      "runtimePromotionState": "unpromoted",
-      "weightsRefAllowed": false
-    },
-    {
-      "modelId": "sana-sprint-0-6b-wf16-ef16-hf16-f16",
-      "family": "sana",
-      "label": "Sana Sprint 0.6B (F16)",
-      "description": "Sana Sprint 0.6B text-to-image diffusion model. F16 weights/embeddings/head/compute.",
-      "modes": [
-        "diffusion"
-      ],
-      "aliases": [
-        "sana-sprint-0.6b",
-        "sana-sprint",
-        "Efficient-Large-Model/Sana_Sprint_0.6B_1024px_diffusers"
-      ],
-      "artifact": {
-        "format": "rdrr"
-      },
-      "hf": null,
-      "baseUrl": null,
-      "quickstart": false,
-      "sizeBytes": 7079236640,
-      "recommended": false,
-      "sortOrder": 40,
-      "lifecycle": {
-        "availability": {
-          "curated": false,
-          "local": true,
-          "hf": false
-        },
-        "status": {
-          "runtime": "experimental",
-          "conversion": "ready",
-          "demo": "none",
-          "tested": "none"
-        },
-        "tested": null
-      },
-      "vendorBenchmark": null,
-      "sourceCheckpointId": "Efficient-Large-Model/Sana_Sprint_0.6B",
-      "weightPackId": "sana-sprint-0-6b-wf16-ef16-hf16-f16-wp-catalog-v1",
-      "manifestVariantId": "sana-sprint-0-6b-wf16-ef16-hf16-f16-mv-exec-v1",
       "artifactCompleteness": "incomplete",
       "runtimePromotionState": "unpromoted",
       "weightsRefAllowed": false
