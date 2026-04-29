@@ -685,7 +685,7 @@
             <span class="tag red">REFERENCE</span>
             <div class="pipe-title">Browser model</div>
             <div class="pipe-body">JS and WGSL the model-author pool already runs and debugs locally.</div>
-            <a class="pipe-link" href="https://github.com/clocksmith/doppler/blob/7f5f755b2b6335d6137e7f4b9572a838b6a919d2/docs/integration/program-bundle.md"><span class="btn-label">DOCS</span> Program Bundle</a>
+            <a class="pipe-link" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/docs/integration/program-bundle.md"><span class="btn-label">DOCS</span> Program Bundle</a>
           </div>
           <div class="pipe-node red">
             <span class="tag red">REFERENCE</span>
@@ -697,19 +697,19 @@
             <span class="tag blue">IR</span>
             <div class="pipe-title">Doe TSIR</div>
             <div class="pipe-body">Tiled Spatial IR keeps shape and operation intent explicit.</div>
-            <a class="pipe-link" href="https://github.com/doe-gpu/doe/tree/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/runtime/zig/src/tsir"><span class="btn-label">SOURCE</span> TSIR tree</a>
+            <a class="pipe-link" href="https://github.com/doe-gpu/doe/tree/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/tsir"><span class="btn-label">SOURCE</span> TSIR tree</a>
           </div>
           <div class="pipe-node orange">
             <span class="tag orange">TARGET</span>
             <div class="pipe-title">CSL + HostPlan</div>
             <div class="pipe-body">PE kernels, routing intent, and host orchestration emitted from the IR.</div>
-            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/docs/csl-architecture.md"><span class="btn-label">DOCS</span> CSL architecture</a>
+            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/csl-architecture.md"><span class="btn-label">DOCS</span> CSL architecture</a>
           </div>
           <div class="pipe-node purple">
             <span class="tag purple">REPORT</span>
             <div class="pipe-title">Diff against browser</div>
             <div class="pipe-body">Simulator or wafer output checked against the browser reference trace.</div>
-            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Parity report</a>
+            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Parity report</a>
           </div>
         </div>
       </div>
@@ -838,10 +838,10 @@
         </table>
       </div>
       <div class="source-actions">
-        <a class="btn" href="https://github.com/clocksmith/doppler/blob/7f5f755b2b6335d6137e7f4b9572a838b6a919d2/src/gpu/kernels/rmsnorm.wgsl"><span class="btn-label">SOURCE</span> rmsnorm.wgsl</a>
-        <a class="btn" href="https://github.com/clocksmith/doppler/blob/7f5f755b2b6335d6137e7f4b9572a838b6a919d2/src/gpu/kernels/softmax_subgroup.wgsl"><span class="btn-label">SOURCE</span> softmax_subgroup.wgsl</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/runtime/zig/src/tsir/emit_kernel_body_attention.zig"><span class="btn-label">SOURCE</span> emit_kernel_body_attention.zig</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
+        <a class="btn" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/src/gpu/kernels/rmsnorm.wgsl"><span class="btn-label">SOURCE</span> rmsnorm.wgsl</a>
+        <a class="btn" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/src/gpu/kernels/softmax_subgroup.wgsl"><span class="btn-label">SOURCE</span> softmax_subgroup.wgsl</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/tsir/emit_kernel_body_attention.zig"><span class="btn-label">SOURCE</span> emit_kernel_body_attention.zig</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
       </div>
     </section>
 
@@ -856,20 +856,23 @@
         <article class="code-panel red">
           <div class="code-head">
             <span>RoPE</span>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/bench/tools/doppler_webgpu_reference_export.cjs"><span class="btn-label">SOURCE</span> rope.wgsl</a>
+            <a class="btn" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/src/gpu/kernels/rope.wgsl"><span class="btn-label">SOURCE</span> rope.wgsl</a>
           </div>
-          <pre><code>let q0: f32 = buf_out[q_base + a + 0u];
-let q1: f32 = buf_out[q_base + a + 1u];
-let qc: f32 = rope_cos_at(kv_len, d);
-let qs_: f32 = rope_sin_at(kv_len, d);
+          <pre><code>let cos_val = freqs_cos[freq_idx];
+let sin_val = freqs_sin[freq_idx];
+let x0 = input[base_idx + first_idx];
+let x1 = input[base_idx + second_idx];
 
-q_rot[a + 0u] = (qc * q0) - (qs_ * q1);
-q_rot[a + 1u] = (qs_ * q0) + (qc * q1);</code></pre>
+let y0 = x0 * cos_val - x1 * sin_val;
+let y1 = x0 * sin_val + x1 * cos_val;
+
+input[base_idx + first_idx] = y0;
+input[base_idx + second_idx] = y1;</code></pre>
         </article>
         <article class="code-panel orange">
           <div class="code-head">
             <span>RoPE</span>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rope.csl</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rope.csl</a>
           </div>
           <pre><code>const q0: f32 = buf_out[q_base + a + 0];
 const q1: f32 = buf_out[q_base + a + 1];
@@ -884,7 +887,7 @@ q_rot[a + 1] = (qs_ * q0) + (qc * q1);</code></pre>
         <article class="code-panel red">
           <div class="code-head">
             <span>RMSNorm</span>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/runtime/zig/tests/tsir/real/rmsnorm/rmsnorm.wgsl"><span class="btn-label">SOURCE</span> rmsnorm.wgsl</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/tests/tsir/real/rmsnorm/rmsnorm.wgsl"><span class="btn-label">SOURCE</span> rmsnorm.wgsl</a>
           </div>
           <pre><code>var sum_sq: f32 = 0.0;
 for (var i: u32 = 0u; i &lt; u.hidden_size; i = i + 1u) {
@@ -900,7 +903,7 @@ output[d] = input[d] * inv_rms * weight[d];</code></pre>
         <article class="code-panel orange">
           <div class="code-head">
             <span>RMSNorm</span>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rmsnorm.csl</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rmsnorm.csl</a>
           </div>
           <pre><code>var sum_sq: f32 = 0.0;
 for (@range(u16, size)) |i| {
@@ -928,9 +931,9 @@ for (@range(u16, size)) |i| {
           <h3>Doppler browser input</h3>
           <p class="source-copy">Browser model packaging, runtime expectations, and hosted demo.</p>
           <div class="links">
-            <a class="btn" href="https://github.com/clocksmith/doppler/blob/7f5f755b2b6335d6137e7f4b9572a838b6a919d2/docs/integration/program-bundle.md"><span class="btn-label">DOCS</span> Bundle</a>
+            <a class="btn" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/docs/integration/program-bundle.md"><span class="btn-label">DOCS</span> Bundle</a>
             <a class="btn" href="/doppler/demo/"><span class="btn-label">HOSTED</span> Demo</a>
-            <a class="btn" href="/doppler/src/"><span class="btn-label">SOURCE</span> Synced</a>
+            <a class="btn" href="https://github.com/clocksmith/doppler/tree/9dd79779d70c81592d60f479e1297bcd4c57551a/src"><span class="btn-label">SOURCE</span> Doppler src</a>
           </div>
         </article>
         <article class="source-card blue">
@@ -938,9 +941,9 @@ for (@range(u16, size)) |i| {
           <h3>Doe lowering path</h3>
           <p class="source-copy">Ingest boundary, TSIR, reference interpreter, and kernel body emitter.</p>
           <div class="links">
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/docs/doppler-ingest.md"><span class="btn-label">DOCS</span> Ingest</a>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/runtime/zig/src/tsir/reference_interpreter.zig"><span class="btn-label">SOURCE</span> Interpreter</a>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/runtime/zig/src/tsir/emit_kernel_body.zig"><span class="btn-label">SOURCE</span> Emitter</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/doppler-ingest.md"><span class="btn-label">DOCS</span> Ingest</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/tsir/reference_interpreter.zig"><span class="btn-label">SOURCE</span> Interpreter</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/tsir/emit_kernel_body.zig"><span class="btn-label">SOURCE</span> Emitter</a>
           </div>
         </article>
         <article class="source-card orange">
@@ -948,10 +951,10 @@ for (@range(u16, size)) |i| {
           <h3>Cerebras check path</h3>
           <p class="source-copy">CSL architecture, SDK driver, evidence bundle, and report schema.</p>
           <div class="links">
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/docs/csl-architecture.md"><span class="btn-label">DOCS</span> Architecture</a>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/runtime/zig/tools/csl_sdk_driver.py"><span class="btn-label">SOURCE</span> SDK driver</a>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/docs/cerebras-evidence-bundle.md"><span class="btn-label">DOCS</span> Evidence</a>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Report</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/csl-architecture.md"><span class="btn-label">DOCS</span> Architecture</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/tools/csl_sdk_driver.py"><span class="btn-label">SOURCE</span> SDK driver</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/cerebras-evidence-bundle.md"><span class="btn-label">DOCS</span> Evidence</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Report</a>
           </div>
         </article>
       </div>
@@ -961,13 +964,13 @@ for (@range(u16, size)) |i| {
       <div class="section-head">
         <p class="kicker">07 · BOUND TODAY</p>
         <h2 id="bound-title">Closed non-hardware evidence</h2>
-        <p class="section-note">Receipts that already exist before WSE hardware. Manifest compile, kernel identity, and the frozen browser reference are in-tree under <code>doe/bench/</code>. WSE hardware execution is the remaining gate.</p>
+        <p class="section-note">Receipts that already exist before WSE hardware. Four claimed lanes are active and verified in Doppler: Gemma 4 31B af32/af16 and Qwen 3.6 27B af32/af16. WSE hardware execution is the remaining gate.</p>
       </div>
       <div class="problem-grid">
         <article class="card blue active">
           <span class="tag blue">CLOSED</span>
           <h3 class="card-title">Full-graph compile</h3>
-          <p class="card-copy">Gemma 4 31B manifest compile is closed: 23/23 targets, <code>blocker.class="none"</code>. Receipt at <code>bench/out/r3-1-31b-full-graph-compile-attempt/receipt.json</code>; generator and audit doc pinned below.</p>
+          <p class="card-copy">Gemma 4 31B manifest compile is closed for both activation lanes: 23/23 targets, <code>blocker.class="none"</code>. Receipts live at <code>r3-1-31b-full-graph-compile-attempt</code> and <code>r3-1-31b-af16-full-graph-compile-attempt</code>.</p>
         </article>
         <article class="card blue active">
           <span class="tag blue">CLOSED</span>
@@ -987,20 +990,20 @@ for (@range(u16, size)) |i| {
         <article class="card blue active">
           <span class="tag blue">CLOSED</span>
           <h3 class="card-title">Qwen path</h3>
-          <p class="card-copy">Qwen 3.6 27B mirrors the same pre-hardware evidence trail: smoke-config manifest, frozen Doppler fixture, per-kernel byte identity, simfabric cells.</p>
+          <p class="card-copy">Qwen 3.6 27B manifest compile is closed for both activation lanes: 19/19 targets, <code>blocker.class="none"</code>. Qwen also carries frozen Doppler fixtures and simfabric cell evidence before WSE execution.</p>
         </article>
         <article class="card red active">
           <span class="tag red">GATED</span>
           <h3 class="card-title">Remaining WSE gates</h3>
-          <p class="card-copy">The current evidence covers pre-hardware gates. WSE execution and manifest-shape parity remain open.</p>
+          <p class="card-copy">The current evidence covers pre-hardware gates for the four claimed lanes. WSE execution and manifest-shape hardware parity remain open.</p>
         </article>
       </div>
       <div class="source-actions">
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/docs/cerebras-north-star.md"><span class="btn-label">DOCS</span> North star</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/docs/cerebras-31b-evidence.md"><span class="btn-label">DOCS</span> Gemma evidence</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/docs/cerebras-27b-qwen-evidence.md"><span class="btn-label">DOCS</span> Qwen evidence</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/bench/tools/synthesize_full_graph_compile_attempt_receipt.py"><span class="btn-label">SOURCE</span> Gemma compile receipt generator</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c026f69bd0f35f8a3ad23ccdb284cf1d48905ebb/bench/tools/synthesize_qwen_3_6_27b_full_graph_compile_attempt_receipt.py"><span class="btn-label">SOURCE</span> Qwen compile receipt generator</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/cerebras-north-star.md"><span class="btn-label">DOCS</span> North star</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/cerebras-31b-evidence.md"><span class="btn-label">DOCS</span> Gemma evidence</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/cerebras-27b-qwen-evidence.md"><span class="btn-label">DOCS</span> Qwen evidence</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/bench/tools/synthesize_full_graph_compile_attempt_receipt.py"><span class="btn-label">SOURCE</span> Gemma compile receipt generator</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/bench/tools/synthesize_qwen_3_6_27b_full_graph_compile_attempt_receipt.py"><span class="btn-label">SOURCE</span> Qwen compile receipt generator</a>
       </div>
     </section>
 
@@ -1008,7 +1011,7 @@ for (@range(u16, size)) |i| {
       <div class="section-head">
         <p class="kicker">08 · ASK</p>
         <h2 id="ask-title">Run the bound bundles on WSE-3</h2>
-        <p class="section-note">Gemma 4 31B and Qwen 3.6 27B are bound before hardware. Publish the WSE-3 parity reports.</p>
+        <p class="section-note">Gemma 4 31B and Qwen 3.6 27B each have af32 and af16 claimed lanes bound before hardware. Publish the WSE-3 parity reports.</p>
       </div>
       <div class="ask">
         <article class="card red active">
