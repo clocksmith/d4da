@@ -394,6 +394,8 @@ export function compileExecutionV1(options = {}) {
   }
 
   const activationDtype = session.compute.defaults.activationDtype;
+  const mathDtype = session.compute.defaults.mathDtype ?? null;
+  const accumDtype = session.compute.defaults.accumDtype ?? null;
   const kvDtype = session?.kvcache?.kvDtype ?? activationDtype;
   const layerTypes = manifestInference?.layerPattern?.layerTypes ?? null;
   const finitenessPolicy = resolveRangeAwareSelectiveWideningConfig(runtimeCompute);
@@ -412,6 +414,8 @@ export function compileExecutionV1(options = {}) {
   if (capabilities) {
     const graphContext = {
       activationDtype,
+      mathDtype,
+      accumDtype,
       kvDtype,
       headDim,
       modelId,
@@ -443,6 +447,8 @@ export function compileExecutionV1(options = {}) {
           capabilities,
           platform: platform ?? { id: 'unknown', vendor: 'unknown', architecture: 'unknown' },
           activationDtype,
+          mathDtype,
+          accumDtype,
           kvDtype,
           modelId,
           layerTypes,
@@ -476,6 +482,8 @@ export function compileExecutionV1(options = {}) {
         capabilities,
         platform: platform ?? { id: 'unknown', vendor: 'unknown', architecture: 'unknown' },
         activationDtype,
+        mathDtype,
+        accumDtype,
         kvDtype,
         headDim,
         modelId,
@@ -598,6 +606,37 @@ export function compileExecutionV1(options = {}) {
     }
   }
 
+  // Lane integrity: capture the pre-transform (manifest+profile-agreed) lane
+  // and the post-transform (actually dispatched) lane so receipts can honestly
+  // surface a capability-driven widening. The manifest-binding gate ensures
+  // the pre-transform session already matches manifest quantizationInfo.compute;
+  // any drift here is owned by capability transforms (e.g., widenToF32Activations
+  // on hasF16=false GPUs).
+  const declaredLane = {
+    activationDtype,
+    mathDtype,
+    accumDtype,
+    kvDtype,
+  };
+  const executedLane = {
+    activationDtype: effectiveSession.compute?.defaults?.activationDtype ?? null,
+    mathDtype: effectiveSession.compute?.defaults?.mathDtype ?? null,
+    accumDtype: effectiveSession.compute?.defaults?.accumDtype ?? null,
+    kvDtype: effectiveSession.kvcache?.kvDtype ?? effectiveSession.compute?.defaults?.activationDtype ?? null,
+  };
+  const laneFieldDelta = (
+    declaredLane.activationDtype !== executedLane.activationDtype
+    || declaredLane.mathDtype !== executedLane.mathDtype
+    || declaredLane.accumDtype !== executedLane.accumDtype
+    || declaredLane.kvDtype !== executedLane.kvDtype
+  );
+  const laneIntegrity = {
+    declared: declaredLane,
+    executed: executedLane,
+    status: laneFieldDelta ? 'transformed' : 'matches',
+    transforms: [...appliedTransformNames],
+  };
+
   const layerPipelineResult = buildLayerPipelineFromExecution(resolvedSteps, {
     logIncompatibleOps: !(kernelPath && inlineKernelPathEnabled),
     ffnDtypeFallback: requireSessionActivationDtype(effectiveSession),
@@ -628,6 +667,7 @@ export function compileExecutionV1(options = {}) {
       ...(layerPipeline ? { pipeline: layerPipeline } : {}),
     },
     appliedTransforms: appliedTransformNames,
+    laneIntegrity,
     fallbackKernelPath,
   };
 }

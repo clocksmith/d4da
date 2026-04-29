@@ -35,15 +35,20 @@ const KERNEL_FILE_PRECISION_PATCHES = new Map([
   ['matmul_gemv_subgroup_f16a.wgsl', { inputDtype: 'f16', outputDtype: 'f16' }],
   ['matmul_f16.wgsl', { inputDtype: 'f16', outputDtype: 'f16' }],
   ['matmul_f16_tiled.wgsl', { inputDtype: 'f16', outputDtype: 'f16' }],
+  ['silu_f16.wgsl', { inputDtype: 'f16', outputDtype: 'f16' }],
   ['fused_matmul_q4_multicol_f16.wgsl', { inputDtype: 'f16', outputDtype: 'f16' }],
   ['fused_matmul_q4_multicol_f16a.wgsl', { inputDtype: 'f16', outputDtype: 'f16' }],
+  ['fused_matmul_q4_batched_f16acc_f16a.wgsl', { inputDtype: 'f16', outputDtype: 'f16' }],
   ['fused_matmul_q4.wgsl', { inputDtype: 'f32', outputDtype: 'f32' }],
   ['fused_matmul_q4_batched.wgsl', { inputDtype: 'f32', outputDtype: 'f32' }],
   ['fused_matmul_q4_batched_multicol_shared.wgsl', { inputDtype: 'f32', outputDtype: 'f32' }],
+  ['fused_matmul_q4_widetile_f16a.wgsl', { inputDtype: 'f16', outputDtype: 'f16' }],
   ['matmul_gemv_subgroup.wgsl', { inputDtype: 'f32', outputDtype: 'f32' }],
   ['matmul_f16w_f32a.wgsl', { inputDtype: 'f32', outputDtype: 'f32' }],
   ['matmul_f16w_f32a_tiled.wgsl', { inputDtype: 'f32', outputDtype: 'f32' }],
   ['matmul_f32.wgsl', { inputDtype: 'f32', outputDtype: 'f32' }],
+  ['gather_f16_f16_out.wgsl', { inputDtype: 'f16', outputDtype: 'f16' }],
+  ['gather_f16_vec4_f16_out.wgsl', { inputDtype: 'f16', outputDtype: 'f16' }],
 ]);
 
 /**
@@ -109,6 +114,11 @@ function deriveKernelEntry(base, newFile, newEntry, constants) {
     delete derived.precision;
   }
   return derived;
+}
+
+function deriveMappedKernelEntry(base, newFile) {
+  const newEntry = newFile === 'matmul_f32.wgsl' ? 'main' : base.entry;
+  return deriveKernelEntry(base, newFile, newEntry);
 }
 
 function deriveKernelPrecision(base, newFile) {
@@ -292,6 +302,28 @@ function replacePhaseStepKernelKey(steps, op, replacementKernelKey) {
   return { steps: nextSteps, changed };
 }
 
+function findPhaseStep(steps, op) {
+  if (!Array.isArray(steps) || !op) {
+    return null;
+  }
+  for (const entry of steps) {
+    if (Array.isArray(entry)) {
+      if (entry[0] === op) {
+        return entry;
+      }
+      continue;
+    }
+    if (!entry || typeof entry !== 'object' || !Array.isArray(entry.steps)) {
+      continue;
+    }
+    const nested = findPhaseStep(entry.steps, op);
+    if (nested) {
+      return nested;
+    }
+  }
+  return null;
+}
+
 function deriveKernelEntryWithPrecision(base, precision) {
   return {
     ...base,
@@ -307,6 +339,7 @@ const ATTENTION_F16KV_TO_F16_MAP = new Map([
   ['attention_decode_chunked_f16kv.wgsl', 'attention_decode_chunked_f16.wgsl'],
   ['attention_small_f16kv.wgsl', 'attention_small_f16.wgsl'],
   ['attention_streaming_f16kv.wgsl', 'attention_streaming_f16.wgsl'],
+  ['attention_head512_f16kv.wgsl', 'attention_head512_f16.wgsl'],
 ]);
 
 function deriveF16AttentionKernelEntry(base) {
@@ -423,9 +456,59 @@ function deriveQ4PrefillF16KernelEntry(base) {
     inputDtype: 'f16',
     outputDtype: 'f16',
   };
+  if (base.kernel === 'fused_matmul_q4_widetile_f16a.wgsl') {
+    return deriveKernelEntryWithPrecision(base, precision);
+  }
   if (base.kernel.startsWith('fused_matmul_q4_batched')) {
     return {
       ...deriveKernelEntry(base, 'fused_matmul_q4_batched_f16a.wgsl', 'main_batched_f16a', null),
+      precision: {
+        ...(base.precision ?? {}),
+        ...precision,
+      },
+    };
+  }
+  return null;
+}
+
+function deriveQ4WideTilePrefillF16KernelEntry(base) {
+  if (typeof base?.kernel !== 'string') {
+    return null;
+  }
+  const precision = {
+    inputDtype: 'f16',
+    outputDtype: 'f16',
+  };
+  if (base.kernel === 'fused_matmul_q4_widetile.wgsl') {
+    return {
+      ...deriveKernelEntry(base, 'fused_matmul_q4_widetile_f16a.wgsl', 'main', null),
+      precision: {
+        ...(base.precision ?? {}),
+        ...precision,
+      },
+    };
+  }
+  if (base.kernel === 'fused_matmul_q4_widetile_f16a.wgsl') {
+    return deriveKernelEntryWithPrecision(base, precision);
+  }
+  return null;
+}
+
+function deriveQ4PrefillF16AccumKernelEntry(base) {
+  if (typeof base?.kernel !== 'string') {
+    return null;
+  }
+  const precision = {
+    inputDtype: 'f16',
+    outputDtype: 'f16',
+  };
+  if (
+    base.kernel === 'fused_matmul_q4_widetile.wgsl'
+    || base.kernel === 'fused_matmul_q4_widetile_f16a.wgsl'
+    || base.kernel.startsWith('fused_matmul_q4_batched')
+  ) {
+    return {
+      ...deriveKernelEntry(base, 'fused_matmul_q4_batched_f16acc_f16a.wgsl', 'main_batched_f16acc_f16a', null),
       precision: {
         ...(base.precision ?? {}),
         ...precision,
@@ -468,8 +551,15 @@ function deriveQ4PrefillF32ActivationKernelEntry(base) {
   if (
     base.kernel !== 'fused_matmul_q4_batched_f16.wgsl'
     && base.kernel !== 'fused_matmul_q4_batched_f16a.wgsl'
+    && base.kernel !== 'fused_matmul_q4_widetile_f16a.wgsl'
   ) {
     return null;
+  }
+  if (base.kernel === 'fused_matmul_q4_widetile_f16a.wgsl') {
+    return deriveKernelEntryWithPrecision(
+      deriveKernelEntry(base, 'fused_matmul_q4_widetile.wgsl', 'main', null),
+      { inputDtype: 'f32', outputDtype: 'f32' }
+    );
   }
   return deriveKernelEntryWithPrecision(
     deriveKernelEntry(base, 'fused_matmul_q4_batched.wgsl', 'main_batched', null),
@@ -605,8 +695,11 @@ const F16_TO_F32_ACTIVATION_MAP = new Map([
   ['rope_f16.wgsl', 'rope.wgsl'],
   ['residual_f16.wgsl', 'residual.wgsl'],
   ['gelu_f16.wgsl', 'gelu.wgsl'],
+  ['silu_f16.wgsl', 'silu.wgsl'],
   ['sample_f16.wgsl', 'sample.wgsl'],
   ['gather_f16.wgsl', 'gather.wgsl'],
+  ['gather_f16_f16_out.wgsl', 'gather.wgsl'],
+  ['gather_f16_vec4_f16_out.wgsl', 'gather.wgsl'],
   ['matmul_gemv_subgroup_f16a.wgsl', 'matmul_gemv_subgroup.wgsl'],
   ['matmul_f16.wgsl', 'matmul_f16w_f32a.wgsl'],
   ['matmul_f16_tiled.wgsl', 'matmul_f16w_f32a_tiled.wgsl'],
@@ -614,6 +707,7 @@ const F16_TO_F32_ACTIVATION_MAP = new Map([
   ['attention_decode_chunked_f16.wgsl', 'attention_decode_chunked_f16kv.wgsl'],
   ['attention_small_f16.wgsl', 'attention_small_f16kv.wgsl'],
   ['attention_streaming_f16.wgsl', 'attention_streaming_f16kv.wgsl'],
+  ['attention_head512_f16.wgsl', 'attention_head512_f16kv.wgsl'],
 ]);
 
 /**
@@ -628,7 +722,11 @@ const F16_TO_F32_ACTIVATION_MAP = new Map([
 const F32_TO_F16_ACTIVATION_MAP = new Map(
   Array.from(F16_TO_F32_ACTIVATION_MAP.entries(), ([from, to]) => [to, from])
 );
+F32_TO_F16_ACTIVATION_MAP.set('gather.wgsl', 'gather_f16.wgsl');
 F32_TO_F16_ACTIVATION_MAP.set('attention_head256_f16kv.wgsl', 'attention_small_f16.wgsl');
+// head512 pure-f16 prefill is model-scoped below; keep generic Gemma 4 E2B
+// f16 requests fail-closed until that path has its own evidence.
+F32_TO_F16_ACTIVATION_MAP.delete('attention_head512_f16kv.wgsl');
 
 function hasExplicitF32ActivationContract(entry) {
   const precision = entry?.precision;
@@ -651,8 +749,11 @@ const F16_TO_F32_CORRECTNESS_FALLBACK_MAP = new Map([
   ['rope_f16.wgsl', 'rope.wgsl'],
   ['residual_f16.wgsl', 'residual.wgsl'],
   ['gelu_f16.wgsl', 'gelu.wgsl'],
+  ['silu_f16.wgsl', 'silu.wgsl'],
   ['sample_f16.wgsl', 'sample.wgsl'],
   ['gather_f16.wgsl', 'gather.wgsl'],
+  ['gather_f16_f16_out.wgsl', 'gather.wgsl'],
+  ['gather_f16_vec4_f16_out.wgsl', 'gather.wgsl'],
   ['matmul_gemv_subgroup_f16a.wgsl', 'matmul_gemv_subgroup.wgsl'],
   ['matmul_f16.wgsl', 'matmul_f16w_f32a.wgsl'],
   ['matmul_f16_tiled.wgsl', 'matmul_f16w_f32a_tiled.wgsl'],
@@ -678,8 +779,11 @@ const FULL_F32_SHADER_MAP = new Map([
   ['rope_f16.wgsl', 'rope.wgsl'],
   ['residual_f16.wgsl', 'residual.wgsl'],
   ['gelu_f16.wgsl', 'gelu.wgsl'],
+  ['silu_f16.wgsl', 'silu.wgsl'],
   ['sample_f16.wgsl', 'sample.wgsl'],
   ['gather_f16.wgsl', 'gather.wgsl'],
+  ['gather_f16_f16_out.wgsl', 'gather.wgsl'],
+  ['gather_f16_vec4_f16_out.wgsl', 'gather.wgsl'],
   // f16-activation matmul → f32
   ['matmul_gemv_subgroup_f16a.wgsl', 'matmul_f32.wgsl'],
   ['matmul_f16.wgsl', 'matmul_f32.wgsl'],
@@ -745,7 +849,7 @@ export function widenToF32Activations(graph, ctx) {
     }
     const replacement = shaderMap.get(entry.kernel);
     if (replacement !== undefined) {
-      result.kernels[key] = deriveKernelEntry(entry, replacement, entry.entry);
+      result.kernels[key] = deriveMappedKernelEntry(entry, replacement);
     }
   }
 
@@ -782,7 +886,7 @@ export function widenToF32CorrectnessFallback(graph, ctx) {
     }
     const replacement = F16_TO_F32_CORRECTNESS_FALLBACK_MAP.get(entry.kernel);
     if (replacement !== undefined) {
-      result.kernels[key] = deriveKernelEntry(entry, replacement, entry.entry);
+      result.kernels[key] = deriveMappedKernelEntry(entry, replacement);
     }
   }
   return result;
@@ -1741,6 +1845,111 @@ export function useQwenF16PrimaryMatmuls(graph, ctx) {
 }
 
 // =============================================================================
+// Transform: useQwen36F16Activations
+// =============================================================================
+
+/**
+ * Promote the Qwen 3.6 27B Q4K graph onto its additive all-f16 sibling lane.
+ *
+ * @param {import('./execution-graph-transforms.js').ExecutionGraph} graph
+ * @param {import('./execution-graph-transforms.js').TransformContext} ctx
+ * @returns {import('./execution-graph-transforms.js').ExecutionGraph | null}
+ */
+export function useQwen36F16Activations(graph, ctx) {
+  const modelId = typeof ctx.modelId === 'string' ? ctx.modelId.trim() : '';
+  if (
+    modelId !== 'qwen-3-6-27b-q4k-eaf16'
+    || ctx.activationDtype !== 'f16'
+    || ctx.mathDtype !== 'f16'
+    || ctx.accumDtype !== 'f16'
+    || ctx.capabilities?.hasF16 !== true
+    || ctx.capabilities?.hasSubgroups !== true
+  ) {
+    return null;
+  }
+
+  const narrowed = narrowToF16Activations(graph, ctx);
+  const result = narrowed ?? cloneGraph(graph);
+  let changed = narrowed != null;
+
+  const replaceKernelEntry = (key, entry) => {
+    if (!key || !entry) {
+      return;
+    }
+    result.kernels[key] = entry;
+    changed = true;
+  };
+  const replaceOps = (phaseName, ops, kernelKey) => {
+    for (const op of ops) {
+      const phaseResult = replacePhaseStepKernelKey(result[phaseName], op, kernelKey);
+      if (phaseResult.changed) {
+        result[phaseName] = phaseResult.steps;
+        changed = true;
+      }
+    }
+  };
+
+  const embedStep = findPhaseStep(result.preLayer, 'embed');
+  const embedKey = embedStep?.[1] ?? null;
+  const embedEntry = embedKey ? result.kernels[embedKey] : null;
+  if (embedEntry?.kernel === 'gather_f16.wgsl') {
+    replaceKernelEntry(
+      embedKey,
+      deriveKernelEntryWithPrecision(
+        deriveKernelEntry(embedEntry, 'gather_f16_vec4_f16_out.wgsl', 'gather_vec4_f16_out'),
+        { inputDtype: 'f16', outputDtype: 'f16' }
+      )
+    );
+  }
+
+  const decodeProjectionStep = findPhaseStep(result.decode, 'q_proj');
+  const decodeProjectionKey = decodeProjectionStep?.[1] ?? null;
+  const decodeProjectionEntry = deriveQ4DecodeF16KernelEntry(result.kernels[decodeProjectionKey]);
+  if (decodeProjectionEntry) {
+    const f16Key = deriveKernelKey(result.kernels, decodeProjectionKey, '_qwen36_f16');
+    result.kernels[f16Key] = decodeProjectionEntry;
+    replaceOps('decode', ['q_proj', 'k_proj', 'v_proj', 'o_proj', 'gate_proj', 'up_proj', 'down_proj'], f16Key);
+  }
+
+  const prefillProjectionStep = findPhaseStep(result.prefill, 'q_proj');
+  const prefillProjectionKey = prefillProjectionStep?.[1] ?? null;
+  const prefillProjectionEntry =
+    deriveQ4PrefillF16AccumKernelEntry(result.kernels[prefillProjectionKey])
+    ?? deriveQ4WideTilePrefillF16KernelEntry(result.kernels[prefillProjectionKey])
+    ?? deriveQ4PrefillF16KernelEntry(result.kernels[prefillProjectionKey]);
+  if (prefillProjectionEntry) {
+    const f16Key = deriveKernelKey(result.kernels, prefillProjectionKey, '_qwen36_f16');
+    result.kernels[f16Key] = prefillProjectionEntry;
+    replaceOps('prefill', ['q_proj', 'k_proj', 'v_proj', 'o_proj', 'gate_proj', 'up_proj', 'down_proj'], f16Key);
+  }
+
+  const lmHeadStep = findPhaseStep(result.postLayer, 'lm_head');
+  const lmHeadKey = lmHeadStep?.[1] ?? null;
+  replaceKernelEntry(
+    lmHeadKey,
+    deriveQ4DecodeF16KernelEntry(result.kernels[lmHeadKey])
+  );
+
+  const lmHeadPrefillStep = findPhaseStep(result.postLayer, 'lm_head_prefill');
+  const lmHeadPrefillKey = lmHeadPrefillStep?.[1] ?? null;
+  const lmHeadPrefillEntry = lmHeadPrefillKey ? result.kernels[lmHeadPrefillKey] : null;
+  if (
+    lmHeadPrefillEntry?.kernel === 'matmul_f16w_f32a.wgsl'
+    || lmHeadPrefillEntry?.kernel === 'matmul_f16w_f32a_tiled.wgsl'
+  ) {
+    replaceKernelEntry(
+      lmHeadPrefillKey,
+      deriveKernelEntryWithPrecision(
+        deriveKernelEntry(lmHeadPrefillEntry, 'matmul_f16_tiled.wgsl', 'main'),
+        { inputDtype: 'f16', outputDtype: 'f16' }
+      )
+    );
+  }
+
+  return changed ? result : null;
+}
+
+// =============================================================================
 // Transform: useGemma4Int4PleSelectiveF16Decode
 // =============================================================================
 
@@ -1835,6 +2044,135 @@ export function useGemma4Int4PleSelectiveF16Decode(graph, ctx) {
 }
 
 // =============================================================================
+// Transform: useGemma431BTextF16Activations
+// =============================================================================
+
+/**
+ * Promote the Gemma 4 31B text Q4K graph onto an experimental all-f16 request
+ * lane. This keeps the same Q4K weight pack but remaps execution-v1 kernels so
+ * Q4 projections, attention, residual/norm/activation utilities, lm_head, and
+ * sampling consume and produce f16 activations where a matching kernel exists.
+ *
+ * @param {import('./execution-graph-transforms.js').ExecutionGraph} graph
+ * @param {import('./execution-graph-transforms.js').TransformContext} ctx
+ * @returns {import('./execution-graph-transforms.js').ExecutionGraph | null}
+ */
+export function useGemma431BTextF16Activations(graph, ctx) {
+  const modelId = typeof ctx.modelId === 'string' ? ctx.modelId.trim() : '';
+  if (
+    ![
+      'gemma-4-31b-it-text-q4k-ehf16-af32',
+      'gemma-4-31b-it-text-q4k-ehf16-af16',
+    ].includes(modelId)
+    || ctx.activationDtype !== 'f16'
+    || ctx.mathDtype !== 'f16'
+    || ctx.accumDtype !== 'f16'
+    || ctx.capabilities?.hasF16 !== true
+    || ctx.capabilities?.hasSubgroups !== true
+  ) {
+    return null;
+  }
+
+  const narrowed = narrowToF16Activations(graph, ctx);
+  const result = narrowed ?? cloneGraph(graph);
+  let changed = narrowed != null;
+
+  const replaceKernelEntry = (key, entry) => {
+    if (!key || !entry) {
+      return;
+    }
+    result.kernels[key] = entry;
+    changed = true;
+  };
+
+  const embedStep = findPhaseStep(result.preLayer, 'embed');
+  const embedKey = embedStep?.[1] ?? null;
+  const embedEntry = embedKey ? result.kernels[embedKey] : null;
+  if (embedEntry?.kernel === 'gather_f16.wgsl') {
+    replaceKernelEntry(
+      embedKey,
+      deriveKernelEntryWithPrecision(
+        deriveKernelEntry(embedEntry, 'gather_f16_vec4_f16_out.wgsl', 'gather_vec4_f16_out'),
+        { inputDtype: 'f16', outputDtype: 'f16' }
+      )
+    );
+  }
+
+  const decodeProjectionStep = findPhaseStep(result.decode, 'q_proj');
+  const decodeProjectionKey = decodeProjectionStep?.[1] ?? null;
+  replaceKernelEntry(
+    decodeProjectionKey,
+    deriveQ4DecodeF16KernelEntry(result.kernels[decodeProjectionKey])
+  );
+
+  const prefillProjectionStep = findPhaseStep(result.prefill, 'q_proj');
+  const prefillProjectionKey = prefillProjectionStep?.[1] ?? null;
+  replaceKernelEntry(
+    prefillProjectionKey,
+    deriveQ4PrefillF16AccumKernelEntry(result.kernels[prefillProjectionKey])
+      ?? deriveQ4WideTilePrefillF16KernelEntry(result.kernels[prefillProjectionKey])
+      ?? deriveQ4PrefillF16KernelEntry(result.kernels[prefillProjectionKey])
+  );
+
+  const replacePrefillAttentionEntries = (entries) => {
+    for (const entry of entries || []) {
+      if (Array.isArray(entry)) {
+        if (entry[0] !== 'attention') {
+          continue;
+        }
+        replaceKernelEntry(
+          entry[1],
+          deriveF16AttentionKernelEntry(result.kernels[entry[1]])
+        );
+        continue;
+      }
+      if (entry && typeof entry === 'object' && Array.isArray(entry.steps)) {
+        replacePrefillAttentionEntries(entry.steps);
+      }
+    }
+  };
+  replacePrefillAttentionEntries(result.prefill);
+
+  const finalNormStep = findPhaseStep(result.postLayer, 'final_norm');
+  const finalNormKey = finalNormStep?.[1] ?? null;
+  const finalNormEntry = finalNormKey ? result.kernels[finalNormKey] : null;
+  if (finalNormEntry?.kernel === 'rmsnorm.wgsl') {
+    replaceKernelEntry(
+      finalNormKey,
+      deriveKernelEntryWithPrecision(
+        deriveKernelEntry(finalNormEntry, 'rmsnorm_f16.wgsl', finalNormEntry.entry),
+        { inputDtype: 'f16', outputDtype: 'f16' }
+      )
+    );
+  }
+
+  const lmHeadStep = findPhaseStep(result.postLayer, 'lm_head');
+  const lmHeadKey = lmHeadStep?.[1] ?? null;
+  replaceKernelEntry(
+    lmHeadKey,
+    deriveLmHeadDecodeF16KernelEntry(result.kernels[lmHeadKey])
+  );
+
+  const lmHeadPrefillStep = findPhaseStep(result.postLayer, 'lm_head_prefill');
+  const lmHeadPrefillKey = lmHeadPrefillStep?.[1] ?? null;
+  const lmHeadPrefillEntry = lmHeadPrefillKey ? result.kernels[lmHeadPrefillKey] : null;
+  if (
+    lmHeadPrefillEntry?.kernel === 'matmul_f16w_f32a.wgsl'
+    || lmHeadPrefillEntry?.kernel === 'matmul_f16w_f32a_tiled.wgsl'
+  ) {
+    replaceKernelEntry(
+      lmHeadPrefillKey,
+      deriveKernelEntryWithPrecision(
+        deriveKernelEntry(lmHeadPrefillEntry, 'matmul_f16_tiled.wgsl', 'main'),
+        { inputDtype: 'f16', outputDtype: 'f16' }
+      )
+    );
+  }
+
+  return changed ? result : null;
+}
+
+// =============================================================================
 // Composition
 // =============================================================================
 
@@ -1866,6 +2204,28 @@ export function disableRetainQ4KMaterialization() {
   return null;
 }
 
+/**
+ * Fail-closed sentinel transform. A capability rule installs this when the
+ * matched (modelId, runtime profile) combination is contradictory — for
+ * example, an af32 manifest variant paired with a runtime profile that
+ * demands f16 activations. The matcher reaches this transform only when the
+ * earlier manifest-binding gate has been bypassed; throwing here keeps the
+ * lane-confusion door shut at the capability layer too.
+ *
+ * @param {import('./execution-graph-transforms.js').ExecutionGraph} _graph
+ * @param {import('./execution-graph-transforms.js').TransformContext} ctx
+ * @returns {never}
+ */
+export function failClosedLaneMismatch(_graph, ctx) {
+  const modelId = ctx?.modelId ?? 'unknown';
+  const activationDtype = ctx?.activationDtype ?? 'unknown';
+  throw new Error(
+    `Capability resolver: lane mismatch for "${modelId}" (activationDtype=${activationDtype}). ` +
+    'The manifest variant tag is the lane identity — load the manifest variant ' +
+    'whose compute lane matches the runtime profile.'
+  );
+}
+
 // =============================================================================
 // Registry
 // =============================================================================
@@ -1889,7 +2249,10 @@ export const TRANSFORMS = Object.freeze({
   remapQ4KDecodeFFNToGemv,
   disableRetainQ4KMaterialization,
   useQwenF16PrimaryMatmuls,
+  useQwen36F16Activations,
   useQwenDecodeF16Matmuls,
   useGemma4Int4PleSelectiveF16Decode,
+  useGemma431BTextF16Activations,
+  failClosedLaneMismatch,
   composeTransforms,
 });
