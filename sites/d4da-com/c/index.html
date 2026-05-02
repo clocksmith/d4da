@@ -663,12 +663,12 @@
         <div class="model-card gemma">
           <span class="model-label">31B dense path</span>
           <strong>Gemma 4 31B</strong>
-          <span>Dense 60-layer path: RMSNorm, RoPE, KV decode, Q4K GEMV, HostPlan/CSL.</span>
+          <span>Dense 60-layer path: RMSNorm, RoPE, KV/cache, Q4K -&gt; f16 GEMV, HostPlan/CSL.</span>
         </div>
         <div class="model-card qwen">
           <span class="model-label">27B hybrid path</span>
           <strong>Qwen 3.6 27B</strong>
-          <span>Hybrid 64-layer path: full attention, gated-DeltaNet SSM, Q/K norm, linear attention.</span>
+          <span>Hybrid 64-layer path: Q4K -&gt; f16 GEMV, full attention, gated-DeltaNet SSM, Q/K norm.</span>
         </div>
       </aside>
     </header>
@@ -963,8 +963,8 @@ for (@range(u16, size)) |i| {
     <section class="lane-blue" aria-labelledby="bound-title">
       <div class="section-head">
         <p class="kicker">07 · BOUND TODAY</p>
-        <h2 id="bound-title">Closed non-hardware evidence</h2>
-        <p class="section-note">Receipts that already exist before WSE hardware. Four claimed lanes are active and verified in Doppler: Gemma 4 31B af32/af16 and Qwen 3.6 27B af32/af16. WSE hardware execution is the remaining gate.</p>
+        <h2 id="bound-title">Bound evidence and active session gate</h2>
+        <p class="section-note">Receipts that already exist before WSE hardware plus the live simfabric gate. Gemma 4 31B af16 is being driven through resumable prefill+decode against the compact Doppler reference; Qwen 3.6 27B af16 is the second model target for the same canonical Q4K -&gt; f16 prefill GEMV contract.</p>
       </div>
       <div class="problem-grid">
         <article class="card blue active">
@@ -985,17 +985,22 @@ for (@range(u16, size)) |i| {
         <article class="card blue active">
           <span class="tag blue">CLOSED</span>
           <h3 class="card-title">Frozen browser reference</h3>
-          <p class="card-copy">Doppler WebGPU fixture binds the prompt "The color of the sky is" to "blue". Greedy decode, fixture digest pinned, validator script in-tree.</p>
+          <p class="card-copy">Doppler WebGPU fixture now includes the compact non-chat prompt <code>&lt;bos&gt;sky color is</code>, which greedily decodes to <code> blue.</code>. The receipt is the oracle for the active Gemma af16 simfabric session.</p>
         </article>
         <article class="card blue active">
           <span class="tag blue">CLOSED</span>
           <h3 class="card-title">Qwen path</h3>
-          <p class="card-copy">Qwen 3.6 27B manifest compile is closed for both activation lanes: 19/19 targets, <code>blocker.class="none"</code>. Qwen also carries frozen Doppler fixtures and simfabric cell evidence before WSE execution.</p>
+          <p class="card-copy">Qwen 3.6 27B manifest compile is closed for both activation lanes: 19/19 targets, <code>blocker.class="none"</code>. Qwen af16 will reuse the canonical Q4K -&gt; f16 prefill GEMV contract while keeping its hybrid layer ops explicit.</p>
+        </article>
+        <article class="card red active">
+          <span class="tag red">ACTIVE</span>
+          <h3 class="card-title">Gemma session transcript</h3>
+          <p class="card-copy">The live Gemma af16 route uses resumable checkpoints and the Q4K -&gt; f16 prefill GEMV lane to reach <code>realSessionRuntime.status="output_ready"</code> with token, logits, lm-head/sample, and KV-cache evidence.</p>
         </article>
         <article class="card red active">
           <span class="tag red">GATED</span>
           <h3 class="card-title">Remaining WSE gates</h3>
-          <p class="card-copy">The current evidence covers pre-hardware gates for the four claimed lanes. WSE execution and manifest-shape hardware parity remain open.</p>
+          <p class="card-copy">The current evidence covers compile and reference gates. Complete simfabric prefill+decode transcript evidence and WSE execution remain open.</p>
         </article>
       </div>
       <div class="source-actions">
@@ -1010,8 +1015,8 @@ for (@range(u16, size)) |i| {
     <section class="lane-purple" aria-labelledby="ask-title">
       <div class="section-head">
         <p class="kicker">08 · ASK</p>
-        <h2 id="ask-title">Run the bundles on WSE-3</h2>
-        <p class="section-note">Gemma 4 31B and Qwen 3.6 27B each carry af32 and af16 claimed lanes through compile. Publish the WSE-3 parity reports.</p>
+        <h2 id="ask-title">Finish transcript evidence, then run WSE-3</h2>
+        <p class="section-note">Gemma 4 31B and Qwen 3.6 27B each carry af32 and af16 lanes through compile. The immediate Gemma goal is complete simfabric prefill+decode transcript evidence; the same Q4K -&gt; f16 prefill GEMV contract then carries to Qwen af16 before WSE-3 parity reports.</p>
       </div>
       <div class="ask">
         <article class="card red active">
@@ -1022,7 +1027,7 @@ for (@range(u16, size)) |i| {
         <article class="card orange active">
           <span class="tag orange">TARGET</span>
           <h3 class="card-title">Generated Cerebras code</h3>
-          <p class="card-copy">Review generated CSL and HostPlan assumptions for shape, memory, routing, and emitter identity.</p>
+          <p class="card-copy">Review generated CSL and HostPlan assumptions for shape, memory, routing, emitter identity, and the canonical Q4K -&gt; f16 prefill GEMV contract.</p>
         </article>
         <article class="card purple active">
           <span class="tag purple">REPORT</span>
