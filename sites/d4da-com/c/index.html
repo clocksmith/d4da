@@ -849,7 +849,7 @@
       <div class="section-head">
         <p class="kicker">05 · SIDE BY SIDE</p>
         <h2 id="side-title">Cerebras output checked against the browser run</h2>
-        <p class="section-note">The excerpts show the same RoPE and RMSNorm math across the browser reference and generated CSL code.</p>
+        <p class="section-note">RoPE and RMSNorm math lowers cleanly. The bigger split is matmul — WGSL keeps a 16×16 workgroup, CSL declares a P×P PE grid — plus the post-emission rewrites that anchor per-kernel byte identity across host plans.</p>
         <p class="section-note">Coverage is broader than these excerpts: Doppler's WGSL kernel directory includes attention, RMSNorm, RoPE, softmax, matmul, gather, convolution, quantization, MoE, and backward kernels. JS reference implementations live under <code>tests/kernels/reference/</code>.</p>
       </div>
       <div class="comparison">
@@ -887,17 +887,18 @@ q_rot[a + 1] = (qs_ * q0) + (qc * q1);</code></pre>
         <article class="code-panel red">
           <div class="code-head">
             <span>RMSNorm</span>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/tests/tsir/real/rmsnorm/rmsnorm.wgsl"><span class="btn-label">SOURCE</span> rmsnorm.wgsl</a>
+            <a class="btn" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/src/gpu/kernels/rmsnorm.wgsl"><span class="btn-label">SOURCE</span> rmsnorm.wgsl</a>
           </div>
-          <pre><code>var sum_sq: f32 = 0.0;
-for (var i: u32 = 0u; i &lt; u.hidden_size; i = i + 1u) {
+          <pre><code>override RMS_NORM_OFFSET: bool = false;   // (1+w) for Gemma
+override HAS_RESIDUAL:    bool = false;
+override OUTPUT_PRENORM:  bool = false;
+
+var sum_sq: f32 = 0.0;
+for (var i: u32 = 0u; i &lt; u.size; i = i + 1u) {
     let v = input[i];
     sum_sq = sum_sq + v * v;
 }
-
-let mean_sq = sum_sq / f32(u.hidden_size);
-let inv_rms = 1.0 / sqrt(mean_sq + u.eps);
-
+let inv_rms = 1.0 / sqrt(sum_sq / f32(u.size) + u.eps);
 output[d] = input[d] * inv_rms * weight[d];</code></pre>
         </article>
         <article class="code-panel orange">
@@ -918,6 +919,53 @@ for (@range(u16, size)) |i| {
 }</code></pre>
         </article>
       </div>
+      <p class="section-note" style="margin: 1.4rem 0 0.6rem;">Where authoring shapes split: WGSL stays in a 16×16 workgroup with shared-memory tiles, CSL declares a P×P PE grid with explicit row/column broadcasts. Variant selection on the Doppler side lives in a <a href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/src/rules/kernels/matmul.rules.json">JSON rule map</a>; on the Doe side it lives in which emitter runs.</p>
+      <div class="comparison">
+        <article class="code-panel red">
+          <div class="code-head">
+            <span>Matmul (tiled f16)</span>
+            <a class="btn" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/src/gpu/kernels/matmul_f16_tiled.wgsl"><span class="btn-label">SOURCE</span> matmul_f16_tiled.wgsl</a>
+          </div>
+          <pre><code>const TILE_M: u32 = 64u;
+const TILE_K: u32 = 16u;
+var&lt;workgroup&gt; tileA: array&lt;f16, 1024&gt;;
+
+@compute @workgroup_size(16, 16, 1)
+fn main(...) {
+    for (var t: u32 = 0u; t &lt; num_tiles; t = t + 1u) {
+        // load tile, barrier, accumulate 4x4 register tile
+    }
+}</code></pre>
+        </article>
+        <article class="code-panel orange">
+          <div class="code-head">
+            <span>Matmul (SUMMA on P×P PE grid)</span>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
+          </div>
+          <pre><code>param Mt: i16; param Kt: i16; param Nt: i16; param P: u16;
+
+const mpi_x = @import_module("&lt;collectives_2d/pe&gt;",
+                              .{ .dim_params = c2d_params.x });
+
+var A_tile = @zeros([Mt * Kt]f32);
+var C_tile = @zeros([Mt * Nt]f32);
+
+mpi_x.broadcast(step, &amp;A_tile, Mt * Kt, x_done_id);</code></pre>
+        </article>
+      </div>
+      <p class="section-note" style="margin: 1.4rem 0 0.6rem;">After CSL emission, a rewrite pass packs the f16 output into 128-word chunks for per-PE export. This is what makes per-kernel byte identity hold across single-layer and full-shape host plans — the rewrite is part of the deterministic emission, not runtime drift.</p>
+      <article class="code-panel orange">
+        <div class="code-head">
+          <span>RMSNorm post-emission pack</span>
+          <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/doe_wgsl/emit_csl_rmsnorm_pack.zig"><span class="btn-label">SOURCE</span> emit_csl_rmsnorm_pack.zig</a>
+        </div>
+        <pre><code>for (@range(i16, 128)) |word| {
+    const base = (@as(u32, word) + chunk_offset) * 2;
+    const lo: u32 = @as(u32, @bitcast(u16, output[base]));
+    const hi: u32 = @as(u32, @bitcast(u16, output[base + 1]));
+    output_chunk_0000[@as(u32, word)] = lo | (hi &lt;&lt; 16);
+}</code></pre>
+      </article>
     </section>
 
     <section class="lane-blue" aria-labelledby="source-title">
