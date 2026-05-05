@@ -40,7 +40,9 @@
         "dtypeSupported": true,
         "weightDtype": "q4k",
         "activationDtype": "f32",
-        "hiddenSizeAligned32": true
+        "hiddenSizeAligned32": true,
+        "batchSize": { "lte": 4 },
+        "useDoubleWideMlp": false
       },
       "value": true
     },
@@ -56,7 +58,9 @@
         "dtypeSupported": true,
         "hasQ4KMaterialization": true,
         "activationDtype": "f32",
-        "hiddenSizeAligned32": true
+        "hiddenSizeAligned32": true,
+        "batchSize": { "lte": 4 },
+        "useDoubleWideMlp": false
       },
       "value": true
     },
