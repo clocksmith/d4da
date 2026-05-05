@@ -654,9 +654,12 @@
     <header class="hero">
       <div class="hero-main">
         <p class="eyebrow">Doppler · Doe · Cerebras</p>
-        <h1>Browser models to Cerebras wafers with parity reports</h1>
+        <h1>Browser models to Cerebras wafers with hash-bound parity receipts</h1>
         <p class="hero-copy">
           Model authors already debug these paths in JavaScript, WebGPU, and browser demos. Doppler + Doe captures that code as a reference, lowers it toward Cerebras, and checks simulator or wafer output against the same behavior.
+        </p>
+        <p class="hero-copy">
+          Both targets exercise the Q4K -&gt; f16 prefill GEMV contract: Gemma 4 31B is a uniform dense path, and Qwen 3.6 27B adds full attention plus gated-DeltaNet SSM. Same prefill contract, different layer bodies.
         </p>
       </div>
       <aside class="model-shelf" aria-label="Headline model targets">
@@ -676,7 +679,7 @@
     <section class="lane-purple" aria-labelledby="loop-title">
       <div class="section-head">
         <p class="kicker">01 · CHECK LOOP</p>
-        <h2 id="loop-title">Browser reference to parity report</h2>
+        <h2 id="loop-title">Browser reference to parity receipt</h2>
         <p class="section-note">The parity receipt schema records the reference source, lowering identity, backend status, exactness class, and numeric epsilon for simulator or hardware comparisons.</p>
       </div>
       <div class="diagram" role="img" aria-label="Browser to wafer parity loop">
@@ -685,7 +688,7 @@
             <span class="tag red">REFERENCE</span>
             <div class="pipe-title">Browser model</div>
             <div class="pipe-body">JS and WGSL the model-author pool already runs and debugs locally.</div>
-            <a class="pipe-link" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/docs/integration/program-bundle.md"><span class="btn-label">DOCS</span> Program Bundle</a>
+            <a class="pipe-link" href="https://github.com/clocksmith/doppler/blob/main/docs/integration/program-bundle.md"><span class="btn-label">DOCS</span> Program Bundle</a>
           </div>
           <div class="pipe-node red">
             <span class="tag red">REFERENCE</span>
@@ -697,19 +700,19 @@
             <span class="tag blue">IR</span>
             <div class="pipe-title">Doe TSIR</div>
             <div class="pipe-body">Tiled Spatial IR keeps shape and operation intent explicit.</div>
-            <a class="pipe-link" href="https://github.com/doe-gpu/doe/tree/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/tsir"><span class="btn-label">SOURCE</span> TSIR tree</a>
+            <a class="pipe-link" href="https://github.com/doe-gpu/doe/tree/main/runtime/zig/src/tsir"><span class="btn-label">SOURCE</span> TSIR tree</a>
           </div>
           <div class="pipe-node orange">
             <span class="tag orange">TARGET</span>
             <div class="pipe-title">CSL + HostPlan</div>
             <div class="pipe-body">PE kernels, routing intent, and host orchestration emitted from the IR.</div>
-            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/csl-architecture.md"><span class="btn-label">DOCS</span> CSL architecture</a>
+            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/main/docs/csl-architecture.md"><span class="btn-label">DOCS</span> CSL architecture</a>
           </div>
           <div class="pipe-node purple">
-            <span class="tag purple">REPORT</span>
+            <span class="tag purple">RECEIPT</span>
             <div class="pipe-title">Diff against browser</div>
             <div class="pipe-body">Simulator or wafer output checked against the browser reference trace.</div>
-            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Parity report</a>
+            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/main/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Parity receipt</a>
           </div>
         </div>
       </div>
@@ -762,7 +765,7 @@
               <td>Simulator only</td>
               <td>Validating Cerebras code before hardware runs.</td>
               <td>No original model trace to compare against; no onboarding for JS/WebGPU builders.</td>
-              <td>One checkpoint inside the parity report.</td>
+              <td>One checkpoint inside the parity receipt.</td>
             </tr>
             <tr>
               <td>CUDA / Triton</td>
@@ -773,7 +776,7 @@
             <tr>
               <td>XLA / TVM / MLIR</td>
               <td>Compiler infrastructure and many backend patterns.</td>
-              <td>Heavy stack; browser demos and parity reports sit outside the default workflow.</td>
+              <td>Heavy stack; browser demos and parity receipts sit outside the default workflow.</td>
               <td>Useful ideas for internal lowering choices.</td>
             </tr>
             <tr>
@@ -838,10 +841,10 @@
         </table>
       </div>
       <div class="source-actions">
-        <a class="btn" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/src/gpu/kernels/rmsnorm.wgsl"><span class="btn-label">SOURCE</span> rmsnorm.wgsl</a>
-        <a class="btn" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/src/gpu/kernels/softmax_subgroup.wgsl"><span class="btn-label">SOURCE</span> softmax_subgroup.wgsl</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/tsir/emit_kernel_body_attention.zig"><span class="btn-label">SOURCE</span> emit_kernel_body_attention.zig</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
+        <a class="btn" href="https://github.com/clocksmith/doppler/blob/main/src/gpu/kernels/rmsnorm.wgsl"><span class="btn-label">SOURCE</span> rmsnorm.wgsl</a>
+        <a class="btn" href="https://github.com/clocksmith/doppler/blob/main/src/gpu/kernels/softmax_subgroup.wgsl"><span class="btn-label">SOURCE</span> softmax_subgroup.wgsl</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/tsir/emit_kernel_body_attention.zig"><span class="btn-label">SOURCE</span> emit_kernel_body_attention.zig</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
       </div>
     </section>
 
@@ -856,7 +859,7 @@
         <article class="code-panel red">
           <div class="code-head">
             <span>RoPE</span>
-            <a class="btn" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/src/gpu/kernels/rope.wgsl"><span class="btn-label">SOURCE</span> rope.wgsl</a>
+            <a class="btn" href="https://github.com/clocksmith/doppler/blob/main/src/gpu/kernels/rope.wgsl"><span class="btn-label">SOURCE</span> rope.wgsl</a>
           </div>
           <pre><code>let cos_val = freqs_cos[freq_idx];
 let sin_val = freqs_sin[freq_idx];
@@ -872,7 +875,7 @@ input[base_idx + second_idx] = y1;</code></pre>
         <article class="code-panel orange">
           <div class="code-head">
             <span>RoPE</span>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rope.csl</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rope.csl</a>
           </div>
           <pre><code>const q0: f32 = buf_out[q_base + a + 0];
 const q1: f32 = buf_out[q_base + a + 1];
@@ -887,7 +890,7 @@ q_rot[a + 1] = (qs_ * q0) + (qc * q1);</code></pre>
         <article class="code-panel red">
           <div class="code-head">
             <span>RMSNorm</span>
-            <a class="btn" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/src/gpu/kernels/rmsnorm.wgsl"><span class="btn-label">SOURCE</span> rmsnorm.wgsl</a>
+            <a class="btn" href="https://github.com/clocksmith/doppler/blob/main/src/gpu/kernels/rmsnorm.wgsl"><span class="btn-label">SOURCE</span> rmsnorm.wgsl</a>
           </div>
           <pre><code>override RMS_NORM_OFFSET: bool = false;   // (1+w) for Gemma
 override HAS_RESIDUAL:    bool = false;
@@ -904,7 +907,7 @@ output[d] = input[d] * inv_rms * weight[d];</code></pre>
         <article class="code-panel orange">
           <div class="code-head">
             <span>RMSNorm</span>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rmsnorm.csl</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rmsnorm.csl</a>
           </div>
           <pre><code>var sum_sq: f32 = 0.0;
 for (@range(u16, size)) |i| {
@@ -919,12 +922,12 @@ for (@range(u16, size)) |i| {
 }</code></pre>
         </article>
       </div>
-      <p class="section-note" style="margin: 1.4rem 0 0.6rem;">Where authoring shapes split: WGSL stays in a 16×16 workgroup with shared-memory tiles, CSL declares a P×P PE grid with explicit row/column broadcasts. Variant selection on the Doppler side lives in a <a href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/src/rules/kernels/matmul.rules.json">JSON rule map</a>; on the Doe side it lives in which emitter runs.</p>
+      <p class="section-note" style="margin: 1.4rem 0 0.6rem;">Where authoring shapes split: WGSL stays in a 16×16 workgroup with shared-memory tiles, CSL declares a P×P PE grid with explicit row/column broadcasts. Variant selection on the Doppler side lives in a <a href="https://github.com/clocksmith/doppler/blob/main/src/rules/kernels/matmul.rules.json">JSON rule map</a>; on the Doe side it lives in which emitter runs.</p>
       <div class="comparison">
         <article class="code-panel red">
           <div class="code-head">
             <span>Matmul (tiled f16)</span>
-            <a class="btn" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/src/gpu/kernels/matmul_f16_tiled.wgsl"><span class="btn-label">SOURCE</span> matmul_f16_tiled.wgsl</a>
+            <a class="btn" href="https://github.com/clocksmith/doppler/blob/main/src/gpu/kernels/matmul_f16_tiled.wgsl"><span class="btn-label">SOURCE</span> matmul_f16_tiled.wgsl</a>
           </div>
           <pre><code>const TILE_M: u32 = 64u;
 const TILE_K: u32 = 16u;
@@ -940,7 +943,7 @@ fn main(...) {
         <article class="code-panel orange">
           <div class="code-head">
             <span>Matmul (SUMMA on P×P PE grid)</span>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
           </div>
           <pre><code>param Mt: i16; param Kt: i16; param Nt: i16; param P: u16;
 
@@ -957,7 +960,7 @@ mpi_x.broadcast(step, &amp;A_tile, Mt * Kt, x_done_id);</code></pre>
       <article class="code-panel orange">
         <div class="code-head">
           <span>RMSNorm post-emission pack</span>
-          <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/doe_wgsl/emit_csl_rmsnorm_pack.zig"><span class="btn-label">SOURCE</span> emit_csl_rmsnorm_pack.zig</a>
+          <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/doe_wgsl/emit_csl_rmsnorm_pack.zig"><span class="btn-label">SOURCE</span> emit_csl_rmsnorm_pack.zig</a>
         </div>
         <pre><code>for (@range(i16, 128)) |word| {
     const base = (@as(u32, word) + chunk_offset) * 2;
@@ -979,9 +982,9 @@ mpi_x.broadcast(step, &amp;A_tile, Mt * Kt, x_done_id);</code></pre>
           <h3>Doppler browser input</h3>
           <p class="source-copy">Browser model packaging, runtime expectations, and hosted demo.</p>
           <div class="links">
-            <a class="btn" href="https://github.com/clocksmith/doppler/blob/9dd79779d70c81592d60f479e1297bcd4c57551a/docs/integration/program-bundle.md"><span class="btn-label">DOCS</span> Bundle</a>
+            <a class="btn" href="https://github.com/clocksmith/doppler/blob/main/docs/integration/program-bundle.md"><span class="btn-label">DOCS</span> Bundle</a>
             <a class="btn" href="/doppler/demo/"><span class="btn-label">HOSTED</span> Demo</a>
-            <a class="btn" href="https://github.com/clocksmith/doppler/tree/9dd79779d70c81592d60f479e1297bcd4c57551a/src"><span class="btn-label">SOURCE</span> Doppler src</a>
+            <a class="btn" href="https://github.com/clocksmith/doppler/tree/main/src"><span class="btn-label">SOURCE</span> Doppler src</a>
           </div>
         </article>
         <article class="source-card blue">
@@ -989,20 +992,20 @@ mpi_x.broadcast(step, &amp;A_tile, Mt * Kt, x_done_id);</code></pre>
           <h3>Doe lowering path</h3>
           <p class="source-copy">Ingest boundary, TSIR, reference interpreter, and kernel body emitter.</p>
           <div class="links">
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/doppler-ingest.md"><span class="btn-label">DOCS</span> Ingest</a>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/tsir/reference_interpreter.zig"><span class="btn-label">SOURCE</span> Interpreter</a>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/src/tsir/emit_kernel_body.zig"><span class="btn-label">SOURCE</span> Emitter</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/doppler-ingest.md"><span class="btn-label">DOCS</span> Ingest</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/tsir/reference_interpreter.zig"><span class="btn-label">SOURCE</span> Interpreter</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/tsir/emit_kernel_body.zig"><span class="btn-label">SOURCE</span> Emitter</a>
           </div>
         </article>
         <article class="source-card orange">
           <span class="tag orange">TARGET</span>
           <h3>Cerebras check path</h3>
-          <p class="source-copy">CSL architecture, SDK driver, evidence bundle, and report schema.</p>
+          <p class="source-copy">CSL architecture, SDK driver, evidence bundle, and receipt schema.</p>
           <div class="links">
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/csl-architecture.md"><span class="btn-label">DOCS</span> Architecture</a>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/runtime/zig/tools/csl_sdk_driver.py"><span class="btn-label">SOURCE</span> SDK driver</a>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/cerebras-evidence-bundle.md"><span class="btn-label">DOCS</span> Evidence</a>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Report</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/csl-architecture.md"><span class="btn-label">DOCS</span> Architecture</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/tools/csl_sdk_driver.py"><span class="btn-label">SOURCE</span> SDK driver</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/cerebras-evidence-bundle.md"><span class="btn-label">DOCS</span> Evidence</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Receipt</a>
           </div>
         </article>
       </div>
@@ -1011,60 +1014,62 @@ mpi_x.broadcast(step, &amp;A_tile, Mt * Kt, x_done_id);</code></pre>
     <section class="lane-blue" aria-labelledby="bound-title">
       <div class="section-head">
         <p class="kicker">07 · BOUND TODAY</p>
-        <h2 id="bound-title">Bound evidence and active session gate</h2>
-        <p class="section-note">Receipts that already exist before WSE hardware plus the live simfabric gate. Gemma 4 31B af16 is being driven through resumable prefill+decode against the compact Doppler reference; Qwen 3.6 27B af16 is the second model target for the same canonical Q4K -&gt; f16 prefill GEMV contract.</p>
+        <h2 id="bound-title">Bound evidence and active gates</h2>
+        <p class="section-note">Receipts that already exist before WSE hardware plus the active local simulator gates. Gemma 4 31B af16 is now bound by full-graph compile receipts, a Doppler WebGPU frozen reference for <code>&lt;bos&gt;The color of the sky is</code>, and a selected-logit CSL splice. Qwen 3.6 27B af16 remains the second model target for the same canonical Q4K -&gt; f16 prefill GEMV contract.</p>
       </div>
       <div class="problem-grid">
         <article class="card blue active">
           <span class="tag blue">CLOSED</span>
           <h3 class="card-title">Full-graph compile</h3>
-          <p class="card-copy">Gemma 4 31B manifest compile is closed for both activation lanes: 23/23 targets, <code>blocker.class="none"</code>. Receipts live at <code>r3-1-31b-full-graph-compile-attempt</code> and <code>r3-1-31b-af16-full-graph-compile-attempt</code>.</p>
+          <p class="card-copy">Gemma 4 31B and Qwen 3.6 27B manifest compile receipts bind the current target inventories across the shared CSL toolchain. The generated status snapshot and full-graph receipts carry the target counts and blocker state.</p>
         </article>
         <article class="card blue active">
           <span class="tag blue">CLOSED</span>
           <h3 class="card-title">Cross-backend canary</h3>
-          <p class="card-copy">24/24 pass across 6 kernels and 4 backends. Bootstrap canary 12/12 across <code>webgpu-generic</code>, <code>wse3</code>, <code>msl</code>, <code>spir-v</code>. Scope is per-kernel identity; full-model WSE coverage remains open.</p>
+          <p class="card-copy">Cross-backend canary receipts bind per-kernel identity across WebGPU, WSE3 descriptor, MSL, and SPIR-V lanes. Scope is per-kernel identity; full-model WSE coverage remains open.</p>
         </article>
         <article class="card blue active">
           <span class="tag blue">CLOSED</span>
           <h3 class="card-title">Per-kernel byte identity</h3>
-          <p class="card-copy">17 shared kernels emit byte-identical <code>layout.csl</code>, <code>pe_program.csl</code>, and metadata across single-layer and full-shape Gemma host plans.</p>
+          <p class="card-copy">Shared kernels emit byte-identical <code>layout.csl</code>, <code>pe_program.csl</code>, and metadata across single-layer and full-shape Gemma host plans when the receipt inventory says the lane is bound. The full-vocab <code>lm_head_prefill</code> path now uses width-tiled CSL targets instead of the monolithic shape that hit the memory ceiling.</p>
         </article>
         <article class="card blue active">
           <span class="tag blue">CLOSED</span>
           <h3 class="card-title">Frozen browser reference</h3>
-          <p class="card-copy">Doppler WebGPU fixture now includes the compact non-chat prompt <code>&lt;bos&gt;sky color is</code>, which greedily decodes to <code> blue.</code>. The receipt is the oracle for the active Gemma af16 simfabric session.</p>
+          <p class="card-copy">Doppler WebGPU fixture now includes the non-chat prompt <code>&lt;bos&gt;The color of the sky is</code>, whose first generated token is <code> blue</code>. That frozen fixture is the oracle for local CSL splice receipts.</p>
+        </article>
+        <article class="card blue active">
+          <span class="tag blue">BOUND</span>
+          <h3 class="card-title">Doppler to CSL selected logit</h3>
+          <p class="card-copy">Doppler runs the real Gemma 31B prompt through layer 59 <code>post_ffn</code>; CSL consumes that hidden state and computes the selected tied-lm-head logit for token <code>3730</code> (<code> blue</code>). The receipt is bound with <code>logitAbsDiff=0.0087417</code>.</p>
         </article>
         <article class="card blue active">
           <span class="tag blue">CLOSED</span>
           <h3 class="card-title">Qwen path</h3>
-          <p class="card-copy">Qwen 3.6 27B manifest compile is closed for both activation lanes: 19/19 targets, <code>blocker.class="none"</code>. Qwen af16 will reuse the canonical Q4K -&gt; f16 prefill GEMV contract while keeping its hybrid layer ops explicit.</p>
+          <p class="card-copy">Qwen 3.6 27B reuses the canonical Q4K -&gt; f16 prefill GEMV contract while keeping its hybrid full-attention and gated-DeltaNet SSM layer ops explicit. The attention prefill sharding fix closed the prior linker memory overflow path.</p>
         </article>
         <article class="card red active">
           <span class="tag red">ACTIVE</span>
-          <h3 class="card-title">Gemma session transcript</h3>
-          <p class="card-copy">The live Gemma af16 route uses resumable checkpoints and the Q4K -&gt; f16 prefill GEMV lane to reach <code>realSessionRuntime.status="output_ready"</code> with token, logits, lm-head/sample, and KV-cache evidence.</p>
+          <h3 class="card-title">Gemma local simulator ceiling</h3>
+          <p class="card-copy">The Gemma af16 local session reaches H2D activation, H2D weights, and compute launch, then stalls at <code>memcpy_d2h_start</code>. The selected-logit splice proves a real suffix slice locally; the full transcript remains hardware-gated.</p>
         </article>
         <article class="card red active">
           <span class="tag red">GATED</span>
           <h3 class="card-title">Remaining WSE gates</h3>
-          <p class="card-copy">The current evidence covers compile and reference gates. Complete simfabric prefill+decode transcript evidence and WSE execution remain open.</p>
+          <p class="card-copy">The active simulator blocker is architectural copyback behavior, plus full-layer Q4K projection replay on the suffix path. Hardware execution closes the transcript and WSE parity receipt in the same pass.</p>
         </article>
       </div>
       <div class="source-actions">
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/cerebras-north-star.md"><span class="btn-label">DOCS</span> North star</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/cerebras-31b-evidence.md"><span class="btn-label">DOCS</span> Gemma evidence</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/docs/cerebras-27b-qwen-evidence.md"><span class="btn-label">DOCS</span> Qwen evidence</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/bench/tools/synthesize_full_graph_compile_attempt_receipt.py"><span class="btn-label">SOURCE</span> Gemma compile receipt generator</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/c3c7952e967d420c3fb12c4aaa29e931692f6d48/bench/tools/synthesize_qwen_3_6_27b_full_graph_compile_attempt_receipt.py"><span class="btn-label">SOURCE</span> Qwen compile receipt generator</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/hardware-validation-appendix.md"><span class="btn-label">DOCS</span> Hardware appendix</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/cerebras-evidence-bundle.md"><span class="btn-label">DOCS</span> Bundle README</a>
       </div>
     </section>
 
     <section class="lane-purple" aria-labelledby="ask-title">
       <div class="section-head">
         <p class="kicker">08 · ASK</p>
-        <h2 id="ask-title">Finish transcript evidence, then run WSE-3</h2>
-        <p class="section-note">Gemma 4 31B and Qwen 3.6 27B each carry af32 and af16 lanes through compile. The immediate Gemma goal is complete simfabric prefill+decode transcript evidence; the same Q4K -&gt; f16 prefill GEMV contract then carries to Qwen af16 before WSE-3 parity reports.</p>
+        <h2 id="ask-title">Run the bundle on WSE-3</h2>
+        <p class="section-note">Gemma 4 31B and Qwen 3.6 27B carry compile lanes through the shared toolchain. The local ceiling is now named and receipted; a WSE-3 run is the validation surface for full transcript evidence, dispatch parity, and hardware parity receipts.</p>
       </div>
       <div class="ask">
         <article class="card red active">
@@ -1078,10 +1083,22 @@ mpi_x.broadcast(step, &amp;A_tile, Mt * Kt, x_done_id);</code></pre>
           <p class="card-copy">Review generated CSL and HostPlan assumptions for shape, memory, routing, emitter identity, and the canonical Q4K -&gt; f16 prefill GEMV contract.</p>
         </article>
         <article class="card purple active">
-          <span class="tag purple">REPORT</span>
+          <span class="tag purple">RECEIPT</span>
           <h3 class="card-title">Evidence bundle</h3>
-          <p class="card-copy">Publish the source, generated code, output, and diff under the parity receipt schema.</p>
+          <p class="card-copy">Build the archive with the prep script, verify the tarball before sharing, and publish the source, generated code, output, and diff under the parity receipt schema.</p>
         </article>
+        <article class="card purple active">
+          <span class="tag purple">ASK</span>
+          <h3 class="card-title">Cluster window</h3>
+          <p class="card-copy">Give us a CS-3 cluster window to run the bundle, or run the same archive inside Cerebras. Verification is <code>python3 bench/tools/verify_cerebras_validation_archive.py --archive &lt;path&gt;</code>.</p>
+        </article>
+      </div>
+      <div class="source-actions">
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/cerebras-evidence-bundle.md"><span class="btn-label">DOCS</span> Build and run bundle</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/cerebras-evidence-bundle-pointer.md"><span class="btn-label">DOCS</span> Archive pointer</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/bench/tools/prepare_cerebras_validation_bundle.sh"><span class="btn-label">SOURCE</span> Prep script</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/bench/tools/run_cerebras_evidence_bundle.py"><span class="btn-label">SOURCE</span> Gate runner</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/bench/tools/verify_cerebras_validation_archive.py"><span class="btn-label">SOURCE</span> Verifier</a>
       </div>
     </section>
 
