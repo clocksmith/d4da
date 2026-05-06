@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>d4da.com / forge / Gemma 4 31B selected-logit splice</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="styles/forge.css">
+</head>
+<body>
+  <main class="page">
+
+    <header class="forge-head">
+      <div>
+        <p class="crumbs"><a href="../">d4da.com / c</a> &nbsp;·&nbsp; forge</p>
+        <h1>Gemma 4 31B selected-logit splice, lane by lane</h1>
+        <p class="lane-note" style="max-width: 56ch;">Recorded Doppler reference, live in-browser CSL tail, hash-bound receipt. The hardware lane shows what's publishable today.</p>
+      </div>
+      <div class="meta">
+        <div>pinned to <strong id="meta-doe-commit">doe@…</strong></div>
+        <div>model <strong>gemma-4-31b-it-text-q4k-ehf16-af16</strong></div>
+        <div>topK <strong>32</strong> · prompt tokens <strong>7</strong></div>
+      </div>
+    </header>
+
+    <div class="prompt-bar">
+      <span class="prompt-label">PROMPT</span>
+      <span class="prompt-text" id="prompt-text">…</span>
+      <span class="prompt-token" id="prompt-tokens">…</span>
+    </div>
+
+    <div class="lanes">
+
+      <!-- LANE 1 — FROZEN DOPPLER REFERENCE -->
+      <section class="lane red" id="lane-reference">
+        <div class="lane-head">
+          <span class="kicker">01 · REFERENCE</span>
+          <span class="pill recorded">RECORDED · DOPPLER WEBGPU</span>
+        </div>
+        <h2>Doppler WebGPU reference</h2>
+        <p class="lane-note">Real Gemma 4 31B af16 prefill, last layer post-FFN state, tied lm-head logits. Captured from the frozen reference fixture; sha256-bound.</p>
+        <div class="lane-body">
+          <dl class="kv" id="kv-ref">
+            <dt>fixture</dt><dd id="ref-fixture-path">…</dd>
+            <dt>frozen at</dt><dd id="ref-frozen-at">…</dd>
+            <dt>top-1 token</dt><dd id="ref-token">…</dd>
+            <dt>top-1 logit</dt><dd class="num" id="ref-logit">…</dd>
+            <dt>top-2 logit</dt><dd class="num" id="ref-top2-logit">…</dd>
+            <dt>top-1 vs top-2</dt><dd class="num" id="ref-top1-margin">…</dd>
+            <dt>handoff tensor</dt><dd id="ref-tensor-shape">…</dd>
+            <dt>handoff sha256</dt><dd class="hash" id="ref-tensor-sha">…</dd>
+          </dl>
+        </div>
+        <div class="lane-foot">
+          <span>passes to <a href="#lane-handoff">02 · HANDOFF</a></span>
+          <span id="ref-status">loading…</span>
+        </div>
+      </section>
+
+      <!-- LANE 2 — HANDOFF -->
+      <section class="lane blue" id="lane-handoff">
+        <div class="lane-head">
+          <span class="kicker">02 · HANDOFF</span>
+          <span class="pill live-cpu" id="handoff-pill">LIVE · BROWSER HASH</span>
+        </div>
+        <h2>Activation + weight chunks, byte-bound</h2>
+        <p class="lane-note">Per-chunk activation (post-RMSNorm) and lm-head weight slice. Browser recomputes sha256 over each shipped <code>.npy</code> and verifies against the recorded splice receipt.</p>
+        <div class="lane-body">
+          <dl class="kv">
+            <dt>chunks</dt><dd id="handoff-chunk-count">6 chunks · 5376 hidden / 32 PE width</dd>
+            <dt>per-chunk dtype</dt><dd>activation f16 · weight f16 · output f32</dd>
+            <dt>verification</dt><dd id="handoff-verify-status">computing…</dd>
+          </dl>
+          <div class="chunks" id="handoff-chunks"></div>
+        </div>
+        <div class="lane-foot">
+          <span>passes to <a href="#lane-tail">03 · CSL TAIL</a></span>
+          <span id="handoff-status">…</span>
+        </div>
+      </section>
+
+      <!-- LANE 3 — LIVE CSL TAIL -->
+      <section class="lane orange" id="lane-tail">
+        <div class="lane-head">
+          <span class="kicker">03 · CSL TAIL</span>
+          <span class="pill computing" id="tail-pill">DETECTING BACKEND</span>
+        </div>
+        <h2>Live LM-head GEMV in your browser</h2>
+        <p class="lane-note">Same activation + weight bytes the CSL run consumed. Browser executes the chunked f16 dot product, sums to the raw logit, applies softcap. Authored CSL source for the matching Cerebras kernels is below.</p>
+        <div class="lane-body">
+          <dl class="kv">
+            <dt>kernels</dt><dd>final_norm_f16 · lm_head_prefill</dd>
+            <dt>backend</dt><dd id="tail-backend">…</dd>
+            <dt>per-chunk math</dt><dd>1024 × f16·f16 → f32 accumulate</dd>
+          </dl>
+          <div class="chunks" id="tail-chunks"></div>
+          <div class="agg" id="tail-agg">
+            <div class="agg-row">
+              <span class="label">raw logit</span>
+              <span class="recorded-val" id="tail-raw-recorded">…</span>
+              <span class="live-val" id="tail-raw-live">…</span>
+              <span class="diff" id="tail-raw-diff">—</span>
+            </div>
+            <div class="agg-row">
+              <span class="label">softcapped</span>
+              <span class="recorded-val" id="tail-softcap-recorded">…</span>
+              <span class="live-val" id="tail-softcap-live">…</span>
+              <span class="diff" id="tail-softcap-diff">—</span>
+            </div>
+            <div class="agg-row">
+              <span class="label">vs Doppler</span>
+              <span class="recorded-val" id="tail-doppler-recorded">…</span>
+              <span class="live-val" id="tail-doppler-live">…</span>
+              <span class="diff" id="tail-doppler-diff">—</span>
+            </div>
+          </div>
+          <details class="csl">
+            <summary>Authored CSL source (visible kernel lowering)</summary>
+            <div class="csl-tabs">
+              <button class="csl-tab active" data-csl="final_norm_f16_pe_program">final_norm_f16 — pe_program</button>
+              <button class="csl-tab" data-csl="final_norm_f16_layout">final_norm_f16 — layout</button>
+              <button class="csl-tab" data-csl="lm_head_prefill_pe_program">lm_head_prefill — pe_program</button>
+              <button class="csl-tab" data-csl="lm_head_prefill_layout">lm_head_prefill — layout</button>
+            </div>
+            <pre class="csl-pane active" id="csl-final_norm_f16_pe_program">…</pre>
+            <pre class="csl-pane" id="csl-final_norm_f16_layout">…</pre>
+            <pre class="csl-pane" id="csl-lm_head_prefill_pe_program">…</pre>
+            <pre class="csl-pane" id="csl-lm_head_prefill_layout">…</pre>
+          </details>
+        </div>
+        <div class="lane-foot">
+          <span>passes to <a href="#lane-receipt">04 · RECEIPT</a></span>
+          <span id="tail-status">…</span>
+        </div>
+      </section>
+
+      <!-- LANE 4 — RECEIPT -->
+      <section class="lane purple" id="lane-receipt">
+        <div class="lane-head">
+          <span class="kicker">04 · RECEIPT</span>
+          <span class="pill bound" id="receipt-pill">…</span>
+        </div>
+        <h2>Splice receipt, schema-bound</h2>
+        <p class="lane-note">Comparison mode: <code>argmax_decision_bound</code>. Top-token decision is preserved; strict logit tolerance is recorded separately.</p>
+        <div class="lane-body">
+          <dl class="kv">
+            <dt>verdict</dt><dd id="rec-verdict">…</dd>
+            <dt>argmax stable</dt><dd id="rec-argmax-stable">…</dd>
+            <dt>CSL argmax</dt><dd id="rec-csl-argmax">…</dd>
+            <dt>reference argmax</dt><dd id="rec-ref-argmax">…</dd>
+            <dt>max logit |Δ|</dt><dd class="num" id="rec-max-diff">…</dd>
+            <dt>strict tolerance</dt><dd id="rec-strict">…</dd>
+            <dt>decision margin</dt><dd class="num" id="rec-margin">…</dd>
+          </dl>
+          <div class="receipt-block">
+            <div class="scope"><strong>SCOPE</strong><span id="rec-scope">…</span></div>
+            <div class="notwhat"><strong>NOT WHAT</strong><span id="rec-notwhat">…</span></div>
+          </div>
+        </div>
+        <div class="lane-foot">
+          <span id="rec-hardware-line">hardware lane: simulator ceiling at <code>memcpy_d2h_start</code>; CS-3 receipt pending</span>
+          <span id="receipt-status">…</span>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="forge-foot">
+      <div>
+        Pinned to doe commit <code id="footer-commit">…</code>. Activation, weight, and output tensors shipped from the splice receipt; CSL kernel source is authored. SDK packages, headers, ELFs, and raw simfabric traces are not included.
+      </div>
+      <div class="links">
+        <a href="../">/c</a>
+        <a href="data/gemma/splice-receipt.json" id="link-receipt">RECEIPT JSON</a>
+        <a href="data/gemma/frozen-reference.summary.json" id="link-ref">REFERENCE JSON</a>
+      </div>
+    </footer>
+
+  </main>
+
+  <script type="module" src="js/forge.js"></script>
+</body>
+</html>
