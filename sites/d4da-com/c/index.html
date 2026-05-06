@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>d4da.com : browser models to Cerebras wafers</title>
+  <title>d4da.com : WebGPU models to Cerebras hardware checks</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <script type="module" src="/js/d4da-analytics.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,11 +12,11 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
   <style>
     :root {
-      /* Lane palette — each color encodes one meaning */
-      --doppler: #C73E3E;        /* red — reference / browser */
-      --doe: #2B6CB0;            /* blue — semantics / IR */
-      --doe-validate: #6B46C1;   /* purple — receipt / validation */
-      --cerebras: #E55A1F;       /* orange — target / wafer */
+      /* Lane palette: each color encodes one meaning */
+      --doppler: #C73E3E;        /* red: reference / browser */
+      --doe: #2B6CB0;            /* blue: semantics / IR */
+      --doe-validate: #6B46C1;   /* purple: validation */
+      --cerebras: #E55A1F;       /* orange: target / wafer */
 
       /* Tone */
       --ink: #0F172A;
@@ -27,7 +27,7 @@
       --bg: #FAFAFA;
       --surface: #FFFFFF;
 
-      /* Subtle washes — only inside active boxes */
+    /* Subtle washes: only inside active boxes */
       --red-wash: rgba(199, 62, 62, 0.035);
       --blue-wash: rgba(43, 108, 176, 0.035);
       --purple-wash: rgba(107, 70, 193, 0.04);
@@ -194,7 +194,7 @@
       line-height: 1.45;
     }
 
-    /* References render as actual links — no box, label as quiet prefix */
+    /* References render as actual links, with label as quiet prefix */
     .btn {
       display: inline-flex;
       align-items: baseline;
@@ -223,7 +223,7 @@
       text-transform: uppercase;
     }
 
-    /* SECTIONS — hairline rule + lane cap ------------------- */
+    /* SECTIONS: hairline rule + lane cap -------------------- */
     section {
       position: relative;
       margin: 0 0 3.5rem;
@@ -277,7 +277,7 @@
     .lane-word.blue { color: var(--doe); }
     .lane-word.orange { color: var(--cerebras); }
 
-    /* CARDS — flat hairline, lane-tinted full perimeter ----- */
+    /* CARDS: flat hairline, lane-tinted full perimeter ------ */
     .card {
       position: relative;
       padding: 1.15rem 1.25rem 1.3rem;
@@ -304,7 +304,7 @@
       font-size: 0.94rem;
     }
 
-    /* TAGS — outline only, lane-colored --------------------- */
+    /* TAGS: outline only, lane-colored ---------------------- */
     .tag {
       display: inline-flex;
       align-items: center;
@@ -331,7 +331,7 @@
       gap: 1rem;
     }
 
-    /* PARITY LOOP / PIPELINE — hero artifact --------------- */
+    /* PARITY LOOP / PIPELINE: hero artifact ---------------- */
     .diagram {
       padding: 1.4rem;
       background: var(--surface);
@@ -416,7 +416,7 @@
     .pipe-link:hover { border-bottom-color: var(--doe-validate); }
     .pipe-link .btn-label { font-size: 0.58rem; }
 
-    /* TABLE — flat, lane via colored first cell ------------ */
+    /* TABLE: flat, lane via colored first cell ------------- */
     .table-wrap {
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
@@ -654,66 +654,71 @@
     <header class="hero">
       <div class="hero-main">
         <p class="eyebrow">Doppler · Doe · Cerebras</p>
-        <h1>WebGPU models to Cerebras CSL, with parity receipts</h1>
+        <h1>WebGPU models to Cerebras hardware checks, measured against browser output</h1>
         <p class="hero-copy">
-          Doppler runs the model locally. Doe lowers the same program identity through TSIR into CSL + HostPlan. Receipts compare generated target output back to the WebGPU reference.
+          Doppler runs the model locally in WebGPU. Doe turns the same model program into kernel code for Cerebras hardware and a run script. The proof file records the reference output, the generated code, and the numeric comparison.
         </p>
         <p class="hero-copy">
-          The practical value: less per-model CSL hand-authoring for models that already have clean WebGPU implementations. Two lanes bound to parity receipts today: Gemma 4 31B and Qwen 3.6 27B.
+          The practical value: less per-model Cerebras hand-authoring for models that already have clean WebGPU implementations. Two model paths have proof files today: Gemma 4 31B and Qwen 3.6 27B.
         </p>
       </div>
       <aside class="model-shelf" aria-label="Headline model targets">
         <div class="model-card gemma">
           <span class="model-label">31B dense path</span>
           <strong>Gemma 4 31B</strong>
-          <span>Dense 60-layer path: RMSNorm, RoPE, KV/cache, Q4K -&gt; f16 GEMV, HostPlan/CSL.</span>
+          <span>Dense 60-layer path: generated Cerebras kernels, real Q4K weights, f16 activations, and a packaged hardware run command.</span>
         </div>
         <div class="model-card qwen">
           <span class="model-label">27B hybrid path</span>
           <strong>Qwen 3.6 27B</strong>
-          <span>Hybrid 64-layer path: Q4K -&gt; f16 GEMV, full attention, gated-DeltaNet SSM, Q/K norm.</span>
+          <span>Hybrid 64-layer path: full attention plus DeltaNet SSM layers, generated Cerebras kernels, and a matching packaged hardware run command.</span>
         </div>
       </aside>
     </header>
 
     <section class="lane-blue" aria-labelledby="bound-title">
       <div class="section-head">
-        <p class="kicker">01 · BOUND EVIDENCE</p>
-        <h2 id="bound-title">What is already receipted</h2>
-        <p class="section-note">Receipts that exist before WSE hardware: real Gemma 31B WebGPU reference state, generated CSL, full-graph compile binds, Qwen parity coverage, and the named local simulator ceiling.</p>
+        <p class="kicker">01 · EVIDENCE</p>
+        <h2 id="bound-title">What already works locally</h2>
+        <p class="section-note">Before a WSE run, we can already check real model state from WebGPU against generated code for Cerebras hardware, compile both model paths, and name the local simulator boundary.</p>
       </div>
       <div class="problem-grid">
         <article class="card blue active">
-          <span class="tag blue">BOUND</span>
-          <h3 class="card-title">Gemma selected logit</h3>
-          <p class="card-copy">Doppler runs <code>&lt;bos&gt;The color of the sky is</code> through real Gemma 31B state; CSL consumes the hidden state and computes the selected tied-lm-head logit for token <code>3730</code> (<code> blue</code>). Receipt: <code>logitAbsDiff=0.0087417</code>.</p>
+          <span class="tag blue">MATCHED</span>
+          <h3 class="card-title">Gemma selected token</h3>
+          <p class="card-copy">WebGPU runs <code>&lt;bos&gt;The color of the sky is</code> through real Gemma 31B state. Generated CSL consumes that hidden state and computes the output-head score for token <code>3730</code> (<code> blue</code>). Difference from WebGPU: <code>0.0087417</code>.</p>
         </article>
         <article class="card blue active">
-          <span class="tag blue">BOUND</span>
-          <h3 class="card-title">Full compile bind</h3>
-          <p class="card-copy">Gemma 4 31B: 23 manifest-shape targets bound. Qwen 3.6 27B: parallel target inventory bound under the same Q4K -&gt; f16 prefill contract.</p>
+          <span class="tag blue">MATCHED</span>
+          <h3 class="card-title">Qwen selected token</h3>
+          <p class="card-copy">The same check now exists for Qwen 3.6 27B. WebGPU supplies the real final-prompt state; generated CSL runs final norm plus the selected output-head row for token <code>760</code>. Difference from WebGPU: <code>0.0133286</code>.</p>
+        </article>
+        <article class="card blue active">
+          <span class="tag blue">COMPILES</span>
+          <h3 class="card-title">Both model paths compile</h3>
+          <p class="card-copy">Gemma 4 31B has its full generated target set compiled cleanly. Qwen 3.6 27B now has its parallel target set compiled and packaged under the same Q4K-to-f16 model-weight path.</p>
+        </article>
+        <article class="card blue active">
+          <span class="tag blue">PACKAGED</span>
+          <h3 class="card-title">Gemma and Qwen run commands</h3>
+          <p class="card-copy">The repo now carries one-command hardware paths for both models. Each command fetches hosted model weights, verifies the evidence archive, compiles generated CSL, and runs against a provided endpoint.</p>
         </article>
         <article class="card red active">
           <span class="tag red">CEILING</span>
-          <h3 class="card-title">Local simulator ceiling</h3>
-          <p class="card-copy"><code>lm_head_prefill_width_tile_x0_w32</code> reaches H2D activation, H2D weights, and <code>launch_complete</code>, then stalls at <code>memcpy_d2h_start</code>, <code>words=512</code> from one PE.</p>
-        </article>
-        <article class="card blue active">
-          <span class="tag blue">BOUND</span>
-          <h3 class="card-title">Qwen attention prefill</h3>
-          <p class="card-copy">Qwen 3.6 27B keeps full attention plus gated-DeltaNet SSM explicit. The prior attention-prefill linker memory overflow is closed through <code>attention_prefill_kv_axis_sharded</code>.</p>
+          <h3 class="card-title">Local simulator boundary</h3>
+          <p class="card-copy">For Gemma, a real full-size <code>lm_head</code> width tile transfers activation data, transfers trained weights, and reaches compute completion. The local CPU simulator then stops at device-to-host copyback. The full transcript needs a hardware run.</p>
         </article>
       </div>
-      <p class="section-note" style="margin-top: 1.3rem;">Also in the bundle: frozen browser reference, per-kernel identity receipts, width-tiled <code>lm_head_prefill</code> CSL, prep script, archive verifier, and publication boundaries.</p>
+      <p class="section-note" style="margin-top: 1.3rem;">Also in the bundle: frozen browser reference outputs, per-kernel checks, width-tiled <code>lm_head</code> CSL, prep script, archive verifier, and publication boundaries.</p>
     </section>
 
     <section class="lane-purple" aria-labelledby="loop-title">
       <div class="section-head">
-        <p class="kicker">02 · RECEIPT LOOP</p>
-        <h2 id="loop-title">Browser reference to target receipt</h2>
-        <p class="section-note">The parity receipt schema records the reference source, lowering identity, backend status, exactness class, and numeric epsilon for simulator or hardware comparisons.</p>
+        <p class="kicker">02 · CHECK LOOP</p>
+        <h2 id="loop-title">Browser output to hardware output</h2>
+        <p class="section-note">The proof file records what WebGPU produced, what code was generated for Cerebras hardware, what ran, and how close the numbers were.</p>
       </div>
-      <div class="diagram" role="img" aria-label="Browser reference to target receipt loop">
+      <div class="diagram" role="img" aria-label="Browser reference to target check loop">
         <div class="pipeline">
           <div class="pipe-node red">
             <span class="tag red">REFERENCE</span>
@@ -731,19 +736,19 @@
             <span class="tag blue">IR</span>
             <div class="pipe-title">Doe TSIR</div>
             <div class="pipe-body">Tiled Spatial IR keeps shape and operation intent explicit.</div>
-            <a class="pipe-link" href="https://github.com/doe-gpu/doe/tree/main/runtime/zig/src/tsir"><span class="btn-label">SOURCE</span> TSIR tree</a>
+            <a class="pipe-link" href="https://github.com/doe-gpu/doe/tree/37358a057/runtime/zig/src/tsir"><span class="btn-label">SOURCE</span> TSIR tree</a>
           </div>
           <div class="pipe-node orange">
             <span class="tag orange">TARGET</span>
-            <div class="pipe-title">CSL + HostPlan</div>
-            <div class="pipe-body">PE kernels, routing intent, and host orchestration emitted by Doe.</div>
-            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/main/docs/csl-architecture.md"><span class="btn-label">DOCS</span> CSL architecture</a>
+            <div class="pipe-title">Generated CSL</div>
+            <div class="pipe-body">PE kernels, routing, memory movement, and run order emitted by Doe.</div>
+            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/37358a057/docs/csl-architecture.md"><span class="btn-label">DOCS</span> CSL architecture</a>
           </div>
           <div class="pipe-node purple">
-            <span class="tag purple">RECEIPT</span>
+            <span class="tag purple">CHECK</span>
             <div class="pipe-title">Diff against browser</div>
-            <div class="pipe-body">Target output compared to the browser reference under the receipt.</div>
-            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/main/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Parity receipt</a>
+            <div class="pipe-body">Hardware or simulator output compared to the browser reference with a recorded tolerance.</div>
+            <a class="pipe-link" href="https://github.com/doe-gpu/doe/blob/37358a057/config/doe-parity-receipt.schema.json"><span class="btn-label">SCHEMA</span> Proof file</a>
           </div>
         </div>
       </div>
@@ -752,15 +757,15 @@
     <section class="lane-blue" aria-labelledby="lang-title">
       <div class="section-head">
         <p class="kicker">03 · TECHNICAL MAP</p>
-        <h2 id="lang-title">WGSL concepts mapped to CSL + HostPlan</h2>
-        <p class="section-note">Both runtimes write per-unit math and declare topology separately. Doe preserves that split while emitting CSL targeting Cerebras hardware.</p>
+        <h2 id="lang-title">WGSL concepts mapped to CSL</h2>
+        <p class="section-note">Both runtimes separate the math from the machine layout. Doe preserves that split while emitting CSL targeting Cerebras hardware.</p>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>WGSL and JS</th>
-              <th>CSL and host plan</th>
+              <th>Generated CSL and run script</th>
               <th>Why it lowers</th>
             </tr>
           </thead>
@@ -772,13 +777,13 @@
             </tr>
             <tr>
               <td>Storage buffers and typed array views</td>
-              <td>Named CSL symbols plus HostPlan I/O</td>
+              <td>Named CSL symbols plus scripted input/output movement</td>
               <td>Dtype, shape, and visibility stay auditable.</td>
             </tr>
             <tr>
               <td>JavaScript dispatch call</td>
-              <td>HostPlan launch</td>
-              <td>The run boundary is a receipt field.</td>
+              <td>Scripted launch on Cerebras hardware</td>
+              <td>The run boundary is recorded in the proof file.</td>
             </tr>
             <tr>
               <td><code>workgroup_id</code> and <code>local_invocation_id</code></td>
@@ -792,17 +797,17 @@
             </tr>
             <tr>
               <td>Kernel source + JS wrapper</td>
-              <td>Generated CSL + HostPlan receipt</td>
-              <td>The receipt binds source identity, generated code, and output comparison.</td>
+              <td>Generated CSL plus proof file</td>
+              <td>The proof file binds source identity, generated code, and output comparison.</td>
             </tr>
           </tbody>
         </table>
       </div>
       <div class="source-actions">
         <a class="btn" href="https://github.com/clocksmith/doppler/blob/main/docs/integration/program-bundle.md"><span class="btn-label">DOCS</span> Doppler bundle</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/tree/main/runtime/zig/src/tsir"><span class="btn-label">SOURCE</span> Doe TSIR</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/csl-architecture.md"><span class="btn-label">DOCS</span> CSL architecture</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/tree/37358a057/runtime/zig/src/tsir"><span class="btn-label">SOURCE</span> Doe TSIR</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/37358a057/docs/csl-architecture.md"><span class="btn-label">DOCS</span> CSL architecture</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/37358a057/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
       </div>
     </section>
 
@@ -835,7 +840,7 @@ input[base_idx + second_idx] = y1;</code></pre>
         <article class="code-panel orange">
           <div class="code-head">
             <span>RoPE</span>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rope.csl</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/37358a057/bench/out/streaming-executor/e2b-layer-block-source/transformer_layer_shape.csl"><span class="btn-label">SOURCE</span> rope.csl</a>
           </div>
           <pre><code>const q0: f32 = buf_out[q_base + a + 0];
 const q1: f32 = buf_out[q_base + a + 1];
@@ -867,7 +872,7 @@ fn main(...) {
         <article class="code-panel orange">
           <div class="code-head">
             <span>Matmul (SUMMA on P×P PE grid)</span>
-            <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
+            <a class="btn" href="https://github.com/doe-gpu/doe/blob/37358a057/runtime/zig/src/doe_wgsl/emit_csl_matmul.zig"><span class="btn-label">SOURCE</span> emit_csl_matmul.zig</a>
           </div>
           <pre><code>param Mt: i16; param Kt: i16; param Nt: i16; param P: u16;
 
@@ -880,11 +885,11 @@ var C_tile = @zeros([Mt * Nt]f32);
 mpi_x.broadcast(step, &amp;A_tile, Mt * Kt, x_done_id);</code></pre>
         </article>
       </div>
-      <p class="section-note" style="margin: 1.4rem 0 0.6rem;">After CSL emission, a rewrite pass packs the f16 output into 128-word chunks for per-PE export. This is what makes per-kernel byte identity hold across single-layer and full-shape host plans — the rewrite is part of the deterministic emission, not runtime drift.</p>
+      <p class="section-note" style="margin: 1.4rem 0 0.6rem;">After CSL emission, a rewrite pass packs the f16 output into 128-word chunks for per-PE export. This keeps per-kernel byte identity stable across single-layer and full-shape generated run plans.</p>
       <article class="code-panel orange">
         <div class="code-head">
           <span>RMSNorm post-emission pack</span>
-          <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/runtime/zig/src/doe_wgsl/emit_csl_rmsnorm_pack.zig"><span class="btn-label">SOURCE</span> emit_csl_rmsnorm_pack.zig</a>
+          <a class="btn" href="https://github.com/doe-gpu/doe/blob/37358a057/runtime/zig/src/doe_wgsl/emit_csl_rmsnorm_pack.zig"><span class="btn-label">SOURCE</span> emit_csl_rmsnorm_pack.zig</a>
         </div>
         <pre><code>for (@range(i16, 128)) |word| {
     const base = (@as(u32, word) + chunk_offset) * 2;
@@ -898,44 +903,45 @@ mpi_x.broadcast(step, &amp;A_tile, Mt * Kt, x_done_id);</code></pre>
 
     <section class="lane-purple" aria-labelledby="ask-title">
       <div class="section-head">
-        <p class="kicker">05 · HARDWARE RECEIPT</p>
-        <h2 id="ask-title">Returned hardware receipt from the same bundle</h2>
-        <p class="section-note">Hardware receipt path: run the bundle on CS-3, targeting WSE-3 execution, and return a hardware receipt for the same parity lane. Prep script and verifier are linked below.</p>
+        <p class="kicker">05 · HARDWARE CHECK</p>
+        <h2 id="ask-title">Next hardware result</h2>
+        <p class="section-note">The next missing evidence is a returned hardware trace from CS-3/WSE. The repo now has direct run commands for both Gemma 4 31B and Qwen 3.6 27B.</p>
       </div>
       <div class="ask">
         <article class="card red active">
           <span class="tag red">REFERENCE</span>
           <h3 class="card-title">Browser reference</h3>
-          <p class="card-copy">Prompt, model identity, WebGPU output, and exactness class remain pinned as the comparison source.</p>
+          <p class="card-copy">Prompt, model identity, WebGPU output, and tolerance stay pinned as the comparison source.</p>
         </article>
         <article class="card orange active">
           <span class="tag orange">TARGET</span>
-          <h3 class="card-title">Generated CSL + HostPlan</h3>
-          <p class="card-copy">The Doe toolchain emits CSL targeting Cerebras hardware, with shape, memory, routing, and emitter identity recorded in the bundle.</p>
-        </article>
-        <article class="card purple active">
-          <span class="tag purple">RECEIPT</span>
-          <h3 class="card-title">Evidence bundle</h3>
-          <p class="card-copy">The archive can be verified before it is run. The returned hardware receipt binds run status, output transcript or failure taxonomy, and publication boundaries.</p>
+          <h3 class="card-title">Generated CSL</h3>
+          <p class="card-copy">The Doe toolchain emits CSL targeting Cerebras hardware, with shape, memory movement, routing, and code identity recorded in the bundle.</p>
         </article>
         <article class="card purple active">
           <span class="tag purple">VERIFY</span>
-          <h3 class="card-title">Reproducible close</h3>
-          <p class="card-copy">The same bundle supports endpoint access from our side or an internal run by the operator. The verifier checks archive integrity before the receipt is accepted.</p>
+          <h3 class="card-title">Evidence bundle</h3>
+          <p class="card-copy">The archive can be verified before it is run. The latest clean bundle is pinned to Doe commit <code>37358a057</code> and contains both Gemma and Qwen run commands.</p>
+        </article>
+        <article class="card purple active">
+          <span class="tag purple">RETURN</span>
+          <h3 class="card-title">Returned trace</h3>
+          <p class="card-copy">A hardware run returns the trace and progress files. Those files tell us whether the model reached token output, matched the browser reference, or failed at a named hardware/runtime boundary.</p>
         </article>
       </div>
       <div class="source-actions">
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/cerebras-hardware-runbook.md"><span class="btn-label">DOCS</span> Hardware runbook</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/cerebras-evidence-bundle.md"><span class="btn-label">DOCS</span> Bundle README</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/docs/cerebras-evidence-bundle-pointer.md"><span class="btn-label">DOCS</span> Archive pointer</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/bench/tools/prepare_cerebras_validation_bundle.sh"><span class="btn-label">SOURCE</span> Prep script</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/bench/tools/run_cerebras_evidence_bundle.py"><span class="btn-label">SOURCE</span> Gate runner</a>
-        <a class="btn" href="https://github.com/doe-gpu/doe/blob/main/bench/tools/verify_cerebras_validation_archive.py"><span class="btn-label">SOURCE</span> Verifier</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/raw/37358a057/bench/out/doe-cerebras-evidence-20260506-1318-2dd569878f30.tar.gz"><span class="btn-label">ARCHIVE</span> Verified bundle</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/37358a057/docs/cerebras-hardware-runbook.md"><span class="btn-label">DOCS</span> Hardware runbook</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/37358a057/docs/cerebras-evidence-bundle.md"><span class="btn-label">DOCS</span> Bundle README</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/37358a057/docs/cerebras-evidence-bundle-pointer.md"><span class="btn-label">DOCS</span> Archive pointer</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/37358a057/bench/tools/run_gemma4_31b_af16_hardware_path.sh"><span class="btn-label">SOURCE</span> Gemma run command</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/37358a057/bench/tools/run_qwen3_6_27b_af16_hardware_path.sh"><span class="btn-label">SOURCE</span> Qwen run command</a>
+        <a class="btn" href="https://github.com/doe-gpu/doe/blob/37358a057/bench/tools/verify_cerebras_validation_archive.py"><span class="btn-label">SOURCE</span> Verifier</a>
       </div>
     </section>
 
     <p class="foot">
-      WebGPU to Cerebras CSL bridge with manifest-bound parity receipts. Inference and validation only; not a training engine. ·
+      WebGPU to CSL for Cerebras hardware, with hash-checked proof files. Inference and validation only; not a training engine. ·
       <a href="https://github.com/clocksmith/doppler">github.com/clocksmith/doppler</a> · <a href="https://github.com/doe-gpu/doe">github.com/doe-gpu/doe</a> · <a href="mailto:x@d4da.com">x@d4da.com</a>
     </p>
   </main>
