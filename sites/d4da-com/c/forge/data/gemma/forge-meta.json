@@ -1,0 +1,23 @@
+{
+  "artifactKind": "d4da_forge_page_metadata",
+  "schemaVersion": 1,
+  "modelId": "gemma-4-31b-it-text-q4k-ehf16-af16",
+  "pinnedDoeCommit": "fdd9f718a97ab1a8e6d39076e5bf62e98439359b",
+  "spliceReceiptPath": "data/gemma/splice-receipt.json",
+  "frozenReferencePath": "data/gemma/frozen-reference.summary.json",
+  "handoffActivationPath": "data/gemma/handoff/post_ffn.npy",
+  "chunksRoot": "data/gemma/chunks",
+  "cslSourceRoot": "data/gemma/csl",
+  "_provenance": {
+    "receiptCopiedFrom": "bench/out/r3-1-31b-af16-doppler-csl-splice/selected-logit-splice/selected-logit-splice.json",
+    "frozenReferenceCopiedFrom": "bench/fixtures/r3-1-31b-doppler-frozen-af16/frozen-reference.manifest.json",
+    "handoffActivationCopiedFrom": "bench/fixtures/r3-1-31b-doppler-frozen-af16/layer_59/post_ffn.npy",
+    "chunksCopiedFrom": "bench/out/r3-1-31b-af16-doppler-csl-splice/selected-logit-splice/token-3730/chunk-NNNN/",
+    "cslCopiedFrom": [
+      "bench/runners/csl-runners/doppler-csl-splice-cells/final_norm_f16_{layout,pe_program}.csl",
+      "bench/runners/csl-runners/gemma-4-31b-af16-cells/lm_head_prefill_{layout,pe_program}.csl"
+    ],
+    "scrubbingApplied": "Absolute /home/x/... paths in command-line arrays replaced with <cerebras-sdk-root>/ or stripped to repo-relative; everything else preserved verbatim from the source receipt.",
+    "extractedAt": "2026-05-06"
+  }
+}
