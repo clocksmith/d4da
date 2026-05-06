@@ -51,7 +51,9 @@
             <dt>top-2 logit</dt><dd class="num" id="ref-top2-logit">…</dd>
             <dt>top-1 vs top-2</dt><dd class="num" id="ref-top1-margin">…</dd>
             <dt>handoff tensor</dt><dd id="ref-tensor-shape">…</dd>
-            <dt>handoff sha256</dt><dd class="hash" id="ref-tensor-sha">…</dd>
+            <dt>recorded sha256</dt><dd class="hash" id="ref-tensor-sha">…</dd>
+            <dt>browser sha256</dt><dd class="hash" id="ref-tensor-sha-live">computing…</dd>
+            <dt>verification</dt><dd id="ref-tensor-verify">computing…</dd>
           </dl>
         </div>
         <div class="lane-foot">
@@ -88,11 +90,12 @@
           <span class="kicker">03 · CSL TAIL</span>
           <span class="pill computing" id="tail-pill">DETECTING BACKEND</span>
         </div>
-        <h2>Live LM-head GEMV in your browser</h2>
-        <p class="lane-note">Same activation + weight bytes the CSL run consumed. Browser executes the chunked f16 dot product, sums to the raw logit, applies softcap. Authored CSL source for the matching Cerebras kernels is below.</p>
+        <h2>Live selected lm_head GEMV in your browser</h2>
+        <p class="lane-note">Browser runs the chunked f16 dot product over the same activation + weight bytes the CSL run consumed (post-RMSNorm activations from the splice path). The final_norm_f16 step ran in the recorded splice; its CSL source is shown below for visibility, but only the lm_head_prefill GEMV executes live here.</p>
         <div class="lane-body">
           <dl class="kv">
-            <dt>kernels</dt><dd>final_norm_f16 · lm_head_prefill</dd>
+            <dt>live kernel</dt><dd>lm_head_prefill · selected token only</dd>
+            <dt>recorded chain</dt><dd>final_norm_f16 → lm_head_prefill → softcap (full chain in receipt)</dd>
             <dt>backend</dt><dd id="tail-backend">…</dd>
             <dt>per-chunk math</dt><dd>1024 × f16·f16 → f32 accumulate</dd>
           </dl>
