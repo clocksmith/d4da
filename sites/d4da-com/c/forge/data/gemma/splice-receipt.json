@@ -1,0 +1,223 @@
+{
+  "artifactKind": "gemma4_31b_af16_doppler_selected_logit_splice_receipt",
+  "schemaVersion": 1,
+  "modelId": "gemma-4-31b-it-text-q4k-ehf16-af16",
+  "verdict": "pass",
+  "comparisonMode": "argmax_decision_bound",
+  "claim": {
+    "notWhat": "Not a full-vocabulary argmax, not a full layer-59 CSL run, and not hardware execution. It avoids the full-logits copyback wall by binding the Doppler top-k candidate logits; strict logit tolerance status is recorded separately from the top-token decision bound.",
+    "scope": "Doppler supplies real Gemma 4 31B af16 post-FFN state for the final prompt position; CSL computes final RMSNorm plus the tied lm-head logits for the Doppler top-k token candidates across hidden chunks and preserves the top-token decision."
+  },
+  "splicePoint": {
+    "kind": "selected_lm_head_logit",
+    "inputProbe": "post_ffn",
+    "layerIndex": 59,
+    "promptTokenCount": 7,
+    "topK": 32,
+    "selectedTokenId": 3730,
+    "selectedText": " blue"
+  },
+  "dopplerReference": {
+    "expectedTokenId": 3730,
+    "expectedSelectedLogit": 28.744709014892578,
+    "expectedTopKLogits": [
+      {
+        "logit": 28.744709014892578,
+        "rank": 1,
+        "tokenId": 3730
+      },
+      {
+        "logit": 24.83536148071289,
+        "rank": 2,
+        "tokenId": 4781
+      },
+      {
+        "logit": 24.18125343322754,
+        "rank": 3,
+        "tokenId": 5213
+      },
+      {
+        "logit": 24.037384033203125,
+        "rank": 4,
+        "tokenId": 11082
+      },
+      {
+        "logit": 23.763450622558594,
+        "rank": 5,
+        "tokenId": 496
+      },
+      {
+        "logit": 22.958629608154297,
+        "rank": 6,
+        "tokenId": 3187
+      },
+      {
+        "logit": 22.94567108154297,
+        "rank": 7,
+        "tokenId": 2214
+      },
+      {
+        "logit": 22.403263092041016,
+        "rank": 8,
+        "tokenId": 236858
+      }
+    ],
+    "inputTensor": {
+      "byteLength": 150656,
+      "path": "bench/fixtures/r3-1-31b-doppler-frozen-af16/layer_59/post_ffn.npy",
+      "sha256": "7c6d01ed06482b057a21dfebc8ba0e68f99e83fb50d90733971e02d0153ef19d"
+    },
+    "fixtureManifest": {
+      "byteLength": 3735,
+      "path": "bench/fixtures/r3-1-31b-doppler-frozen-af16/frozen-reference.manifest.json",
+      "sha256": "8a92d64c1b388c3d663cc3b486305b2306be8c26aa9ff165b5aa73c5095f9f84"
+    }
+  },
+  "sourceProgram": {
+    "authoringSurface": "doppler_execution_v1",
+    "executionGraphSha256": "9c462d2437a77e181a2deb0ae81af8f8545677d1a881cac7c7fa4d3692bb0ab9",
+    "inputSetSha256": "7b350257a61e31019ca621d6a27f7daac1b5f4e2ed69c9cf0be3557ce32d3e80",
+    "manifestSha256": "8d71be2650a1bd35f38111e6cf670b52a55aa80f9f22497ddb38a92c7398a9f8",
+    "referenceExport": {
+      "byteLength": 100414,
+      "path": "bench/out/doppler-reference/gemma-4-31b-af16-bos-the-color-of-the-sky-is-prefill-decode2/doppler_int4ple_reference_export.json",
+      "sha256": "8778d4781d7fa06d214457abc1fb18cdbbc67e83fa9efbe2f67e6df4af73df55"
+    },
+    "weightSetSha256": "24f0c6a070fa93fe6f84e2457803cf36b34b3d0fe1de56031755f686928896bd"
+  },
+  "cslRun": {
+    "kernel": "lm_head_prefill",
+    "tailKernels": [
+      "final_norm_f16",
+      "lm_head_prefill"
+    ],
+    "topK": 32,
+    "candidateCount": 32,
+    "argmaxDecisionStable": true,
+    "cslArgmaxTokenId": 3730,
+    "referenceArgmaxTokenId": 3730,
+    "maxLogitAbsDiff": 0.11128245826583338,
+    "decisionMarginLowerBound": 3.6867826176480207,
+    "strictLogitTolerancePassed": false,
+    "strictLogitToleranceAtol": 0.02,
+    "rmsNormEps": 1e-06,
+    "softcap": 30.0,
+    "chunkPeWidth": 32,
+    "inDimPerPe": 32,
+    "selectedTokenRun": {
+      "tokenId": 3730,
+      "rawLogit": 57.58111572265625,
+      "cpuRawLogit": 57.58111572265625,
+      "softcappedLogit": 28.735962280829014,
+      "expectedLogit": 28.744709014892578,
+      "logitAbsDiff": 0.008746734063564077,
+      "lmHeadRowSha256": "2ebf2c44877f6ad0ca24484b636db369aca76bea856ae383b8dde725fb707032",
+      "cslCpuPartialsMatch": true,
+      "chunkCount": 6,
+      "chunks": [
+        {
+          "chunkIndex": 0,
+          "hiddenStart": 0,
+          "hiddenCount": 1024,
+          "width": 32,
+          "outputValue": 13.983509063720703,
+          "cpuPartial": 13.98351001739502,
+          "activationSha256": "c66e33d94e44a6a8c8aa49b1458d2b513ef7e8eb1ffca47ddbeed6dbb28cddca",
+          "weightSha256": "2d23d186a027a06ae5b3ca5076844bf22d646145b6c66a65ecb55ed855f8a0bd",
+          "outputSha256": "340351e8d251f0d633227deaa299ac93c0ea5cdbc05260087b89471a7f44c63a",
+          "phaseTail": [
+            "phase:step_complete step=0",
+            "phase:stop_start",
+            "phase:stop_complete"
+          ]
+        },
+        {
+          "chunkIndex": 1,
+          "hiddenStart": 1024,
+          "hiddenCount": 1024,
+          "width": 32,
+          "outputValue": 15.017444610595703,
+          "cpuPartial": 15.017446517944336,
+          "activationSha256": "2a9e0066d4fd89015f03f99cb026f6347dc807e27dd6a49cebee7b4faa7a081b",
+          "weightSha256": "5623016a9e6cc8774e996dba7e617c6c29421f283f2b501c2926a125a59ad2c7",
+          "outputSha256": "83530e337324211aad835854eddc482634f71200ab6a1bfdaf0e32c40abac15d",
+          "phaseTail": [
+            "phase:step_complete step=0",
+            "phase:stop_start",
+            "phase:stop_complete"
+          ]
+        },
+        {
+          "chunkIndex": 2,
+          "hiddenStart": 2048,
+          "hiddenCount": 1024,
+          "width": 32,
+          "outputValue": 7.004586219787598,
+          "cpuPartial": 7.004585266113281,
+          "activationSha256": "9ea40b530a4cfe379768f5f9dfa39f31250644cf12e27ec4fe4d2611f941ce29",
+          "weightSha256": "9682b6c538b0ab1eeefdc084c15ea71e72ae06903c9c9e573012b0db1a738011",
+          "outputSha256": "3829aaf82a1ff1e1727a03186da677c943c4539935b52532457d6161b6f6b5fc",
+          "phaseTail": [
+            "phase:step_complete step=0",
+            "phase:stop_start",
+            "phase:stop_complete"
+          ]
+        },
+        {
+          "chunkIndex": 3,
+          "hiddenStart": 3072,
+          "hiddenCount": 1024,
+          "width": 32,
+          "outputValue": 13.789728164672852,
+          "cpuPartial": 13.789728164672852,
+          "activationSha256": "4149b0074b8744ddb30acea597868ab2750d99d22e00c10a2b99db9df4b1916e",
+          "weightSha256": "695a88ac3ee08948f1f00de41984183087523f79330221311f241408b51fa8eb",
+          "outputSha256": "f8375119663126093a1790b0d1eeb72bf8a1c35ff7080898f182660001593b6e",
+          "phaseTail": [
+            "phase:step_complete step=0",
+            "phase:stop_start",
+            "phase:stop_complete"
+          ]
+        },
+        {
+          "chunkIndex": 4,
+          "hiddenStart": 4096,
+          "hiddenCount": 1024,
+          "width": 32,
+          "outputValue": 4.87894344329834,
+          "cpuPartial": 4.878942489624023,
+          "activationSha256": "3f8c1baa9705fa28c4406a40388443ae9bafb10cf433dca062f25bac3d8bf48a",
+          "weightSha256": "daa29d2e6e0fca7c94f9169594725b04d9f5580160c83e6ff28930ccc44dca98",
+          "outputSha256": "06428400630673a00f1fc6316780d30e56e93773761d338988881cf203688fd9",
+          "phaseTail": [
+            "phase:step_complete step=0",
+            "phase:stop_start",
+            "phase:stop_complete"
+          ]
+        },
+        {
+          "chunkIndex": 5,
+          "hiddenStart": 5120,
+          "hiddenCount": 256,
+          "width": 8,
+          "outputValue": 2.9069058895111084,
+          "cpuPartial": 2.9069056510925293,
+          "activationSha256": "f4ea6f28ed7aaccb584cf7a1ec0b7bf3e409e44510050a686e8b77f51346d159",
+          "weightSha256": "bf8782b5ebda2d0b0f7c6154467fa4d27bb6b9de22d41fb67e448f0ecf0a651c",
+          "outputSha256": "a09ee00c22b4474bbfb9045c987eb39976f2a4b2df5d06e18412a683d11df99c",
+          "phaseTail": [
+            "phase:step_complete step=0",
+            "phase:stop_start",
+            "phase:stop_complete"
+          ]
+        }
+      ]
+    }
+  },
+  "pinnedDoeCommit": "fdd9f718a97ab1a8e6d39076e5bf62e98439359b",
+  "_provenance": {
+    "extractedFrom": "bench/out/r3-1-31b-af16-doppler-csl-splice/selected-logit-splice/selected-logit-splice.json",
+    "extractedAt": "2026-05-06",
+    "note": "Trimmed for /c/forge: filesystem paths and command lines removed; sha256 fields preserved."
+  }
+}
