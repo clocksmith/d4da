@@ -115,17 +115,11 @@
     }
 
     .hero {
-      display: grid;
-      grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.8fr);
-      gap: 28px;
-      align-items: end;
+      max-width: 920px;
       padding: 34px 0 42px;
       border-bottom: 1px solid var(--line);
     }
 
-    .eyebrow,
-    .section-label,
-    .fact-label,
     .item-label {
       margin: 0;
       font-family: var(--font-ui);
@@ -147,10 +141,14 @@
       max-width: 900px;
       margin-bottom: 18px;
       font-family: var(--font-display);
-      font-size: clamp(3rem, 9vw, 7rem);
+      font-size: clamp(2.35rem, 6vw, 4.8rem);
       font-weight: 400;
-      line-height: 0.92;
+      line-height: 0.98;
       letter-spacing: 0;
+    }
+
+    h1 span {
+      display: block;
     }
 
     .hero-copy {
@@ -160,23 +158,12 @@
       font-size: clamp(1.05rem, 2vw, 1.32rem);
     }
 
-    .proof-list {
-      display: grid;
-      gap: 10px;
-    }
-
-    .proof-item,
     .item,
     .person {
       border: 1px solid var(--line);
       background: var(--panel);
     }
 
-    .proof-item {
-      padding: 13px 14px;
-    }
-
-    .fact-value,
     .item-title,
     .person-name {
       display: block;
@@ -221,6 +208,69 @@
       padding: 16px;
     }
 
+    .person {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+      min-height: 132px;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.08), transparent 48%),
+        var(--panel);
+    }
+
+    .person-photo-shell {
+      position: relative;
+      aspect-ratio: 1;
+      border: 1px solid var(--line-strong);
+      overflow: hidden;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0.02)),
+        #101116;
+      isolation: isolate;
+    }
+
+    .person-photo-shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: var(--person-photo);
+      background-position: center;
+      background-size: cover;
+      filter: grayscale(1) contrast(1.36) brightness(0.92);
+      mix-blend-mode: luminosity;
+      opacity: var(--person-photo-opacity, 0);
+    }
+
+    .person-photo-shell::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.10), transparent 34%),
+        linear-gradient(0deg, rgba(0, 0, 0, 0.22), transparent 44%);
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    .person-initials {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: rgba(243, 244, 248, 0.86);
+      font-family: var(--font-display);
+      font-size: 2rem;
+      letter-spacing: 0;
+      filter: grayscale(1) contrast(1.24);
+      opacity: calc(1 - var(--person-photo-opacity, 0));
+    }
+
+    .person-body {
+      min-width: 0;
+    }
+
     .item-title,
     .person-name {
       margin-top: 6px;
@@ -251,6 +301,15 @@
       text-transform: uppercase;
     }
 
+    .person-email {
+      display: inline-block;
+      margin-top: 12px;
+      color: var(--accent);
+      font-family: var(--font-ui);
+      font-size: 0.8rem;
+      overflow-wrap: anywhere;
+    }
+
     .contact-strip {
       display: flex;
       align-items: center;
@@ -265,13 +324,19 @@
       color: var(--fg-dim);
     }
 
+    .contact-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
     @media (max-width: 760px) {
       .page {
         width: min(100% - 24px, 1120px);
       }
 
       .topbar,
-      .hero,
       .section-grid,
       .team-grid {
         grid-template-columns: 1fr;
@@ -283,6 +348,11 @@
 
       .hero {
         padding-top: 22px;
+      }
+
+      .person {
+        grid-template-columns: 76px minmax(0, 1fr);
+        min-height: 112px;
       }
     }
   </style>
@@ -302,33 +372,20 @@
     <main>
       <section class="hero" aria-labelledby="about-title">
         <div>
-          <p class="eyebrow">Company domain: d4da.com</p>
-          <h1 id="about-title">D4DA builds local-first AI systems. Valera is a D4DA product.</h1>
+          <h1 id="about-title">
+            <span>D4DA builds local-first AI systems.</span>
+            <span>Valera is a D4DA product.</span>
+          </h1>
           <p class="hero-copy">
             D4DA is the company behind Valera and related browser-native AI/runtime work across legal workflows,
             model inference, developer tooling, agent systems, and durable data interfaces.
           </p>
-        </div>
-        <div class="proof-list" aria-label="Business overview">
-          <div class="proof-item">
-            <span class="fact-label">Company</span>
-            <span class="fact-value">D4DA</span>
-          </div>
-          <div class="proof-item">
-            <span class="fact-label">Primary Product</span>
-            <span class="fact-value">Valera, at valera.systems</span>
-          </div>
-          <div class="proof-item">
-            <span class="fact-label">Business Contact</span>
-            <span class="fact-value">Anthony Robledo and Hailey Robledo, x@d4da.com</span>
-          </div>
         </div>
       </section>
 
       <section class="band" aria-labelledby="business-title">
         <div class="section-grid">
           <div>
-            <p class="section-label">Business</p>
             <h2 id="business-title">Company and product scope</h2>
           </div>
           <div class="items">
@@ -356,7 +413,6 @@
       <section class="band" aria-labelledby="cloud-title">
         <div class="section-grid">
           <div>
-            <p class="section-label">Google Cloud Use</p>
             <h2 id="cloud-title">Training, evaluation, and deployment support</h2>
           </div>
           <div class="section-copy">
@@ -376,7 +432,6 @@
       <section class="band" aria-labelledby="assets-title">
         <div class="section-grid">
           <div>
-            <p class="section-label">Public Assets</p>
             <h2 id="assets-title">Products and technical stack</h2>
           </div>
           <div class="items">
@@ -402,23 +457,37 @@
       <section class="band" aria-labelledby="team-title">
         <div class="section-grid">
           <div>
-            <p class="section-label">Team</p>
             <h2 id="team-title">Founders and engineering contacts</h2>
           </div>
           <div>
             <div class="team-grid">
               <article class="person">
-                <span class="person-name">Anthony Robledo</span>
-                <span class="role">Founder / Engineer</span>
+                <div class="person-photo-shell" aria-hidden="true">
+                  <span class="person-initials">AR</span>
+                </div>
+                <div class="person-body">
+                  <span class="person-name">Anthony Robledo</span>
+                  <span class="role">Founder / Engineer</span>
+                  <a class="person-email" href="mailto:anthony@d4da.com">anthony@d4da.com</a>
+                </div>
               </article>
               <article class="person">
-                <span class="person-name">Hailey Robledo</span>
-                <span class="role">Founder / Engineer</span>
+                <div class="person-photo-shell" aria-hidden="true">
+                  <span class="person-initials">HR</span>
+                </div>
+                <div class="person-body">
+                  <span class="person-name">Hailey Robledo</span>
+                  <span class="role">Founder / Engineer</span>
+                  <a class="person-email" href="mailto:hailey@d4da.com">hailey@d4da.com</a>
+                </div>
               </article>
             </div>
             <div class="contact-strip">
-              <p>Contact Anthony Robledo and Hailey Robledo at x@d4da.com.</p>
-              <a class="pill-link" href="mailto:x@d4da.com">x@d4da.com</a>
+              <p>Contact Anthony Robledo and Hailey Robledo directly.</p>
+              <div class="contact-actions">
+                <a class="pill-link" href="mailto:anthony@d4da.com">anthony@d4da.com</a>
+                <a class="pill-link" href="mailto:hailey@d4da.com">hailey@d4da.com</a>
+              </div>
             </div>
           </div>
         </div>
