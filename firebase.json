@@ -62,6 +62,10 @@
           "destination": "/agents/index.html"
         },
         {
+          "source": "/about",
+          "destination": "/about/index.html"
+        },
+        {
           "source": "/systems",
           "destination": "/systems/index.html"
         },
