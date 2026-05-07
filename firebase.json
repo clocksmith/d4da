@@ -70,6 +70,10 @@
           "destination": "/systems/index.html"
         },
         {
+          "source": "/harbor",
+          "destination": "/harbor/index.html"
+        },
+        {
           "source": "/infra",
           "destination": "/infra/index.html"
         },
