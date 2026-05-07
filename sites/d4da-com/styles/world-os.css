@@ -889,7 +889,7 @@ body.is-hero-transition .arrival-detail {
   inset: 0;
   pointer-events: none;
   mix-blend-mode: screen;
-  opacity: 0.24;
+  opacity: 0.3;
   z-index: 1;
   filter: saturate(1.02) contrast(0.95);
 }
@@ -910,7 +910,7 @@ body.is-hero-transition .arrival-detail {
     animation: none;
   }
   .hero-transition-beam { display: none; }
-  .card-shimmer { display: none; }
+  .card-shimmer { opacity: 0.18; }
 }
 
 .shell-fallback {
@@ -965,6 +965,10 @@ body.is-hero-transition .arrival-detail {
   .overlay-canvas {
     position: absolute;
     min-height: 100vh;
+  }
+
+  .card-shimmer {
+    opacity: 0.24;
   }
 
   .shell {
