@@ -208,9 +208,6 @@
             destination('Product', 'Valera', 'https://valera.systems', {
               note: 'D4DA legal workflow product for firms and legal teams.',
             }),
-            destination('Company', 'D4DA About', '/about/', {
-              note: 'Company, team, product, and Google Cloud use overview.',
-            }),
           ]),
         }),
         node('systems-harbor', 'Harbor', {
