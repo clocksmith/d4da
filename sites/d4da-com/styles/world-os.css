@@ -828,19 +828,94 @@ a {
   cursor: pointer;
 }
 
+/* FLIP-style arrival animation: the panel starts at the source row's
+   rect (translate + scale) and ends at its real position. Custom props
+   set by JS at click time. With no source, identity transform falls
+   through to a gentle drop-in. */
 body.is-hero-transition .arrival-detail {
-  animation: hero-detail-land 167ms ease-in-out both;
+  animation: hero-detail-land 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
 }
 
 @keyframes hero-detail-land {
   0% {
     opacity: 0;
-    transform: translate3d(0, -8px, 0);
+    transform:
+      translate3d(var(--detail-from-x, 0px), var(--detail-from-y, -8px), 0)
+      scale(var(--detail-from-sx, 1), var(--detail-from-sy, 1));
+  }
+  35% {
+    opacity: 1;
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1, 1);
   }
+}
+
+/* Source-row reciprocal: a thin accent line shoots from the clicked
+   row out toward the arrival-detail card, reinforcing the morph. */
+.tree-leaves.is-source-row,
+.tree-node.is-source-row {
+  position: relative;
+}
+
+.tree-leaves.is-source-row::after,
+.tree-node.is-source-row::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: -100vw;
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent), transparent 70%);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  animation: source-row-extend 320ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+@keyframes source-row-extend {
+  0% { transform: scaleX(0); opacity: 0.9; }
+  60% { opacity: 0.6; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* Shimmer/mosaic overlay shared by .panel.hero and .arrival-detail. The
+   canvas is absolutely positioned inside its host and rendered with a
+   plus-lighter blend so the underlying panel stays legible. */
+.card-shimmer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: plus-lighter;
+  opacity: 0.65;
+  z-index: 0;
+}
+
+.panel.hero,
+.arrival-detail {
+  isolation: isolate;
+}
+
+.panel.hero > *:not(.card-shimmer),
+.arrival-detail > *:not(.card-shimmer) {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.is-hero-transition .arrival-detail {
+    animation: none;
+  }
+  .tree-leaves.is-source-row::after,
+  .tree-node.is-source-row::after {
+    animation: none;
+    display: none;
+  }
+  .card-shimmer { display: none; }
 }
 
 .shell-fallback {
