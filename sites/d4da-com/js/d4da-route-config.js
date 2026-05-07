@@ -194,6 +194,17 @@
             }),
           ]),
         }),
+        node('systems-valera', 'Valera', {
+          deck: 'Local-first legal AI workflow product for matter review, classification, and human-approved artifacts.',
+          destinations: Object.freeze([
+            destination('Product', 'Valera', 'https://valera.systems', {
+              note: 'D4DA legal workflow product for firms and legal teams.',
+            }),
+            destination('Company', 'D4DA About', '/about/', {
+              note: 'Company, team, product, and Google Cloud use overview.',
+            }),
+          ]),
+        }),
         node('systems-reploid', 'Reploid', {
           deck: 'Self-modifying agent with explicit browser state and tool use.',
           destinations: Object.freeze([
