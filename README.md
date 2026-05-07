@@ -117,6 +117,7 @@ paths such as `seed.json`.
 Deploy commands:
 
 ```bash
+npm run deploy        # deploy d4da.com + legacy redirect
 npm run deploy:app    # build + deploy data.d4da.com
 npm run deploy:world  # deploy d4da.com + legacy redirect
 npm run deploy:all    # deploy both surfaces
