@@ -82,19 +82,28 @@
     };
     syncSize(card);
     if (typeof ResizeObserver === 'function') {
-      card.ro = new ResizeObserver(() => syncSize(card));
+      card.ro = new ResizeObserver(() => {
+        syncSize(card);
+        if (reduceMotion) paint(card, performance.now(), { forceReveal: true, staticFrame: true });
+      });
       card.ro.observe(host);
     } else {
-      global.addEventListener('resize', () => syncSize(card));
+      global.addEventListener('resize', () => {
+        syncSize(card);
+        if (reduceMotion) paint(card, performance.now(), { forceReveal: true, staticFrame: true });
+      });
     }
     cards.push(card);
+    if (reduceMotion) paint(card, performance.now(), { forceReveal: true, staticFrame: true });
   }
 
   function syncSize(card) {
     const dpr = Math.min(global.devicePixelRatio || 1, 2);
     const rect = card.host.getBoundingClientRect();
-    const w = Math.max(1, Math.floor(rect.width));
-    const h = Math.max(1, Math.floor(rect.height));
+    const layoutW = card.host.offsetWidth || card.host.clientWidth || rect.width;
+    const layoutH = card.host.offsetHeight || card.host.clientHeight || rect.height;
+    const w = Math.max(1, Math.floor(layoutW));
+    const h = Math.max(1, Math.floor(layoutH));
     if (w === card.w && h === card.h) return;
     card.w = w;
     card.h = h;
@@ -115,7 +124,7 @@
     return v - Math.floor(v);
   }
 
-  function paint(card, nowMs) {
+  function paint(card, nowMs, options) {
     const ctx = card.ctx;
     const w = card.w;
     const h = card.h;
@@ -127,8 +136,10 @@
     const cols = card.cols;
     const rows = card.rows;
     const twink = card.twinkle;
+    const forceReveal = options && options.forceReveal;
+    const staticFrame = options && options.staticFrame;
     const sinceMount = Math.min(1, (nowMs - card.mountedAt) / 1200);
-    const fadeIn = sinceMount * sinceMount * (3 - 2 * sinceMount); // smoothstep
+    const fadeIn = forceReveal ? 1 : sinceMount * sinceMount * (3 - 2 * sinceMount); // smoothstep
 
     for (let cy = 0; cy < rows; cy++) {
       for (let cx = 0; cx < cols; cx++) {
@@ -140,10 +151,10 @@
         // Idle value noise (slow drift)
         const n = noise(cx * 0.7, cy * 0.7, t * 0.2);
         // Sparse twinkle
-        if (twink[i] < 0.05 && Math.random() < TWINKLE_RATE * pulseFactor) {
+        if (!staticFrame && twink[i] < 0.05 && Math.random() < TWINKLE_RATE * pulseFactor) {
           twink[i] = 0.16 + Math.random() * 0.12;
         }
-        twink[i] *= TWINKLE_DECAY;
+        if (!staticFrame) twink[i] *= TWINKLE_DECAY;
         const intensity =
           (BASE_INTENSITY * (0.5 + n * 0.5) + twink[i] * 0.22) *
           pulseFactor *
@@ -190,6 +201,12 @@
   }
 
   function pulse() {
+    if (reduceMotion) {
+      for (let i = 0; i < cards.length; i++) {
+        paint(cards[i], performance.now(), { forceReveal: true, staticFrame: true });
+      }
+      return;
+    }
     pulseFactor = Math.min(2, pulseFactor + 0.75);
     // Reseed twinkles so the pulse reads as a fresh shimmer wave, not
     // just a brightness ramp.
@@ -211,11 +228,6 @@
     if (detail) mountCard(detail);
   }
 
-  if (reduceMotion) {
-    global.D4DACardShimmer = { pulse: function() {}, mount: function() {}, suspend: function() {}, resume: function() {} };
-    return;
-  }
-
   function ready(fn) {
     if (doc.readyState === 'loading') {
       doc.addEventListener('DOMContentLoaded', fn);
@@ -226,7 +238,9 @@
 
   ready(function() {
     autoMount();
-    start();
+    if (!reduceMotion) {
+      start();
+    }
   });
 
   doc.addEventListener('visibilitychange', function() {
