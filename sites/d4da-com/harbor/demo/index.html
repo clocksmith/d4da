@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" use-prefers-reduced-motion="false">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#111111" />
+    <meta name="description" content="Harbor demo — review a synthetic SUD disclosure packet, walk the disclosure decision, and download a Harbor receipt. Synthetic data only." />
+    <title>Harbor — SUD disclosure packet demo</title>
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <script type="module" crossorigin src="/assets/harborDemo-Xj8CAayU.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/preload-helper-CREtouNF.js">
+    <link rel="stylesheet" crossorigin href="/assets/harborDemo-BR6CDiLo.css">
+  </head>
+  <body>
+    <div class="harbor-shell">
+      <header class="harbor-shell-header" data-harbor-section="header">
+        <div class="harbor-eyebrow">Harbor demo</div>
+        <h1 class="harbor-title">Review a synthetic SUD disclosure packet</h1>
+        <p class="harbor-tagline">Pick a packet to walk the disclosure decision in your browser. Do not enter patient records.</p>
+      </header>
+      <section class="harbor-picker" data-harbor-section="picker" aria-label="Synthetic packets"></section>
+      <main id="app" class="harbor-app" data-harbor-section="app"></main>
+      <footer class="harbor-footer">
+        <span>Synthetic packets only. No patient records cross the network in the demo.</span>
+      </footer>
+    </div>
+    <script>
+      // Match the Valera demo's runtime expectations: pin the Doppler kernel
+      // path before any package code evaluates so worker boot stays consistent
+      // across surfaces.
+      window.__DOPPLER_KERNEL_BASE_PATH__ = "/doppler/src/gpu/kernels";
+    </script>
+  </body>
+</html>
