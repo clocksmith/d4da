@@ -539,14 +539,17 @@ function getCurrentRoute() {
 
 function getRouteDetailEntry(routeId) {
   const route = getRoute(routeId);
-  const destinations = (route.nodes || []).flatMap((routeNode) =>
-    (routeNode.destinations || []).map((destination) => ({
-      ...destination,
+  const destinations = (route.nodes || []).map((routeNode) => {
+    const primaryDestination = (routeNode.destinations || [])[0] || {};
+    return {
+      ...primaryDestination,
+      label: routeNode.label,
+      url: primaryDestination.url || route.path,
       nodeId: routeNode.id,
       routeId: route.id,
-      note: destination.note || routeNode.deck || '',
-    }))
-  );
+      note: routeNode.deck || primaryDestination.note || '',
+    };
+  });
   return {
     routeId: route.id,
     label: route.titleLong,
