@@ -8,6 +8,8 @@ This repo owns two public web surfaces plus one legacy redirect.
 
 - host: `data.d4da.com`
 - Firebase target: `app`
+- Firebase project alias: `app`
+- owner/billing: D4DA Google Workspace / D4DA billing account
 - public root: `dist/`
 - config source: [firebase.json](../firebase.json)
 
