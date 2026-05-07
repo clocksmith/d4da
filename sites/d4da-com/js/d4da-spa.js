@@ -80,6 +80,77 @@
     doc.body.style.setProperty('--hero-dip-y-reverse', '0px');
   }
 
+  // FLIP morph plumbing. resolveSourceRow returns the visual "row" the
+  // user clicked: the .tree-leaves wrapper for pill clicks, or the
+  // .tree-node anchor for top-level route clicks.
+  function resolveSourceRow(el) {
+    if (!el || !(el instanceof Element)) return null;
+    return el.closest('.tree-leaves') || el.closest('.tree-node') || null;
+  }
+
+  function clearFlipVars() {
+    doc.body.style.removeProperty('--detail-from-x');
+    doc.body.style.removeProperty('--detail-from-y');
+    doc.body.style.removeProperty('--detail-from-sx');
+    doc.body.style.removeProperty('--detail-from-sy');
+  }
+
+  function applyFlipFromRect(srcRect) {
+    if (!srcRect || !shell.detail) {
+      clearFlipVars();
+      return false;
+    }
+    const dst = shell.detail.getBoundingClientRect();
+    if (dst.width < 1 || dst.height < 1) return false;
+    const dx = srcRect.left - dst.left;
+    const dy = srcRect.top - dst.top;
+    const sx = Math.max(0.05, srcRect.width / dst.width);
+    const sy = Math.max(0.05, srcRect.height / dst.height);
+    doc.body.style.setProperty('--detail-from-x', dx.toFixed(2) + 'px');
+    doc.body.style.setProperty('--detail-from-y', dy.toFixed(2) + 'px');
+    doc.body.style.setProperty('--detail-from-sx', sx.toFixed(4));
+    doc.body.style.setProperty('--detail-from-sy', sy.toFixed(4));
+    return true;
+  }
+
+  function markSourceRow(rowEl) {
+    if (!rowEl) return;
+    rowEl.classList.remove('is-source-row');
+    void rowEl.offsetWidth;
+    rowEl.classList.add('is-source-row');
+    global.setTimeout(function() {
+      rowEl.classList.remove('is-source-row');
+    }, HERO_TRANSITION_MS + 40);
+  }
+
+  // Stash the most recent click source so the FLIP can replay if the
+  // arrival-detail becomes visible later (world runtime async path).
+  state.pendingFlipRect = null;
+  state.pendingFlipExpiresAt = 0;
+  function clearStashedFlip() {
+    state.pendingFlipRect = null;
+    state.pendingFlipExpiresAt = 0;
+  }
+  function stashFlipSource(rowEl) {
+    if (!rowEl) {
+      clearStashedFlip();
+      return;
+    }
+    const r = rowEl.getBoundingClientRect();
+    state.pendingFlipRect = { left: r.left, top: r.top, width: r.width, height: r.height };
+    state.pendingFlipExpiresAt = performance.now() + 1200;
+  }
+  function consumeStashedFlip() {
+    if (!state.pendingFlipRect) return null;
+    if (performance.now() > state.pendingFlipExpiresAt) {
+      clearStashedFlip();
+      return null;
+    }
+    const r = state.pendingFlipRect;
+    clearStashedFlip();
+    return r;
+  }
+
   function tickARotation(now) {
     if (!aRotation.el) return;
     if (!aRotation._lastTime) aRotation._lastTime = now;
@@ -158,6 +229,24 @@
     } else {
       clearHeroDip();
     }
+    var sourceRow = options && options.sourceRow ? options.sourceRow : null;
+    var srcRect = null;
+    if (sourceRow) {
+      var live = sourceRow.getBoundingClientRect();
+      srcRect = { left: live.left, top: live.top, width: live.width, height: live.height };
+      markSourceRow(sourceRow);
+    } else if (options && options.sourceRect) {
+      srcRect = options.sourceRect;
+    }
+    var hasFlip = applyFlipFromRect(srcRect);
+    if (hasFlip) {
+      clearStashedFlip();
+    } else if (srcRect) {
+      // Detail panel not yet laid out; stash so the visibility observer
+      // can replay the morph when the panel mounts.
+      state.pendingFlipRect = srcRect;
+      state.pendingFlipExpiresAt = now + 1200;
+    }
     state.lastHeroTransitionMs = now;
     doc.body.dataset.heroTransition = kind || 'route';
     doc.body.classList.remove('is-hero-transition');
@@ -170,8 +259,17 @@
       doc.body.classList.remove('is-hero-transition');
       delete doc.body.dataset.heroTransition;
       clearHeroDip();
+      clearFlipVars();
       state.heroTransitionTimer = null;
     }, HERO_TRANSITION_MS);
+    dispatchShimmerPulse();
+  }
+
+  function dispatchShimmerPulse() {
+    if (typeof global.D4DACardShimmer !== 'object' || !global.D4DACardShimmer) return;
+    if (typeof global.D4DACardShimmer.pulse === 'function') {
+      global.D4DACardShimmer.pulse();
+    }
   }
 
   function syncSelectionUi() {
@@ -346,7 +444,10 @@
           leaf.dataset.nodeId = routeNode.id;
           leaf.setAttribute('aria-pressed', 'false');
           leaf.textContent = routeNode.label;
-          leaf.addEventListener('click', function() {
+          leaf.addEventListener('click', function(event) {
+            var sourceRow = resolveSourceRow(event.currentTarget);
+            stashFlipSource(sourceRow);
+            triggerHeroTransition('node', { sourceRow: sourceRow });
             if (
               global.SimulatteWorldRuntime &&
               typeof global.SimulatteWorldRuntime.focusNode === 'function'
@@ -431,6 +532,16 @@
       if (!target) return;
 
       event.preventDefault();
+      const sourceRow = resolveSourceRow(anchor);
+      if (sourceRow) {
+        stashFlipSource(sourceRow);
+        // Route clicks rebuild the tree, so detach the reciprocal row
+        // class by passing the rect instead of the live element.
+        const r = sourceRow.getBoundingClientRect();
+        triggerHeroTransition('route', {
+          sourceRect: { left: r.left, top: r.top, width: r.width, height: r.height },
+        });
+      }
       applyRoute(target.routeId);
     });
 
@@ -604,9 +715,37 @@
     global.setTimeout(cycle, 2000);
   }
 
+  // Watch the arrival-detail card for visibility transitions; if a FLIP
+  // source was stashed at click time but the panel was hidden, replay
+  // the morph the moment the world runtime mounts the panel.
+  function installArrivalFlipObserver() {
+    if (!shell.detail || typeof MutationObserver !== 'function') return;
+    const observer = new MutationObserver(function() {
+      const visible = shell.detail.classList.contains('visible') && !shell.detail.hidden;
+      if (!visible) return;
+      const stashed = consumeStashedFlip();
+      if (!stashed) return;
+      if (!applyFlipFromRect(stashed)) return;
+      doc.body.classList.remove('is-hero-transition');
+      void doc.body.offsetWidth;
+      doc.body.dataset.heroTransition = doc.body.dataset.heroTransition || 'node';
+      doc.body.classList.add('is-hero-transition');
+      if (state.heroTransitionTimer) global.clearTimeout(state.heroTransitionTimer);
+      state.heroTransitionTimer = global.setTimeout(function() {
+        doc.body.classList.remove('is-hero-transition');
+        delete doc.body.dataset.heroTransition;
+        clearFlipVars();
+        state.heroTransitionTimer = null;
+      }, HERO_TRANSITION_MS);
+      dispatchShimmerPulse();
+    });
+    observer.observe(shell.detail, { attributes: true, attributeFilter: ['class', 'hidden'] });
+  }
+
   installNavigation();
   installEmailCopy();
   installTypewriter();
+  installArrivalFlipObserver();
   applyRoute(state.currentRouteId, { replace: true, silent: true, instant: true });
 
   global.D4DARouteShell = {
