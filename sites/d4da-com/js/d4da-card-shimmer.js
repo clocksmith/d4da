@@ -18,9 +18,11 @@
   const CELL_PX = 16;
   const MOTION_SPEED = 0.28;
   const TWINKLE_RATE = 0.006;   // probability per cell per tick of a fresh twinkle
-  const TWINKLE_DECAY = 0.94;   // per tick
+  const TWINKLE_DECAY = 0.91;   // per tick; faster independent per-cell fade-out
+  const CELL_REVEAL_MS = 800;
+  const ALPHA_GAIN = 1.2;
   const BASE_INTENSITY = 0.08;
-  const MAX_CELL_ALPHA = 0.208;
+  const MAX_CELL_ALPHA = 0.2496;
   const PULSE_DECAY = 0.96;     // per tick toward 1.0
 
   const cards = []; // { host, canvas, ctx, w, h, cols, rows, twinkle, mountedAt, ro }
@@ -138,7 +140,7 @@
     const twink = card.twinkle;
     const forceReveal = options && options.forceReveal;
     const staticFrame = options && options.staticFrame;
-    const sinceMount = Math.min(1, (nowMs - card.mountedAt) / 1200);
+    const sinceMount = Math.min(1, (nowMs - card.mountedAt) / CELL_REVEAL_MS);
     const fadeIn = forceReveal ? 1 : sinceMount * sinceMount * (3 - 2 * sinceMount); // smoothstep
 
     for (let cy = 0; cy < rows; cy++) {
@@ -157,6 +159,7 @@
         if (!staticFrame) twink[i] *= TWINKLE_DECAY;
         const intensity =
           (BASE_INTENSITY * (0.5 + n * 0.5) + twink[i] * 0.22) *
+          ALPHA_GAIN *
           pulseFactor *
           reveal;
         if (intensity <= 0.005) continue;
