@@ -274,6 +274,14 @@
             }),
           ]),
         }),
+        node('infra-c', 'C', {
+          deck: 'Browser-to-hardware verification surface for generated kernel evidence.',
+          destinations: Object.freeze([
+            destination('Verification', 'C', '/c/', {
+              note: 'Generated hardware-targeted kernel checks measured against browser output.',
+            }),
+          ]),
+        }),
         node('infra-doe', 'Doe', {
           deck: 'Lite-weight Zig WebGPU runtime replacing Dawn.',
           destinations: Object.freeze([
