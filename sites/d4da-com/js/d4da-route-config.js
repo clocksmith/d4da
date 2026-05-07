@@ -213,6 +213,17 @@
             }),
           ]),
         }),
+        node('systems-harbor', 'Harbor', {
+          deck: 'SUD disclosure-control product candidate for local packet review, policy findings, and evidence receipts.',
+          destinations: Object.freeze([
+            destination('Product candidate', 'Harbor', '/harbor/', {
+              note: 'D4DA SUD disclosure-control product candidate built from the Columbo review engine.',
+            }),
+            destination('Related product', 'Valera', 'https://valera.systems', {
+              note: 'D4DA legal workflow product for firms and legal teams.',
+            }),
+          ]),
+        }),
         node('systems-reploid', 'Reploid', {
           deck: 'Self-modifying agent with explicit browser state and tool use.',
           destinations: Object.freeze([
