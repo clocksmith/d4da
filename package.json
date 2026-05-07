@@ -15,7 +15,7 @@
     "lint:fix": "eslint src/ --ext .ts,.tsx --fix",
     "check": "npm run type-check && npm run lint",
     "deploy": "npm run deploy:world",
-    "deploy:app": "npm run build && firebase deploy --only hosting:app --project binesc",
+    "deploy:app": "npm run build && firebase deploy --only hosting:app --project binesc --account anthony@d4da.com",
     "sync:world:doppler": "node scripts/sync-world-doppler.mjs",
     "deploy:world": "npm run sync:world:doppler && firebase deploy --only hosting:world,hosting:simulatteRedirect --project d4da-21169 --account anthony@d4da.com",
     "deploy:all": "npm run deploy:app && npm run deploy:world",
