@@ -889,9 +889,9 @@ body.is-hero-transition .arrival-detail {
   inset: 0;
   pointer-events: none;
   mix-blend-mode: screen;
-  opacity: 0.94;
+  opacity: 0.24;
   z-index: 1;
-  filter: saturate(1.18) contrast(1.08);
+  filter: saturate(1.02) contrast(0.95);
 }
 
 .panel.hero,
