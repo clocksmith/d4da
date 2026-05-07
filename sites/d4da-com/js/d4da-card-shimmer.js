@@ -15,10 +15,10 @@
 
   const TARGET_FPS = 24;
   const FRAME_MS = 1000 / TARGET_FPS;
-  const CELL_PX = 14;
-  const TWINKLE_RATE = 0.012;   // probability per cell per tick of a fresh twinkle
-  const TWINKLE_DECAY = 0.86;   // per tick
-  const BASE_INTENSITY = 0.18;
+  const CELL_PX = 12;
+  const TWINKLE_RATE = 0.04;    // probability per cell per tick of a fresh twinkle
+  const TWINKLE_DECAY = 0.9;    // per tick
+  const BASE_INTENSITY = 0.5;
   const PULSE_DECAY = 0.92;     // per tick toward 1.0
 
   const cards = []; // { host, canvas, ctx, w, h, cols, rows, twinkle, mountedAt, ro }

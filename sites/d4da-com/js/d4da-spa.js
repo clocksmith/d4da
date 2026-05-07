@@ -20,8 +20,8 @@
     lastHeroTransitionMs: 0,
   };
 
-  const HERO_TRANSITION_MS = 320;
-  const HERO_TRANSITION_DEBOUNCE_MS = 96;
+  const HERO_TRANSITION_MS = 520;
+  const HERO_TRANSITION_DEBOUNCE_MS = 120;
 
   global.D4DARouteState = state;
 
@@ -111,6 +111,41 @@
     doc.body.style.setProperty('--detail-from-sx', sx.toFixed(4));
     doc.body.style.setProperty('--detail-from-sy', sy.toFixed(4));
     return true;
+  }
+
+  function clearTransitionBeams() {
+    doc.querySelectorAll('.hero-transition-beam').forEach(function(beam) {
+      beam.remove();
+    });
+  }
+
+  function emitTransitionBeam(srcRect) {
+    if (!srcRect || !shell.detail) return;
+    const dst = shell.detail.getBoundingClientRect();
+    if (dst.width < 1 || dst.height < 1 || srcRect.width < 1 || srcRect.height < 1) return;
+
+    const sourceIsLeft = srcRect.left + srcRect.width * 0.5 < dst.left + dst.width * 0.5;
+    const startX = sourceIsLeft ? srcRect.left + srcRect.width : srcRect.left;
+    const startY = srcRect.top + srcRect.height * 0.5;
+    const endX = sourceIsLeft ? dst.left + 14 : dst.left + dst.width - 14;
+    const endY = dst.top + Math.min(dst.height * 0.32, 88);
+    const dx = endX - startX;
+    const dy = endY - startY;
+    const length = Math.max(24, Math.hypot(dx, dy));
+    const angle = Math.atan2(dy, dx);
+
+    clearTransitionBeams();
+    const beam = doc.createElement('div');
+    beam.className = 'hero-transition-beam';
+    beam.setAttribute('aria-hidden', 'true');
+    beam.style.left = startX.toFixed(2) + 'px';
+    beam.style.top = startY.toFixed(2) + 'px';
+    beam.style.width = length.toFixed(2) + 'px';
+    beam.style.setProperty('--beam-angle', angle.toFixed(5) + 'rad');
+    doc.body.appendChild(beam);
+    global.setTimeout(function() {
+      beam.remove();
+    }, HERO_TRANSITION_MS + 140);
   }
 
   function markSourceRow(rowEl) {
@@ -238,12 +273,17 @@
     } else if (options && options.sourceRect) {
       srcRect = options.sourceRect;
     }
-    var hasFlip = applyFlipFromRect(srcRect);
-    if (hasFlip) {
-      clearStashedFlip();
-    } else if (srcRect) {
-      // Detail panel not yet laid out; stash so the visibility observer
-      // can replay the morph when the panel mounts.
+    if (applyFlipFromRect(srcRect)) {
+      emitTransitionBeam(srcRect);
+    }
+    if (srcRect) {
+      // Always stash, even when the immediate FLIP applied. The world
+      // runtime's portal travel hides the panel between click and
+      // reveal, so the on-click keyframe runs on a soon-to-be-hidden
+      // element. The visibility observer replays the morph the moment
+      // the panel re-mounts, which is the actually-visible animation.
+      // The stash auto-expires after 1.2s so a stale rect can't bleed
+      // into a later unrelated reveal.
       state.pendingFlipRect = srcRect;
       state.pendingFlipExpiresAt = now + 1200;
     }
@@ -726,6 +766,7 @@
       const stashed = consumeStashedFlip();
       if (!stashed) return;
       if (!applyFlipFromRect(stashed)) return;
+      emitTransitionBeam(stashed);
       doc.body.classList.remove('is-hero-transition');
       void doc.body.offsetWidth;
       doc.body.dataset.heroTransition = doc.body.dataset.heroTransition || 'node';

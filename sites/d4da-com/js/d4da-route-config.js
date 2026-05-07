@@ -141,6 +141,14 @@
             }),
           ]),
         }),
+        node('research-csl', 'CSL', {
+          deck: 'Comparative selected-logit splice receipts for browser and hardware model evidence.',
+          destinations: Object.freeze([
+            destination('Receipt', 'CSL', '/c/', {
+              note: 'Selected-logit splice receipt with browser and hardware evidence.',
+            }),
+          ]),
+        }),
       ]),
       theme: Object.freeze({
         background: '#0a0d14',
@@ -271,14 +279,6 @@
           destinations: Object.freeze([
             destination('Engine', 'Doppler', '/doppler/', {
               note: 'Browser-native WebGPU inference engine.',
-            }),
-          ]),
-        }),
-        node('infra-c', 'C', {
-          deck: 'Browser-to-hardware verification surface for generated kernel evidence.',
-          destinations: Object.freeze([
-            destination('Verification', 'C', '/c/', {
-              note: 'Generated hardware-targeted kernel checks measured against browser output.',
             }),
           ]),
         }),
