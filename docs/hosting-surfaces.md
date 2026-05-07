@@ -35,6 +35,7 @@ Notes:
 
 - host: `d4da.com`
 - Firebase target: `world`
+- Firebase project alias: `default`, `world`
 - public root: `sites/d4da-com/`
 - config source: [firebase.json](../firebase.json)
 
