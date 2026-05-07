@@ -214,13 +214,10 @@
           ]),
         }),
         node('systems-harbor', 'Harbor', {
-          deck: 'SUD disclosure-control product candidate for local packet review, policy findings, and evidence receipts.',
+          deck: 'SUD disclosure-control workbench for local packet review, policy findings, and evidence receipts.',
           destinations: Object.freeze([
-            destination('Product candidate', 'Harbor', '/harbor/', {
-              note: 'D4DA SUD disclosure-control product candidate built from the Columbo review engine.',
-            }),
-            destination('Related product', 'Valera', 'https://valera.systems', {
-              note: 'D4DA legal workflow product for firms and legal teams.',
+            destination('Demo', 'Harbor', '/harbor/', {
+              note: 'SUD disclosure-control review flow built from the Columbo review engine.',
             }),
           ]),
         }),
