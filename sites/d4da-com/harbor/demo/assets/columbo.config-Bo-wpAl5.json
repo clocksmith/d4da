@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 1,
+  "hfRepo": "Clocksmith/rdrr",
+  "hfBase": "https://huggingface.co/Clocksmith/rdrr/resolve/main",
+  "runtime": {
+    "activeProfileId": "approved_discrete"
+  },
+  "providers": {
+    "doppler": {
+      "runtimeId": "doppler.web.pipeline",
+      "surfaceId": "browser.webgpu.local",
+      "pipelineFactory": "webgpu-pipeline",
+      "adapterFactory": "pipeline-adapter",
+      "cacheManager": "doppler-shard-manager",
+      "supportedPathApproved": true
+    }
+  },
+  "profiles": {
+    "approved_discrete": {
+      "approval": "approved",
+      "pipelineKind": "stagewise",
+      "workflowMode": "redaction_review",
+      "reviewMode": "staged",
+      "stages": {
+        "retrieval": {
+          "mode": "off"
+        },
+        "extraction": {
+          "mode": "model",
+          "modelKey": "qwen_08b"
+        },
+        "ocr": {
+          "mode": "off"
+        }
+      }
+    },
+    "approved_discrete_quality": {
+      "approval": "approved",
+      "pipelineKind": "stagewise",
+      "workflowMode": "redaction_review",
+      "reviewMode": "staged",
+      "stages": {
+        "retrieval": {
+          "mode": "off"
+        },
+        "extraction": {
+          "mode": "model",
+          "modelKey": "qwen_2b"
+        },
+        "ocr": {
+          "mode": "off"
+        }
+      }
+    },
+    "hybrid_retrieval_only": {
+      "approval": "prototype",
+      "pipelineKind": "stagewise",
+      "workflowMode": "redaction_review",
+      "reviewMode": "staged",
+      "stages": {
+        "retrieval": {
+          "mode": "model",
+          "modelKey": "embeddinggemma_300m"
+        },
+        "extraction": {
+          "mode": "heuristic",
+          "heuristicKey": "deterministic_findings_v1"
+        },
+        "ocr": {
+          "mode": "off"
+        }
+      }
+    },
+    "heuristic_only": {
+      "approval": "prototype",
+      "pipelineKind": "stagewise",
+      "workflowMode": "redaction_review",
+      "reviewMode": "staged",
+      "stages": {
+        "retrieval": {
+          "mode": "off"
+        },
+        "extraction": {
+          "mode": "heuristic",
+          "heuristicKey": "deterministic_findings_v1"
+        },
+        "ocr": {
+          "mode": "off"
+        }
+      }
+    },
+    "ocr_enabled_review": {
+      "approval": "prototype",
+      "pipelineKind": "stagewise",
+      "workflowMode": "redaction_review",
+      "reviewMode": "staged",
+      "stages": {
+        "retrieval": {
+          "mode": "model",
+          "modelKey": "embeddinggemma_300m"
+        },
+        "extraction": {
+          "mode": "model",
+          "modelKey": "qwen_08b"
+        },
+        "ocr": {
+          "mode": "model",
+          "modelKey": "qwen_2b"
+        }
+      }
+    },
+    "unified_gemma_staged": {
+      "approval": "prototype",
+      "pipelineKind": "unified",
+      "workflowMode": "redaction_review",
+      "reviewMode": "staged",
+      "unifiedModelKey": "gemma4_e2b_it",
+      "stages": {
+        "retrieval": {
+          "mode": "model"
+        },
+        "extraction": {
+          "mode": "model"
+        },
+        "ocr": {
+          "mode": "model"
+        }
+      }
+    },
+    "unified_gemma_full_document": {
+      "approval": "prototype",
+      "pipelineKind": "unified",
+      "workflowMode": "redaction_review",
+      "reviewMode": "full_document",
+      "unifiedModelKey": "gemma4_e2b_it",
+      "stages": {
+        "retrieval": {
+          "mode": "model"
+        },
+        "extraction": {
+          "mode": "model"
+        },
+        "ocr": {
+          "mode": "model"
+        }
+      }
+    }
+  },
+  "stageCatalog": {
+    "retrieval": {
+      "requiredForApproved": false,
+      "allowedModes": ["off", "model"],
+      "modelOptions": {
+        "embeddinggemma_300m": {
+          "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+          "provider": "doppler",
+          "capabilities": ["embedding"],
+          "modelBasePaths": [
+            "/doppler/models/local/google-embeddinggemma-300m-q4k-ehf16-af32",
+            "/doppler/models/google-embeddinggemma-300m-q4k-ehf16-af32"
+          ],
+          "hfPath": "models/google-embeddinggemma-300m-q4k-ehf16-af32"
+        }
+      }
+    },
+    "extraction": {
+      "requiredForApproved": true,
+      "allowedModes": ["off", "heuristic", "model"],
+      "modelOptions": {
+        "gemma_1b": {
+          "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
+          "provider": "doppler",
+          "capabilities": ["structured_generation", "classification", "summary_review"],
+          "modelBasePaths": [
+            "/doppler/models/local/gemma-3-1b-it-q4k-ehf16-af32",
+            "/doppler/models/gemma-3-1b-it-q4k-ehf16-af32"
+          ],
+          "hfPath": "models/gemma-3-1b-it-q4k-ehf16-af32"
+        },
+        "qwen_08b": {
+          "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
+          "provider": "doppler",
+          "capabilities": ["structured_generation", "classification", "summary_review"],
+          "modelBasePaths": [
+            "/doppler/models/local/qwen-3-5-0-8b-q4k-ehaf16",
+            "/doppler/models/qwen-3-5-0-8b-q4k-ehaf16"
+          ],
+          "hfRevision": "95a01447eecbf13fc5964986f507b08ded0cd40f",
+          "hfPath": "models/qwen-3-5-0-8b-q4k-ehaf16"
+        },
+        "qwen_2b": {
+          "modelId": "qwen-3-5-2b-q4k-ehaf16",
+          "provider": "doppler",
+          "capabilities": ["structured_generation", "classification", "summary_review"],
+          "modelBasePaths": [
+            "/doppler/models/local/qwen-3-5-2b-q4k-ehaf16",
+            "/doppler/models/qwen-3-5-2b-q4k-ehaf16"
+          ],
+          "hfPath": "models/qwen-3-5-2b-q4k-ehaf16"
+        }
+      },
+      "heuristicOptions": {
+        "deterministic_findings_v1": {
+          "capabilities": ["deterministic_pii", "policy_signals"]
+        }
+      }
+    },
+    "ocr": {
+      "requiredForApproved": false,
+      "allowedModes": ["off", "model"],
+      "modelOptions": {
+        "qwen_2b": {
+          "modelId": "qwen-3-5-2b-q4k-ehaf16",
+          "provider": "doppler",
+          "capabilities": ["ocr", "multimodal"],
+          "modelBasePaths": [
+            "/doppler/models/local/qwen-3-5-2b-q4k-ehaf16",
+            "/doppler/models/qwen-3-5-2b-q4k-ehaf16"
+          ],
+          "hfPath": "models/qwen-3-5-2b-q4k-ehaf16"
+        }
+      }
+    }
+  },
+  "unifiedModelCatalog": {
+    "gemma4_e2b_it": {
+      "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
+      "provider": "doppler",
+      "capabilities": ["embedding", "generation", "multimodal"],
+      "contextLength": 131072,
+      "runtimeConfigOverride": null,
+      "modelBasePaths": [
+        "/doppler/models/local/gemma-4-e2b-it-q4k-ehf16-af32",
+        "/doppler/models/gemma-4-e2b-it-q4k-ehf16-af32"
+      ],
+      "hfPath": "models/gemma-4-e2b-it-q4k-ehf16-af32"
+    }
+  },
+  "supportedPath": {
+    "supportedPathId": "columbo.redaction-review.local-browser.v5",
+    "workflow": {
+      "workflowId": "legal_redaction_review_operator",
+      "workflowMode": "redaction_review",
+      "productId": "columbo"
+    },
+    "inference": {
+      "required": true,
+      "provider": "doppler",
+      "runtimeId": "doppler.web.pipeline",
+      "surfaceId": "browser.webgpu.local"
+    },
+    "policies": {
+      "protected": "columbo_local_protected_v1",
+      "connected": "columbo_local_connected_v1"
+    },
+    "inputs": {
+      "failClosedReasons": {
+        "image": "Columbo image review requires the OCR stage. No supported OCR model could be loaded.",
+        "pdf": "Columbo supported path requires browser PDF analysis with page geometry, or local OCR when no text layer exists.",
+        "mime": "Columbo supported path only accepts text, HTML, and recoverable local PDF inputs.",
+        "ocr": "Columbo OCR is configured for image review, but the current local runtime does not expose image transcription yet."
+      }
+    },
+    "evidence": {
+      "requiredFields": [
+        "manifestHash",
+        "policyVersion",
+        "policyHash",
+        "runtimeIdentity",
+        "surfaceId",
+        "executionLog",
+        "fallbackLog",
+        "reviewerActionLog",
+        "signature",
+        "extractionModelHash",
+        "extractionPromptHash",
+        "inputHashLineage",
+        "outputHashLineage"
+      ],
+      "adapterFields": [
+        "adapterId",
+        "adapterHash",
+        "adapterManifestHash",
+        "adapterBaseModel"
+      ]
+    },
+    "approvedProfileIds": ["approved_discrete"],
+    "prototypeProfileIds": [
+      "hybrid_retrieval_only",
+      "heuristic_only",
+      "ocr_enabled_review",
+      "unified_gemma_staged",
+      "unified_gemma_full_document"
+    ]
+  }
+}

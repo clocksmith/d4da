@@ -1,0 +1,26 @@
+--- src/gpu/kernels/attention_streaming.wgsl
++++ src/gpu/kernels/attention_streaming_f16.wgsl
+@@ -30,10 +30,10 @@
+ }
+ 
+ @group(0) @binding(0) var<uniform> u: Uniforms;
+-@group(0) @binding(1) var<storage, read> Q: array<f32>;
+-@group(0) @binding(2) var<storage, read> K: array<f32>;
+-@group(0) @binding(3) var<storage, read> V: array<f32>;
+-@group(0) @binding(4) var<storage, read_write> output: array<f32>;
++@group(0) @binding(1) var<storage, read> Q: array<f16>;
++@group(0) @binding(2) var<storage, read> K: array<f16>;
++@group(0) @binding(3) var<storage, read> V: array<f16>;
++@group(0) @binding(4) var<storage, read_write> output: array<f16>;
+ @group(0) @binding(5) var<storage, read> kv_len_buffer: array<u32>;
+ @group(0) @binding(6) var<storage, read> page_table: array<u32>;
+ 
+@@ -108,7 +108,7 @@
+     var q_local: array<f32, MAX_HEAD_DIM>;
+     let q_offset = query_pos * num_heads * head_dim + head_idx * head_dim;
+     for (var d: u32 = 0u; d < head_dim; d = d + 1u) {
+-        q_local[d] = Q[q_offset + d];
++        q_local[d] = f32(Q[q_offset + d]);
+     }
+ 
+     var max_score: f32 = -3.402823e+38;
