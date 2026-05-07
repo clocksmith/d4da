@@ -20,7 +20,7 @@
   const TWINKLE_RATE = 0.006;   // probability per cell per tick of a fresh twinkle
   const TWINKLE_DECAY = 0.94;   // per tick
   const BASE_INTENSITY = 0.08;
-  const MAX_CELL_ALPHA = 0.16;
+  const MAX_CELL_ALPHA = 0.208;
   const PULSE_DECAY = 0.96;     // per tick toward 1.0
 
   const cards = []; // { host, canvas, ctx, w, h, cols, rows, twinkle, mountedAt, ro }
