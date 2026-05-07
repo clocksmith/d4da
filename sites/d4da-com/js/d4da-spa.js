@@ -761,8 +761,8 @@
   function installArrivalFlipObserver() {
     if (!shell.detail || typeof MutationObserver !== 'function') return;
     const observer = new MutationObserver(function() {
-      const visible = shell.detail.classList.contains('visible') && !shell.detail.hidden;
-      if (!visible) return;
+      const mounted = !shell.detail.hidden;
+      if (!mounted) return;
       const stashed = consumeStashedFlip();
       if (!stashed) return;
       if (!applyFlipFromRect(stashed)) return;
