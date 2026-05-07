@@ -13,13 +13,15 @@
     typeof global.matchMedia === 'function' &&
     global.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const TARGET_FPS = 24;
+  const TARGET_FPS = 12;
   const FRAME_MS = 1000 / TARGET_FPS;
-  const CELL_PX = 12;
-  const TWINKLE_RATE = 0.04;    // probability per cell per tick of a fresh twinkle
-  const TWINKLE_DECAY = 0.9;    // per tick
-  const BASE_INTENSITY = 0.5;
-  const PULSE_DECAY = 0.92;     // per tick toward 1.0
+  const CELL_PX = 16;
+  const MOTION_SPEED = 0.28;
+  const TWINKLE_RATE = 0.006;   // probability per cell per tick of a fresh twinkle
+  const TWINKLE_DECAY = 0.94;   // per tick
+  const BASE_INTENSITY = 0.08;
+  const MAX_CELL_ALPHA = 0.16;
+  const PULSE_DECAY = 0.96;     // per tick toward 1.0
 
   const cards = []; // { host, canvas, ctx, w, h, cols, rows, twinkle, mountedAt, ro }
   let pulseFactor = 1;
@@ -121,11 +123,11 @@
     ctx.clearRect(0, 0, w, h);
 
     const accent = readAccentRgb(card.host);
-    const t = nowMs * 0.001;
+    const t = nowMs * 0.001 * MOTION_SPEED;
     const cols = card.cols;
     const rows = card.rows;
     const twink = card.twinkle;
-    const sinceMount = Math.min(1, (nowMs - card.mountedAt) / 480);
+    const sinceMount = Math.min(1, (nowMs - card.mountedAt) / 1200);
     const fadeIn = sinceMount * sinceMount * (3 - 2 * sinceMount); // smoothstep
 
     for (let cy = 0; cy < rows; cy++) {
@@ -136,20 +138,20 @@
         const reveal = clamp01((fadeIn - diagonal) * 1.4 + 0.05);
         if (reveal <= 0.01) continue;
         // Idle value noise (slow drift)
-        const n = noise(cx * 0.7, cy * 0.7, t * 0.45);
+        const n = noise(cx * 0.7, cy * 0.7, t * 0.2);
         // Sparse twinkle
         if (twink[i] < 0.05 && Math.random() < TWINKLE_RATE * pulseFactor) {
-          twink[i] = 0.7 + Math.random() * 0.3;
+          twink[i] = 0.16 + Math.random() * 0.12;
         }
         twink[i] *= TWINKLE_DECAY;
         const intensity =
-          (BASE_INTENSITY * (0.5 + n * 0.5) + twink[i] * 0.7) *
+          (BASE_INTENSITY * (0.5 + n * 0.5) + twink[i] * 0.22) *
           pulseFactor *
           reveal;
         if (intensity <= 0.005) continue;
         ctx.fillStyle =
           'rgba(' + accent[0] + ',' + accent[1] + ',' + accent[2] + ',' +
-          intensity.toFixed(3) + ')';
+          Math.min(MAX_CELL_ALPHA, intensity).toFixed(3) + ')';
         const x = cx * CELL_PX;
         const y = cy * CELL_PX;
         // Slightly inset so cells don't merge into a wash.
@@ -188,7 +190,7 @@
   }
 
   function pulse() {
-    pulseFactor = Math.min(4, pulseFactor + 2.4);
+    pulseFactor = Math.min(2, pulseFactor + 0.75);
     // Reseed twinkles so the pulse reads as a fresh shimmer wave, not
     // just a brightness ramp.
     for (let i = 0; i < cards.length; i++) {
@@ -197,7 +199,7 @@
       const t = card.twinkle;
       if (!t) continue;
       for (let k = 0; k < t.length; k++) {
-        if (Math.random() < 0.06) t[k] = 0.6 + Math.random() * 0.4;
+        if (Math.random() < 0.018) t[k] = 0.16 + Math.random() * 0.12;
       }
     }
   }
