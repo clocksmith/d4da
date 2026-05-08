@@ -15,6 +15,7 @@ This file owns **agent execution behavior**: how to scope changes, how to descri
 - [`docs/WEB_COMPONENT_STYLE_GUIDE.md`](./docs/WEB_COMPONENT_STYLE_GUIDE.md) — read for `src/presentation/ui.tsx`, shared UI primitives, and the styling layer.
 - [`docs/INTEGRATIONS_STYLE_GUIDE.md`](./docs/INTEGRATIONS_STYLE_GUIDE.md) — read for inference, OCR, supported-path runtime, workers, providers, and browser WebGPU integration.
 - [`docs/supported-path.md`](./docs/supported-path.md) — current approved product path.
+- [`docs/training-pipeline.md`](./docs/training-pipeline.md) — read for source-window selection, teacher distillation, eval corpus policy, LoRA dataset creation, adapter candidate evaluation, and adapter lineage.
 
 When this file and the style guides disagree, the code is the executable source of truth and the docs must be updated immediately. The split: `AGENTS.md` says how to *behave*; `STYLE_GUIDE.md` routes to the code-shape guides.
 
