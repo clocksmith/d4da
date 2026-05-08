@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>D4DA | About</title>
-  <meta name="description" content="D4DA is an AI company building local-first legal workflow products, browser-native inference systems, and developer runtime infrastructure.">
+  <meta name="description" content="D4DA builds the local-first AI runtime, training, evaluation, and inference stack behind multiple privacy-sensitive AI products.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <style>
     :root {
@@ -310,27 +310,6 @@
       overflow-wrap: anywhere;
     }
 
-    .contact-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      flex-wrap: wrap;
-      padding: 24px 0 0;
-    }
-
-    .contact-strip p {
-      margin: 0;
-      color: var(--fg-dim);
-    }
-
-    .contact-actions {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
     @media (max-width: 760px) {
       .page {
         width: min(100% - 24px, 1120px);
@@ -373,11 +352,12 @@
       <section class="hero" aria-labelledby="about-title">
         <div>
           <h1 id="about-title">
-            <span>We build local first AI systems.</span>
+            <span>We build the local-first AI runtime behind multiple products.</span>
           </h1>
           <p class="hero-copy">
-            D4DA develops browser-native AI/runtime work across legal workflows, model inference, developer tooling,
-            agent systems, and durable data interfaces.
+            D4DA is the company and Google Cloud account domain. Its core software is a browser-native AI training,
+            evaluation, and inference stack for privacy-sensitive workflows. Valera is the legal review application
+            built on that stack.
           </p>
         </div>
       </section>
@@ -385,18 +365,78 @@
       <section class="band" aria-labelledby="business-title">
         <div class="section-grid">
           <div>
-            <h2 id="business-title">Product focus</h2>
+            <h2 id="business-title">Core infrastructure</h2>
           </div>
           <div class="items">
-            <article class="item">
-              <span class="item-label">Current product</span>
-              <span class="item-title">Valera</span>
+            <a class="item" href="/infra/">
+              <span class="item-label">Core platform</span>
+              <span class="item-title">D4DA runtime</span>
               <p>
-                Valera is D4DA's pre-launch legal workflow product for law firms and legal teams, combining local-first
-                model execution, structured matter review, privilege and redaction analysis, grounded summaries, and
-                human-approved review artifacts.
+                Local-first training, evaluation, distillation, benchmark, inference, and deployment stack for
+                privacy-sensitive AI products.
               </p>
-            </article>
+            </a>
+            <a class="item" href="https://www.npmjs.com/package/doppler-gpu">
+              <span class="item-label">NPM package</span>
+              <span class="item-title">Doppler</span>
+              <p>
+                Browser-native WebGPU inference engine used across D4DA's local-first AI stack.
+              </p>
+            </a>
+            <a class="item" href="https://www.npmjs.com/package/doe-gpu">
+              <span class="item-label">NPM package</span>
+              <span class="item-title">Doe</span>
+              <p>
+                Zig-first WebGPU runtime for Node.js, Bun, Deno, and hardware-oriented execution paths.
+              </p>
+            </a>
+            <a class="item" href="/c/">
+              <span class="item-label">Cerebras checks</span>
+              <span class="item-title">CSL receipts</span>
+              <p>
+                Browser-to-Cerebras verification receipts using Gemma 4 and Qwen evidence.
+              </p>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" aria-labelledby="products-title">
+        <div class="section-grid">
+          <div>
+            <h2 id="products-title">Public products</h2>
+          </div>
+          <div class="items">
+            <a class="item" href="https://valera.systems">
+              <span class="item-label">Legal review</span>
+              <span class="item-title">Valera</span>
+              <p>Legal review application built on D4DA's local-first AI runtime.</p>
+            </a>
+            <a class="item" href="/harbor/">
+              <span class="item-label">Disclosure control</span>
+              <span class="item-title">Harbor</span>
+              <p>Packet review workbench for policy findings, release checks, and evidence receipts.</p>
+            </a>
+            <a class="item" href="https://m3t4.ai">
+              <span class="item-label">Verified compute</span>
+              <span class="item-title">m3t4.ai</span>
+              <p>Public-facing arena and receipt surface for verified WebGPU compute.</p>
+            </a>
+            <a class="item" href="https://gamma-web-game.web.app/">
+              <span class="item-label">Model behavior</span>
+              <span class="item-title">Gamma</span>
+              <p>Browser game and comparison surface for model behavior experiments.</p>
+            </a>
+            <a class="item" href="https://replo.id">
+              <span class="item-label">Agent system</span>
+              <span class="item-title">Reploid</span>
+              <p>Browser agent system with explicit state and tool use.</p>
+            </a>
+            <a class="item" href="https://data.d4da.com">
+              <span class="item-label">Data memory</span>
+              <span class="item-title">data.d4da.com</span>
+              <p>Durable data comparison and memory surface.</p>
+            </a>
           </div>
         </div>
       </section>
@@ -404,43 +444,15 @@
       <section class="band" aria-labelledby="cloud-title">
         <div class="section-grid">
           <div>
-            <h2 id="cloud-title">Training, evaluation, and deployment support</h2>
+            <h2 id="cloud-title">Development cloud use</h2>
           </div>
           <div class="section-copy">
             <p>
               D4DA uses Google Cloud, Gemini, Claude, and ChatGPT for synthetic data generation, labeling assistance,
-              evaluation, distillation, benchmark creation, and training workflows, while its products are designed to
-              run with local AI for privacy-sensitive deployment.
+              evaluation, distillation, benchmark creation, and model training. D4DA products are designed to run
+              local-first in privacy-sensitive deployments, with cloud inference available only when customer policy
+              allows it.
             </p>
-            <p>
-              The product is designed for privacy-sensitive legal environments: local-first inference where required,
-              with cloud inference and evaluation paths when a firm's data policy allows it.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section class="band" aria-labelledby="assets-title">
-        <div class="section-grid">
-          <div>
-            <h2 id="assets-title">Products and runtime stack</h2>
-          </div>
-          <div class="items">
-            <a class="item" href="https://valera.systems">
-              <span class="item-label">Product Site</span>
-              <span class="item-title">Valera</span>
-              <p>Legal workflow product from D4DA.</p>
-            </a>
-            <a class="item" href="https://www.npmjs.com/package/doppler-gpu">
-              <span class="item-label">NPM Package</span>
-              <span class="item-title">doppler-gpu</span>
-              <p>Browser-native WebGPU inference engine used in D4DA's local-first AI stack.</p>
-            </a>
-            <a class="item" href="https://www.npmjs.com/package/doe-gpu">
-              <span class="item-label">NPM Package</span>
-              <span class="item-title">doe-gpu</span>
-              <p>Zig-first WebGPU runtime for Node.js, Bun, and Deno execution paths outside the browser.</p>
-            </a>
           </div>
         </div>
       </section>
@@ -480,13 +492,6 @@
                   <a class="person-email" href="mailto:hailey@d4da.com">hailey@d4da.com</a>
                 </div>
               </article>
-            </div>
-            <div class="contact-strip">
-              <p>Contact us directly.</p>
-              <div class="contact-actions">
-                <a class="pill-link" href="mailto:anthony@d4da.com">anthony@d4da.com</a>
-                <a class="pill-link" href="mailto:hailey@d4da.com">hailey@d4da.com</a>
-              </div>
             </div>
           </div>
         </div>
