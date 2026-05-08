@@ -422,11 +422,13 @@ function columboRuntimePathsPlugin(buildKind: BuildKind) {
         }
 
         for (const packet of HARBOR_SAMPLE_PACKETS) {
-          const relative = packet.sourcePath.replace(/^\//, "");
-          const source = path.join(appRoot, relative);
-          const destination = path.join(outDir, relative);
-          await mkdir(path.dirname(destination), { recursive: true });
-          await copyFile(source, destination);
+          for (const assetPath of [packet.sourcePath, packet.replayManifest]) {
+            const relative = assetPath.replace(/^\//, "");
+            const source = path.join(appRoot, relative);
+            const destination = path.join(outDir, relative);
+            await mkdir(path.dirname(destination), { recursive: true });
+            await copyFile(source, destination);
+          }
         }
 
         const dopplerSrcSource = path.join(dopplerRoot, "src");
