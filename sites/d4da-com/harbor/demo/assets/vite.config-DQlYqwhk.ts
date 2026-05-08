@@ -157,16 +157,22 @@ function createRuntimePathMiddleware(): Connect.NextHandleFunction {
   };
 }
 
-function rewriteBuiltHtml(html: string, { dropManifest = false } = {}) {
+function normalizeAssetBase(assetBase = "/") {
+  const base = String(assetBase || "/");
+  return base.endsWith("/") ? base : `${base}/`;
+}
+
+function rewriteBuiltHtml(html: string, { dropManifest = false, assetBase = "/" } = {}) {
+  const base = normalizeAssetBase(assetBase);
   let out = html
-    .replace(/<link rel="icon" href="[^"]*" type="image\/svg\+xml"\s*\/?>/i, '<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">')
-    .replace(/<link rel="apple-touch-icon" href="[^"]*"\s*\/?>/i, '<link rel="apple-touch-icon" href="/icons/icon-192.png">');
+    .replace(/<link rel="icon" href="[^"]*" type="image\/svg\+xml"\s*\/?>/i, `<link rel="icon" href="${base}icons/icon.svg" type="image/svg+xml">`)
+    .replace(/<link rel="apple-touch-icon" href="[^"]*"\s*\/?>/i, `<link rel="apple-touch-icon" href="${base}icons/icon-192.png">`);
   if (dropManifest) {
     // Marketing surface ships no PWA manifest (intentional split from the
     // app surface). Strip the link entirely so browsers don't 404 on it.
     out = out.replace(/<link rel="manifest" href="[^"]*"\s*\/?>\s*/i, "");
   } else {
-    out = out.replace(/<link rel="manifest" href="[^"]*"\s*\/?>/i, '<link rel="manifest" href="/manifest.json">');
+    out = out.replace(/<link rel="manifest" href="[^"]*"\s*\/?>/i, `<link rel="manifest" href="${base}manifest.json">`);
   }
   return out;
 }
@@ -401,7 +407,10 @@ function columboRuntimePathsPlugin(buildKind: BuildKind) {
         const promoted = path.join(outDir, "index.html");
         await rename(built, promoted);
         await rm(path.join(outDir, "apps"), { recursive: true, force: true });
-        const builtHtml = rewriteBuiltHtml(await readFile(promoted, "utf8"), { dropManifest: true });
+        const builtHtml = rewriteBuiltHtml(await readFile(promoted, "utf8"), {
+          dropManifest: true,
+          assetBase: "/harbor/demo/",
+        });
         await writeFile(promoted, builtHtml);
 
         for (const relativePath of STATIC_PUBLIC_FILES) {
@@ -595,7 +604,7 @@ export default defineConfig(({ mode }) => {
           : COMBINED_INPUTS;
 
   return {
-    base: "/",
+    base: buildKind === "harbor-demo" ? "/harbor/demo/" : "/",
     build: {
       emptyOutDir: true,
       outDir,

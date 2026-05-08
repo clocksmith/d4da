@@ -2,12 +2,10 @@
 // d4da/sites/d4da-com/harbor/demo/ so a D4DA `npm run deploy:world`
 // publishes the latest Harbor demo bundle.
 //
-// The Harbor demo build is owned by the Columbo repo. Run
-//   (cd ../columbo && npm run build:harbor-demo)
-// before this sync. This script only copies bytes — it does no
-// transformation. Harbor copy and routing live entirely in the
-// columbo source.
+// The Harbor demo build is owned by the Columbo repo. This script runs that
+// build and then copies the generated bundle into the D4DA world host.
 
+import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +19,7 @@ const harborTargetRoot = path.resolve(worldRoot, 'harbor/demo');
 
 function ensureExists(targetPath) {
   if (!existsSync(targetPath)) {
-    throw new Error(`Missing required source path: ${targetPath}. Run \`(cd ../columbo && npm run build:harbor-demo)\` first.`);
+    throw new Error(`Missing required source path: ${targetPath}.`);
   }
 }
 
@@ -41,8 +39,17 @@ function syncDirectory(sourcePath, targetPath) {
   console.log(`synced ${path.relative(repoRoot, sourcePath)} -> ${path.relative(repoRoot, targetPath)}`);
 }
 
+function buildHarborDemo() {
+  ensureExists(columboRoot);
+  execFileSync('npm', ['run', 'build:harbor-demo'], {
+    cwd: columboRoot,
+    stdio: 'inherit',
+  });
+}
+
 function main() {
   ensureExists(columboRoot);
+  buildHarborDemo();
   ensureExists(harborSourceRoot);
   syncDirectory(harborSourceRoot, harborTargetRoot);
 }
