@@ -487,11 +487,12 @@ export class MeshSignaling {
         }));
         break;
 
-      case 'mesh-pong':
+      case 'mesh-pong': {
         // Update last seen
         const peer = this.peers.get(message.from);
         if (peer) peer.lastSeen = Date.now();
         break;
+      }
 
       case 'mesh-query':
         if (message.seeking === this.peerId) {

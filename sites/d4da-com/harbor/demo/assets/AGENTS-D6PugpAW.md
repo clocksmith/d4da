@@ -92,6 +92,16 @@ UI layer does not cover, extend `src/presentation/ui.tsx` instead of bypassing i
 - For OCR changes, run at least:
   - `node --test tests/unit/ocr-pipeline.test.js`
 
+## Git Boundary And Sync Receipts
+
+- Commit training artifacts only when they are the historical record:
+  promotion manifests, verified promoted JSONL rows, adapter lineage manifests,
+  docs, and scripts.
+- Keep corpora drafts, raw datasets, model binaries, caches, generated evals,
+  and run outputs out of git through `.gitignore` or an out-of-tree path.
+- End each repository sync message with one receipt word: `pushed`,
+  `unchanged`, or `blocked`, plus the concrete ref or blocker.
+
 ## No effort, size, or duration framing
 
 The rule is about **scope description**, not just time. The natural urge is to communicate *how much work* something is — through time units, size adjectives, or pacing words. All three channels are banned. Describe **what** the work is, never **how much** it is.

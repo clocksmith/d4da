@@ -366,13 +366,14 @@ export class EPAFetcher {
         }
         break;
 
-      case 'historical':
+      case 'historical': {
         sourceUrl = `https://www.airnowapi.org/aq/observation/zipCode/historical/`;
         const today = new Date();
         const startDate = params.startDate ?? new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
         const endDate = params.endDate ?? today.toISOString().split('T')[0];
         pointsResult = await this.getHistoricalByZip(zipCode, startDate, endDate);
         break;
+      }
 
       case 'forecast':
         sourceUrl = `https://www.airnowapi.org/aq/forecast/zipCode/`;
