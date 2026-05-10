@@ -438,12 +438,15 @@ export function usePerformanceMetrics() {
     let memoryMB: number | undefined;
     let memoryLimitMB: number | undefined;
 
-    // @ts-expect-error - performance.memory is non-standard
-    if (performance.memory) {
-      // @ts-expect-error
-      memoryMB = performance.memory.usedJSHeapSize / (1024 * 1024);
-      // @ts-expect-error
-      memoryLimitMB = performance.memory.jsHeapSizeLimit / (1024 * 1024);
+    const performanceWithMemory = performance as Performance & {
+      memory?: {
+        usedJSHeapSize: number;
+        jsHeapSizeLimit: number;
+      };
+    };
+    if (performanceWithMemory.memory) {
+      memoryMB = performanceWithMemory.memory.usedJSHeapSize / (1024 * 1024);
+      memoryLimitMB = performanceWithMemory.memory.jsHeapSizeLimit / (1024 * 1024);
     }
 
     setMetrics({

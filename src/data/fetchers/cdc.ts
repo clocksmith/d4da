@@ -378,27 +378,30 @@ export function createDemoCDCData(
     let value: number;
 
     switch (datasetType) {
-      case 'ili':
+      case 'ili': {
         // ILI rates: 1-7% with seasonal pattern (peaks in winter)
         const seasonalFactor = Math.cos((weekOfYear - 4) * (2 * Math.PI / 52));
         value = 2.5 + 2 * seasonalFactor + (Math.random() - 0.5) * 0.5;
         value = Math.max(0.5, Math.min(8, value));
         break;
+      }
 
-      case 'covid':
+      case 'covid': {
         // COVID cases: wave pattern with decay
         const wavePhase = (i / 52) * 2 * Math.PI;
         const decay = Math.exp(-i / 200);
         value = 50000 * (1 + Math.sin(wavePhase)) * decay + Math.random() * 5000;
         value = Math.max(0, Math.round(value));
         break;
+      }
 
-      case 'mortality':
+      case 'mortality': {
         // Mortality: baseline ~60K/week with seasonal variation
         const mortalitySeasonal = Math.cos((weekOfYear - 4) * (2 * Math.PI / 52));
         value = 60000 + 5000 * mortalitySeasonal + (Math.random() - 0.5) * 2000;
         value = Math.max(50000, Math.round(value));
         break;
+      }
 
       default:
         value = Math.random() * 100;

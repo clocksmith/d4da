@@ -154,6 +154,7 @@ function installMockWebSocket(factory?: (url: string) => MockWebSocket): void {
         mockWebSocketInstance = mock;
         return mock as any;
       }
+      // eslint-disable-next-line @typescript-eslint/no-this-alias -- tests need access to the constructed mock socket instance.
       mockWebSocketInstance = this;
     }
   };

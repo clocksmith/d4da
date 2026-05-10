@@ -348,7 +348,7 @@ export class SignalingClient {
           this.handlers.onRegistered?.(message.peerId as PeerId);
           break;
 
-        case 'providers':
+        case 'providers': {
           const callback = this.pendingProviderRequests.get(message.contentHash);
           if (callback) {
             this.pendingProviderRequests.delete(message.contentHash);
@@ -359,6 +359,7 @@ export class SignalingClient {
             message.providers as PeerId[]
           );
           break;
+        }
 
         case 'offer':
           this.handlers.onOffer?.(message.from as PeerId, message.sdp);

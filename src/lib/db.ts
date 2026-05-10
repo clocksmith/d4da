@@ -48,7 +48,10 @@ export interface ContentStats {
 
 export class DatabaseService {
   private worker: Worker;
-  private pending = new Map<string, { resolve: Function; reject: Function }>();
+  private pending = new Map<string, {
+    resolve: (value: unknown) => void;
+    reject: (reason?: unknown) => void;
+  }>();
   private initPromise: Promise<void> | null = null;
 
   constructor() {
@@ -82,7 +85,10 @@ export class DatabaseService {
   private send<T>(type: string, payload: any = {}, transfer: Transferable[] = []): Promise<T> {
     const id = crypto.randomUUID();
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
+      this.pending.set(id, {
+        resolve: (value: unknown) => resolve(value as T),
+        reject,
+      });
       try {
         this.worker.postMessage({ id, type, payload }, transfer as any);
       } catch (e) {

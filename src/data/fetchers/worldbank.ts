@@ -511,30 +511,33 @@ export function createDemoWorldBankData(
     let value: number;
 
     switch (indicatorType) {
-      case 'gdp':
+      case 'gdp': {
         // Global GDP growing from ~$50T to ~$100T over 30 years
         const gdpBase = 50e12;
         const gdpGrowth = Math.pow(1.035, years - i);
         value = gdpBase * gdpGrowth * (1 + (Math.random() - 0.5) * 0.05);
         break;
+      }
 
-      case 'gdp_growth':
+      case 'gdp_growth': {
         // GDP growth typically 2-5% with occasional recessions
         const isRecession = (years - i) % 10 === 8;  // Recession every ~10 years
         value = isRecession ? -2 + Math.random() * 2 : 2.5 + Math.random() * 3;
         break;
+      }
 
       case 'inflation':
         // Inflation typically 1-4% with occasional spikes
         value = 2 + Math.sin((years - i) * 0.3) * 1.5 + Math.random() * 1;
         break;
 
-      case 'population':
+      case 'population': {
         // World population growing from ~6B to ~8B
         const popBase = 6e9;
         const popGrowth = Math.pow(1.012, years - i);
         value = popBase * popGrowth;
         break;
+      }
 
       default:
         value = Math.random() * 100;
