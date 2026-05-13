@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "familyId": "concept-graph",
+  "version": "v0",
+  "updatedAt": "2026-05-10",
+  "ownedArtifacts": [
+    {
+      "artifactId": "runtime.concept_graph.decomposer_manifest_v0",
+      "path": "assets/models/concept-graph-decomposer-v0/manifest.json",
+      "sha256": "f097deb27c416f9562c5eb8f0d4f81d45c55704ece4899244576f4cf7fc0fd3d",
+      "class": "runtime-model",
+      "role": "ConceptGraph decomposer model manifest"
+    },
+    {
+      "artifactId": "runtime.concept_graph.decomposer_model_v0",
+      "path": "assets/models/concept-graph-decomposer-v0/model.json",
+      "sha256": "2c0cd81c70479459425859bd83ab54e3f03e8ecb10c10b7d76dcb49e34c6b884",
+      "class": "runtime-model",
+      "role": "ConceptGraph learned decomposer model"
+    },
+    {
+      "artifactId": "train.concept_graph.corpus_v0",
+      "path": "assets/training/concept-graph/corpus.v0.jsonl",
+      "sha256": "6f4e722b17ff2a707bda5a4dc5e7f32d12500f72284174da5905913d203af563",
+      "class": "training-input",
+      "role": "ConceptGraph decomposer training corpus"
+    }
+  ],
+  "sharedArtifacts": [
+    {
+      "artifactId": "runtime.concept_graph.rules_v0",
+      "path": "assets/concept-graph/decomposition-rules.v0.json",
+      "sha256": "d64c3e9a446e5b06c001142e0b8ecf36153145c7d7ee1e8dc4736d8a5e486c7b",
+      "class": "runtime-control",
+      "role": "Rule-based ConceptGraph decomposer safety path"
+    }
+  ],
+  "ownedDirectories": [
+    "assets/model-families/concept-graph/v0"
+  ],
+  "notes": [
+    "ConceptGraph family owns the learned decomposer and its rule-seeded training corpus.",
+    "The runtime can use this model when loaded; rules remain a validated safety path on model miss."
+  ]
+}

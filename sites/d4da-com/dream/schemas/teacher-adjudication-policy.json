@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/teacher-adjudication-policy.json",
+  "title": "Dream teacher adjudication policy",
+  "description": "Schema for assets/training/teacher-distillation/adjudication-policy.v0.json. Defines label-source classes, per-stage adjudication thresholds, second-teacher personas, human override policy, and promotion rules for teacher-distillation rows.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "policyId",
+    "labelSourceClasses",
+    "mode",
+    "modeChoices",
+    "stages",
+    "secondTeacherPersonas",
+    "humanOverridePolicy",
+    "promotionRules",
+    "ratchet"
+  ],
+  "definitions": {
+    "stagePolicy": {
+      "type": "object",
+      "required": ["minAdjudicatedFraction", "maxSingleSourceFraction", "rationale"],
+      "properties": {
+        "minAdjudicatedFraction": { "type": "number", "minimum": 0, "maximum": 1 },
+        "maxSingleSourceFraction": { "type": "number", "minimum": 0, "maximum": 1 },
+        "rationale": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    }
+  },
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "policyId": { "type": "string", "minLength": 1 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "description": { "type": "string" },
+    "labelSourceClasses": {
+      "type": "object",
+      "required": ["adjudicated", "singleSource"],
+      "properties": {
+        "adjudicated": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "singleSource": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    },
+    "mode": { "type": "string", "enum": ["off", "warn", "strict"] },
+    "modeChoices": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["off", "warn", "strict"] },
+      "uniqueItems": true
+    },
+    "modeNotes": { "type": "string" },
+    "stages": {
+      "type": "object",
+      "required": [
+        "intent_projector",
+        "synthesis",
+        "compose",
+        "bridge",
+        "ui_compose",
+        "ui_energy"
+      ],
+      "additionalProperties": { "$ref": "#/definitions/stagePolicy" }
+    },
+    "secondTeacherPersonas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["teacherId", "providerKind", "role", "distinctFromPrimary", "reviewFocus"],
+        "properties": {
+          "teacherId": { "type": "string", "minLength": 1 },
+          "providerKind": { "type": "string", "minLength": 1 },
+          "role": { "type": "string", "minLength": 1 },
+          "distinctFromPrimary": { "type": "boolean" },
+          "reviewFocus": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "humanOverridePolicy": {
+      "type": "object",
+      "required": [
+        "humanCorrectionOverridesDistilled",
+        "requiresReviewReceipt",
+        "overrideSources",
+        "appliesBeforeExport"
+      ],
+      "properties": {
+        "humanCorrectionOverridesDistilled": { "type": "boolean" },
+        "requiresReviewReceipt": { "type": "boolean" },
+        "overrideSources": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "appliesBeforeExport": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "promotionRules": {
+      "type": "object",
+      "required": [
+        "strictPromotionRequiresAdjudicatorResponse",
+        "consensusRequiresAdjudicatorResponse",
+        "unresolvedRoutesToHumanReview",
+        "exportRequiresValidationOk"
+      ],
+      "additionalProperties": { "type": "boolean" }
+    },
+    "ratchet": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["step", "trigger", "action"],
+        "properties": {
+          "step": { "type": "string", "minLength": 1 },
+          "trigger": { "type": "string", "minLength": 1 },
+          "action": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

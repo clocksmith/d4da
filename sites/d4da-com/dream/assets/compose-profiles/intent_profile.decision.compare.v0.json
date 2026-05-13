@@ -1,0 +1,73 @@
+{
+  "profileId": "intent_profile.decision.compare.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:decision.compare"
+  ],
+  "activatesByGoalVerbs": [
+    "choose",
+    "compare",
+    "decide",
+    "select"
+  ],
+  "activatesByObjectTypes": [
+    "choice",
+    "decision",
+    "option",
+    "tradeoff"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "commute.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "couplesnight.xform.extract",
+      "boost": 0.465
+    },
+    {
+      "componentId": "dailybriefing.xform.extract",
+      "boost": 0.43
+    },
+    {
+      "componentId": "personalfeed.xform.extract",
+      "boost": 0.395
+    },
+    {
+      "componentId": "physicssandbox.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "podcast.xform.extract",
+      "boost": 0.325
+    },
+    {
+      "componentId": "studygroup.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "subscription.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "decision."
+    ]
+  },
+  "requiredComponents": [
+    "commute.xform.extract",
+    "couplesnight.xform.extract",
+    "dailybriefing.xform.extract",
+    "personalfeed.xform.extract"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "282b32f4ce825b560c7a0d5d8d0d7ce73775151000addbc9ca4187602c47408b"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:decision.compare; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

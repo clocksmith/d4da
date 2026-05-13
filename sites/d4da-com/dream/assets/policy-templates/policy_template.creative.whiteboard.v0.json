@@ -1,0 +1,303 @@
+{
+  "policyId": "policy_template.creative.whiteboard.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Capture_Screen",
+      "description": "Allow Capture.Screen for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Capture.Screen"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Clipboard_Read",
+      "description": "Allow Clipboard.Read for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Clipboard.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Contact_Pick",
+      "description": "Allow Contact.Pick for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Contact.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Display_Fullscreen",
+      "description": "Allow Display.Fullscreen for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Display.Fullscreen"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Display_Wake",
+      "description": "Allow Display.Wake for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Display.Wake"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.File_Save",
+      "description": "Allow File.Save for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "File.Save"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Notify",
+      "description": "Allow Notify for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Notify_Badge",
+      "description": "Allow Notify.Badge for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Notify.Badge"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Notify_System",
+      "description": "Allow Notify.System for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Notify.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Pack_Build",
+      "description": "Allow Pack.Build for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Pack.Build"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Pack_Import",
+      "description": "Allow Pack.Import for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Pack.Import"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Push_Subscribe",
+      "description": "Allow Push.Subscribe for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Push.Subscribe"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Sensor_Motion",
+      "description": "Allow Sensor.Motion for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Sensor.Motion"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Sensor_Orientation",
+      "description": "Allow Sensor.Orientation for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Sensor.Orientation"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Share_Handoff",
+      "description": "Allow Share.Handoff for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Share.Handoff"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Share_System",
+      "description": "Allow Share.System for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Share.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Speech_Speak",
+      "description": "Allow Speech.Speak for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Speech.Speak"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Storage_IndexedDB",
+      "description": "Allow Storage.IndexedDB for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Storage.IndexedDB"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Storage_Persist",
+      "description": "Allow Storage.Persist for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Storage.Persist"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Stream_Broadcast",
+      "description": "Allow Stream.Broadcast for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Stream.Broadcast"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.Sync_Periodic",
+      "description": "Allow Sync.Periodic for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "Sync.Periodic"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creative.whiteboard.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:creative.whiteboard.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:creative.whiteboard",
+    "riskClass": "low",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.Screen",
+      "Clipboard.Read",
+      "Compute.Run",
+      "Contact.Pick",
+      "Display.Fullscreen",
+      "Display.Wake",
+      "File.Save",
+      "Net.Fetch",
+      "Notify",
+      "Notify.Badge",
+      "Notify.System",
+      "Pack.Build",
+      "Pack.Import",
+      "Push.Subscribe",
+      "Sensor.Motion",
+      "Sensor.Orientation",
+      "Share.Handoff",
+      "Share.System",
+      "Speech.Speak",
+      "Storage.IndexedDB",
+      "Storage.Persist",
+      "Store.Read",
+      "Store.Write",
+      "Stream.Broadcast",
+      "Sync.Periodic",
+      "UI.Patch"
+    ],
+    "intentTypeId": "creative.whiteboard",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "e6e396f49c0ebeb0b477ee290eadfc9ba366e223589e5371270780150f88132c"
+    }
+  }
+}

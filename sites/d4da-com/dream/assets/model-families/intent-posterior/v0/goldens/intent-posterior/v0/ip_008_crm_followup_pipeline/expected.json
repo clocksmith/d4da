@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_008_crm_followup_pipeline",
+  "controls": {
+    "density": 0.68,
+    "layoutBias": "pipeline",
+    "tone": "assistive",
+    "interactionLevel": "medium",
+    "latencyBudgetMs": 1000,
+    "riskStrictness": "strict"
+  },
+  "atoms": [
+    {
+      "atomId": "goal.prioritize",
+      "probability": 0.92
+    },
+    {
+      "atomId": "goal.remind",
+      "probability": 0.91
+    },
+    {
+      "atomId": "goal.draft",
+      "probability": 0.89
+    }
+  ],
+  "capabilityRequirements": [
+    {
+      "effectType": "Compute.Run",
+      "required": true,
+      "weight": 0.94
+    },
+    {
+      "effectType": "Notify",
+      "required": true,
+      "weight": 0.89
+    },
+    {
+      "effectType": "Share.Handoff",
+      "required": false,
+      "weight": 0.58
+    },
+    {
+      "effectType": "Store.Read",
+      "required": true,
+      "weight": 0.92
+    },
+    {
+      "effectType": "Store.Write",
+      "required": true,
+      "weight": 0.91
+    }
+  ],
+  "uncertainty": {
+    "intent": 0.13,
+    "capability": 0.12,
+    "overall": 0.13
+  },
+  "semanticFeatures": {
+    "dim": 8
+  },
+  "provenance": {
+    "iphModelId": "iph.golden.v0.case008",
+    "iphInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "8888888888888888888888888888888888888888888888888888888888888888"
+    }
+  }
+}

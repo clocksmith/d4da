@@ -1,0 +1,57 @@
+{
+  "componentId": "microscheduler.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Microscheduler Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured microscheduler signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "microscheduler",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "eb639f78ae49bf796dc0002b9f3e27cd9b8bf29d199da84545204735846ec30f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "microscheduler.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "microscheduler.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:microscheduler",
+    "object:microscheduler",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:microscheduler",
+    "tag:xform"
+  ]
+}

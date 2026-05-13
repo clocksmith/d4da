@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/compose-profile.json",
+  "title": "ComposeProfile",
+  "description": "Declarative compose profile asset. A ComposeProfile carries data-only directives that the compose stage applies to ranked candidates and selected nodes: component boosts, namespace preferences, required components/tags, param defaults, and effect-arg templates. Activation is always explicit: test injection, TaskContract.frameRefs naming a composeProfileId, or a caller-supplied composeProfileRef. The runtime never infers a profile from text. Effect-arg templates must validate against manifest envelopes at apply time.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profileId", "schemaVersion", "provenance"],
+  "properties": {
+    "profileId": { "type": "string", "minLength": 8 },
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "activatesByFrameIds": {
+      "type": "array",
+      "description": "Optional. TaskFrame frameIds whose match by the intent projector activates this profile. Empty/absent means the profile is only activated by explicit caller injection (tests or composeProfileRef). This is the data-driven activation surface — it is never a keyword router on intent text.",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "activatesByGoalVerbs": {
+      "type": "array",
+      "description": "Optional. Verbs that must all appear in TaskContract.goalVerbs for this profile to activate as a fallback. Used together with activatesByObjectTypes when the embed model has drifted from the shipped task-frame asset and frameId-based activation can't be relied on. Activation is conjunctive: every listed verb must be present.",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "activatesByObjectTypes": {
+      "type": "array",
+      "description": "Optional. Object types that must all appear in TaskContract.objectTypes for this profile to activate as a fallback. Combined with activatesByGoalVerbs to define an intent-shape-based activation that is robust to embedding drift.",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "componentBoosts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["componentId", "boost"],
+        "properties": {
+          "componentId": { "type": "string", "minLength": 1 },
+          "boost": { "type": "number" }
+        }
+      }
+    },
+    "namespacePreferences": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requiredPrefix": { "type": "string", "minLength": 1 },
+        "allowedPrefixes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "excludedNamespaces": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "excludedComponentIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    },
+    "requiredComponents": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "requiredManifestTags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "paramDefaults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["componentId", "params"],
+        "properties": {
+          "componentId": { "type": "string", "minLength": 1 },
+          "params": { "type": "object" }
+        }
+      }
+    },
+    "effectArgTemplates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["componentId", "effectType", "args"],
+        "properties": {
+          "componentId": { "type": "string", "minLength": 1 },
+          "effectType": { "type": "string", "minLength": 1 },
+          "args": { "type": "object" },
+          "replaces": {
+            "type": "array",
+            "description": "Optional. Effect types on the same node to remove before applying this template (e.g., a Provider.Read template replacing a default Net.Fetch). All replacements must already be present in the manifest envelope; replacement is removal only.",
+            "items": { "type": "string", "minLength": 1 },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceHash", "version"],
+      "properties": {
+        "sourceHash": { "$ref": "#/$defs/hashRef" },
+        "version": { "type": "string", "minLength": 1 },
+        "notes": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "profileId": "intent_profile.feed.personal.consume.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:feed.personal.consume"
+  ],
+  "activatesByGoalVerbs": [
+    "consume",
+    "feed",
+    "follow"
+  ],
+  "activatesByObjectTypes": [
+    "feed",
+    "personalfeed",
+    "timeline"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "personalfeed.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "livefeed.xform.extract",
+      "boost": 0.465
+    },
+    {
+      "componentId": "personalfeed.xform.score",
+      "boost": 0.43
+    },
+    {
+      "componentId": "xform.feed.cluster",
+      "boost": 0.395
+    },
+    {
+      "componentId": "xform.feed.explain",
+      "boost": 0.36
+    },
+    {
+      "componentId": "personalfeed.source.collect",
+      "boost": 0.325
+    },
+    {
+      "componentId": "commute.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "couplesnight.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "feed.",
+      "livefeed.",
+      "personalfeed."
+    ]
+  },
+  "requiredComponents": [
+    "personalfeed.xform.extract",
+    "livefeed.xform.extract",
+    "personalfeed.xform.score",
+    "xform.feed.cluster"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "c395ab802048d9589325a857dcaf3b7efb812cfc290e44e5f04a39f536d7a34e"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:feed.personal.consume; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

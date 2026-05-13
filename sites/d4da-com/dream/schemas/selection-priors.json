@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/selection-priors.json",
+  "title": "SelectionPriors",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "priorsId",
+    "createdAt",
+    "intentTextHash",
+    "catalog",
+    "embedding",
+    "candidates",
+    "provenance"
+  ],
+  "properties": {
+    "priorsId": { "type": "string", "minLength": 8 },
+    "createdAt": { "type": "string", "description": "ISO timestamp used for provenance only." },
+    "intentTextHash": { "$ref": "#/$defs/hashRef" },
+    "catalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["indexHash", "partitionKey"],
+      "properties": {
+        "indexId": { "type": "string" },
+        "indexHash": { "$ref": "#/$defs/hashRef" },
+        "partitionKey": { "type": "string", "minLength": 8 },
+        "partitionDesc": { "type": "object", "description": "Optional human-readable descriptor; partitionKey is authoritative." }
+      }
+    },
+    "componentIndex": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["indexHash", "partitionKey"],
+      "properties": {
+        "indexId": { "type": "string" },
+        "indexHash": { "$ref": "#/$defs/hashRef" },
+        "partitionKey": { "type": "string", "minLength": 8 },
+        "partitionDesc": { "type": "object", "description": "Optional human-readable descriptor; partitionKey is authoritative." }
+      },
+      "description": "Runtime alias of catalog; kept for migration compatibility."
+    },
+    "intentPosteriorRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["posteriorId", "hash"],
+      "properties": {
+        "posteriorId": { "type": "string", "minLength": 8 },
+        "hash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "embedding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["embedModelId", "embedModelHash", "queryEmbeddingHash"],
+      "properties": {
+        "embedModelId": { "type": "string" },
+        "embedModelHash": { "$ref": "#/$defs/hashRef" },
+        "queryEmbeddingHash": { "$ref": "#/$defs/hashRef" },
+        "dim": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["candidateId", "componentId", "version", "score"],
+        "properties": {
+          "candidateId": { "type": "string", "description": "Canonical ID, typically componentId@version." },
+          "componentId": { "type": "string" },
+          "version": { "type": "string" },
+          "score": { "type": "number" },
+          "stage": { "type": "string", "enum": ["retrieve", "rerank", "operator", "synth"] },
+          "matchedParts": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "description": "ConceptGraph parts that caused the candidate to enter the retrieval union."
+          }
+        }
+      }
+    },
+    "operatorGraph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "nodes", "links"],
+      "properties": {
+        "schemaVersion": { "type": "integer", "minimum": 1 },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["nodeId", "operatorId", "componentId", "version", "score"],
+            "properties": {
+              "nodeId": { "type": "string" },
+              "operatorId": { "type": "string" },
+              "componentId": { "type": "string" },
+              "version": { "type": "string" },
+              "score": { "type": "number" }
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "reason"],
+            "properties": {
+              "from": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["nodeId", "portId"],
+                "properties": {
+                  "nodeId": { "type": "string" },
+                  "portId": { "type": "string" }
+                }
+              },
+              "to": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["nodeId", "portId"],
+                "properties": {
+                  "nodeId": { "type": "string" },
+                  "portId": { "type": "string" }
+                }
+              },
+              "reason": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "priors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["slot", "componentId", "version", "probability"],
+            "properties": {
+              "slot": { "type": "string" },
+              "componentId": { "type": "string" },
+              "version": { "type": "string" },
+              "probability": { "type": "number" }
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "probability"],
+            "properties": {
+              "from": { "type": "object", "additionalProperties": false, "required": ["slot", "portId"], "properties": { "slot": { "type": "string" }, "portId": { "type": "string" } } },
+              "to": { "type": "object", "additionalProperties": false, "required": ["slot", "portId"], "properties": { "slot": { "type": "string" }, "portId": { "type": "string" } } },
+              "probability": { "type": "number" }
+            }
+          }
+        },
+        "params": {
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": true }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selectionVersion"],
+      "properties": {
+        "selectionVersion": { "type": "string", "description": "Semantic version for selection pipeline behavior." },
+        "notes": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

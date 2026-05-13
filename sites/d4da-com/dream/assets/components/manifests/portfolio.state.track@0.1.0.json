@@ -1,0 +1,53 @@
+{
+  "componentId": "portfolio.state.track",
+  "version": "0.1.0",
+  "displayName": "Portfolio State Track",
+  "role": "state.track",
+  "description": "Tracks committed portfolio plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "portfolio",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "eabfbece0d5631ea3a58e1781e6496b93d530cb2a62d57b7ee043208de0b38a4"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "portfolio.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "portfolio.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:portfolio",
+    "object:portfolio",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:portfolio",
+    "tag:state"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "componentId": "subscription.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Subscription Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a subscription output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "subscription",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "6efff68975f669d87092d02debb4b0d7b8d17b0df2518d0657a2d4959023d333"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "subscription.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "subscription.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "UI.Patch",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "capability:state",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:handoff",
+    "namespace:subscription",
+    "object:handoff",
+    "object:subscription",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:subscription"
+  ]
+}

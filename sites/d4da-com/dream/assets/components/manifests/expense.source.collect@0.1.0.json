@@ -1,0 +1,56 @@
+{
+  "componentId": "expense.source.collect",
+  "version": "0.1.0",
+  "displayName": "Expense Source Collect",
+  "role": "source.collect",
+  "description": "Collects expense inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "expense",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "39cd742e1bfe3fe4564ac6c7ab42258b0701c416113158e5c3d2184caf6e7429"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "expense.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Store.Read",
+    "namespace:expense",
+    "object:expense",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:expense",
+    "tag:source"
+  ]
+}

@@ -1,0 +1,141 @@
+{
+  "policyId": "policy_template.communication.thread.compose.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:communication.thread.compose.allow.Clipboard_Write",
+      "description": "Allow Clipboard.Write for frame frame:communication.thread.compose.",
+      "when": {
+        "effectType": "Clipboard.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.thread.compose.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:communication.thread.compose.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.thread.compose.allow.File_Save",
+      "description": "Allow File.Save for frame frame:communication.thread.compose.",
+      "when": {
+        "effectType": "File.Save"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.thread.compose.allow.Notify",
+      "description": "Allow Notify for frame frame:communication.thread.compose.",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.thread.compose.allow.Notify_Badge",
+      "description": "Allow Notify.Badge for frame frame:communication.thread.compose.",
+      "when": {
+        "effectType": "Notify.Badge"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.thread.compose.allow.Pack_Import",
+      "description": "Allow Pack.Import for frame frame:communication.thread.compose.",
+      "when": {
+        "effectType": "Pack.Import"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.thread.compose.allow.Share_System",
+      "description": "Allow Share.System for frame frame:communication.thread.compose.",
+      "when": {
+        "effectType": "Share.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.thread.compose.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:communication.thread.compose.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.thread.compose.allow.Sync_Background",
+      "description": "Allow Sync.Background for frame frame:communication.thread.compose.",
+      "when": {
+        "effectType": "Sync.Background"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.thread.compose.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:communication.thread.compose.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:communication.thread.compose",
+    "riskClass": "low",
+    "effectTypes": [
+      "Clipboard.Write",
+      "Compute.Run",
+      "File.Save",
+      "Notify",
+      "Notify.Badge",
+      "Pack.Import",
+      "Share.System",
+      "Store.Write",
+      "Sync.Background",
+      "UI.Patch"
+    ],
+    "intentTypeId": "communication.thread.compose",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "03ada4e9f8fca7c405fa0727c783cb089f82939d208feaa946ac00e516f79df9"
+    }
+  }
+}

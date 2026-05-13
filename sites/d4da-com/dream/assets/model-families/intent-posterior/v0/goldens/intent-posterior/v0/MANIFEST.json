@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "intent-posterior-goldens.v0",
+  "version": "v0",
+  "updatedAt": "2026-02-24",
+  "totalCases": 10,
+  "cases": [
+    {
+      "caseId": "ip_001_friday_dinner_movie_no_pizza",
+      "description": "Friday night planner with explicit no-pizza constraint.",
+      "inputPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_001_friday_dinner_movie_no_pizza/input.json",
+      "expectedPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_001_friday_dinner_movie_no_pizza/expected.json"
+    },
+    {
+      "caseId": "ip_002_weekly_digest_save_share",
+      "description": "Weekly digest that must be ranked, saved, and shared.",
+      "inputPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_002_weekly_digest_save_share/input.json",
+      "expectedPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_002_weekly_digest_save_share/expected.json"
+    },
+    {
+      "caseId": "ip_003_offline_subway_pack",
+      "description": "Offline pack request with strict network constraints.",
+      "inputPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_003_offline_subway_pack/input.json",
+      "expectedPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_003_offline_subway_pack/expected.json"
+    },
+    {
+      "caseId": "ip_004_budget_trip_with_alerts",
+      "description": "Travel planning with price sensitivity and alerts.",
+      "inputPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_004_budget_trip_with_alerts/input.json",
+      "expectedPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_004_budget_trip_with_alerts/expected.json"
+    },
+    {
+      "caseId": "ip_005_subscription_compare_cancel",
+      "description": "Compare subscriptions and propose cancel actions.",
+      "inputPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_005_subscription_compare_cancel/input.json",
+      "expectedPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_005_subscription_compare_cancel/expected.json"
+    },
+    {
+      "caseId": "ip_006_study_group_schedule",
+      "description": "Coordinate study group planning and reminders.",
+      "inputPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_006_study_group_schedule/input.json",
+      "expectedPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_006_study_group_schedule/expected.json"
+    },
+    {
+      "caseId": "ip_007_data_import_chart_view",
+      "description": "Import local data, chart it, and persist view state.",
+      "inputPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_007_data_import_chart_view/input.json",
+      "expectedPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_007_data_import_chart_view/expected.json"
+    },
+    {
+      "caseId": "ip_008_crm_followup_pipeline",
+      "description": "CRM follow-up flow with outreach prioritization.",
+      "inputPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_008_crm_followup_pipeline/input.json",
+      "expectedPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_008_crm_followup_pipeline/expected.json"
+    },
+    {
+      "caseId": "ip_009_urgent_reminder_low_latency",
+      "description": "Urgent reminder flow with low latency budget.",
+      "inputPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_009_urgent_reminder_low_latency/input.json",
+      "expectedPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_009_urgent_reminder_low_latency/expected.json"
+    },
+    {
+      "caseId": "ip_010_family_plan_relaxed_risk",
+      "description": "Family plan request with relaxed risk profile and expressive tone.",
+      "inputPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_010_family_plan_relaxed_risk/input.json",
+      "expectedPath": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/ip_010_family_plan_relaxed_risk/expected.json"
+    }
+  ]
+}

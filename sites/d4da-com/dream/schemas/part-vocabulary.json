@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/part-vocabulary.json",
+  "title": "PartVocabulary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "createdAt", "parts"],
+  "properties": {
+    "schemaVersion": { "const": "dream.part_vocabulary.v0" },
+    "createdAt": { "type": "string" },
+    "parts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["partId", "kind", "source"],
+        "properties": {
+          "partId": { "type": "string", "minLength": 1 },
+          "kind": {
+            "type": "string",
+            "enum": ["capability", "role", "effect", "object", "tag", "namespace", "archetype"]
+          },
+          "source": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

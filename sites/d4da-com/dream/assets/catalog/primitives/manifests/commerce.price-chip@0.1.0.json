@@ -1,0 +1,65 @@
+{
+  "primitiveId": "commerce.price-chip",
+  "version": "0.1.0",
+  "displayName": "Price Chip",
+  "description": "Compact pill that renders a formatted monetary amount with optional prefix (e.g. 'from ') and suffix (e.g. '/mo'). Tabular-numerics for consistent alignment in lists.",
+  "tags": [
+    "commerce",
+    "domain",
+    "pill"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8416ac4394e0ed954cb4e32cc56f9fafe5662466fe3ae6820d59d81f07e36444"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "type": "number",
+          "description": "Numeric amount; rendered with two decimals."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency code rendered as a prefix (e.g. 'USD')."
+        },
+        "prefix": {
+          "type": "string",
+          "description": "Small prefix text rendered before the amount (e.g. 'from ')."
+        },
+        "suffix": {
+          "type": "string",
+          "description": "Small suffix text rendered after the amount (e.g. '/mo')."
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "default",
+            "positive",
+            "warning",
+            "danger",
+            "muted"
+          ],
+          "description": "Color treatment for the chip."
+        },
+        "size": {
+          "type": "string",
+          "enum": [
+            "sm",
+            "md"
+          ],
+          "description": "Visual scale; defaults to md."
+        }
+      }
+    },
+    "defaults": {
+      "tone": "default",
+      "size": "md"
+    }
+  }
+}

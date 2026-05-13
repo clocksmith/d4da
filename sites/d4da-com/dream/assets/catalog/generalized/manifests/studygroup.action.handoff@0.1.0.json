@@ -1,0 +1,62 @@
+{
+  "componentId": "studygroup.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Studygroup Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a studygroup output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "studygroup",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "43cef99536818476e18f377b27ad2427210fc1042bd6ff41b70a885ac3f6c5f3"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "studygroup.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "studygroup.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Pack.Import",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:collect",
+    "capability:handoff",
+    "capability:pack",
+    "capability:share",
+    "capability:state",
+    "effect:Pack.Import",
+    "effect:Store.Write",
+    "namespace:handoff",
+    "namespace:studygroup",
+    "object:handoff",
+    "object:studygroup",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:studygroup"
+  ]
+}

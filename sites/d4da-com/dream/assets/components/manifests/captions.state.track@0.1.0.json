@@ -1,0 +1,59 @@
+{
+  "componentId": "captions.state.track",
+  "version": "0.1.0",
+  "displayName": "Captions State Track",
+  "role": "state.track",
+  "description": "Tracks committed captions plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "captions",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "a9234869786cf85133480307526ff6f667230be46ffc3becb794108c47e3ff78"
+    },
+    "entry": "index.js",
+    "assets": [
+      "../_shared/flagship-panel.js"
+    ]
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "captions.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "captions.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Store.Write",
+    "namespace:captions",
+    "object:captions",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:captions",
+    "tag:dream",
+    "tag:state"
+  ]
+}

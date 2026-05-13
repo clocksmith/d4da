@@ -1,0 +1,57 @@
+{
+  "componentId": "expense.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Expense Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured expense signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "expense",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "95faf38cac477e90ac3f9456d4b1a537bc6475c181605e929385151516eaffe4"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "expense.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "expense.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:expense",
+    "object:expense",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:expense",
+    "tag:xform"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "version": "fixtures.directions.v0",
+  "note": "Demo fixture. A real system would call a directions API or local routing model.",
+  "routes": [
+    { "from": "restaurant", "to": "theater", "mode": "drive", "minutes": 18, "distanceKm": 5.3 }
+  ]
+}
+

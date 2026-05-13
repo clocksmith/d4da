@@ -1,0 +1,177 @@
+{
+  "policyId": "policy_template.decision.compare.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:decision.compare.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:decision.compare.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:decision.compare.allow.Capture_LiveFrames",
+      "description": "Allow Capture.LiveFrames for frame frame:decision.compare.",
+      "when": {
+        "effectType": "Capture.LiveFrames"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:decision.compare.allow.Capture_Photo",
+      "description": "Allow Capture.Photo for frame frame:decision.compare.",
+      "when": {
+        "effectType": "Capture.Photo"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:decision.compare.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:decision.compare.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:decision.compare.allow.Capture_Video",
+      "description": "Allow Capture.Video for frame frame:decision.compare.",
+      "when": {
+        "effectType": "Capture.Video"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:decision.compare.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:decision.compare.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:decision.compare.allow.Display_Wake",
+      "description": "Allow Display.Wake for frame frame:decision.compare.",
+      "when": {
+        "effectType": "Display.Wake"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:decision.compare.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:decision.compare.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:decision.compare.allow.GPU_Run",
+      "description": "Allow GPU.Run for frame frame:decision.compare.",
+      "when": {
+        "effectType": "GPU.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:decision.compare.allow.OffscreenRender",
+      "description": "Allow OffscreenRender for frame frame:decision.compare.",
+      "when": {
+        "effectType": "OffscreenRender"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:decision.compare.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:decision.compare.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:decision.compare.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:decision.compare.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:decision.compare.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:decision.compare.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:decision.compare.allow.WASM_Run",
+      "description": "Allow WASM.Run for frame frame:decision.compare.",
+      "when": {
+        "effectType": "WASM.Run"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:decision.compare",
+    "riskClass": "low",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.LiveFrames",
+      "Capture.Photo",
+      "Capture.SpeechRecognize",
+      "Capture.Video",
+      "Compute.Run",
+      "Display.Wake",
+      "File.Pick",
+      "GPU.Run",
+      "OffscreenRender",
+      "Store.Read",
+      "Store.Write",
+      "UI.Patch",
+      "WASM.Run"
+    ],
+    "intentTypeId": "decision.compare",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "536c668892093168a87d8a8af4956abe9f194040dc24b32745243d73d879b765"
+    }
+  }
+}

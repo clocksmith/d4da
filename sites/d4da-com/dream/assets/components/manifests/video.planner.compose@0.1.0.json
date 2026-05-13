@@ -1,0 +1,55 @@
+{
+  "componentId": "video.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Video Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a video plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "video",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "873a72d334f1be2d45895bf66d3d1ad20b2470bddfae2fc2d7bfca08b43df5c3"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "video.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "video.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:video",
+    "object:video",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner",
+    "tag:video"
+  ]
+}

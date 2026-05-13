@@ -1,0 +1,65 @@
+{
+  "componentId": "voicememo.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Voicememo Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a voicememo artifact from the active plan, performs the selected handoff, and notifies on completion.",
+  "tags": [
+    "dream",
+    "voicememo",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "b589b27b179c5317f9446879b2dee9f3d04959a3b31b8ba58fe6391541b9cd5a"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "voicememo.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "voicememo.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Notify",
+      "Share.Handoff",
+      "Store.Write",
+      "Speech.Speak",
+      "Notify.System"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:notify",
+    "capability:share",
+    "capability:state",
+    "effect:Notify",
+    "effect:Notify.System",
+    "effect:Share.Handoff",
+    "effect:Speech.Speak",
+    "effect:Store.Write",
+    "namespace:handoff",
+    "namespace:voicememo",
+    "object:handoff",
+    "object:voicememo",
+    "role:action.handoff",
+    "tag:action",
+    "tag:dream",
+    "tag:voicememo"
+  ]
+}

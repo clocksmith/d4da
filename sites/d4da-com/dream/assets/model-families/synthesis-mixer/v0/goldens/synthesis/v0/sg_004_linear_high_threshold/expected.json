@@ -1,0 +1,9 @@
+{
+  "minCandidateCount": 1,
+  "candidateCountExact": 1,
+  "topLineageOperator": "seed_merge",
+  "requiredLineageOperators": ["seed_merge"],
+  "provenance": {
+    "mixerModelId": "synthesis.golden.linear.case004.v0"
+  }
+}

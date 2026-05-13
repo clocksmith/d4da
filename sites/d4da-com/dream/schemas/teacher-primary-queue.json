@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/teacher-primary-queue.json",
+  "title": "TeacherPrimaryQueueRow",
+  "description": "One JSONL item queued for an offline primary teacher-model labeling run. The row mirrors a batch request and adds source/prompt hashes for provenance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "queueVersion", "queueId", "planId", "batchId", "requestId", "stageId", "createdAt", "source", "sourceWindowHash", "promptHash", "teacher", "input", "expectedOutput", "provenance"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "queueVersion": { "type": "string", "const": "dream.teacher-primary.queue.v0" },
+    "queueId": { "type": "string", "minLength": 8 },
+    "planId": { "type": "string", "minLength": 1 },
+    "batchId": { "type": "string", "minLength": 8 },
+    "requestId": { "type": "string", "minLength": 8 },
+    "stageId": { "$ref": "#/$defs/stageId" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "source": { "$ref": "#/$defs/sourceRef" },
+    "sourceWindowHash": { "$ref": "#/$defs/hashRef" },
+    "promptHash": { "$ref": "#/$defs/hashRef" },
+    "teacher": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["teacherId", "providerKind", "responseKind", "instructions"],
+      "properties": {
+        "teacherId": { "type": "string", "minLength": 1 },
+        "providerKind": { "type": "string", "minLength": 1 },
+        "responseKind": { "type": "string", "minLength": 1 },
+        "instructions": { "type": "string" }
+      }
+    },
+    "input": { "type": "object" },
+    "expectedOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "requiredShape"],
+      "properties": {
+        "kind": { "type": "string" },
+        "requiredShape": { "type": "string" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["planPath", "batchPath"],
+      "properties": {
+        "planPath": { "type": "string" },
+        "batchPath": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "stageId": {
+      "type": "string",
+      "enum": ["rerank", "intent_projector", "bridge", "synthesis", "compose", "ui_compose", "ui_energy", "repair"]
+    },
+    "sourceRef": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["sourceKind", "sourceId", "sourceHash"],
+      "properties": {
+        "sourceKind": { "type": "string" },
+        "sourceId": { "type": "string" },
+        "sourceHash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

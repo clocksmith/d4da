@@ -1,0 +1,70 @@
+{
+  "profileId": "intent_profile.handoff.multistep.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:handoff.multistep"
+  ],
+  "activatesByGoalVerbs": [
+    "chain",
+    "continue",
+    "handoff"
+  ],
+  "activatesByObjectTypes": [
+    "microapp"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "action.checkout.handoff",
+      "boost": 0.5
+    },
+    {
+      "componentId": "commute.action.handoff",
+      "boost": 0.465
+    },
+    {
+      "componentId": "eventinvite.action.handoff",
+      "boost": 0.43
+    },
+    {
+      "componentId": "expense.action.handoff",
+      "boost": 0.395
+    },
+    {
+      "componentId": "gamesnight.action.handoff",
+      "boost": 0.36
+    },
+    {
+      "componentId": "physicssandbox.action.handoff",
+      "boost": 0.325
+    },
+    {
+      "componentId": "portfolio.action.handoff",
+      "boost": 0.29
+    },
+    {
+      "componentId": "voicememo.action.handoff",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "action.",
+      "state."
+    ]
+  },
+  "requiredComponents": [
+    "action.checkout.handoff",
+    "commute.action.handoff",
+    "eventinvite.action.handoff",
+    "expense.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "1a5b266e2cb1d4636327227b56b14623535283a8711f762d5da3175e7266ca2f"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:handoff.multistep; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

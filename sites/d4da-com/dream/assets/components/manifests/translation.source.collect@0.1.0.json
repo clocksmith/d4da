@@ -1,0 +1,61 @@
+{
+  "componentId": "translation.source.collect",
+  "version": "0.1.0",
+  "displayName": "Translation Source Collect",
+  "role": "source.collect",
+  "description": "Collects translation inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "translation",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "b9e1aa55c3e730feb70d624107a6c50a85d9e1eb90e3bea541479521128b7c5f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "translation.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run",
+      "Capture.SpeechRecognize",
+      "Capture.Audio"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "capability:xform",
+    "effect:Capture.Audio",
+    "effect:Capture.SpeechRecognize",
+    "effect:Compute.Run",
+    "effect:Store.Read",
+    "namespace:translation",
+    "object:translation",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:source",
+    "tag:translation"
+  ]
+}

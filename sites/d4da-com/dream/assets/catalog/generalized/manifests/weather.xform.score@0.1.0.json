@@ -1,0 +1,62 @@
+{
+  "componentId": "weather.xform.score",
+  "version": "0.1.0",
+  "displayName": "Weather Score",
+  "role": "xform.score",
+  "description": "Scores weather signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "weather",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "195845be9625531142b9bc16c872c43b8d906d7f8c317df46380ab988c7d4b5b"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "weather.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "weather.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:weather",
+    "object:weather",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:rank",
+    "tag:weather",
+    "tag:xform"
+  ]
+}

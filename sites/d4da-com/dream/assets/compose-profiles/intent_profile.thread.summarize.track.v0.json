@@ -1,0 +1,72 @@
+{
+  "profileId": "intent_profile.thread.summarize.track.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:thread.summarize.track"
+  ],
+  "activatesByGoalVerbs": [
+    "decide",
+    "summarize",
+    "track"
+  ],
+  "activatesByObjectTypes": [
+    "decision",
+    "thread"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "dailybriefing.state.track",
+      "boost": 0.5
+    },
+    {
+      "componentId": "dailybriefing.xform.extract",
+      "boost": 0.465
+    },
+    {
+      "componentId": "xform.entities.extract",
+      "boost": 0.43
+    },
+    {
+      "componentId": "dailybriefing.xform.score",
+      "boost": 0.395
+    },
+    {
+      "componentId": "dailybriefing.action.handoff",
+      "boost": 0.36
+    },
+    {
+      "componentId": "dailybriefing.source.collect",
+      "boost": 0.325
+    },
+    {
+      "componentId": "decision.ledger",
+      "boost": 0.29
+    },
+    {
+      "componentId": "thread.import",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "dailybriefing.",
+      "decision.",
+      "thread."
+    ]
+  },
+  "requiredComponents": [
+    "dailybriefing.state.track",
+    "dailybriefing.xform.extract",
+    "xform.entities.extract",
+    "dailybriefing.xform.score"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "2d4b2e9bc1e69718c9ee889b2291e3f97c1b2b0763cb89bde27accbac47cdeef"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:thread.summarize.track; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

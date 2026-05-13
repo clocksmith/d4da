@@ -1,0 +1,55 @@
+{
+  "componentId": "chat.source.collect",
+  "version": "0.1.0",
+  "displayName": "Chat Source Collect",
+  "role": "source.collect",
+  "description": "Subscribes to a chat stream and buffers incoming messages for the active intent.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "chat",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "f7ebf00849df7c7e32a989dbbe77f01d6ead62604ffa2716a1b6e6eaf73f4b26"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "channel",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "messages",
+      "direction": "out",
+      "type": "chat.messages.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Stream.Open",
+      "Stream.Subscribe"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Stream.Open",
+    "effect:Stream.Subscribe",
+    "namespace:chat",
+    "object:chat",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:chat",
+    "tag:dream",
+    "tag:source"
+  ]
+}

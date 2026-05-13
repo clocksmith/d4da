@@ -1,0 +1,19 @@
+{
+  "profileId": "dream.v0",
+  "version": "0.0.1",
+  "extends": {
+    "profileId": "plasma-core.v0",
+    "version": "0.0.1"
+  },
+  "description": "Dream deployment profile for deterministic UI composition, materialization, and execution gating.",
+  "requiredCapabilities": [
+    "materializer.canonical_to_artifact",
+    "compiler.cg_to_eg",
+    "checker.eg_to_decision",
+    "dispatcher.receipt_bound_effects",
+    "hydrator.mount_runtime_ui"
+  ],
+  "optionalCapabilities": [
+    "memory.pack_import_export"
+  ]
+}

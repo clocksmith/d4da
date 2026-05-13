@@ -1,0 +1,78 @@
+{
+  "nowIso": "2026-02-24T11:25:00.000Z",
+  "intentText": "transform receipts into totals and save a local ledger",
+  "datasetId": "expense-local-ledger",
+  "modelConfig": {
+    "modelType": "d1-to2-bridge-linear",
+    "modelId": "bridge.golden.linear.case006.v0",
+    "bias": -1.2,
+    "minScore": 0.5,
+    "maxPool": 8,
+    "defaultTopK": 4,
+    "weightOverrides": {
+      "capability_required_match_ratio": 5,
+      "capability_required_missing_ratio": -5,
+      "candidate_has_compute_run": 2,
+      "candidate_has_store_write": 1,
+      "candidate_has_net_fetch": -4,
+      "atom_tag_overlap": 1.5,
+      "candidate_id_token_overlap": 0.8
+    }
+  },
+  "intentPosterior": {
+    "controls": {
+      "density": 0.75,
+      "layoutBias": "pipeline",
+      "tone": "assistive",
+      "interactionLevel": "medium",
+      "latencyBudgetMs": 620,
+      "riskStrictness": "strict"
+    },
+    "atoms": [
+      { "atomId": "task.expense_totals", "probability": 0.91 },
+      { "atomId": "constraint.offline_only", "probability": 0.86 }
+    ],
+    "capabilityRequirements": [
+      { "effectType": "Compute.Run", "required": true, "weight": 0.95 },
+      { "effectType": "Store.Write", "required": true, "weight": 0.85 }
+    ]
+  },
+  "policy": {
+    "modes": {
+      "execution": "interactive",
+      "network": "deny"
+    }
+  },
+  "envCaps": {
+    "supportedEffectTypes": ["Store.Read", "Store.Write", "Compute.Run", "UI.Patch"]
+  },
+  "candidatePool": [
+    {
+      "candidateId": "expense.pipeline@0.1.0",
+      "componentId": "expense.pipeline",
+      "version": "0.1.0",
+      "tags": ["expense-local-ledger", "expense", "compute", "ledger"],
+      "effectsEnvelope": ["Store.Read", "Compute.Run", "Store.Write"],
+      "inPorts": [{ "portId": "receipts", "type": "receipt.v0[]" }],
+      "outPorts": [{ "portId": "totals", "type": "expense.totals.v0" }]
+    },
+    {
+      "candidateId": "notes.local@0.1.0",
+      "componentId": "notes.local",
+      "version": "0.1.0",
+      "tags": ["ledger", "local", "notes"],
+      "effectsEnvelope": ["Store.Write", "UI.Patch"],
+      "inPorts": [{ "portId": "content", "type": "text.v0" }],
+      "outPorts": []
+    },
+    {
+      "candidateId": "remote.fetcher@0.1.0",
+      "componentId": "remote.fetcher",
+      "version": "0.1.0",
+      "tags": ["expense", "fetch"],
+      "effectsEnvelope": ["Net.Fetch", "Compute.Run", "Store.Write"],
+      "inPorts": [{ "portId": "query", "type": "text.v0" }],
+      "outPorts": [{ "portId": "rows", "type": "state.v0" }]
+    }
+  ]
+}

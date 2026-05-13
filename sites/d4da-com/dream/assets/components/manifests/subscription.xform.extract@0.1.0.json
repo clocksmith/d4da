@@ -1,0 +1,57 @@
+{
+  "componentId": "subscription.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Subscription Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured subscription signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "subscription",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "81538509d7b076c0232eb70aad5adee25668a8b02b4d3c26e46fd45d80778cfe"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "subscription.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "subscription.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Read",
+    "namespace:subscription",
+    "object:subscription",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:subscription",
+    "tag:xform"
+  ]
+}

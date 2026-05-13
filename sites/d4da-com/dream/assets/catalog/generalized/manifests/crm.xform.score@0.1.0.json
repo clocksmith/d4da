@@ -1,0 +1,62 @@
+{
+  "componentId": "crm.xform.score",
+  "version": "0.1.0",
+  "displayName": "Crm Score",
+  "role": "xform.score",
+  "description": "Scores crm signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "crm",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "9f5f3d6cc1284c185721fdf3b07046181f329a5a01e21ee43e526401ea82426e"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "crm.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "crm.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:crm",
+    "object:crm",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:crm",
+    "tag:dream",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

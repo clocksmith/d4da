@@ -1,0 +1,57 @@
+{
+  "componentId": "commute.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Commute Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured commute signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "commute",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "409d821ed4eeb301a682acc01b4873376f27342d0d74b609898b9da76bc3f8d5"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "commute.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "commute.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Read",
+    "namespace:commute",
+    "object:commute",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:commute",
+    "tag:dream",
+    "tag:xform"
+  ]
+}

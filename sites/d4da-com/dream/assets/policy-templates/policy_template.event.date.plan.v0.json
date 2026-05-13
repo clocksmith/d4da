@@ -1,0 +1,204 @@
+{
+  "policyId": "policy_template.event.date.plan.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.Capture_LiveFrames",
+      "description": "Allow Capture.LiveFrames for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "Capture.LiveFrames"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.Capture_Photo",
+      "description": "Allow Capture.Photo for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "Capture.Photo"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.Capture_Video",
+      "description": "Allow Capture.Video for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "Capture.Video"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.Display_Wake",
+      "description": "Allow Display.Wake for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "Display.Wake"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.GPU_Run",
+      "description": "Allow GPU.Run for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "GPU.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.OffscreenRender",
+      "description": "Allow OffscreenRender for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "OffscreenRender"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.Share_Handoff",
+      "description": "Allow Share.Handoff for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "Share.Handoff"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.date.plan.allow.WASM_Run",
+      "description": "Allow WASM.Run for frame frame:event.date.plan.",
+      "when": {
+        "effectType": "WASM.Run"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:event.date.plan",
+    "riskClass": "low",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.LiveFrames",
+      "Capture.Photo",
+      "Capture.SpeechRecognize",
+      "Capture.Video",
+      "Compute.Run",
+      "Display.Wake",
+      "File.Pick",
+      "GPU.Run",
+      "Net.Fetch",
+      "OffscreenRender",
+      "Share.Handoff",
+      "Store.Read",
+      "Store.Write",
+      "UI.Patch",
+      "WASM.Run"
+    ],
+    "intentTypeId": "event.date.plan",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "40a0b4628f84d88bd0e47bf45edfa40f445f7483146b6e5a3974c3cea310e1af"
+    }
+  }
+}

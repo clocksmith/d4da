@@ -1,0 +1,50 @@
+{
+  "primitiveId": "layout.row",
+  "version": "0.1.0",
+  "displayName": "Row Layout",
+  "description": "Horizontal flex container.",
+  "tags": [
+    "layout"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e06d0e483fbe620198ec9fad8f0691f929459e693080b4ec00f7ff12421a9a7a"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gap": {
+          "type": "number",
+          "description": "Space between children in pixels.",
+          "default": 8
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end",
+            "stretch"
+          ],
+          "description": "Cross-axis alignment.",
+          "default": "stretch"
+        },
+        "wrap": {
+          "type": "boolean",
+          "description": "Whether children wrap to the next line.",
+          "default": false
+        }
+      }
+    },
+    "defaults": {
+      "gap": 8,
+      "align": "stretch",
+      "wrap": false
+    }
+  }
+}

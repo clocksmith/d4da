@@ -1,0 +1,106 @@
+{
+  "primitiveId": "place.route-map",
+  "version": "0.1.0",
+  "displayName": "Route Map",
+  "description": "Stacked route summary — sequence of legs with from/to, mode glyph (walk/drive/transit/bike), minutes, distance, optional active-leg highlight, optional total row. Used by friday.map, commute.planner, takeout, travel, travelops.",
+  "tags": [
+    "place",
+    "route",
+    "map"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "38050ce9787774ba755307d55ea8bfac0c7c7d6ae40401ca0d37d8db4126cd33"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "legs"
+      ],
+      "properties": {
+        "legs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "walk",
+                  "drive",
+                  "transit",
+                  "bike",
+                  "unknown"
+                ]
+              },
+              "minutes": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "distanceMeters": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "activeLegIndex": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "totalMinutes": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "totalDistanceMeters": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "mi",
+            "km",
+            "auto"
+          ]
+        },
+        "onAction": {
+          "type": "string",
+          "description": "Event id surfaced via dataset.actionId for InteractionBus."
+        }
+      }
+    },
+    "defaults": {
+      "unit": "auto"
+    }
+  }
+}

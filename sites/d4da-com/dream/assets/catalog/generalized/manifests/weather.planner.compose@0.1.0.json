@@ -1,0 +1,58 @@
+{
+  "componentId": "weather.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Weather Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a weather plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "weather",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e4522632ca3a343f2631d69212e8f967c0aefbaadae2889811cf2f55fce4f491"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "weather.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "weather.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:weather",
+    "object:weather",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner",
+    "tag:weather"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "providerId": "stripe",
+  "displayName": "Stripe",
+  "endpoints": {
+    "authorize": "https://connect.stripe.com/oauth/authorize",
+    "token": "https://connect.stripe.com/oauth/token",
+    "revoke": "https://connect.stripe.com/oauth/deauthorize",
+    "userinfo": "https://api.stripe.com/v1/account"
+  },
+  "scopesByCapability": {
+    "default": ["read_only"],
+    "balance.read": ["read_only"],
+    "charges.read": ["read_only"]
+  },
+  "resources": [
+    {
+      "resourceId": "account",
+      "capability": "default",
+      "fetch": { "method": "GET", "urlTemplate": "https://api.stripe.com/v1/account" }
+    },
+    {
+      "resourceId": "balance",
+      "capability": "balance.read",
+      "fetch": { "method": "GET", "urlTemplate": "https://api.stripe.com/v1/balance" }
+    },
+    {
+      "resourceId": "charges.list",
+      "capability": "charges.read",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://api.stripe.com/v1/charges",
+        "queryParams": { "limit": "limit", "starting_after": "startingAfter" }
+      }
+    }
+  ]
+}

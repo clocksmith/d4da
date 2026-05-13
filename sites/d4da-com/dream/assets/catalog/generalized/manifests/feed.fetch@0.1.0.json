@@ -1,0 +1,46 @@
+{
+  "componentId": "feed.fetch",
+  "version": "0.1.0",
+  "displayName": "Feed Fetch",
+  "description": "Fetches multiple feed sources and emits a normalized feed item stream.",
+  "tags": [
+    "dream",
+    "universal-feed",
+    "net"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "72bf670fae949d8555b56fec95125ea3d1f84cacf9a651749026880fea4e7c80"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "feeditems.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Net.Fetch",
+    "namespace:feed",
+    "namespace:fetch",
+    "object:feed",
+    "object:fetch",
+    "tag:dream",
+    "tag:net",
+    "tag:universal_feed"
+  ]
+}

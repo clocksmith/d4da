@@ -1,0 +1,359 @@
+{
+  "matrixId": "dream-coverage-matrix-v0",
+  "taxonomyRef": { "taxonomyId": "dream-intent-taxonomy", "version": "v0" },
+  "version": "v0",
+  "createdAt": "2026-04-17T00:00:00.000Z",
+  "cells": [
+    {
+      "intentTypeId": "event.plan.coordinate",
+      "status": "covered",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "covered" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "covered" },
+        "compose": { "status": "covered" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "partial", "notes": "Design grammar archetype=planner wired Phase 1; UI-EBRM cross-attn pending Phase 3." },
+        "latency": { "status": "partial", "notes": "Pre-speculation path ~300-500ms; speculation target sub-200ms after Phase 3." },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {
+        "first_pass_accept": 0.6,
+        "final_accept": 0.9,
+        "p50_commit_latency_ms": 380,
+        "p95_commit_latency_ms": 540
+      },
+      "evidence": [
+        { "kind": "dataset", "ref": "friday-night" },
+        { "kind": "dataset", "ref": "group-plans" },
+        { "kind": "dataset", "ref": "group-family-reunion-votes" },
+        { "kind": "benchmark", "ref": "reports/ebrm-head2head/2026-W10/runs/20260223T150241Z-b7237d2c.json" }
+      ]
+    },
+    {
+      "intentTypeId": "travel.plan.itinerary",
+      "status": "covered",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "covered" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "covered" },
+        "compose": { "status": "covered" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "partial" },
+        "latency": { "status": "partial" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": [
+        { "kind": "dataset", "ref": "travel-itinerary" },
+        { "kind": "dataset", "ref": "travel-weekend-getaway-builder" }
+      ]
+    },
+    {
+      "intentTypeId": "feed.surface.rank",
+      "status": "covered",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "covered" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "covered" },
+        "compose": { "status": "covered" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "covered" },
+        "latency": { "status": "covered" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": [
+        { "kind": "dataset", "ref": "universal-feed" },
+        { "kind": "dataset", "ref": "feed-job-board-digest" }
+      ]
+    },
+    {
+      "intentTypeId": "data.import.view",
+      "status": "covered",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "covered" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "covered" },
+        "compose": { "status": "covered" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "covered" },
+        "latency": { "status": "covered" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": [
+        { "kind": "dataset", "ref": "show-my-data" }
+      ]
+    },
+    {
+      "intentTypeId": "thread.summarize.track",
+      "status": "covered",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "covered" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "covered" },
+        "compose": { "status": "covered" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "covered" },
+        "latency": { "status": "covered" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": [
+        { "kind": "dataset", "ref": "thread-to-decisions" }
+      ]
+    },
+    {
+      "intentTypeId": "subway.offline.prepare",
+      "status": "covered",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "covered" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "covered" },
+        "compose": { "status": "covered" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "covered" },
+        "latency": { "status": "covered" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": [
+        { "kind": "dataset", "ref": "offline-subway-feed" }
+      ]
+    },
+    {
+      "intentTypeId": "creative.invite.export",
+      "status": "covered",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "covered" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "covered" },
+        "compose": { "status": "covered" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "partial" },
+        "latency": { "status": "covered" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": [
+        { "kind": "dataset", "ref": "creative-invite-export" },
+        { "kind": "dataset", "ref": "invite-campus-flyer-builder" }
+      ]
+    },
+    {
+      "intentTypeId": "shopping.transact",
+      "status": "partial",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "partial" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "covered" },
+        "compose": { "status": "covered" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "partial" },
+        "latency": { "status": "partial" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": [
+        { "kind": "doc", "ref": "docs/integrations-status.md" }
+      ],
+      "notes": "Checkout provider adapters still in flight."
+    },
+    {
+      "intentTypeId": "finance.personal.track",
+      "status": "partial",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "covered" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "covered" },
+        "compose": { "status": "covered" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "partial" },
+        "latency": { "status": "partial" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": []
+    },
+    {
+      "intentTypeId": "workops.briefing",
+      "status": "partial",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "partial" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "covered" },
+        "compose": { "status": "partial" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "partial" },
+        "latency": { "status": "partial" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": []
+    },
+    {
+      "intentTypeId": "education.studygroup",
+      "status": "partial",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "covered" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "covered" },
+        "compose": { "status": "partial" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "partial" },
+        "latency": { "status": "partial" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": []
+    },
+    {
+      "intentTypeId": "media.consume.track",
+      "status": "partial",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "covered" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "partial" },
+        "compose": { "status": "partial" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "partial" },
+        "latency": { "status": "covered" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": []
+    },
+    {
+      "intentTypeId": "captions.live_transcript",
+      "status": "planned",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "planned", "notes": "Requires streaming subscription effect." },
+        "catalog": { "status": "partial" },
+        "retrieval": { "status": "partial" },
+        "compose": { "status": "planned" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "planned", "notes": "live-transcript primitive missing." },
+        "latency": { "status": "planned" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": []
+    },
+    {
+      "intentTypeId": "weather.monitor",
+      "status": "partial",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "partial" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "partial" },
+        "compose": { "status": "partial" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "partial" },
+        "latency": { "status": "covered" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": []
+    },
+    {
+      "intentTypeId": "household.habit_track",
+      "status": "partial",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "partial" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "partial" },
+        "compose": { "status": "partial" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "partial" },
+        "latency": { "status": "covered" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": []
+    },
+    {
+      "intentTypeId": "civic.parking",
+      "status": "planned",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "planned" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "planned" },
+        "compose": { "status": "planned" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "planned" },
+        "latency": { "status": "planned" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": []
+    },
+    {
+      "intentTypeId": "creative.whiteboard",
+      "status": "planned",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "planned" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "planned" },
+        "compose": { "status": "planned" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "planned" },
+        "latency": { "status": "planned" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": []
+    },
+    {
+      "intentTypeId": "portfolio.digest",
+      "status": "partial",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "partial" },
+        "catalog": { "status": "covered" },
+        "retrieval": { "status": "partial" },
+        "compose": { "status": "partial" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "partial" },
+        "latency": { "status": "partial" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": []
+    },
+    {
+      "intentTypeId": "handoff.multistep",
+      "status": "planned",
+      "layers": {
+        "intent": { "status": "covered" },
+        "capability": { "status": "planned", "notes": "Typed handoff effect is Phase 4." },
+        "catalog": { "status": "planned" },
+        "retrieval": { "status": "covered" },
+        "compose": { "status": "planned" },
+        "boundary": { "status": "covered" },
+        "ux": { "status": "planned" },
+        "latency": { "status": "planned" },
+        "personalization": { "status": "planned" }
+      },
+      "metrics": {},
+      "evidence": []
+    }
+  ]
+}

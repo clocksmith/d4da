@@ -1,0 +1,55 @@
+{
+  "componentId": "commute.state.track",
+  "version": "0.1.0",
+  "displayName": "Commute State Track",
+  "role": "state.track",
+  "description": "Tracks committed commute plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "commute",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "7bffee07559c0c2561c078fec7124a33e798243e8af7e261be0b5fd5fca1920b"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "commute.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "commute.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "UI.Patch"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:commute",
+    "object:commute",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:commute",
+    "tag:dream",
+    "tag:state"
+  ]
+}

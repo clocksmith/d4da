@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/theme-space.json",
+  "title": "ThemeSpace",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "spaceId",
+    "axes",
+    "themes",
+    "defaults",
+    "selectorModel"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "spaceId": { "type": "string", "minLength": 1 },
+    "createdAt": { "type": "string" },
+    "axes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["axisId", "min", "max"],
+        "properties": {
+          "axisId": { "type": "string", "minLength": 1 },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "defaultValue": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "themes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["themeId", "axisValues", "tokens"],
+        "properties": {
+          "themeId": { "type": "string", "minLength": 1 },
+          "label": { "type": "string" },
+          "notes": { "type": "string" },
+          "axisValues": {
+            "type": "object",
+            "patternProperties": {
+              "^[a-zA-Z0-9_.-]+$": { "type": "number", "minimum": 0, "maximum": 1 }
+            },
+            "additionalProperties": false
+          },
+          "tokens": {
+            "type": "object",
+            "minProperties": 1,
+            "patternProperties": {
+              "^--[a-zA-Z0-9_-]+$": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preferences"],
+      "properties": {
+        "themeId": { "type": "string" },
+        "preferences": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["targets", "weights"],
+          "properties": {
+            "targets": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-zA-Z0-9_.-]+$": { "type": "number", "minimum": 0, "maximum": 1 }
+              },
+              "additionalProperties": false
+            },
+            "weights": {
+              "type": "object",
+              "patternProperties": {
+                "^[a-zA-Z0-9_.-]+$": { "type": "number", "minimum": 0, "maximum": 1 }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    },
+    "selectorModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modelType", "modelId", "featureIds", "weights"],
+      "properties": {
+        "modelType": { "type": "string", "const": "theme-selector-linear" },
+        "modelId": { "type": "string", "minLength": 1 },
+        "featureIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "weights": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "number" }
+        },
+        "bias": { "type": "number" },
+        "temperature": { "type": "number", "minimum": 0.01, "maximum": 4 },
+        "modelHash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "spaceHash": { "$ref": "#/$defs/hashRef" }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

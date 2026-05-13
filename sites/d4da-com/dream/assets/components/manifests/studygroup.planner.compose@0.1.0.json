@@ -1,0 +1,58 @@
+{
+  "componentId": "studygroup.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Studygroup Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a studygroup plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "studygroup",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "adbeac9ccefb3ffcac8ea744bf0bd39a2a6c9771a25ed85197aed05b54a25bd4"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "studygroup.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "studygroup.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:studygroup",
+    "object:studygroup",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner",
+    "tag:studygroup"
+  ]
+}

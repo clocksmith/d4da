@@ -1,0 +1,344 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/pipeline-config.json",
+  "title": "PipelineConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "pipelineConfigId",
+    "runtimeProfileId",
+    "defaultStageBackend",
+    "defaultComposeEngine",
+    "autoStageProviderInjectionDefault",
+    "controls",
+    "stages"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "pipelineConfigId": { "type": "string", "minLength": 8 },
+    "runtimeProfileId": { "type": "string", "minLength": 8 },
+    "defaultStageBackend": { "type": "string", "enum": ["doppler"] },
+    "defaultComposeEngine": { "type": "string", "minLength": 1 },
+    "autoStageProviderInjectionDefault": { "type": "boolean" },
+    "controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "catalogBasePath",
+        "catalogManifestsLockPath",
+        "catalogIndexPath",
+        "taskFrameAssetPath",
+        "opportunityRuleAssetPath",
+        "themeSpacePath",
+        "iphRolloutEvalsPath",
+        "iphRolloutThresholds"
+      ],
+      "properties": {
+        "catalogBasePath": { "$ref": "#/$defs/relPath" },
+        "catalogManifestsLockPath": { "$ref": "#/$defs/relPath" },
+        "catalogIndexPath": { "$ref": "#/$defs/relPath" },
+        "taskFrameAssetPath": { "$ref": "#/$defs/relPath" },
+        "opportunityRuleAssetPath": { "$ref": "#/$defs/relPath" },
+        "themeSpacePath": { "$ref": "#/$defs/relPath" },
+        "iphRolloutEvalsPath": { "$ref": "#/$defs/relPath" },
+        "iphRolloutThresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "maxCalibrationError",
+            "minCapabilityPrecision",
+            "minCapabilityRecall",
+            "minPolicyPassRate",
+            "maxP95LatencyMs",
+            "minEndToEndAcceptRate"
+          ],
+          "properties": {
+            "maxCalibrationError": { "type": "number", "minimum": 0 },
+            "minCapabilityPrecision": { "type": "number", "minimum": 0, "maximum": 1 },
+            "minCapabilityRecall": { "type": "number", "minimum": 0, "maximum": 1 },
+            "minPolicyPassRate": { "type": "number", "minimum": 0, "maximum": 1 },
+            "maxP95LatencyMs": { "type": "number", "minimum": 0 },
+            "minEndToEndAcceptRate": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        }
+      }
+    },
+    "stages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "situation_frame",
+        "query_embedding",
+        "intent_posterior",
+        "selection_priors",
+        "component_synthesis",
+        "component_admission",
+        "compose",
+        "ui_compose",
+        "compile_eg",
+        "check_policy",
+        "dispatch",
+        "hydrate"
+      ],
+      "properties": {
+        "situation_frame": { "$ref": "#/$defs/stage" },
+        "query_embedding": { "$ref": "#/$defs/stage" },
+        "intent_posterior": { "$ref": "#/$defs/stage" },
+        "selection_priors": { "$ref": "#/$defs/stage" },
+        "component_synthesis": { "$ref": "#/$defs/stage" },
+        "component_admission": { "$ref": "#/$defs/stage" },
+        "compose": { "$ref": "#/$defs/stage" },
+        "ui_compose": { "$ref": "#/$defs/stage" },
+        "ui_energy": { "$ref": "#/$defs/stage" },
+        "compile_eg": { "$ref": "#/$defs/stage" },
+        "check_policy": { "$ref": "#/$defs/stage" },
+        "dispatch": { "$ref": "#/$defs/stage" },
+        "hydrate": { "$ref": "#/$defs/stage" }
+      }
+    }
+  },
+  "$defs": {
+    "relPath": {
+      "type": "string",
+      "minLength": 1,
+      "not": { "pattern": "^(?:/|[a-zA-Z]+:)" }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "stageId",
+        "order",
+        "runtimeDefault",
+        "goal",
+        "providerSeam",
+        "current",
+        "targetSameAsCurrent",
+        "debts"
+      ],
+      "properties": {
+        "stageId": { "type": "string", "minLength": 1 },
+        "order": { "type": "integer", "minimum": 0 },
+        "runtimeDefault": { "type": "boolean" },
+        "goal": { "type": "string", "minLength": 1 },
+        "providerSeam": { "type": "string", "minLength": 1 },
+        "current": { "$ref": "#/$defs/stageView" },
+        "targetSameAsCurrent": { "type": "boolean" },
+        "target": { "$ref": "#/$defs/stageView" },
+        "dualArtifactRetirement": { "$ref": "#/$defs/acceptanceGate" },
+        "debts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/debt" }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "targetSameAsCurrent": { "const": true } },
+            "required": ["targetSameAsCurrent"]
+          },
+          "then": {
+            "not": { "required": ["target"] }
+          }
+        },
+        {
+          "if": {
+            "properties": { "targetSameAsCurrent": { "const": false } },
+            "required": ["targetSameAsCurrent"]
+          },
+          "then": {
+            "required": ["target"]
+          }
+        }
+      ]
+    },
+    "stageView": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "behavior",
+        "artifact",
+        "modelClass",
+        "implementationKind",
+        "aiKind",
+        "outputSpaceKind",
+        "artifactStatus",
+        "fallbackPolicy"
+      ],
+      "properties": {
+        "behavior": { "type": "string", "minLength": 8 },
+        "artifact": { "type": "string", "minLength": 1 },
+        "modelClass": {
+          "type": "string",
+          "enum": ["neural", "linear", "hybrid", "deterministic"]
+        },
+        "implementationKind": { "type": "string", "minLength": 1 },
+        "aiKind": { "type": "string", "minLength": 1 },
+        "outputSpaceKind": {
+          "type": "string",
+          "description": "Kind of output space this stage emits. fixed_enum signals categorical-only output and must be represented by debts[].kind=openness_placeholder.",
+          "enum": [
+            "continuous_vector",
+            "structured_open_vocabulary",
+            "structured_graph",
+            "fixed_enum",
+            "deterministic_algorithm"
+          ]
+        },
+        "artifactStatus": {
+          "type": "string",
+          "enum": ["shipped", "placeholder", "not_built"]
+        },
+        "fallbackPolicy": {
+          "type": "string",
+          "enum": ["fail_fast", "silent_fallback", "declared_alternative"]
+        },
+        "model": { "$ref": "#/$defs/modelRef" },
+        "availableModels": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/modelRef" }
+        },
+        "acceptanceGate": { "$ref": "#/$defs/acceptanceGate" }
+      }
+    },
+    "acceptanceGate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gateId", "contractRequirements", "testRefs"],
+      "properties": {
+        "gateId": { "type": "string", "minLength": 8 },
+        "contractRequirements": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "frame_refs_into_shipped_asset",
+              "learned_capability_mask_over_manifest_envelopes",
+              "source_expectation_from_input",
+              "continuous_controls_scalars",
+              "uncertainty_decoded",
+              "span_pointers_into_input_text",
+              "output_hash_commits_over_readouts",
+              "no_long_form_json_decode",
+              "deterministic_assembly",
+              "open_vocabulary_atoms",
+              "schema_valid_uigraph_over_primitives",
+              "no_static_template_fallback",
+              "continuous_controls_affect_layout",
+              "role_data_control_inputs_in_provenance",
+              "deterministic_uigraph_assembly",
+              "no_canonical_consumer_reads_intent_posterior",
+              "task_contract_canonical_engine_artifact",
+              "reverse_adapter_legacy_only"
+            ]
+          }
+        },
+        "testRefs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/relPath" }
+        },
+        "artifactManifestExpectation": { "$ref": "#/$defs/artifactManifestExpectation" }
+      }
+    },
+    "artifactManifestExpectation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifactId",
+        "familyId",
+        "familyVersion",
+        "ownedArtifactClass",
+        "modelId",
+        "modelClass",
+        "providerKind",
+        "modelType",
+        "runtimeKind",
+        "headRole",
+        "modelBasePath",
+        "manifestPath",
+        "acceptanceSummaryPath",
+        "requiredHashFields"
+      ],
+      "properties": {
+        "artifactId": { "type": "string", "minLength": 1 },
+        "familyId": { "type": "string", "minLength": 1 },
+        "familyVersion": { "type": "string", "minLength": 1 },
+        "ownedArtifactClass": { "type": "string", "minLength": 1 },
+        "modelId": { "type": "string", "minLength": 1 },
+        "modelClass": {
+          "type": "string",
+          "enum": ["neural", "linear", "hybrid", "deterministic"]
+        },
+        "providerKind": { "type": "string", "minLength": 1 },
+        "modelType": { "type": "string", "minLength": 1 },
+        "runtimeKind": { "type": "string", "minLength": 1 },
+        "headRole": { "type": "string", "minLength": 1 },
+        "modelBasePath": { "$ref": "#/$defs/relPath" },
+        "manifestPath": { "$ref": "#/$defs/relPath" },
+        "acceptanceSummaryPath": { "$ref": "#/$defs/relPath" },
+        "requiredHashFields": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "debt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "reason", "retirementCondition", "since"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "openness_placeholder",
+            "silent_fallback",
+            "demo_path_in_core",
+            "declared_alternative",
+            "dual_artifact_scaffold"
+          ]
+        },
+        "reason": { "type": "string", "minLength": 8 },
+        "retirementCondition": { "type": "string", "minLength": 8 },
+        "since": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      }
+    },
+    "modelRef": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "modelId",
+        "modelType",
+        "runtimeKind",
+        "availability",
+        "requiredForDefaultRun"
+      ],
+      "properties": {
+        "modelId": { "type": "string", "minLength": 1 },
+        "modelType": { "type": "string", "minLength": 1 },
+        "headRole": { "type": "string", "minLength": 1 },
+        "modelFamily": { "type": "string", "minLength": 1 },
+        "runtimeKind": { "type": "string", "minLength": 1 },
+        "modelBasePath": { "$ref": "#/$defs/relPath" },
+        "manifestPath": { "$ref": "#/$defs/relPath" },
+        "runtimeBaseUrlTemplate": { "type": "string", "minLength": 1 },
+        "availability": { "type": "string", "enum": ["repo", "external", "download-on-demand"] },
+        "requiredForDefaultRun": { "type": "boolean" },
+        "allowedModelTypes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

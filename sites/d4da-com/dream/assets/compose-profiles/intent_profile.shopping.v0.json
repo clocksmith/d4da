@@ -1,0 +1,59 @@
+{
+  "profileId": "intent_profile.shopping.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:shopping.transact"
+  ],
+  "activatesByGoalVerbs": [
+    "shop",
+    "buy",
+    "order",
+    "purchase"
+  ],
+  "activatesByObjectTypes": [
+    "shopping",
+    "cart",
+    "order",
+    "product"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "shopping.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "shopping.xform.score",
+      "boost": 0.5
+    },
+    {
+      "componentId": "shopping.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "shopping.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "shopping.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "shopping.source.collect",
+    "shopping.xform.score",
+    "shopping.planner.compose",
+    "shopping.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "a5ba892c8e3e12de46b93d3c331ea72ca16c09163981998a1a3e2d8392b78035"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the shopping family. Compose-time injection only."
+  }
+}

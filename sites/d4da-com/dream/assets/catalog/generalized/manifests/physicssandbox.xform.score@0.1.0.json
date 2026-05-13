@@ -1,0 +1,62 @@
+{
+  "componentId": "physicssandbox.xform.score",
+  "version": "0.1.0",
+  "displayName": "Physicssandbox Score",
+  "role": "xform.score",
+  "description": "Scores physicssandbox signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "physicssandbox",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "2fdcb352f0e53bc7732dbe7ce98fdae1c7194eb60dc7034fcb01b78fa26944a9"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "physicssandbox.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "physicssandbox.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:physicssandbox",
+    "object:physicssandbox",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:physicssandbox",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

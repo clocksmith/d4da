@@ -1,0 +1,57 @@
+{
+  "componentId": "shopping.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Shopping Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured shopping signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "shopping",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "fcbe2c6739c63c12095afe49f2220b6949d9967a9f5a10a434b55a1e4c90231b"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "shopping.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "shopping.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:shopping",
+    "object:shopping",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:shopping",
+    "tag:xform"
+  ]
+}

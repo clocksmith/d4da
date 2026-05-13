@@ -1,0 +1,38 @@
+{
+  "primitiveId": "feedback.error",
+  "version": "0.1.0",
+  "displayName": "Error Message",
+  "description": "Error message display.",
+  "tags": [
+    "feedback"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "0c2fff588c4f794f593a17f85280a0cd4ebb5864c0959dd628759cb83f8c81f6"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Primary error message.",
+          "default": "An error occurred"
+        },
+        "detail": {
+          "type": "string",
+          "description": "Additional error detail.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "message": "An error occurred",
+      "detail": ""
+    }
+  }
+}

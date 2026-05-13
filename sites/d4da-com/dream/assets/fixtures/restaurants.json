@@ -1,0 +1,12 @@
+{
+  "version": "fixtures.restaurants.v0",
+  "city": "San Francisco",
+  "restaurants": [
+    { "id": "r_pizza", "name": "Slice Theory", "cuisine": "pizza", "priceTier": 2, "rating": 4.7, "lat": 37.7749, "lon": -122.4194, "avgDinnerMinutes": 60 },
+    { "id": "r_sushi", "name": "Umami Rail", "cuisine": "sushi", "priceTier": 3, "rating": 4.8, "lat": 37.7849, "lon": -122.4094, "avgDinnerMinutes": 75 },
+    { "id": "r_tacos", "name": "Taco Vector", "cuisine": "mexican", "priceTier": 1, "rating": 4.4, "lat": 37.7649, "lon": -122.4294, "avgDinnerMinutes": 55 },
+    { "id": "r_thai", "name": "Pad See Ew Labs", "cuisine": "thai", "priceTier": 2, "rating": 4.6, "lat": 37.7689, "lon": -122.4144, "avgDinnerMinutes": 65 },
+    { "id": "r_italian", "name": "Cacio e Pepe Engine", "cuisine": "italian", "priceTier": 2, "rating": 4.5, "lat": 37.7899, "lon": -122.4014, "avgDinnerMinutes": 80 }
+  ]
+}
+

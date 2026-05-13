@@ -1,0 +1,66 @@
+{
+  "componentId": "billsplit.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Billsplit Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a billsplit output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "billsplit",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "469ec73d31ffa0189de86e6e9d8dfd35cac7bc363dbc6bb69b737e3398fdef39"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "billsplit.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "billsplit.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Pack.Import",
+      "Store.Write",
+      "File.Save",
+      "Share.System"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:collect",
+    "capability:handoff",
+    "capability:pack",
+    "capability:share",
+    "capability:state",
+    "effect:File.Save",
+    "effect:Pack.Import",
+    "effect:Share.System",
+    "effect:Store.Write",
+    "namespace:billsplit",
+    "namespace:handoff",
+    "object:billsplit",
+    "object:handoff",
+    "role:action.handoff",
+    "tag:action",
+    "tag:billsplit",
+    "tag:breadth_core",
+    "tag:dream"
+  ]
+}

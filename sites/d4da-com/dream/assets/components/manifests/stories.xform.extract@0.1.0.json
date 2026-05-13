@@ -1,0 +1,54 @@
+{
+  "componentId": "stories.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Stories Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured stories signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "stories",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "0847dabc7b3c10ee0343509f40fb37411e60ae05976cd45ef1e1616279291965"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "stories.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "stories.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:stories",
+    "object:stories",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:stories",
+    "tag:xform"
+  ]
+}

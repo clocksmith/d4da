@@ -1,0 +1,20 @@
+{
+  "topCandidateId": "invite.editor@0.1.0",
+  "candidateOrder": [
+    "invite.editor@0.1.0",
+    "misc.viewer@0.1.0",
+    "notify.sender@0.1.0"
+  ],
+  "poolCount": 3,
+  "goldSeedSet": ["invite.editor@0.1.0"],
+  "seedConstraints": {
+    "schemaVersion": 1,
+    "strategy": "topk_min_score",
+    "topK": 3,
+    "minScore": 0.55,
+    "stages": ["bridge"]
+  },
+  "provenanceSampling": {
+    "mode": "linear_single_pass"
+  }
+}

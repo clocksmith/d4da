@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "manifestVersion": "concept-graph-decomposer.manifest.v0",
+  "modelId": "concept-graph-decomposer-v0",
+  "modelType": "concept_graph_decomposer",
+  "headRole": "concept_decomposition",
+  "modelFamily": "concept-graph",
+  "modelFamilyVersion": "v0",
+  "runtimeKind": "cpu_js_structured_decoder",
+  "providerKind": "conceptGraphModel",
+  "artifactClass": "runtime-model",
+  "artifactStatus": "shipped",
+  "createdAt": "2026-05-10T00:00:00.000Z",
+  "checkpoint": {
+    "format": "dream_json_v0",
+    "path": "model.json"
+  },
+  "inputSchema": {
+    "taskContract": "TaskContract",
+    "intentText": "string"
+  },
+  "outputSchema": {
+    "conceptGraph": "ConceptGraph"
+  },
+  "modelHash": {
+    "alg": "sha256",
+    "hex": "b229ff0f929aedcbf205e2d7c7230e856dea03eb253926720e5051e0fd6e287d"
+  },
+  "trainingCorpusHash": {
+    "alg": "sha256",
+    "hex": "460a104c5afb7057a77d818bd87eb202ef1ff4356553e05cdadf0b1c577b9a3c"
+  },
+  "requiredForModelBackedRun": false,
+  "requiredForGpuModelBackedPath": false,
+  "productIntelligenceClaim": false,
+  "fallbackPolicy": "rules_on_model_miss",
+  "requiredHashFields": [
+    "modelHash.hex",
+    "trainingCorpusHash.hex"
+  ]
+}

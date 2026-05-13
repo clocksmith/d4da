@@ -1,0 +1,57 @@
+{
+  "componentId": "dailybriefing.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Dailybriefing Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a dailybriefing plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "dailybriefing",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "1f299c0ad549583fcead488bff2ca9abcf34787884c5a9b2b178078d471650d0"
+    },
+    "entry": "index.js",
+    "assets": [
+      "../_shared/flagship-panel.js"
+    ]
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "dailybriefing.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "dailybriefing.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:dailybriefing",
+    "object:dailybriefing",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dailybriefing",
+    "tag:dream",
+    "tag:planner"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/best-draft.json",
+  "title": "BestDraft",
+  "description": "Live, revision-scoped speculation state maintained by the SpeculativeLaneOrchestrator. Exposes the 'best-so-far' microapp draft at every readiness level so the preview renderer can paint F1/F2/F3 frames while typing continues.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["revisionRef", "readiness", "updatedAt"],
+  "properties": {
+    "revisionRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessionId", "revision"],
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 4 },
+        "revision": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "readiness": {
+      "type": "string",
+      "enum": [
+        "empty",
+        "encoding",
+        "encoded",
+        "contract",
+        "preflight",
+        "priors",
+        "composed",
+        "ui_drafted",
+        "checked",
+        "rendered"
+      ]
+    },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "taskContract": { "type": "object" },
+    "preflight": { "type": "object" },
+    "selectionPriors": { "type": "object" },
+    "candidateCG": { "type": "object" },
+    "alternateCGs": { "type": "array", "items": { "type": "object" } },
+    "candidatePreviewUIGraph": { "type": "object" },
+    "speculativeEG": { "type": "object" },
+    "speculativeDecision": { "type": "object" },
+    "lastError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "message"],
+      "properties": {
+        "stage": { "type": "string" },
+        "message": { "type": "string" },
+        "at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

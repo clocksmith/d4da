@@ -1,0 +1,58 @@
+{
+  "componentId": "readlater.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Readlater Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a readlater plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "readlater",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "85055b134c02472ae17a84286ed3fef4eccb7b0830d53494318a503841e70539"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "readlater.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "readlater.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:readlater",
+    "object:readlater",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner",
+    "tag:readlater"
+  ]
+}

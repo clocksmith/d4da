@@ -1,0 +1,54 @@
+{
+  "componentId": "travel.booking",
+  "version": "0.1.0",
+  "displayName": "Booking Drafts",
+  "description": "Creates booking holds/drafts (network) from an itinerary and persists them locally.",
+  "tags": [
+    "dream",
+    "travel-itinerary",
+    "net"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8f2fa9369871600f37ee47b051647170027556300f0112ffd4986bfc10deaec9"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "itinerary",
+      "direction": "in",
+      "type": "itinerary.v0"
+    },
+    {
+      "portId": "bookingDraft",
+      "direction": "out",
+      "type": "bookingdraft.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Store.Write",
+    "namespace:booking",
+    "namespace:travel",
+    "object:booking",
+    "object:travel",
+    "tag:dream",
+    "tag:net",
+    "tag:travel_itinerary"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "plasma.conformance-bundle.v0",
+  "profileId": "grid.v0",
+  "bundleId": "grid.spine.v0",
+  "stageSlots": [
+    "context.perceive",
+    "intent.project",
+    "semantic.decompose",
+    "candidate.select",
+    "graph.compose",
+    "style.condition",
+    "target.materialize",
+    "target.validate",
+    "target.render"
+  ],
+  "fixture": {
+    "intentText": "foggy castle with a drawbridge over a moat",
+    "requiredOutputArtifacts": [
+      "intent_packet",
+      "scene_intent_contract",
+      "world_plan",
+      "primitive_priors",
+      "scene_composition_graph",
+      "style_controls",
+      "scene_spec",
+      "scene_validation",
+      "renderer_application"
+    ]
+  }
+}

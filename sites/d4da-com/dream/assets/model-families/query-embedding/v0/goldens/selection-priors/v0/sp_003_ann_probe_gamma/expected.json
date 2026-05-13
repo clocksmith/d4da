@@ -1,0 +1,14 @@
+{
+  "candidateOrder": [
+    "gamma.component@0.1.0"
+  ],
+  "topCandidateId": "gamma.component@0.1.0",
+  "retrievalMode": "ann",
+  "rerankMode": "linear",
+  "partitionSource": "dynamic_scan",
+  "partitionCandidateCount": 3,
+  "candidateCount": 1,
+  "annCentroids": [1],
+  "hasStructuredPriors": true,
+  "noteIncludes": ["retrieve=ann", "rerank=linear"]
+}

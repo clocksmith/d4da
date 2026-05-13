@@ -1,0 +1,53 @@
+{
+  "componentId": "crm.source.collect",
+  "version": "0.1.0",
+  "displayName": "Crm Source Collect",
+  "role": "source.collect",
+  "description": "Collects crm inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "crm",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d8cd9f1a5529ea1605123c0c3deb033af44681a80f7cb42849b3ef8f1ba38fc0"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "crm.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Net.Fetch",
+    "namespace:crm",
+    "object:crm",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:crm",
+    "tag:dream",
+    "tag:source"
+  ]
+}

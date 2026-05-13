@@ -1,0 +1,102 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/model-backed-path-report.json",
+  "title": "Dream GPU model-backed path report",
+  "description": "Output contract for scripts/verify-model-backed-path.js. This is the product-claim gate: it does not prove quality, only whether the primary path is eligible to claim GPU model-backed execution.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "reportKind",
+    "policyId",
+    "gpuModelBackedPath",
+    "promotionEligible",
+    "runClass",
+    "requiredEncodingStages",
+    "requiredPrimaryStages",
+    "stageFindings",
+    "errors",
+    "warnings"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "reportKind": { "const": "dream.model-backed-path-report.v0" },
+    "policyId": { "const": "dream.gpu-model-backed-path.v0" },
+    "gpuModelBackedPath": { "type": "boolean" },
+    "modelBacked": {
+      "type": "boolean",
+      "description": "Backward-compatible alias for gpuModelBackedPath."
+    },
+    "promotionEligible": { "type": "boolean" },
+    "runClass": {
+      "type": "string",
+      "enum": [
+        "gpu_model_backed",
+        "gpu_encoded_cpu_composed",
+        "degraded_cpu_fallback",
+        "baseline_cpu",
+        "incomplete_model_path"
+      ]
+    },
+    "acceptedExecutionKinds": {
+      "type": "array",
+      "items": { "$ref": "runtime-kind.json" }
+    },
+    "requiredEncodingStages": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "requiredPrimaryStages": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "primaryManifestFields": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "stageFindings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "stageId",
+          "modelId",
+          "executionKind",
+          "requiredForGpuModelBackedPath",
+          "gpuTensorEligible",
+          "cpuFallbackAllowed",
+          "errors"
+        ],
+        "properties": {
+          "stageId": { "type": "string" },
+          "modelId": { "type": "string" },
+          "executionKind": { "type": "string" },
+          "role": { "type": "string" },
+          "requiredForModelBackedRun": { "type": "boolean" },
+          "requiredForGpuModelBackedPath": { "type": "boolean" },
+          "productIntelligenceClaim": { "type": "boolean" },
+          "maySatisfyModelBackedPolicy": { "type": "boolean" },
+          "gpuTensorEligible": { "type": "boolean" },
+          "cpuFallbackAllowed": { "type": "boolean" },
+          "missingManifestFields": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "errors": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": false
+}

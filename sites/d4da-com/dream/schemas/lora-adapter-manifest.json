@@ -1,0 +1,181 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/lora-adapter-manifest.json",
+  "title": "Dream LoRA adapter manifest",
+  "description": "Contract for low-rank adaptation (LoRA) adapters that ship on top of a Doppler causal LM. The adapter declares the base model it expects, the layer/module targets it patches, and the integrity hashes for adapters.safetensors. Loaded by adapters/doppler/causal-lm-lora-runner.js (dream.doppler.causal-lm-lora.v0); applied via Doppler's lora-apply.js.",
+  "type": "object",
+  "required": [
+    "modelId",
+    "runtimeKind",
+    "runnerId",
+    "runnerVersion",
+    "opSet",
+    "backendRequirement",
+    "backend",
+    "baseModelId",
+    "baseModelHash",
+    "rank",
+    "alpha",
+    "scale",
+    "targetModules",
+    "layerCount",
+    "tensorNames",
+    "tensorShapes",
+    "tensorOffsets",
+    "inputSchemaHash",
+    "outputSchemaHash",
+    "parameterCount",
+    "macsPerInvocation",
+    "dtype",
+    "quantization",
+    "weightHashes",
+    "artifactHash",
+    "trainingCorpusHash",
+    "seedPolicy",
+    "samplingPolicy",
+    "fallbackPolicy",
+    "requiredForModelBackedRun",
+    "productIntelligenceClaim",
+    "maySatisfyModelBackedPolicy",
+    "role",
+    "modelFamily",
+    "modelType",
+    "createdAt",
+    "tensorsBinPath",
+    "tensorsBinSha256",
+    "tensorsBinSizeBytes"
+  ],
+  "properties": {
+    "modelId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]+$",
+      "description": "Stable id for this LoRA adapter (e.g., dream-intent-rewrite-v0)."
+    },
+    "runtimeKind": {
+      "type": "string",
+      "const": "doppler_causal_lm_lora",
+      "description": "Closed-enum runtime kind. Always doppler_causal_lm_lora for adapters."
+    },
+    "runnerId": {
+      "type": "string",
+      "const": "dream.doppler.causal-lm-lora.v0",
+      "description": "Runner ABI id; matches adapters/doppler/causal-lm-lora-runner.js."
+    },
+    "runnerVersion": { "type": "string" },
+    "opSet": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+    },
+    "backendRequirement": {
+      "type": "string",
+      "enum": ["webgpu_required", "webgpu_preferred"],
+      "description": "Adapters always require GPU because base inference does. Production runs are webgpu_required."
+    },
+    "backend": { "type": "string", "const": "webgpu" },
+    "baseModelId": {
+      "type": "string",
+      "description": "Modeld of the base causal LM the adapter patches (e.g., gemma-3-270m-it-q4k-ehf16-af32). Loader rejects mismatches at runtime."
+    },
+    "baseModelHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "sha256 of the base model artifact this adapter was trained against. Locks compatibility."
+    },
+    "rank": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 256,
+      "description": "LoRA rank r. (W + alpha/r * B*A) where A is (rank x in) and B is (out x rank)."
+    },
+    "alpha": {
+      "type": "number",
+      "minimum": 0,
+      "description": "LoRA alpha; combined with rank to compute scale = alpha/rank."
+    },
+    "scale": {
+      "type": "number",
+      "description": "Effective scale used at apply time; should equal alpha/rank."
+    },
+    "targetModules": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj", "gate_up_proj"]
+      },
+      "minItems": 1,
+      "description": "Module names patched by the LoRA. Must subset the LORA_MODULE_ALIASES set Doppler accepts."
+    },
+    "layerCount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of transformer layers the adapter covers. Must equal the base model's transformer layer count when targetModules patches every layer."
+    },
+    "tensorNames": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Ordered list of tensor names packed in tensors.bin. Each layer/module has both an A and a B tensor: e.g., layer.0.q_proj.lora_a, layer.0.q_proj.lora_b."
+    },
+    "tensorShapes": {
+      "type": "object",
+      "description": "tensorName -> shape array (e.g., [rank, in_dim] for A tensors, [out_dim, rank] for B tensors)."
+    },
+    "tensorOffsets": {
+      "type": "object",
+      "description": "tensorName -> { offset, lengthBytes, dtype }."
+    },
+    "inputSchemaHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "outputSchemaHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "parameterCount": { "type": "integer", "minimum": 0 },
+    "macsPerInvocation": { "type": "integer", "minimum": 0 },
+    "dtype": { "type": "string", "enum": ["fp32", "fp16", "bf16"] },
+    "quantization": { "type": "string" },
+    "weightHashes": { "type": "object", "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" } },
+    "artifactHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "trainingCorpusHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "seedPolicy": {
+      "type": "object",
+      "required": ["trainingSeed", "samplingPolicy"],
+      "properties": {
+        "trainingSeed": { "type": ["integer", "null"] },
+        "samplingSeed": { "type": ["integer", "null"] },
+        "samplingPolicy": { "type": "string" }
+      }
+    },
+    "samplingPolicy": { "type": "string" },
+    "fallbackPolicy": {
+      "type": "string",
+      "enum": ["blocked", "allowed_degraded"],
+      "description": "blocked = product runs hard-error without WebGPU; allowed_degraded = local/dev mode allows base-model-only degraded receipt."
+    },
+    "requiredForModelBackedRun": { "type": "boolean" },
+    "productIntelligenceClaim": { "type": "boolean" },
+    "maySatisfyModelBackedPolicy": { "type": "boolean" },
+    "role": {
+      "type": "string",
+      "description": "Role label for receipts and reports (e.g., intent_rewrite_specialist, ui_compose_lora_specialist)."
+    },
+    "modelFamily": { "type": "string" },
+    "modelType": { "type": "string", "const": "causal_lm_lora_adapter" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "sourceArtifact": {
+      "type": "object",
+      "description": "Optional pointer to the trainer output / base CPU artifact this adapter was extracted from."
+    },
+    "tensorsBinPath": { "type": "string", "const": "adapters.safetensors" },
+    "tensorsBinSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "tensorsBinSizeBytes": { "type": "integer", "minimum": 0 },
+    "modelHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  },
+  "x-acceptance-summary-fields": {
+    "description": "Fields the LoRA acceptance summary file (eval-matrix.summary.json) must populate to satisfy gate:causal-lm-lora.",
+    "required": [
+      "baselineHoldoutSummary",
+      "loraHoldoutSummary",
+      "perPromptDeltas",
+      "preferenceDelta",
+      "regressionCount",
+      "parityWithinEpsilon"
+    ]
+  }
+}

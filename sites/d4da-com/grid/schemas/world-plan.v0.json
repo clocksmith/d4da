@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grid://schemas/world-plan.v0.json",
+  "title": "Grid World Plan",
+  "type": "object",
+  "required": ["version", "intentText"],
+  "additionalProperties": true,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "intentText": { "type": "string" },
+    "time": { "type": "string" },
+    "biome": { "type": "string" },
+    "objects": { "type": "array" },
+    "relations": { "type": "array" },
+    "semanticLayers": { "type": "object" },
+    "eventGraph": { "type": "object" },
+    "stageTrace": { "type": "object" }
+  }
+}

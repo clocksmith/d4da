@@ -1,0 +1,42 @@
+{
+  "componentId": "data.table",
+  "version": "0.1.0",
+  "displayName": "Table",
+  "description": "Renders the dataset in a table with sort/filter controls.",
+  "tags": [
+    "dream",
+    "show-my-data",
+    "ui"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d05361ed7a36400b12815ba28f401300b8dd2ac7168c0e076503c9e820e4f6c4"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "dataset",
+      "direction": "in",
+      "type": "dataset.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": []
+  },
+  "partsCovered": [
+    "namespace:data",
+    "namespace:table",
+    "object:data",
+    "object:table",
+    "tag:dream",
+    "tag:show_my_data",
+    "tag:ui"
+  ]
+}

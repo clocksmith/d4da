@@ -1,0 +1,59 @@
+{
+  "componentId": "creator.source.collect",
+  "version": "0.1.0",
+  "displayName": "Creator Source Collect",
+  "role": "source.collect",
+  "description": "Collects creator inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "creator",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d0a5a8de558b21d85ab3f6ff77f160e12fc8eefd61520a6c9b34d0893a2de1bd"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "creator.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch",
+      "File.DragDrop",
+      "Directory.Pick",
+      "File.Handle"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Directory.Pick",
+    "effect:File.DragDrop",
+    "effect:File.Handle",
+    "effect:Net.Fetch",
+    "namespace:creator",
+    "object:creator",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:creator",
+    "tag:dream",
+    "tag:source"
+  ]
+}

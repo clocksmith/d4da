@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grid://schemas/scene-validation-receipt.v0.json",
+  "title": "Grid Scene Validation Receipt",
+  "type": "object",
+  "required": ["version", "kind", "receipt", "properties"],
+  "additionalProperties": true,
+  "properties": {
+    "version": { "const": 1 },
+    "kind": { "enum": ["accept", "reject"] },
+    "summary": { "type": "string" },
+    "receipt": { "type": "object" },
+    "properties": { "type": "array" }
+  }
+}

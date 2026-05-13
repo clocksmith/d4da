@@ -1,0 +1,58 @@
+{
+  "componentId": "xform.subscription.detect",
+  "version": "0.1.0",
+  "displayName": "Subscription Detect",
+  "description": "Detects recurring charges and emits cancellable subscription candidates.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "subscriptions",
+    "finance"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "4eb41323479e6e9c6f380adb469726c76e3591c5a962c74eef1332f5401df661"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "expenses",
+      "direction": "in",
+      "type": "expenses.v0"
+    },
+    {
+      "portId": "subscriptions",
+      "direction": "out",
+      "type": "subscriptions.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:detect",
+    "namespace:subscription",
+    "object:detect",
+    "object:subscription",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:finance",
+    "tag:subscriptions",
+    "tag:xform"
+  ]
+}

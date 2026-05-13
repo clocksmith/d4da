@@ -1,0 +1,76 @@
+{
+  "primitiveId": "time.slot-grid",
+  "version": "0.1.0",
+  "displayName": "Slot Grid",
+  "description": "Grid of bookable time slots with availability state (open/limited/full/blocked), optional price/load chip per slot, optional selection highlighting. Used by friday.reservations, calendar.book, doctor, court-booking, courier-pickup.",
+  "tags": [
+    "time",
+    "slot",
+    "grid"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "ae85f110ace3367aa9647712fe3e2e25b4d95f35d0aa6ac227a7da3ff59674f8"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slots"
+      ],
+      "properties": {
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "time"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "time": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "limited",
+                  "full",
+                  "blocked"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "priceLabel": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "selectedId": {
+          "type": "string"
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "onAction": {
+          "type": "string",
+          "description": "Event id surfaced per slot via dataset.actionId for InteractionBus; slot id is also added as dataset.slotId."
+        }
+      }
+    },
+    "defaults": {
+      "columns": 4
+    }
+  }
+}

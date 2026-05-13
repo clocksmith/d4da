@@ -1,0 +1,44 @@
+{
+  "primitiveId": "layout.col",
+  "version": "0.1.0",
+  "displayName": "Column Layout",
+  "description": "Vertical flex container.",
+  "tags": [
+    "layout"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "7dbfd0c30c95e25926e000798709164c85e96cff73a20a587e920e42ff8c39a5"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "gap": {
+          "type": "number",
+          "description": "Space between children in pixels.",
+          "default": 8
+        },
+        "align": {
+          "type": "string",
+          "enum": [
+            "start",
+            "center",
+            "end",
+            "stretch"
+          ],
+          "description": "Cross-axis alignment.",
+          "default": "stretch"
+        }
+      }
+    },
+    "defaults": {
+      "gap": 8,
+      "align": "stretch"
+    }
+  }
+}

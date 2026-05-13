@@ -1,0 +1,66 @@
+{
+  "primitiveId": "time.timeline-step",
+  "version": "0.1.0",
+  "displayName": "Timeline Step",
+  "description": "A single chronological step rendered with rail dot, optional connector, time label, title, state pill (done/active/pending/skipped/error), and optional sub-note. Used by orderTracking, calendar.day, ride-status, build-pipeline, courier.",
+  "tags": [
+    "time",
+    "timeline",
+    "step"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "9ce04643a5ea3f12df4c0d94284d591bb9d7d365d5eb0671a3c121550d79dc11"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "time": {
+          "type": "string",
+          "description": "Pre-formatted clock label, e.g. \"3:24 PM\"."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "ISO timestamp; only used when `time` is omitted."
+        },
+        "title": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "done",
+            "active",
+            "pending",
+            "skipped",
+            "error"
+          ]
+        },
+        "isFirst": {
+          "type": "boolean"
+        },
+        "isLast": {
+          "type": "boolean"
+        },
+        "onAction": {
+          "type": "string",
+          "description": "Event id surfaced via dataset.actionId for InteractionBus."
+        }
+      }
+    },
+    "defaults": {
+      "state": "pending"
+    }
+  }
+}

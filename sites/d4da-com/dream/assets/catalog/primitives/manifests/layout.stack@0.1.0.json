@@ -1,0 +1,24 @@
+{
+  "primitiveId": "layout.stack",
+  "version": "0.1.0",
+  "displayName": "Stack Layout",
+  "description": "Z-axis stacking container.",
+  "tags": [
+    "layout"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "768eb975870d6c53d43514c47f64a8c545f5487eb09a63a96a875b92dc8a796d"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "defaults": {}
+  }
+}

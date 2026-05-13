@@ -1,0 +1,62 @@
+{
+  "componentId": "expense.xform.score",
+  "version": "0.1.0",
+  "displayName": "Expense Score",
+  "role": "xform.score",
+  "description": "Scores expense signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "expense",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "83d73ae4436bc92b2aea0f7085072cf40aa0ebe347c41d4dd5889bbb4f7428ce"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "expense.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "expense.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:expense",
+    "object:expense",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:expense",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

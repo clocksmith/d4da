@@ -1,0 +1,57 @@
+{
+  "componentId": "weather.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Weather Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured weather signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "weather",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "3b8cd3b9b9b6bd470b21f756dcde5fbe9703ffb0542760df5dbc49e9ef8e6dbb"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "weather.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "weather.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch",
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Net.Fetch",
+    "namespace:weather",
+    "object:weather",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:weather",
+    "tag:xform"
+  ]
+}

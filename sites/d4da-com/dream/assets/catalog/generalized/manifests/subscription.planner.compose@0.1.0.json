@@ -1,0 +1,55 @@
+{
+  "componentId": "subscription.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Subscription Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a subscription plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "subscription",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "38d64b28dd64556e4aec090ba0f7e40e81fff449facd995ff0f71cebd674cc75"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "subscription.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "subscription.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:subscription",
+    "object:subscription",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner",
+    "tag:subscription"
+  ]
+}

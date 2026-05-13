@@ -1,0 +1,58 @@
+{
+  "componentId": "creator.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Creator Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a creator plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "creator",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8eb6cb6013a765d311d6e608e178b8af690425e07e13980ad8c9d3f589b7af63"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "creator.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "creator.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:creator",
+    "object:creator",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:creator",
+    "tag:dream",
+    "tag:planner"
+  ]
+}

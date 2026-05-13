@@ -1,0 +1,57 @@
+{
+  "componentId": "expense.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Expense Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a expense output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "expense",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "0c8506a2e2fa004c5681345f550df087bd6978fb47e309a43f4520c1e43d893b"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "expense.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "expense.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Share.Handoff"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "effect:Share.Handoff",
+    "namespace:expense",
+    "namespace:handoff",
+    "object:expense",
+    "object:handoff",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:expense"
+  ]
+}

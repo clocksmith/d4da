@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RD Design System — Dream</title>
+  <link rel="stylesheet" href="./styles/rd.css">
+  <style>
+    .design-page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: var(--space-xl) var(--space-md);
+    }
+    .design-header {
+      margin-bottom: var(--space-xl);
+    }
+    .design-header h1 {
+      font-size: var(--font-size-display);
+      font-weight: var(--font-weight-light);
+      line-height: var(--font-leading-tight);
+      letter-spacing: var(--font-tracking-display);
+      margin: 0 0 var(--space-sm) 0;
+    }
+    .design-header p {
+      opacity: var(--opacity-soft);
+      margin: 0;
+    }
+    .design-section {
+      margin-bottom: var(--space-xl);
+    }
+    .design-section h2 {
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-bold);
+      text-transform: uppercase;
+      letter-spacing: var(--font-tracking-label);
+      border-bottom: var(--border-sm) solid var(--fg);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+    .design-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+      align-items: center;
+    }
+    .design-label {
+      font-size: var(--font-size-sm);
+      opacity: var(--opacity-soft);
+      margin-bottom: var(--space-sm);
+    }
+    .design-group {
+      margin-bottom: var(--space-lg);
+    }
+    .token {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      padding: var(--space-sm) 0;
+      font-size: var(--font-size-base);
+    }
+    .token-swatch {
+      width: var(--space-lg);
+      height: var(--space-lg);
+      border: var(--border-md) solid var(--fg);
+    }
+    .token-swatch.fg { background: var(--fg); }
+    .token-swatch.bg { background: var(--bg); }
+    .token-scale {
+      display: flex;
+      align-items: flex-end;
+      gap: var(--space-xs);
+    }
+    .token-scale-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-xxs);
+      font-size: var(--font-size-xs);
+      opacity: var(--opacity-soft);
+    }
+    .token-scale-bar {
+      background: var(--fg);
+    }
+  </style>
+</head>
+<body>
+  <div class="design-page">
+    <header class="design-header">
+      <h1>RD &mdash; Dream</h1>
+      <p>Minimal subset for the Dream project</p>
+    </header>
+
+    <!-- ========== LAYER 1: TOKENS ========== -->
+
+    <section class="design-section">
+      <h2>Layer 1 &mdash; Tokens</h2>
+
+      <div class="design-group">
+        <div class="design-label">Colors</div>
+        <div class="design-row">
+          <div class="token"><div class="token-swatch fg"></div> --fg #000000</div>
+          <div class="token"><div class="token-swatch bg"></div> --bg #FFFFFF</div>
+        </div>
+      </div>
+
+      <div class="design-group">
+        <div class="design-label">Font Sizes &mdash; Dream uses base, sm, xs</div>
+        <div class="token-scale">
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: 20px; height: 10px;"></div>xs 10</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: 20px; height: 12px;"></div>sm 12</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: 20px; height: 15px;"></div>base 15</div>
+        </div>
+      </div>
+
+      <div class="design-group">
+        <div class="design-label">Spacing &mdash; base-8 scale</div>
+        <div class="token-scale">
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: 4px; height: 16px;"></div>xs 4</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: 8px; height: 16px;"></div>sm 8</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: 16px; height: 16px;"></div>md 16</div>
+          <div class="token-scale-step"><div class="token-scale-bar" style="width: 24px; height: 16px;"></div>lg 24</div>
+        </div>
+      </div>
+
+      <div class="design-group">
+        <div class="design-label">Opacity</div>
+        <div class="design-row">
+          <div class="token" style="opacity: var(--opacity-soft);">--opacity-soft: 0.777</div>
+          <div class="token" style="opacity: var(--opacity-disabled);">--opacity-disabled: 0.444</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== LAYER 2: PRIMITIVES ========== -->
+
+    <section class="design-section">
+      <h2>Layer 2 &mdash; Primitives</h2>
+
+      <div class="design-group">
+        <div class="design-label">Typography</div>
+        <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <div><span class="design-label" style="display: inline;">.type-label</span><div class="type-label">Status</div></div>
+          <div><span class="design-label" style="display: inline;">.type-caption</span><div class="type-caption">Last updated 2 hours ago</div></div>
+        </div>
+      </div>
+
+      <div class="design-group">
+        <div class="design-label">States</div>
+        <div class="design-row">
+          <span class="soft">.soft (0.777)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== LAYER 3: COMPONENTS ========== -->
+
+    <section class="design-section">
+      <h2>Layer 3 &mdash; Components</h2>
+    </section>
+
+    <!-- PANELS -->
+    <section class="design-section">
+      <h2>Panel</h2>
+      <div class="design-row" style="align-items: stretch;">
+        <div class="panel" style="flex: 1;">
+          <div class="panel-body">Default panel</div>
+        </div>
+      </div>
+      <div class="design-group" style="margin-top: var(--space-md);">
+        <div class="panel" style="max-width: 300px; padding: 0;">
+          <div class="panel-header">Panel Title</div>
+          <div class="panel-body">Panel body content.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BUTTONS -->
+    <section class="design-section">
+      <h2>Button</h2>
+      <p class="design-label">Variants: secondary (default), primary | States: hover, active, disabled</p>
+      <div class="design-row">
+        <button class="btn">Secondary</button>
+        <button class="btn btn-primary">Primary</button>
+      </div>
+      <div class="design-row">
+        <button class="btn" disabled>Disabled</button>
+      </div>
+    </section>
+
+    <!-- INPUTS -->
+    <section class="design-section">
+      <h2>Input</h2>
+      <p class="design-label">States: empty (dotted), filled (solid), disabled</p>
+      <div class="design-group">
+        <input type="text" placeholder="Empty (dotted border)" style="max-width: 300px;">
+      </div>
+      <div class="design-group">
+        <input type="text" value="Filled (solid border)" style="max-width: 300px;">
+      </div>
+      <div class="design-group">
+        <input type="text" value="Disabled" disabled style="max-width: 300px;">
+      </div>
+    </section>
+
+    <!-- CHECKBOX -->
+    <section class="design-section">
+      <h2>Checkbox</h2>
+      <div class="design-group">
+        <label class="checkbox-label">
+          <input type="checkbox" checked>
+          <span>Checked option</span>
+        </label>
+      </div>
+      <div class="design-group">
+        <label class="checkbox-label">
+          <input type="checkbox">
+          <span>Unchecked option</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- PROGRESS -->
+    <section class="design-section">
+      <h2>Progress</h2>
+      <div class="design-group">
+        <div class="design-label">Determinate (60%)</div>
+        <div class="progress" style="max-width: 300px;">
+          <div class="progress-fill" style="width: 60%;"></div>
+        </div>
+      </div>
+      <div class="design-group">
+        <div class="design-label">Indeterminate</div>
+        <div class="progress progress-indeterminate" style="max-width: 300px;">
+          <div class="progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer style="margin-top: var(--space-xl); padding-top: var(--space-md); border-top: var(--border-sm) solid var(--fg); opacity: var(--opacity-soft); font-size: var(--font-size-sm);">
+      RD Design System &mdash; Dream subset
+    </footer>
+  </div>
+</body>
+</html>

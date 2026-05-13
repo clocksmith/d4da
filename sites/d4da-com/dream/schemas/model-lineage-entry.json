@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/model-lineage-entry.json",
+  "title": "Dream model lineage entry",
+  "description": "One append-only row in assets/model-lineage/<modelId>.lineage.jsonl. Each entry records a retrain decision: which corpus/labels produced this artifact, what gate/benchmark/verifier results accepted it, and what metrics it produced under three eval lenses.",
+  "type": "object",
+  "required": ["iterationId", "modelId", "modelArtifactPath", "modelHash", "createdAt"],
+  "properties": {
+    "iterationId": {
+      "type": "string",
+      "description": "sha256 of this entry minus iterationId itself (deterministic)."
+    },
+    "modelId": { "type": "string" },
+    "modelArtifactPath": { "type": "string" },
+    "modelHash": { "type": "string" },
+    "previousModelHash": { "type": ["string", "null"] },
+    "trainingCorpus": { "type": "object" },
+    "promotedFrom": { "type": ["object", "null"] },
+    "teacherIds": { "type": ["array", "null"], "items": { "type": "string" } },
+    "adjudicatorTeacherId": { "type": ["string", "null"] },
+    "labelSource": { "type": ["string", "null"] },
+    "trainingCommand": { "type": ["string", "null"] },
+    "trainingHyperparameters": { "type": ["object", "null"] },
+    "trainingSeed": { "type": ["string", "null"] },
+    "gates": { "type": "object" },
+    "benchmarks": { "type": "object" },
+    "metrics": {
+      "type": "object",
+      "description": "Three-lens metrics block. Use the most-applicable subset; 'movingSplit' is the trainer's own train/val report, 'fixedSlice' is the frozen UI eval slice, 'globalE2E' is the cross-stage smoke.",
+      "properties": {
+        "movingSplit": {
+          "type": ["object", "null"],
+          "description": "Train/val/test metrics from the trainer (split composition shifts as corpus grows)."
+        },
+        "fixedSlice": {
+          "type": ["object", "null"],
+          "description": "Score on a frozen eval slice held constant across rounds. Required for ui-composer + ui-ebrm.",
+          "properties": {
+            "manifestPath": { "type": "string" },
+            "jsonlSha256": { "type": "string" },
+            "metrics": { "type": "object" }
+          }
+        },
+        "globalE2E": {
+          "type": ["object", "null"],
+          "description": "Pipeline-wide smoke gate result (dream.e2e.smoke.v0).",
+          "properties": {
+            "gateId": { "type": "string" },
+            "pass": { "type": "boolean" },
+            "totalErrors": { "type": "number" },
+            "summaryPath": { "type": "string" },
+            "scenarios": { "type": "array" }
+          }
+        }
+      }
+    },
+    "runtimeReceipts": {
+      "type": ["array", "null"],
+      "items": { "$ref": "runtime-receipt.json" },
+      "description": "Primary model invocation receipts captured during the promotion run."
+    },
+    "promotionState": {
+      "type": ["string", "null"],
+      "enum": ["trained", "accepted_not_default", "shadow_default", "default", "failed", "rolled_back", null]
+    },
+    "previousDefault": {
+      "type": ["string", "null"],
+      "description": "Artifact hash of the previous default, if this entry changes default state."
+    },
+    "candidateArtifact": {
+      "type": ["string", "null"],
+      "description": "Artifact hash of this candidate."
+    },
+    "promotionGateResults": {
+      "type": ["object", "null"],
+      "description": "Per-gate pass/fail summaries required by schemas/promotion-state.json."
+    },
+    "shadowRunResults": {
+      "type": ["object", "null"],
+      "description": "Interactive-learning gate output for shadow_default promotion."
+    },
+    "rollbackTarget": {
+      "type": ["string", "null"],
+      "description": "Artifact hash to revert to when promotionState=rolled_back."
+    },
+    "rollbackReason": {
+      "type": ["string", "null"]
+    },
+    "metricsBefore": { "type": ["object", "null"], "description": "Legacy moving-split metrics from prior entry. Kept for backward compatibility." },
+    "metricsAfter": { "type": ["object", "null"], "description": "Legacy moving-split metrics from this entry. Kept for backward compatibility." },
+    "fixedSliceMetrics": { "type": ["object", "null"], "description": "Legacy field; new entries should use metrics.fixedSlice instead." },
+    "regressionFlags": { "type": "array", "items": { "type": "string" } },
+    "verifiers": { "type": "object" },
+    "gitHead": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "notes": { "type": "string" }
+  }
+}

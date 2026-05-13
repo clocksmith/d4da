@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dream</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./styles/rd.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <header class="panel app-header">
+        <h1 class="app-wordmark">DREAM</h1>
+      </header>
+
+      <section class="panel controls">
+        <label class="field intent-field">
+          <div class="type-label">Intent</div>
+          <textarea id="intent" rows="3">plan friday night: dinner and a movie. no pizza, we had pizza yesterday.</textarea>
+        </label>
+
+        <div class="row primary-actions">
+          <button id="run" class="btn btn-primary">Run</button>
+          <button id="shuffleIntent" class="btn">Shuffle</button>
+          <button id="stop" class="btn" disabled>Stop</button>
+          <div class="status" id="status">idle</div>
+        </div>
+        <div id="runProgressStrip" class="run-progress-strip" aria-hidden="true"></div>
+      </section>
+
+      <section class="panel situation-panel">
+        <div class="row compact-row situation-header-row">
+          <div class="type-label">Situation</div>
+          <label class="checkbox-label type-caption">
+            <input id="ambientContextEnabled" type="checkbox" checked />
+            <span>Ambient local context</span>
+          </label>
+          <button id="refreshSituation" type="button" class="btn">Refresh</button>
+          <div class="status" id="situationStatus">situation: idle</div>
+        </div>
+        <div id="situationWidgets" class="situation-widgets" role="list" aria-label="Ambient micro-UX opportunities"></div>
+        <pre class="mono panel-source" id="situationText">—</pre>
+      </section>
+
+      <section class="panel controls mode-strip">
+        <div class="row compact-row view-toggle">
+          <button id="tabProduct" type="button" class="btn btn-primary">Product</button>
+          <button id="tabDebug" type="button" class="btn">Debug</button>
+          <div class="status" id="modeStatus">product view</div>
+        </div>
+      </section>
+
+      <section class="results">
+        <div class="cols cols-full">
+          <article class="panel">
+            <div class="type-label panel-title">Render Surface</div>
+            <div id="microAppToolbar" class="micro-app-toolbar" hidden>
+              <div id="refinementChips" class="refinement-chips" role="list" aria-label="Micro-app refinement chips"></div>
+              <div class="micro-app-actions">
+                <button id="shareMicroApp" type="button" class="btn">Share</button>
+                <button id="recentMicroApps" type="button" class="btn">Recent</button>
+              </div>
+            </div>
+            <div id="recentMicroAppsPanel" class="recent-micro-apps" hidden></div>
+            <div id="uiGraphRoot" class="ui-root panel-product"></div>
+            <pre class="mono panel-source" id="uiGraphDebugText">—</pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="debug-view">
+      <details id="advancedPanel" class="panel controls collapsible advanced-panel">
+        <summary class="type-label">Advanced</summary>
+
+        <div class="advanced-grid">
+          <section class="advanced-block">
+            <div class="type-label block-title">Model</div>
+            <div class="control-grid">
+              <label class="field">
+                <div class="type-label">Model Source</div>
+                <select id="modelSource">
+                  <option value="repo" selected>Repo URL (dream/assets/models)</option>
+                  <option value="doppler">Doppler (OPFS)</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <div class="type-label">Model ID</div>
+                <input id="modelId" type="text" />
+              </label>
+
+              <label class="field">
+                <div class="type-label">Model URL (optional)</div>
+                <input id="modelUrl" type="text" />
+              </label>
+            </div>
+            <div class="row compact-row">
+              <label class="checkbox-label type-caption">
+                <input id="verifyModelHashes" type="checkbox" />
+                <span>Verify shard hashes</span>
+              </label>
+              <label class="checkbox-label type-caption">
+                <input id="autoLoadModel" type="checkbox" checked />
+                <span>Auto-load model</span>
+              </label>
+              <button id="loadModel" class="btn">Load Model</button>
+              <button id="unloadModel" class="btn">Unload</button>
+            </div>
+            <div class="row compact-row">
+              <div class="status" id="modelStatus"></div>
+              <div class="status" id="prefillStatus"></div>
+              <a class="type-caption mono" href="../tools/index-builder/">Catalog index tool</a>
+            </div>
+            <div class="model-load-feed mono" id="modelLoadFeed">load timeline: idle</div>
+          </section>
+
+          <section class="advanced-block">
+            <div class="type-label block-title">Runtime</div>
+            <div class="control-grid">
+              <label class="field">
+                <div class="type-label">Seed</div>
+                <input id="seed" type="number" placeholder="(optional)" />
+              </label>
+
+              <label class="field">
+                <div class="type-label">Max steps</div>
+                <input id="maxSteps" type="number" value="28" min="8" max="64" />
+              </label>
+
+              <label class="field">
+                <div class="type-label">Prefill debounce (ms)</div>
+                <input id="prefillDebounceMs" type="number" value="250" min="0" max="5000" />
+              </label>
+
+              <label class="field">
+                <div class="type-label">Theme prefs (JSON)</div>
+                <input id="themePreferences" type="text" value='{"targets":{"density":0.55,"contrast":0.7},"weights":{"density":0.7,"contrast":0.9}}' />
+              </label>
+
+              <label class="field">
+                <div class="type-label">Compose engine</div>
+                <select id="composeEngine">
+                  <option value="heuristic">heuristic (compose-from-priors)</option>
+                  <option value="energy_diffusion" selected>trained diffusion EBRM</option>
+                </select>
+              </label>
+            </div>
+            <div class="theme-rail-wrap" id="themePresetRow">
+              <div class="theme-rail-header">
+                <span class="type-label">Theme</span>
+                <span class="theme-rail-active" id="themeRailActive">Default</span>
+              </div>
+              <div class="theme-rail" id="themeRail" role="radiogroup" aria-label="Theme selector">
+                <!-- cards rendered by app.js once theme-space.v0.json loads -->
+              </div>
+            </div>
+            <pre class="mono runtime-stats" id="runtimeStats">run stats: —</pre>
+            <div class="row compact-row">
+              <label class="checkbox-label type-caption">
+                <input id="usePrefillTemplates" type="checkbox" checked disabled />
+                <span>Use operator-first selection (required)</span>
+              </label>
+              <label class="checkbox-label type-caption">
+                <input id="livePrefill" type="checkbox" checked />
+                <span>Live embedding while typing</span>
+              </label>
+              <label class="checkbox-label type-caption">
+                <input id="refineAfterPrefill" type="checkbox" />
+                <span>Show live convergence preview</span>
+              </label>
+              <label class="checkbox-label type-caption">
+                <input id="rejectToggle" type="checkbox" />
+                <span>Force rejection (bad origin)</span>
+              </label>
+              <label class="checkbox-label type-caption">
+                <input id="shadowCounterfactual" type="checkbox" />
+                <span>Shadow heuristic counterfactual</span>
+              </label>
+            </div>
+            <div class="row compact-row">
+              <button id="runOfflinePack" class="btn">Offline Pack</button>
+              <button id="importDataFile" class="btn">Import Data File</button>
+              <button id="importPack" class="btn">Import Pack</button>
+              <button id="replayArtifact" class="btn">Replay Artifact</button>
+              <input id="importDataFilePicker" type="file" accept=".csv,.json,text/csv,application/json" style="display:none" />
+              <input id="importPackFile" type="file" accept=".json,application/json" style="display:none" />
+              <input id="replayArtifactFile" type="file" accept=".json,application/json" style="display:none" />
+            </div>
+          </section>
+
+          <section class="advanced-block">
+            <div class="type-label block-title">Settings</div>
+            <div class="control-grid">
+              <label class="field">
+                <div class="type-label">Home label</div>
+                <input id="personalHomeLabel" type="text" value="home" />
+              </label>
+              <label class="field">
+                <div class="type-label">Home lat</div>
+                <input id="personalHomeLat" type="number" step="0.000001" placeholder="40.7128" />
+              </label>
+              <label class="field">
+                <div class="type-label">Home lon</div>
+                <input id="personalHomeLon" type="number" step="0.000001" placeholder="-74.0060" />
+              </label>
+              <label class="field">
+                <div class="type-label">Usual people (JSON)</div>
+                <input id="personalUsualPeople" type="text" value='[{"name":"Ada"},{"name":"Linus"}]' />
+              </label>
+              <label class="field">
+                <div class="type-label">Favorite cuisines</div>
+                <input id="personalFavoriteCuisines" type="text" value="thai, japanese" />
+              </label>
+            </div>
+            <div class="row compact-row">
+              <button id="personalSettingsSave" class="btn">Save Settings</button>
+              <div class="status" id="personalSettingsStatus">settings: idle</div>
+            </div>
+          </section>
+
+          <section class="advanced-block">
+            <div class="type-label block-title">Situation Sources</div>
+            <div class="control-grid">
+              <label class="field">
+                <div class="type-label">Weather</div>
+                <select id="situationWeatherCondition">
+                  <option value="">none</option>
+                  <option value="clear" selected>clear</option>
+                  <option value="rain">rain</option>
+                  <option value="storm">storm</option>
+                  <option value="snow">snow</option>
+                  <option value="ice">ice</option>
+                  <option value="heat">heat</option>
+                  <option value="smoke">smoke</option>
+                </select>
+              </label>
+              <label class="field">
+                <div class="type-label">Temperature F</div>
+                <input id="situationTemperatureF" type="number" placeholder="72" />
+              </label>
+              <label class="field">
+                <div class="type-label">Next event</div>
+                <input id="situationNextEventTitle" type="text" placeholder="optional" />
+              </label>
+              <label class="field">
+                <div class="type-label">Starts in minutes</div>
+                <input id="situationNextEventMinutes" type="number" placeholder="45" />
+              </label>
+              <label class="field">
+                <div class="type-label">Active artifact kind</div>
+                <input id="situationActiveArtifactKind" type="text" placeholder="canvas" />
+              </label>
+              <label class="field">
+                <div class="type-label">Active artifact title</div>
+                <input id="situationActiveArtifactTitle" type="text" placeholder="optional" />
+              </label>
+            </div>
+          </section>
+
+          <section class="advanced-block">
+            <div class="type-label block-title">Integrations</div>
+            <div class="control-grid">
+              <label class="field">
+                <div class="type-label">Google OAuth Client ID</div>
+                <input id="googleOauthClientId" type="text" placeholder="google oauth web client id" />
+              </label>
+              <label class="field">
+                <div class="type-label">Google Account ID</div>
+                <input id="googleOauthAccountId" type="text" value="me" />
+              </label>
+              <label class="field">
+                <div class="type-label">Google scopes (space-separated)</div>
+                <input id="googleOauthScopes" type="text" value="https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/tasks.readonly" />
+              </label>
+            </div>
+            <div class="row compact-row">
+              <button id="googleConnect" class="btn">Connect Google</button>
+              <button id="googleDisconnect" class="btn">Disconnect</button>
+              <div class="status" id="googleOauthStatus">google: client id required</div>
+            </div>
+            <div class="control-grid">
+              <label class="field">
+                <div class="type-label">Google resource</div>
+                <select id="googleProbeResource">
+                  <option value="google.calendar.events.list.v0">calendar events list</option>
+                  <option value="google.gmail.messages.list.v0">gmail messages list</option>
+                  <option value="google.gmail.messages.get.v0">gmail message get</option>
+                  <option value="google.tasks.tasklists.list.v0">tasks tasklists list</option>
+                  <option value="google.tasks.tasks.list.v0">tasks list</option>
+                </select>
+              </label>
+              <label class="field">
+                <div class="type-label">Google query (JSON)</div>
+                <input id="googleProbeQuery" type="text" value='{"maxResults":5}' />
+              </label>
+            </div>
+            <div class="row compact-row">
+              <button id="googleProbeRun" class="btn">Run Google Probe</button>
+              <div class="status" id="googleProbeStatus">probe: idle</div>
+            </div>
+            <pre class="mono" id="googleProbeText">—</pre>
+          </section>
+        </div>
+
+        <section class="results">
+          <div class="cols">
+            <article class="panel">
+              <div class="type-label panel-title">Live Routing</div>
+              <div class="status-line panel-product" id="livePrefillCandidatesView">—</div>
+              <pre class="mono panel-source" id="livePrefillCandidatesText">—</pre>
+            </article>
+            <article class="panel">
+              <div class="type-label panel-title">Intent Session</div>
+              <div class="status-line panel-product" id="intentSessionView">—</div>
+              <pre class="mono panel-source" id="intentSessionText">—</pre>
+            </article>
+          </div>
+        </section>
+
+        <section class="results">
+          <div class="cols">
+            <article class="panel">
+              <div class="type-label panel-title">Intent Lab (TaskContract Projector)</div>
+              <div class="control-grid intent-lab-grid">
+                <label class="field">
+                  <div class="type-label">Policy preset</div>
+                  <select id="intentLabPolicyPreset">
+                    <option value="demo_allowlist" selected>demo_allowlist</option>
+                    <option value="deny_network">deny_network</option>
+                    <option value="google-readonly">google-readonly</option>
+                    <option value="github-readonly">github-readonly</option>
+                    <option value="slack-readonly">slack-readonly</option>
+                    <option value="dropbox-readonly">dropbox-readonly</option>
+                    <option value="microsoft365-readonly">microsoft365-readonly</option>
+                    <option value="notion-readonly">notion-readonly</option>
+                    <option value="spotify-readonly">spotify-readonly</option>
+                    <option value="stripe-readonly">stripe-readonly</option>
+                    <option value="plaid-readonly">plaid-readonly</option>
+                    <option value="linear-readonly">linear-readonly</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <div class="type-label">Env preset</div>
+                  <select id="intentLabEnvPreset">
+                    <option value="browser_full" selected>browser_full</option>
+                    <option value="offline_minimal">offline_minimal</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <div class="type-label">Primary frame</div>
+                  <input id="intentLabExpectedPrimaryFrame" type="text" placeholder="optional frameId" />
+                </label>
+                <label class="field">
+                  <div class="type-label">Source expectation</div>
+                  <select id="intentLabExpectedSource">
+                    <option value="any" selected>any</option>
+                    <option value="self_contained">self_contained</option>
+                    <option value="external_url">external_url</option>
+                    <option value="imported_file">imported_file</option>
+                    <option value="provider_read">provider_read</option>
+                    <option value="selected_text">selected_text</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <div class="type-label">Required effects (csv)</div>
+                <input id="intentLabExpectedEffects" type="text" placeholder="Net.Fetch,Store.Write" />
+              </label>
+              <label class="field">
+                <div class="type-label">Expected spans</div>
+                <textarea id="intentLabExpectedSpans" rows="2" placeholder="date_ref:Friday&#10;url:https://example.com"></textarea>
+              </label>
+              <label class="field">
+                <div class="type-label">Case notes</div>
+                <textarea id="intentLabNotes" rows="2" placeholder="what this case should do"></textarea>
+              </label>
+              <div class="row compact-row">
+                <button id="intentLabRun" class="btn">Run Intent Test</button>
+                <button id="intentLabMarkGood" class="btn">Good</button>
+                <button id="intentLabMarkWeak" class="btn">Weak</button>
+                <button id="intentLabMarkBad" class="btn">Bad</button>
+                <button id="intentLabDownload" class="btn">Save</button>
+                <button id="intentLabClear" class="btn">Clear</button>
+              </div>
+              <div class="status-line panel-product" id="intentLabView">—</div>
+              <pre class="mono panel-source" id="intentLabText">—</pre>
+            </article>
+            <article class="panel">
+              <div class="type-label panel-title">Training Mode</div>
+              <div class="row compact-row">
+                <label class="checkbox-label type-caption">
+                  <input id="trainingModeEnabled" type="checkbox" />
+                  <span>Capture choices</span>
+                </label>
+                <div class="status" id="trainingModeStatus">training: off</div>
+              </div>
+              <pre class="mono panel-source" id="trainingModeText">—</pre>
+            </article>
+            <article class="panel">
+              <div class="type-label panel-title">Feedback Loop</div>
+              <label class="field">
+                <div class="type-label">Capture directory</div>
+                <input id="feedbackLoopDownloadsDir" type="text" value="assets/training/feedback-inbox/v0" />
+              </label>
+              <label class="field">
+                <div class="type-label">State file</div>
+                <input id="feedbackLoopStateFile" type="text" value=".dream/feedback-loop.state.json" />
+                <div class="status-line panel-product">State file tracks resume state; unchanged bundles are skipped. Delete it to force a full re-ingest.</div>
+              </label>
+              <label class="field">
+                <div class="type-label">Subset</div>
+                <select id="feedbackLoopSubset">
+                <option value="intent">intent projector</option>
+                <option value="bridge">bridge</option>
+                <option value="synthesis">synthesis</option>
+                <option value="compose">compose</option>
+                <option value="all" selected>all</option>
+                <option value="full_stack">full_stack (all stages)</option>
+              </select>
+            </label>
+              <label class="field">
+                <div class="type-label">Watch interval (seconds)</div>
+                <input id="feedbackLoopWatchInterval" type="number" min="5" step="5" value="120" />
+              </label>
+              <label class="field">
+                <div class="type-label">One-shot command</div>
+                <pre class="mono panel-source" id="feedbackLoopOnceCommand">npm run feedback:once -- --download-dir assets/training/feedback-inbox/v0 --state-file .dream/feedback-loop.state.json --subset all</pre>
+              </label>
+              <label class="field">
+                <div class="type-label">Watch command</div>
+                <pre class="mono panel-source" id="feedbackLoopWatchCommand">npm run feedback:watch -- --download-dir assets/training/feedback-inbox/v0 --state-file .dream/feedback-loop.state.json --subset all --interval-seconds 120</pre>
+              </label>
+              <label class="field">
+                <div class="type-label">Status command</div>
+                <pre class="mono panel-source" id="feedbackLoopStatusCommand">npm run feedback:status -- --state-file .dream/feedback-loop.state.json</pre>
+              </label>
+              <div class="status-line panel-product" id="feedbackLoopStatus">feedback loop: not configured</div>
+              <div class="status-line panel-product">
+                <a class="type-caption mono" href="../docs/status.md">Feedback Loop docs</a>
+              </div>
+              <div class="row compact-row">
+                <button id="feedbackLoopCopyOnce" class="btn">Copy one-shot</button>
+                <button id="feedbackLoopCopyWatch" class="btn">Copy watch</button>
+                <button id="feedbackLoopCopyStatus" class="btn">Copy status</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="results">
+          <div class="cols">
+            <article class="panel">
+              <div class="type-label panel-title">SelectionPriors (Model)</div>
+              <div class="status-line panel-product" id="prefillView">—</div>
+              <pre class="mono panel-source" id="prefillText">—</pre>
+            </article>
+          </div>
+        </section>
+
+        <section class="results">
+          <div class="cols">
+            <article class="panel">
+              <div class="type-label panel-title">Pipeline Timeline</div>
+              <div class="status-line panel-product" id="pipelineTimelineView">—</div>
+              <pre class="mono panel-source" id="pipelineTimelineText">—</pre>
+            </article>
+          </div>
+        </section>
+
+        <section class="grid" id="grid">
+          <article class="panel" id="panel-restaurant">
+            <div class="type-label panel-title">Restaurant</div>
+            <div class="status-line panel-product" id="restaurantView">—</div>
+            <pre class="mono panel-source" id="restaurantText">—</pre>
+          </article>
+          <article class="panel" id="panel-movie">
+            <div class="type-label panel-title">Movie</div>
+            <div class="status-line panel-product" id="movieView">—</div>
+            <pre class="mono panel-source" id="movieText">—</pre>
+          </article>
+          <article class="panel" id="panel-schedule">
+            <div class="type-label panel-title">Schedule</div>
+            <div class="status-line panel-product" id="scheduleView">—</div>
+            <pre class="mono panel-source" id="scheduleText">—</pre>
+          </article>
+          <article class="panel" id="panel-map">
+            <div class="type-label panel-title">Map</div>
+            <div class="status-line panel-product" id="mapView">—</div>
+            <pre class="mono panel-source" id="mapText">—</pre>
+          </article>
+        </section>
+
+        <section class="results">
+          <div class="cols">
+            <article class="panel">
+              <div class="type-label panel-title">Convergence</div>
+              <div class="status-line panel-product" id="convergenceView">—</div>
+              <pre class="mono panel-source" id="convergenceText">—</pre>
+            </article>
+            <article class="panel">
+              <div class="type-label panel-title">Boundary</div>
+              <div class="status-line panel-product" id="boundaryView">—</div>
+              <pre class="mono panel-source" id="boundaryText">—</pre>
+            </article>
+          </div>
+        </section>
+
+        <section class="results">
+          <div class="cols">
+            <article class="panel">
+              <div class="type-label panel-title">Dispatch Outcomes</div>
+              <div class="status-line panel-product" id="outcomesView">—</div>
+              <pre class="mono panel-source" id="outcomesText">—</pre>
+            </article>
+            <article class="panel">
+              <div class="type-label panel-title">Audit + Replay</div>
+              <div class="status-line panel-product" id="auditView">—</div>
+              <pre class="mono panel-source" id="auditText">—</pre>
+            </article>
+          </div>
+        </section>
+
+        <section class="results">
+          <div class="cols">
+            <article class="panel">
+              <div class="type-label panel-title">Shadow Counterfactual</div>
+              <div class="status-line panel-product" id="shadowView">—</div>
+              <pre class="mono panel-source" id="shadowText">—</pre>
+            </article>
+          </div>
+        </section>
+
+        <section class="results">
+          <div class="cols">
+            <article class="panel">
+              <div class="type-label panel-title">Offline Pack</div>
+              <div class="status-line panel-product" id="offlinePackView">—</div>
+              <pre class="mono panel-source" id="offlinePackText">—</pre>
+            </article>
+          </div>
+        </section>
+
+        <section class="results">
+          <div class="cols">
+            <article class="panel">
+              <div class="type-label panel-title">Offline Preview</div>
+              <div id="offlinePackPreview" class="preview panel-product"></div>
+              <pre class="mono panel-source" id="offlinePreviewText">—</pre>
+            </article>
+          </div>
+        </section>
+      </details>
+      </section>
+    </main>
+
+    <aside class="panel review-overlay" id="reviewOverlay">
+      <div class="type-label panel-title">Run Review</div>
+      <div class="row compact-row">
+        <label class="checkbox-label type-caption">
+          <input id="reviewMode" type="checkbox" />
+          <span>Capture</span>
+        </label>
+        <div class="status" id="reviewStatus">review: disabled</div>
+      </div>
+      <div class="row compact-row review-label-row">
+        <button id="reviewMarkGood" type="button" class="btn">Good</button>
+        <button id="reviewMarkWeak" type="button" class="btn">Weak</button>
+        <button id="reviewMarkBad" type="button" class="btn">Bad</button>
+      </div>
+      <div class="control-grid review-grid">
+        <label class="field">
+          <div class="type-label">Subset</div>
+          <select id="reviewSubset">
+            <option value="full_stack" selected>full stack (entire loop)</option>
+            <option value="intent">intent (stages 1-2)</option>
+            <option value="bridge">bridge (stages 3-4)</option>
+            <option value="synthesis">synthesis (stages 5-6)</option>
+            <option value="compose">compose/runtime (stages 7-11)</option>
+          </select>
+        </label>
+        <label class="field">
+          <div class="type-label">Data source</div>
+          <select id="reviewDataSource">
+            <option value="mixed" selected>mixed</option>
+            <option value="real">real</option>
+            <option value="fixture">fixture</option>
+            <option value="unknown">unknown</option>
+          </select>
+        </label>
+        <label class="field">
+          <div class="type-label">Weak reason</div>
+          <select id="reviewWeakReason">
+            <option value="" selected>(none)</option>
+            <option value="wrong_components">wrong components</option>
+            <option value="wrong_composition">wrong composition/layout</option>
+            <option value="wrong_ordering">wrong ordering/timing</option>
+            <option value="policy_mismatch">policy too strict/too loose</option>
+            <option value="theme_mismatch">style/theme mismatch</option>
+            <option value="other">other</option>
+          </select>
+        </label>
+      </div>
+      <label class="field">
+        <div class="type-label">Why good/weak/bad?</div>
+        <textarea id="reviewNotes" rows="2" placeholder="short reason for this label"></textarea>
+      </label>
+      <div class="row compact-row">
+        <button id="reviewDownload" type="button" class="btn">Save</button>
+        <button id="reviewClear" type="button" class="btn">Clear</button>
+      </div>
+      <pre class="mono" id="reviewBundleText">—</pre>
+    </aside>
+
+    <script>
+      // Doppler's shader cache auto-detects this path from location.pathname.
+      // Dream serves the app under /dream/app/ but mounts Doppler sources at
+      // /doppler/, so we set the override here (before any module loads) so
+      // shader URLs resolve to /doppler/src/gpu/kernels/* instead of the
+      // default /src/gpu/kernels/* which 404s.
+      window.__DOPPLER_KERNEL_BASE_PATH__ = "/doppler/src/gpu/kernels";
+    </script>
+    <script type="importmap">
+    {
+      "imports": {
+        "doppler-gpu": "/doppler/src/index.js",
+        "doppler-gpu/generation": "/doppler/src/generation/index.js",
+        "doppler-gpu/tooling": "/doppler/src/tooling-exports.browser.js",
+        "doppler-gpu/tooling/device": "/doppler/src/tooling-exports/device.js",
+        "doppler-gpu/tooling/storage": "/doppler/src/tooling-exports/storage.js",
+        "doppler-gpu/tooling/manifest": "/doppler/src/tooling-exports/manifest.js",
+        "doppler-gpu/structured": "/doppler/src/tooling-exports/structured.js",
+        "doppler-gpu/client/model-manager": "/doppler/src/client/runtime/model-manager.js",
+        "doppler-gpu/provider": "/doppler/src/client/provider.js"
+      }
+    }
+    </script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

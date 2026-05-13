@@ -1,0 +1,73 @@
+{
+  "profileId": "intent_profile.event.date.plan.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:event.date.plan"
+  ],
+  "activatesByGoalVerbs": [
+    "date",
+    "plan",
+    "romance"
+  ],
+  "activatesByObjectTypes": [
+    "couple",
+    "date",
+    "dinner",
+    "night",
+    "romantic"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "couplesnight.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "couplesnight.source.collect",
+      "boost": 0.465
+    },
+    {
+      "componentId": "couplesnight.xform.score",
+      "boost": 0.43
+    },
+    {
+      "componentId": "couplesnight.planner.compose",
+      "boost": 0.395
+    },
+    {
+      "componentId": "commute.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "couplesnight.action.handoff",
+      "boost": 0.325
+    },
+    {
+      "componentId": "dailybriefing.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "datastory.source.collect",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "couplesnight."
+    ]
+  },
+  "requiredComponents": [
+    "couplesnight.xform.extract",
+    "couplesnight.source.collect",
+    "couplesnight.xform.score",
+    "couplesnight.planner.compose"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "9b0f522ce7b64f425390d32f07cf26ff2d4cf16a617f676f69187a4340025bd4"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:event.date.plan; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

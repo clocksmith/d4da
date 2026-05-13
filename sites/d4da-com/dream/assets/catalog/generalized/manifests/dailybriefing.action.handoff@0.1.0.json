@@ -1,0 +1,67 @@
+{
+  "componentId": "dailybriefing.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Dailybriefing Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a dailybriefing output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "dailybriefing",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "3d975c71a050f224aabca9998ae88806c38c473c62d621fe3abc57dabc479ebe"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "dailybriefing.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "dailybriefing.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch",
+      "Store.Write",
+      "Speech.Speak",
+      "Notify.System",
+      "Display.Wake"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:collect",
+    "capability:handoff",
+    "capability:share",
+    "capability:state",
+    "effect:Display.Wake",
+    "effect:Net.Fetch",
+    "effect:Notify.System",
+    "effect:Speech.Speak",
+    "effect:Store.Write",
+    "namespace:dailybriefing",
+    "namespace:handoff",
+    "object:dailybriefing",
+    "object:handoff",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dailybriefing",
+    "tag:dream"
+  ]
+}

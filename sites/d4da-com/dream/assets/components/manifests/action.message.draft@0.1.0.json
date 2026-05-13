@@ -1,0 +1,60 @@
+{
+  "componentId": "action.message.draft",
+  "version": "0.1.0",
+  "displayName": "Message Draft",
+  "description": "Builds message drafts from briefing context and contact targets and exposes editable draft UI.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "action",
+    "draft"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "71730c58879b1af46131c5d2edbf9366749af6f037d4c1c8da1e10f8db36407e"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "context",
+      "direction": "in",
+      "type": "briefing.v0"
+    },
+    {
+      "portId": "contacts",
+      "direction": "in",
+      "type": "contacts.v0"
+    },
+    {
+      "portId": "draft",
+      "direction": "out",
+      "type": "message.draft.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "UI.Patch"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:draft",
+    "namespace:message",
+    "object:draft",
+    "object:message",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:draft",
+    "tag:dream"
+  ]
+}

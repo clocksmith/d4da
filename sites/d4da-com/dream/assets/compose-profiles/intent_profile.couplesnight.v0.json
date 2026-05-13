@@ -1,0 +1,54 @@
+{
+  "profileId": "intent_profile.couplesnight.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:couplesnight.plan"
+  ],
+  "activatesByGoalVerbs": [
+    "plan",
+    "date"
+  ],
+  "activatesByObjectTypes": [
+    "date",
+    "couple",
+    "night",
+    "dinner",
+    "romantic"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "couplesnight.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "couplesnight.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "couplesnight.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "couplesnight.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "couplesnight."
+  },
+  "requiredComponents": [
+    "couplesnight.source.collect",
+    "couplesnight.xform.extract",
+    "couplesnight.planner.compose",
+    "couplesnight.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "3ef874935912e9af17d77b997734dbeb6cafcfb7587799ad7a00d90a8e28f236"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the couplesnight family."
+  }
+}

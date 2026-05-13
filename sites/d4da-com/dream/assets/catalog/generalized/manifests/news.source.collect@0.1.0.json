@@ -1,0 +1,54 @@
+{
+  "componentId": "news.source.collect",
+  "version": "0.1.0",
+  "displayName": "News Source Collect",
+  "role": "source.collect",
+  "description": "Collects news inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "news",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "4a50fa66a407da81ea2eeab90e34177b749b8cc726a86971480719a38fea4f34"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "news.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Store.Read",
+    "namespace:news",
+    "object:news",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:news",
+    "tag:source"
+  ]
+}

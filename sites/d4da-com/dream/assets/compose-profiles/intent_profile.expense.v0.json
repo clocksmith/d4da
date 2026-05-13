@@ -1,0 +1,55 @@
+{
+  "profileId": "intent_profile.expense.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:expense.track"
+  ],
+  "activatesByGoalVerbs": [
+    "track",
+    "log",
+    "expense",
+    "reimburse"
+  ],
+  "activatesByObjectTypes": [
+    "expense",
+    "reimbursement",
+    "receipt",
+    "spend"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "expense.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "expense.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "expense.state.track",
+      "boost": 0.5
+    },
+    {
+      "componentId": "expense.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "expense."
+  },
+  "requiredComponents": [
+    "expense.source.collect",
+    "expense.xform.extract",
+    "expense.state.track",
+    "expense.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "56b6596d42131f6d56d9b6e6bc1232bbb91afbaa95757f92c84e70451899cf30"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the expense family."
+  }
+}

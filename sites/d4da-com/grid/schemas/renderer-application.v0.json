@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grid://schemas/renderer-application.v0.json",
+  "title": "Grid Renderer Application",
+  "type": "object",
+  "required": ["version", "renderer", "meshCount", "scatterCount", "materialCount"],
+  "additionalProperties": true,
+  "properties": {
+    "version": { "const": 1 },
+    "renderer": { "type": "string", "minLength": 1 },
+    "meshCount": { "type": "integer", "minimum": 0 },
+    "scatterCount": { "type": "integer", "minimum": 0 },
+    "materialCount": { "type": "integer", "minimum": 0 },
+    "camera": { "type": ["object", "null"] }
+  }
+}

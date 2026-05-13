@@ -1,0 +1,60 @@
+{
+  "componentId": "parking.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Parking Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a parking output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "parking",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "61b73efa8eb6c97cfec6e5a872f515100b961eb65626a4e2b5e264c50078a599"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "parking.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "parking.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "UI.Patch",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "capability:state",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:handoff",
+    "namespace:parking",
+    "object:handoff",
+    "object:parking",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:parking"
+  ]
+}

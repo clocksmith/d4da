@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/dream/schemas/task-frame-coverage.json",
+  "title": "Dream Task Frame Coverage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "coverageId", "taskFrameAssetPath", "taskFrameAssetHash", "rows", "provenance"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "coverageId": { "const": "task-frames.coverage.v0" },
+    "taskFrameAssetPath": { "const": "assets/task-frames/task-frames.v0.json" },
+    "taskFrameAssetHash": { "$ref": "#/$defs/hash" },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "intentTypeId",
+          "frameIds",
+          "frameCount",
+          "componentCount",
+          "effectTypes",
+          "composeProfilePath",
+          "policyTemplatePath",
+          "frameHash"
+        ],
+        "properties": {
+          "intentTypeId": { "type": "string", "minLength": 1 },
+          "frameIds": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "frameCount": { "type": "integer", "minimum": 1 },
+          "componentCount": { "type": "integer", "minimum": 0 },
+          "effectTypes": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "uniqueItems": true
+          },
+          "composeProfilePath": {
+            "type": "string",
+            "pattern": "^assets/compose-profiles/intent_profile\\..+\\.v0\\.json$"
+          },
+          "policyTemplatePath": {
+            "type": "string",
+            "pattern": "^assets/policy-templates/policy_template\\..+\\.v0\\.json$"
+          },
+          "frameHash": {
+            "anyOf": [
+              { "$ref": "#/$defs/hash" },
+              { "type": "null" }
+            ]
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frameCount", "sourceHash"],
+      "properties": {
+        "frameCount": { "type": "integer", "minimum": 1 },
+        "sourceHash": { "$ref": "#/$defs/hash" }
+      }
+    }
+  },
+  "$defs": {
+    "hash": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "const": "sha256" },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

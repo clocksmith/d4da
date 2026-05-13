@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dream.local/schemas/benchmark-sensor-compute-run.v0.json",
+  "title": "Dream Sensor Compute.Run Benchmark Row v0",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "caseVersion",
+    "caseId",
+    "datasetId",
+    "catalogDatasetId",
+    "intentId",
+    "intentText",
+    "policyId",
+    "policy",
+    "goldenCg",
+    "rejectPatches",
+    "provenance",
+    "caseHash",
+    "chainShape"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "caseVersion": { "const": "dream.generalized-case.v0" },
+    "caseId": { "type": "string", "minLength": 1 },
+    "datasetId": { "type": "string", "minLength": 1 },
+    "catalogDatasetId": { "type": "string", "minLength": 1 },
+    "intentId": { "type": "string", "minLength": 1 },
+    "intentText": { "type": "string", "minLength": 1 },
+    "policyId": { "type": "string", "minLength": 1 },
+    "policy": { "type": "object" },
+    "goldenCg": { "type": "object" },
+    "rejectPatches": { "type": "array" },
+    "provenance": { "type": "object" },
+    "chainShape": { "type": "string", "minLength": 1 },
+    "caseHash": { "$ref": "#/$defs/sha256Ref" }
+  },
+  "$defs": {
+    "sha256Ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "const": "sha256" },
+        "hex": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

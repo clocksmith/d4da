@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_003_offline_subway_pack",
+  "description": "Offline pack request with strict network constraints.",
+  "nowIso": "2026-02-24T10:10:00.000Z",
+  "intentText": "Make an offline subway pack under 512KB for one hour of reading.",
+  "envContext": {
+    "supportedEffectTypes": [
+      "Pack.Build",
+      "Store.Read",
+      "Store.Write",
+      "Compute.Run"
+    ]
+  },
+  "policyContext": {
+    "modes": {
+      "network": "deny",
+      "execution": "interactive"
+    }
+  },
+  "embedding": {
+    "queryEmbedding": [
+      0.68,
+      -0.24,
+      0.33,
+      0.17,
+      -0.41,
+      0.59,
+      0.2,
+      0.28
+    ],
+    "embedModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+    "embedModelHash": {
+      "alg": "sha256",
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "iphOutput": {
+    "schemaVersion": 1,
+    "controls": {
+      "density": 0.74,
+      "layoutBias": "pipeline",
+      "tone": "assistive",
+      "interactionLevel": "low",
+      "latencyBudgetMs": 700,
+      "riskStrictness": "strict"
+    },
+    "atoms": [
+      {
+        "atomId": "goal.offline_pack",
+        "probability": 0.97
+      },
+      {
+        "atomId": "constraint.size_budget",
+        "probability": 0.93
+      },
+      {
+        "atomId": "constraint.network_deny",
+        "probability": 0.96
+      }
+    ],
+    "capabilityRequirements": [
+      {
+        "effectType": "Store.Write",
+        "required": true,
+        "weight": 0.93
+      },
+      {
+        "effectType": "Store.Read",
+        "required": true,
+        "weight": 0.89
+      },
+      {
+        "effectType": "Pack.Build",
+        "required": true,
+        "weight": 0.96
+      }
+    ],
+    "uncertainty": {
+      "intent": 0.09,
+      "capability": 0.11,
+      "overall": 0.1
+    },
+    "diffusionInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "iphModelId": "iph.golden.v0.case003",
+    "iphModelHash": {
+      "alg": "sha256",
+      "hex": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "3333333333333333333333333333333333333333333333333333333333333333"
+    }
+  }
+}

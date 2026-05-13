@@ -1,0 +1,54 @@
+{
+  "componentId": "personalfeed.source.collect",
+  "version": "0.1.0",
+  "displayName": "Personalfeed Source Collect",
+  "role": "source.collect",
+  "description": "Collects personalfeed inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "personalfeed",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "196255deba0c2d667778caa2077edb476f7845123233c315b78e26c2b111cf02"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "personalfeed.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Store.Read",
+    "namespace:personalfeed",
+    "object:personalfeed",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:personalfeed",
+    "tag:source"
+  ]
+}

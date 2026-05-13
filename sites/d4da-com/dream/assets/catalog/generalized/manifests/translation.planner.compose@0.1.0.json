@@ -1,0 +1,55 @@
+{
+  "componentId": "translation.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Translation Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a translation plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "translation",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "3dab2b3c86e3f5391614319be56fda97afebef2ed5b65f3205a13fcf76778abf"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "translation.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "translation.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:translation",
+    "object:translation",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner",
+    "tag:translation"
+  ]
+}

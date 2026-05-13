@@ -1,0 +1,61 @@
+{
+  "componentId": "livefeed.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Live Feed Action Handoff",
+  "role": "action.handoff",
+  "description": "Hands off the live-feed plan via system share or clipboard.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "livefeed",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "7559ba5afa04dd3e1055613ecadd0df8169c2efc7e57b1f1b154b50e61857e3b"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "livefeed.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "livefeed.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Share.System",
+      "Clipboard.Write",
+      "Notify.System"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "effect:Clipboard.Write",
+    "effect:Notify.System",
+    "effect:Share.System",
+    "namespace:handoff",
+    "namespace:livefeed",
+    "object:handoff",
+    "object:livefeed",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:livefeed"
+  ]
+}

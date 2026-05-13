@@ -1,0 +1,57 @@
+{
+  "componentId": "takeout.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Takeout Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured takeout signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "takeout",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "a31e6236b54be222424702755fcf76b59b3b5e8dce6cbed40c09758ac92de4d5"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "takeout.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "takeout.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Read",
+    "namespace:takeout",
+    "object:takeout",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:takeout",
+    "tag:xform"
+  ]
+}

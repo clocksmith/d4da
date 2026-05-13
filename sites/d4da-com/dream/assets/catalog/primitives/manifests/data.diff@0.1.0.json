@@ -1,0 +1,81 @@
+{
+  "primitiveId": "data.diff",
+  "version": "0.1.0",
+  "displayName": "Diff",
+  "description": "Side-by-side before/after with a computed delta pill. Surfaces a single quantitative change (rebalance vs current, this period vs last, estimate vs actual).",
+  "tags": [
+    "data",
+    "analytics",
+    "delta"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "29fb60d787e46e7ce90c3caf2cf0b7d45128b83c2283a197e32dc76ddd7a8348"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "before": {
+          "description": "Reference value. Numeric or pre-formatted string.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "after": {
+          "description": "Comparison value. Numeric or pre-formatted string.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "description": "Caption shown over both columns when beforeLabel/afterLabel are not provided."
+        },
+        "beforeLabel": {
+          "type": "string",
+          "description": "Caption for the before column."
+        },
+        "afterLabel": {
+          "type": "string",
+          "description": "Caption for the after column."
+        },
+        "format": {
+          "type": "string",
+          "description": "Value formatting.",
+          "enum": [
+            "number",
+            "currency",
+            "percent",
+            "duration"
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency symbol/prefix used when format=currency."
+        },
+        "deltaUnits": {
+          "type": "string",
+          "description": "Which delta variants to show in the pill.",
+          "enum": [
+            "absolute",
+            "percent",
+            "both"
+          ]
+        }
+      }
+    },
+    "defaults": {
+      "format": "number",
+      "deltaUnits": "both"
+    }
+  }
+}

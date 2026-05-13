@@ -1,0 +1,51 @@
+{
+  "componentId": "chat.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Chat Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a chat plan (reply draft, priority, action) from extracted signals.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "chat",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "90181fcf557b9e91a620101970cd766b0e59c2d788fd3bd8ad5bb912496ad4dc"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "chat.signals.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "chat.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": []
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "namespace:chat",
+    "object:chat",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:chat",
+    "tag:dream",
+    "tag:planner"
+  ]
+}

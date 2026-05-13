@@ -1,0 +1,53 @@
+{
+  "componentId": "data.view.save",
+  "version": "0.1.0",
+  "displayName": "Save View",
+  "description": "Persists the current view configuration (columns, chart settings) for return visits.",
+  "tags": [
+    "dream",
+    "show-my-data",
+    "local"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "6832ab463be68a3907a422044ba7f74a0db346d8d42b936d651f417439d9cc38"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "dataset",
+      "direction": "in",
+      "type": "dataset.v0"
+    },
+    {
+      "portId": "view",
+      "direction": "out",
+      "type": "view.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:data",
+    "namespace:save",
+    "namespace:view",
+    "object:data",
+    "object:save",
+    "object:view",
+    "tag:dream",
+    "tag:local",
+    "tag:show_my_data"
+  ]
+}

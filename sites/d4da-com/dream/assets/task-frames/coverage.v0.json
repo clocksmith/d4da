@@ -1,0 +1,1673 @@
+{
+  "schemaVersion": 1,
+  "coverageId": "task-frames.coverage.v0",
+  "taskFrameAssetPath": "assets/task-frames/task-frames.v0.json",
+  "taskFrameAssetHash": {
+    "alg": "sha256",
+    "hex": "3d8eaee2fb7fc8b730cb12358bb92cc1fea25a21b6bf1569720e5a651a82e0cb"
+  },
+  "rows": [
+    {
+      "intentTypeId": "captions.live_transcript",
+      "frameIds": [
+        "frame:captions.live_transcript"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "File.Pick",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Store.Read",
+        "Store.Write",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.captions.live_transcript.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.captions.live_transcript.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "a8e1ea3036dab3391aedb0f99847138e917f5742867c2b19a72b35c7b76fb9f5"
+      }
+    },
+    {
+      "intentTypeId": "civic.parking",
+      "frameIds": [
+        "frame:civic.parking"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Codec.Decode",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Save",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Pack.Import",
+        "Pay.Request",
+        "Push.Subscribe",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Storage.Cache",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Background",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.civic.parking.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.civic.parking.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "b9493b85ba8d689fa258133a8270e73d9aa95818ea9d0ff432a540849cdab460"
+      }
+    },
+    {
+      "intentTypeId": "civic.parking.find",
+      "frameIds": [
+        "frame:civic.parking.find"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Auth.Credential",
+        "Auth.Passkey",
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "Directory.Watch",
+        "File.DragDrop",
+        "File.Handle",
+        "File.Pick",
+        "Focus.Watch",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify.System",
+        "Pay.Request",
+        "Permission.Query",
+        "Push.Subscribe",
+        "Sensor.Motion",
+        "Sensor.Orientation",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Subscribe",
+        "UI.Patch",
+        "Visibility.Watch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.civic.parking.find.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.civic.parking.find.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "a9c14e4f3f0d70f7ef7f643e3a8b8488f364eddacd9fa655446ec3dc14024334"
+      }
+    },
+    {
+      "intentTypeId": "communication.chat.draft",
+      "frameIds": [
+        "frame:communication.chat.draft"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Photo",
+        "Clipboard.Read",
+        "Clipboard.Write",
+        "Compute.Run",
+        "Contact.Pick",
+        "Display.Wake",
+        "File.Pick",
+        "File.Save",
+        "Net.Fetch",
+        "Notify.System",
+        "Pack.Import",
+        "Push.Subscribe",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Stream.Open",
+        "Stream.Subscribe"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.communication.chat.draft.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.communication.chat.draft.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "68a36549a6e45a36d11259f4ea0732ca947dfee37afa8121f142385d8b8baae5"
+      }
+    },
+    {
+      "intentTypeId": "communication.thread.compose",
+      "frameIds": [
+        "frame:communication.thread.compose"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Clipboard.Write",
+        "Compute.Run",
+        "File.Save",
+        "Notify",
+        "Notify.Badge",
+        "Pack.Import",
+        "Share.System",
+        "Store.Write",
+        "Sync.Background",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.communication.thread.compose.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.communication.thread.compose.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "03ada4e9f8fca7c405fa0727c783cb089f82939d208feaa946ac00e516f79df9"
+      }
+    },
+    {
+      "intentTypeId": "creative.invite.export",
+      "frameIds": [
+        "frame:creative.invite.export"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Compute.Run",
+        "Contact.Pick",
+        "Directory.Pick",
+        "File.DragDrop",
+        "File.Handle",
+        "GPU.Run",
+        "Net.Fetch",
+        "Notify",
+        "Notify.System",
+        "OffscreenRender",
+        "Pack.Build",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch",
+        "WASM.Run"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.creative.invite.export.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.creative.invite.export.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "f4ed60f8812eb172bc92d160efed1c434fab5e12a6fb4cb75d92fefd75ace611"
+      }
+    },
+    {
+      "intentTypeId": "creative.whiteboard",
+      "frameIds": [
+        "frame:creative.whiteboard"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Screen",
+        "Clipboard.Read",
+        "Compute.Run",
+        "Contact.Pick",
+        "Display.Fullscreen",
+        "Display.Wake",
+        "File.Save",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Pack.Build",
+        "Pack.Import",
+        "Push.Subscribe",
+        "Sensor.Motion",
+        "Sensor.Orientation",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.creative.whiteboard.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.creative.whiteboard.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "e6e396f49c0ebeb0b477ee290eadfc9ba366e223589e5371270780150f88132c"
+      }
+    },
+    {
+      "intentTypeId": "creator.compose",
+      "frameIds": [
+        "frame:creator.compose"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.LiveFrames",
+        "Capture.Video",
+        "Clipboard.Write",
+        "Codec.Encode",
+        "Compute.Run",
+        "Directory.Pick",
+        "Display.Fullscreen",
+        "Display.PictureInPicture",
+        "Display.Wake",
+        "File.DragDrop",
+        "File.Handle",
+        "File.Save",
+        "Net.Fetch",
+        "Notify.Badge",
+        "Pack.Build",
+        "Pack.Import",
+        "Share.System",
+        "Store.Read",
+        "Store.Write",
+        "Sync.Background",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.creator.compose.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.creator.compose.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "9451deb4d6afa88a89da7a5a234370a6d45eb7df3047569c1e3e66670165952f"
+      }
+    },
+    {
+      "intentTypeId": "crm.relationship.track",
+      "frameIds": [
+        "frame:crm.relationship.track"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "File.Pick",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Push.Subscribe",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.crm.relationship.track.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.crm.relationship.track.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "2d83f36fc6ba1cb0b361ee0c327d430fdb2a5f2cd92a0ce4ffc2166605130375"
+      }
+    },
+    {
+      "intentTypeId": "data.import.view",
+      "frameIds": [
+        "frame:data.import.view"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "GPU.Run",
+        "Net.Fetch",
+        "OffscreenRender",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch",
+        "WASM.Run"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.data.import.view.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.data.import.view.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "a5eb776fe14a97d7010b770682d5c8bda61a690fd5f79fe33b41cf160f996e9d"
+      }
+    },
+    {
+      "intentTypeId": "datastory.compose",
+      "frameIds": [
+        "frame:datastory.compose"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Compute.Run",
+        "Net.Fetch",
+        "Notify",
+        "Pack.Import",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.datastory.compose.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.datastory.compose.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "30f2b35d464af338bc7552d4a587047d0a6a9cd01787530f0c56164ec38c6cd4"
+      }
+    },
+    {
+      "intentTypeId": "decision.compare",
+      "frameIds": [
+        "frame:decision.compare"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "GPU.Run",
+        "OffscreenRender",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch",
+        "WASM.Run"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.decision.compare.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.decision.compare.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "536c668892093168a87d8a8af4956abe9f194040dc24b32745243d73d879b765"
+      }
+    },
+    {
+      "intentTypeId": "digest.news.compose",
+      "frameIds": [
+        "frame:digest.news.compose"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Clipboard.Write",
+        "Compute.Run",
+        "GPU.Run",
+        "Notify.Badge",
+        "OffscreenRender",
+        "Share.System",
+        "Store.Read",
+        "Store.Write",
+        "Sync.Background",
+        "UI.Patch",
+        "WASM.Run"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.digest.news.compose.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.digest.news.compose.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "bab1d72e4ee15a8c22fb1e1a9470e60955def5a6aaf8e4210f94a2345d42171c"
+      }
+    },
+    {
+      "intentTypeId": "education.studygroup",
+      "frameIds": [
+        "frame:education.studygroup"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "File.Save",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Pack.Build",
+        "Pack.Import",
+        "Push.Subscribe",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.education.studygroup.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.education.studygroup.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "14dd86c02a28deb70ffd32efd2d67389cc99678ac357d45526eed0a04b1acb04"
+      }
+    },
+    {
+      "intentTypeId": "education.studygroup.session",
+      "frameIds": [
+        "frame:education.studygroup.session"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "GPU.Run",
+        "Net.Fetch",
+        "OffscreenRender",
+        "Share.Handoff",
+        "Store.Read",
+        "Store.Write",
+        "WASM.Run"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.education.studygroup.session.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.education.studygroup.session.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "c1f42f583a9edf9560436f148be4d843888187cfd1cb19d894a407d63fc3288f"
+      }
+    },
+    {
+      "intentTypeId": "event.date.plan",
+      "frameIds": [
+        "frame:event.date.plan"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "GPU.Run",
+        "Net.Fetch",
+        "OffscreenRender",
+        "Share.Handoff",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch",
+        "WASM.Run"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.event.date.plan.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.event.date.plan.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "40a0b4628f84d88bd0e47bf45edfa40f445f7483146b6e5a3974c3cea310e1af"
+      }
+    },
+    {
+      "intentTypeId": "event.games.plan",
+      "frameIds": [
+        "frame:event.games.plan"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Compute.Run",
+        "Contact.Pick",
+        "Display.Wake",
+        "File.Pick",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify.System",
+        "Share.Handoff",
+        "Share.System",
+        "Store.Read",
+        "Store.Write"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.event.games.plan.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.event.games.plan.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "8cc44b0d921681a31735ca2a486aab90763b89e831ad97fc735a2293fdba6daa"
+      }
+    },
+    {
+      "intentTypeId": "event.plan.coordinate",
+      "frameIds": [
+        "frame:event.plan.coordinate"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Compute.Run",
+        "Contact.Pick",
+        "File.Pick",
+        "File.Save",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.System",
+        "Pack.Import",
+        "Provider.Read",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.event.plan.coordinate.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.event.plan.coordinate.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "88e6647176814003f7e419f040ba15050f49f13ec1218303ac5a2c06d2e73e96"
+      }
+    },
+    {
+      "intentTypeId": "feed.personal.consume",
+      "frameIds": [
+        "frame:feed.personal.consume"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "Focus.Watch",
+        "GPU.Run",
+        "Net.Fetch",
+        "OffscreenRender",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Subscribe",
+        "UI.Patch",
+        "Visibility.Watch",
+        "WASM.Run"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.feed.personal.consume.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.feed.personal.consume.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "24a20b8f14d5ef3f50998293e323303ee8539ddefa2796670cb6226d7f5e8ed4"
+      }
+    },
+    {
+      "intentTypeId": "feed.surface.rank",
+      "frameIds": [
+        "frame:feed.surface.rank"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Auth.Credential",
+        "Auth.Passkey",
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "File.DragDrop",
+        "File.Handle",
+        "File.Pick",
+        "Location.Now",
+        "Net.Fetch",
+        "Permission.Query",
+        "Store.Read",
+        "Store.Write"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.feed.surface.rank.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.feed.surface.rank.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "df9736bbc74be43775458800cedea7d0ee5afa9a9626caf35c2a435d190667f6"
+      }
+    },
+    {
+      "intentTypeId": "finance.billsplit.coordinate",
+      "frameIds": [
+        "frame:finance.billsplit.coordinate"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Clipboard.Write",
+        "Compute.Run",
+        "Contact.Pick",
+        "Display.Wake",
+        "File.Pick",
+        "File.Save",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify.Badge",
+        "Notify.System",
+        "Pack.Build",
+        "Pack.Import",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "Sync.Background",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.finance.billsplit.coordinate.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.finance.billsplit.coordinate.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "0fef6d2992703ea0c69a8aadb8fbcc20c7d1b6a8f78c733d6835fa422ac48261"
+      }
+    },
+    {
+      "intentTypeId": "finance.expense.track",
+      "frameIds": [
+        "frame:finance.expense.track"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Photo",
+        "Compute.Run",
+        "File.Pick",
+        "Net.Fetch",
+        "Notify",
+        "Share.Handoff",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.finance.expense.track.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.finance.expense.track.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "c8f5b5d062543f6dadaf35dd65b7f697c031165df9976afa026e0ff80eebc57c"
+      }
+    },
+    {
+      "intentTypeId": "finance.personal.track",
+      "frameIds": [
+        "frame:finance.personal.track"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "File.Pick",
+        "File.Save",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Pack.Import",
+        "Push.Subscribe",
+        "Share.System",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.finance.personal.track.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.finance.personal.track.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "f570f6351a723193cf74974ba28aa9421973ee40a31e1e52bb085bf31fd774f5"
+      }
+    },
+    {
+      "intentTypeId": "finance.portfolio.review",
+      "frameIds": [
+        "frame:finance.portfolio.review"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Compute.Run",
+        "Net.Fetch",
+        "Store.Read",
+        "Store.Write"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.finance.portfolio.review.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.finance.portfolio.review.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "c20a3b85eab69a35d2374502f8f503961bd9595787fea91cfb093bce3556311b"
+      }
+    },
+    {
+      "intentTypeId": "finance.subscription.review",
+      "frameIds": [
+        "frame:finance.subscription.review"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Clipboard.Read",
+        "Codec.Decode",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Save",
+        "Net.Fetch",
+        "Notify.System",
+        "Pack.Build",
+        "Pay.Request",
+        "Protocol.Register",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.finance.subscription.review.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.finance.subscription.review.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "719c7a0b6da62c357b83068b519eb93f4667568943059dc35a4db6fce2dcbcea"
+      }
+    },
+    {
+      "intentTypeId": "food.takeout.order",
+      "frameIds": [
+        "frame:food.takeout.order"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Compute.Run",
+        "Directory.Pick",
+        "Display.Wake",
+        "File.DragDrop",
+        "File.Handle",
+        "File.Save",
+        "Net.Fetch",
+        "Notify.System",
+        "Pack.Build",
+        "Pay.Request",
+        "Protocol.Register",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.food.takeout.order.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.food.takeout.order.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "74437bdb0f5a55286f20dd92d7bdb9454bc364752d40295930d3f60b3680d1d5"
+      }
+    },
+    {
+      "intentTypeId": "handoff.multistep",
+      "frameIds": [
+        "frame:handoff.multistep"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Clipboard.Read",
+        "Clipboard.Write",
+        "Contact.Pick",
+        "Display.Wake",
+        "File.Save",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Pack.Build",
+        "Pack.Import",
+        "Push.Subscribe",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Periodic",
+        "UI.Patch",
+        "Vibrate.Pulse"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.handoff.multistep.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.handoff.multistep.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "20b0c8e5102ac17f695c721e25881b3ca74245612e52ffc2e0f1e957d92b73dd"
+      }
+    },
+    {
+      "intentTypeId": "household.habit_track",
+      "frameIds": [
+        "frame:household.habit_track"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Compute.Run",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Pack.Build",
+        "Push.Subscribe",
+        "Storage.Cache",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Background",
+        "Sync.Periodic",
+        "UI.Patch",
+        "Vibrate.Pulse"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.household.habit_track.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.household.habit_track.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "a8793828a012666e92459205580d4dbe35c8008acc3fdc54aea1cf146befe74b"
+      }
+    },
+    {
+      "intentTypeId": "media.consume.track",
+      "frameIds": [
+        "frame:media.consume.track"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Auth.Credential",
+        "Auth.Passkey",
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.LiveFrames",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Codec.Decode",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "Net.Fetch",
+        "Notify",
+        "Pack.Build",
+        "Pack.Import",
+        "Permission.Query",
+        "Storage.Cache",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.media.consume.track.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.media.consume.track.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "d56ccb87ada1ad191706d6c2bd52156f9b69f65fb83961c48a9e53e6a61573fe"
+      }
+    },
+    {
+      "intentTypeId": "media.podcast.consume",
+      "frameIds": [
+        "frame:media.podcast.consume"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "GPU.Run",
+        "Net.Fetch",
+        "Notify.Badge",
+        "OffscreenRender",
+        "Store.Read",
+        "Store.Write",
+        "WASM.Run"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.media.podcast.consume.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.media.podcast.consume.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "1e6a3527be87c1c4c10800d4b500af6c973ca1a8e819fd57ebc40521c3b10fd4"
+      }
+    },
+    {
+      "intentTypeId": "media.read.queue",
+      "frameIds": [
+        "frame:media.read.queue"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Compute.Run",
+        "File.Pick",
+        "Net.Fetch",
+        "Notify",
+        "Pack.Build",
+        "Pack.Import",
+        "Storage.Cache",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.media.read.queue.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.media.read.queue.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "fef9fcc66cbd06a40646caca07c0ad52500919cefb8d4f0fc0a21abac4a5127a"
+      }
+    },
+    {
+      "intentTypeId": "media.video.compose",
+      "frameIds": [
+        "frame:media.video.compose"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Clipboard.Read",
+        "Codec.Encode",
+        "Compute.Run",
+        "Display.Fullscreen",
+        "Display.PictureInPicture",
+        "Display.Wake",
+        "File.Pick",
+        "File.Save",
+        "Net.Fetch",
+        "Notify.System",
+        "Pack.Build",
+        "Pack.Import",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.media.video.compose.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.media.video.compose.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "bf63585e98e87d85277167f184e3f86d9416133cacee972d8e938c429468f91a"
+      }
+    },
+    {
+      "intentTypeId": "memo.voice.capture",
+      "frameIds": [
+        "frame:memo.voice.capture"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Notify",
+        "Notify.System",
+        "Share.Handoff",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.memo.voice.capture.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.memo.voice.capture.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "b4f2cdb158f84b1a2bf9f8cdd1ba39f74015a1c2fa5d28b2521200956d1cd298"
+      }
+    },
+    {
+      "intentTypeId": "monitoring.live.track",
+      "frameIds": [
+        "frame:monitoring.live.track"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Photo",
+        "Clipboard.Write",
+        "Compute.Run",
+        "Directory.Watch",
+        "File.Pick",
+        "Focus.Watch",
+        "Net.Fetch",
+        "Notify",
+        "Notify.System",
+        "Push.Subscribe",
+        "Share.System",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Open",
+        "Stream.Subscribe",
+        "Visibility.Watch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.monitoring.live.track.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.monitoring.live.track.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "a30204e28d716034a739555c566151beca708e7f53e0c461a8a2450e59295068"
+      }
+    },
+    {
+      "intentTypeId": "physicssandbox.simulate",
+      "frameIds": [
+        "frame:physicssandbox.simulate"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Compute.Run",
+        "GPU.Run",
+        "Net.Fetch",
+        "Notify",
+        "OffscreenRender",
+        "Push.Subscribe",
+        "Sensor.Motion",
+        "Sensor.Orientation",
+        "Share.Handoff",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "UI.Patch",
+        "WASM.Run"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.physicssandbox.simulate.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.physicssandbox.simulate.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "06178953df4399faa3f21cf8195ddcef104a897182b665381db1279bdf98162a"
+      }
+    },
+    {
+      "intentTypeId": "portfolio.digest",
+      "frameIds": [
+        "frame:portfolio.digest"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Auth.Credential",
+        "Auth.Passkey",
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "File.DragDrop",
+        "File.Handle",
+        "File.Pick",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Permission.Query",
+        "Push.Subscribe",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.portfolio.digest.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.portfolio.digest.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "4157e48776458d3ba4a704bd0d19895315fc912a4b730fd57fc8d9dbdf13474e"
+      }
+    },
+    {
+      "intentTypeId": "shopping.list.compose",
+      "frameIds": [
+        "frame:shopping.list.compose"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "GPU.Run",
+        "Net.Fetch",
+        "Notify.System",
+        "OffscreenRender",
+        "Pay.Request",
+        "Store.Read",
+        "Store.Write",
+        "WASM.Run"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.shopping.list.compose.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.shopping.list.compose.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "2b955531c2706d200c4567bea537e70c7781ab1763cfc681210331cd1f28cf6b"
+      }
+    },
+    {
+      "intentTypeId": "shopping.transact",
+      "frameIds": [
+        "frame:shopping.transact"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Codec.Decode",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Save",
+        "Net.Fetch",
+        "Notify",
+        "Notify.System",
+        "Pack.Build",
+        "Pack.Import",
+        "Pay.Request",
+        "Protocol.Register",
+        "Push.Subscribe",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.shopping.transact.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.shopping.transact.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "8965a856b2b29f0050943a2cf6a986a93a38c61e7cc3742e517de4ddc2c1aca8"
+      }
+    },
+    {
+      "intentTypeId": "subway.offline.prepare",
+      "frameIds": [
+        "frame:subway.offline.prepare"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "File.DragDrop",
+        "File.Handle",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Pack.Build",
+        "Pack.Import",
+        "Push.Subscribe",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.subway.offline.prepare.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.subway.offline.prepare.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "d05c3cb498d2df0acdce7fcfef8b018adc5e2444ca5b547854bf3ea69c94bde4"
+      }
+    },
+    {
+      "intentTypeId": "subway.transit.consume",
+      "frameIds": [
+        "frame:subway.transit.consume"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "File.DragDrop",
+        "File.Handle",
+        "File.Pick",
+        "Net.Fetch",
+        "Pack.Build",
+        "Pack.Import",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.subway.transit.consume.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.subway.transit.consume.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "110721fc62bd5ea8e2d92b4ccfa3e03ebac9eaa909b0d42cac31fbe15b080d9a"
+      }
+    },
+    {
+      "intentTypeId": "text.translate.compose",
+      "frameIds": [
+        "frame:text.translate.compose"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Clipboard.Write",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "GPU.Run",
+        "Net.Fetch",
+        "Notify.System",
+        "OffscreenRender",
+        "Pack.Build",
+        "Share.System",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch",
+        "WASM.Run"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.text.translate.compose.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.text.translate.compose.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "4aea22e0992ccaa70bc074194d2fbb50aa763a4b0683348918b6d648c881d16d"
+      }
+    },
+    {
+      "intentTypeId": "thread.summarize.track",
+      "frameIds": [
+        "frame:thread.summarize.track"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Compute.Run",
+        "Display.Wake",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Push.Subscribe",
+        "Speech.Speak",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.thread.summarize.track.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.thread.summarize.track.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "aa06f7162ac5b83863c7e9c0242c56b03ffefc9be22a0075d6b65a9ba617e228"
+      }
+    },
+    {
+      "intentTypeId": "time.microschedule.compose",
+      "frameIds": [
+        "frame:time.microschedule.compose"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "GPU.Run",
+        "Net.Fetch",
+        "OffscreenRender",
+        "Store.Read",
+        "Store.Write",
+        "WASM.Run"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.time.microschedule.compose.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.time.microschedule.compose.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "6cfb3b119c29254736cc1abe9c1b8d72b6853866bce3b33aa50425bf75fed7c8"
+      }
+    },
+    {
+      "intentTypeId": "travel.commute.plan",
+      "frameIds": [
+        "frame:travel.commute.plan"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "GPU.Run",
+        "Location.Now",
+        "OffscreenRender",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch",
+        "WASM.Run"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.travel.commute.plan.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.travel.commute.plan.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "693e3b278558b7197a2ca1fe57c21fc398d646d111d75aa3b58beec5d375adc0"
+      }
+    },
+    {
+      "intentTypeId": "travel.ops.coordinate",
+      "frameIds": [
+        "frame:travel.ops.coordinate"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "File.DragDrop",
+        "File.Handle",
+        "Net.Fetch",
+        "Pack.Import",
+        "Share.Handoff",
+        "Store.Read",
+        "Store.Write"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.travel.ops.coordinate.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.travel.ops.coordinate.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "0531fb3bad33931992ebc1532614a8329562e54cd500b47ce9e182fb4a5b31ea"
+      }
+    },
+    {
+      "intentTypeId": "travel.plan.itinerary",
+      "frameIds": [
+        "frame:travel.plan.itinerary"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Codec.Decode",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Save",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.System",
+        "Pack.Import",
+        "Pay.Request",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.travel.plan.itinerary.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.travel.plan.itinerary.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "501a317288eb7fdefd4cbd524392fff2e136bba598bda1e1132e761a9de8baa1"
+      }
+    },
+    {
+      "intentTypeId": "weather.monitor",
+      "frameIds": [
+        "frame:weather.monitor"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Auth.Credential",
+        "Auth.Passkey",
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "Directory.Watch",
+        "File.DragDrop",
+        "File.Handle",
+        "File.Pick",
+        "Focus.Watch",
+        "Location.Now",
+        "Net.Fetch",
+        "Permission.Query",
+        "Push.Subscribe",
+        "Sensor.Motion",
+        "Sensor.Orientation",
+        "Share.Handoff",
+        "Storage.Cache",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Subscribe",
+        "Sync.Periodic",
+        "UI.Patch",
+        "Visibility.Watch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.weather.monitor.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.weather.monitor.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "349fa8fa8068ab1dca3c02446e0905b8f93973965c595d1f868b73e64f8495b4"
+      }
+    },
+    {
+      "intentTypeId": "weather.plan.coordinate",
+      "frameIds": [
+        "frame:weather.plan.coordinate"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "Directory.Watch",
+        "File.DragDrop",
+        "File.Handle",
+        "File.Pick",
+        "Focus.Watch",
+        "Location.Now",
+        "Net.Fetch",
+        "Provider.Read",
+        "Push.Subscribe",
+        "Sensor.Motion",
+        "Sensor.Orientation",
+        "Storage.Cache",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Subscribe",
+        "Sync.Periodic",
+        "Visibility.Watch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.weather.plan.coordinate.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.weather.plan.coordinate.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "228bc5a1c5659856c46098442c59bdb77f0315b51f446e0bb8c6f0fe6a7f8f71"
+      }
+    },
+    {
+      "intentTypeId": "workops.briefing",
+      "frameIds": [
+        "frame:workops.briefing"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Auth.Credential",
+        "Auth.Passkey",
+        "Capture.Audio",
+        "Compute.Run",
+        "Display.Wake",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Pack.Build",
+        "Permission.Query",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.workops.briefing.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.workops.briefing.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "f4861c312e805ca9d7dee17f58e807beb74e8214b9c7663cf0c86ef288415217"
+      }
+    },
+    {
+      "intentTypeId": "workops.briefing.compose",
+      "frameIds": [
+        "frame:workops.briefing.compose"
+      ],
+      "frameCount": 1,
+      "componentCount": 32,
+      "effectTypes": [
+        "Compute.Run",
+        "Notify",
+        "Share.Handoff",
+        "Store.Read",
+        "Store.Write"
+      ],
+      "composeProfilePath": "assets/compose-profiles/intent_profile.workops.briefing.compose.v0.json",
+      "policyTemplatePath": "assets/policy-templates/policy_template.workops.briefing.compose.v0.json",
+      "frameHash": {
+        "alg": "sha256",
+        "hex": "52239ef8fde7187d1a9c736c601bc7b590a31e767eb33af5f9aaf134d539dd30"
+      }
+    }
+  ],
+  "provenance": {
+    "frameCount": 50,
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "3d93aeaeb223e654be1c5a994dd1be990231a9f06eaf1d5ade5c7055e1c970e9"
+    }
+  }
+}

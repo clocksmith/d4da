@@ -1,0 +1,58 @@
+{
+  "componentId": "billsplit.source.collect",
+  "version": "0.1.0",
+  "displayName": "Billsplit Source Collect",
+  "role": "source.collect",
+  "description": "Collects billsplit inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "billsplit",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "86b015c11d0812943822e45eb041fdac6587d35626bcc6c9e1185cf759f7a136"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "billsplit.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Capture.Photo",
+      "File.Pick",
+      "Store.Read"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Capture.Photo",
+    "effect:File.Pick",
+    "effect:Store.Read",
+    "namespace:billsplit",
+    "object:billsplit",
+    "role:source.collect",
+    "tag:billsplit",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:source"
+  ]
+}

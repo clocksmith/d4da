@@ -48,6 +48,26 @@
         "**/.*",
         "**/node_modules/**"
       ],
+      "headers": [
+        {
+          "source": "/dream/assets/provider-config.v0.json",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        },
+        {
+          "source": "/dream/assets/auth-providers/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache"
+            }
+          ]
+        }
+      ],
       "rewrites": [
         {
           "source": "/c",
@@ -80,6 +100,18 @@
         {
           "source": "/harbor/demo/**",
           "destination": "/harbor/demo/index.html"
+        },
+        {
+          "source": "/dream",
+          "destination": "/dream/index.html"
+        },
+        {
+          "source": "/dream/app",
+          "destination": "/dream/app/index.html"
+        },
+        {
+          "source": "/grid",
+          "destination": "/grid/index.html"
         },
         {
           "source": "/infra",

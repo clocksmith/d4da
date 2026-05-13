@@ -1,0 +1,38 @@
+{
+  "primitiveId": "input.toggle",
+  "version": "0.1.0",
+  "displayName": "Toggle",
+  "description": "Toggle switch.",
+  "tags": [
+    "input"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "30ee0c42d75e438e6894db04a5bbedebaf195b8f2fb5b680abfcbbb96cf25a46"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "checked": {
+          "type": "boolean",
+          "description": "Whether the toggle is on.",
+          "default": false
+        },
+        "label": {
+          "type": "string",
+          "description": "Accessible label for the toggle.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "checked": false,
+      "label": ""
+    }
+  }
+}

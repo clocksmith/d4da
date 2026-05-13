@@ -1,0 +1,57 @@
+{
+  "componentId": "subway.feed.fetch",
+  "version": "0.1.0",
+  "displayName": "Subway Feed Fetch",
+  "description": "Fetches feed sources (RSS, social, saved links) for offline packing.",
+  "tags": [
+    "dream",
+    "offline",
+    "subway",
+    "feed",
+    "net"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "97b86e3ccaf3f82af84ff9558daecafae631bb93e6aa787f7d6e0bbd55798b61"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "sources",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "responses",
+      "direction": "out",
+      "type": "feeditems.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Net.Fetch",
+    "namespace:feed",
+    "namespace:fetch",
+    "namespace:subway",
+    "object:feed",
+    "object:fetch",
+    "object:subway",
+    "tag:dream",
+    "tag:feed",
+    "tag:net",
+    "tag:offline",
+    "tag:subway"
+  ]
+}

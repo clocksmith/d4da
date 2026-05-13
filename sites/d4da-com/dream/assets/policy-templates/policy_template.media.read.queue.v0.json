@@ -1,0 +1,150 @@
+{
+  "policyId": "policy_template.media.read.queue.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:media.read.queue.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:media.read.queue.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.read.queue.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:media.read.queue.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.read.queue.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:media.read.queue.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.read.queue.allow.Notify",
+      "description": "Allow Notify for frame frame:media.read.queue.",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.read.queue.allow.Pack_Build",
+      "description": "Allow Pack.Build for frame frame:media.read.queue.",
+      "when": {
+        "effectType": "Pack.Build"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.read.queue.allow.Pack_Import",
+      "description": "Allow Pack.Import for frame frame:media.read.queue.",
+      "when": {
+        "effectType": "Pack.Import"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.read.queue.allow.Storage_Cache",
+      "description": "Allow Storage.Cache for frame frame:media.read.queue.",
+      "when": {
+        "effectType": "Storage.Cache"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.read.queue.allow.Storage_IndexedDB",
+      "description": "Allow Storage.IndexedDB for frame frame:media.read.queue.",
+      "when": {
+        "effectType": "Storage.IndexedDB"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.read.queue.allow.Storage_Persist",
+      "description": "Allow Storage.Persist for frame frame:media.read.queue.",
+      "when": {
+        "effectType": "Storage.Persist"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.read.queue.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:media.read.queue.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.read.queue.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:media.read.queue.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:media.read.queue",
+    "riskClass": "low",
+    "effectTypes": [
+      "Compute.Run",
+      "File.Pick",
+      "Net.Fetch",
+      "Notify",
+      "Pack.Build",
+      "Pack.Import",
+      "Storage.Cache",
+      "Storage.IndexedDB",
+      "Storage.Persist",
+      "Store.Write",
+      "UI.Patch"
+    ],
+    "intentTypeId": "media.read.queue",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "fef9fcc66cbd06a40646caca07c0ad52500919cefb8d4f0fc0a21abac4a5127a"
+    }
+  }
+}

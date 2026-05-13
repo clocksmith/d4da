@@ -1,0 +1,59 @@
+{
+  "primitiveId": "data.sparkline",
+  "version": "0.1.0",
+  "displayName": "Sparkline",
+  "description": "Compact SVG line / area / bar chart for inline trend display inside a card. No axes; renders the shape of a numeric series.",
+  "tags": [
+    "data",
+    "analytics",
+    "chart"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "3b53c77d4da1ccfdc24c74776433ff9090a5087b4377f11491174e762e872802"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "values": {
+          "type": "array",
+          "description": "Series of numeric values to plot.",
+          "items": {
+            "type": "number"
+          }
+        },
+        "kind": {
+          "type": "string",
+          "description": "Chart shape.",
+          "enum": [
+            "line",
+            "bar"
+          ]
+        },
+        "height": {
+          "type": "number",
+          "description": "Pixel height. Width fills available space.",
+          "minimum": 20
+        },
+        "width": {
+          "type": "number",
+          "description": "Pixel width hint for SVG viewBox sizing.",
+          "minimum": 40
+        },
+        "color": {
+          "type": "string",
+          "description": "CSS color (or var()) used for the stroke / fill."
+        }
+      }
+    },
+    "defaults": {
+      "kind": "line",
+      "height": 36
+    }
+  }
+}

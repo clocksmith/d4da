@@ -1,0 +1,72 @@
+{
+  "primitiveId": "data.metric-card",
+  "version": "0.1.0",
+  "displayName": "Metric Card",
+  "description": "A single headline number with a label, optional unit, optional delta indicator, and optional caption. The canonical dashboard tile for surfacing a primary metric.",
+  "tags": [
+    "data",
+    "analytics",
+    "tile"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "b2a42fd8f7883aa96b38c3245e268f986b0d18266bf38cb1b719c686479f7e17"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "description": "Primary metric value. Rendered large.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "description": "Short uppercase caption above the value."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unit suffix shown next to the value (e.g. '%', '$', 'ms')."
+        },
+        "delta": {
+          "description": "Change since reference period. Numeric or pre-formatted string.",
+          "type": [
+            "string",
+            "number",
+            "null"
+          ]
+        },
+        "deltaKind": {
+          "type": "string",
+          "description": "How to interpret the delta value when formatting.",
+          "enum": [
+            "number",
+            "percent"
+          ]
+        },
+        "deltaTone": {
+          "type": "string",
+          "description": "Color tone override for the delta pill.",
+          "enum": [
+            "up",
+            "down",
+            "neutral"
+          ]
+        },
+        "caption": {
+          "type": "string",
+          "description": "Optional secondary line under the value."
+        }
+      }
+    },
+    "defaults": {}
+  }
+}

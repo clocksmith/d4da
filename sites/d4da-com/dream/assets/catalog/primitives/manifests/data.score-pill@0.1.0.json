@@ -1,0 +1,63 @@
+{
+  "primitiveId": "data.score-pill",
+  "version": "0.1.0",
+  "displayName": "Score Pill",
+  "description": "A standalone small pill that renders a score, percent, count, or rank. Tone is auto-derived from the value or set explicitly. Standalone primitive so bundles can drop it into custom layouts.",
+  "tags": [
+    "data",
+    "ranking",
+    "chip"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "61a319cd8c1e6dadc2bddeaea1f39d4fa4ea64d574ce882bc11595a17dad8368"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "string",
+            "null"
+          ]
+        },
+        "max": {
+          "type": "number",
+          "description": "Optional ceiling used for tone derivation and 'x/max' formatting."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "score",
+            "percent",
+            "count",
+            "rank"
+          ]
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "up",
+            "down",
+            "neutral",
+            "auto"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "description": "Optional uppercase caption inside the pill."
+        }
+      }
+    },
+    "defaults": {
+      "kind": "score",
+      "tone": "auto"
+    }
+  }
+}

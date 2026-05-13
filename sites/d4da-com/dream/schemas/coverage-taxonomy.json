@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/coverage-taxonomy.json",
+  "title": "IntentTaxonomy",
+  "description": "Typed intent coverage taxonomy. First-class replacement for journey-by-journey tracking so coverage reflects TaskContract axes instead of fixed templates.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["taxonomyId", "version", "createdAt", "archetypes", "domains", "intents"],
+  "properties": {
+    "taxonomyId": { "type": "string" },
+    "version": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "archetypes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["archetypeId", "description"],
+        "properties": {
+          "archetypeId": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["domainId", "description"],
+        "properties": {
+          "domainId": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "riskClasses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["riskClassId", "description"],
+        "properties": {
+          "riskClassId": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "uxArchetypes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["uxArchetypeId", "description"],
+        "properties": {
+          "uxArchetypeId": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "intents": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/intentEntry" }
+    }
+  },
+  "$defs": {
+    "intentEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intentTypeId",
+        "domain",
+        "workflowArchetype",
+        "goalVerbs",
+        "objectTypes",
+        "requiredCapabilityFamilies",
+        "effectFamilies",
+        "riskClass",
+        "uxArchetypes",
+        "minimumCatalogFamilies",
+        "status"
+      ],
+      "properties": {
+        "intentTypeId": { "type": "string" },
+        "domain": { "type": "string" },
+        "workflowArchetype": { "type": "string" },
+        "goalVerbs": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "objectTypes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "requiredCapabilityFamilies": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "effectFamilies": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "providerFamilies": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "riskClass": { "type": "string" },
+        "uxArchetypes": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "minimumCatalogFamilies": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "datasets": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "catalogNamespaces": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "status": {
+          "type": "string",
+          "enum": ["covered", "partial", "planned", "not_started"]
+        },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "componentId": "takeout.xform.score",
+  "version": "0.1.0",
+  "displayName": "Takeout Score",
+  "role": "xform.score",
+  "description": "Scores takeout signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "takeout",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "512b26920a8f89df22d17d1ed37fb850cf81b0405ac8213bc956858f7e9b8811"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "takeout.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "takeout.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:takeout",
+    "object:takeout",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:rank",
+    "tag:takeout",
+    "tag:xform"
+  ]
+}

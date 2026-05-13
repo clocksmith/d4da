@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/ui-graph.json",
+  "title": "UIGraph",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["uiGraphId", "cgNodeId", "root", "provenance"],
+  "properties": {
+    "schemaVersion": { "const": "dream.ui_graph.v1" },
+    "uiGraphId": { "type": "string", "minLength": 1, "description": "Unique identifier for this UIGraph artifact." },
+    "cgNodeId": { "type": "string", "minLength": 1, "description": "The CG node this UIGraph describes." },
+    "root": { "$ref": "#/$defs/primitiveNode", "description": "Root of the recursive primitive tree." },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modelId", "modelHash"],
+      "properties": {
+        "modelId": { "type": "string", "description": "Identifier of the model that produced this UIGraph." },
+        "modelHash": { "$ref": "#/$defs/hashRef", "description": "Content hash of the model artifact." },
+        "templateId": { "type": "string", "description": "Optional template identifier used during composition." }
+      }
+    }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "primitiveNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primitiveId", "params"],
+      "properties": {
+        "primitiveId": { "type": "string", "minLength": 3, "description": "References a registered primitive from the catalog." },
+        "params": { "type": "object", "additionalProperties": true, "description": "Parameter values for this primitive instance." },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/primitiveNode" },
+          "description": "Ordered child nodes in the primitive tree."
+        },
+        "bind": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^\\$\\.(params|inputs|derived|ctx)(\\.[a-zA-Z_][a-zA-Z0-9_]*|\\[[0-9]+\\])*$"
+          },
+          "description": "Binding expressions mapping param keys to data paths."
+        },
+        "itemTemplate": {
+          "$ref": "#/$defs/primitiveNode",
+          "description": "Template node for data-driven repeaters."
+        },
+        "onAction": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "Event name mappings for user interactions."
+        },
+        "placement": {
+          "$ref": "#/$defs/placement",
+          "description": "Optional composition grammar placement block."
+        }
+      }
+    },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["anchor", "rhythm", "symmetry", "layer", "revealsWhen", "clustersWith"],
+      "properties": {
+        "anchor": {
+          "type": "string",
+          "enum": ["top", "bottom", "left", "right", "center", "primary", "secondary", "footer"]
+        },
+        "rhythm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["period", "axis"],
+          "properties": {
+            "period": { "type": "number", "minimum": 0 },
+            "axis": { "type": "string", "enum": ["x", "y"] }
+          }
+        },
+        "symmetry": {
+          "type": "string",
+          "enum": ["none", "mirror-x", "mirror-y", "radial"]
+        },
+        "layer": { "type": "string", "enum": ["fg", "mg", "bg"] },
+        "revealsWhen": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "minLength": 1 },
+            { "type": "object", "additionalProperties": true }
+          ]
+        },
+        "clustersWith": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

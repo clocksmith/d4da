@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "modelId": "synthesis-mixer-diffusion-v0",
+  "candidateOf": "synthesis-mixer-diffusion-v0",
+  "candidateLabel": "v1",
+  "createdAt": "2026-05-09T00:00:00.000Z",
+  "productionModelHash": "9eae8295e24577966c533d09b3682eec3c47fb51d24b93b39aa7eb180d6b6218",
+  "training": {
+    "script": "scripts/train-synthesis-mixer.js",
+    "catalog": "assets/training/energy/catalog.v0.json",
+    "datasetGroup": "generalized-core",
+    "caseFiles": [
+      "assets/training/energy/generalized/cases.v0.shards.json",
+      "assets/training/energy/manual-curation/v0/synthesis.extra.cases.v0.jsonl",
+      "assets/training/energy/exports/diffusion-bundle-v0/synthesis-mixer.cases.reroll.v1.jsonl"
+    ],
+    "rows": 220000,
+    "tuples": 120000,
+    "epochs": 30,
+    "tupleEpochs": 5,
+    "accuracy": 0.930745,
+    "precision": 0.891041,
+    "recall": 0.979907,
+    "labelRate": 0.494959,
+    "tupleDenoiser": "neural"
+  },
+  "candidateFileHash": "838683709df5544e058d4e4d1daaf1e80cf3e037e056fe1811b328ec4640b19e",
+  "candidateWeightsHash": "169ab835136879a8e894f669b2bfefb39455e79e4a8c25d4c2f0e3e2db56d196"
+}

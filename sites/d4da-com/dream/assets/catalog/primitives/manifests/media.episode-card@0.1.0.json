@@ -1,0 +1,89 @@
+{
+  "primitiveId": "media.episode-card",
+  "version": "0.1.0",
+  "displayName": "Episode Card",
+  "description": "Episode/article tile — square thumbnail + show + title + duration + relative published date + 2-line description + optional progress bar. Used by podcast, video, readlater, news long-form. Composes media.thumbnail.",
+  "tags": [
+    "media",
+    "card"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e3499f302ec0e076ffc8e556532d230f8a64b6b9813748618f80126db9421543"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "show": {
+          "type": "string",
+          "description": "Show / channel / publisher label."
+        },
+        "durationSec": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "publishedAt": {
+          "type": "string",
+          "description": "ISO timestamp; rendered as relative time within a week, absolute date after."
+        },
+        "description": {
+          "type": "string",
+          "description": "Two-line summary; auto-clipped."
+        },
+        "src": {
+          "type": "string",
+          "description": "Cover thumbnail URL."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "audio",
+            "video",
+            "image"
+          ]
+        },
+        "badge": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "up",
+                "down",
+                "neutral",
+                "highlight"
+              ]
+            }
+          }
+        },
+        "progress": {
+          "type": "number",
+          "description": "Listen/watch progress 0..1; missing means no progress bar."
+        },
+        "onAction": {
+          "type": "string",
+          "description": "Event id surfaced via dataset.actionId for InteractionBus."
+        }
+      }
+    },
+    "defaults": {
+      "kind": "video"
+    }
+  }
+}

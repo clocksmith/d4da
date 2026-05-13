@@ -1,0 +1,15 @@
+{
+  "compositionMode": "refine.compose-with-ebrm-diffusion",
+  "globalDiffusionEnabled": true,
+  "composeDiffusionEnabled": true,
+  "searchProfile": "broad_catalog",
+  "requiredProposalScopes": ["global", "diffusion_guidance"],
+  "minSampleFrames": 4,
+  "diffusionSampling": {
+    "mode": "linearized_diffusion_sampler",
+    "samplerType": "iterative_linear_x0",
+    "scheduleType": "vp",
+    "targetSchemaHash": "e76564bb806853c415812525637b6cac05caf54f0a7b601aad1c2ac71afe58de",
+    "conditionSchemaHash": "6e0ae44ca96e3f59475bc7ed25c6fcaa8dafe8018e15e69e53ed250a69c3ced8"
+  }
+}

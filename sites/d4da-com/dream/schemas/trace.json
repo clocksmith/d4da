@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/trace.json",
+  "title": "RejectionTrace",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["traceId", "createdAt", "status", "violations"],
+  "properties": {
+    "traceId": { "type": "string", "minLength": 8 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "status": { "type": "string", "enum": ["reject", "warn"] },
+    "summary": { "type": "string", "description": "One-line user-facing summary." },
+    "violations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/violation" }
+    },
+    "policy": { "$ref": "#/$defs/policyRef" },
+    "checker": { "$ref": "#/$defs/checkerRef" },
+    "links": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Optional links to internal docs or remediation steps."
+    }
+  },
+  "$defs": {
+    "policyRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policyId", "policyHash"],
+      "properties": {
+        "policyId": { "type": "string" },
+        "policyHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "checkerRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkerId", "checkerVersion"],
+      "properties": {
+        "checkerId": { "type": "string", "description": "e.g. fetch-checker" },
+        "checkerVersion": { "type": "string" }
+      }
+    },
+    "violation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "effectId", "ruleId"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Stable machine code, suitable for UI routing and analytics."
+        },
+        "message": { "type": "string", "description": "User-facing explanation." },
+        "suggestedFix": { "type": "string", "description": "Actionable suggestion." },
+        "effectId": { "type": "string", "description": "Effect node that triggered the violation." },
+        "ruleId": { "type": "string", "description": "Policy rule identifier." },
+        "details": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Extra machine-readable fields. Avoid secrets."
+        }
+      }
+    }
+  }
+}

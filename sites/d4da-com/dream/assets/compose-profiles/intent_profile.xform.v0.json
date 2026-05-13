@@ -1,0 +1,38 @@
+{
+  "profileId": "intent_profile.xform.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:xform.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "transform",
+    "extract",
+    "score"
+  ],
+  "activatesByObjectTypes": [
+    "xform",
+    "transform",
+    "extract"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "xform.whiteboard.sync",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "xform."
+  },
+  "requiredComponents": [
+    "xform.whiteboard.sync"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "7b5627cd57788556546b5269c3c00e29cd8e356c3b654e5cc6755a814c5f505b"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the xform family."
+  }
+}

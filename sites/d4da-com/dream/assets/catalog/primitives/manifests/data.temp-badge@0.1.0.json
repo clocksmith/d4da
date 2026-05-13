@@ -1,0 +1,66 @@
+{
+  "primitiveId": "data.temp-badge",
+  "version": "0.1.0",
+  "displayName": "Temperature Badge",
+  "description": "A temperature pill with auto-tinted color stops (cold/cool/mild/warm/hot), optional alternate-unit secondary readout, optional condition caption, optional trend arrow.",
+  "tags": [
+    "data",
+    "weather",
+    "sensor",
+    "chip"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "2ba0e9c31ffedd6143fcdf1e364327b8ca1f24d02950f6023548126a815636ee"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tempF": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "tempC": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "F",
+            "C"
+          ]
+        },
+        "conditions": {
+          "type": "string",
+          "description": "Short condition caption rendered uppercase to the right."
+        },
+        "trend": {
+          "type": "string",
+          "enum": [
+            "up",
+            "down",
+            "flat"
+          ]
+        },
+        "showAlt": {
+          "type": "boolean",
+          "description": "Also show the other unit in dim text next to the primary."
+        }
+      }
+    },
+    "defaults": {
+      "unit": "F",
+      "showAlt": false
+    }
+  }
+}

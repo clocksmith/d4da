@@ -1,0 +1,87 @@
+{
+  "nowIso": "2026-02-24T11:30:00.000Z",
+  "intentText": "send a reminder and persist it for later",
+  "datasetId": "reminder-notify-store",
+  "modelConfig": {
+    "modelType": "d1-to2-bridge-diffusion",
+    "modelId": "bridge.golden.diffusion.case007.v0",
+    "bias": -0.9,
+    "minScore": 0.45,
+    "maxPool": 8,
+    "defaultTopK": 3,
+    "weightOverrides": {
+      "capability_required_match_ratio": 5.5,
+      "capability_required_missing_ratio": -4,
+      "candidate_has_notify": 2.2,
+      "candidate_has_store_write": 0.8,
+      "candidate_has_net_fetch": -0.6,
+      "atom_tag_overlap": 1.4
+    },
+    "diffusion": {
+      "denoiserKind": "linear",
+      "sampler": {
+        "type": "iterative_linear_x0",
+        "timesteps": [0.7, 0.4],
+        "blend": 0.6,
+        "initNoiseScale": 0.05
+      },
+      "scheduleType": "vp"
+    }
+  },
+  "intentPosterior": {
+    "controls": {
+      "density": 0.5,
+      "layoutBias": "balanced",
+      "tone": "assistive",
+      "interactionLevel": "low",
+      "latencyBudgetMs": 540,
+      "riskStrictness": "balanced"
+    },
+    "atoms": [
+      { "atomId": "task.notify", "probability": 0.9 },
+      { "atomId": "constraint.persist_state", "probability": 0.78 }
+    ],
+    "capabilityRequirements": [
+      { "effectType": "Notify", "required": true, "weight": 0.93 },
+      { "effectType": "Store.Write", "required": false, "weight": 0.5 }
+    ]
+  },
+  "policy": {
+    "modes": {
+      "execution": "interactive",
+      "network": "allowlist"
+    }
+  },
+  "envCaps": {
+    "supportedEffectTypes": ["Net.Fetch", "Notify", "Store.Write", "UI.Patch"]
+  },
+  "candidatePool": [
+    {
+      "candidateId": "notify.sender@0.1.0",
+      "componentId": "notify.sender",
+      "version": "0.1.0",
+      "tags": ["reminder-notify-store", "notify", "reminder"],
+      "effectsEnvelope": ["Notify", "Store.Write"],
+      "inPorts": [{ "portId": "payload", "type": "event.v0" }],
+      "outPorts": []
+    },
+    {
+      "candidateId": "schedule.planner@0.1.0",
+      "componentId": "schedule.planner",
+      "version": "0.1.0",
+      "tags": ["schedule", "plan"],
+      "effectsEnvelope": ["Store.Write", "UI.Patch"],
+      "inPorts": [{ "portId": "request", "type": "text.v0" }],
+      "outPorts": [{ "portId": "plan", "type": "plan.v0" }]
+    },
+    {
+      "candidateId": "weather.fetch@0.1.0",
+      "componentId": "weather.fetch",
+      "version": "0.1.0",
+      "tags": ["notify", "weather"],
+      "effectsEnvelope": ["Net.Fetch", "Notify"],
+      "inPorts": [],
+      "outPorts": [{ "portId": "forecast", "type": "weather.v0" }]
+    }
+  ]
+}

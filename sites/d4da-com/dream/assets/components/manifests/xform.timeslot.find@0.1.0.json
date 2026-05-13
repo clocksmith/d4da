@@ -1,0 +1,55 @@
+{
+  "componentId": "xform.timeslot.find",
+  "version": "0.1.0",
+  "displayName": "Timeslot Find",
+  "description": "Finds candidate meeting/event timeslots from free/busy availability.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "timeslot",
+    "calendar"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "327ca708246fb84a38d9b08be0271ed9228b87b7676e93805526b4919d31d90b"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "availability",
+      "direction": "in",
+      "type": "availability.v0"
+    },
+    {
+      "portId": "timeslots",
+      "direction": "out",
+      "type": "timeslots.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:find",
+    "namespace:timeslot",
+    "object:find",
+    "object:timeslot",
+    "tag:breadth_core",
+    "tag:calendar",
+    "tag:dream",
+    "tag:timeslot",
+    "tag:xform"
+  ]
+}

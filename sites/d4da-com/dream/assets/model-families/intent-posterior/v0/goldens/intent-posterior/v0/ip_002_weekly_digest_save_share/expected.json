@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_002_weekly_digest_save_share",
+  "controls": {
+    "density": 0.66,
+    "layoutBias": "pipeline",
+    "tone": "neutral",
+    "interactionLevel": "high",
+    "latencyBudgetMs": 1200,
+    "riskStrictness": "strict"
+  },
+  "atoms": [
+    {
+      "atomId": "goal.digest",
+      "probability": 0.95
+    },
+    {
+      "atomId": "goal.share",
+      "probability": 0.91
+    },
+    {
+      "atomId": "goal.rank",
+      "probability": 0.89
+    }
+  ],
+  "capabilityRequirements": [
+    {
+      "effectType": "Compute.Run",
+      "required": true,
+      "weight": 0.95
+    },
+    {
+      "effectType": "Net.Fetch",
+      "required": true,
+      "weight": 0.9
+    },
+    {
+      "effectType": "Share.Handoff",
+      "required": true,
+      "weight": 0.9
+    },
+    {
+      "effectType": "Store.Write",
+      "required": true,
+      "weight": 0.92
+    }
+  ],
+  "uncertainty": {
+    "intent": 0.11,
+    "capability": 0.1,
+    "overall": 0.11
+  },
+  "semanticFeatures": {
+    "dim": 8
+  },
+  "provenance": {
+    "iphModelId": "iph.golden.v0.case002",
+    "iphInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "2222222222222222222222222222222222222222222222222222222222222222"
+    }
+  }
+}

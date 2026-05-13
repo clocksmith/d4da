@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_008_crm_followup_pipeline",
+  "description": "CRM follow-up flow with outreach prioritization.",
+  "nowIso": "2026-02-24T10:35:00.000Z",
+  "intentText": "Prioritize CRM follow-ups, draft messages, and queue reminders.",
+  "envContext": {
+    "supportedEffectTypes": [
+      "Store.Read",
+      "Store.Write",
+      "Notify",
+      "Compute.Run",
+      "Share.Handoff"
+    ]
+  },
+  "policyContext": {
+    "modes": {
+      "network": "deny",
+      "execution": "interactive"
+    }
+  },
+  "embedding": {
+    "queryEmbedding": [
+      0.64,
+      -0.13,
+      0.31,
+      0.41,
+      -0.24,
+      0.49,
+      0.27,
+      0.34
+    ],
+    "embedModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+    "embedModelHash": {
+      "alg": "sha256",
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "iphOutput": {
+    "schemaVersion": 1,
+    "controls": {
+      "density": 0.68,
+      "layoutBias": "pipeline",
+      "tone": "assistive",
+      "interactionLevel": "medium",
+      "latencyBudgetMs": 1000,
+      "riskStrictness": "strict"
+    },
+    "atoms": [
+      {
+        "atomId": "goal.prioritize",
+        "probability": 0.92
+      },
+      {
+        "atomId": "goal.draft",
+        "probability": 0.89
+      },
+      {
+        "atomId": "goal.remind",
+        "probability": 0.91
+      }
+    ],
+    "capabilityRequirements": [
+      {
+        "effectType": "Share.Handoff",
+        "required": false,
+        "weight": 0.58
+      },
+      {
+        "effectType": "Notify",
+        "required": true,
+        "weight": 0.89
+      },
+      {
+        "effectType": "Store.Read",
+        "required": true,
+        "weight": 0.92
+      },
+      {
+        "effectType": "Store.Write",
+        "required": true,
+        "weight": 0.91
+      },
+      {
+        "effectType": "Compute.Run",
+        "required": true,
+        "weight": 0.94
+      }
+    ],
+    "uncertainty": {
+      "intent": 0.13,
+      "capability": 0.12,
+      "overall": 0.13
+    },
+    "diffusionInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "iphModelId": "iph.golden.v0.case008",
+    "iphModelHash": {
+      "alg": "sha256",
+      "hex": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "8888888888888888888888888888888888888888888888888888888888888888"
+    }
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "modelId": "ui-composer-graph-webgpu-v1",
+  "runtimeKind": "webgpu_graph_generator",
+  "runnerId": "dream.webgpu.ui-composer-graph.v0",
+  "runnerVersion": "v0",
+  "opSet": {
+    "name": "dream.webgpu.opset",
+    "version": "v0"
+  },
+  "backendRequirement": "webgpu_required",
+  "backend": "webgpu",
+  "tensorNames": [
+    "denoiser.layer0.weight",
+    "denoiser.layer0.bias",
+    "denoiser.layer1.weight",
+    "denoiser.layer1.bias",
+    "denoiser.layer2.weight",
+    "denoiser.layer2.bias"
+  ],
+  "tensorShapes": {
+    "denoiser.layer0.weight": [
+      192,
+      169
+    ],
+    "denoiser.layer0.bias": [
+      192
+    ],
+    "denoiser.layer1.weight": [
+      128,
+      192
+    ],
+    "denoiser.layer1.bias": [
+      128
+    ],
+    "denoiser.layer2.weight": [
+      80,
+      128
+    ],
+    "denoiser.layer2.bias": [
+      80
+    ]
+  },
+  "tensorOffsets": {
+    "denoiser.layer0.weight": {
+      "offset": 0,
+      "lengthBytes": 129792,
+      "dtype": "fp32"
+    },
+    "denoiser.layer0.bias": {
+      "offset": 129792,
+      "lengthBytes": 768,
+      "dtype": "fp32"
+    },
+    "denoiser.layer1.weight": {
+      "offset": 130560,
+      "lengthBytes": 98304,
+      "dtype": "fp32"
+    },
+    "denoiser.layer1.bias": {
+      "offset": 228864,
+      "lengthBytes": 512,
+      "dtype": "fp32"
+    },
+    "denoiser.layer2.weight": {
+      "offset": 229376,
+      "lengthBytes": 40960,
+      "dtype": "fp32"
+    },
+    "denoiser.layer2.bias": {
+      "offset": 270336,
+      "lengthBytes": 320,
+      "dtype": "fp32"
+    }
+  },
+  "inputSchemaHash": "81d877ac7862e1b5c35123205e5134c5227eb519b390293a8f37aa6fbf267690",
+  "featureSchemaHash": "747fe00edb33f1b4afd99c1183cf03334ac3524b352217e1880d4744baa3c449",
+  "outputSchemaHash": "747fe00edb33f1b4afd99c1183cf03334ac3524b352217e1880d4744baa3c449",
+  "conditionSchemaHash": "9f3e5f384eec03bddbb2d338537ba7a228347335507bfba2acd611d9c15a72e6",
+  "parameterCount": 67664,
+  "macsPerInvocation": 67264,
+  "dtype": "fp32",
+  "quantization": "none",
+  "weightHashes": {
+    "denoiser.layer0.weight": "f764605d202717282614b69d75c9128c6ae2390f36934a50395078ffcc405b47",
+    "denoiser.layer0.bias": "949d0064cc1182018d615d192fc0d9b047fb12bece21cf026fda36ecc6b25ee4",
+    "denoiser.layer1.weight": "09f40986f2a8db19cd5f0d19e7058eb6e4990c6e53df21583c042308720d5ed8",
+    "denoiser.layer1.bias": "aa911543c8d7ce0c120e61aa8a2c59ba4da878192d0c232de8dbf8349780df92",
+    "denoiser.layer2.weight": "480fffff6833e21e68af8d63d3a0555622d5f1605bf7595cb13de930a7ffdf67",
+    "denoiser.layer2.bias": "078a1e2d68db0856219297365558e524c93d1e96ca26a58d2ec22e37f99596b1"
+  },
+  "trainingCorpusHash": "80d0670527008974f1517208b931f6593c9188b0111209f701764a24b5c0c1c1",
+  "seedPolicy": {
+    "trainingSeed": 42,
+    "samplingSeed": null,
+    "samplingPolicy": "candidate_seeded"
+  },
+  "batchingPolicy": {
+    "kind": "dynamic",
+    "size": null,
+    "maxSize": 1024
+  },
+  "sampler": {
+    "type": "iterative_neural_x0",
+    "objective": "predict_x0",
+    "scheduleType": "vp",
+    "timesteps": [
+      0.85,
+      0.6,
+      0.35,
+      0.15
+    ],
+    "blend": 0.65,
+    "initNoiseScale": 0.15
+  },
+  "architecture": {
+    "kind": "mlp_v0",
+    "activation": "silu",
+    "layerDims": [
+      169,
+      192,
+      128,
+      80
+    ],
+    "featureDim": 80,
+    "conditionDim": 88,
+    "timestepDim": 1
+  },
+  "fallbackPolicy": "blocked",
+  "requiredForModelBackedRun": true,
+  "productIntelligenceClaim": true,
+  "maySatisfyModelBackedPolicy": true,
+  "role": "primary_ui_graph_generator",
+  "headRole": "ui_compose",
+  "modelFamily": "ui-composer",
+  "modelType": "generative_uigraph_head",
+  "createdAt": "2026-05-08T00:00:00.000Z",
+  "sourceArtifact": {
+    "modelId": "ui-composer-diffusion-v0",
+    "role": "cpu_baseline",
+    "note": "Placement-aware MLP denoiser weights ported verbatim from ui-composer-diffusion-v0/model.json diffusionHeads.denoiserX0; graph decode remains the bounded UIGraph decoder from core/runtime/ui-composer.js with a WebGPU tensor denoiser frontend."
+  },
+  "tensorsBinPath": "tensors.bin",
+  "tensorsBinSha256": "0c7aed3336ada1e1399b79bfe9637ae523045feb0e67044a7be41f4f592b6877",
+  "tensorsBinSizeBytes": 270656,
+  "artifactHash": "81ec9810895fad9e41bca55cc4b49c2995bc5cb5008d4578c98c9428990ba272",
+  "modelHash": "81ec9810895fad9e41bca55cc4b49c2995bc5cb5008d4578c98c9428990ba272"
+}

@@ -1,0 +1,57 @@
+{
+  "componentId": "creator.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Creator Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured creator signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "creator",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "334130af96deaa51267699beaf1dbf4b851ed33ad44b9c6b8baf5891bb189924"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "creator.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "creator.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:creator",
+    "object:creator",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:creator",
+    "tag:dream",
+    "tag:xform"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "rows": [
+    { "id": 1, "name": "alpha", "score": 12.5 },
+    { "id": 2, "name": "beta", "score": 9.0 },
+    { "id": 3, "name": "gamma", "score": 13.1 }
+  ]
+}
+

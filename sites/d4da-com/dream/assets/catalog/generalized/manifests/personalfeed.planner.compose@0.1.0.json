@@ -1,0 +1,55 @@
+{
+  "componentId": "personalfeed.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Personalfeed Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a personalfeed plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "personalfeed",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "9d09d3163e1d9525665bd021ea97c5819026700b8d0a59bc640a26e7a900fd18"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "personalfeed.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "personalfeed.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:personalfeed",
+    "object:personalfeed",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:personalfeed",
+    "tag:planner"
+  ]
+}

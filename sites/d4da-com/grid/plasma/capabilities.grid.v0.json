@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "plasma.capability-registry.v0",
+  "profileId": "grid.v0",
+  "capabilities": [
+    {
+      "contractVersion": "pipeline-stage-contract.v0",
+      "stageSlot": "context.perceive",
+      "capabilityId": "grid.context.intent_packet",
+      "implementationRef": "local://public/labs/grid/dream/runtime.js#enrichIntent",
+      "TinSchemaRef": "grid://schemas/intent-packet.v0.json",
+      "ToutSchemaRef": "grid://schemas/intent-packet.v0.json",
+      "conformanceBundle": "public/labs/grid/plasma/conformance/grid.spine.v0.json"
+    },
+    {
+      "contractVersion": "pipeline-stage-contract.v0",
+      "stageSlot": "intent.project",
+      "capabilityId": "grid.intent.scene_contract",
+      "implementationRef": "local://public/labs/grid/dream/scene-intent-contract.js#buildSceneIntentContract",
+      "TinSchemaRef": "grid://schemas/intent-packet.v0.json",
+      "ToutSchemaRef": "grid://schemas/scene-intent-contract.v0.json",
+      "conformanceBundle": "public/labs/grid/plasma/conformance/grid.spine.v0.json"
+    },
+    {
+      "contractVersion": "pipeline-stage-contract.v0",
+      "stageSlot": "semantic.decompose",
+      "capabilityId": "grid.semantic.world_plan",
+      "implementationRef": "local://public/labs/grid/dream/intent-world.js#buildWorldPlan",
+      "TinSchemaRef": "grid://schemas/scene-intent-contract.v0.json",
+      "ToutSchemaRef": "grid://schemas/world-plan.v0.json",
+      "conformanceBundle": "public/labs/grid/plasma/conformance/grid.spine.v0.json"
+    },
+    {
+      "contractVersion": "pipeline-stage-contract.v0",
+      "stageSlot": "candidate.select",
+      "capabilityId": "grid.candidate.primitive_priors",
+      "implementationRef": "local://public/labs/grid/dream/select-priors.js#selectPriors",
+      "TinSchemaRef": "grid://schemas/world-plan.v0.json",
+      "ToutSchemaRef": "grid://schemas/primitive-priors.v0.json",
+      "conformanceBundle": "public/labs/grid/plasma/conformance/grid.spine.v0.json"
+    },
+    {
+      "contractVersion": "pipeline-stage-contract.v0",
+      "stageSlot": "graph.compose",
+      "capabilityId": "grid.graph.scene_compose",
+      "implementationRef": "local://public/labs/grid/dream/compose.js#compose",
+      "TinSchemaRef": "grid://schemas/primitive-priors.v0.json",
+      "ToutSchemaRef": "grid://schemas/scene-composition-graph.v0.json",
+      "conformanceBundle": "public/labs/grid/plasma/conformance/grid.spine.v0.json"
+    },
+    {
+      "contractVersion": "pipeline-stage-contract.v0",
+      "stageSlot": "style.condition",
+      "capabilityId": "grid.style.scene_controls",
+      "implementationRef": "local://public/labs/grid/dream/sceneprops.js#detectMood",
+      "TinSchemaRef": "grid://schemas/scene-composition-graph.v0.json",
+      "ToutSchemaRef": "grid://schemas/scene-style-controls.v0.json",
+      "conformanceBundle": "public/labs/grid/plasma/conformance/grid.spine.v0.json"
+    },
+    {
+      "contractVersion": "pipeline-stage-contract.v0",
+      "stageSlot": "target.materialize",
+      "capabilityId": "grid.target.scene_spec",
+      "implementationRef": "local://public/labs/grid/dream/compile.js#compileToSpec",
+      "TinSchemaRef": "grid://schemas/scene-composition-graph.v0.json",
+      "ToutSchemaRef": "grid://schemas/scene-spec.v0.json",
+      "conformanceBundle": "public/labs/grid/plasma/conformance/grid.spine.v0.json"
+    },
+    {
+      "contractVersion": "pipeline-stage-contract.v0",
+      "stageSlot": "target.validate",
+      "capabilityId": "grid.target.scene_validate",
+      "implementationRef": "local://public/labs/grid/dream/validate.js#validateSpec",
+      "TinSchemaRef": "grid://schemas/scene-spec.v0.json",
+      "ToutSchemaRef": "grid://schemas/scene-validation-receipt.v0.json",
+      "conformanceBundle": "public/labs/grid/plasma/conformance/grid.spine.v0.json"
+    },
+    {
+      "contractVersion": "pipeline-stage-contract.v0",
+      "stageSlot": "target.render",
+      "capabilityId": "grid.target.webgpu_render",
+      "implementationRef": "local://public/labs/grid/engine/scene-spec.js#applySceneSpec",
+      "TinSchemaRef": "grid://schemas/scene-spec.v0.json",
+      "ToutSchemaRef": "grid://schemas/renderer-application.v0.json",
+      "conformanceBundle": "public/labs/grid/plasma/conformance/grid.spine.v0.json"
+    }
+  ]
+}

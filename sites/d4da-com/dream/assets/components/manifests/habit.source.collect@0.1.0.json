@@ -1,0 +1,54 @@
+{
+  "componentId": "habit.source.collect",
+  "version": "0.1.0",
+  "displayName": "Habit Source Collect",
+  "role": "source.collect",
+  "description": "Collects habit inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "habit",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d1d77a565f8bcafd01d76dc44b9c0d80f31480aa663dd02d814f37141bab377a"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "habit.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Store.Read",
+    "namespace:habit",
+    "object:habit",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:habit",
+    "tag:source"
+  ]
+}

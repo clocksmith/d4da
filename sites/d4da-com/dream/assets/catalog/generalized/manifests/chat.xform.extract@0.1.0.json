@@ -1,0 +1,54 @@
+{
+  "componentId": "chat.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Chat Xform Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured signals (entities, action requests, sentiment) from chat messages via Compute.Run.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "chat",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "3ed5f852382a7c1628c997a6bd85fca2e12ccca605587c0d09c987d0c86201e6"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "messages",
+      "direction": "in",
+      "type": "chat.messages.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "chat.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:chat",
+    "object:chat",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:chat",
+    "tag:dream",
+    "tag:xform"
+  ]
+}

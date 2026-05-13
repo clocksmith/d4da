@@ -1,0 +1,55 @@
+{
+  "componentId": "personalfeed.state.track",
+  "version": "0.1.0",
+  "displayName": "Personalfeed State Track",
+  "role": "state.track",
+  "description": "Tracks committed personalfeed plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "personalfeed",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "405dfd96cd531d4f582332458e52fdcb92cd0f94d0ffc9aa5426954d60edf67f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "personalfeed.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "personalfeed.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "UI.Patch"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:personalfeed",
+    "object:personalfeed",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:personalfeed",
+    "tag:state"
+  ]
+}

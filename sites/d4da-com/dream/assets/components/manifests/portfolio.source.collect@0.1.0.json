@@ -1,0 +1,56 @@
+{
+  "componentId": "portfolio.source.collect",
+  "version": "0.1.0",
+  "displayName": "Portfolio Source Collect",
+  "role": "source.collect",
+  "description": "Collects portfolio inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "portfolio",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8275f82e138b5ebb109009b0697ae1d3965bccf2b96a14a41edd5f5bf939ca91"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "portfolio.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Store.Read",
+    "namespace:portfolio",
+    "object:portfolio",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:portfolio",
+    "tag:source"
+  ]
+}

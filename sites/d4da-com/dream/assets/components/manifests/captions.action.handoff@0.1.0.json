@@ -1,0 +1,69 @@
+{
+  "componentId": "captions.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Captions Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a captions output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "captions",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "32cde45bc27627f03d74c5790214a3a886ac0c33d47b378d3019f1f37719a950"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "captions.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "captions.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch",
+      "Store.Write",
+      "File.Save",
+      "Clipboard.Read",
+      "Speech.Speak",
+      "Notify.System"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:collect",
+    "capability:handoff",
+    "capability:share",
+    "capability:state",
+    "effect:Clipboard.Read",
+    "effect:File.Save",
+    "effect:Net.Fetch",
+    "effect:Notify.System",
+    "effect:Speech.Speak",
+    "effect:Store.Write",
+    "namespace:captions",
+    "namespace:handoff",
+    "object:captions",
+    "object:handoff",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:captions",
+    "tag:dream"
+  ]
+}

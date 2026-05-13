@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/teacher-label-batch.json",
+  "title": "TeacherLabelBatchRow",
+  "description": "One JSONL request row emitted by scripts/teacher-distill.js batch. The row is sent to an offline teacher-model labeling process and must not be consumed by Dream runtime.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "rowVersion", "batchId", "planId", "stageId", "requestId", "createdAt", "source", "teacher", "input", "expectedOutput", "provenance"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "rowVersion": { "type": "string", "const": "dream.teacher-label.request.v0" },
+    "batchId": { "type": "string", "minLength": 8 },
+    "planId": { "type": "string", "minLength": 1 },
+    "stageId": {
+      "type": "string",
+      "enum": ["rerank", "intent_projector", "bridge", "synthesis", "compose", "ui_compose", "ui_energy", "repair"]
+    },
+    "requestId": { "type": "string", "minLength": 8 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceKind", "sourceId", "sourceHash"],
+      "properties": {
+        "sourceKind": { "type": "string" },
+        "sourceId": { "type": "string" },
+        "sourceHash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "teacher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["teacherId", "providerKind", "responseKind", "instructions"],
+      "properties": {
+        "teacherId": { "type": "string" },
+        "providerKind": { "type": "string" },
+        "responseKind": { "type": "string" },
+        "instructions": { "type": "string" }
+      }
+    },
+    "input": {
+      "type": "object",
+      "description": "Stage-specific teacher input packet. Validation is performed by the offline teacher-distill exporter before promotion."
+    },
+    "expectedOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "requiredShape"],
+      "properties": {
+        "kind": { "type": "string" },
+        "requiredShape": { "type": "string" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["planPath", "planHash"],
+      "properties": {
+        "planPath": { "type": "string" },
+        "planHash": { "$ref": "#/$defs/hashRef" }
+      }
+    }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}
+

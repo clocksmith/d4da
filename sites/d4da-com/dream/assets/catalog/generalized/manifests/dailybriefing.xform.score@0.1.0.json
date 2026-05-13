@@ -1,0 +1,64 @@
+{
+  "componentId": "dailybriefing.xform.score",
+  "version": "0.1.0",
+  "displayName": "Dailybriefing Score",
+  "role": "xform.score",
+  "description": "Scores dailybriefing signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "dailybriefing",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "1ba3f972aa6b67212a6f9b71f6de8607b687b283c8bf3f6c5f5b94c2e12c1ed3"
+    },
+    "entry": "index.js",
+    "assets": [
+      "../_shared/flagship-panel.js"
+    ]
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "dailybriefing.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "dailybriefing.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:dailybriefing",
+    "object:dailybriefing",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dailybriefing",
+    "tag:dream",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

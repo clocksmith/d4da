@@ -1,0 +1,55 @@
+{
+  "componentId": "source.weather.fetch",
+  "version": "0.1.0",
+  "displayName": "Weather Fetch",
+  "description": "Fetches forecast/time-series weather data from allowlisted origins.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "weather",
+    "source",
+    "net"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "b988b62b8e1b8f770906bf541e42f8cc9761a2f95b487f89b02600eb869a1935"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "weather",
+      "direction": "out",
+      "type": "weather.series.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Net.Fetch",
+    "namespace:fetch",
+    "namespace:weather",
+    "object:fetch",
+    "object:weather",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:net",
+    "tag:source",
+    "tag:weather"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "componentId": "couplesnight.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Couplesnight Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured couplesnight signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "couplesnight",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "db6980cceec4f99d51a066d94906c28d11504d849d0c9ef612d0cdab6ef32be6"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "couplesnight.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "couplesnight.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Read",
+    "namespace:couplesnight",
+    "object:couplesnight",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:couplesnight",
+    "tag:dream",
+    "tag:xform"
+  ]
+}

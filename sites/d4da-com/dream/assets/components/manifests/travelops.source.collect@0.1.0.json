@@ -1,0 +1,53 @@
+{
+  "componentId": "travelops.source.collect",
+  "version": "0.1.0",
+  "displayName": "Travelops Source Collect",
+  "role": "source.collect",
+  "description": "Collects travelops inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "travelops",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "c6c875bafa379c315a73c189d45decdd703842592cc8d5bff549c5c33e455337"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "travelops.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Net.Fetch",
+    "namespace:travelops",
+    "object:travelops",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:source",
+    "tag:travelops"
+  ]
+}

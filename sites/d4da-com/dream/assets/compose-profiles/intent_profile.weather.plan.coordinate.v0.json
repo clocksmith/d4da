@@ -1,0 +1,70 @@
+{
+  "profileId": "intent_profile.weather.plan.coordinate.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:weather.plan.coordinate"
+  ],
+  "activatesByGoalVerbs": [
+    "check",
+    "plan"
+  ],
+  "activatesByObjectTypes": [
+    "conditions",
+    "forecast",
+    "weather"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "weather.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "source.weather.fetch",
+      "boost": 0.465
+    },
+    {
+      "componentId": "weather.xform.extract",
+      "boost": 0.43
+    },
+    {
+      "componentId": "weather.planner.compose",
+      "boost": 0.395
+    },
+    {
+      "componentId": "source.podcast.fetch",
+      "boost": 0.36
+    },
+    {
+      "componentId": "source.video.feed.fetch",
+      "boost": 0.325
+    },
+    {
+      "componentId": "weather.xform.score",
+      "boost": 0.29
+    },
+    {
+      "componentId": "friday.restaurant",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "weather."
+    ]
+  },
+  "requiredComponents": [
+    "weather.source.collect",
+    "source.weather.fetch",
+    "weather.xform.extract",
+    "weather.planner.compose"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "415d65e1a625ae273f492683689b09dca35c9735f0fa4ed40784ab3b120ce9e3"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:weather.plan.coordinate; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

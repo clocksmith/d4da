@@ -1,0 +1,65 @@
+{
+  "profileId": "intent_profile.eventinvite.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:event.invite.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "invite",
+    "organize",
+    "rsvp"
+  ],
+  "activatesByObjectTypes": [
+    "event",
+    "invite",
+    "invitation",
+    "rsvp"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "eventinvite.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "eventinvite.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "eventinvite.state.track",
+      "boost": 0.5
+    },
+    {
+      "componentId": "eventinvite.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "eventinvite.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "eventinvite.source.collect",
+    "eventinvite.planner.compose",
+    "eventinvite.state.track",
+    "eventinvite.action.handoff"
+  ],
+  "paramDefaults": [
+    {
+      "componentId": "eventinvite.planner.compose",
+      "params": {
+        "capacity": 8
+      }
+    }
+  ],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "5f8a34b0fe8cbc76ffeae5bdbd3b18450bc836f2b12f555163cfbb0dedd4dbf3"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the eventinvite family. Compose-time injection only — runtime effect dispatch falls through to synth-fallback for plausible data."
+  }
+}

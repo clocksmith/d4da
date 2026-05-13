@@ -1,0 +1,910 @@
+/* Dream app layout styles.
+ *
+ * Base styling comes from the RD design system (dream/app/styles/rd.css).
+ * This file only defines Dream-specific layout and spacing.
+ */
+
+/* ---------------------------------------------------------------------- */
+/* Theme alias layer.                                                     */
+/*                                                                        */
+/* The shipped 13 themes in assets/themes/theme-space.v0.json define a    */
+/* clean 29-token vocabulary. Existing primitives (assets/components/     */
+/* primitives/*.js) and adapter-side chrome read legacy + RD-namespaced   */
+/* names. This layer maps the legacy/RD names to the new tokens so that   */
+/* every primitive resolves a real, theme-aware value when any theme is   */
+/* active. Tokens that the renderer sets inline on the host or :root      */
+/* override the alias source; var() resolution walks ancestors so the     */
+/* alias re-resolves to the active theme automatically.                   */
+/* ---------------------------------------------------------------------- */
+:root {
+  /* Typography */
+  --font: var(--font-body, 'Inter', system-ui, sans-serif);
+  --font-a: var(--font-display, 'Inter', system-ui, sans-serif);
+  --font-b: var(--font-body, 'Inter', system-ui, sans-serif);
+
+  /* Surfaces */
+  --bg-card: var(--surface, var(--bg-elevated, #ffffff));
+  --bg-card-alt: var(--surface-2, var(--surface, #f1f5f9));
+  --border-subtle: var(--border-soft, var(--border, rgba(15,23,42,0.10)));
+
+  /* Semantic colors */
+  --ok: var(--good, #15803d);
+  --err: var(--bad, #b91c1c);
+  --fg-tone-positive: var(--good, #38C77C);
+  --fg-tone-warning: var(--warn, #E8B246);
+  --fg-tone-danger: var(--bad, #E85850);
+  --fg-tone-muted: var(--fg-faint, rgba(233,238,247,0.55));
+  --fg-tone-info: var(--accent, #8CA8E4);
+
+  /* RD-namespaced color aliases */
+  --theme-color-accent500: var(--accent, #5C8AE6);
+  --theme-color-accentBg: var(--accent-soft, rgba(124,163,240,0.12));
+  --theme-color-borderDefault: var(--border, rgba(127,127,127,0.18));
+  --theme-color-borderHairline: var(--border-soft, rgba(127,127,127,0.08));
+  --theme-color-fgPrimary: var(--fg, #0f172a);
+  --theme-color-fgSecondary: var(--fg-muted, rgba(15,23,42,0.7));
+  --theme-color-fgTertiary: var(--fg-faint, rgba(15,23,42,0.45));
+  --theme-color-neutralBg: var(--surface-2, rgba(127,127,127,0.08));
+  --theme-color-surface: var(--surface, var(--bg, #ffffff));
+  --theme-color-surfaceElevated: var(--bg-elevated, var(--surface, #ffffff));
+
+  /* RD-namespaced motion + radius aliases */
+  --theme-motion-duration-fast: var(--motion-fast, 120ms);
+  --theme-motion-duration-base: var(--motion-base, 220ms);
+  --theme-motion-duration-emphasized: var(--motion-emphasized, 380ms);
+  --theme-motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --theme-radius-sm: var(--radius-sm, 4px);
+  --theme-radius-md: var(--radius-md, 8px);
+  --theme-radius-lg: var(--radius-lg, 12px);
+  --theme-radius-pill: var(--radius-pill, 999px);
+
+  /* Spacing scale: themes don't redefine this; values are stable */
+  --theme-space-1: 2px;
+  --theme-space-2: 4px;
+  --theme-space-3: 6px;
+  --theme-space-4: 8px;
+  --theme-space-5: 10px;
+  --theme-space-6: 12px;
+  --theme-space-7: 16px;
+  --theme-space-8: 20px;
+  --theme-space-9: 24px;
+}
+
+#app {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--space-lg) var(--space-md) var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.app-header {
+  padding-block: var(--space-sm);
+}
+
+.app-wordmark {
+  font: 500 26px/1.2 var(--font-a);
+  letter-spacing: 0.2em;
+  margin: 0;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 220px;
+  flex: 1;
+}
+
+.intent-field textarea {
+  min-height: 88px;
+}
+
+.row {
+  display: flex;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.primary-actions {
+  align-items: center;
+}
+
+.primary-actions .btn {
+  min-width: 92px;
+}
+
+.run-progress-strip {
+  position: relative;
+  width: 100%;
+  height: 14px;
+  margin-top: var(--space-xs);
+  display: none;
+}
+.run-progress-strip.is-active {
+  display: block;
+}
+
+.mode-strip {
+  padding-block: var(--space-sm);
+}
+
+.situation-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.situation-header-row {
+  justify-content: space-between;
+}
+
+.situation-widgets {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.situation-widget {
+  border: 1px solid var(--theme-color-borderHairline, rgba(127,127,127,0.18));
+  border-radius: var(--theme-radius-md, 8px);
+  background: var(--theme-color-surface, rgba(255,255,255,0.05));
+  color: inherit;
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.situation-widget[aria-pressed="true"] {
+  border-color: var(--theme-color-accent500, var(--accent));
+}
+
+.situation-widget-title {
+  font: 500 13px/1.35 var(--font-a);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.situation-widget-meta {
+  color: var(--theme-color-fgTertiary, rgba(15,23,42,0.55));
+  font: 11px/1.45 var(--font-b);
+}
+
+.situation-widget-score {
+  font: 600 12px/1 var(--font-b);
+  border: 1px solid var(--theme-color-borderHairline, rgba(127,127,127,0.18));
+  border-radius: var(--theme-radius-sm, 6px);
+  padding: 5px 7px;
+  white-space: nowrap;
+}
+
+.view-toggle {
+  align-items: center;
+}
+
+.status {
+  font-family: var(--font-b);
+  font-size: 12px;
+  opacity: var(--opacity-secondary);
+  min-width: 180px;
+}
+
+.status-line {
+  font-family: var(--font-b);
+  font-size: 13px;
+  line-height: 1.45;
+  border: var(--border-sm) dotted var(--fg);
+  padding: var(--space-sm);
+}
+
+.panel-title {
+  margin-bottom: var(--space-sm);
+}
+
+.ui-root {
+  min-height: 160px;
+}
+
+.collapsible > summary {
+  cursor: pointer;
+  list-style: none;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.collapsible > summary::-webkit-details-marker {
+  display: none;
+}
+
+.collapsible > summary::before {
+  content: "▸";
+  font-size: 11px;
+  line-height: 1;
+}
+
+.collapsible[open] > summary::before {
+  content: "▾";
+}
+
+.advanced-panel {
+  margin-top: var(--space-sm);
+}
+
+.debug-view {
+  margin-top: var(--space-sm);
+}
+
+.panel-source {
+  display: none;
+}
+
+.runtime-stats {
+  min-height: 4.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border-subtle, rgba(127, 127, 127, 0.22));
+  border-radius: var(--radius-sm, 8px);
+  background: var(--bg-card-alt, rgba(127, 127, 127, 0.08));
+  color: var(--fg-muted, inherit);
+  overflow: auto;
+}
+
+#app.mode-debug .panel-source {
+  display: block;
+}
+
+.advanced-grid {
+  margin-top: var(--space-md);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+}
+
+.advanced-block {
+  border: var(--border-sm) dotted var(--fg);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.block-title {
+  margin-bottom: var(--space-xs);
+}
+
+.control-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-sm);
+}
+
+.compact-row {
+  align-items: center;
+}
+
+.compact-row .checkbox-label {
+  align-items: center;
+}
+
+.compact-row .status {
+  min-width: 140px;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Theme rail — fluid horizontal selector with live previews per theme.    */
+/* Replaces the legacy chip row. Cards render dynamically from             */
+/* assets/themes/theme-space.v0.json; each card sets its own --card-*      */
+/* tokens inline so the preview shows the actual theme.                    */
+/* ---------------------------------------------------------------------- */
+
+.theme-rail-wrap {
+  margin: var(--space-xs) 0;
+  padding: 0;
+}
+.theme-rail-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: 0 var(--space-xs);
+  margin-bottom: 6px;
+}
+.theme-rail-header .type-label {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+.theme-rail-active {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.62;
+  font-variant-numeric: tabular-nums;
+}
+.theme-rail {
+  display: flex;
+  gap: 10px;
+  padding: 6px 4px 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 12px), transparent 100%);
+}
+.theme-rail::-webkit-scrollbar { height: 6px; }
+.theme-rail::-webkit-scrollbar-track { background: transparent; }
+.theme-rail::-webkit-scrollbar-thumb {
+  background: rgba(127,127,127,0.28);
+  border-radius: 3px;
+}
+
+.theme-card {
+  flex: 0 0 auto;
+  scroll-snap-align: center;
+  width: 124px;
+  padding: 0;
+  border: 1px solid rgba(127,127,127,0.18);
+  border-radius: 14px;
+  background: var(--bg-elevated, #ffffff);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 220ms ease;
+  will-change: transform;
+  font: inherit;
+  color: inherit;
+}
+.theme-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15,23,42,0.08);
+  border-color: rgba(127,127,127,0.32);
+}
+.theme-card:focus-visible {
+  outline: 2px solid var(--card-accent, var(--accent-strong, #2563eb));
+  outline-offset: 2px;
+}
+.theme-card[aria-pressed="true"] {
+  border-color: var(--card-accent, var(--accent-strong, #2563eb));
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--card-accent, #2563eb) 24%, transparent),
+    0 14px 30px rgba(15,23,42,0.10);
+  transform: translateY(-1px);
+}
+
+.theme-card .preview {
+  position: relative;
+  height: 64px;
+  background: var(--card-bg, #fff);
+  color: var(--card-fg, #0f172a);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--card-border, rgba(127,127,127,0.12));
+  overflow: hidden;
+}
+.theme-card .preview-dots {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.theme-card .preview-dots .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--card-fg, #0f172a);
+  opacity: 0.32;
+}
+.theme-card .preview-dots .dot:first-child {
+  background: var(--card-accent, #2563eb);
+  opacity: 1;
+  box-shadow: 0 0 8px var(--card-accent, #2563eb);
+}
+.theme-card .preview-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.theme-card .preview-bars .bar {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--card-fg, #0f172a);
+  opacity: 0.62;
+}
+.theme-card .preview-bars .bar:nth-child(2) {
+  width: 64%;
+  opacity: 0.34;
+}
+
+.theme-card .label {
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--card-surface, var(--card-bg, #ffffff));
+  color: var(--card-fg, #0f172a);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.01em;
+}
+
+/* Cutting-edge theme decorations driven off [data-theme] on host/root.    */
+/* These only fire when the theme is actually applied to the rendered      */
+/* experience host; they don't bleed into the chrome.                      */
+
+[data-theme="aurora_borealis"] {
+  background-image:
+    radial-gradient(at 20% 10%, rgba(189,140,255,0.40) 0%, transparent 55%),
+    radial-gradient(at 80% 25%, rgba(125,247,212,0.32) 0%, transparent 55%),
+    radial-gradient(at 50% 90%, rgba(167,139,255,0.28) 0%, transparent 60%),
+    radial-gradient(at 90% 80%, rgba(125,211,252,0.24) 0%, transparent 60%);
+  background-attachment: fixed;
+  background-color: var(--bg);
+}
+[data-theme="aurora_borealis"] .theme-card .preview,
+.theme-card[data-theme-preset="aurora_borealis"] .preview {
+  background:
+    radial-gradient(at 20% 20%, rgba(189,140,255,0.55), transparent 70%),
+    radial-gradient(at 80% 80%, rgba(125,247,212,0.45), transparent 70%),
+    var(--card-bg);
+}
+
+[data-theme="brutalist_neo"] {
+  font-family: var(--font-body);
+}
+[data-theme="brutalist_neo"] .theme-card,
+.theme-card[data-theme-preset="brutalist_neo"] {
+  border-radius: 0 !important;
+  box-shadow: 3px 3px 0 var(--card-fg, #0a0a0a);
+}
+.theme-card[data-theme-preset="brutalist_neo"] .preview,
+.theme-card[data-theme-preset="brutalist_neo"] .label {
+  border-radius: 0 !important;
+}
+
+[data-theme="neumorphic_skeu"] {
+  background: var(--bg);
+}
+.theme-card[data-theme-preset="neumorphic_skeu"] {
+  background: var(--card-bg);
+  box-shadow: 4px 4px 12px rgba(120,124,135,0.22), -4px -4px 12px rgba(255,255,255,0.85);
+  border-color: transparent;
+}
+.theme-card[data-theme-preset="neumorphic_skeu"] .preview {
+  background: var(--card-bg);
+  border-bottom-color: transparent;
+}
+.theme-card[data-theme-preset="neumorphic_skeu"][aria-pressed="true"] {
+  box-shadow: inset 4px 4px 10px rgba(120,124,135,0.32), inset -4px -4px 10px rgba(255,255,255,0.85);
+}
+
+[data-theme="quantum_glass"] {
+  background:
+    radial-gradient(at 30% 0%, rgba(125,249,255,0.20) 0%, transparent 50%),
+    radial-gradient(at 80% 100%, rgba(189,140,255,0.18) 0%, transparent 60%),
+    var(--bg);
+}
+.theme-card[data-theme-preset="quantum_glass"] {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.theme-card[data-theme-preset="quantum_glass"] .preview {
+  background:
+    radial-gradient(at 30% 0%, rgba(125,249,255,0.30) 0%, transparent 60%),
+    var(--card-bg);
+}
+
+[data-theme="terminal_prism"],
+.theme-card[data-theme-preset="terminal_prism"] {
+  font-family: var(--font-body);
+}
+.theme-card[data-theme-preset="terminal_prism"] .preview {
+  background:
+    linear-gradient(transparent 0, transparent calc(100% - 1px), rgba(126,231,135,0.18) 100%),
+    var(--card-bg);
+  background-size: 100% 8px;
+}
+.theme-card[data-theme-preset="terminal_prism"] .label::before {
+  content: "▶ ";
+  color: var(--card-accent);
+}
+
+.theme-card[data-theme-preset="cupertino_clarity"] .preview,
+.theme-card[data-theme-preset="cupertino_midnight"] .preview {
+  border-bottom: 0.5px solid var(--card-border, rgba(60,60,67,0.18));
+}
+.theme-card[data-theme-preset="material_dynamic_light"],
+.theme-card[data-theme-preset="material_dynamic_dark"] {
+  border-radius: 22px;
+}
+.theme-card[data-theme-preset="material_dynamic_light"] .preview,
+.theme-card[data-theme-preset="material_dynamic_dark"] .preview {
+  border-radius: 22px 22px 0 0;
+}
+
+.review-label-row .btn {
+  min-width: 76px;
+}
+
+.review-grid {
+  margin-top: var(--space-xs);
+}
+
+.intent-lab-grid {
+  margin-top: var(--space-xs);
+}
+
+#reviewBundleText {
+  margin-top: var(--space-sm);
+  min-height: 90px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.review-overlay {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 1200;
+  width: min(420px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  backdrop-filter: blur(6px);
+}
+
+.review-overlay .status {
+  min-width: 0;
+  flex: 1;
+}
+
+.review-overlay textarea {
+  min-height: 52px;
+  max-height: 120px;
+  resize: vertical;
+}
+
+.model-load-feed {
+  margin-top: var(--space-xs);
+  min-height: 84px;
+  max-height: 168px;
+  overflow: auto;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.results {
+  margin-top: var(--space-md);
+}
+
+.results .cols {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+}
+
+.results .cols.cols-full {
+  grid-template-columns: 1fr;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+}
+
+@media (min-width: 980px) {
+  .advanced-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .control-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .results .cols {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .situation-widgets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .results .cols.cols-full {
+    grid-template-columns: 1fr;
+  }
+
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 979px) {
+  .review-overlay {
+    top: auto;
+    bottom: 12px;
+    right: 12px;
+  }
+}
+
+.mono {
+  font-family: var(--font-b);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding: var(--space-sm);
+  border: var(--border-sm) dotted var(--fg);
+}
+
+.preview {
+  display: grid;
+  gap: var(--space-sm);
+}
+
+/* UI graph renderer */
+.ui-graph {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+}
+
+@media (min-width: 980px) {
+  .ui-graph {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.ui-node-title {
+  font: 500 15px/1.4 var(--font-a);
+  letter-spacing: 0.02em;
+  margin-bottom: var(--space-sm);
+}
+
+.ui-note {
+  opacity: var(--opacity-secondary);
+  font-size: 12px;
+  margin-bottom: var(--space-sm);
+}
+
+.micro-app-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  align-items: center;
+  margin-bottom: var(--space-md);
+}
+
+.refinement-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.refinement-chip {
+  border: 1px solid var(--theme-color-borderHairline, rgba(233,238,247,0.14));
+  background: var(--theme-color-surface, rgba(255,255,255,0.05));
+  color: var(--theme-color-fg, var(--fg));
+  border-radius: var(--theme-radius-pill, 999px);
+  padding: 6px 11px;
+  font: 500 12px/1.2 var(--theme-font-body, var(--font-a));
+  cursor: pointer;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  max-width: 100%;
+}
+
+.refinement-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--theme-color-accent500, var(--accent));
+}
+
+.refinement-chip-action {
+  color: var(--theme-color-accent500, var(--accent));
+  flex: 0 0 auto;
+  font-weight: 700;
+}
+
+.refinement-chip-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.micro-app-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.recent-micro-apps {
+  display: grid;
+  gap: 8px;
+  margin-bottom: var(--space-md);
+  padding: 10px;
+  border: 1px solid var(--theme-color-borderHairline, rgba(233,238,247,0.14));
+  border-radius: var(--theme-radius-md, 8px);
+  background: var(--theme-color-surface, rgba(255,255,255,0.04));
+}
+
+.recent-micro-app-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.recent-micro-app-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-micro-app-meta {
+  color: var(--theme-color-fgTertiary, rgba(233,238,247,0.55));
+  font: 11px/1.4 var(--theme-font-mono, var(--font-b));
+}
+
+.ui-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm);
+  border: var(--border-sm) dotted var(--fg);
+}
+
+.ui-row-title {
+  font-family: var(--font-b);
+  font-size: 12px;
+}
+
+.ui-row-meta {
+  opacity: var(--opacity-secondary);
+  font-family: var(--font-b);
+  font-size: 11px;
+}
+
+/* ── Render Surface polish ─────────────────────────────────────────────
+ * Bundle panels render their internal state on mount; before effects fire
+ * the result is a stack of "pending / —" placeholders. This pass styles
+ * those placeholders as a coherent app surface (cards + skeletons + muted
+ * empty state) rather than a debug dump. Bundles are free to override
+ * inline styles per-primitive; these are baseline reads only. */
+
+#uiGraphRoot {
+  display: grid;
+  gap: var(--space-md, 14px);
+  grid-template-columns: 1fr;
+}
+
+[data-dream-intent-density="dense"] #uiGraphRoot {
+  gap: var(--space-sm, 10px);
+}
+
+[data-dream-intent-density="sparse"] #uiGraphRoot {
+  gap: var(--space-lg, 22px);
+}
+
+[data-dream-intent-scope="dashboard"] #uiGraphRoot,
+[data-dream-intent-scope="decision_board"] #uiGraphRoot {
+  align-items: stretch;
+}
+
+[data-dream-intent-mood="urgent"] #uiGraphRoot section[data-bundle-role]::before,
+[data-dream-intent-tone="expressive"] #uiGraphRoot section[data-bundle-role]::before {
+  opacity: 0.9;
+}
+
+@media (min-width: 1100px) {
+  #uiGraphRoot { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+}
+
+@media (max-width: 480px) {
+  .micro-app-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .micro-app-actions {
+    width: 100%;
+  }
+  .micro-app-actions .btn {
+    flex: 1;
+  }
+  #uiGraphRoot section[data-bundle-role] {
+    padding: 12px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .refinement-chip {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .recent-micro-app-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+#uiGraphRoot section[data-bundle-role] {
+  background: var(--theme-color-surfaceElevated, var(--bg-elevated, #162033));
+  border: 1px solid var(--theme-color-borderHairline, rgba(233,238,247,0.10));
+  border-radius: var(--theme-radius-lg, 10px);
+  padding: 14px 16px !important;
+  position: relative;
+  overflow: hidden;
+}
+#uiGraphRoot section[data-bundle-role]::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--theme-color-accent500, var(--accent, #5C8AE6));
+  opacity: 0.6;
+}
+
+/* Hide raw JSON debug dumps inside the product surface — bundles that
+ * pretty-print their own state in <pre> blocks aren't app-surface content. */
+#uiGraphRoot.panel-product pre,
+#uiGraphRoot.panel-product code.mono {
+  display: none;
+}
+
+/* "—" placeholder rows: replace the dash visual with a subtle skeleton bar
+ * so an empty/pending column reads as loading, not as broken. */
+#uiGraphRoot .prim-key-value-list .row[data-empty="true"],
+#uiGraphRoot .prim-ranked-list__row[data-empty="true"],
+#uiGraphRoot .prim-key-value-list .value[data-empty="true"] {
+  position: relative;
+}
+#uiGraphRoot .prim-key-value-list .value:empty::after,
+#uiGraphRoot .prim-key-value-list .value:contains("—")::after {
+  content: "";
+  display: inline-block;
+  width: 56px;
+  height: 0.7em;
+  border-radius: 3px;
+  background: var(--theme-color-neutralBg, rgba(233,238,247,0.08));
+}
+
+/* Pending status pills: muted instead of red-flag styling. */
+#uiGraphRoot [data-state="pending"],
+#uiGraphRoot .prim-status-pill[data-state="pending"] {
+  background: var(--theme-color-accentBg, rgba(124,163,240,0.12)) !important;
+  color: var(--theme-color-fgSecondary, rgba(233,238,247,0.78)) !important;
+  border: 1px solid var(--theme-color-borderHairline, rgba(233,238,247,0.10)) !important;
+}
+
+/* Empty state messages should look like a hint, not a warning. */
+#uiGraphRoot .prim-ranked-list__empty,
+#uiGraphRoot .prim-key-value-list__empty,
+#uiGraphRoot [class*="-empty"]:not(:empty) {
+  color: var(--theme-color-fgTertiary, rgba(233,238,247,0.55)) !important;
+  font-style: italic;
+  font-size: 12px;
+}

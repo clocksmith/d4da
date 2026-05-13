@@ -1,0 +1,72 @@
+{
+  "profileId": "intent_profile.shopping.transact.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:shopping.transact"
+  ],
+  "activatesByGoalVerbs": [
+    "buy",
+    "checkout",
+    "shop"
+  ],
+  "activatesByObjectTypes": [
+    "cart",
+    "order",
+    "product"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "shopping.action.handoff",
+      "boost": 0.5
+    },
+    {
+      "componentId": "shopping.state.track",
+      "boost": 0.465
+    },
+    {
+      "componentId": "shopping.xform.extract",
+      "boost": 0.43
+    },
+    {
+      "componentId": "takeout.action.handoff",
+      "boost": 0.395
+    },
+    {
+      "componentId": "takeout.source.collect",
+      "boost": 0.36
+    },
+    {
+      "componentId": "takeout.state.track",
+      "boost": 0.325
+    },
+    {
+      "componentId": "captions.action.handoff",
+      "boost": 0.29
+    },
+    {
+      "componentId": "crm.action.handoff",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "shopping.",
+      "takeout."
+    ]
+  },
+  "requiredComponents": [
+    "shopping.action.handoff",
+    "shopping.state.track",
+    "shopping.xform.extract",
+    "takeout.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "8f5cf59bb39badf0418b41f310828c67841601121cbc2a7798732e28ed45ad8b"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:shopping.transact; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

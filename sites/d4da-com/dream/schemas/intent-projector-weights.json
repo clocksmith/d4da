@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dream.local/schemas/intent-projector-weights.json",
+  "title": "Dream Intent Projector Weights",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "weightsVersion",
+    "modelId",
+    "modelType",
+    "taskFrameAsset",
+    "frameRowsById",
+    "heads"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "weightsVersion": { "type": "string", "minLength": 1 },
+    "modelId": { "const": "intent-controls-task-contract-projector-v1" },
+    "modelType": { "const": "task_contract_projection_head" },
+    "taskFrameAsset": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["path", "frameAssetId", "assetHash"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "frameAssetId": { "type": "string", "minLength": 1 },
+        "assetHash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "frameRowsById": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["frameId", "intentTypeId", "effectTypes", "sourceExpectation", "controls", "uncertainty"],
+        "properties": {
+          "frameId": { "type": "string", "minLength": 1 },
+          "intentTypeId": { "type": "string", "minLength": 1 },
+          "effectTypes": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "sourceExpectation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "required"],
+            "properties": {
+              "kind": {
+                "enum": ["self_contained", "external_url", "imported_file", "provider_read", "selected_text"]
+              },
+              "required": { "type": "boolean" }
+            }
+          },
+          "controls": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["density"],
+            "properties": {
+              "density": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          },
+          "uncertainty": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["intent", "capability", "overall"],
+            "properties": {
+              "intent": { "type": "number", "minimum": 0, "maximum": 1 },
+              "capability": { "type": "number", "minimum": 0, "maximum": 1 },
+              "overall": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "heads": {
+      "type": "object",
+      "minProperties": 1
+    }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "const": "sha256" },
+        "hex": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,622 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/effect-graph.json",
+  "title": "EffectGraph",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["graphId", "createdAt", "effects", "edges"],
+  "properties": {
+    "graphId": { "type": "string", "minLength": 8 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "notes": { "type": "string" },
+    "effects": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/effectNode" }
+    },
+    "edges": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/edge" },
+      "description": "Dependency edges between effects. If A -> B, B must not execute before A."
+    },
+    "inputs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/inputRef" },
+      "description": "Optional references to input blobs used by effects (content addressed)."
+    },
+    "provenance": { "$ref": "#/$defs/provenance" }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "intentTextHash": { "$ref": "#/$defs/hashRef" },
+        "compositionGraphHash": { "$ref": "#/$defs/hashRef" },
+        "generator": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "engine": { "type": "string", "description": "e.g. doppler" },
+            "modelId": { "type": "string" },
+            "modelHash": { "$ref": "#/$defs/hashRef" }
+          }
+        }
+      }
+    },
+    "inputRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inputId", "hash"],
+      "properties": {
+        "inputId": { "type": "string" },
+        "hash": { "$ref": "#/$defs/hashRef" },
+        "mime": { "type": "string" },
+        "bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "type": "string" },
+        "to": { "type": "string" }
+      }
+    },
+    "effectNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["effectId", "type", "args"],
+      "properties": {
+        "effectId": { "type": "string", "minLength": 1 },
+        "type": {
+          "type": "string",
+          "enum": [
+            "Net.Fetch",
+            "Auth.Token.Resolve",
+            "Provider.Read",
+            "Store.Read",
+            "Store.Write",
+            "Vault.Read",
+            "Vault.Write",
+            "UI.Patch",
+            "Share.Handoff",
+            "Notify",
+            "Pack.Build",
+            "Pack.Import",
+            "Compute.Run",
+            "Capture.Photo",
+            "Capture.Audio",
+            "File.Pick",
+            "Location.Now",
+            "File.Save",
+            "Clipboard.Read",
+            "Clipboard.Write",
+            "Share.System",
+            "Worker.Run",
+            "Stream.Open",
+            "Notify.System",
+            "Sensor.Motion",
+            "Sensor.Orientation",
+            "Sensor.Magnetometer",
+            "Sensor.Light",
+            "Sensor.Battery",
+            "Sensor.Network",
+            "Sensor.Idle",
+            "Bluetooth.Connect",
+            "Bluetooth.Read",
+            "Bluetooth.Write",
+            "NFC.Read",
+            "NFC.Write",
+            "USB.Open",
+            "Serial.Open",
+            "HID.Open",
+            "MIDI.Open",
+            "Capture.Screen",
+            "Capture.Video",
+            "Capture.LiveFrames",
+            "Capture.SpeechRecognize",
+            "Capture.Continuous",
+            "Codec.Encode",
+            "Codec.Decode",
+            "Speech.Speak",
+            "Notify.Badge",
+            "Vibrate.Pulse",
+            "Display.Wake",
+            "Display.Fullscreen",
+            "Display.PictureInPicture",
+            "Display.Orientation",
+            "Directory.Pick",
+            "Directory.Watch",
+            "File.DragDrop",
+            "File.Handle",
+            "Auth.Passkey",
+            "Auth.Credential",
+            "Auth.Federated",
+            "Pay.Request",
+            "Contact.Pick",
+            "Sync.Background",
+            "Sync.Periodic",
+            "Push.Subscribe",
+            "Storage.Persist",
+            "Storage.IndexedDB",
+            "Storage.Cache",
+            "Share.Target",
+            "Protocol.Register",
+            "Launch.Handle",
+            "GPU.Run",
+            "GL.Run",
+            "WASM.Run",
+            "NN.Run",
+            "XR.Frame",
+            "OffscreenRender",
+            "Permission.Query",
+            "Visibility.Watch",
+            "Focus.Watch",
+            "Stream.Subscribe",
+            "Stream.Peer",
+            "Stream.Broadcast",
+            "Stream.Background"
+          ]
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Typed args by effect type. Prefer hashes over raw payloads.",
+          "properties": {
+            "origin": { "type": "string" },
+            "url": { "type": "string" },
+            "urlTemplate": {
+              "type": "string",
+              "description": "Net.Fetch URL template with ${ref} placeholders. Host portion (before any ${...}) must be literal and match args.origin. Bindings supply each ref's value at dispatch time."
+            },
+            "urlTemplateBindings": {
+              "type": "array",
+              "description": "Net.Fetch URL template ref bindings. Each binding declares a ref name, the upstream sourceEffectId whose outcome supplies the value, and the field path to read.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["ref", "sourceEffectId", "field"],
+                "properties": {
+                  "ref": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+                  "sourceEffectId": { "type": "string", "minLength": 1 },
+                  "field": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$" }
+                }
+              }
+            },
+            "method": { "type": "string" },
+            "headersHash": { "$ref": "#/$defs/hashRef" },
+            "bodyHash": { "$ref": "#/$defs/hashRef" },
+            "provider": { "type": "string" },
+            "accountId": { "type": "string" },
+            "scopesHash": { "$ref": "#/$defs/hashRef" },
+            "resource": { "type": "string" },
+            "queryHash": { "$ref": "#/$defs/hashRef" },
+            "authEffectId": { "type": "string" },
+            "interactive": { "type": "boolean" },
+            "audience": { "type": "string" },
+            "prompt": { "type": "string" },
+
+            "namespace": { "type": "string" },
+            "key": { "type": "string" },
+            "valueHash": { "$ref": "#/$defs/hashRef" },
+            "bytes": { "type": "integer", "minimum": 0 },
+            "ttlSec": { "type": "integer", "minimum": 0 },
+
+            "patchHash": { "$ref": "#/$defs/hashRef" },
+
+            "target": { "type": "string", "description": "e.g. cast, tv, newtab" },
+            "contentId": { "type": "string" },
+
+            "payloadHash": { "$ref": "#/$defs/hashRef" },
+
+            "packId": { "type": "string" },
+            "createdAt": { "type": "string", "format": "date-time" },
+            "budget": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "totalMaxBytes": { "type": "integer", "minimum": 0 },
+                "perItemMaxBytes": { "type": "integer", "minimum": 0 },
+                "maxItems": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["fetchEffectId", "url"],
+                "properties": {
+                  "fetchEffectId": { "type": "string" },
+                  "url": { "type": "string" },
+                  "title": { "type": "string" },
+                  "mime": { "type": "string" },
+                  "priority": { "type": "number" }
+                }
+              }
+            },
+            "outputs": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "manifest": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["namespace", "key", "maxBytes"],
+                  "properties": {
+                    "namespace": { "type": "string" },
+                    "key": { "type": "string" },
+                    "maxBytes": { "type": "integer", "minimum": 0 }
+                  }
+                },
+                "export": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["namespace", "key", "maxBytes"],
+                  "properties": {
+                    "namespace": { "type": "string" },
+                    "key": { "type": "string" },
+                    "maxBytes": { "type": "integer", "minimum": 0 },
+                    "mime": { "type": "string" },
+                    "filename": { "type": "string" },
+                    "title": { "type": "string" }
+                  }
+                }
+              }
+            },
+            "source": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "namespace": { "type": "string" }
+              }
+            },
+            "opId": { "type": "string" },
+            "params": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Op-specific parameters for Compute.Run."
+            },
+
+            "maxBytes": { "type": "integer", "minimum": 1, "description": "Cap on Capture.Photo / Capture.Audio output size." },
+            "maxDurationMs": { "type": "integer", "minimum": 100, "description": "Cap on Capture.Audio recording length." },
+            "mimePreferred": { "type": "string", "description": "Preferred MIME type for capture outputs." },
+            "facing": { "type": "string", "enum": ["user", "environment"], "description": "Capture.Photo: which camera to prefer." },
+            "accept": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "File.Pick: accepted MIME types or extensions."
+            },
+            "multiple": { "type": "boolean", "description": "File.Pick: allow selecting multiple files." },
+            "perFileMaxBytes": { "type": "integer", "minimum": 1, "description": "File.Pick: per-file size cap." },
+            "totalMaxBytes": { "type": "integer", "minimum": 1, "description": "File.Pick: aggregate size cap across all files." },
+            "precision": { "type": "string", "enum": ["coarse", "fine"], "description": "Location.Now: location precision floor." },
+            "maximumAgeMs": { "type": "integer", "minimum": 0, "description": "Location.Now: accept cached fix up to this age." },
+            "filename": { "type": "string", "description": "File.Save: suggested filename." },
+            "filenameHash": { "$ref": "#/$defs/hashRef", "description": "File.Save: hash of filename for receipt provenance (optional)." },
+            "sourceEffectId": { "type": "string", "description": "File.Save / Share.System / Clipboard.Write: upstream effectId whose outcome supplies bytes/text." },
+            "text": { "type": "string", "description": "Clipboard.Write / Share.System: text payload." },
+            "textHash": { "$ref": "#/$defs/hashRef", "description": "Clipboard.Write / Share.System: hash of text for receipt provenance." },
+            "title": { "type": "string", "description": "Share.System: title for the share sheet." },
+            "shareUrl": { "type": "string", "description": "Share.System: URL to share." },
+            "format": {
+              "type": "string",
+              "enum": ["text", "html", "image", "files"],
+              "description": "Clipboard.Read / Clipboard.Write: payload format."
+            },
+            "maxReadBytes": { "type": "integer", "minimum": 1, "description": "Clipboard.Read: cap on returned payload size." },
+            "workerScript": { "type": "string", "description": "Worker.Run: optional URL of a worker script. Defaults to the runtime-default compute worker." },
+            "timeoutMs": { "type": "integer", "minimum": 100, "description": "Location.Now / Worker.Run: max wait." },
+            "protocols": { "type": "array", "items": { "type": "string" }, "description": "Stream.Open: WebSocket subprotocol list." },
+            "tag": { "type": "string", "description": "Notify.System: notification tag (replaces previous notification with same tag)." },
+            "icon": { "type": "string", "description": "Notify.System: icon URL." },
+            "samplingFrequencyHz": { "type": "number", "minimum": 0, "description": "Sensor.*: sample rate hint." },
+            "deviceFilter": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "services": { "type": "array", "items": { "type": "string" } },
+                "name": { "type": "string" },
+                "namePrefix": { "type": "string" },
+                "vendorId": { "type": "integer", "minimum": 0 },
+                "productId": { "type": "integer", "minimum": 0 }
+              },
+              "description": "Bluetooth/USB/HID/Serial filter."
+            },
+            "characteristicId": { "type": "string", "description": "Bluetooth.Read/Write: GATT characteristic UUID." },
+            "serviceId": { "type": "string", "description": "Bluetooth.* / NFC.*: service or record id." },
+            "valueBase64": { "type": "string", "description": "Bluetooth.Write / NFC.Write: payload bytes (base64)." },
+            "messageBase64": { "type": "string", "description": "NFC.Write: NDEF payload bytes (base64)." },
+            "messageType": { "type": "string", "description": "NFC.Write: NDEF record type." },
+            "frameRate": { "type": "number", "minimum": 0, "description": "Capture.Video / Capture.LiveFrames: frames per second." },
+            "languageCode": { "type": "string", "description": "Capture.SpeechRecognize / Speech.Speak: BCP-47 tag." },
+            "interimResults": { "type": "boolean", "description": "Capture.SpeechRecognize: emit partial transcripts." },
+            "voiceName": { "type": "string", "description": "Speech.Speak: TTS voice id." },
+            "rate": { "type": "number", "minimum": 0, "description": "Speech.Speak: speaking rate." },
+            "pitch": { "type": "number", "minimum": 0, "description": "Speech.Speak: pitch." },
+            "volume": { "type": "number", "minimum": 0, "description": "Speech.Speak: volume." },
+            "pattern": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "Vibrate.Pulse: alternating ms on/off." },
+            "count": { "type": "integer", "minimum": 0, "description": "Notify.Badge: badge count." },
+            "orientation": { "type": "string", "description": "Display.Orientation: portrait/landscape lock value." },
+            "permission": { "type": "string", "description": "Permission.Query / Permission.Request: permission name." },
+            "namespace_in": { "type": "string", "description": "Storage.IndexedDB / Storage.Cache: store namespace identifier (input alias)." },
+            "ttlSeconds": { "type": "integer", "minimum": 0, "description": "Sync.Periodic: refresh interval target." },
+            "publicVapidKey": { "type": "string", "description": "Push.Subscribe: server VAPID key." },
+            "code": { "type": "string", "description": "WASM.Run / GPU.Run / GL.Run: shader/code identifier or hash." },
+            "shaderHash": { "$ref": "#/$defs/hashRef", "description": "WASM.Run / GPU.Run / GL.Run: locked code identity." },
+            "frameOpts": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "width": { "type": "integer", "minimum": 1 },
+                "height": { "type": "integer", "minimum": 1 },
+                "transparent": { "type": "boolean" }
+              },
+              "description": "OffscreenRender: target frame dimensions."
+            },
+            "session": {
+              "type": "string",
+              "enum": ["inline", "immersive-vr", "immersive-ar"],
+              "description": "XR.Frame: session mode."
+            },
+            "channel": { "type": "string", "description": "Stream.Broadcast: BroadcastChannel name." },
+            "peerId": { "type": "string", "description": "Stream.Peer: peer identifier (RTC sub-id)." },
+            "intervalMs": { "type": "integer", "minimum": 0, "description": "Sync.Periodic / polling effects: cadence." },
+            "scheme": { "type": "string", "description": "Protocol.Register: protocol scheme prefix (web+...)." },
+            "handlerUrl": { "type": "string", "description": "Protocol.Register / Launch.Handle / Share.Target: handler URL template." },
+            "plan": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "writes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["namespace", "key", "maxBytes"],
+                    "properties": {
+                      "namespace": { "type": "string" },
+                      "key": { "type": "string" },
+                      "maxBytes": { "type": "integer", "minimum": 0 }
+                    }
+                  }
+                },
+                "budget": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "totalMaxBytes": { "type": "integer", "minimum": 0 },
+                    "perItemMaxBytes": { "type": "integer", "minimum": 0 },
+                    "maxItems": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "Net.Fetch" } } },
+          "then": {
+            "required": ["args"],
+            "properties": {
+              "args": {
+                "required": ["origin", "method"],
+                "oneOf": [
+                  { "required": ["url"] },
+                  { "required": ["urlTemplate", "urlTemplateBindings"] }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Store.Read" } } },
+          "then": { "properties": { "args": { "required": ["namespace", "key"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Auth.Token.Resolve" } } },
+          "then": { "properties": { "args": { "required": ["provider"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Provider.Read" } } },
+          "then": { "properties": { "args": { "required": ["provider", "resource"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Store.Write" } } },
+          "then": { "properties": { "args": { "required": ["namespace", "key", "valueHash", "bytes"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Vault.Read" } } },
+          "then": { "properties": { "args": { "required": ["key"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Vault.Write" } } },
+          "then": { "properties": { "args": { "required": ["key", "valueHash", "bytes"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "UI.Patch" } } },
+          "then": { "properties": { "args": { "required": ["patchHash"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Pack.Build" } } },
+          "then": {
+            "properties": {
+              "args": {
+                "required": ["packId", "sources", "outputs", "budget"],
+                "properties": {
+                  "budget": { "required": ["totalMaxBytes"] }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Pack.Import" } } },
+          "then": {
+            "properties": {
+              "args": {
+                "required": ["contentId", "outputs", "budget"],
+                "properties": {
+                  "budget": { "required": ["totalMaxBytes"] }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Compute.Run" } } },
+          "then": { "properties": { "args": { "required": ["opId"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Capture.Photo" } } },
+          "then": { "properties": { "args": { "required": ["maxBytes"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Capture.Audio" } } },
+          "then": { "properties": { "args": { "required": ["maxBytes", "maxDurationMs"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "File.Pick" } } },
+          "then": { "properties": { "args": { "required": ["perFileMaxBytes", "totalMaxBytes"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Location.Now" } } },
+          "then": { "properties": { "args": { "required": ["precision"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "File.Save" } } },
+          "then": { "properties": { "args": { "required": ["filename"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Clipboard.Read" } } },
+          "then": { "properties": { "args": { "required": ["format"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Clipboard.Write" } } },
+          "then": { "properties": { "args": { "required": ["format"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Share.System" } } },
+          "then": { "properties": { "args": {} } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Worker.Run" } } },
+          "then": { "properties": { "args": { "required": ["opId"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Stream.Open" } } },
+          "then": { "properties": { "args": { "required": ["url"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Notify.System" } } },
+          "then": { "properties": { "args": { "required": ["title"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Bluetooth.Connect" } } },
+          "then": { "properties": { "args": { "required": ["deviceFilter"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Bluetooth.Read" } } },
+          "then": { "properties": { "args": { "required": ["serviceId", "characteristicId"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Bluetooth.Write" } } },
+          "then": { "properties": { "args": { "required": ["serviceId", "characteristicId", "valueBase64"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "NFC.Write" } } },
+          "then": { "properties": { "args": { "required": ["messageBase64"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Speech.Speak" } } },
+          "then": { "properties": { "args": { "required": ["text"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Notify.Badge" } } },
+          "then": { "properties": { "args": { "required": ["count"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Vibrate.Pulse" } } },
+          "then": { "properties": { "args": { "required": ["pattern"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Permission.Query" } } },
+          "then": { "properties": { "args": { "required": ["permission"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Sync.Periodic" } } },
+          "then": { "properties": { "args": { "required": ["intervalMs"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Push.Subscribe" } } },
+          "then": { "properties": { "args": { "required": ["publicVapidKey"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Stream.Broadcast" } } },
+          "then": { "properties": { "args": { "required": ["channel"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Stream.Subscribe" } } },
+          "then": { "properties": { "args": { "required": ["url"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Stream.Peer" } } },
+          "then": { "properties": { "args": { "required": ["peerId"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Stream.Background" } } },
+          "then": { "properties": { "args": { "required": ["url"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Codec.Encode" } } },
+          "then": { "properties": { "args": { "required": ["mime"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Codec.Decode" } } },
+          "then": { "properties": { "args": { "required": ["mime"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Protocol.Register" } } },
+          "then": { "properties": { "args": { "required": ["scheme", "handlerUrl"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Launch.Handle" } } },
+          "then": { "properties": { "args": { "required": ["handlerUrl"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "Share.Target" } } },
+          "then": { "properties": { "args": { "required": ["handlerUrl"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "WASM.Run" } } },
+          "then": { "properties": { "args": { "required": ["code"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "GPU.Run" } } },
+          "then": { "properties": { "args": { "required": ["code"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "GL.Run" } } },
+          "then": { "properties": { "args": { "required": ["code"] } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "NN.Run" } } },
+          "then": { "properties": { "args": { "required": ["opId"] } } }
+        }
+      ]
+    }
+  }
+}

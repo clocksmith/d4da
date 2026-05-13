@@ -1,0 +1,68 @@
+{
+  "componentId": "news.action.handoff",
+  "version": "0.1.0",
+  "displayName": "News Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a news output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "news",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "4bc23871fb6e313a0490439ad8f0db96e3804ef80fa0674bcf8e25afd30a19e4"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "news.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "news.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "UI.Patch",
+      "Store.Write",
+      "Clipboard.Write",
+      "Share.System",
+      "Notify.Badge",
+      "Sync.Background"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "capability:state",
+    "effect:Clipboard.Write",
+    "effect:Notify.Badge",
+    "effect:Share.System",
+    "effect:Store.Write",
+    "effect:Sync.Background",
+    "effect:UI.Patch",
+    "namespace:handoff",
+    "namespace:news",
+    "object:handoff",
+    "object:news",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:news"
+  ]
+}

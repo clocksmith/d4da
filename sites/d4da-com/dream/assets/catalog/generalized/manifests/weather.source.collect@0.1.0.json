@@ -1,0 +1,56 @@
+{
+  "componentId": "weather.source.collect",
+  "version": "0.1.0",
+  "displayName": "Weather Source Collect",
+  "role": "source.collect",
+  "description": "Collects weather inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "weather",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "63dc3787a0ea4055d8b6b96d1fa3c8afb8c7dd549e6977cfff873794a32c7545"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "weather.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Location.Now",
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:location",
+    "effect:Location.Now",
+    "effect:Net.Fetch",
+    "namespace:weather",
+    "object:weather",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:source",
+    "tag:weather"
+  ]
+}

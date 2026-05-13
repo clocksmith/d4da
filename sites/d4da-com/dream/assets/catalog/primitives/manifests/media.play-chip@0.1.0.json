@@ -1,0 +1,58 @@
+{
+  "primitiveId": "media.play-chip",
+  "version": "0.1.0",
+  "displayName": "Play Chip",
+  "description": "Inline chip with play/pause glyph, title, optional duration, and a click affordance the bundle can wire to InteractionBus. Surfaces 'ready to play' state but does not actually drive playback.",
+  "tags": [
+    "media",
+    "chip",
+    "playback"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "7355d42c55267c2c6ec656ce154d86bbd7676b4e39c856eec8956c5ac521cbc7"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Dim secondary line under the title (show name, channel, etc.)."
+        },
+        "durationSec": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "isPlaying": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "audio",
+            "video",
+            "clip"
+          ]
+        },
+        "onAction": {
+          "type": "string",
+          "description": "Event id surfaced in dataset.actionId for InteractionBus wiring."
+        }
+      }
+    },
+    "defaults": {
+      "kind": "clip",
+      "isPlaying": false
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "componentId": "workops.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Workops Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a workops plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "workops",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "0f2f3aad8dbcbe72396423dd772b1578409930f345016bc5455057821997847b"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "workops.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "workops.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:workops",
+    "object:workops",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner",
+    "tag:workops"
+  ]
+}

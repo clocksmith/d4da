@@ -1,0 +1,76 @@
+{
+  "nowIso": "2026-02-24T11:05:00.000Z",
+  "intentText": "fetch headlines and patch a compact news summary",
+  "datasetId": "daily-news-brief",
+  "modelConfig": {
+    "modelType": "d1-to2-bridge-linear",
+    "modelId": "bridge.golden.linear.case002.v0",
+    "bias": -1.2,
+    "minScore": 0.5,
+    "maxPool": 8,
+    "defaultTopK": 3,
+    "weightOverrides": {
+      "capability_required_match_ratio": 4,
+      "capability_required_missing_ratio": -4,
+      "candidate_has_net_fetch": 2.5,
+      "atom_tag_overlap": 2,
+      "dataset_tag_match": 1.5
+    }
+  },
+  "intentPosterior": {
+    "controls": {
+      "density": 0.45,
+      "layoutBias": "pipeline",
+      "tone": "assistive",
+      "interactionLevel": "low",
+      "latencyBudgetMs": 500,
+      "riskStrictness": "balanced"
+    },
+    "atoms": [
+      { "atomId": "domain.news", "probability": 0.92 },
+      { "atomId": "task.fetch", "probability": 0.86 }
+    ],
+    "capabilityRequirements": [
+      { "effectType": "Net.Fetch", "required": true, "weight": 0.95 },
+      { "effectType": "UI.Patch", "required": true, "weight": 0.7 }
+    ]
+  },
+  "policy": {
+    "modes": {
+      "execution": "interactive",
+      "network": "allowlist"
+    }
+  },
+  "envCaps": {
+    "supportedEffectTypes": ["Net.Fetch", "Store.Read", "UI.Patch"]
+  },
+  "candidatePool": [
+    {
+      "candidateId": "news.fetcher@0.1.0",
+      "componentId": "news.fetcher",
+      "version": "0.1.0",
+      "tags": ["daily-news-brief", "news", "fetch"],
+      "effectsEnvelope": ["Net.Fetch", "UI.Patch"],
+      "inPorts": [],
+      "outPorts": [{ "portId": "summary", "type": "state.v0" }]
+    },
+    {
+      "candidateId": "notes.local@0.1.0",
+      "componentId": "notes.local",
+      "version": "0.1.0",
+      "tags": ["notes", "local"],
+      "effectsEnvelope": ["Store.Write"],
+      "inPorts": [{ "portId": "content", "type": "text.v0" }],
+      "outPorts": []
+    },
+    {
+      "candidateId": "weather.snapshot@0.1.0",
+      "componentId": "weather.snapshot",
+      "version": "0.1.0",
+      "tags": ["weather", "fetch"],
+      "effectsEnvelope": ["Net.Fetch"],
+      "inPorts": [],
+      "outPorts": [{ "portId": "snapshot", "type": "state.v0" }]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "minCandidateCount": 4,
+  "requiredLineageOperators": ["seed_specialize"],
+  "requireSpecializeSeedCandidateId": "remote.feed@0.1.0",
+  "specializeMustExcludeEffects": ["Net.Fetch"],
+  "provenance": {
+    "mixerModelId": "synthesis.golden.linear.case002.v0"
+  }
+}

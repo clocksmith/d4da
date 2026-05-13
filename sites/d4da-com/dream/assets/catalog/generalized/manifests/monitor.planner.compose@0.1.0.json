@@ -1,0 +1,51 @@
+{
+  "componentId": "monitor.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Monitor Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a monitor plan (alert level, suggested action) from extracted signals.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "monitor",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "22e5b430a5f2522ef923c2c90df00b006c860ce1dbfa4095846e58c7ba3dff2a"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "monitor.signals.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "monitor.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": []
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "namespace:monitor",
+    "object:monitor",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:monitor",
+    "tag:planner"
+  ]
+}

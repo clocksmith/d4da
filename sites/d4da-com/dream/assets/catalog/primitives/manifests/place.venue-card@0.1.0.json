@@ -1,0 +1,111 @@
+{
+  "primitiveId": "place.venue-card",
+  "version": "0.1.0",
+  "displayName": "Venue Card",
+  "description": "Venue tile with name, optional category/cuisine, rating, distance + ETA, address, optional thumbnail and badge, optional open/closed/unknown pill. Used by friday (restaurant/movie/map), takeout, parking, travel, travelops. Composes media.thumbnail for the cover.",
+  "tags": [
+    "place",
+    "venue",
+    "card"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "dce2b6266c56d473e906e964d03fda89e7725e8ec500d8c6fa378df4915fccbe"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string",
+          "description": "Cuisine or category label."
+        },
+        "address": {
+          "type": "string"
+        },
+        "rating": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ratingMax": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Defaults to 5 when omitted."
+        },
+        "priceLevel": {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "distanceMeters": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "etaMin": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "src": {
+          "type": "string",
+          "description": "Cover thumbnail URL."
+        },
+        "badge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "up",
+                "down",
+                "neutral",
+                "highlight"
+              ]
+            }
+          }
+        },
+        "openState": {
+          "type": "string",
+          "enum": [
+            "open",
+            "closed",
+            "unknown"
+          ]
+        },
+        "onAction": {
+          "type": "string",
+          "description": "Event id surfaced via dataset.actionId for InteractionBus."
+        }
+      }
+    },
+    "defaults": {}
+  }
+}

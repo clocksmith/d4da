@@ -1,0 +1,62 @@
+{
+  "componentId": "stories.xform.score",
+  "version": "0.1.0",
+  "displayName": "Stories Score",
+  "role": "xform.score",
+  "description": "Scores stories signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "stories",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "f8d71cac27b83ad0461384052d6f9fc9b1b6d24804c15b80b41d6eec8750d6c1"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "stories.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "stories.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:stories",
+    "object:stories",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:rank",
+    "tag:stories",
+    "tag:xform"
+  ]
+}

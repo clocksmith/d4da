@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dream Catalog Index Builder</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../../app/styles/rd.css" />
+    <link rel="stylesheet" href="../../app/style.css" />
+    <style>
+      :root {
+        --builder-space-page: calc(var(--space-md) + var(--space-xs));
+        --builder-space-panel: var(--space-md);
+        --builder-space-form: calc(var(--space-md) - (var(--space-xs) / 2));
+        --builder-space-grid: calc(var(--space-sm) + var(--space-xs));
+        --builder-space-inline: var(--space-sm);
+        --builder-space-status-inline: calc(var(--space-sm) + (var(--space-xs) / 2));
+      }
+
+      #app.builder-page {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: var(--builder-space-page);
+        display: grid;
+        gap: var(--builder-space-panel);
+      }
+
+      .builder-form {
+        display: grid;
+        gap: var(--builder-space-form);
+      }
+
+      .builder-grid {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: var(--builder-space-grid);
+        align-items: end;
+      }
+
+      .builder-col-4 { grid-column: span 4; }
+      .builder-col-6 { grid-column: span 6; }
+      .builder-col-8 { grid-column: span 8; }
+      .builder-col-12 { grid-column: span 12; }
+
+      .builder-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--builder-space-inline);
+        align-items: center;
+      }
+
+      .builder-status {
+        min-height: 38px;
+        display: flex;
+        align-items: center;
+        padding: 0 var(--builder-space-status-inline);
+      }
+
+      .builder-results {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--builder-space-grid);
+      }
+
+      .builder-pre {
+        min-height: 280px;
+        max-height: 48vh;
+        overflow: auto;
+        margin: 0;
+        padding: var(--builder-space-status-inline);
+      }
+
+      @media (max-width: 900px) {
+        .builder-col-4,
+        .builder-col-6,
+        .builder-col-8,
+        .builder-col-12 {
+          grid-column: span 12;
+        }
+        .builder-results {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="app" class="builder-page">
+      <header class="panel hero">
+        <h1 class="type-display">Catalog Index Builder</h1>
+      </header>
+
+      <section class="panel controls builder-form">
+        <div class="builder-grid">
+          <label class="field builder-col-4">
+            <div class="type-label">Embed Model ID</div>
+            <input id="modelId" type="text" value="google-embeddinggemma-300m-q4k-ehf16-af32" />
+          </label>
+          <label class="field builder-col-8">
+            <div class="type-label">Model URL (optional)</div>
+            <input id="modelUrl" type="text" value="/doppler/models/local/google-embeddinggemma-300m-q4k-ehf16-af32" placeholder="http://localhost:8080/doppler/models/local/google-embeddinggemma-300m-q4k-ehf16-af32" />
+          </label>
+          <label class="checkbox-label type-caption builder-col-4">
+            <input id="verifyModelHashes" type="checkbox" />
+            <span>Verify shard hashes</span>
+          </label>
+        </div>
+
+        <div class="builder-actions">
+          <button id="loadModel" class="btn">Load Model</button>
+          <button id="unloadModel" class="btn">Unload</button>
+          <div class="status builder-status" id="modelStatus"></div>
+        </div>
+
+        <div class="type-caption sub">Component registry source: /dream/assets/catalog/generalized</div>
+
+        <div class="builder-actions">
+          <button id="build" class="btn btn-primary">Build Embeddings</button>
+          <button id="download" class="btn" disabled>Download index.json</button>
+          <button id="saveToFolder" class="btn" disabled>Save to Folder</button>
+          <button id="stop" class="btn" disabled>Stop</button>
+          <div class="status builder-status" id="status"></div>
+        </div>
+      </section>
+
+      <section class="builder-results">
+        <article class="panel">
+          <div class="type-label panel-title">Output</div>
+          <pre class="mono builder-pre" id="outText">—</pre>
+        </article>
+        <article class="panel">
+          <div class="type-label panel-title">Log</div>
+          <pre class="mono builder-pre" id="logText">—</pre>
+        </article>
+      </section>
+    </main>
+
+    <script type="module" src="./index.js"></script>
+  </body>
+</html>

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/opportunity-rule-asset.json",
+  "title": "OpportunityRuleAsset",
+  "description": "Config-as-code rules that map local SituationFrame fields to ambient micro-experience opportunities.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "artifactId", "version", "thresholds", "rules"],
+  "properties": {
+    "schemaVersion": { "type": "number" },
+    "artifactId": { "type": "string" },
+    "version": { "type": "string" },
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minConfidence", "maxOpportunities"],
+      "properties": {
+        "minConfidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "maxOpportunities": { "type": "integer", "minimum": 1, "maximum": 32 }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ruleId",
+          "version",
+          "enabled",
+          "priority",
+          "confidence",
+          "microUxRole",
+          "interruptLevel",
+          "goalTextTemplate",
+          "expectedSources",
+          "requiredCapabilities",
+          "when",
+          "reasons"
+        ],
+        "properties": {
+          "ruleId": { "type": "string" },
+          "version": { "type": "string" },
+          "enabled": { "type": "boolean" },
+          "priority": { "type": "integer" },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "microUxRole": { "type": "string" },
+          "interruptLevel": { "type": "string", "enum": ["passive", "suggest", "active"] },
+          "goalTextTemplate": { "type": "string", "minLength": 1 },
+          "expectedSources": { "type": "array", "items": { "type": "string" } },
+          "requiredCapabilities": { "type": "array", "items": { "type": "string" } },
+          "when": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "all": { "type": "array", "items": { "$ref": "#/$defs/condition" } },
+              "any": { "type": "array", "items": { "$ref": "#/$defs/condition" } }
+            },
+            "anyOf": [
+              { "required": ["all"] },
+              { "required": ["any"] }
+            ]
+          },
+          "reasons": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "op"],
+      "properties": {
+        "path": { "type": "string" },
+        "op": {
+          "type": "string",
+          "enum": ["eq", "neq", "exists", "in", "not_in", "gte", "lte", "gt", "lt", "includes"]
+        },
+        "value": {},
+        "values": { "type": "array" }
+      }
+    }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/model-quality-policy.json",
+  "title": "Dream model quality policy",
+  "description": "Schema for assets/runtime/model-quality-policy.v0.json. Defines quality metrics, acceptance sections, and promotion rules for GPU-primary model family gates.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "policyId",
+    "globalThresholds",
+    "metricDirections",
+    "requiredComparisons",
+    "families",
+    "promotionRules"
+  ],
+  "definitions": {
+    "metricDirection": {
+      "type": "string",
+      "enum": ["higher_is_better", "lower_is_better"]
+    },
+    "familyPolicy": {
+      "type": "object",
+      "required": [
+        "stageId",
+        "targetRuntimeKind",
+        "gateCommand",
+        "acceptanceSummaryPath",
+        "requiredAcceptanceSections",
+        "promotionMetrics"
+      ],
+      "properties": {
+        "stageId": { "type": "string", "minLength": 1 },
+        "targetRuntimeKind": { "type": "string", "minLength": 1 },
+        "gateCommand": { "type": "string", "minLength": 1 },
+        "acceptanceSummaryPath": { "type": "string", "minLength": 1 },
+        "requiredAcceptanceSections": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "promotionMetrics": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "policyId": { "type": "string", "minLength": 1 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "description": { "type": "string" },
+    "globalThresholds": {
+      "type": "object",
+      "required": [
+        "fixedSliceMaxRegression",
+        "globalE2EMaxErrors",
+        "interactiveHoldoutMinPrompts",
+        "correctionRateMaxIncrease",
+        "firstPassAcceptMinIncrease",
+        "preferenceScoreMinIncrease",
+        "regressionCountMaxIncrease"
+      ],
+      "properties": {
+        "fixedSliceMaxRegression": { "type": "number", "minimum": 0 },
+        "globalE2EMaxErrors": { "type": "number", "minimum": 0 },
+        "interactiveHoldoutMinPrompts": { "type": "integer", "minimum": 1 },
+        "correctionRateMaxIncrease": { "type": "number", "minimum": 0 },
+        "firstPassAcceptMinIncrease": { "type": "number", "minimum": 0 },
+        "preferenceScoreMinIncrease": { "type": "number", "minimum": 0 },
+        "regressionCountMaxIncrease": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "metricDirections": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/definitions/metricDirection" }
+    },
+    "requiredComparisons": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "families": {
+      "type": "object",
+      "required": ["bridge", "synthesis", "compose_ebrm", "ui_composer"],
+      "properties": {
+        "bridge": { "$ref": "#/definitions/familyPolicy" },
+        "synthesis": { "$ref": "#/definitions/familyPolicy" },
+        "compose_ebrm": { "$ref": "#/definitions/familyPolicy" },
+        "ui_composer": { "$ref": "#/definitions/familyPolicy" }
+      },
+      "additionalProperties": { "$ref": "#/definitions/familyPolicy" }
+    },
+    "promotionRules": {
+      "type": "object",
+      "required": [
+        "requiresImprovementOverCpuBaseline",
+        "requiresNoFixedSliceRegression",
+        "requiresGlobalE2EPass",
+        "requiresInteractiveHoldoutForUserFacingStages",
+        "blocksOnSevereRegressionFlags"
+      ],
+      "additionalProperties": { "type": "boolean" }
+    },
+    "notes": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": true
+}

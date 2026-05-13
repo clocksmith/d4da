@@ -1,0 +1,80 @@
+{
+  "primitiveId": "data.histogram",
+  "version": "0.1.0",
+  "displayName": "Histogram",
+  "description": "Bar chart with per-bin labels (different from data.sparkline which is unlabeled inline trend). Renders horizontal or vertical orientation. Used for datastory categorical breakdowns, decision vote tallies, expense-by-category, news topic mix.",
+  "tags": [
+    "data",
+    "ranking",
+    "chart"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "7a5694ca7689a7dcee7309c744928eefe9fca23feb1a8261f0b8f8af57901f3c"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bins": {
+          "type": "array",
+          "description": "Bins to render in the order given.",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down",
+                  "neutral",
+                  "highlight"
+                ]
+              }
+            }
+          }
+        },
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ]
+        },
+        "showValues": {
+          "type": "boolean"
+        },
+        "valueFormat": {
+          "type": "string",
+          "enum": [
+            "number",
+            "percent",
+            "count"
+          ]
+        },
+        "emptyMessage": {
+          "type": "string"
+        }
+      }
+    },
+    "defaults": {
+      "orientation": "horizontal",
+      "showValues": true,
+      "valueFormat": "number"
+    }
+  }
+}

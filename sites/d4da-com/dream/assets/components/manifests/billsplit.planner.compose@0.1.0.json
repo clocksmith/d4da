@@ -1,0 +1,55 @@
+{
+  "componentId": "billsplit.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Billsplit Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a billsplit plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "billsplit",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "ebe4cdd098773fca825c17e8a1f3a876c13f884c27ae1220b7825e212ca9d025"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "billsplit.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "billsplit.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:billsplit",
+    "object:billsplit",
+    "role:planner.compose",
+    "tag:billsplit",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner"
+  ]
+}

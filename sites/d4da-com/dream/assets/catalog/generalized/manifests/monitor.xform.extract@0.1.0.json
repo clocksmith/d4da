@@ -1,0 +1,54 @@
+{
+  "componentId": "monitor.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Monitor Xform Extract",
+  "role": "xform.extract",
+  "description": "Extracts threshold breaches, outliers, and salient counts from a monitor stream via Compute.Run.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "monitor",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "4c09a56911680a0cfe1e0744a38047315d3a81f7fcad34a70340bac5701a36d7"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "events",
+      "direction": "in",
+      "type": "monitor.events.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "monitor.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:monitor",
+    "object:monitor",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:monitor",
+    "tag:xform"
+  ]
+}

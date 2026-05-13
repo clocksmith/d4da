@@ -1,0 +1,57 @@
+{
+  "profileId": "intent_profile.parking.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:parking.find.act"
+  ],
+  "activatesByGoalVerbs": [
+    "find",
+    "park"
+  ],
+  "activatesByObjectTypes": [
+    "parking",
+    "spot",
+    "meter",
+    "lot"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "parking.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "parking.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "parking.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "parking.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "parking.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "parking.source.collect",
+    "parking.xform.extract",
+    "parking.planner.compose",
+    "parking.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "9e9b0d9f746f5b46c912b68d78e4c983a15ae3b8187b352139bfd80a1155ef09"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the parking family. Compose-time injection only."
+  }
+}

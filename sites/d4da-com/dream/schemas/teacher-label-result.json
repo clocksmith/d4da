@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/teacher-label-result.json",
+  "title": "TeacherLabelResultRow",
+  "description": "One JSONL teacher result row keyed to a TeacherLabelBatchRow request. Raw rows are validated and exported before they can affect Dream training corpora.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "labelVersion", "planId", "batchId", "requestId", "stageId", "teacher", "output", "provenance"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "labelVersion": { "type": "string", "const": "dream.teacher-label.result.v0" },
+    "planId": { "type": "string", "minLength": 1 },
+    "batchId": { "type": "string", "minLength": 8 },
+    "requestId": { "type": "string", "minLength": 8 },
+    "stageId": {
+      "type": "string",
+      "enum": ["rerank", "intent_projector", "bridge", "synthesis", "compose", "ui_compose", "ui_energy", "repair"]
+    },
+    "teacher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["teacherId"],
+      "properties": {
+        "teacherId": { "type": "string" },
+        "modelId": { "type": "string" },
+        "providerKind": { "type": "string" },
+        "runId": { "type": "string" }
+      }
+    },
+    "output": {
+      "type": "object",
+      "description": "Stage-specific teacher label. scripts/teacher-distill.js validates the required shape for the plan stage before export."
+    },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "rationale": { "type": "string" },
+    "labelSource": {
+      "type": "string",
+      "enum": [
+        "teacher_paste",
+        "teacher_consensus",
+        "teacher_adjudicated",
+        "human_adjudicated",
+        "manual_seed",
+        "frontier_distilled"
+      ]
+    },
+    "labelProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceWindowHash", "promptHash", "teachers", "adjudication"],
+      "properties": {
+        "sourceWindowHash": { "$ref": "#/$defs/hashRef" },
+        "promptHash": { "$ref": "#/$defs/hashRef" },
+        "teachers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/teacherRef" }
+        },
+        "adjudication": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["method", "decision"],
+          "properties": {
+            "method": { "type": "string" },
+            "queueId": { "type": "string" },
+            "kind": { "type": "string" },
+            "decision": { "type": "string" },
+            "requiresHumanReview": { "type": "boolean" },
+            "primaryVoteCount": { "type": "integer", "minimum": 0 },
+            "distinctOutputCount": { "type": "integer", "minimum": 0 },
+            "adjudicationReason": { "type": "string" }
+          }
+        },
+        "frontier": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["modelId", "providerKind"],
+          "properties": {
+            "modelId": { "type": "string", "minLength": 1 },
+            "providerKind": { "type": "string", "minLength": 1 },
+            "promptCacheHit": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["labeledAt"],
+      "properties": {
+        "labeledAt": { "type": "string", "format": "date-time" },
+        "inputHash": { "$ref": "#/$defs/hashRef" },
+        "outputHash": { "$ref": "#/$defs/hashRef" },
+        "notes": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "teacherRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "teacherId", "responseHash"],
+      "properties": {
+        "role": { "type": "string", "enum": ["primary", "adjudicator", "human"] },
+        "teacherId": { "type": "string" },
+        "modelId": { "type": "string" },
+        "providerKind": { "type": "string" },
+        "runId": { "type": "string" },
+        "responseHash": { "$ref": "#/$defs/hashRef" },
+        "createdAt": { "type": "string" }
+      }
+    }
+  }
+}

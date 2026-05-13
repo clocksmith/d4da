@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_001_friday_dinner_movie_no_pizza",
+  "controls": {
+    "density": 0.58,
+    "layoutBias": "balanced",
+    "tone": "assistive",
+    "interactionLevel": "medium",
+    "latencyBudgetMs": 900,
+    "riskStrictness": "balanced"
+  },
+  "atoms": [
+    {
+      "atomId": "constraint.no_pizza",
+      "probability": 0.94
+    },
+    {
+      "atomId": "goal.plan_evening",
+      "probability": 0.92
+    },
+    {
+      "atomId": "domain.restaurant",
+      "probability": 0.9
+    },
+    {
+      "atomId": "domain.movie",
+      "probability": 0.87
+    }
+  ],
+  "capabilityRequirements": [
+    {
+      "effectType": "Compute.Run",
+      "required": true,
+      "weight": 0.88
+    },
+    {
+      "effectType": "Store.Write",
+      "required": true,
+      "weight": 0.9
+    }
+  ],
+  "uncertainty": {
+    "intent": 0.15,
+    "capability": 0.12,
+    "overall": 0.14
+  },
+  "semanticFeatures": {
+    "dim": 8
+  },
+  "provenance": {
+    "iphModelId": "iph.golden.v0.case001",
+    "iphInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  }
+}

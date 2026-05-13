@@ -1,0 +1,265 @@
+{
+  "lockVersion": 1,
+  "manifests": [
+    {
+      "file": "commerce.charge-list@0.1.0.json",
+      "sha256": "a11e2f86ad891c97453f2a77d616c41d2f76f81f37c9429113bbeda9f29d2aca"
+    },
+    {
+      "file": "commerce.money-row@0.1.0.json",
+      "sha256": "7022376afab89b8d70cae2688ac0f76457d9a8eed2282a2bbd86ee06eb1a7097"
+    },
+    {
+      "file": "commerce.price-chip@0.1.0.json",
+      "sha256": "af5e400302eb56e661b35f0e2b8fa31e110cb51773074a748c4f7c9afad4548a"
+    },
+    {
+      "file": "commerce.split-bar@0.1.0.json",
+      "sha256": "bcf4c1186c32d1694544164df828b6482bf383fe897c1467c845ebdc6436503f"
+    },
+    {
+      "file": "commerce.totals-block@0.1.0.json",
+      "sha256": "04b50265d8a54a623196bc8b63b41aebc9f3eaa20f5df90516b7b0d3172e3788"
+    },
+    {
+      "file": "data.bullets@0.1.0.json",
+      "sha256": "695c303a5c5abfa238b91bb8476385c4cd9d1c4b14618c1f170118bd300516ba"
+    },
+    {
+      "file": "data.chart-bar@0.1.0.json",
+      "sha256": "1c8e7bf756cdcf8e484a0b2a8b134bbb29aca66a5e76f006f0d4217dc2774ec2"
+    },
+    {
+      "file": "data.chart-line@0.1.0.json",
+      "sha256": "7d7149d580c68ae4c57d1b467276f094d67ab1493b6ddd94a16de1bf93d4317c"
+    },
+    {
+      "file": "data.chart-scatter@0.1.0.json",
+      "sha256": "f12906f9346d7e38df9ed677aa4a7100f830e603fc75264db3044e6aa607c8aa"
+    },
+    {
+      "file": "data.condition-icon@0.1.0.json",
+      "sha256": "d75f61bcd791d29a7e0b5662650b313d6931d300da51ad55e8a834aaa0de0522"
+    },
+    {
+      "file": "data.diff@0.1.0.json",
+      "sha256": "da284eb5b96c535cd61d749746a4b920ce36c5b355a0f7c134d0185e82ed70f4"
+    },
+    {
+      "file": "data.empty-state@0.1.0.json",
+      "sha256": "2fe5aa10bb04305b04e21d37e776e14095c8d4ce0a2a3f4d06b66d9344ddad11"
+    },
+    {
+      "file": "data.forecast-strip@0.1.0.json",
+      "sha256": "4f4c25ce6b6c4c0011c556c76209f6dce95e210776ae35896eaa1f920f3cc97f"
+    },
+    {
+      "file": "data.gauge@0.1.0.json",
+      "sha256": "a84df773ac2cd591c4cc110e1b438ce81b7f084cc0ab0fc1ca6f50135ccf7c01"
+    },
+    {
+      "file": "data.histogram@0.1.0.json",
+      "sha256": "51fae48fdcebc7565730beea9278066f612c64fd83f92d32f724b2848ef8cccf"
+    },
+    {
+      "file": "data.key-value-list@0.1.0.json",
+      "sha256": "77f09d0ee1d718f4e2454216e5987af4c63eb03913ed6bf52adc8fb3ae092a50"
+    },
+    {
+      "file": "data.metric-card@0.1.0.json",
+      "sha256": "10a1e89e39cefacfb260c60250f29c36a62e045ef62e98b23571e09d6ad5de22"
+    },
+    {
+      "file": "data.ranked-list@0.1.0.json",
+      "sha256": "2eee68eb848242fa5707e330d7bf7e63eb62480747930d8edbd5dda78c311b95"
+    },
+    {
+      "file": "data.score-pill@0.1.0.json",
+      "sha256": "3d38751ce25c867823009384ed5150f4e5be6fd856758fe2c30770a1776e69c9"
+    },
+    {
+      "file": "data.sparkline@0.1.0.json",
+      "sha256": "7c3889196f67628ec25c90eaeac50fb077bba541a25f022c246edbd4a8da82a4"
+    },
+    {
+      "file": "data.table@0.1.0.json",
+      "sha256": "46013d14e47f36a0bed23d95fdc4498cea7ba997e0df4cfbd45032da5a28945f"
+    },
+    {
+      "file": "data.temp-badge@0.1.0.json",
+      "sha256": "7e3e88b5b31d2cadf180f9c55adf6fd7ce0f1cad575d64557ee2071c29f3aad3"
+    },
+    {
+      "file": "display.avatar@0.1.0.json",
+      "sha256": "f924ab21b725a43274053f5f9f423fab3eee828ccfc2f40499e8c102b021f716"
+    },
+    {
+      "file": "display.badge@0.1.0.json",
+      "sha256": "e0d0e21d623748d1abfe855bfe4d20f58e001e38ec295eb696564c84345bfd78"
+    },
+    {
+      "file": "display.card@0.1.0.json",
+      "sha256": "2a7b3a80aee563a9b0665f07f3f0dc2ba2ad521b239207f675f0ba2940d185c8"
+    },
+    {
+      "file": "display.chip@0.1.0.json",
+      "sha256": "6f501bbab5a952f03bf2fba08931f1eafa62ee63f0451ac3fcdbec5f04ca9d36"
+    },
+    {
+      "file": "display.divider@0.1.0.json",
+      "sha256": "94a2adbb66df2cc943ef8c643b4cd460c60cc3d5c20115243391b41f42ba2ef3"
+    },
+    {
+      "file": "feedback.error@0.1.0.json",
+      "sha256": "0fbb9ea91d3ff457701ca0532d1b6bf06b79beb9daa6e90e689dd8d1f8e3650c"
+    },
+    {
+      "file": "feedback.spinner@0.1.0.json",
+      "sha256": "802ba48c3041c95265c9875e350aec277b8ab664557fc7226ee172c30f46e7b6"
+    },
+    {
+      "file": "feedback.status-row@0.1.0.json",
+      "sha256": "5bdabcb276713f6062a35682e06c393dcc86534433085e05c0496ced3097f4f1"
+    },
+    {
+      "file": "input.button@0.1.0.json",
+      "sha256": "b6eeefbae8152c41946fcd5b3b77d8f6b3f9b0dd0130f59f4e1cf2e9dffbbc0b"
+    },
+    {
+      "file": "input.select@0.1.0.json",
+      "sha256": "f09f6b37603af277e1d0a0714b47e63badd8a40dd5448dfbe853ca1f686b6062"
+    },
+    {
+      "file": "input.slider@0.1.0.json",
+      "sha256": "c3f44917ff786bd5130934a3ad08968791f73fb0167e64de6d53486d8723d594"
+    },
+    {
+      "file": "input.text-field@0.1.0.json",
+      "sha256": "92b9a54f27da5cf47890c220c8a0e6cc53af32e7cc989ee7426936496a6e688e"
+    },
+    {
+      "file": "input.toggle@0.1.0.json",
+      "sha256": "bbe7cdf7ab563cb78ac4c91beaf54b5097bc22fb147b2228f30a583c3029a141"
+    },
+    {
+      "file": "layout.col@0.1.0.json",
+      "sha256": "88cf4fc751db35b9b3a2f6abd792ee4bec4c64a33181b7c1fc318cc4aad17e4c"
+    },
+    {
+      "file": "layout.grid@0.1.0.json",
+      "sha256": "48717c97c637269f676870bf42eec5fc25ecbef461b07a1b42b400b9b552de9b"
+    },
+    {
+      "file": "layout.row@0.1.0.json",
+      "sha256": "ebd3bb64e26b616651b82ec7f303c1c26a55d3cdf6e8b8413140d7e7811923b3"
+    },
+    {
+      "file": "layout.scroll@0.1.0.json",
+      "sha256": "37f0c84d131371529aaf1021cdef7119b12616e9c134252dcc24d66ba98b41c7"
+    },
+    {
+      "file": "layout.stack@0.1.0.json",
+      "sha256": "d3134adae6080cf5b60427a8099513df639d85d4716f4a17a1dacffa565a8e41"
+    },
+    {
+      "file": "lifecycle.status-pill@0.1.0.json",
+      "sha256": "9ffd1bf3ff508a0f54d28a4c1780a4d8e7ecd77e9e174e667b4f9fd4e447c0f3"
+    },
+    {
+      "file": "media.caption@0.1.0.json",
+      "sha256": "210cb79e3f4dbe9e8c333538b8d9b9bba216404e3e1feac66f5ab90fa112253a"
+    },
+    {
+      "file": "media.clip-strip@0.1.0.json",
+      "sha256": "a3e6c001b03c491f2eeed9f7420c0d4dfdcbcd3eba8ead3d9a979ae2839c50b9"
+    },
+    {
+      "file": "media.episode-card@0.1.0.json",
+      "sha256": "0da0b3660b6828b38bf9591406106db4ea6a9808bcb680224e7a0a4425687d2e"
+    },
+    {
+      "file": "media.icon@0.1.0.json",
+      "sha256": "d7430ea24e8a1123a961dbbe22de4a8b82363ebbf07e0d55da7ec0de7d1dcc47"
+    },
+    {
+      "file": "media.image@0.1.0.json",
+      "sha256": "3e4fa8550330cb422f55a4beac96d0764eb0063e0efda48e34c12032a559644b"
+    },
+    {
+      "file": "media.play-chip@0.1.0.json",
+      "sha256": "6dbbd6ec74d8885ad6587fea8c10d131d03bcb57bbb0841f80f0605e816c5913"
+    },
+    {
+      "file": "media.thumbnail@0.1.0.json",
+      "sha256": "b185c7cb7237d855cc2962e74e179eb83d22f550518d51767bba8a870be83b05"
+    },
+    {
+      "file": "place.distance@0.1.0.json",
+      "sha256": "8cc0d19b9fc2e4e74240000a5e2a762722b459a2544d854e51d296e619fdead1"
+    },
+    {
+      "file": "place.route-map@0.1.0.json",
+      "sha256": "5117d987d94d9cd14ae1ab98c30d0440809e0a7bf25c0c408425d109b51a5641"
+    },
+    {
+      "file": "place.venue-card@0.1.0.json",
+      "sha256": "7b491121a1ebdffb15e21d1017350dc254b462d563f7166feea372fd31029df2"
+    },
+    {
+      "file": "social.avatar-stack@0.1.0.json",
+      "sha256": "8c90bbeae0468f0fa51bf4486a2a5224c39fac66ece3a4075f3f5539035e4196"
+    },
+    {
+      "file": "social.member-row@0.1.0.json",
+      "sha256": "db45e6006c6000196baae66d099d9c8a58dcd13a36830fabd4b4dd4ea4ad682e"
+    },
+    {
+      "file": "social.mention@0.1.0.json",
+      "sha256": "bf8812d6f099ea549abe1618509715fd4b4c5cc707f33fb448d0ba7d7726fcee"
+    },
+    {
+      "file": "social.rsvp-pill@0.1.0.json",
+      "sha256": "4e317936b90e5c876775495ad18abc15f3fc5fc8dfccf2aed0ba790edd3df4b3"
+    },
+    {
+      "file": "text.body@0.1.0.json",
+      "sha256": "0b0bb156619d2eac7b03df7f6aa0da75a2de57e12f98ea30ff6f4fe28f9b68d0"
+    },
+    {
+      "file": "text.caption@0.1.0.json",
+      "sha256": "48c8b87553f167d0b053517cdd682a18f7524744b27f0fb1f4a1fe77e3e4b68d"
+    },
+    {
+      "file": "text.heading@0.1.0.json",
+      "sha256": "17448ac6b51e30fed5bf9d67b727b5febd4be5a112165c3d4fe66bbdfafb35a9"
+    },
+    {
+      "file": "text.label@0.1.0.json",
+      "sha256": "d08f452360141b10c28ff238eaa9350b681df31dc61621bc7481d6bfa7ed8659"
+    },
+    {
+      "file": "text.mono@0.1.0.json",
+      "sha256": "ee5d64b536c8d6950d182c9a939f4cc3919e9d85417cec4b56045af1da91803a"
+    },
+    {
+      "file": "time.duration-chip@0.1.0.json",
+      "sha256": "cba441401deaa28f97db6674b588ff67bd4ae24ecd090bc610f5cef1732794ea"
+    },
+    {
+      "file": "time.eta-pill@0.1.0.json",
+      "sha256": "7d8e080c2d24c373e26f70c865915b451a916654528640bb3d3ba67155a27d08"
+    },
+    {
+      "file": "time.slot-grid@0.1.0.json",
+      "sha256": "780c463f86edd933756cf2492a0a41e3c10bf92f3365276d865074727f727f25"
+    },
+    {
+      "file": "time.timeline-step@0.1.0.json",
+      "sha256": "89636097138f0d57bde53d6ce74b7970edb8f50ac14b816b53d972d90402e59f"
+    },
+    {
+      "file": "time.when-caption@0.1.0.json",
+      "sha256": "0f8333a9ee3baee0f784c83cc363df902044200fc51ce2820dae8d02050dd15e"
+    }
+  ]
+}

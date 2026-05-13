@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "providerId": "notion",
+  "displayName": "Notion",
+  "endpoints": {
+    "authorize": "https://api.notion.com/v1/oauth/authorize",
+    "token": "https://api.notion.com/v1/oauth/token",
+    "userinfo": "https://api.notion.com/v1/users/me"
+  },
+  "scopesByCapability": {
+    "default": [],
+    "search.read": [],
+    "pages.read": [],
+    "databases.read": []
+  },
+  "resources": [
+    {
+      "resourceId": "user.me",
+      "capability": "default",
+      "fetch": { "method": "GET", "urlTemplate": "https://api.notion.com/v1/users/me" }
+    },
+    {
+      "resourceId": "search",
+      "capability": "search.read",
+      "fetch": {
+        "method": "POST",
+        "urlTemplate": "https://api.notion.com/v1/search"
+      }
+    },
+    {
+      "resourceId": "page",
+      "capability": "pages.read",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://api.notion.com/v1/pages",
+        "queryParams": { "page_id": "pageId" }
+      }
+    }
+  ]
+}

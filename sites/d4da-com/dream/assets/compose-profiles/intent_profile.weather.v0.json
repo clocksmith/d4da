@@ -1,0 +1,58 @@
+{
+  "profileId": "intent_profile.weather.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:weather.plan.coordinate"
+  ],
+  "activatesByGoalVerbs": [
+    "plan",
+    "check"
+  ],
+  "activatesByObjectTypes": [
+    "weather",
+    "forecast",
+    "conditions"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "weather.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "weather.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "weather.planner.compose",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "weather.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "weather.source.collect",
+    "weather.xform.extract",
+    "weather.planner.compose"
+  ],
+  "paramDefaults": [
+    {
+      "componentId": "weather.source.collect",
+      "params": {
+        "locationMode": "auto"
+      }
+    }
+  ],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "895d77a1a5ddcce0bce64e6cb343119a72f01460ee61cc2ef480edc05cac234f"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the weather family. Compose-time injection only — runtime effect dispatch falls through to synth-fallback for plausible data."
+  }
+}

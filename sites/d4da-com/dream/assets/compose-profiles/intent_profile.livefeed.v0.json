@@ -1,0 +1,52 @@
+{
+  "profileId": "intent_profile.livefeed.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:livefeed.consume"
+  ],
+  "activatesByGoalVerbs": [
+    "watch",
+    "follow",
+    "consume"
+  ],
+  "activatesByObjectTypes": [
+    "feed",
+    "live",
+    "stream"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "livefeed.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "livefeed.xform.score",
+      "boost": 0.5
+    },
+    {
+      "componentId": "livefeed.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "livefeed.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "livefeed.source.collect",
+    "livefeed.xform.score",
+    "livefeed.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "57ccc1e4eb732f638e5db880de36eadeae6a88efc26be608facb733b1233cdde"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the livefeed family. Compose-time injection only."
+  }
+}

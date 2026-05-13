@@ -1,0 +1,4509 @@
+{
+  "version": "0.1.0",
+  "generatedAt": "2026-02-12T02:37:44.660Z",
+  "count": 256,
+  "capabilities": [
+    {
+      "capabilityId": "ActionCheckoutHandoff.Capability",
+      "componentId": "action.checkout.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Share.Handoff"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "action",
+        "checkout",
+        "handoff"
+      ],
+      "description": "Builds a checkout draft from ranked options and performs handoff/export action."
+    },
+    {
+      "capabilityId": "ActionMessageDraft.Capability",
+      "componentId": "action.message.draft",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "action",
+        "draft"
+      ],
+      "description": "Builds message drafts from briefing context and contact targets and exposes editable draft UI."
+    },
+    {
+      "capabilityId": "BillsplitActionHandoff.Capability",
+      "componentId": "billsplit.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Pack.Import",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "billsplit",
+        "action"
+      ],
+      "description": "Prepares a billsplit output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "BillsplitPlannerCompose.Capability",
+      "componentId": "billsplit.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "billsplit",
+        "planner"
+      ],
+      "description": "Composes a billsplit plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "BillsplitSourceCollect.Capability",
+      "componentId": "billsplit.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "billsplit",
+        "source"
+      ],
+      "description": "Collects billsplit inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "BillsplitStateTrack.Capability",
+      "componentId": "billsplit.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "billsplit",
+        "state"
+      ],
+      "description": "Tracks committed billsplit plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "BillsplitXformExtract.Capability",
+      "componentId": "billsplit.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "billsplit",
+        "xform"
+      ],
+      "description": "Extracts structured billsplit signals from collected items."
+    },
+    {
+      "capabilityId": "BillsplitXformScore.Capability",
+      "componentId": "billsplit.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "billsplit",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores billsplit signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "CaptionsActionHandoff.Capability",
+      "componentId": "captions.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Net.Fetch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "captions",
+        "action"
+      ],
+      "description": "Prepares a captions output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "CaptionsPlannerCompose.Capability",
+      "componentId": "captions.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "captions",
+        "planner"
+      ],
+      "description": "Composes a captions plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "CaptionsSourceCollect.Capability",
+      "componentId": "captions.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "captions",
+        "source"
+      ],
+      "description": "Collects captions inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "CaptionsStateTrack.Capability",
+      "componentId": "captions.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "captions",
+        "state"
+      ],
+      "description": "Tracks committed captions plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "CaptionsXformExtract.Capability",
+      "componentId": "captions.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "captions",
+        "xform"
+      ],
+      "description": "Extracts structured captions signals from collected items."
+    },
+    {
+      "capabilityId": "CaptionsXformScore.Capability",
+      "componentId": "captions.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "captions",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores captions signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "CommuteActionHandoff.Capability",
+      "componentId": "commute.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Share.Handoff"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "commute",
+        "action"
+      ],
+      "description": "Prepares a commute output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "CommutePlannerCompose.Capability",
+      "componentId": "commute.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "commute",
+        "planner"
+      ],
+      "description": "Composes a commute plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "CommuteSourceCollect.Capability",
+      "componentId": "commute.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "commute",
+        "source"
+      ],
+      "description": "Collects commute inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "CommuteStateTrack.Capability",
+      "componentId": "commute.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "commute",
+        "state"
+      ],
+      "description": "Tracks committed commute plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "CommuteXformExtract.Capability",
+      "componentId": "commute.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "commute",
+        "xform"
+      ],
+      "description": "Extracts structured commute signals from collected items."
+    },
+    {
+      "capabilityId": "CommuteXformScore.Capability",
+      "componentId": "commute.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "commute",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores commute signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "CouplesnightActionHandoff.Capability",
+      "componentId": "couplesnight.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "UI.Patch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "couplesnight",
+        "action"
+      ],
+      "description": "Prepares a couplesnight output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "CouplesnightPlannerCompose.Capability",
+      "componentId": "couplesnight.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "couplesnight",
+        "planner"
+      ],
+      "description": "Composes a couplesnight plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "CouplesnightSourceCollect.Capability",
+      "componentId": "couplesnight.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "couplesnight",
+        "source"
+      ],
+      "description": "Collects couplesnight inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "CouplesnightStateTrack.Capability",
+      "componentId": "couplesnight.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "couplesnight",
+        "state"
+      ],
+      "description": "Tracks committed couplesnight plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "CouplesnightXformExtract.Capability",
+      "componentId": "couplesnight.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "couplesnight",
+        "xform"
+      ],
+      "description": "Extracts structured couplesnight signals from collected items."
+    },
+    {
+      "capabilityId": "CouplesnightXformScore.Capability",
+      "componentId": "couplesnight.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "couplesnight",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores couplesnight signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "CreatorActionHandoff.Capability",
+      "componentId": "creator.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Pack.Build",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "creator",
+        "action"
+      ],
+      "description": "Prepares a creator output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "CreatorPlannerCompose.Capability",
+      "componentId": "creator.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "creator",
+        "planner"
+      ],
+      "description": "Composes a creator plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "CreatorSourceCollect.Capability",
+      "componentId": "creator.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "creator",
+        "source"
+      ],
+      "description": "Collects creator inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "CreatorStateTrack.Capability",
+      "componentId": "creator.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "creator",
+        "state"
+      ],
+      "description": "Tracks committed creator plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "CreatorXformExtract.Capability",
+      "componentId": "creator.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "creator",
+        "xform"
+      ],
+      "description": "Extracts structured creator signals from collected items."
+    },
+    {
+      "capabilityId": "CreatorXformScore.Capability",
+      "componentId": "creator.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "creator",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores creator signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "CrmActionHandoff.Capability",
+      "componentId": "crm.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Net.Fetch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "crm",
+        "action"
+      ],
+      "description": "Prepares a crm output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "CrmPlannerCompose.Capability",
+      "componentId": "crm.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "crm",
+        "planner"
+      ],
+      "description": "Composes a crm plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "CrmSourceCollect.Capability",
+      "componentId": "crm.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "crm",
+        "source"
+      ],
+      "description": "Collects crm inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "CrmStateTrack.Capability",
+      "componentId": "crm.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "crm",
+        "state"
+      ],
+      "description": "Tracks committed crm plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "CrmXformExtract.Capability",
+      "componentId": "crm.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "crm",
+        "xform"
+      ],
+      "description": "Extracts structured crm signals from collected items."
+    },
+    {
+      "capabilityId": "CrmXformScore.Capability",
+      "componentId": "crm.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "crm",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores crm signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "DailybriefingActionHandoff.Capability",
+      "componentId": "dailybriefing.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Net.Fetch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "dailybriefing",
+        "action"
+      ],
+      "description": "Prepares a dailybriefing output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "DailybriefingPlannerCompose.Capability",
+      "componentId": "dailybriefing.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "dailybriefing",
+        "planner"
+      ],
+      "description": "Composes a dailybriefing plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "DailybriefingSourceCollect.Capability",
+      "componentId": "dailybriefing.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "dailybriefing",
+        "source"
+      ],
+      "description": "Collects dailybriefing inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "DailybriefingStateTrack.Capability",
+      "componentId": "dailybriefing.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "dailybriefing",
+        "state"
+      ],
+      "description": "Tracks committed dailybriefing plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "DailybriefingXformExtract.Capability",
+      "componentId": "dailybriefing.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "dailybriefing",
+        "xform"
+      ],
+      "description": "Extracts structured dailybriefing signals from collected items."
+    },
+    {
+      "capabilityId": "DailybriefingXformScore.Capability",
+      "componentId": "dailybriefing.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "dailybriefing",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores dailybriefing signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "DataChart.Capability",
+      "componentId": "data.chart",
+      "componentVersion": "0.1.0",
+      "catalogId": "show-my-data",
+      "role": "compose",
+      "effects": [],
+      "tags": [
+        "dream",
+        "show-my-data",
+        "ui"
+      ],
+      "description": "Renders a chart view of the dataset."
+    },
+    {
+      "capabilityId": "DataImport.Capability",
+      "componentId": "data.import",
+      "componentVersion": "0.1.0",
+      "catalogId": "show-my-data",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Net.Fetch",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "show-my-data",
+        "import"
+      ],
+      "description": "Loads a dataset either from local storage (file ingest) or from an allowlisted URL."
+    },
+    {
+      "capabilityId": "DataTable.Capability",
+      "componentId": "data.table",
+      "componentVersion": "0.1.0",
+      "catalogId": "show-my-data",
+      "role": "compose",
+      "effects": [],
+      "tags": [
+        "dream",
+        "show-my-data",
+        "ui"
+      ],
+      "description": "Renders the dataset in a table with sort/filter controls."
+    },
+    {
+      "capabilityId": "DataViewSave.Capability",
+      "componentId": "data.view.save",
+      "componentVersion": "0.1.0",
+      "catalogId": "show-my-data",
+      "role": "compose",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "show-my-data",
+        "local"
+      ],
+      "description": "Persists the current view configuration (columns, chart settings) for return visits."
+    },
+    {
+      "capabilityId": "DatastoryActionHandoff.Capability",
+      "componentId": "datastory.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Pack.Import",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "datastory",
+        "action"
+      ],
+      "description": "Prepares a datastory output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "DatastoryPlannerCompose.Capability",
+      "componentId": "datastory.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "datastory",
+        "planner"
+      ],
+      "description": "Composes a datastory plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "DatastorySourceCollect.Capability",
+      "componentId": "datastory.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "datastory",
+        "source"
+      ],
+      "description": "Collects datastory inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "DatastoryStateTrack.Capability",
+      "componentId": "datastory.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "datastory",
+        "state"
+      ],
+      "description": "Tracks committed datastory plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "DatastoryXformExtract.Capability",
+      "componentId": "datastory.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "datastory",
+        "xform"
+      ],
+      "description": "Extracts structured datastory signals from collected items."
+    },
+    {
+      "capabilityId": "DatastoryXformScore.Capability",
+      "componentId": "datastory.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "datastory",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores datastory signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "DecisionLedger.Capability",
+      "componentId": "decision.ledger",
+      "componentVersion": "0.1.0",
+      "catalogId": "thread-to-decisions",
+      "role": "compose",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "thread-to-decisions",
+        "local"
+      ],
+      "description": "Extracts decisions/action items and persists them to storage as a local ledger."
+    },
+    {
+      "capabilityId": "DecisionViewer.Capability",
+      "componentId": "decision.viewer",
+      "componentVersion": "0.1.0",
+      "catalogId": "thread-to-decisions",
+      "role": "compose",
+      "effects": [],
+      "tags": [
+        "dream",
+        "thread-to-decisions",
+        "ui"
+      ],
+      "description": "Displays extracted decisions and action items with simple filters and search."
+    },
+    {
+      "capabilityId": "DigestViewer.Capability",
+      "componentId": "digest.viewer",
+      "componentVersion": "0.1.0",
+      "catalogId": "universal-feed",
+      "role": "compose",
+      "effects": [],
+      "tags": [
+        "dream",
+        "universal-feed",
+        "ui"
+      ],
+      "description": "Displays a ranked digest with follow-up suggestions and filters."
+    },
+    {
+      "capabilityId": "EventinviteActionHandoff.Capability",
+      "componentId": "eventinvite.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Share.Handoff"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "eventinvite",
+        "action"
+      ],
+      "description": "Prepares a eventinvite output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "EventinvitePlannerCompose.Capability",
+      "componentId": "eventinvite.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "eventinvite",
+        "planner"
+      ],
+      "description": "Composes a eventinvite plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "EventinviteSourceCollect.Capability",
+      "componentId": "eventinvite.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "eventinvite",
+        "source"
+      ],
+      "description": "Collects eventinvite inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "EventinviteStateTrack.Capability",
+      "componentId": "eventinvite.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "eventinvite",
+        "state"
+      ],
+      "description": "Tracks committed eventinvite plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "EventinviteXformExtract.Capability",
+      "componentId": "eventinvite.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "eventinvite",
+        "xform"
+      ],
+      "description": "Extracts structured eventinvite signals from collected items."
+    },
+    {
+      "capabilityId": "EventinviteXformScore.Capability",
+      "componentId": "eventinvite.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "eventinvite",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores eventinvite signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "ExpenseActionHandoff.Capability",
+      "componentId": "expense.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Share.Handoff"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "expense",
+        "action"
+      ],
+      "description": "Prepares a expense output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "ExpensePlannerCompose.Capability",
+      "componentId": "expense.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "expense",
+        "planner"
+      ],
+      "description": "Composes a expense plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "ExpenseSourceCollect.Capability",
+      "componentId": "expense.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "expense",
+        "source"
+      ],
+      "description": "Collects expense inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "ExpenseStateTrack.Capability",
+      "componentId": "expense.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "expense",
+        "state"
+      ],
+      "description": "Tracks committed expense plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "ExpenseXformExtract.Capability",
+      "componentId": "expense.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "expense",
+        "xform"
+      ],
+      "description": "Extracts structured expense signals from collected items."
+    },
+    {
+      "capabilityId": "ExpenseXformScore.Capability",
+      "componentId": "expense.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "expense",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores expense signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "FeedFetch.Capability",
+      "componentId": "feed.fetch",
+      "componentVersion": "0.1.0",
+      "catalogId": "universal-feed",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "universal-feed",
+        "net"
+      ],
+      "description": "Fetches multiple feed sources and emits a normalized feed item stream."
+    },
+    {
+      "capabilityId": "FeedRank.Capability",
+      "componentId": "feed.rank",
+      "componentVersion": "0.1.0",
+      "catalogId": "universal-feed",
+      "role": "compose",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "universal-feed",
+        "local"
+      ],
+      "description": "Ranks feed items into a short digest and persists the digest locally for return visits."
+    },
+    {
+      "capabilityId": "FridayMap.Capability",
+      "componentId": "friday.map",
+      "componentVersion": "0.1.0",
+      "catalogId": "friday-night",
+      "role": "compose",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "friday-night",
+        "demo"
+      ],
+      "description": "Fetches directions/route data (allowlisted origins) based on selected venues."
+    },
+    {
+      "capabilityId": "FridayMovie.Capability",
+      "componentId": "friday.movie",
+      "componentVersion": "0.1.0",
+      "catalogId": "friday-night",
+      "role": "compose",
+      "effects": [
+        "Net.Fetch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "friday-night",
+        "demo"
+      ],
+      "description": "Fetches showtimes (allowlisted origins) and persists the selected movie/showtime to storage."
+    },
+    {
+      "capabilityId": "FridayRestaurant.Capability",
+      "componentId": "friday.restaurant",
+      "componentVersion": "0.1.0",
+      "catalogId": "friday-night",
+      "role": "compose",
+      "effects": [
+        "Net.Fetch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "friday-night",
+        "demo"
+      ],
+      "description": "Fetches restaurant options (allowlisted origins) and persists the selected restaurant to storage."
+    },
+    {
+      "capabilityId": "FridaySchedule.Capability",
+      "componentId": "friday.schedule",
+      "componentVersion": "0.1.0",
+      "catalogId": "friday-night",
+      "role": "compose",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "friday-night",
+        "demo"
+      ],
+      "description": "Combines dinner + movie choices into a committed plan; persists the plan and schedules a reminder."
+    },
+    {
+      "capabilityId": "GamesnightActionHandoff.Capability",
+      "componentId": "gamesnight.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Share.Handoff"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "gamesnight",
+        "action"
+      ],
+      "description": "Prepares a gamesnight output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "GamesnightPlannerCompose.Capability",
+      "componentId": "gamesnight.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "gamesnight",
+        "planner"
+      ],
+      "description": "Composes a gamesnight plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "GamesnightSourceCollect.Capability",
+      "componentId": "gamesnight.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "gamesnight",
+        "source"
+      ],
+      "description": "Collects gamesnight inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "GamesnightStateTrack.Capability",
+      "componentId": "gamesnight.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "gamesnight",
+        "state"
+      ],
+      "description": "Tracks committed gamesnight plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "GamesnightXformExtract.Capability",
+      "componentId": "gamesnight.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "gamesnight",
+        "xform"
+      ],
+      "description": "Extracts structured gamesnight signals from collected items."
+    },
+    {
+      "capabilityId": "GamesnightXformScore.Capability",
+      "componentId": "gamesnight.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "gamesnight",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores gamesnight signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "GroupBooking.Capability",
+      "componentId": "group.booking",
+      "componentVersion": "0.1.0",
+      "catalogId": "group-plans",
+      "role": "compose",
+      "effects": [
+        "Net.Fetch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "group-plans",
+        "net"
+      ],
+      "description": "Creates a booking hold/draft based on the decided poll outcome; persists the draft locally."
+    },
+    {
+      "capabilityId": "GroupOptions.Capability",
+      "componentId": "group.options",
+      "componentVersion": "0.1.0",
+      "catalogId": "group-plans",
+      "role": "compose",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "group-plans",
+        "net"
+      ],
+      "description": "Fetches candidate options for a group plan (venues, time slots) from allowlisted origins."
+    },
+    {
+      "capabilityId": "GroupPoll.Capability",
+      "componentId": "group.poll",
+      "componentVersion": "0.1.0",
+      "catalogId": "group-plans",
+      "role": "compose",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "group-plans",
+        "local"
+      ],
+      "description": "Turns options into a poll, persists the poll state, and optionally notifies participants."
+    },
+    {
+      "capabilityId": "GroupViewer.Capability",
+      "componentId": "group.viewer",
+      "componentVersion": "0.1.0",
+      "catalogId": "group-plans",
+      "role": "compose",
+      "effects": [],
+      "tags": [
+        "dream",
+        "group-plans",
+        "ui"
+      ],
+      "description": "Displays the poll and booking draft state."
+    },
+    {
+      "capabilityId": "HabitActionHandoff.Capability",
+      "componentId": "habit.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Pack.Build",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "habit",
+        "action"
+      ],
+      "description": "Prepares a habit output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "HabitPlannerCompose.Capability",
+      "componentId": "habit.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "habit",
+        "planner"
+      ],
+      "description": "Composes a habit plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "HabitSourceCollect.Capability",
+      "componentId": "habit.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "habit",
+        "source"
+      ],
+      "description": "Collects habit inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "HabitStateTrack.Capability",
+      "componentId": "habit.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "habit",
+        "state"
+      ],
+      "description": "Tracks committed habit plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "HabitXformExtract.Capability",
+      "componentId": "habit.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "habit",
+        "xform"
+      ],
+      "description": "Extracts structured habit signals from collected items."
+    },
+    {
+      "capabilityId": "HabitXformScore.Capability",
+      "componentId": "habit.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "habit",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores habit signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "InviteEditor.Capability",
+      "componentId": "invite.editor",
+      "componentVersion": "0.1.0",
+      "catalogId": "creative-invite-export",
+      "role": "compose",
+      "effects": [
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "creative-invite-export",
+        "local",
+        "ui"
+      ],
+      "description": "Edits an invite/flyer design and persists draft state locally."
+    },
+    {
+      "capabilityId": "InviteExport.Capability",
+      "componentId": "invite.export",
+      "componentVersion": "0.1.0",
+      "catalogId": "creative-invite-export",
+      "role": "compose",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "creative-invite-export",
+        "local"
+      ],
+      "description": "Exports the design to an artifact (e.g. HTML) and writes it to local storage."
+    },
+    {
+      "capabilityId": "InviteViewer.Capability",
+      "componentId": "invite.viewer",
+      "componentVersion": "0.1.0",
+      "catalogId": "creative-invite-export",
+      "role": "compose",
+      "effects": [],
+      "tags": [
+        "dream",
+        "creative-invite-export",
+        "ui"
+      ],
+      "description": "Previews the invite/flyer export artifact."
+    },
+    {
+      "capabilityId": "MicroschedulerActionHandoff.Capability",
+      "componentId": "microscheduler.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "UI.Patch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "microscheduler",
+        "action"
+      ],
+      "description": "Prepares a microscheduler output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "MicroschedulerPlannerCompose.Capability",
+      "componentId": "microscheduler.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "microscheduler",
+        "planner"
+      ],
+      "description": "Composes a microscheduler plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "MicroschedulerSourceCollect.Capability",
+      "componentId": "microscheduler.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "microscheduler",
+        "source"
+      ],
+      "description": "Collects microscheduler inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "MicroschedulerStateTrack.Capability",
+      "componentId": "microscheduler.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "microscheduler",
+        "state"
+      ],
+      "description": "Tracks committed microscheduler plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "MicroschedulerXformExtract.Capability",
+      "componentId": "microscheduler.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "microscheduler",
+        "xform"
+      ],
+      "description": "Extracts structured microscheduler signals from collected items."
+    },
+    {
+      "capabilityId": "MicroschedulerXformScore.Capability",
+      "componentId": "microscheduler.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "microscheduler",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores microscheduler signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "NewsActionHandoff.Capability",
+      "componentId": "news.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "UI.Patch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "news",
+        "action"
+      ],
+      "description": "Prepares a news output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "NewsPlannerCompose.Capability",
+      "componentId": "news.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "news",
+        "planner"
+      ],
+      "description": "Composes a news plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "NewsSourceCollect.Capability",
+      "componentId": "news.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "news",
+        "source"
+      ],
+      "description": "Collects news inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "NewsStateTrack.Capability",
+      "componentId": "news.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "news",
+        "state"
+      ],
+      "description": "Tracks committed news plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "NewsXformExtract.Capability",
+      "componentId": "news.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "news",
+        "xform"
+      ],
+      "description": "Extracts structured news signals from collected items."
+    },
+    {
+      "capabilityId": "NewsXformScore.Capability",
+      "componentId": "news.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "news",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores news signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "ParkingActionHandoff.Capability",
+      "componentId": "parking.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "UI.Patch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "parking",
+        "action"
+      ],
+      "description": "Prepares a parking output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "ParkingPlannerCompose.Capability",
+      "componentId": "parking.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "parking",
+        "planner"
+      ],
+      "description": "Composes a parking plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "ParkingSourceCollect.Capability",
+      "componentId": "parking.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "parking",
+        "source"
+      ],
+      "description": "Collects parking inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "ParkingStateTrack.Capability",
+      "componentId": "parking.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "parking",
+        "state"
+      ],
+      "description": "Tracks committed parking plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "ParkingXformExtract.Capability",
+      "componentId": "parking.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "parking",
+        "xform"
+      ],
+      "description": "Extracts structured parking signals from collected items."
+    },
+    {
+      "capabilityId": "ParkingXformScore.Capability",
+      "componentId": "parking.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "parking",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores parking signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "PersonalfeedActionHandoff.Capability",
+      "componentId": "personalfeed.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Pack.Import",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "personalfeed",
+        "action"
+      ],
+      "description": "Prepares a personalfeed output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "PersonalfeedPlannerCompose.Capability",
+      "componentId": "personalfeed.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "personalfeed",
+        "planner"
+      ],
+      "description": "Composes a personalfeed plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "PersonalfeedSourceCollect.Capability",
+      "componentId": "personalfeed.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "personalfeed",
+        "source"
+      ],
+      "description": "Collects personalfeed inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "PersonalfeedStateTrack.Capability",
+      "componentId": "personalfeed.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "personalfeed",
+        "state"
+      ],
+      "description": "Tracks committed personalfeed plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "PersonalfeedXformExtract.Capability",
+      "componentId": "personalfeed.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "personalfeed",
+        "xform"
+      ],
+      "description": "Extracts structured personalfeed signals from collected items."
+    },
+    {
+      "capabilityId": "PersonalfeedXformScore.Capability",
+      "componentId": "personalfeed.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "personalfeed",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores personalfeed signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "PhysicssandboxActionHandoff.Capability",
+      "componentId": "physicssandbox.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Share.Handoff"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "physicssandbox",
+        "action"
+      ],
+      "description": "Prepares a physicssandbox output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "PhysicssandboxPlannerCompose.Capability",
+      "componentId": "physicssandbox.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "physicssandbox",
+        "planner"
+      ],
+      "description": "Composes a physicssandbox plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "PhysicssandboxSourceCollect.Capability",
+      "componentId": "physicssandbox.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "physicssandbox",
+        "source"
+      ],
+      "description": "Collects physicssandbox inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "PhysicssandboxStateTrack.Capability",
+      "componentId": "physicssandbox.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "physicssandbox",
+        "state"
+      ],
+      "description": "Tracks committed physicssandbox plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "PhysicssandboxXformExtract.Capability",
+      "componentId": "physicssandbox.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "physicssandbox",
+        "xform"
+      ],
+      "description": "Extracts structured physicssandbox signals from collected items."
+    },
+    {
+      "capabilityId": "PhysicssandboxXformScore.Capability",
+      "componentId": "physicssandbox.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "physicssandbox",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores physicssandbox signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "PlannerBriefingCompose.Capability",
+      "componentId": "planner.briefing.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "planner",
+        "briefing"
+      ],
+      "description": "Composes a daily briefing from events, actions, and digest inputs and persists the briefing draft."
+    },
+    {
+      "capabilityId": "PlannerDailyBriefing.Capability",
+      "componentId": "planner.daily.briefing",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "planner",
+        "briefing"
+      ],
+      "description": "Composes daily briefing objects from schedule, digest, and summaries."
+    },
+    {
+      "capabilityId": "PlannerEventInvite.Capability",
+      "componentId": "planner.event.invite",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "planner",
+        "invite",
+        "events"
+      ],
+      "description": "Builds invite plans from contacts and candidate timeslots, with reminder scheduling."
+    },
+    {
+      "capabilityId": "PlannerReadlaterPack.Capability",
+      "componentId": "planner.readlater.pack",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Pack.Build",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "planner",
+        "offline",
+        "pack"
+      ],
+      "description": "Builds deterministic offline read-later packs from saved links."
+    },
+    {
+      "capabilityId": "PodcastActionHandoff.Capability",
+      "componentId": "podcast.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Net.Fetch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "podcast",
+        "action"
+      ],
+      "description": "Prepares a podcast output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "PodcastPlannerCompose.Capability",
+      "componentId": "podcast.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "podcast",
+        "planner"
+      ],
+      "description": "Composes a podcast plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "PodcastSourceCollect.Capability",
+      "componentId": "podcast.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "podcast",
+        "source"
+      ],
+      "description": "Collects podcast inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "PodcastStateTrack.Capability",
+      "componentId": "podcast.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "podcast",
+        "state"
+      ],
+      "description": "Tracks committed podcast plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "PodcastXformExtract.Capability",
+      "componentId": "podcast.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "podcast",
+        "xform"
+      ],
+      "description": "Extracts structured podcast signals from collected items."
+    },
+    {
+      "capabilityId": "PodcastXformScore.Capability",
+      "componentId": "podcast.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "podcast",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores podcast signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "PortfolioActionHandoff.Capability",
+      "componentId": "portfolio.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Share.Handoff"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "portfolio",
+        "action"
+      ],
+      "description": "Prepares a portfolio output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "PortfolioPlannerCompose.Capability",
+      "componentId": "portfolio.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "portfolio",
+        "planner"
+      ],
+      "description": "Composes a portfolio plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "PortfolioSourceCollect.Capability",
+      "componentId": "portfolio.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "portfolio",
+        "source"
+      ],
+      "description": "Collects portfolio inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "PortfolioStateTrack.Capability",
+      "componentId": "portfolio.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "portfolio",
+        "state"
+      ],
+      "description": "Tracks committed portfolio plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "PortfolioXformExtract.Capability",
+      "componentId": "portfolio.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "portfolio",
+        "xform"
+      ],
+      "description": "Extracts structured portfolio signals from collected items."
+    },
+    {
+      "capabilityId": "PortfolioXformScore.Capability",
+      "componentId": "portfolio.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "portfolio",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores portfolio signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "ReadlaterActionHandoff.Capability",
+      "componentId": "readlater.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Pack.Import",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "readlater",
+        "action"
+      ],
+      "description": "Prepares a readlater output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "ReadlaterPlannerCompose.Capability",
+      "componentId": "readlater.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "readlater",
+        "planner"
+      ],
+      "description": "Composes a readlater plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "ReadlaterSourceCollect.Capability",
+      "componentId": "readlater.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "readlater",
+        "source"
+      ],
+      "description": "Collects readlater inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "ReadlaterStateTrack.Capability",
+      "componentId": "readlater.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "readlater",
+        "state"
+      ],
+      "description": "Tracks committed readlater plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "ReadlaterXformExtract.Capability",
+      "componentId": "readlater.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "readlater",
+        "xform"
+      ],
+      "description": "Extracts structured readlater signals from collected items."
+    },
+    {
+      "capabilityId": "ReadlaterXformScore.Capability",
+      "componentId": "readlater.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "readlater",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores readlater signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "ShoppingActionHandoff.Capability",
+      "componentId": "shopping.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Net.Fetch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "shopping",
+        "action"
+      ],
+      "description": "Prepares a shopping output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "ShoppingPlannerCompose.Capability",
+      "componentId": "shopping.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "shopping",
+        "planner"
+      ],
+      "description": "Composes a shopping plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "ShoppingSourceCollect.Capability",
+      "componentId": "shopping.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "shopping",
+        "source"
+      ],
+      "description": "Collects shopping inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "ShoppingStateTrack.Capability",
+      "componentId": "shopping.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "shopping",
+        "state"
+      ],
+      "description": "Tracks committed shopping plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "ShoppingXformExtract.Capability",
+      "componentId": "shopping.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "shopping",
+        "xform"
+      ],
+      "description": "Extracts structured shopping signals from collected items."
+    },
+    {
+      "capabilityId": "ShoppingXformScore.Capability",
+      "componentId": "shopping.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "shopping",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores shopping signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "SourceCalendarAvailability.Capability",
+      "componentId": "source.calendar.availability",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "calendar",
+        "availability",
+        "local"
+      ],
+      "description": "Loads free/busy availability blocks from local calendar cache."
+    },
+    {
+      "capabilityId": "SourceCalendarImport.Capability",
+      "componentId": "source.calendar.import",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "calendar",
+        "source"
+      ],
+      "description": "Loads calendar events from local cache and optional allowlisted refresh origins."
+    },
+    {
+      "capabilityId": "SourceContactsImport.Capability",
+      "componentId": "source.contacts.import",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "contacts",
+        "source"
+      ],
+      "description": "Loads local contacts and emits a normalized contact list for downstream planning."
+    },
+    {
+      "capabilityId": "SourceExpenseReceiptImport.Capability",
+      "componentId": "source.expense.receipt.import",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "expense",
+        "source",
+        "local"
+      ],
+      "description": "Parses receipt artifacts into normalized receipt rows."
+    },
+    {
+      "capabilityId": "SourceLinksImport.Capability",
+      "componentId": "source.links.import",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "links",
+        "source",
+        "local"
+      ],
+      "description": "Loads saved links/read-later seeds from local storage."
+    },
+    {
+      "capabilityId": "SourceLocationEta.Capability",
+      "componentId": "source.location.eta",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "location",
+        "eta",
+        "net"
+      ],
+      "description": "Computes ETA candidates from route requests via allowlisted map providers."
+    },
+    {
+      "capabilityId": "SourceNewsFetch.Capability",
+      "componentId": "source.news.fetch",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "news",
+        "source",
+        "net"
+      ],
+      "description": "Fetches normalized news items from allowlisted feeds."
+    },
+    {
+      "capabilityId": "SourcePodcastFetch.Capability",
+      "componentId": "source.podcast.fetch",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "podcast",
+        "source",
+        "net"
+      ],
+      "description": "Fetches podcast episodes/metadata and persists fetch state."
+    },
+    {
+      "capabilityId": "SourceTimeseriesFetch.Capability",
+      "componentId": "source.timeseries.fetch",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "timeseries",
+        "source",
+        "net"
+      ],
+      "description": "Fetches one or more time series from allowlisted origins and emits aligned samples."
+    },
+    {
+      "capabilityId": "SourceTransactionsImport.Capability",
+      "componentId": "source.transactions.import",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "finance",
+        "source"
+      ],
+      "description": "Parses imported artifacts into normalized transaction records for budgeting/reporting flows."
+    },
+    {
+      "capabilityId": "SourceTranscriptImport.Capability",
+      "componentId": "source.transcript.import",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "transcript",
+        "source",
+        "local"
+      ],
+      "description": "Loads transcript artifacts for summarization/caption workflows."
+    },
+    {
+      "capabilityId": "SourceVideoFeedFetch.Capability",
+      "componentId": "source.video.feed.fetch",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "video",
+        "feed",
+        "net"
+      ],
+      "description": "Fetches short-video feed items and stores cursor state locally."
+    },
+    {
+      "capabilityId": "SourceWeatherFetch.Capability",
+      "componentId": "source.weather.fetch",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "weather",
+        "source",
+        "net"
+      ],
+      "description": "Fetches forecast/time-series weather data from allowlisted origins."
+    },
+    {
+      "capabilityId": "SourceWorkspaceNotesImport.Capability",
+      "componentId": "source.workspace.notes.import",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "notes",
+        "source",
+        "local"
+      ],
+      "description": "Reads workspace notes/meeting notes from local storage namespaces."
+    },
+    {
+      "capabilityId": "StateCrmFollowup.Capability",
+      "componentId": "state.crm.followup",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "state",
+        "crm",
+        "followup"
+      ],
+      "description": "Maintains follow-up queue/state for contacts and emits reminder-ready followups."
+    },
+    {
+      "capabilityId": "StateHabitStreaks.Capability",
+      "componentId": "state.habit.streaks",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "state",
+        "habit",
+        "streaks"
+      ],
+      "description": "Tracks streak state from habit metrics and writes streak checkpoints."
+    },
+    {
+      "capabilityId": "StateRsvpTracker.Capability",
+      "componentId": "state.rsvp.tracker",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "Notify"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "state",
+        "rsvp"
+      ],
+      "description": "Tracks RSVP responses and sends reminders for pending contacts."
+    },
+    {
+      "capabilityId": "StoriesActionHandoff.Capability",
+      "componentId": "stories.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Net.Fetch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "stories",
+        "action"
+      ],
+      "description": "Prepares a stories output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "StoriesPlannerCompose.Capability",
+      "componentId": "stories.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "stories",
+        "planner"
+      ],
+      "description": "Composes a stories plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "StoriesSourceCollect.Capability",
+      "componentId": "stories.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "stories",
+        "source"
+      ],
+      "description": "Collects stories inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "StoriesStateTrack.Capability",
+      "componentId": "stories.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "stories",
+        "state"
+      ],
+      "description": "Tracks committed stories plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "StoriesXformExtract.Capability",
+      "componentId": "stories.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "stories",
+        "xform"
+      ],
+      "description": "Extracts structured stories signals from collected items."
+    },
+    {
+      "capabilityId": "StoriesXformScore.Capability",
+      "componentId": "stories.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "stories",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores stories signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "StudygroupActionHandoff.Capability",
+      "componentId": "studygroup.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Pack.Import",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "studygroup",
+        "action"
+      ],
+      "description": "Prepares a studygroup output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "StudygroupPlannerCompose.Capability",
+      "componentId": "studygroup.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "studygroup",
+        "planner"
+      ],
+      "description": "Composes a studygroup plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "StudygroupSourceCollect.Capability",
+      "componentId": "studygroup.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "studygroup",
+        "source"
+      ],
+      "description": "Collects studygroup inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "StudygroupStateTrack.Capability",
+      "componentId": "studygroup.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "studygroup",
+        "state"
+      ],
+      "description": "Tracks committed studygroup plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "StudygroupXformExtract.Capability",
+      "componentId": "studygroup.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "studygroup",
+        "xform"
+      ],
+      "description": "Extracts structured studygroup signals from collected items."
+    },
+    {
+      "capabilityId": "StudygroupXformScore.Capability",
+      "componentId": "studygroup.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "studygroup",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores studygroup signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "SubscriptionActionHandoff.Capability",
+      "componentId": "subscription.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "UI.Patch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "subscription",
+        "action"
+      ],
+      "description": "Prepares a subscription output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "SubscriptionPlannerCompose.Capability",
+      "componentId": "subscription.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "subscription",
+        "planner"
+      ],
+      "description": "Composes a subscription plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "SubscriptionSourceCollect.Capability",
+      "componentId": "subscription.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "subscription",
+        "source"
+      ],
+      "description": "Collects subscription inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "SubscriptionStateTrack.Capability",
+      "componentId": "subscription.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "subscription",
+        "state"
+      ],
+      "description": "Tracks committed subscription plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "SubscriptionXformExtract.Capability",
+      "componentId": "subscription.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "subscription",
+        "xform"
+      ],
+      "description": "Extracts structured subscription signals from collected items."
+    },
+    {
+      "capabilityId": "SubscriptionXformScore.Capability",
+      "componentId": "subscription.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "subscription",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores subscription signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "SubwayFeedFetch.Capability",
+      "componentId": "subway.feed.fetch",
+      "componentVersion": "0.1.0",
+      "catalogId": "offline-subway-feed",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "offline",
+        "subway",
+        "feed",
+        "net"
+      ],
+      "description": "Fetches feed sources (RSS, social, saved links) for offline packing."
+    },
+    {
+      "capabilityId": "SubwayPackCompute.Capability",
+      "componentId": "subway.pack.compute",
+      "componentVersion": "0.1.0",
+      "catalogId": "offline-subway-feed",
+      "role": "compose",
+      "effects": [
+        "Pack.Build",
+        "Pack.Import"
+      ],
+      "tags": [
+        "dream",
+        "offline",
+        "pack",
+        "compute"
+      ],
+      "description": "Deterministically assembles an offline pack from fetched bytes and writes pack artifacts (manifest + export)."
+    },
+    {
+      "capabilityId": "SubwayPackExport.Capability",
+      "componentId": "subway.pack.export",
+      "componentVersion": "0.1.0",
+      "catalogId": "offline-subway-feed",
+      "role": "compose",
+      "effects": [
+        "Share.Handoff"
+      ],
+      "tags": [
+        "dream",
+        "offline",
+        "export"
+      ],
+      "description": "Exports a committed offline pack artifact via Share.Handoff."
+    },
+    {
+      "capabilityId": "SubwayPackIngest.Capability",
+      "componentId": "subway.pack.ingest",
+      "componentVersion": "0.1.0",
+      "catalogId": "offline-subway-feed",
+      "role": "compose",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "offline",
+        "pack",
+        "import",
+        "storage"
+      ],
+      "description": "Stages an importable pack artifact into local storage so it can be verified and installed deterministically."
+    },
+    {
+      "capabilityId": "SubwayPackViewer.Capability",
+      "componentId": "subway.pack.viewer",
+      "componentVersion": "0.1.0",
+      "catalogId": "offline-subway-feed",
+      "role": "compose",
+      "effects": [],
+      "tags": [
+        "dream",
+        "offline",
+        "viewer"
+      ],
+      "description": "Renders the pack content from local manifest + blobs (no side effects)."
+    },
+    {
+      "capabilityId": "TakeoutActionHandoff.Capability",
+      "componentId": "takeout.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Pack.Build",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "takeout",
+        "action"
+      ],
+      "description": "Prepares a takeout output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "TakeoutPlannerCompose.Capability",
+      "componentId": "takeout.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "takeout",
+        "planner"
+      ],
+      "description": "Composes a takeout plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "TakeoutSourceCollect.Capability",
+      "componentId": "takeout.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "takeout",
+        "source"
+      ],
+      "description": "Collects takeout inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "TakeoutStateTrack.Capability",
+      "componentId": "takeout.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "takeout",
+        "state"
+      ],
+      "description": "Tracks committed takeout plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "TakeoutXformExtract.Capability",
+      "componentId": "takeout.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "takeout",
+        "xform"
+      ],
+      "description": "Extracts structured takeout signals from collected items."
+    },
+    {
+      "capabilityId": "TakeoutXformScore.Capability",
+      "componentId": "takeout.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "takeout",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores takeout signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "ThreadImport.Capability",
+      "componentId": "thread.import",
+      "componentVersion": "0.1.0",
+      "catalogId": "thread-to-decisions",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "thread-to-decisions",
+        "local"
+      ],
+      "description": "Reads a local thread artifact (chat/email) from storage for downstream processing."
+    },
+    {
+      "capabilityId": "TranslationActionHandoff.Capability",
+      "componentId": "translation.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Pack.Build",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "translation",
+        "action"
+      ],
+      "description": "Prepares a translation output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "TranslationPlannerCompose.Capability",
+      "componentId": "translation.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "translation",
+        "planner"
+      ],
+      "description": "Composes a translation plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "TranslationSourceCollect.Capability",
+      "componentId": "translation.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "translation",
+        "source"
+      ],
+      "description": "Collects translation inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "TranslationStateTrack.Capability",
+      "componentId": "translation.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "translation",
+        "state"
+      ],
+      "description": "Tracks committed translation plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "TranslationXformExtract.Capability",
+      "componentId": "translation.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "translation",
+        "xform"
+      ],
+      "description": "Extracts structured translation signals from collected items."
+    },
+    {
+      "capabilityId": "TranslationXformScore.Capability",
+      "componentId": "translation.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "translation",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores translation signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "TravelBooking.Capability",
+      "componentId": "travel.booking",
+      "componentVersion": "0.1.0",
+      "catalogId": "travel-itinerary",
+      "role": "compose",
+      "effects": [
+        "Net.Fetch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "travel-itinerary",
+        "net"
+      ],
+      "description": "Creates booking holds/drafts (network) from an itinerary and persists them locally."
+    },
+    {
+      "capabilityId": "TravelItinerary.Capability",
+      "componentId": "travel.itinerary",
+      "componentVersion": "0.1.0",
+      "catalogId": "travel-itinerary",
+      "role": "compose",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "travel-itinerary",
+        "local"
+      ],
+      "description": "Turns travel options into an itinerary and persists it locally."
+    },
+    {
+      "capabilityId": "TravelSearch.Capability",
+      "componentId": "travel.search",
+      "componentVersion": "0.1.0",
+      "catalogId": "travel-itinerary",
+      "role": "compose",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "travel-itinerary",
+        "net"
+      ],
+      "description": "Fetches flight/hotel options from allowlisted origins and emits a normalized option set."
+    },
+    {
+      "capabilityId": "TravelViewer.Capability",
+      "componentId": "travel.viewer",
+      "componentVersion": "0.1.0",
+      "catalogId": "travel-itinerary",
+      "role": "compose",
+      "effects": [],
+      "tags": [
+        "dream",
+        "travel-itinerary",
+        "ui"
+      ],
+      "description": "Displays itinerary and booking draft state."
+    },
+    {
+      "capabilityId": "TravelopsActionHandoff.Capability",
+      "componentId": "travelops.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Pack.Import",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "travelops",
+        "action"
+      ],
+      "description": "Prepares a travelops output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "TravelopsPlannerCompose.Capability",
+      "componentId": "travelops.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "travelops",
+        "planner"
+      ],
+      "description": "Composes a travelops plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "TravelopsSourceCollect.Capability",
+      "componentId": "travelops.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "travelops",
+        "source"
+      ],
+      "description": "Collects travelops inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "TravelopsStateTrack.Capability",
+      "componentId": "travelops.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "travelops",
+        "state"
+      ],
+      "description": "Tracks committed travelops plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "TravelopsXformExtract.Capability",
+      "componentId": "travelops.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "travelops",
+        "xform"
+      ],
+      "description": "Extracts structured travelops signals from collected items."
+    },
+    {
+      "capabilityId": "TravelopsXformScore.Capability",
+      "componentId": "travelops.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "travelops",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores travelops signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "VideoActionHandoff.Capability",
+      "componentId": "video.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Pack.Build",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "video",
+        "action"
+      ],
+      "description": "Prepares a video output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "VideoPlannerCompose.Capability",
+      "componentId": "video.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "video",
+        "planner"
+      ],
+      "description": "Composes a video plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "VideoSourceCollect.Capability",
+      "componentId": "video.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "video",
+        "source"
+      ],
+      "description": "Collects video inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "VideoStateTrack.Capability",
+      "componentId": "video.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "video",
+        "state"
+      ],
+      "description": "Tracks committed video plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "VideoXformExtract.Capability",
+      "componentId": "video.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "video",
+        "xform"
+      ],
+      "description": "Extracts structured video signals from collected items."
+    },
+    {
+      "capabilityId": "VideoXformScore.Capability",
+      "componentId": "video.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "video",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores video signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "WeatherActionHandoff.Capability",
+      "componentId": "weather.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Share.Handoff"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "weather",
+        "action"
+      ],
+      "description": "Prepares a weather output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "WeatherPlannerCompose.Capability",
+      "componentId": "weather.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "weather",
+        "planner"
+      ],
+      "description": "Composes a weather plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "WeatherSourceCollect.Capability",
+      "componentId": "weather.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "weather",
+        "source"
+      ],
+      "description": "Collects weather inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "WeatherStateTrack.Capability",
+      "componentId": "weather.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "weather",
+        "state"
+      ],
+      "description": "Tracks committed weather plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "WeatherXformExtract.Capability",
+      "componentId": "weather.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "weather",
+        "xform"
+      ],
+      "description": "Extracts structured weather signals from collected items."
+    },
+    {
+      "capabilityId": "WeatherXformScore.Capability",
+      "componentId": "weather.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "weather",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores weather signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "WhiteboardActionHandoff.Capability",
+      "componentId": "whiteboard.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "UI.Patch",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "whiteboard",
+        "action"
+      ],
+      "description": "Prepares a whiteboard output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "WhiteboardPlannerCompose.Capability",
+      "componentId": "whiteboard.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "whiteboard",
+        "planner"
+      ],
+      "description": "Composes a whiteboard plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "WhiteboardSourceCollect.Capability",
+      "componentId": "whiteboard.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "whiteboard",
+        "source"
+      ],
+      "description": "Collects whiteboard inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "WhiteboardStateTrack.Capability",
+      "componentId": "whiteboard.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "whiteboard",
+        "state"
+      ],
+      "description": "Tracks committed whiteboard plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "WhiteboardXformExtract.Capability",
+      "componentId": "whiteboard.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "whiteboard",
+        "xform"
+      ],
+      "description": "Extracts structured whiteboard signals from collected items."
+    },
+    {
+      "capabilityId": "WhiteboardXformScore.Capability",
+      "componentId": "whiteboard.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "whiteboard",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores whiteboard signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "WorkopsActionHandoff.Capability",
+      "componentId": "workops.action.handoff",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "action",
+      "effects": [
+        "Pack.Build",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "workops",
+        "action"
+      ],
+      "description": "Prepares a workops output artifact from the active plan and performs the selected handoff action."
+    },
+    {
+      "capabilityId": "WorkopsPlannerCompose.Capability",
+      "componentId": "workops.planner.compose",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "planner",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "workops",
+        "planner"
+      ],
+      "description": "Composes a workops plan from ranked candidates and saves plan state."
+    },
+    {
+      "capabilityId": "WorkopsSourceCollect.Capability",
+      "componentId": "workops.source.collect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "source",
+      "effects": [
+        "Store.Read",
+        "Net.Fetch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "workops",
+        "source"
+      ],
+      "description": "Collects workops inputs from configured sources into normalized item rows."
+    },
+    {
+      "capabilityId": "WorkopsStateTrack.Capability",
+      "componentId": "workops.state.track",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "state",
+      "effects": [
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "workops",
+        "state"
+      ],
+      "description": "Tracks committed workops plan state and emits the latest state snapshot."
+    },
+    {
+      "capabilityId": "WorkopsXformExtract.Capability",
+      "componentId": "workops.xform.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "workops",
+        "xform"
+      ],
+      "description": "Extracts structured workops signals from collected items."
+    },
+    {
+      "capabilityId": "WorkopsXformScore.Capability",
+      "componentId": "workops.xform.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "workops",
+        "xform",
+        "rank"
+      ],
+      "description": "Scores workops signals under explicit constraints and emits a ranked set."
+    },
+    {
+      "capabilityId": "XformConstraintRank.Capability",
+      "componentId": "xform.constraint.rank",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "ranking"
+      ],
+      "description": "Ranks candidate items under explicit constraints and emits a scored shortlist."
+    },
+    {
+      "capabilityId": "XformEntitiesExtract.Capability",
+      "componentId": "xform.entities.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "thread"
+      ],
+      "description": "Extracts entities and action items from thread-like inputs and persists extraction state."
+    },
+    {
+      "capabilityId": "XformExpenseCategorize.Capability",
+      "componentId": "xform.expense.categorize",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "expense",
+        "finance"
+      ],
+      "description": "Categorizes receipts/transactions into budget categories and writes ledger rows."
+    },
+    {
+      "capabilityId": "XformFeedCluster.Capability",
+      "componentId": "xform.feed.cluster",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "feed"
+      ],
+      "description": "Clusters feed items into topical groups and stores cluster state."
+    },
+    {
+      "capabilityId": "XformFeedExplain.Capability",
+      "componentId": "xform.feed.explain",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "feed",
+        "explain"
+      ],
+      "description": "Builds explain-why records for ranked feed items."
+    },
+    {
+      "capabilityId": "XformHabitScore.Capability",
+      "componentId": "xform.habit.score",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "habit",
+        "metrics"
+      ],
+      "description": "Scores habit consistency from journal/notes signals and stores metric snapshots."
+    },
+    {
+      "capabilityId": "XformMediaClipExtract.Capability",
+      "componentId": "xform.media.clip.extract",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "media",
+        "clips"
+      ],
+      "description": "Extracts highlight clips from episode/video inputs and writes clip manifests."
+    },
+    {
+      "capabilityId": "XformRealtimeCaption.Capability",
+      "componentId": "xform.realtime.caption",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "caption",
+        "realtime"
+      ],
+      "description": "Converts transcript stream chunks into caption overlays for immediate UI patching."
+    },
+    {
+      "capabilityId": "XformRouteOptimize.Capability",
+      "componentId": "xform.route.optimize",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "route",
+        "travel"
+      ],
+      "description": "Optimizes candidate travel routes and emits ranked route options."
+    },
+    {
+      "capabilityId": "XformRsvpPredict.Capability",
+      "componentId": "xform.rsvp.predict",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "rsvp",
+        "prediction"
+      ],
+      "description": "Estimates attendance likelihood from contact metadata and prior RSVP history."
+    },
+    {
+      "capabilityId": "XformStoryboardLayout.Capability",
+      "componentId": "xform.storyboard.layout",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "storyboard",
+        "media"
+      ],
+      "description": "Lays out clips into storyboard sequences and stores timeline metadata."
+    },
+    {
+      "capabilityId": "XformSubscriptionDetect.Capability",
+      "componentId": "xform.subscription.detect",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "subscriptions",
+        "finance"
+      ],
+      "description": "Detects recurring charges and emits cancellable subscription candidates."
+    },
+    {
+      "capabilityId": "XformTimeseriesCompare.Capability",
+      "componentId": "xform.timeseries.compare",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "timeseries"
+      ],
+      "description": "Computes aligned comparison metrics between time series and stores reusable summaries."
+    },
+    {
+      "capabilityId": "XformTimeslotFind.Capability",
+      "componentId": "xform.timeslot.find",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "timeslot",
+        "calendar"
+      ],
+      "description": "Finds candidate meeting/event timeslots from free/busy availability."
+    },
+    {
+      "capabilityId": "XformTranscriptSummarize.Capability",
+      "componentId": "xform.transcript.summarize",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "transcript",
+        "summary"
+      ],
+      "description": "Summarizes transcript segments into compact briefs and persists the result."
+    },
+    {
+      "capabilityId": "XformTranslationOverlay.Capability",
+      "componentId": "xform.translation.overlay",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Compute.Run",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "translation",
+        "overlay"
+      ],
+      "description": "Produces translated caption overlays and patches localized UI regions."
+    },
+    {
+      "capabilityId": "XformWhiteboardSync.Capability",
+      "componentId": "xform.whiteboard.sync",
+      "componentVersion": "0.1.0",
+      "catalogId": "breadth-core",
+      "role": "transform",
+      "effects": [
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "tags": [
+        "dream",
+        "breadth-core",
+        "xform",
+        "whiteboard",
+        "realtime"
+      ],
+      "description": "Applies whiteboard event deltas to shared board state with low-latency UI patching."
+    }
+  ]
+}

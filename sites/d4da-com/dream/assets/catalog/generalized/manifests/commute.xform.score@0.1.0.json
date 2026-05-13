@@ -1,0 +1,62 @@
+{
+  "componentId": "commute.xform.score",
+  "version": "0.1.0",
+  "displayName": "Commute Score",
+  "role": "xform.score",
+  "description": "Scores commute signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "commute",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "cd6b8104caf3c6cc5b8e983e215541d0c8b8ee86d83d0257e168f8fdd88a1812"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "commute.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "commute.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:commute",
+    "object:commute",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:commute",
+    "tag:dream",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "componentId": "crm.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Crm Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured crm signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "crm",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "ed30e81ea7b7f98393fdac52573589304196795902ce17d8827fb0951a2aba30"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "crm.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "crm.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:crm",
+    "object:crm",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:crm",
+    "tag:dream",
+    "tag:xform"
+  ]
+}

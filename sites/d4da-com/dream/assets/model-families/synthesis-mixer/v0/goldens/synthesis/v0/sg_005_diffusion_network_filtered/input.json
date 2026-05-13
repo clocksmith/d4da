@@ -1,0 +1,73 @@
+{
+  "selectionPriors": { "priorsId": "priors_sg_005" },
+  "seedSetHash": { "alg": "sha256", "hex": "9999999999999999999999999999999999999999999999999999999999999999" },
+  "seedPolicyHash": { "alg": "sha256", "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+  "intentControls": {
+    "schemaVersion": 1,
+    "controls": {
+      "density": 0.42,
+      "interactionLevel": "low",
+      "riskStrictness": "strict",
+      "latencyBudgetMs": 500
+    }
+  },
+  "policy": {
+    "modes": {
+      "network": "deny"
+    }
+  },
+  "envCaps": {
+    "supportedEffectTypes": ["Store.Write", "UI.Patch"]
+  },
+  "manifests": [
+    {
+      "componentId": "remote.feed",
+      "version": "0.1.0",
+      "bundle": {
+        "bundleHash": { "alg": "sha256", "hex": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee" },
+        "entry": "index.js",
+        "assets": []
+      },
+      "ports": [{ "portId": "out_main", "direction": "out", "type": "state.v0" }],
+      "params": { "schema": { "type": "object", "additionalProperties": true }, "defaults": {} },
+      "effects": { "envelope": ["Net.Fetch", "UI.Patch", "Store.Write"] }
+    },
+    {
+      "componentId": "local.notes",
+      "version": "0.1.0",
+      "bundle": {
+        "bundleHash": { "alg": "sha256", "hex": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" },
+        "entry": "index.js",
+        "assets": []
+      },
+      "ports": [{ "portId": "out_main", "direction": "out", "type": "state.v0" }],
+      "params": { "schema": { "type": "object", "additionalProperties": true }, "defaults": {} },
+      "effects": { "envelope": ["Store.Write"] }
+    }
+  ],
+  "seeds": [
+    { "candidateId": "remote.feed@0.1.0", "componentId": "remote.feed", "version": "0.1.0", "score": 0.88, "rank": 1, "stage": "bridge" },
+    { "candidateId": "local.notes@0.1.0", "componentId": "local.notes", "version": "0.1.0", "score": 0.79, "rank": 2, "stage": "rerank" }
+  ],
+  "modelConfig": {
+    "modelType": "synthesis-mixer-diffusion",
+    "modelId": "synthesis.golden.diffusion.case005.v0",
+    "bias": -0.05,
+    "minScore": 0.35,
+    "maxCandidates": 6,
+    "weightOverrides": {
+      "seed_score": 1.5,
+      "op_seed_specialize": 0.2
+    },
+    "diffusion": {
+      "denoiserKind": "linear",
+      "sampler": {
+        "type": "iterative_linear_x0",
+        "timesteps": [0.7, 0.4],
+        "blend": 0.6,
+        "initNoiseScale": 0.05
+      },
+      "scheduleType": "vp"
+    }
+  }
+}

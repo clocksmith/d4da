@@ -1,0 +1,85 @@
+{
+  "primitiveId": "data.forecast-strip",
+  "version": "0.1.0",
+  "displayName": "Forecast Strip",
+  "description": "Horizontal strip of forecast slots, each with time label + condition icon + temperature (+ optional precipitation chance). Auto-scrolls on overflow. Composes data.condition-icon under the hood.",
+  "tags": [
+    "data",
+    "weather",
+    "strip",
+    "list"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "9793be407ef6c8a2479c8adc791d7c4ce43cbbc855e179908585bc0b182d18ec"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "slots": {
+          "type": "array",
+          "description": "Forecast slots in chronological order.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "when": {
+                "type": "string",
+                "description": "ISO timestamp or short label like '3pm' or 'Mon'."
+              },
+              "tempF": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "tempC": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "conditions": {
+                "type": "string",
+                "description": "Free-form text; auto-mapped to icon kind unless `kind` is provided."
+              },
+              "condition": {
+                "type": "string",
+                "description": "Alias for conditions."
+              },
+              "kind": {
+                "type": "string",
+                "description": "Explicit condition icon kind override."
+              },
+              "precipPct": {
+                "type": "number",
+                "description": "Precipitation probability 0..1 or 0..100."
+              }
+            }
+          }
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "F",
+            "C"
+          ]
+        },
+        "compact": {
+          "type": "boolean"
+        },
+        "emptyMessage": {
+          "type": "string"
+        }
+      }
+    },
+    "defaults": {
+      "unit": "F",
+      "compact": false
+    }
+  }
+}

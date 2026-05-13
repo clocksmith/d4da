@@ -1,0 +1,51 @@
+{
+  "profileId": "intent_profile.data.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:data.import.view"
+  ],
+  "activatesByGoalVerbs": [
+    "import",
+    "view",
+    "chart",
+    "load"
+  ],
+  "activatesByObjectTypes": [
+    "data",
+    "csv",
+    "json",
+    "table",
+    "chart"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "data.import",
+      "boost": 0.5
+    },
+    {
+      "componentId": "data.chart",
+      "boost": 0.5
+    },
+    {
+      "componentId": "data.table",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "data."
+  },
+  "requiredComponents": [
+    "data.import",
+    "data.chart",
+    "data.table"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "26e1773c691281413870e1b00e0a9713d60cbc16879397a60d759736ee4f58d7"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the data family."
+  }
+}

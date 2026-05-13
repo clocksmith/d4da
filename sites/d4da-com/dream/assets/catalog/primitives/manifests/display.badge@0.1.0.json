@@ -1,0 +1,45 @@
+{
+  "primitiveId": "display.badge",
+  "version": "0.1.0",
+  "displayName": "Badge",
+  "description": "Badge/counter indicator.",
+  "tags": [
+    "display"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "ca407464e6ef9f6018247c6130379c90d876b36a6718d0fc2f87c8ba037c2a4a"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "type": "integer",
+          "description": "Badge count.",
+          "default": 0,
+          "minimum": 0
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "info",
+            "warning",
+            "error",
+            "success"
+          ],
+          "description": "Semantic variant.",
+          "default": "info"
+        }
+      }
+    },
+    "defaults": {
+      "count": 0,
+      "variant": "info"
+    }
+  }
+}

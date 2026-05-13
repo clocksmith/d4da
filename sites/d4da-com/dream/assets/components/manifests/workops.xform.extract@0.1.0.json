@@ -1,0 +1,54 @@
+{
+  "componentId": "workops.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Workops Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured workops signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "workops",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d34810b31d3b52e5435e6029daa614aa7ca2fb9e8ea38bf82fa685a1245be2ac"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "workops.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "workops.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:workops",
+    "object:workops",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:workops",
+    "tag:xform"
+  ]
+}

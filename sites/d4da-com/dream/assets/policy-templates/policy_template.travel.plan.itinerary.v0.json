@@ -1,0 +1,231 @@
+{
+  "policyId": "policy_template.travel.plan.itinerary.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 1048576,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Clipboard_Read",
+      "description": "Allow Clipboard.Read for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Clipboard.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Codec_Decode",
+      "description": "Allow Codec.Decode for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Codec.Decode"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Display_Wake",
+      "description": "Allow Display.Wake for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Display.Wake"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.File_Save",
+      "description": "Allow File.Save for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "File.Save"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Location_Now",
+      "description": "Allow Location.Now for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Location.Now"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Notify",
+      "description": "Allow Notify for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Notify_System",
+      "description": "Allow Notify.System for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Notify.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Pack_Import",
+      "description": "Allow Pack.Import for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Pack.Import"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Pay_Request",
+      "description": "Allow Pay.Request for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Pay.Request"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Share_Handoff",
+      "description": "Allow Share.Handoff for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Share.Handoff"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Share_System",
+      "description": "Allow Share.System for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Share.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Speech_Speak",
+      "description": "Allow Speech.Speak for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Speech.Speak"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:travel.plan.itinerary.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:travel.plan.itinerary.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:travel.plan.itinerary",
+    "riskClass": "medium",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.SpeechRecognize",
+      "Clipboard.Read",
+      "Codec.Decode",
+      "Compute.Run",
+      "Display.Wake",
+      "File.Save",
+      "Location.Now",
+      "Net.Fetch",
+      "Notify",
+      "Notify.System",
+      "Pack.Import",
+      "Pay.Request",
+      "Share.Handoff",
+      "Share.System",
+      "Speech.Speak",
+      "Store.Read",
+      "Store.Write",
+      "UI.Patch"
+    ],
+    "intentTypeId": "travel.plan.itinerary",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "501a317288eb7fdefd4cbd524392fff2e136bba598bda1e1132e761a9de8baa1"
+    }
+  }
+}

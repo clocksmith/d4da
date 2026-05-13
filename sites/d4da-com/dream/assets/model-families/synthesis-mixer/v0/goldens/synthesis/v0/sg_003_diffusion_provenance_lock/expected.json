@@ -1,0 +1,15 @@
+{
+  "minCandidateCount": 5,
+  "requiredLineageOperators": ["seed_mutate", "seed_specialize", "seed_merge"],
+  "provenance": {
+    "mixerModelId": "synthesis.golden.diffusion.case003.v0"
+  },
+  "diffusionSampling": {
+    "mode": "linearized_diffusion_sampler",
+    "samplerType": "iterative_linear_x0",
+    "scheduleType": "vp",
+    "targetSchemaHash": "402fca78f77165af5283d7141b08a4fc81f604b9269b6ad3d6e22265105f1ee6",
+    "conditionSchemaHash": "acdac89aab723389edb74f5cffaf5f66489d31979c66028b8f70a861cddbc9c5"
+  },
+  "requirePerCandidateDiffusionInference": true
+}

@@ -1,0 +1,58 @@
+{
+  "componentId": "xform.media.clip.extract",
+  "version": "0.1.0",
+  "displayName": "Clip Extract",
+  "description": "Extracts highlight clips from episode/video inputs and writes clip manifests.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "media",
+    "clips"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "b2457d5970a5fd05c39ba0b0c9ad2979a161f6ddc6d516f9ca9af89c481a1ed8"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "episodes",
+      "direction": "in",
+      "type": "podcast.episodes.v0"
+    },
+    {
+      "portId": "clips",
+      "direction": "out",
+      "type": "clips.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:clip",
+    "namespace:media",
+    "object:clip",
+    "object:media",
+    "tag:breadth_core",
+    "tag:clips",
+    "tag:dream",
+    "tag:media",
+    "tag:xform"
+  ]
+}

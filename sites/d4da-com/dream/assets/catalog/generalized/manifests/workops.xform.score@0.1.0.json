@@ -1,0 +1,62 @@
+{
+  "componentId": "workops.xform.score",
+  "version": "0.1.0",
+  "displayName": "Workops Score",
+  "role": "xform.score",
+  "description": "Scores workops signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "workops",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "135662b7fd3e97248ccec5b708ed688b383ef86f4714af6f81494c2d3ec4503c"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "workops.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "workops.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:workops",
+    "object:workops",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:rank",
+    "tag:workops",
+    "tag:xform"
+  ]
+}

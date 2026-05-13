@@ -1,0 +1,42 @@
+{
+  "primitiveId": "display.chip",
+  "version": "0.1.0",
+  "displayName": "Chip",
+  "description": "Small pill/chip.",
+  "tags": [
+    "display"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "cb217b9b5bd1af206c247e18f62843996886733c8e0505caa2cf49bea4ce7c04"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Chip label text.",
+          "default": ""
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "filled",
+            "outlined"
+          ],
+          "description": "Visual variant.",
+          "default": "filled"
+        }
+      }
+    },
+    "defaults": {
+      "label": "",
+      "variant": "filled"
+    }
+  }
+}

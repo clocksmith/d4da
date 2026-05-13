@@ -1,0 +1,64 @@
+{
+  "eg": {
+    "graphId": "eg_2d3f3853c0b44bb3",
+    "createdAt": "2026-02-08T00:00:00.000Z",
+    "effects": [
+      {
+        "effectId": "e1",
+        "type": "Store.Write",
+        "args": {
+          "namespace": "dream",
+          "key": "x",
+          "valueHash": {
+            "alg": "sha256",
+            "hex": "2222222222222222222222222222222222222222222222222222222222222222"
+          },
+          "bytes": 12
+        }
+      }
+    ],
+    "edges": [],
+    "provenance": {
+      "compositionGraphHash": {
+        "alg": "sha256",
+        "hex": "382569df338e0cc2c0c9442969907a986b6148fa2d96535d33b5a070d299c8e1"
+      }
+    }
+  },
+  "receipt": {
+    "receiptId": "rcpt_9df02b67c32b",
+    "createdAt": "2026-02-08T00:00:00.000Z",
+    "status": "accept",
+    "checker": {
+      "checkerId": "dream.checker.v0",
+      "checkerVersion": "0.0.0",
+      "implementation": "js"
+    },
+    "policy": {
+      "policyId": "p0",
+      "version": "0.0.1",
+      "policyHash": "4a8290b77c455c3f18e3ca3b48fd1b80e689500dab78babdc7ef7ec1c4784aa2"
+    },
+    "inputs": {
+      "effectGraphHash": "9df02b67c32b98fe9dc04bea8a34f2b69100470aada8ab4eada3723f6ea138d9"
+    },
+    "properties": [
+      {
+        "propertyId": "network_policy_respected",
+        "status": "pass",
+        "details": "Network effects satisfy policy."
+      },
+      {
+        "propertyId": "storage_policy_respected",
+        "status": "pass",
+        "details": "Storage effects satisfy policy."
+      },
+      {
+        "propertyId": "execution_mode_respected",
+        "status": "pass",
+        "details": "Execution mode constraints satisfied."
+      }
+    ]
+  }
+}
+

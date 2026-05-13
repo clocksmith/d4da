@@ -1,0 +1,74 @@
+{
+  "profileId": "intent_profile.workops.briefing.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:workops.briefing"
+  ],
+  "activatesByGoalVerbs": [
+    "brief",
+    "status",
+    "summarize"
+  ],
+  "activatesByObjectTypes": [
+    "meeting",
+    "standup",
+    "status"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "crm.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "workops.planner.compose",
+      "boost": 0.465
+    },
+    {
+      "componentId": "crm.state.track",
+      "boost": 0.43
+    },
+    {
+      "componentId": "dailybriefing.source.collect",
+      "boost": 0.395
+    },
+    {
+      "componentId": "dailybriefing.state.track",
+      "boost": 0.36
+    },
+    {
+      "componentId": "dailybriefing.xform.extract",
+      "boost": 0.325
+    },
+    {
+      "componentId": "state.crm.followup",
+      "boost": 0.29
+    },
+    {
+      "componentId": "workops.source.collect",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "crm.",
+      "dailybriefing.",
+      "planner.",
+      "workops."
+    ]
+  },
+  "requiredComponents": [
+    "crm.planner.compose",
+    "workops.planner.compose",
+    "crm.state.track",
+    "dailybriefing.source.collect"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "b569dd3a67227f0833c43a85a6b8ea979f61d5cf8bd5ca595f6403a83275e405"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:workops.briefing; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

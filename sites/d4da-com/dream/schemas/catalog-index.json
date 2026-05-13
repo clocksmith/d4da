@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/catalog-index.json",
+  "title": "CatalogIndex",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["indexVersion", "catalogId", "createdAt", "indexHash", "candidates"],
+  "properties": {
+    "indexVersion": { "type": "integer", "minimum": 1 },
+    "catalogId": { "type": "string", "minLength": 3 },
+    "createdAt": { "type": "string", "description": "Informational only; excluded from indexHash." },
+    "indexHash": { "$ref": "#/$defs/hash" },
+
+    "embedModelId": { "type": "string", "minLength": 1 },
+    "embedModelHash": { "$ref": "#/$defs/hash" },
+    "embeddingDim": { "type": "integer", "minimum": 1 },
+    "embeddingsPackedBase64": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Packed Float32LE vectors concatenated in candidates[] order."
+    },
+
+    "ann": {
+      "$ref": "#/$defs/ann",
+      "description": "Optional approximate-nearest-neighbor retrieval asset."
+    },
+
+    "retrieval": {
+      "$ref": "#/$defs/retrieval",
+      "description": "Optional retrieval-mode defaults for runtime selection."
+    },
+
+    "candidates": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/candidate" }
+    },
+
+    "partitions": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/partition" },
+      "description": "Optional precomputed partitions keyed by partitionKey."
+    }
+  },
+  "allOf": [
+    {
+      "if": { "required": ["embeddingsPackedBase64"] },
+      "then": { "required": ["embedModelId", "embedModelHash", "embeddingDim"] }
+    }
+  ],
+  "$defs": {
+    "hash": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidateId", "componentId", "version", "candidateText", "candidateTextHash"],
+      "properties": {
+        "candidateId": { "type": "string", "minLength": 3 },
+        "componentId": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "candidateText": { "type": "string", "minLength": 1 },
+        "candidateTextHash": { "$ref": "#/$defs/hash" }
+      }
+    },
+    "partition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidateIds"],
+      "properties": {
+        "descriptor": { "type": "string" },
+        "candidateIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 3 }
+        }
+      }
+    },
+    "ann": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheme", "centroidDim", "centroidsPackedBase64", "probeCount", "lists"],
+      "properties": {
+        "scheme": { "type": "string", "enum": ["centroid_ivf_v0"] },
+        "centroidDim": { "type": "integer", "minimum": 1 },
+        "centroidsPackedBase64": { "type": "string", "minLength": 1 },
+        "probeCount": { "type": "integer", "minimum": 1 },
+        "lists": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/annList" }
+        }
+      }
+    },
+    "annList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["centroidIndex", "candidateIds"],
+      "properties": {
+        "centroidIndex": { "type": "integer", "minimum": 0 },
+        "candidateIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 3 }
+        }
+      }
+    },
+    "retrieval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["bruteforce", "ann", "hybrid"] },
+        "hybrid": { "$ref": "#/$defs/hybrid" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "hybrid" } }, "required": ["mode"] },
+          "then": { "required": ["hybrid"] }
+        }
+      ]
+    },
+    "hybrid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["embeddingWeight", "lexicalWeight"],
+      "properties": {
+        "embeddingWeight": { "type": "number", "minimum": 0 },
+        "lexicalWeight": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

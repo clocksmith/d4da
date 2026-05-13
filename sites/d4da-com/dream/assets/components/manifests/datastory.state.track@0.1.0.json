@@ -1,0 +1,57 @@
+{
+  "componentId": "datastory.state.track",
+  "version": "0.1.0",
+  "displayName": "Datastory State Track",
+  "role": "state.track",
+  "description": "Tracks committed datastory plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "datastory",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "11794bb99c3ddb2ef6496cf7b2765cdb381d70c913a53c983536dd47f39aa3a7"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "datastory.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "datastory.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Store.Write",
+    "namespace:datastory",
+    "object:datastory",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:datastory",
+    "tag:dream",
+    "tag:state"
+  ]
+}

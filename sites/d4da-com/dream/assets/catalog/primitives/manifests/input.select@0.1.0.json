@@ -1,0 +1,61 @@
+{
+  "primitiveId": "input.select",
+  "version": "0.1.0",
+  "displayName": "Select",
+  "description": "Dropdown select.",
+  "tags": [
+    "input"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8f8ec7625de0e806e639749fcc0064cb70d884e266cc8d9ab12e7365a279f0f5"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "array",
+          "description": "Selectable options.",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Display label."
+              },
+              "value": {
+                "type": "string",
+                "description": "Option value."
+              }
+            }
+          },
+          "default": []
+        },
+        "value": {
+          "type": "string",
+          "description": "Currently selected value.",
+          "default": ""
+        },
+        "label": {
+          "type": "string",
+          "description": "Accessible label for the select.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "options": [],
+      "value": "",
+      "label": ""
+    }
+  }
+}

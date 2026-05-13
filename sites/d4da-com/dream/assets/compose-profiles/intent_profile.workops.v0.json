@@ -1,0 +1,54 @@
+{
+  "profileId": "intent_profile.workops.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:workops.coordinate"
+  ],
+  "activatesByGoalVerbs": [
+    "standup",
+    "retro",
+    "plan",
+    "sync"
+  ],
+  "activatesByObjectTypes": [
+    "standup",
+    "retro",
+    "sprint",
+    "meeting"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "workops.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "workops.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "workops.planner.compose",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "workops.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "workops.source.collect",
+    "workops.xform.extract",
+    "workops.planner.compose"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "ed01de7c2fc2660f71360f7c1f6da500aefa28cf785af5bd26f194ef7428572a"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the workops family. Compose-time injection only."
+  }
+}

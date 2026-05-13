@@ -1,0 +1,240 @@
+{
+  "policyId": "policy_template.event.plan.coordinate.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 1048576,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Capture_Photo",
+      "description": "Allow Capture.Photo for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Capture.Photo"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Clipboard_Read",
+      "description": "Allow Clipboard.Read for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Clipboard.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Contact_Pick",
+      "description": "Allow Contact.Pick for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Contact.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.File_Save",
+      "description": "Allow File.Save for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "File.Save"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Location_Now",
+      "description": "Allow Location.Now for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Location.Now"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Notify",
+      "description": "Allow Notify for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Notify_System",
+      "description": "Allow Notify.System for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Notify.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Pack_Import",
+      "description": "Allow Pack.Import for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Pack.Import"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Provider_Read",
+      "description": "Allow Provider.Read for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Provider.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Share_Handoff",
+      "description": "Allow Share.Handoff for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Share.Handoff"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Share_System",
+      "description": "Allow Share.System for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Share.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Speech_Speak",
+      "description": "Allow Speech.Speak for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Speech.Speak"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:event.plan.coordinate.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:event.plan.coordinate.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:event.plan.coordinate",
+    "riskClass": "medium",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.Photo",
+      "Capture.SpeechRecognize",
+      "Clipboard.Read",
+      "Compute.Run",
+      "Contact.Pick",
+      "File.Pick",
+      "File.Save",
+      "Location.Now",
+      "Net.Fetch",
+      "Notify",
+      "Notify.System",
+      "Pack.Import",
+      "Provider.Read",
+      "Share.Handoff",
+      "Share.System",
+      "Speech.Speak",
+      "Store.Read",
+      "Store.Write",
+      "UI.Patch"
+    ],
+    "intentTypeId": "event.plan.coordinate",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "88e6647176814003f7e419f040ba15050f49f13ec1218303ac5a2c06d2e73e96"
+    }
+  }
+}

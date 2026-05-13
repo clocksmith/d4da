@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "policyId": "dream.model-backed-claim.v0",
+  "createdAt": "2026-05-08T00:00:00.000Z",
+  "description": "Single source of truth for what Dream is allowed to publicly claim, what fallback policy applies per run mode, and which gates must pass before claiming gpuModelBackedPath=true. Enforced by scripts/gate-product-claims.js. Verified runtime state comes from buildRuntimeModelReport / evaluateModelBackedRuntimePolicy.",
+  "runClassOrder": [
+    "incomplete_model_path",
+    "baseline_cpu",
+    "degraded_cpu_fallback",
+    "gpu_encoded_cpu_composed",
+    "gpu_model_backed"
+  ],
+  "claimsByRunClass": {
+    "gpu_encoded_cpu_composed": {
+      "approvedClaims": [
+        {
+          "claimId": "intent_to_ui_experience",
+          "text": "Dream composes UIs from user intent using a verified pipeline (intent -> bridge -> synthesis -> compose -> UI)."
+        },
+        {
+          "claimId": "verified_pipeline_with_receipts",
+          "text": "Dream uses local model artifacts with runtime receipts."
+        },
+        {
+          "claimId": "embedding_neural",
+          "text": "Dream uses a WebGPU transformer (EmbeddingGemma) for query embedding.",
+          "requiredCaveat": "Generative composition stages currently run on CPU; the GPU-primary path is in progress."
+        },
+        {
+          "claimId": "matrix_visibility",
+          "text": "The current runtime matrix reports backend per stage."
+        },
+        {
+          "claimId": "gpu_primary_in_progress",
+          "text": "GPU-primary path is in progress."
+        }
+      ],
+      "blockedClaims": [
+        "gpu_primary_generative_composition",
+        "model_backed_ui_composition",
+        "fully_gpu_backed"
+      ]
+    },
+    "gpu_model_backed": {
+      "approvedClaims": [
+        {
+          "claimId": "gpu_primary_generative_composition",
+          "text": "Generative composition stages (bridge, synthesis, compose, UI composer) all execute as WebGPU tensor models with no CPU fallback for product runs."
+        },
+        {
+          "claimId": "model_backed_ui_composition",
+          "text": "UI composition uses a real WebGPU graph generator, not template lookup."
+        },
+        {
+          "claimId": "fully_gpu_backed",
+          "text": "Dream's primary product path is fully model-backed on WebGPU."
+        }
+      ],
+      "blockedClaims": []
+    }
+  },
+  "phrasingControls": {
+    "alwaysApproved": [
+      "Dream uses local model artifacts with runtime receipts.",
+      "GPU-primary path is in progress.",
+      "Current runtime matrix reports backend per stage."
+    ],
+    "requiresGpuModelBackedPath": [
+      "fully GPU-backed",
+      "GPU-primary generative composition",
+      "all model stages run on GPU",
+      "model-backed UI composition"
+    ],
+    "blockedAlways": [
+      "GPU-only Dream",
+      "no CPU code paths"
+    ],
+    "scanPaths": [
+      "docs/",
+      "app/",
+      "core/",
+      "tests/fixtures/pipeline-reports/"
+    ],
+    "scanFileGlobs": ["**/*.md", "**/*.html", "**/*.txt"]
+  },
+  "fallbackByRunMode": {
+    "product": {
+      "fallbackPolicy": "blocked",
+      "modelBackedClaimAllowed": true,
+      "rationale": "Product runs make the gpu_model_backed claim. Any CPU fallback violates that claim and must hard-error.",
+      "requiredReceiptOnFallback": null
+    },
+    "ci": {
+      "fallbackPolicy": "blocked",
+      "modelBackedClaimAllowed": true,
+      "rationale": "CI must catch any path that would silently degrade in product. Mirrors product policy exactly.",
+      "requiredReceiptOnFallback": null
+    },
+    "promotion": {
+      "fallbackPolicy": "blocked",
+      "modelBackedClaimAllowed": true,
+      "rationale": "Promotion runs (trained -> accepted_not_default -> shadow_default -> default) must execute on GPU; a fallback during promotion invalidates the gate.",
+      "requiredReceiptOnFallback": null
+    },
+    "shadow_default": {
+      "fallbackPolicy": "blocked",
+      "modelBackedClaimAllowed": true,
+      "rationale": "Shadow runs are the immediate predecessor to default and must mirror product backend exactly.",
+      "requiredReceiptOnFallback": null
+    },
+    "dev": {
+      "fallbackPolicy": "allowed_degraded",
+      "modelBackedClaimAllowed": false,
+      "rationale": "Dev/local runs prioritize iteration speed. CPU fallback is permitted; the receipt records runClass=degraded_cpu_fallback so the developer sees the degradation.",
+      "requiredReceiptOnFallback": {
+        "gpuModelBackedPath": false,
+        "runClass": "degraded_cpu_fallback",
+        "promotionEligible": false
+      }
+    },
+    "local": {
+      "fallbackPolicy": "allowed_degraded",
+      "modelBackedClaimAllowed": false,
+      "rationale": "Engineers running Dream on a laptop without WebGPU still get a working pipeline; the run cannot be promoted.",
+      "requiredReceiptOnFallback": {
+        "gpuModelBackedPath": false,
+        "runClass": "degraded_cpu_fallback",
+        "promotionEligible": false
+      }
+    },
+    "diagnostic": {
+      "fallbackPolicy": "allowed_degraded",
+      "modelBackedClaimAllowed": false,
+      "rationale": "Diagnostic runs (manual replay, debugging, recorded sessions) prioritize executability. CPU fallback is permitted with a degraded-fallback receipt.",
+      "requiredReceiptOnFallback": {
+        "gpuModelBackedPath": false,
+        "runClass": "degraded_cpu_fallback",
+        "promotionEligible": false
+      }
+    },
+    "eval": {
+      "fallbackPolicy": "allowed_degraded",
+      "modelBackedClaimAllowed": false,
+      "rationale": "Eval workflows include CPU baselines as controls. The CPU baseline is the comparison target; it must be runnable.",
+      "requiredReceiptOnFallback": {
+        "gpuModelBackedPath": false,
+        "runClass": "degraded_cpu_fallback",
+        "promotionEligible": false
+      }
+    }
+  },
+  "selectionRule": "DREAM_RUNTIME_ENV environment variable selects the run mode; defaults to 'dev' when unset.",
+  "requiredGatesForGpuModelBackedPath": [
+    {
+      "gateId": "verify-model-backed-runtime",
+      "command": "npm run verify:model-backed-runtime",
+      "rationale": "Manifests, runtime kinds, and shape proofs must classify the run as gpu_model_backed."
+    },
+    {
+      "gateId": "gate:bridge-gpu",
+      "command": "npm run gate:bridge-gpu",
+      "rationale": "Bridge GPU artifact + acceptance summary must exist."
+    },
+    {
+      "gateId": "gate:synthesis-gpu",
+      "command": "npm run gate:synthesis-gpu",
+      "rationale": "Synthesis GPU artifact + acceptance summary must exist."
+    },
+    {
+      "gateId": "gate:compose-ebrm-gpu",
+      "command": "npm run gate:compose-ebrm-gpu",
+      "rationale": "Compose/EBRM GPU artifact + interactive holdout acceptance must exist."
+    },
+    {
+      "gateId": "gate:ui-composer-gpu",
+      "command": "npm run gate:ui-composer-gpu",
+      "rationale": "UI composer GPU artifact + interactive holdout + rendered fixtures must exist."
+    },
+    {
+      "gateId": "gate:interactive-learning",
+      "command": "npm run gate:interactive-learning",
+      "rationale": "Before/after interactive holdout must show no regression."
+    },
+    {
+      "gateId": "gate:model-backed-e2e",
+      "command": "npm run gate:model-backed-e2e",
+      "rationale": "Orchestrator: passes only when every primary stage is GPU-backed."
+    }
+  ],
+  "currentRunClassSource": "scripts/verify-model-backed-path.js (modelBackedPolicy.runClass)",
+  "notes": [
+    "Adding a new claim is policy work; it must declare the minimum runClass and pass review.",
+    "phrasingControls.requiresGpuModelBackedPath listed phrases must not appear in any user-visible string while runClass != gpu_model_backed; gate:product-claims --scan enforces this.",
+    "Adding a new run mode is policy work; do not introduce env names ad hoc in code.",
+    "Receipts always record fallback when it triggers, regardless of whether the policy allowed it; that record is the audit trail."
+  ]
+}

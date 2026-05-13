@@ -1,0 +1,71 @@
+{
+  "profileId": "intent_profile.civic.parking.find.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:civic.parking.find"
+  ],
+  "activatesByGoalVerbs": [
+    "find",
+    "park"
+  ],
+  "activatesByObjectTypes": [
+    "lot",
+    "meter",
+    "parking",
+    "spot"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "parking.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "parking.xform.extract",
+      "boost": 0.465
+    },
+    {
+      "componentId": "parking.xform.score",
+      "boost": 0.43
+    },
+    {
+      "componentId": "weather.source.collect",
+      "boost": 0.395
+    },
+    {
+      "componentId": "parking.action.handoff",
+      "boost": 0.36
+    },
+    {
+      "componentId": "parking.planner.compose",
+      "boost": 0.325
+    },
+    {
+      "componentId": "shopping.action.handoff",
+      "boost": 0.29
+    },
+    {
+      "componentId": "weather.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "parking."
+    ]
+  },
+  "requiredComponents": [
+    "parking.source.collect",
+    "parking.xform.extract",
+    "parking.xform.score",
+    "weather.source.collect"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "64f9dd30a756251c23bfc52e9ef3051ad61b8dfdbb39463978e0cb211cc9f3cc"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:civic.parking.find; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

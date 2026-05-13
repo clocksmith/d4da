@@ -1,0 +1,50 @@
+{
+  "componentId": "source.transcript.import",
+  "version": "0.1.0",
+  "displayName": "Transcript Import",
+  "description": "Loads transcript artifacts for summarization/caption workflows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "transcript",
+    "source",
+    "local"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "c9955f1e670ad824b38e2cb31f17a7789701585b6330a68339a1e2e1631051b7"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "transcript",
+      "direction": "out",
+      "type": "transcript.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Read",
+    "namespace:import",
+    "namespace:transcript",
+    "object:import",
+    "object:transcript",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:local",
+    "tag:source",
+    "tag:transcript"
+  ]
+}

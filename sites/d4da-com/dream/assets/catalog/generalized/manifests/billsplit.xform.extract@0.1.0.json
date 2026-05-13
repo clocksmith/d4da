@@ -1,0 +1,54 @@
+{
+  "componentId": "billsplit.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Billsplit Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured billsplit signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "billsplit",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "dc41cab9ba8b1a27e0824065a0870645f9a5810a1499e3f03d785626996f7689"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "billsplit.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "billsplit.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:billsplit",
+    "object:billsplit",
+    "role:xform.extract",
+    "tag:billsplit",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:xform"
+  ]
+}

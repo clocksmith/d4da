@@ -1,0 +1,147 @@
+{
+  "modelId": "dream-synthesis-mixer-gpu-v1",
+  "runtimeKind": "webgpu_tensor_diffusion",
+  "runnerId": "dream.webgpu.synthesis-diffusion.v0",
+  "runnerVersion": "v0",
+  "opSet": {
+    "name": "dream.webgpu.opset",
+    "version": "v0"
+  },
+  "backendRequirement": "webgpu_required",
+  "backend": "webgpu",
+  "tensorNames": [
+    "denoiser.layer0.weight",
+    "denoiser.layer0.bias",
+    "denoiser.layer1.weight",
+    "denoiser.layer1.bias",
+    "denoiser.layer2.weight",
+    "denoiser.layer2.bias"
+  ],
+  "tensorShapes": {
+    "denoiser.layer0.weight": [
+      192,
+      60
+    ],
+    "denoiser.layer0.bias": [
+      192
+    ],
+    "denoiser.layer1.weight": [
+      128,
+      192
+    ],
+    "denoiser.layer1.bias": [
+      128
+    ],
+    "denoiser.layer2.weight": [
+      40,
+      128
+    ],
+    "denoiser.layer2.bias": [
+      40
+    ]
+  },
+  "tensorOffsets": {
+    "denoiser.layer0.weight": {
+      "offset": 0,
+      "lengthBytes": 46080,
+      "dtype": "fp32"
+    },
+    "denoiser.layer0.bias": {
+      "offset": 46080,
+      "lengthBytes": 768,
+      "dtype": "fp32"
+    },
+    "denoiser.layer1.weight": {
+      "offset": 46848,
+      "lengthBytes": 98304,
+      "dtype": "fp32"
+    },
+    "denoiser.layer1.bias": {
+      "offset": 145152,
+      "lengthBytes": 512,
+      "dtype": "fp32"
+    },
+    "denoiser.layer2.weight": {
+      "offset": 145664,
+      "lengthBytes": 20480,
+      "dtype": "fp32"
+    },
+    "denoiser.layer2.bias": {
+      "offset": 166144,
+      "lengthBytes": 160,
+      "dtype": "fp32"
+    }
+  },
+  "inputSchemaHash": "78eb2eeb983918906e6d622bc5633891cc96c2969f28a82cf2bf424158f9df05",
+  "featureSchemaHash": "402fca78f77165af5283d7141b08a4fc81f604b9269b6ad3d6e22265105f1ee6",
+  "outputSchemaHash": "402fca78f77165af5283d7141b08a4fc81f604b9269b6ad3d6e22265105f1ee6",
+  "conditionSchemaHash": "acdac89aab723389edb74f5cffaf5f66489d31979c66028b8f70a861cddbc9c5",
+  "parameterCount": 41576,
+  "macsPerInvocation": 41216,
+  "dtype": "fp32",
+  "quantization": "none",
+  "weightHashes": {
+    "denoiser.layer0.weight": "862008a23fd4cb0fdbbac3a5c03b36cea60d002da76ab747cf0a196e309c98df",
+    "denoiser.layer0.bias": "1e893d706132ba24e90343c560c2f2c2fb307e38dce3615d546ab55d7b6dfb31",
+    "denoiser.layer1.weight": "1201a83e880c687bbef573a5daf0b21dc5c0e1d63d0c096a451e61806293c551",
+    "denoiser.layer1.bias": "0ddc55d113e6364e6f9d8ac22216e1ec5da4866188b8ce839ef887b81482bb57",
+    "denoiser.layer2.weight": "62548dc4c54f068a0895996178c2e6d62f1a2ca232e627eec7761f57952a8b16",
+    "denoiser.layer2.bias": "061af102178fd85043ae29b3021c31b88c6fbb565efda6fb031097db5777d72e"
+  },
+  "trainingCorpusHash": "ba9f30a767b9ee7372968b868fd1dee50dada5cdc75d3c529f503e73146e7a5c",
+  "seedPolicy": {
+    "trainingSeed": 42,
+    "samplingSeed": null,
+    "samplingPolicy": "candidate_seeded"
+  },
+  "batchingPolicy": {
+    "kind": "dynamic",
+    "size": null,
+    "maxSize": 1024
+  },
+  "sampler": {
+    "type": "iterative_neural_x0",
+    "objective": "predict_x0",
+    "scheduleType": "vp",
+    "timesteps": [
+      0.85,
+      0.6,
+      0.35,
+      0.15
+    ],
+    "blend": 0.65,
+    "initNoiseScale": 0.12
+  },
+  "architecture": {
+    "kind": "mlp_v0",
+    "activation": "silu",
+    "layerDims": [
+      60,
+      192,
+      128,
+      40
+    ],
+    "featureDim": 40,
+    "conditionDim": 19,
+    "timestepDim": 1
+  },
+  "fallbackPolicy": "blocked",
+  "requiredForModelBackedRun": true,
+  "productIntelligenceClaim": true,
+  "maySatisfyModelBackedPolicy": true,
+  "role": "primary_synthesis_denoiser",
+  "headRole": "synthesis_rank",
+  "modelFamily": "synthesis-mixer",
+  "modelType": "webgpu-tensor-diffusion",
+  "createdAt": "2026-05-08T00:00:00.000Z",
+  "sourceArtifact": {
+    "modelId": "dream-synthesis-mixer-diffusion-v0",
+    "role": "cpu_baseline",
+    "note": "MLP denoiser weights ported verbatim from synthesis-mixer-diffusion-v0/model.json diffusionHeads.denoiserX0; numerical parity asserted in tests/synthesis-gpu-parity.test.js."
+  },
+  "tensorsBinPath": "tensors.bin",
+  "tensorsBinSha256": "31f00c5001357bda389628de1ff33438a250150d69b940cee53896342539c6b8",
+  "tensorsBinSizeBytes": 166304,
+  "artifactHash": "da5d4f2e9c41de335a5fefbf1375c62e6e3916321040b7a53860c16c659510b7",
+  "modelHash": "da5d4f2e9c41de335a5fefbf1375c62e6e3916321040b7a53860c16c659510b7"
+}

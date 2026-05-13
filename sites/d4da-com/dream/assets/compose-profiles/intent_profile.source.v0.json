@@ -1,0 +1,41 @@
+{
+  "profileId": "intent_profile.source.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:source.collect"
+  ],
+  "activatesByGoalVerbs": [
+    "collect",
+    "gather"
+  ],
+  "activatesByObjectTypes": [
+    "source",
+    "input"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "source.weather",
+      "boost": 0.5
+    },
+    {
+      "componentId": "source.news",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "source."
+  },
+  "requiredComponents": [
+    "source.weather",
+    "source.news"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "1a4ad781edc4cf99f2bcd1c48ae184be523245e0258c608ede46f6815249f423"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the source family."
+  }
+}

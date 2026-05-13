@@ -1,0 +1,164 @@
+{
+  "taskContract": {
+    "contractId": "tc_fixture_selection_v0",
+    "revisionRef": {
+      "sessionId": "fixture-selection",
+      "revision": 1
+    },
+    "createdAt": "2026-02-22T00:00:00.000Z",
+    "goal": "fixture intent",
+    "workflowArchetype": "plan_coordinate_share",
+    "domainTags": [],
+    "requiredCaps": [
+      {
+        "family": "store",
+        "weight": 0.9,
+        "effectTypes": ["Store.Write"]
+      }
+    ],
+    "optionalCaps": [],
+    "stateSlots": [
+      {
+        "slotId": "intent.plan",
+        "role": "state"
+      }
+    ],
+    "actionSlots": [],
+    "dataDeps": [],
+    "riskLevel": "strict",
+    "uxMode": "interactive_edit",
+    "designIntent": {
+      "archetype": "dashboard",
+      "density": 0.58,
+      "layoutBias": "balanced",
+      "tone": "assistive",
+      "primaryAction": "run"
+    },
+    "seedConstraints": {
+      "latencyBudgetMs": 900
+    },
+    "confidence": 0.8,
+    "uncertainty": {
+      "intent": 0.2,
+      "capability": 0.2,
+      "overall": 0.2
+    },
+    "provenance": {
+      "sources": [
+        {
+          "kind": "fixture",
+          "id": "selection-priors-to-compose.v0",
+          "hash": {
+            "alg": "sha256",
+            "hex": "6666666666666666666666666666666666666666666666666666666666666666"
+          }
+        }
+      ],
+      "outputHash": {
+        "alg": "sha256",
+        "hex": "7777777777777777777777777777777777777777777777777777777777777777"
+      }
+    }
+  },
+  "intentPosterior": {
+    "posteriorId": "intent_fixture_selection_v0",
+    "createdAt": "2026-02-22T00:00:00.000Z",
+    "intentText": "fixture intent",
+    "intentTextHash": {
+      "alg": "sha256",
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "queryEmbedding": [
+      0.31,
+      -0.14,
+      0.08,
+      0.52,
+      -0.21,
+      0.19,
+      0.04,
+      0.11
+    ],
+    "embedding": {
+      "embedModelId": "dream-test-embed-v0",
+      "embedModelHash": {
+        "alg": "sha256",
+        "hex": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "queryEmbeddingHash": {
+        "alg": "sha256",
+        "hex": "3333333333333333333333333333333333333333333333333333333333333333"
+      },
+      "promptHash": {
+        "alg": "sha256",
+        "hex": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    },
+    "controls": {
+      "density": 0.58,
+      "latencyBudgetMs": 900,
+      "layoutBias": "balanced",
+      "tone": "assistive",
+      "interactionLevel": "medium",
+      "riskStrictness": "strict"
+    },
+    "atoms": [
+      {
+        "atomId": "intent.plan",
+        "probability": 0.92
+      }
+    ],
+    "capabilityRequirements": [
+      {
+        "effectType": "Store.Write",
+        "required": true,
+        "weight": 0.9
+      }
+    ],
+    "uncertainty": {
+      "intent": 0.2,
+      "capability": 0.2,
+      "overall": 0.2
+    },
+    "semanticFeatures": {
+      "dim": 8,
+      "norm": 0.718053,
+      "embeddingPrefix": [
+        0.31,
+        -0.14,
+        0.08,
+        0.52,
+        -0.21,
+        0.19,
+        0.04,
+        0.11
+      ]
+    },
+    "provenance": {
+      "embedModelId": "dream-test-embed-v0",
+      "embedModelHash": {
+        "alg": "sha256",
+        "hex": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "iphSchemaVersion": 1,
+      "iphModelId": "intent-controls-fixture-v0",
+      "iphModelHash": {
+        "alg": "sha256",
+        "hex": "4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      "iphInference": {
+        "mode": "fixture",
+        "samplerType": "none",
+        "scheduleType": "none",
+        "steps": 1,
+        "outputHash": {
+          "alg": "sha256",
+          "hex": "5555555555555555555555555555555555555555555555555555555555555555"
+        }
+      },
+      "promptHash": {
+        "alg": "sha256",
+        "hex": "2222222222222222222222222222222222222222222222222222222222222222"
+      }
+    }
+  }
+}

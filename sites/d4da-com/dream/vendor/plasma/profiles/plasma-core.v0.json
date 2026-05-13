@@ -1,0 +1,15 @@
+{
+  "profileId": "plasma-core.v0",
+  "version": "0.0.1",
+  "description": "Bootstrap conformance profile for Plasma meshes.",
+  "requiredCapabilities": [
+    "intent.map",
+    "logic.validate",
+    "transformation.state_to_state",
+    "evaluation.score",
+    "memory.read_write",
+    "optimizer.update",
+    "portal.nested_mesh"
+  ],
+  "optionalCapabilities": []
+}

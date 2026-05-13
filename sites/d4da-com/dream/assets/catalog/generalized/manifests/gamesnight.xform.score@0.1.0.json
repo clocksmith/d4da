@@ -1,0 +1,62 @@
+{
+  "componentId": "gamesnight.xform.score",
+  "version": "0.1.0",
+  "displayName": "Gamesnight Score",
+  "role": "xform.score",
+  "description": "Scores gamesnight signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "gamesnight",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "5580ef644fd9a219663d5a9e90ff09acf2725cfaddf18ce8620bfb4921ba6669"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "gamesnight.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "gamesnight.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:gamesnight",
+    "object:gamesnight",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:gamesnight",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

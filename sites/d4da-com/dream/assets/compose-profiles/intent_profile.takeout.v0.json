@@ -1,0 +1,58 @@
+{
+  "profileId": "intent_profile.takeout.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:takeout.order"
+  ],
+  "activatesByGoalVerbs": [
+    "order",
+    "takeout",
+    "delivery"
+  ],
+  "activatesByObjectTypes": [
+    "takeout",
+    "delivery",
+    "food",
+    "order"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "takeout.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "takeout.xform.score",
+      "boost": 0.5
+    },
+    {
+      "componentId": "takeout.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "takeout.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "takeout.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "takeout.source.collect",
+    "takeout.xform.score",
+    "takeout.planner.compose",
+    "takeout.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "aa132ef1b08d451b41f5f3f7a51afbfb724e2ecb6f516ad97de683e7bc7c9052"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the takeout family. Compose-time injection only."
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "componentId": "microscheduler.xform.score",
+  "version": "0.1.0",
+  "displayName": "Microscheduler Score",
+  "role": "xform.score",
+  "description": "Scores microscheduler signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "microscheduler",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "33fd9db1e1d51b723b2867b9d392c94b5b42abe6505210bff48b4fbdf6a0cd51"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "microscheduler.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "microscheduler.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:microscheduler",
+    "object:microscheduler",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:microscheduler",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

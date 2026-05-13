@@ -1,0 +1,55 @@
+{
+  "componentId": "translation.state.track",
+  "version": "0.1.0",
+  "displayName": "Translation State Track",
+  "role": "state.track",
+  "description": "Tracks committed translation plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "translation",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8c739ef68f913ea5ccdfeb2a5ce616f23974129fcb41b65cca981e1f54834565"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "translation.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "translation.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "UI.Patch"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:translation",
+    "object:translation",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:state",
+    "tag:translation"
+  ]
+}

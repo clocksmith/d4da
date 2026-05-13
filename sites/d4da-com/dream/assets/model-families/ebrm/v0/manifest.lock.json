@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "familyId": "ebrm",
+  "version": "v0",
+  "updatedAt": "2026-05-10",
+  "ownedArtifacts": [
+    {
+      "artifactId": "runtime.ebrm.doppler_manifest_v0",
+      "path": "assets/models/ebrm-diffusion-v0/manifest.json",
+      "sha256": "53ed9fff83c6f271cf360a7ab1899d98f1f7de953c7fc16733b26c3f824c1c0d",
+      "class": "runtime-model",
+      "role": "default runtime compose energy package"
+    },
+    {
+      "artifactId": "runtime.ebrm.diffusion_model_v0",
+      "path": "assets/models/ebrm-diffusion-v0/model.json",
+      "sha256": "6ed0e5e70a1d0d79d4e86b3b526a5848431f65d6f09dac4d8c79a6d46dce05e2",
+      "class": "runtime-model",
+      "role": "training/eval diffusion EBRM artifact"
+    },
+    {
+      "artifactId": "runtime.ebrm.linear_model_v0",
+      "path": "assets/models/ebrm-linear-v0/model.json",
+      "sha256": "0bf69a270af8e5b6fe96cd5516a40fe038afc071e3fa4608eb23d998c8aee8ff",
+      "class": "runtime-model",
+      "role": "non-default linear EBRM artifact"
+    },
+    {
+      "artifactId": "train_export.ebrm.pairs_v0",
+      "path": "assets/training/energy/exports/diffusion-bundle-v0/ebrm.pairs.jsonl",
+      "sha256": "29027a8418ff81198205fe496b57396368a4f89f77f45360acb5a44d9a0abbbb",
+      "class": "training-output",
+      "role": "EBRM pair export"
+    },
+    {
+      "artifactId": "train_export.ebrm.tuples_manifest_v0",
+      "path": "assets/training/energy/exports/diffusion-bundle-v0/ebrm-diffusion.tuples.shards.json",
+      "sha256": "ee5a3d1a313aa270501d909ec240a7cf8f63cd22ce5e875fc3d81d6542ac090c",
+      "class": "training-output",
+      "role": "EBRM diffusion tuple shard manifest"
+    },
+    {
+      "artifactId": "goldens.compose.v0",
+      "path": "assets/model-families/ebrm/v0/goldens/compose/v0/MANIFEST.json",
+      "sha256": "6ab946715945c1f0818d4b53797b28c020bc618af2e9e0a60747e126977b3d78",
+      "class": "golden-suite",
+      "role": "compose runtime contract suite"
+    },
+    {
+      "artifactId": "train.compose.manual_curation_pairs_v0",
+      "path": "assets/training/energy/manual-curation/v0/compose.extra.pairs.v0.jsonl",
+      "sha256": "fd9d81b155bb760e94649f2ca0353b1f068e63a28dc11194cacb4add00e20c47",
+      "class": "training-input",
+      "role": "hand-curated compose preference pairs"
+    },
+    {
+      "artifactId": "runtime.ebrm.gpu_v1_manifest",
+      "path": "assets/models/ebrm-gpu-v1/manifest.json",
+      "sha256": "f476a204083619fe959f4e6584d87e7618df09629ff2d64a3f23890b6652f770",
+      "class": "runtime-model",
+      "role": "WebGPU energy reranker for compose stage"
+    },
+    {
+      "artifactId": "runtime.ebrm.gpu_v1_tensors",
+      "path": "assets/models/ebrm-gpu-v1/tensors.bin",
+      "sha256": "7dd80877b0ae8f0c16e171eda8dc83815e2566a623864f5f5e232b9d5db544cb",
+      "class": "runtime-model",
+      "role": "WebGPU energy reranker tensors.bin"
+    }
+  ],
+  "sharedArtifacts": [
+    {
+      "artifactId": "train.energy.catalog_v0",
+      "path": "assets/training/energy/catalog.v0.json",
+      "sha256": "53f5e9ac95044aa21dcba407a3dac2b2fe1b97f4a422047788d642de95765044",
+      "class": "training-input",
+      "role": "global training catalog"
+    },
+    {
+      "artifactId": "train.generalized.cases_manifest_v0",
+      "path": "assets/training/energy/generalized/cases.v0.shards.json",
+      "sha256": "c4a95369da5cba889711133474e0f6caa75e8ec231e69c6663ac78036d01f267",
+      "class": "training-input",
+      "role": "shared generalized training corpus"
+    },
+    {
+      "artifactId": "train_export.diffusion_bundle_manifest_v0",
+      "path": "assets/training/energy/exports/diffusion-bundle-v0/manifest.json",
+      "sha256": "56accf6f2fced7a5df3312cc2c9ed34f86d198a92845b8df6d3468e4ced41b2c",
+      "class": "training-output",
+      "role": "shared diffusion bundle manifest"
+    }
+  ],
+  "ownedDirectories": [
+    "assets/model-families/ebrm/v0/goldens/compose"
+  ],
+  "notes": [
+    "EBRM family owns compose-stage runtime artifacts and EBRM training exports.",
+    "Generalized corpus is shared and hash-locked.",
+    "Compose golden suite is owned by this family."
+  ]
+}

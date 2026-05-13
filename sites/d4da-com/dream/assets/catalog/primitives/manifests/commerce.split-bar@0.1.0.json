@@ -1,0 +1,57 @@
+{
+  "primitiveId": "commerce.split-bar",
+  "version": "0.1.0",
+  "displayName": "Split Bar",
+  "description": "Horizontal proportional bar showing per-payer share of a total amount.",
+  "tags": [
+    "commerce",
+    "domain"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "c84236a09cf6f3e8e53be07bbd85a164b993bc7bfc8a90fd3fb1d9a8797e0bd9"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shares": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "payer": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              },
+              "color": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "payer",
+              "amount"
+            ]
+          }
+        },
+        "currency": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "shares"
+      ]
+    },
+    "defaults": {
+      "shares": [],
+      "currency": "USD"
+    }
+  }
+}

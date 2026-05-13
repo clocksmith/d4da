@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/theme-selection.json",
+  "title": "ThemeSelection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "selectedAt",
+    "spaceId",
+    "selectedThemeId",
+    "selectedTheme",
+    "selectionReason",
+    "ranking",
+    "outputHash"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "selectedAt": { "type": "string" },
+    "spaceId": { "type": "string", "minLength": 1 },
+    "spaceHash": { "$ref": "#/$defs/hashRef" },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["modelType", "modelId"],
+      "properties": {
+        "modelType": { "type": "string" },
+        "modelId": { "type": "string", "minLength": 1 },
+        "modelHash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "selectedThemeId": { "type": "string", "minLength": 1 },
+    "selectedTheme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["themeId", "tokens"],
+      "properties": {
+        "themeId": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" },
+        "axisValues": {
+          "type": "object",
+          "patternProperties": {
+            "^[a-zA-Z0-9_.-]+$": { "type": "number", "minimum": 0, "maximum": 1 }
+          },
+          "additionalProperties": false
+        },
+        "tokens": {
+          "type": "object",
+          "minProperties": 1,
+          "patternProperties": {
+            "^--[a-zA-Z0-9_-]+$": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "selectionReason": { "type": "string", "enum": ["max_score", "user_override"] },
+    "preferences": { "type": "object" },
+    "intentTargets": {
+      "type": "object",
+      "patternProperties": {
+        "^[a-zA-Z0-9_.-]+$": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "ranking": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["themeId", "score", "probability"],
+        "properties": {
+          "themeId": { "type": "string", "minLength": 1 },
+          "label": { "type": "string" },
+          "score": { "type": "number" },
+          "probability": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "featureIds": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "selectedFeatureVectorHash": { "$ref": "#/$defs/hashRef" },
+    "outputHash": { "$ref": "#/$defs/hashRef" }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

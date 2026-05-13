@@ -1,0 +1,42 @@
+{
+  "componentId": "invite.viewer",
+  "version": "0.1.0",
+  "displayName": "Invite Preview",
+  "description": "Previews the invite/flyer export artifact.",
+  "tags": [
+    "dream",
+    "creative-invite-export",
+    "ui"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "4898dc2b9bbfa6f960b5f0dc9d1f226b58e0d82c73e4989a6f3034a8bd864435"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "export",
+      "direction": "in",
+      "type": "export.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": []
+  },
+  "partsCovered": [
+    "namespace:invite",
+    "namespace:viewer",
+    "object:invite",
+    "object:viewer",
+    "tag:creative_invite_export",
+    "tag:dream",
+    "tag:ui"
+  ]
+}

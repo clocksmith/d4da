@@ -1,0 +1,8019 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-03-12T00:00:00.000Z",
+  "extractorVersion": "0.1.0",
+  "templates": [
+    {
+      "componentId": "action.checkout.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Checkout Handoff"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "action.message.draft",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Message Draft"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "billsplit.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Billsplit Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "billsplit.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Billsplit Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "billsplit.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Billsplit Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "billsplit.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Billsplit State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "billsplit.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Billsplit Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "billsplit.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Billsplit Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "captions.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Captions Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "captions.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Captions Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "captions.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Captions Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "captions.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Captions State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "captions.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Captions Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "captions.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Captions Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "commute.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Commute Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "commute.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Commute Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "commute.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Commute Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "commute.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Commute State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "commute.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Commute Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "commute.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Commute Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "couplesnight.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Couplesnight Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "couplesnight.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Couplesnight Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "couplesnight.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Couplesnight Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "couplesnight.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Couplesnight State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "couplesnight.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Couplesnight Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "couplesnight.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Couplesnight Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "creator.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Creator Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "creator.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Creator Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "creator.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Creator Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "creator.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Creator State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "creator.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Creator Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "creator.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Creator Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "crm.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Crm Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "crm.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Crm Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "crm.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Crm Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "crm.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Crm State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "crm.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Crm Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "crm.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Crm Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "dailybriefing.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Dailybriefing Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "dailybriefing.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Dailybriefing Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "dailybriefing.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Dailybriefing Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "dailybriefing.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Dailybriefing State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "dailybriefing.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Dailybriefing Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "dailybriefing.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Dailybriefing Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "data.chart",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 2,
+              "text": "Chart"
+            }
+          },
+          {
+            "primitiveId": "data.table",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.dataset"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "data.import",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 2,
+              "text": "Data Import"
+            }
+          },
+          {
+            "primitiveId": "data.table",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.dataset"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "data.table",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 2,
+              "text": "Table"
+            }
+          },
+          {
+            "primitiveId": "data.table",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.dataset"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "data.view.save",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 2,
+              "text": "Save View"
+            }
+          },
+          {
+            "primitiveId": "data.table",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.dataset"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "datastory.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Datastory Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "datastory.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Datastory Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "datastory.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Datastory Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "datastory.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Datastory State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "datastory.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Datastory Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "datastory.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Datastory Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "decision.ledger",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Decision Ledger"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "decision.viewer",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Decision Viewer"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "digest.viewer",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Digest Viewer"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "eventinvite.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Eventinvite Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "eventinvite.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Eventinvite Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "eventinvite.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Eventinvite Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "eventinvite.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Eventinvite State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "eventinvite.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Eventinvite Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "eventinvite.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Eventinvite Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "expense.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Expense Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "expense.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Expense Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "expense.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Expense Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "expense.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Expense State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "expense.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Expense Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "expense.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Expense Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "feed.fetch",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Feed Fetch"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "feed.rank",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Rank + Digest"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "friday.map",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Map"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "friday.movie",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Movie Picker"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "friday.restaurant",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Restaurant Picker"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "friday.schedule",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Schedule"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "gamesnight.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Gamesnight Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "gamesnight.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Gamesnight Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "gamesnight.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Gamesnight Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "gamesnight.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Gamesnight State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "gamesnight.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Gamesnight Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "gamesnight.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Gamesnight Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "group.booking",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Booking Draft"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "group.options",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Options Fetch"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "group.poll",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Poll + Decide"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "group.viewer",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Plan Viewer"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "habit.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Habit Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "habit.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Habit Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "habit.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Habit Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "habit.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Habit State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "habit.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Habit Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "habit.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Habit Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "invite.editor",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Invite Editor"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "invite.export",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Invite Export"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "invite.viewer",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Invite Preview"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "microscheduler.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Microscheduler Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "microscheduler.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Microscheduler Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "microscheduler.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Microscheduler Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "microscheduler.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Microscheduler State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "microscheduler.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Microscheduler Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "microscheduler.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Microscheduler Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "news.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "News Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "news.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "News Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "news.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading News Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "news.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "News State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "news.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "News Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "news.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "News Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "parking.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Parking Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "parking.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Parking Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "parking.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Parking Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "parking.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Parking State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "parking.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Parking Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "parking.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Parking Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "personalfeed.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Personalfeed Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "personalfeed.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Personalfeed Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "personalfeed.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Personalfeed Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "personalfeed.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Personalfeed State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "personalfeed.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Personalfeed Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "personalfeed.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Personalfeed Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "physicssandbox.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Physicssandbox Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "physicssandbox.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Physicssandbox Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "physicssandbox.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Physicssandbox Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "physicssandbox.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Physicssandbox State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "physicssandbox.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Physicssandbox Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "physicssandbox.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Physicssandbox Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "planner.briefing.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Briefing Composer"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "planner.daily.briefing",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Daily Briefing Planner"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "planner.event.invite",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Event Invite Planner"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "planner.readlater.pack",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Read-Later Pack Planner"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "podcast.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Podcast Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "podcast.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Podcast Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "podcast.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Podcast Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "podcast.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Podcast State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "podcast.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Podcast Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "podcast.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Podcast Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "portfolio.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Portfolio Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "portfolio.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Portfolio Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "portfolio.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Portfolio Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "portfolio.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Portfolio State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "portfolio.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Portfolio Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "portfolio.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Portfolio Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "readlater.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Readlater Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "readlater.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Readlater Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "readlater.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Readlater Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "readlater.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Readlater State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "readlater.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Readlater Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "readlater.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Readlater Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "shopping.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Shopping Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "shopping.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Shopping Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "shopping.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Shopping Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "shopping.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Shopping State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "shopping.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Shopping Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "shopping.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Shopping Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.calendar.availability",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Calendar Availability"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.calendar.import",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Calendar Import"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.contacts.import",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Contacts Import"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.expense.receipt.import",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Receipt Import"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.links.import",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Links Import"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.location.eta",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading ETA Source"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.news.fetch",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading News Fetch"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.podcast.fetch",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Podcast Fetch"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.timeseries.fetch",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Time Series Fetch"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.transactions.import",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Transactions Import"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.transcript.import",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Transcript Import"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.video.feed.fetch",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Video Feed Fetch"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.weather.fetch",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Weather Fetch"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "source.workspace.notes.import",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Workspace Notes Import"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "state.crm.followup",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "CRM Follow-ups"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "state.habit.streaks",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Habit Streaks"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "state.rsvp.tracker",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "RSVP Tracker"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "stories.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Stories Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "stories.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Stories Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "stories.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Stories Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "stories.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Stories State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "stories.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Stories Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "stories.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Stories Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "studygroup.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Studygroup Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "studygroup.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Studygroup Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "studygroup.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Studygroup Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "studygroup.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Studygroup State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "studygroup.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Studygroup Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "studygroup.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Studygroup Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "subscription.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Subscription Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "subscription.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Subscription Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "subscription.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Subscription Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "subscription.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Subscription State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "subscription.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Subscription Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "subscription.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Subscription Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "subway.feed.fetch",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Subway Feed Fetch"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "subway.pack.compute",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Offline Pack Compute"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "subway.pack.export",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Pack Export"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "subway.pack.ingest",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Pack Ingest"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "subway.pack.viewer",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Offline Pack Viewer"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "takeout.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Takeout Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "takeout.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Takeout Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "takeout.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Takeout Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "takeout.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Takeout State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "takeout.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Takeout Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "takeout.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Takeout Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "thread.import",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Thread Import"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "translation.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Translation Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "translation.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Translation Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "translation.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Translation Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "translation.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Translation State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "translation.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Translation Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "translation.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Translation Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "travel.booking",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Booking Drafts"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "travel.itinerary",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Itinerary Builder"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "travel.search",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Search Options"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "travel.viewer",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Itinerary Viewer"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "travelops.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Travelops Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "travelops.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Travelops Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "travelops.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Travelops Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "travelops.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Travelops State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "travelops.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Travelops Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "travelops.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Travelops Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "video.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Video Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "video.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Video Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "video.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Video Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "video.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Video State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "video.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Video Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "video.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Video Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "weather.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Weather Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "weather.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Weather Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "weather.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Weather Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "weather.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Weather State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "weather.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Weather Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "weather.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Weather Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "whiteboard.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Whiteboard Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "whiteboard.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Whiteboard Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "whiteboard.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Whiteboard Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "whiteboard.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Whiteboard State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "whiteboard.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Whiteboard Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "whiteboard.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Whiteboard Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "workops.action.handoff",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Workops Action Handoff"
+            }
+          },
+          {
+            "primitiveId": "input.button",
+            "params": {
+              "label": "Execute"
+            },
+            "onAction": {
+              "click": "execute_action"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "workops.planner.compose",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Workops Planner Compose"
+            }
+          },
+          {
+            "primitiveId": "text.body",
+            "params": {},
+            "bind": {
+              "text": "$.derived.planSummary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "workops.source.collect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "status.spinner",
+            "params": {
+              "label": "Loading Workops Source Collect"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {},
+            "bind": {
+              "label": "$.ctx.statusLabel",
+              "value": "$.ctx.statusValue"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {},
+            "bind": {
+              "data": "$.inputs.items"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "workops.state.track",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Workops State Track"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Status"
+            },
+            "bind": {
+              "value": "$.derived.currentStatus"
+            }
+          },
+          {
+            "primitiveId": "status.row",
+            "params": {
+              "label": "Updated"
+            },
+            "bind": {
+              "value": "$.derived.lastUpdated"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "workops.xform.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Workops Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "workops.xform.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Workops Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.constraint.rank",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Constraint Rank"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.entities.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Entities + Actions Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.expense.categorize",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Expense Categorize"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.feed.cluster",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Feed Cluster"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.feed.explain",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Feed Explain"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.habit.score",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Habit Score"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.media.clip.extract",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Clip Extract"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.realtime.caption",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Realtime Caption"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.route.optimize",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Route Optimize"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.rsvp.predict",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "RSVP Predict"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.storyboard.layout",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Storyboard Layout"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.subscription.detect",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Subscription Detect"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.timeseries.compare",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Time Series Compare"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.timeslot.find",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Timeslot Find"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.transcript.summarize",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Transcript Summarize"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.translation.overlay",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Translation Overlay"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "componentId": "xform.whiteboard.sync",
+      "version": "0.1.0",
+      "root": {
+        "primitiveId": "layout.card",
+        "params": {},
+        "children": [
+          {
+            "primitiveId": "text.heading",
+            "params": {
+              "level": 3,
+              "text": "Whiteboard Sync"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Input"
+            },
+            "bind": {
+              "data": "$.inputs.raw"
+            }
+          },
+          {
+            "primitiveId": "data.output",
+            "params": {
+              "label": "Output"
+            },
+            "bind": {
+              "data": "$.derived.transformed"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

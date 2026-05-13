@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_009_urgent_reminder_low_latency",
+  "controls": {
+    "density": 0.41,
+    "layoutBias": "focus",
+    "tone": "neutral",
+    "interactionLevel": "high",
+    "latencyBudgetMs": 300,
+    "riskStrictness": "strict"
+  },
+  "atoms": [
+    {
+      "atomId": "goal.remind",
+      "probability": 0.98
+    },
+    {
+      "atomId": "constraint.urgent",
+      "probability": 0.96
+    }
+  ],
+  "capabilityRequirements": [
+    {
+      "effectType": "Notify",
+      "required": true,
+      "weight": 0.99
+    },
+    {
+      "effectType": "Store.Write",
+      "required": true,
+      "weight": 0.86
+    }
+  ],
+  "uncertainty": {
+    "intent": 0.08,
+    "capability": 0.09,
+    "overall": 0.08
+  },
+  "semanticFeatures": {
+    "dim": 8
+  },
+  "provenance": {
+    "iphModelId": "iph.golden.v0.case009",
+    "iphInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "9999999999999999999999999999999999999999999999999999999999999999"
+    }
+  }
+}

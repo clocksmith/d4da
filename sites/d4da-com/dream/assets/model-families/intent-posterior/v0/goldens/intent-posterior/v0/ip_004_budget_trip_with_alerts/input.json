@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_004_budget_trip_with_alerts",
+  "description": "Travel planning with price sensitivity and alerts.",
+  "nowIso": "2026-02-24T10:15:00.000Z",
+  "intentText": "Plan a budget trip and alert me if prices drop.",
+  "envContext": {
+    "supportedEffectTypes": [
+      "Net.Fetch",
+      "Notify",
+      "Store.Write",
+      "Compute.Run"
+    ]
+  },
+  "policyContext": {
+    "modes": {
+      "network": "allowlist",
+      "execution": "interactive"
+    }
+  },
+  "embedding": {
+    "queryEmbedding": [
+      0.61,
+      -0.14,
+      0.42,
+      0.29,
+      -0.22,
+      0.48,
+      0.25,
+      0.36
+    ],
+    "embedModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+    "embedModelHash": {
+      "alg": "sha256",
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "iphOutput": {
+    "schemaVersion": 1,
+    "controls": {
+      "density": 0.52,
+      "layoutBias": "focus",
+      "tone": "neutral",
+      "interactionLevel": "medium",
+      "latencyBudgetMs": 1400,
+      "riskStrictness": "balanced"
+    },
+    "atoms": [
+      {
+        "atomId": "goal.travel_budget",
+        "probability": 0.91
+      },
+      {
+        "atomId": "goal.price_alert",
+        "probability": 0.9
+      },
+      {
+        "atomId": "domain.travel",
+        "probability": 0.88
+      }
+    ],
+    "capabilityRequirements": [
+      {
+        "effectType": "Notify",
+        "required": true,
+        "weight": 0.87
+      },
+      {
+        "effectType": "Net.Fetch",
+        "required": true,
+        "weight": 0.9
+      },
+      {
+        "effectType": "Store.Write",
+        "required": true,
+        "weight": 0.84
+      },
+      {
+        "effectType": "Compute.Run",
+        "required": true,
+        "weight": 0.86
+      }
+    ],
+    "uncertainty": {
+      "intent": 0.17,
+      "capability": 0.16,
+      "overall": 0.17
+    },
+    "diffusionInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "iphModelId": "iph.golden.v0.case004",
+    "iphModelHash": {
+      "alg": "sha256",
+      "hex": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "4444444444444444444444444444444444444444444444444444444444444444"
+    }
+  }
+}

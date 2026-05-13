@@ -1,0 +1,109 @@
+{
+  "profileId": "intent_profile.dinner_movie.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:event.plan.coordinate"
+  ],
+  "activatesByGoalVerbs": ["plan"],
+  "activatesByObjectTypes": ["movie", "restaurant"],
+  "componentBoosts": [
+    { "componentId": "friday.restaurant", "boost": 0.5 },
+    { "componentId": "friday.movie", "boost": 0.5 },
+    { "componentId": "friday.schedule", "boost": 0.5 },
+    { "componentId": "friday.map", "boost": 0.5 }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "friday.",
+    "excludedNamespaces": ["billsplit"],
+    "excludedComponentIds": ["action.checkout.handoff", "action.message.draft"]
+  },
+  "requiredComponents": [
+    "friday.restaurant",
+    "friday.movie",
+    "friday.schedule",
+    "friday.map"
+  ],
+  "requiredManifestTags": ["friday-night"],
+  "paramDefaults": [
+    {
+      "componentId": "friday.restaurant",
+      "params": {
+        "selection": { "restaurantId": "rest_default_v0" },
+        "time": "2026-04-29T19:00:00Z"
+      }
+    },
+    {
+      "componentId": "friday.movie",
+      "params": {
+        "selection": {
+          "movieId": "movie_default_v0",
+          "showtimeIso": "2026-04-29T21:00:00Z",
+          "theaterId": "theater_default_v0"
+        }
+      }
+    },
+    {
+      "componentId": "friday.schedule",
+      "params": {
+        "plan": {
+          "showtimeIso": "2026-04-29T21:00:00Z",
+          "dinnerStartIso": "2026-04-29T19:00:00Z"
+        }
+      }
+    }
+  ],
+  "effectArgTemplates": [
+    {
+      "componentId": "friday.restaurant",
+      "effectType": "Provider.Read",
+      "replaces": ["Net.Fetch"],
+      "args": {
+        "provider": "web",
+        "resource": "web.friday.restaurants.search.v0",
+        "accountId": "public",
+        "query": {
+          "locationQuery": "san francisco",
+          "limit": 24,
+          "excludeCuisines": "${spans.negations}"
+        }
+      }
+    },
+    {
+      "componentId": "friday.movie",
+      "effectType": "Provider.Read",
+      "replaces": ["Net.Fetch"],
+      "args": {
+        "provider": "web",
+        "resource": "web.friday.movies.search.v0",
+        "accountId": "public",
+        "query": { "locationQuery": "san francisco", "limit": 18 }
+      }
+    },
+    {
+      "componentId": "friday.map",
+      "effectType": "Provider.Read",
+      "replaces": ["Net.Fetch"],
+      "args": {
+        "provider": "web",
+        "resource": "web.friday.route.eta.v0",
+        "accountId": "public",
+        "query": {
+          "locationQuery": "san francisco",
+          "mode": "driving",
+          "fromLat": 37.7849,
+          "fromLon": -122.4094,
+          "toLat": 37.7858,
+          "toLon": -122.4064
+        }
+      }
+    }
+  ],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "6f371afa433022380004cd60142b15b8f3863e2d13f673156cf027e37f5358b7"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:event.plan.coordinate via intent projector frame retrieval. Apply pre-compose to filter+boost+inject candidates and post-compose to seed paramDefaults and replace Net.Fetch with Provider.Read for the friday.* tiles."
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "familyId": "ui-composer",
+  "version": "v0",
+  "updatedAt": "2026-05-10",
+  "ownedArtifacts": [
+    {
+      "artifactId": "runtime.ui_composer.graph_webgpu_v1_manifest",
+      "path": "assets/models/ui-composer-graph-webgpu-v1/manifest.json",
+      "sha256": "c3598c2ff988ecb5c2b8e8780226a4c2aff9b6d35f5d725a905b8d692814e312",
+      "class": "runtime-model",
+      "role": "default runtime UI graph composer (WebGPU graph generator, dream.webgpu.ui-composer-graph.v0)"
+    },
+    {
+      "artifactId": "runtime.ui_composer.graph_webgpu_v1_tensors",
+      "path": "assets/models/ui-composer-graph-webgpu-v1/tensors.bin",
+      "sha256": "0c7aed3336ada1e1399b79bfe9637ae523045feb0e67044a7be41f4f592b6877",
+      "class": "runtime-model",
+      "role": "fp32 packed weights for ui-composer-graph-webgpu-v1 (3-layer MLP denoiser, 137->192->128->64)"
+    },
+    {
+      "artifactId": "runtime.ui_composer.manifest_v0",
+      "path": "assets/models/ui-composer-diffusion-v0/manifest.json",
+      "sha256": "539993bd3ede9d6d94b832b907b0e0ebc32fd4aa759ab185e4dda2dc915148d3",
+      "class": "runtime-model",
+      "role": "demoted Doppler UI composer manifest (baseline/regression-detector role)"
+    },
+    {
+      "artifactId": "runtime.ui_composer.model_v0",
+      "path": "assets/models/ui-composer-diffusion-v0/model.json",
+      "sha256": "5d87703d02d5c8e78e536136919738f8bf0741934e816280440153e0ede5a65d",
+      "class": "runtime-model",
+      "role": "UI composer diffusion model with trained denoiser weights"
+    },
+    {
+      "artifactId": "train.ui_composer.corpus_v0",
+      "path": "assets/training/ui-composer/corpus.v0.json",
+      "sha256": "a01f6895969a77524d13a59b10b831b1afcb55cb5af400e4a55fc99997effc5b",
+      "class": "training-input",
+      "role": "UI composer training corpus of role-to-UIGraph pairs"
+    },
+    {
+      "artifactId": "eval.ui_composer.acceptance_suite_v0",
+      "path": "assets/training/energy/ui-composer/eval/ui-composer-acceptance.v0.json",
+      "sha256": "9c1c9772ab0117c4e069cb27a401cd3c07eea250fc81cb55992f32be1e4fc19f",
+      "class": "eval",
+      "role": "UI composer acceptance suite for the ui-composer-diffusion-v1 generative target gate"
+    },
+    {
+      "artifactId": "eval.ui_composer.acceptance_summary_v0",
+      "path": "assets/training/energy/ui-composer/eval/ui-composer-acceptance.summary.v0.json",
+      "sha256": "f4433fd11dd5166d0de5e63bc432bd08ba955b0f03da98b3b3023d9479fd3d81",
+      "class": "eval",
+      "role": "UI composer acceptance summary emitted by scripts/eval-ui-composer-acceptance.js"
+    }
+  ],
+  "sharedArtifacts": [],
+  "ownedDirectories": [
+    "assets/model-families/ui-composer/v0"
+  ],
+  "notes": [
+    "UI composer family owns the diffusion model for UIGraph composition.",
+    "Maps (semantic role, IPH controls, data schema) to UIGraph template selection + param vector.",
+    "v1 generative target gate is locked via the acceptance suite; ui-composer-diffusion-v1 cannot be marked shipped without satisfying it."
+  ]
+}

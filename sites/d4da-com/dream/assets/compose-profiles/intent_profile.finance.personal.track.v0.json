@@ -1,0 +1,73 @@
+{
+  "profileId": "intent_profile.finance.personal.track.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:finance.personal.track"
+  ],
+  "activatesByGoalVerbs": [
+    "review",
+    "split",
+    "track"
+  ],
+  "activatesByObjectTypes": [
+    "expense",
+    "receipt",
+    "subscription"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "billsplit.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "billsplit.state.track",
+      "boost": 0.465
+    },
+    {
+      "componentId": "expense.source.collect",
+      "boost": 0.43
+    },
+    {
+      "componentId": "expense.state.track",
+      "boost": 0.395
+    },
+    {
+      "componentId": "expense.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "source.expense.receipt.import",
+      "boost": 0.325
+    },
+    {
+      "componentId": "subscription.source.collect",
+      "boost": 0.29
+    },
+    {
+      "componentId": "subscription.state.track",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "billsplit.",
+      "expense.",
+      "subscription."
+    ]
+  },
+  "requiredComponents": [
+    "billsplit.source.collect",
+    "billsplit.state.track",
+    "expense.source.collect",
+    "expense.state.track"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "aa5fd6eb5f39d5283628039e37e1bf4f51dcbb404322099506b6883ffce1dad0"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:finance.personal.track; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

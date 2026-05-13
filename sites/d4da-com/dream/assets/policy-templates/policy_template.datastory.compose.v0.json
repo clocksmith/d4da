@@ -1,0 +1,114 @@
+{
+  "policyId": "policy_template.datastory.compose.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:datastory.compose.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:datastory.compose.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:datastory.compose.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:datastory.compose.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:datastory.compose.allow.Notify",
+      "description": "Allow Notify for frame frame:datastory.compose.",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:datastory.compose.allow.Pack_Import",
+      "description": "Allow Pack.Import for frame frame:datastory.compose.",
+      "when": {
+        "effectType": "Pack.Import"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:datastory.compose.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:datastory.compose.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:datastory.compose.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:datastory.compose.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:datastory.compose.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:datastory.compose.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:datastory.compose",
+    "riskClass": "low",
+    "effectTypes": [
+      "Compute.Run",
+      "Net.Fetch",
+      "Notify",
+      "Pack.Import",
+      "Store.Read",
+      "Store.Write",
+      "UI.Patch"
+    ],
+    "intentTypeId": "datastory.compose",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "30f2b35d464af338bc7552d4a587047d0a6a9cd01787530f0c56164ec38c6cd4"
+    }
+  }
+}

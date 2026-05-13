@@ -1,0 +1,53 @@
+{
+  "componentId": "livefeed.state.track",
+  "version": "0.1.0",
+  "displayName": "Live Feed State Track",
+  "role": "state.track",
+  "description": "Persists live-feed state (cursor, pin set, last-seen-id) for the active intent.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "livefeed",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "4036e3aa37bbc08ac6f23f436d3b857bc807b5b440051e755f3ffa124c8e0a72"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "livefeed.items.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "livefeed.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:livefeed",
+    "object:livefeed",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:livefeed",
+    "tag:state"
+  ]
+}

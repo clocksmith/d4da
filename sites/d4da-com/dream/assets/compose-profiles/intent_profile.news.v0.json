@@ -1,0 +1,68 @@
+{
+  "profileId": "intent_profile.news.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:digest.news.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "summarize",
+    "brief",
+    "digest",
+    "read"
+  ],
+  "activatesByObjectTypes": [
+    "news",
+    "article",
+    "briefing",
+    "headline"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "news.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "news.xform.score",
+      "boost": 0.5
+    },
+    {
+      "componentId": "news.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "news.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "news.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "news.source.collect",
+    "news.xform.score",
+    "news.planner.compose",
+    "news.action.handoff"
+  ],
+  "paramDefaults": [
+    {
+      "componentId": "news.planner.compose",
+      "params": {
+        "brief": {
+          "topK": 6
+        }
+      }
+    }
+  ],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "8b644673c12e81749b3b75828c84baf58e1a5adf118f15d65417f133367cfbd3"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the news family. Compose-time injection only — runtime effect dispatch falls through to synth-fallback for plausible data."
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/experience-graph.json",
+  "title": "ExperienceGraph",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "firstLandmarkNodeId", "discoveryPath", "revealOnAction", "viewport", "motionBeats", "affordances"],
+  "properties": {
+    "schemaVersion": { "const": "dream.experience_graph.v0" },
+    "firstLandmarkNodeId": { "type": "string", "minLength": 1 },
+    "discoveryPath": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "revealOnAction": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["triggerNodeId", "revealedNodeId", "transition"],
+        "properties": {
+          "triggerNodeId": { "type": "string", "minLength": 1 },
+          "revealedNodeId": { "type": "string", "minLength": 1 },
+          "transition": { "type": "string", "enum": ["instant", "fade", "slide", "expand", "parallax"] }
+        }
+      }
+    },
+    "viewport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["layer"],
+      "properties": {
+        "layer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fg", "mg", "bg"],
+          "properties": {
+            "fg": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "mg": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "bg": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          }
+        }
+      }
+    },
+    "motionBeats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["atState", "nodeIds", "beatKind"],
+        "properties": {
+          "atState": { "type": "string", "minLength": 1 },
+          "nodeIds": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "beatKind": { "type": "string", "enum": ["settle", "pulse", "reveal", "emphasis", "idle"] }
+        }
+      }
+    },
+    "affordances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["nodeId", "kind", "primary"],
+        "properties": {
+          "nodeId": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "enum": ["primary_action", "secondary_action", "status", "navigation", "input", "content"] },
+          "primary": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

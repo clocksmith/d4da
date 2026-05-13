@@ -1,0 +1,67 @@
+{
+  "componentId": "video.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Video Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a video output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "video",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "a0a2d11db768c36c9c788dfe1823e80c6fbe129054cf609f3e3f201c4add5cd8"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "video.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "video.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Pack.Build",
+      "Store.Write",
+      "Codec.Encode",
+      "Display.PictureInPicture",
+      "Display.Fullscreen"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:pack",
+    "capability:share",
+    "capability:state",
+    "effect:Codec.Encode",
+    "effect:Display.Fullscreen",
+    "effect:Display.PictureInPicture",
+    "effect:Pack.Build",
+    "effect:Store.Write",
+    "namespace:handoff",
+    "namespace:video",
+    "object:handoff",
+    "object:video",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:video"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "componentId": "physicssandbox.state.track",
+  "version": "0.1.0",
+  "displayName": "Physicssandbox State Track",
+  "role": "state.track",
+  "description": "Tracks committed physicssandbox plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "physicssandbox",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "a51e4bc0de5503d5db3f0d17bfba45c1fc4d6bfe41f145ff93aaf2d849d4bfcc"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "physicssandbox.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "physicssandbox.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "UI.Patch"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:physicssandbox",
+    "object:physicssandbox",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:physicssandbox",
+    "tag:state"
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "policyId": "policy_template.crm.relationship.track.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 1048576,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Capture_Photo",
+      "description": "Allow Capture.Photo for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Capture.Photo"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Location_Now",
+      "description": "Allow Location.Now for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Location.Now"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Notify",
+      "description": "Allow Notify for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Notify_Badge",
+      "description": "Allow Notify.Badge for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Notify.Badge"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Push_Subscribe",
+      "description": "Allow Push.Subscribe for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Push.Subscribe"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Storage_IndexedDB",
+      "description": "Allow Storage.IndexedDB for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Storage.IndexedDB"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Storage_Persist",
+      "description": "Allow Storage.Persist for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Storage.Persist"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Stream_Broadcast",
+      "description": "Allow Stream.Broadcast for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Stream.Broadcast"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.Sync_Periodic",
+      "description": "Allow Sync.Periodic for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "Sync.Periodic"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:crm.relationship.track.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:crm.relationship.track.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:crm.relationship.track",
+    "riskClass": "medium",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.Photo",
+      "Capture.SpeechRecognize",
+      "Compute.Run",
+      "File.Pick",
+      "Location.Now",
+      "Net.Fetch",
+      "Notify",
+      "Notify.Badge",
+      "Push.Subscribe",
+      "Storage.IndexedDB",
+      "Storage.Persist",
+      "Store.Read",
+      "Store.Write",
+      "Stream.Broadcast",
+      "Sync.Periodic",
+      "UI.Patch"
+    ],
+    "intentTypeId": "crm.relationship.track",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "2d83f36fc6ba1cb0b361ee0c327d430fdb2a5f2cd92a0ce4ffc2166605130375"
+    }
+  }
+}

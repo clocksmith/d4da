@@ -1,0 +1,51 @@
+{
+  "componentId": "voicememo.state.track",
+  "version": "0.1.0",
+  "displayName": "Voicememo State Track",
+  "role": "state.track",
+  "description": "Tracks committed voicememo plan state and emits the latest snapshot for the runtime.",
+  "tags": [
+    "dream",
+    "voicememo",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "1e514dc65e74faad33b9dc7ea3801245ec4d41e8c7fcdecc217b4e05a1bf4931"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "voicememo.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "voicememo.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:voicememo",
+    "object:voicememo",
+    "role:state.track",
+    "tag:dream",
+    "tag:state",
+    "tag:voicememo"
+  ]
+}

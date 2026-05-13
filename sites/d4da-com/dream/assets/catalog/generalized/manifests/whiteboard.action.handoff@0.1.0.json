@@ -1,0 +1,60 @@
+{
+  "componentId": "whiteboard.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Whiteboard Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a whiteboard output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "whiteboard",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "2e68cbfaad7467d941f703742ad95e74a5508591c3e226dd72131f86756a94be"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "whiteboard.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "whiteboard.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "UI.Patch",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "capability:state",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:handoff",
+    "namespace:whiteboard",
+    "object:handoff",
+    "object:whiteboard",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:whiteboard"
+  ]
+}

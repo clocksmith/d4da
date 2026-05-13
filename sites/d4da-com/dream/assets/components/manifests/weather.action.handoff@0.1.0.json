@@ -1,0 +1,57 @@
+{
+  "componentId": "weather.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Weather Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a weather output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "weather",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "633b005d8a714b98563957dd475911d89de35216980bdf9320000075c10571b0"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "weather.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "weather.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Share.Handoff"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "effect:Share.Handoff",
+    "namespace:handoff",
+    "namespace:weather",
+    "object:handoff",
+    "object:weather",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:weather"
+  ]
+}

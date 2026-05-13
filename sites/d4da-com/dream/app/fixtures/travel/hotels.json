@@ -1,0 +1,8 @@
+{
+  "query": { "city": "Los Angeles", "checkInIso": "2026-02-20", "nights": 2 },
+  "options": [
+    { "id": "h_001", "name": "Demo Hotel Downtown", "priceUsdPerNight": 189, "rating": 4.3 },
+    { "id": "h_002", "name": "Demo Hotel Budget", "priceUsdPerNight": 119, "rating": 4.1 }
+  ]
+}
+

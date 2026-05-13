@@ -1,0 +1,69 @@
+{
+  "version": "fixtures.movies.v1",
+  "theaters": [
+    { "id": "t_downtown", "name": "Downtown Screen", "lat": 37.7850, "lon": -122.4065 },
+    { "id": "t_riverside", "name": "Riverside Cinema", "lat": 37.7820, "lon": -122.4030 }
+  ],
+  "movies": [
+    {
+      "id": "m_comedy",
+      "title": "Latency Laughs",
+      "genres": ["comedy"],
+      "rating": 4.6,
+      "runtimeMinutes": 105,
+      "theaterId": "t_downtown",
+      "showtimeIso": "2026-02-13T19:00:00.000Z",
+      "showtimesIso": ["2026-02-13T19:00:00.000Z", "2026-02-13T20:00:00.000Z", "2026-02-13T21:00:00.000Z"]
+    },
+    {
+      "id": "m_indie_comedy",
+      "title": "Saturday Sketch",
+      "genres": ["comedy"],
+      "rating": 4.5,
+      "runtimeMinutes": 88,
+      "theaterId": "t_downtown",
+      "showtimeIso": "2026-02-13T19:30:00.000Z",
+      "showtimesIso": ["2026-02-13T19:30:00.000Z", "2026-02-13T21:00:00.000Z"]
+    },
+    {
+      "id": "m_scifi",
+      "title": "Kernel Drift",
+      "genres": ["sci-fi"],
+      "rating": 4.4,
+      "runtimeMinutes": 125,
+      "theaterId": "t_downtown",
+      "showtimeIso": "2026-02-13T18:30:00.000Z",
+      "showtimesIso": ["2026-02-13T18:30:00.000Z", "2026-02-13T20:30:00.000Z"]
+    },
+    {
+      "id": "m_drama",
+      "title": "Receipt of Trust",
+      "genres": ["drama"],
+      "rating": 4.7,
+      "runtimeMinutes": 112,
+      "theaterId": "t_riverside",
+      "showtimeIso": "2026-02-13T19:30:00.000Z",
+      "showtimesIso": ["2026-02-13T19:30:00.000Z", "2026-02-13T21:15:00.000Z"]
+    },
+    {
+      "id": "m_doc",
+      "title": "Open Water",
+      "genres": ["documentary"],
+      "rating": 4.5,
+      "runtimeMinutes": 96,
+      "theaterId": "t_riverside",
+      "showtimeIso": "2026-02-13T20:00:00.000Z",
+      "showtimesIso": ["2026-02-13T20:00:00.000Z"]
+    },
+    {
+      "id": "m_animation",
+      "title": "Glass Garden",
+      "genres": ["animation"],
+      "rating": 4.6,
+      "runtimeMinutes": 99,
+      "theaterId": "t_downtown",
+      "showtimeIso": "2026-02-13T18:00:00.000Z",
+      "showtimesIso": ["2026-02-13T18:00:00.000Z", "2026-02-13T20:00:00.000Z"]
+    }
+  ]
+}

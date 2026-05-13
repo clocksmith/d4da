@@ -1,0 +1,53 @@
+{
+  "profileId": "intent_profile.subway.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:subway.transit.consume"
+  ],
+  "activatesByGoalVerbs": [
+    "ride",
+    "board",
+    "transit"
+  ],
+  "activatesByObjectTypes": [
+    "subway",
+    "train",
+    "route",
+    "station"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "subway.feed.fetch",
+      "boost": 0.5
+    },
+    {
+      "componentId": "subway.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "subway.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "subway.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "subway.feed.fetch",
+    "subway.xform.extract",
+    "subway.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "229fa292f5e02253f50038f681341e571d063a9668623e86ce33abea98e8b7e2"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the subway family. Compose-time injection only."
+  }
+}

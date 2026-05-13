@@ -1,0 +1,57 @@
+{
+  "componentId": "datastory.source.collect",
+  "version": "0.1.0",
+  "displayName": "Datastory Source Collect",
+  "role": "source.collect",
+  "description": "Collects datastory inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "datastory",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "07d4ac66e77077f254959adb595d3dff83fae03500e13da92501382c60382f3b"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "datastory.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Read",
+    "namespace:datastory",
+    "object:datastory",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:datastory",
+    "tag:dream",
+    "tag:source"
+  ]
+}

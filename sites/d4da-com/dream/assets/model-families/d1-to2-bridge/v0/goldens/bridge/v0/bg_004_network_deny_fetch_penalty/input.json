@@ -1,0 +1,77 @@
+{
+  "nowIso": "2026-02-24T11:15:00.000Z",
+  "intentText": "save a local summary card without internet",
+  "datasetId": "offline-summary-local",
+  "modelConfig": {
+    "modelType": "d1-to2-bridge-linear",
+    "modelId": "bridge.golden.linear.case004.v0",
+    "bias": -1,
+    "minScore": 0.5,
+    "maxPool": 8,
+    "defaultTopK": 3,
+    "weightOverrides": {
+      "capability_required_match_ratio": 5,
+      "capability_required_missing_ratio": -4,
+      "candidate_has_store_write": 1,
+      "candidate_has_ui_patch": 1,
+      "candidate_has_net_fetch": -3,
+      "atom_tag_overlap": 1.5
+    }
+  },
+  "intentPosterior": {
+    "controls": {
+      "density": 0.4,
+      "layoutBias": "balanced",
+      "tone": "assistive",
+      "interactionLevel": "low",
+      "latencyBudgetMs": 450,
+      "riskStrictness": "strict"
+    },
+    "atoms": [
+      { "atomId": "constraint.offline_only", "probability": 0.93 },
+      { "atomId": "task.save_summary", "probability": 0.89 }
+    ],
+    "capabilityRequirements": [
+      { "effectType": "Store.Write", "required": true, "weight": 0.95 },
+      { "effectType": "UI.Patch", "required": true, "weight": 0.7 }
+    ]
+  },
+  "policy": {
+    "modes": {
+      "execution": "interactive",
+      "network": "deny"
+    }
+  },
+  "envCaps": {
+    "supportedEffectTypes": ["Net.Fetch", "Store.Read", "Store.Write", "UI.Patch"]
+  },
+  "candidatePool": [
+    {
+      "candidateId": "news.fetcher@0.1.0",
+      "componentId": "news.fetcher",
+      "version": "0.1.0",
+      "tags": ["summary", "fetch"],
+      "effectsEnvelope": ["Net.Fetch", "UI.Patch"],
+      "inPorts": [],
+      "outPorts": [{ "portId": "summary", "type": "state.v0" }]
+    },
+    {
+      "candidateId": "notes.local@0.1.0",
+      "componentId": "notes.local",
+      "version": "0.1.0",
+      "tags": ["offline-summary-local", "summary", "notes"],
+      "effectsEnvelope": ["Store.Write", "UI.Patch"],
+      "inPorts": [{ "portId": "content", "type": "text.v0" }],
+      "outPorts": []
+    },
+    {
+      "candidateId": "viewer.panel@0.1.0",
+      "componentId": "viewer.panel",
+      "version": "0.1.0",
+      "tags": ["summary"],
+      "effectsEnvelope": ["UI.Patch"],
+      "inPorts": [{ "portId": "content", "type": "text.v0" }],
+      "outPorts": []
+    }
+  ]
+}

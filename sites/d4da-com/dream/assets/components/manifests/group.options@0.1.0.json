@@ -1,0 +1,49 @@
+{
+  "componentId": "group.options",
+  "version": "0.1.0",
+  "displayName": "Options Fetch",
+  "description": "Fetches candidate options for a group plan (venues, time slots) from allowlisted origins.",
+  "tags": [
+    "dream",
+    "group-plans",
+    "net"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "3a499bbea4b3bc0c36b0ea795faccf7a0cac07b1b06af3060ef972e3d740c9dc"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "options",
+      "direction": "out",
+      "type": "options.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch"
+    ]
+  },
+  "ui": {
+    "displayKind": "internal"
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Net.Fetch",
+    "namespace:group",
+    "namespace:options",
+    "object:group",
+    "object:options",
+    "tag:dream",
+    "tag:group_plans",
+    "tag:net"
+  ]
+}

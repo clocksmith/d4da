@@ -1,0 +1,48 @@
+{
+  "profileId": "intent_profile.physicssandbox.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:physicssandbox.simulate"
+  ],
+  "activatesByGoalVerbs": [
+    "simulate",
+    "play",
+    "experiment"
+  ],
+  "activatesByObjectTypes": [
+    "physics",
+    "sandbox",
+    "simulation"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "physicssandbox.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "physicssandbox.state.track",
+      "boost": 0.5
+    },
+    {
+      "componentId": "physicssandbox.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "physicssandbox."
+  },
+  "requiredComponents": [
+    "physicssandbox.source.collect",
+    "physicssandbox.state.track",
+    "physicssandbox.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "296d66563d09b417ec158422c77e858563e4acc3a2e241e21e2f34ea75cc19f3"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the physicssandbox family."
+  }
+}

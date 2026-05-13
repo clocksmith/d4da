@@ -1,0 +1,71 @@
+{
+  "profileId": "intent_profile.education.studygroup.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:education.studygroup"
+  ],
+  "activatesByGoalVerbs": [
+    "coordinate",
+    "share",
+    "study"
+  ],
+  "activatesByObjectTypes": [
+    "deck",
+    "question",
+    "session"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "studygroup.action.handoff",
+      "boost": 0.5
+    },
+    {
+      "componentId": "studygroup.source.collect",
+      "boost": 0.465
+    },
+    {
+      "componentId": "studygroup.state.track",
+      "boost": 0.43
+    },
+    {
+      "componentId": "studygroup.planner.compose",
+      "boost": 0.395
+    },
+    {
+      "componentId": "studygroup.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "voicememo.action.handoff",
+      "boost": 0.325
+    },
+    {
+      "componentId": "voicememo.source.collect",
+      "boost": 0.29
+    },
+    {
+      "componentId": "studygroup.xform.score",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "studygroup."
+    ]
+  },
+  "requiredComponents": [
+    "studygroup.action.handoff",
+    "studygroup.source.collect",
+    "studygroup.state.track",
+    "studygroup.planner.compose"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "063e4b4448b2fe234d4519a371fe60c9f9d039bef892d8198433cfee61babecb"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:education.studygroup; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

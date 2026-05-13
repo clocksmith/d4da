@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "modelType": "ui-ebrm-linear",
+  "modelId": "dream-ui-ebrm-diffusion-v0",
+  "createdAt": "2026-03-12T00:00:00.000Z",
+  "description": "UI Energy-Based Refinement Model for scoring UIGraph candidates on layout quality, binding validity, primitive fit, and interaction burden.",
+  "featureNames": [
+    "bindingValidityRatio",
+    "branchingFactor",
+    "dataPrimitiveRatio",
+    "depth",
+    "displayPrimitiveRatio",
+    "feedbackPrimitiveRatio",
+    "inputPrimitiveRatio",
+    "interactionCount",
+    "layoutPrimitiveRatio",
+    "leafCount",
+    "nodeCount",
+    "readingFlowScore",
+    "textPrimitiveRatio",
+    "visualBalance"
+  ],
+  "qualityDimensions": [
+    "layout_quality",
+    "binding_validity",
+    "primitive_fit",
+    "interaction_burden"
+  ],
+  "artifacts": {
+    "model": "model.json",
+    "trainingCorpus": "../../training/ui-ebrm/corpus.v0.json"
+  },
+  "trainingScript": "scripts/train-ui-ebrm.js",
+  "modelHash": {
+    "alg": "sha256",
+    "hex": "07c62fe10a992a6f591f7484b0c59dcd7d347b6b2275b590ffa82de79372ad5f"
+  },
+  "runtimeKind": "cpu_js_linear",
+  "role": "regression_detector",
+  "productIntelligenceClaim": false,
+  "demotionRationale": "CPU JS linear UI energy head. Used as the regression detector against ui-composer outputs (frozen-slice scoring, non-regression gate). Not a primary product artifact."
+}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "providerId": "plaid",
+  "displayName": "Plaid (production)",
+  "endpoints": {
+    "authorize": "https://production.plaid.com/link/oauth/authorize",
+    "token": "https://production.plaid.com/link/oauth/token",
+    "userinfo": "https://production.plaid.com/accounts/get"
+  },
+  "scopesByCapability": {
+    "default": ["transactions"],
+    "transactions.read": ["transactions"],
+    "auth.read": ["auth"],
+    "identity.read": ["identity"]
+  },
+  "resources": [
+    {
+      "resourceId": "accounts.get",
+      "capability": "default",
+      "fetch": { "method": "POST", "urlTemplate": "https://production.plaid.com/accounts/get" }
+    },
+    {
+      "resourceId": "transactions.list",
+      "capability": "transactions.read",
+      "fetch": { "method": "POST", "urlTemplate": "https://production.plaid.com/transactions/get" }
+    },
+    {
+      "resourceId": "identity.get",
+      "capability": "identity.read",
+      "fetch": { "method": "POST", "urlTemplate": "https://production.plaid.com/identity/get" }
+    }
+  ]
+}

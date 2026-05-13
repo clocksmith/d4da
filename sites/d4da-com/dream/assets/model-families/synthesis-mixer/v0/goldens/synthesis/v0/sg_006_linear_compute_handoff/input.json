@@ -1,0 +1,87 @@
+{
+  "selectionPriors": { "priorsId": "priors_sg_006" },
+  "seedSetHash": { "alg": "sha256", "hex": "b111111111111111111111111111111111111111111111111111111111111111" },
+  "seedPolicyHash": { "alg": "sha256", "hex": "b222222222222222222222222222222222222222222222222222222222222222" },
+  "intentControls": {
+    "schemaVersion": 1,
+    "controls": {
+      "density": 0.58,
+      "interactionLevel": "high",
+      "riskStrictness": "balanced",
+      "latencyBudgetMs": 820
+    }
+  },
+  "policy": {
+    "modes": {
+      "network": "deny"
+    }
+  },
+  "envCaps": {
+    "supportedEffectTypes": ["Store.Read", "Compute.Run", "Store.Write", "Share.Handoff"]
+  },
+  "manifests": [
+    {
+      "componentId": "compute.extract",
+      "version": "0.1.0",
+      "bundle": {
+        "bundleHash": { "alg": "sha256", "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+        "entry": "index.js",
+        "assets": []
+      },
+      "ports": [
+        { "portId": "input", "direction": "in", "type": "rows.v0" },
+        { "portId": "signals", "direction": "out", "type": "signals.v0" }
+      ],
+      "params": { "schema": { "type": "object", "additionalProperties": true }, "defaults": {} },
+      "effects": { "envelope": ["Store.Read", "Compute.Run"] }
+    },
+    {
+      "componentId": "compute.score",
+      "version": "0.1.0",
+      "bundle": {
+        "bundleHash": { "alg": "sha256", "hex": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+        "entry": "index.js",
+        "assets": []
+      },
+      "ports": [
+        { "portId": "signals", "direction": "in", "type": "signals.v0" },
+        { "portId": "ranked", "direction": "out", "type": "ranked.v0" }
+      ],
+      "params": { "schema": { "type": "object", "additionalProperties": true }, "defaults": {} },
+      "effects": { "envelope": ["Compute.Run", "Store.Write"] }
+    },
+    {
+      "componentId": "share.handoff",
+      "version": "0.1.0",
+      "bundle": {
+        "bundleHash": { "alg": "sha256", "hex": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
+        "entry": "index.js",
+        "assets": []
+      },
+      "ports": [
+        { "portId": "ranked", "direction": "in", "type": "ranked.v0" },
+        { "portId": "artifact", "direction": "out", "type": "artifact.v0" }
+      ],
+      "params": { "schema": { "type": "object", "additionalProperties": true }, "defaults": {} },
+      "effects": { "envelope": ["Share.Handoff"] }
+    }
+  ],
+  "seeds": [
+    { "candidateId": "compute.extract@0.1.0", "componentId": "compute.extract", "version": "0.1.0", "score": 0.9, "rank": 1, "stage": "bridge" },
+    { "candidateId": "compute.score@0.1.0", "componentId": "compute.score", "version": "0.1.0", "score": 0.86, "rank": 2, "stage": "rerank" },
+    { "candidateId": "share.handoff@0.1.0", "componentId": "share.handoff", "version": "0.1.0", "score": 0.74, "rank": 3, "stage": "rerank" }
+  ],
+  "modelConfig": {
+    "modelType": "synthesis-mixer-linear",
+    "modelId": "synthesis.golden.linear.case006.v0",
+    "bias": -0.12,
+    "minScore": 0.4,
+    "maxCandidates": 8,
+    "weightOverrides": {
+      "seed_score": 1.7,
+      "op_seed_merge": 1.2,
+      "op_seed_specialize": 0.4,
+      "same_namespace_merge": 0.5
+    }
+  }
+}

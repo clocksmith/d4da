@@ -1,0 +1,38 @@
+{
+  "primitiveId": "text.label",
+  "version": "0.1.0",
+  "displayName": "Label Text",
+  "description": "Label text (bold, uppercase).",
+  "tags": [
+    "typography"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e1615d9c5dfd731dcb4fc798d9432e01faa7c4a33f798f678474e2b84af7ad4f"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Label content.",
+          "default": ""
+        },
+        "for": {
+          "type": "string",
+          "description": "Associated input element identifier.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "text": "",
+      "for": ""
+    }
+  }
+}

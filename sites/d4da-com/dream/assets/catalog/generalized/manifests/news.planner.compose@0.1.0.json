@@ -1,0 +1,55 @@
+{
+  "componentId": "news.planner.compose",
+  "version": "0.1.0",
+  "displayName": "News Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a news plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "news",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "04667c92b772eb13db0a5d37181cc93920a6af976358ce8f8d3554cba96dcabf"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "news.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "news.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:news",
+    "object:news",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:news",
+    "tag:planner"
+  ]
+}

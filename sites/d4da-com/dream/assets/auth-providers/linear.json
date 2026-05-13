@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "providerId": "linear",
+  "displayName": "Linear",
+  "endpoints": {
+    "authorize": "https://linear.app/oauth/authorize",
+    "token": "https://api.linear.app/oauth/token",
+    "revoke": "https://api.linear.app/oauth/revoke",
+    "userinfo": "https://api.linear.app/graphql"
+  },
+  "scopesByCapability": {
+    "default": ["read"],
+    "issues.read": ["read"],
+    "issues.write": ["write"]
+  },
+  "resources": [
+    {
+      "resourceId": "viewer",
+      "capability": "default",
+      "fetch": { "method": "POST", "urlTemplate": "https://api.linear.app/graphql" }
+    },
+    {
+      "resourceId": "issues.assigned",
+      "capability": "issues.read",
+      "fetch": { "method": "POST", "urlTemplate": "https://api.linear.app/graphql" }
+    }
+  ]
+}

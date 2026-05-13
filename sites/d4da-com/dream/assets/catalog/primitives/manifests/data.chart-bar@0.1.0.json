@@ -1,0 +1,68 @@
+{
+  "primitiveId": "data.chart-bar",
+  "version": "0.1.0",
+  "displayName": "Bar Chart",
+  "description": "Bar chart.",
+  "tags": [
+    "data",
+    "chart"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "1aaf06456fcedff9b27c0a76fd4c822b2bf7d31f7e639d27563f78716a6ed039"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "type": "array",
+          "description": "Bar data points.",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Bar label."
+              },
+              "value": {
+                "type": "number",
+                "description": "Bar value."
+              }
+            }
+          },
+          "default": []
+        },
+        "title": {
+          "type": "string",
+          "description": "Chart title.",
+          "default": ""
+        },
+        "xLabel": {
+          "type": "string",
+          "description": "X-axis label.",
+          "default": ""
+        },
+        "yLabel": {
+          "type": "string",
+          "description": "Y-axis label.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "data": [],
+      "title": "",
+      "xLabel": "",
+      "yLabel": ""
+    }
+  }
+}

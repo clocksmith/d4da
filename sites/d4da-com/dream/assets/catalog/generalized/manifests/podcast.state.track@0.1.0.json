@@ -1,0 +1,59 @@
+{
+  "componentId": "podcast.state.track",
+  "version": "0.1.0",
+  "displayName": "Podcast State Track",
+  "role": "state.track",
+  "description": "Tracks committed podcast plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "podcast",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "99d6e1f5967f22667b5013bcf56e323ebf6fba9ca59e92d2735be8b10f221874"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "podcast.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "podcast.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "UI.Patch",
+      "Storage.Persist",
+      "Storage.IndexedDB"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Storage.IndexedDB",
+    "effect:Storage.Persist",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:podcast",
+    "object:podcast",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:podcast",
+    "tag:state"
+  ]
+}

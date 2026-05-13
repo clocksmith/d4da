@@ -1,0 +1,66 @@
+{
+  "componentId": "planner.daily.briefing",
+  "version": "0.1.0",
+  "displayName": "Daily Briefing Planner",
+  "description": "Composes daily briefing objects from schedule, digest, and summaries.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "planner",
+    "briefing"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "cc594a7bcdeb2ba25e40dd1c36a09fb3acb8f1864838f96311ebdc6b00510a5a"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "events",
+      "direction": "in",
+      "type": "calendar.events.v0"
+    },
+    {
+      "portId": "digest",
+      "direction": "in",
+      "type": "digest.v0"
+    },
+    {
+      "portId": "summary",
+      "direction": "in",
+      "type": "summary.v0"
+    },
+    {
+      "portId": "briefing",
+      "direction": "out",
+      "type": "briefing.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:briefing",
+    "namespace:daily",
+    "object:briefing",
+    "object:daily",
+    "tag:breadth_core",
+    "tag:briefing",
+    "tag:dream",
+    "tag:planner"
+  ]
+}

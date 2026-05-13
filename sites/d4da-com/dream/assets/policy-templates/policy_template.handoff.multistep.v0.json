@@ -1,0 +1,249 @@
+{
+  "policyId": "policy_template.handoff.multistep.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Clipboard_Read",
+      "description": "Allow Clipboard.Read for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Clipboard.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Clipboard_Write",
+      "description": "Allow Clipboard.Write for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Clipboard.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Contact_Pick",
+      "description": "Allow Contact.Pick for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Contact.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Display_Wake",
+      "description": "Allow Display.Wake for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Display.Wake"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.File_Save",
+      "description": "Allow File.Save for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "File.Save"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Notify",
+      "description": "Allow Notify for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Notify_Badge",
+      "description": "Allow Notify.Badge for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Notify.Badge"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Notify_System",
+      "description": "Allow Notify.System for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Notify.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Pack_Build",
+      "description": "Allow Pack.Build for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Pack.Build"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Pack_Import",
+      "description": "Allow Pack.Import for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Pack.Import"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Push_Subscribe",
+      "description": "Allow Push.Subscribe for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Push.Subscribe"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Share_Handoff",
+      "description": "Allow Share.Handoff for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Share.Handoff"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Share_System",
+      "description": "Allow Share.System for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Share.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Speech_Speak",
+      "description": "Allow Speech.Speak for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Speech.Speak"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Storage_IndexedDB",
+      "description": "Allow Storage.IndexedDB for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Storage.IndexedDB"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Storage_Persist",
+      "description": "Allow Storage.Persist for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Storage.Persist"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Stream_Broadcast",
+      "description": "Allow Stream.Broadcast for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Stream.Broadcast"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Sync_Periodic",
+      "description": "Allow Sync.Periodic for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Sync.Periodic"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:handoff.multistep.allow.Vibrate_Pulse",
+      "description": "Allow Vibrate.Pulse for frame frame:handoff.multistep.",
+      "when": {
+        "effectType": "Vibrate.Pulse"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:handoff.multistep",
+    "riskClass": "low",
+    "effectTypes": [
+      "Clipboard.Read",
+      "Clipboard.Write",
+      "Contact.Pick",
+      "Display.Wake",
+      "File.Save",
+      "Net.Fetch",
+      "Notify",
+      "Notify.Badge",
+      "Notify.System",
+      "Pack.Build",
+      "Pack.Import",
+      "Push.Subscribe",
+      "Share.Handoff",
+      "Share.System",
+      "Speech.Speak",
+      "Storage.IndexedDB",
+      "Storage.Persist",
+      "Store.Write",
+      "Stream.Broadcast",
+      "Sync.Periodic",
+      "UI.Patch",
+      "Vibrate.Pulse"
+    ],
+    "intentTypeId": "handoff.multistep",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "20b0c8e5102ac17f695c721e25881b3ca74245612e52ffc2e0f1e957d92b73dd"
+    }
+  }
+}

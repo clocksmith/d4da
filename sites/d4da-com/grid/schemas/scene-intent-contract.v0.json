@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grid://schemas/scene-intent-contract.v0.json",
+  "title": "Grid Scene Intent Contract",
+  "type": "object",
+  "required": ["version", "contractVersion"],
+  "additionalProperties": true,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "contractVersion": { "type": "string", "minLength": 1 },
+    "textHash": { "type": ["string", "null"] },
+    "shapeKey": { "type": "string" },
+    "clauses": { "type": "array" },
+    "modelSlots": { "type": "array" }
+  }
+}

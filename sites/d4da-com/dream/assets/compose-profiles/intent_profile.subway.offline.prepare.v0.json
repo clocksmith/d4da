@@ -1,0 +1,72 @@
+{
+  "profileId": "intent_profile.subway.offline.prepare.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:subway.offline.prepare"
+  ],
+  "activatesByGoalVerbs": [
+    "cache",
+    "download",
+    "prepare"
+  ],
+  "activatesByObjectTypes": [
+    "feed",
+    "route",
+    "schedule"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "commute.state.track",
+      "boost": 0.5
+    },
+    {
+      "componentId": "subway.pack.compute",
+      "boost": 0.465
+    },
+    {
+      "componentId": "subway.pack.ingest",
+      "boost": 0.43
+    },
+    {
+      "componentId": "commute.source.collect",
+      "boost": 0.395
+    },
+    {
+      "componentId": "commute.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "commute.xform.score",
+      "boost": 0.325
+    },
+    {
+      "componentId": "source.podcast.fetch",
+      "boost": 0.29
+    },
+    {
+      "componentId": "source.video.feed.fetch",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "commute.",
+      "subway."
+    ]
+  },
+  "requiredComponents": [
+    "commute.state.track",
+    "subway.pack.compute",
+    "subway.pack.ingest",
+    "commute.source.collect"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "21a9db301aeda966bd83a82cb93118e9a3e3cfb18f5bef65f8449f52589df6b5"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:subway.offline.prepare; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

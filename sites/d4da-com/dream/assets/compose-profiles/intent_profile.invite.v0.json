@@ -1,0 +1,47 @@
+{
+  "profileId": "intent_profile.invite.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:invite.create"
+  ],
+  "activatesByGoalVerbs": [
+    "invite",
+    "rsvp"
+  ],
+  "activatesByObjectTypes": [
+    "invitation",
+    "invite",
+    "rsvp"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "invite.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "invite.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "invite.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "invite."
+  },
+  "requiredComponents": [
+    "invite.source.collect",
+    "invite.planner.compose",
+    "invite.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "6d70472b32689a069f87e8c3d19b50367d2d49f97b1a86f9deccd8a3c427a6a4"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the invite family."
+  }
+}

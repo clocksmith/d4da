@@ -1,0 +1,23 @@
+{
+  "intentText": "plan a focused work session",
+  "nowIso": "2026-02-24T10:01:00.000Z",
+  "policy": { "modes": { "execution": "interactive", "network": "allow" } },
+  "envCaps": { "supportedEffectTypes": ["Compute.Run", "Store.Write"] },
+  "topK": 3,
+  "rerankTopK": 3,
+  "queryEmbedding": [1, 0],
+  "indexEmbeddingRows": {
+    "alpha.component@0.1.0": [0.99, 0.01],
+    "beta.component@0.1.0": [0.85, 0.15],
+    "gamma.component@0.1.0": [0.1, 0.9]
+  },
+  "rerankEmbeddings": {
+    "alpha": [0.8, 0.2],
+    "beta": [0.98, 0.02],
+    "gamma": [0.2, 0.8]
+  },
+  "partitionCandidateIds": [
+    "beta.component@0.1.0",
+    "gamma.component@0.1.0"
+  ]
+}

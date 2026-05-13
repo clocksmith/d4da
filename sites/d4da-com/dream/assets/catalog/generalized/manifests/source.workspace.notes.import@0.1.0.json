@@ -1,0 +1,52 @@
+{
+  "componentId": "source.workspace.notes.import",
+  "version": "0.1.0",
+  "displayName": "Workspace Notes Import",
+  "description": "Reads workspace notes/meeting notes from local storage namespaces.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "notes",
+    "source",
+    "local"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "9098e8bd7b9248028f576cd146044b8b21c9e33c42103fea6a608b9200156487"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "notes",
+      "direction": "out",
+      "type": "notes.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Read",
+    "namespace:import",
+    "namespace:notes",
+    "namespace:workspace",
+    "object:import",
+    "object:notes",
+    "object:workspace",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:local",
+    "tag:notes",
+    "tag:source"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "componentId": "gamesnight.state.track",
+  "version": "0.1.0",
+  "displayName": "Gamesnight State Track",
+  "role": "state.track",
+  "description": "Tracks committed gamesnight plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "gamesnight",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d62f2b53082fbaa26d0ac4db577b20320bbb40aacad37b92fd85cf7778a4ed34"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "gamesnight.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "gamesnight.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Store.Write",
+    "namespace:gamesnight",
+    "object:gamesnight",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:gamesnight",
+    "tag:state"
+  ]
+}

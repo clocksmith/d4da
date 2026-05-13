@@ -1,0 +1,54 @@
+{
+  "componentId": "parking.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Parking Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured parking signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "parking",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "a68e85b801d0d0edeaabd2434d76258b6b52dddbea84eacd3d3220ba4b914c6d"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "parking.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "parking.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:parking",
+    "object:parking",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:parking",
+    "tag:xform"
+  ]
+}

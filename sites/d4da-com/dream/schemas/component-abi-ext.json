@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/component-abi-ext.json",
+  "title": "ComponentAbiExt",
+  "description": "Extended Component ABI metadata layered on top of ComponentManifest. Captures the semantic, interaction, composability, and state-affordance fields that make typed composition reliable without fuzzy matching. Phase 1 ships this as an additive, optional schema: existing manifests continue to validate against component-manifest.json; Phase 3 begins consuming these fields in retrieval/compose, and Phase 4 enforces presence for new manifests.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["componentId", "version", "semanticRole", "composabilityTags"],
+  "properties": {
+    "componentId": { "type": "string", "minLength": 3 },
+    "version": { "type": "string" },
+    "semanticRole": {
+      "type": "string",
+      "enum": [
+        "source.collect",
+        "xform.extract",
+        "xform.score",
+        "planner.compose",
+        "state.track",
+        "action.handoff",
+        "viewer.present",
+        "editor.edit",
+        "dashboard.panel",
+        "primitive.layout",
+        "primitive.text",
+        "primitive.input",
+        "primitive.display",
+        "primitive.data",
+        "primitive.feedback",
+        "primitive.media"
+      ],
+      "description": "Typed role in the six-role ABI for operators, plus primitive categories for UI primitives."
+    },
+    "interactionAffordances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["affordanceId", "kind"],
+        "properties": {
+          "affordanceId": { "type": "string" },
+          "kind": {
+            "type": "string",
+            "enum": ["primary_action", "secondary_action", "confirmation_gate", "passive_display", "data_entry"]
+          },
+          "label": { "type": "string" }
+        }
+      }
+    },
+    "dataShape": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Typed schema reference for the component's primary data slot.",
+      "properties": {
+        "shape": { "type": "string", "description": "Stable type ID, e.g. table.rows.v0." },
+        "required": { "type": "boolean" }
+      }
+    },
+    "uiHints": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preferredArchetype": {
+          "type": "string",
+          "enum": ["planner", "feed", "viewer", "editor", "transactor", "decision_board", "dashboard", "wizard"]
+        },
+        "density": { "type": "number", "minimum": 0, "maximum": 1 },
+        "layoutBias": { "type": "string" }
+      }
+    },
+    "confirmationRequirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["effectType", "level"],
+        "properties": {
+          "effectType": { "type": "string" },
+          "level": { "type": "string", "enum": ["implicit", "preview", "explicit"] }
+        }
+      }
+    },
+    "composabilityTags": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pairsWellWith", "neverWith"],
+      "properties": {
+        "pairsWellWith": { "type": "array", "items": { "type": "string" } },
+        "neverWith": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "failureState": { "$ref": "#/$defs/stateBundle" },
+    "emptyState": { "$ref": "#/$defs/stateBundle" },
+    "loadingState": { "$ref": "#/$defs/stateBundle" },
+    "handoffSurface": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Typed state this component can export to another microapp via Share.Handoff.",
+      "properties": {
+        "exportedSlots": { "type": "array", "items": { "type": "string" } },
+        "transportTypeIds": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  },
+  "$defs": {
+    "stateBundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["copy"],
+      "properties": {
+        "copy": { "type": "string" },
+        "primaryActionLabel": { "type": "string" }
+      }
+    }
+  }
+}

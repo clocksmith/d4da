@@ -1,0 +1,47 @@
+{
+  "componentId": "travel.viewer",
+  "version": "0.1.0",
+  "displayName": "Itinerary Viewer",
+  "description": "Displays itinerary and booking draft state.",
+  "tags": [
+    "dream",
+    "travel-itinerary",
+    "ui"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "df51ea3845d16360ea5671740369ceaced371d38f96f860f3d69303f9258e3cd"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "itinerary",
+      "direction": "in",
+      "type": "itinerary.v0"
+    },
+    {
+      "portId": "bookingDraft",
+      "direction": "in",
+      "type": "bookingdraft.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": []
+  },
+  "partsCovered": [
+    "namespace:travel",
+    "namespace:viewer",
+    "object:travel",
+    "object:viewer",
+    "tag:dream",
+    "tag:travel_itinerary",
+    "tag:ui"
+  ]
+}

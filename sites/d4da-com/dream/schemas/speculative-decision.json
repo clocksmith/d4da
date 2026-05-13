@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/speculative-decision.json",
+  "title": "SpeculativeDecision",
+  "description": "Typing-time checker output. Intentionally NOT shaped like a dispatchable receipt. Dispatch is forbidden against any speculative decision; commitCheck must re-run the deterministic checker against the final IntentRevision to produce a CommittedReceipt before any side effect is allowed. Every decision is bound to the exact EG it was checked against (inputs.effectGraphHash is mandatory) so commitCheck can enforce hash equality.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decisionId",
+    "scope",
+    "revisionBinding",
+    "kind",
+    "createdAt",
+    "checker",
+    "inputs"
+  ],
+  "properties": {
+    "decisionId": { "type": "string", "minLength": 8 },
+    "scope": { "type": "string", "const": "speculative" },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})$",
+      "description": "ISO 8601 / RFC 3339 date-time. The pattern is required for parity with tooling that treats format as annotation-only."
+    },
+    "revisionBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessionId", "revision", "intentTextHash", "policyHash", "envCapsHash"],
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 4 },
+        "revision": { "type": "integer", "minimum": 0 },
+        "intentTextHash": { "$ref": "#/$defs/hashRef" },
+        "policyHash": { "$ref": "#/$defs/hashRef" },
+        "envCapsHash": { "$ref": "#/$defs/hashRef" },
+        "situationFrameHash": { "$ref": "#/$defs/hashRef" },
+        "opportunityHash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "kind": { "type": "string", "enum": ["accept", "accept_with_warnings", "reject"] },
+    "checker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkerId", "checkerVersion"],
+      "properties": {
+        "checkerId": { "type": "string", "minLength": 1 },
+        "checkerVersion": { "type": "string", "minLength": 1 },
+        "implementation": { "type": "string", "enum": ["js", "compiled", "lean_wasm", "wgsl_compiled"] }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["effectGraphHash"],
+      "description": "EG hash is mandatory: every speculative decision must bind the exact EG it was checked against. CG hash is included when the speculative lane had a CG to hash.",
+      "properties": {
+        "effectGraphHash": { "$ref": "#/$defs/hashRef" },
+        "compositionGraphHash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "receiptPreview": {
+      "type": "object",
+      "description": "Non-dispatchable preview of what a committed receipt would look like. MUST NOT be consumed by the dispatcher.",
+      "additionalProperties": true,
+      "required": ["status", "properties"],
+      "properties": {
+        "status": { "type": "string", "enum": ["accept", "accept_with_warnings"] },
+        "properties": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+        "warnings": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "tracePreview": {
+      "type": "object",
+      "description": "Preview trace produced when kind==reject. Used to guide repair lanes; never dispatched.",
+      "additionalProperties": true,
+      "required": ["violations"],
+      "properties": {
+        "violations": { "type": "array", "minItems": 1, "items": { "type": "object" } }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "enum": ["accept", "accept_with_warnings"] } } },
+      "then": { "required": ["receiptPreview"] }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "reject" } } },
+      "then": { "required": ["tracePreview"] }
+    }
+  ],
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

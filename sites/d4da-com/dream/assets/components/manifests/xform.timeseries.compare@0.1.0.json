@@ -1,0 +1,56 @@
+{
+  "componentId": "xform.timeseries.compare",
+  "version": "0.1.0",
+  "displayName": "Time Series Compare",
+  "description": "Computes aligned comparison metrics between time series and stores reusable summaries.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "timeseries"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "ec92b6affec2cb127f93a98ff8705fdf36d8d0b84b120e8ed579fe4aef2a030d"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "series",
+      "direction": "in",
+      "type": "timeseries.v0"
+    },
+    {
+      "portId": "comparison",
+      "direction": "out",
+      "type": "timeseries.compare.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:compare",
+    "namespace:timeseries",
+    "object:compare",
+    "object:timeseries",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:timeseries",
+    "tag:xform"
+  ]
+}

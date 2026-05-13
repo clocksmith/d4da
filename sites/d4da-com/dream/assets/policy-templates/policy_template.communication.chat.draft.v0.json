@@ -1,0 +1,231 @@
+{
+  "policyId": "policy_template.communication.chat.draft.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Capture_Photo",
+      "description": "Allow Capture.Photo for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Capture.Photo"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Clipboard_Read",
+      "description": "Allow Clipboard.Read for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Clipboard.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Clipboard_Write",
+      "description": "Allow Clipboard.Write for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Clipboard.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Contact_Pick",
+      "description": "Allow Contact.Pick for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Contact.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Display_Wake",
+      "description": "Allow Display.Wake for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Display.Wake"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.File_Save",
+      "description": "Allow File.Save for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "File.Save"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Notify_System",
+      "description": "Allow Notify.System for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Notify.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Pack_Import",
+      "description": "Allow Pack.Import for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Pack.Import"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Push_Subscribe",
+      "description": "Allow Push.Subscribe for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Push.Subscribe"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Share_Handoff",
+      "description": "Allow Share.Handoff for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Share.Handoff"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Share_System",
+      "description": "Allow Share.System for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Share.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Speech_Speak",
+      "description": "Allow Speech.Speak for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Speech.Speak"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Stream_Broadcast",
+      "description": "Allow Stream.Broadcast for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Stream.Broadcast"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Stream_Open",
+      "description": "Allow Stream.Open for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Stream.Open"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:communication.chat.draft.allow.Stream_Subscribe",
+      "description": "Allow Stream.Subscribe for frame frame:communication.chat.draft.",
+      "when": {
+        "effectType": "Stream.Subscribe"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:communication.chat.draft",
+    "riskClass": "low",
+    "effectTypes": [
+      "Capture.Photo",
+      "Clipboard.Read",
+      "Clipboard.Write",
+      "Compute.Run",
+      "Contact.Pick",
+      "Display.Wake",
+      "File.Pick",
+      "File.Save",
+      "Net.Fetch",
+      "Notify.System",
+      "Pack.Import",
+      "Push.Subscribe",
+      "Share.Handoff",
+      "Share.System",
+      "Speech.Speak",
+      "Store.Read",
+      "Store.Write",
+      "Stream.Broadcast",
+      "Stream.Open",
+      "Stream.Subscribe"
+    ],
+    "intentTypeId": "communication.chat.draft",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "68a36549a6e45a36d11259f4ea0732ca947dfee37afa8121f142385d8b8baae5"
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "componentId": "source.expense.receipt.import",
+  "version": "0.1.0",
+  "displayName": "Receipt Import",
+  "description": "Parses receipt artifacts into normalized receipt rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "expense",
+    "source",
+    "local"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "656342050b508c88bd3ef6be2d58486cc2f30806d46c1f9bbde123a60735a651"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "artifact",
+      "direction": "in",
+      "type": "artifact.v0"
+    },
+    {
+      "portId": "receipts",
+      "direction": "out",
+      "type": "receipts.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Read",
+    "namespace:expense",
+    "namespace:import",
+    "namespace:receipt",
+    "object:expense",
+    "object:import",
+    "object:receipt",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:expense",
+    "tag:local",
+    "tag:source"
+  ]
+}

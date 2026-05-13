@@ -1,0 +1,53 @@
+{
+  "componentId": "microscheduler.source.collect",
+  "version": "0.1.0",
+  "displayName": "Microscheduler Source Collect",
+  "role": "source.collect",
+  "description": "Collects microscheduler inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "microscheduler",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "3a24bd29a4c3e701747440a893d38a54bc16c3e617153e5a90249e5a45ee861e"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "microscheduler.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Net.Fetch",
+    "namespace:microscheduler",
+    "object:microscheduler",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:microscheduler",
+    "tag:source"
+  ]
+}

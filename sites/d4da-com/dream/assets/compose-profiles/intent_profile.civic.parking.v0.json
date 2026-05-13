@@ -1,0 +1,70 @@
+{
+  "profileId": "intent_profile.civic.parking.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:civic.parking"
+  ],
+  "activatesByGoalVerbs": [
+    "find",
+    "pay",
+    "remind"
+  ],
+  "activatesByObjectTypes": [
+    "lot",
+    "meter"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "parking.action.handoff",
+      "boost": 0.5
+    },
+    {
+      "componentId": "parking.source.collect",
+      "boost": 0.465
+    },
+    {
+      "componentId": "parking.state.track",
+      "boost": 0.43
+    },
+    {
+      "componentId": "captions.action.handoff",
+      "boost": 0.395
+    },
+    {
+      "componentId": "captions.state.track",
+      "boost": 0.36
+    },
+    {
+      "componentId": "creator.state.track",
+      "boost": 0.325
+    },
+    {
+      "componentId": "crm.action.handoff",
+      "boost": 0.29
+    },
+    {
+      "componentId": "dailybriefing.action.handoff",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "parking."
+    ]
+  },
+  "requiredComponents": [
+    "parking.action.handoff",
+    "parking.source.collect",
+    "parking.state.track",
+    "captions.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "77116f35ffe193276a4e6597c7b845cfb7024fa5128ec1a7b46dbfe37c177185"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:civic.parking; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

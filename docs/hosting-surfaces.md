@@ -53,6 +53,8 @@ Primary URL map:
 - `/c` -> `c/index.html`
 - `/doe` -> `doe/index.html`
 - `/doppler` -> `doppler/index.html`
+- `/dream` -> `dream/index.html`
+- `/grid` -> `grid/index.html`
 - `/reploid` -> `reploid/index.html`
 - `/data` -> `data/index.html`
 - static assets under `/assets/*`, `/js/*`, `/styles/*`, `/system/*`, `/src/*`, `/favicon.svg`
@@ -100,9 +102,21 @@ Owned by `sites/d4da-com/`:
   - `doppler/src/*`
   - `doppler/LICENSE`
   - `doppler/NOTICE`
+- the hosted `dream/` static surface, including:
+  - `dream/index.html`
+  - `dream/app/*`
+  - `dream/core/*`
+  - `dream/adapters/*`
+  - Plasma browser modules copied from `../plasma/` under `dream/vendor/plasma/`
+  - runtime asset subsets under `dream/assets/*`
+  - selected non-HF model artifacts under `dream/assets/models/*`
+- the hosted `grid/` static surface, including:
+  - `grid/index.html`
+  - the Grid WebGPU scene engine synced from `../256one/public/labs/grid/`
+  - Plasma browser modules under `grid/vendor/plasma/`
 
 These assets do not belong in the app's `public/` folder. The world site's
-hosted Doppler surface is refreshed by the explicit sync step wired into
+hosted extension surfaces are refreshed by explicit sync steps wired into
 `npm run deploy:world`.
 
 ## Doppler world sync
@@ -135,6 +149,47 @@ The `d4da.com/doe` surface is a direct copy of the current Fawn HTML demos from
 
 These files are refreshed by the same pre-deploy world sync that updates the
 hosted Doppler surface.
+
+## Dream world sync
+
+The `d4da.com/dream` surface is a static copy of Dream's browser runtime from
+the sibling `../dream` repo.
+
+- redirect wrapper owned here: `sites/d4da-com/dream/index.html`
+- synced from `../dream` on every `npm run deploy:world`:
+  - `app/` -> `sites/d4da-com/dream/app/`
+  - `core/` -> `sites/d4da-com/dream/core/`
+  - `adapters/` -> `sites/d4da-com/dream/adapters/`
+  - `vendor/`, `protocol/`, `schemas/`, and `tools/index-builder/`
+  - `assets/provider-config.v0.json` and provider configs under
+    `assets/auth-providers/`
+  - runtime asset subsets under `assets/`
+  - selected Dream-native model artifacts under `assets/models/`
+
+The sync script intentionally does not copy Dream's training corpus, benchmark
+history, local worktrees, `node_modules`, or Doppler/HF embedding weights. The
+embedding model remains download-on-demand through the HF artifact declared in
+the Doppler catalog.
+
+Plasma is vendored from the sibling `../plasma` repo under
+`sites/d4da-com/dream/vendor/plasma/`, and the Dream browser import is rewritten
+from `@deco/plasma` to `/dream/vendor/plasma/src/index.js`.
+The hosted Dream copy also rewrites the embedding runtime URL to the HF
+`Clocksmith/rdrr` artifact instead of `/doppler/models/local/`.
+
+## Grid world sync
+
+The `d4da.com/grid` surface is a static copy of the Grid WebGPU scene engine.
+The currently available browser artifact is owned by the sibling `../256one`
+repo at `public/labs/grid/`.
+
+- synced from `../256one/public/labs/grid/` on every `npm run deploy:world`
+- vendored from `../plasma/` to `sites/d4da-com/grid/vendor/plasma/`
+- `sites/d4da-com/grid/plasma/runtime.js` is rewritten so the browser Plasma
+  module resolves under `/grid/vendor/plasma/`
+
+Set `GRID_WORLD_SOURCE` or `GRID_PLASMA_SOURCE` to publish an alternate local
+artifact without changing D4DA's route contract.
 
 ## Cerebras deck surface
 

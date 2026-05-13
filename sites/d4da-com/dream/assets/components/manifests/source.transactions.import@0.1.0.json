@@ -1,0 +1,56 @@
+{
+  "componentId": "source.transactions.import",
+  "version": "0.1.0",
+  "displayName": "Transactions Import",
+  "description": "Parses imported artifacts into normalized transaction records for budgeting/reporting flows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "finance",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "503e1b2a6352a4b65128427e369902721dd56a1763b89be74449e726947c0b6a"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "artifact",
+      "direction": "in",
+      "type": "artifact.v0"
+    },
+    {
+      "portId": "transactions",
+      "direction": "out",
+      "type": "transactions.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Read",
+    "namespace:import",
+    "namespace:transactions",
+    "object:import",
+    "object:transactions",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:finance",
+    "tag:source"
+  ]
+}

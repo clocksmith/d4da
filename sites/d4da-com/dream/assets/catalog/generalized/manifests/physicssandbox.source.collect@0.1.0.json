@@ -1,0 +1,61 @@
+{
+  "componentId": "physicssandbox.source.collect",
+  "version": "0.1.0",
+  "displayName": "Physicssandbox Source Collect",
+  "role": "source.collect",
+  "description": "Collects physicssandbox inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "physicssandbox",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "2da32b25c970c01742b2a0a64b4d436e5913ed22fefdca6de7e852e35182130a"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "physicssandbox.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Capture.Audio",
+      "Net.Fetch",
+      "Capture.Continuous",
+      "Sensor.Motion",
+      "Sensor.Orientation"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Capture.Audio",
+    "effect:Capture.Continuous",
+    "effect:Net.Fetch",
+    "effect:Sensor.Motion",
+    "effect:Sensor.Orientation",
+    "namespace:physicssandbox",
+    "object:physicssandbox",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:physicssandbox",
+    "tag:source"
+  ]
+}

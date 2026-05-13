@@ -1,0 +1,56 @@
+{
+  "primitiveId": "data.key-value-list",
+  "version": "0.1.0",
+  "displayName": "Key-Value List",
+  "description": "A two-column definition list: small uppercase label on the left, value on the right, optional dim hint. Used to surface structured object fields without falling back to a JSON dump.",
+  "tags": [
+    "data",
+    "analytics",
+    "list"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "b2d43c01b570c7e52c3e7e4fe3100109bd9ce31ea68747bc24249be04b719ca2"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entries": {
+          "type": "array",
+          "description": "Rows to render. Each row becomes one label/value/hint line.",
+          "items": {
+            "type": "object",
+            "required": [
+              "label"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Row caption (rendered uppercase)."
+              },
+              "value": {
+                "description": "Row value. Strings/numbers render verbatim; objects are JSON-stringified."
+              },
+              "hint": {
+                "type": "string",
+                "description": "Dim secondary annotation rendered to the right of the value."
+              }
+            }
+          }
+        },
+        "emptyMessage": {
+          "type": "string",
+          "description": "Text rendered in italics when entries is empty."
+        }
+      }
+    },
+    "defaults": {
+      "emptyMessage": "no entries"
+    }
+  }
+}

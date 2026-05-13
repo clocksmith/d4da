@@ -1,0 +1,64 @@
+{
+  "componentId": "captions.xform.score",
+  "version": "0.1.0",
+  "displayName": "Captions Score",
+  "role": "xform.score",
+  "description": "Scores captions signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "captions",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "865ba7dfdababeab862194424ab38d76dec332d1f5ab825ce956c2d100ab90a3"
+    },
+    "entry": "index.js",
+    "assets": [
+      "../_shared/flagship-panel.js"
+    ]
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "captions.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "captions.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:captions",
+    "object:captions",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:captions",
+    "tag:dream",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

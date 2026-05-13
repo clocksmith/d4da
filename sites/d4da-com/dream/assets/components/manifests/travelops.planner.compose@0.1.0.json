@@ -1,0 +1,58 @@
+{
+  "componentId": "travelops.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Travelops Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a travelops plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "travelops",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "cb7cdc35969979060fc693f3c98286b28526755ab48cd060aedf83c5cc128b62"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "travelops.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "travelops.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:travelops",
+    "object:travelops",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner",
+    "tag:travelops"
+  ]
+}

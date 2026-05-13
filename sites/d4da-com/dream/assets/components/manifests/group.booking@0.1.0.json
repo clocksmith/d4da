@@ -1,0 +1,54 @@
+{
+  "componentId": "group.booking",
+  "version": "0.1.0",
+  "displayName": "Booking Draft",
+  "description": "Creates a booking hold/draft based on the decided poll outcome; persists the draft locally.",
+  "tags": [
+    "dream",
+    "group-plans",
+    "net"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e2fea6d0082eac2587e0cd3cfb1331968bfa1e1616c9945b863cd42a46bae61e"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "poll",
+      "direction": "in",
+      "type": "poll.v0"
+    },
+    {
+      "portId": "bookingDraft",
+      "direction": "out",
+      "type": "bookingdraft.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Store.Write",
+    "namespace:booking",
+    "namespace:group",
+    "object:booking",
+    "object:group",
+    "tag:dream",
+    "tag:group_plans",
+    "tag:net"
+  ]
+}

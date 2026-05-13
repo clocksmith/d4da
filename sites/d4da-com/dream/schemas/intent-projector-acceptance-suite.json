@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/intent-projector-acceptance-suite.json",
+  "title": "IntentProjectorAcceptanceSuite",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "suiteId",
+    "gateId",
+    "taskFrameAssetPath",
+    "criteria",
+    "coverageMatrix",
+    "cases"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "suiteId": { "type": "string", "minLength": 8 },
+    "gateId": { "type": "string", "minLength": 8 },
+    "taskFrameAssetPath": { "$ref": "#/$defs/relPath" },
+    "criteria": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "frame_refs_into_shipped_asset",
+          "learned_capability_mask_over_manifest_envelopes",
+          "source_expectation_from_input",
+          "continuous_controls_scalars",
+          "uncertainty_decoded",
+          "span_pointers_into_input_text",
+          "output_hash_commits_over_readouts",
+          "no_long_form_json_decode",
+          "deterministic_assembly",
+          "open_vocabulary_atoms"
+        ]
+      }
+    },
+    "coverageMatrix": { "$ref": "#/$defs/coverageMatrix" },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/case" }
+    }
+  },
+  "$defs": {
+    "relPath": {
+      "type": "string",
+      "minLength": 1,
+      "not": { "pattern": "^(?:/|[a-zA-Z]+:)" }
+    },
+    "coverageMatrix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requiredSourceExpectationKinds",
+        "requiredCapabilityFamilies",
+        "requiredSpanKinds",
+        "requiredFrameFamilies",
+        "openIntentAxes"
+      ],
+      "properties": {
+        "requiredSourceExpectationKinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["self_contained", "external_url", "imported_file", "provider_read", "selected_text"]
+          }
+        },
+        "requiredCapabilityFamilies": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "requiredSpanKinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "requiredFrameFamilies": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "openIntentAxes": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "minHighParaphraseDistance",
+            "minHighInputSparsity",
+            "minHighMultiDomainCount"
+          ],
+          "properties": {
+            "minHighParaphraseDistance": { "type": "number", "minimum": 0, "maximum": 1 },
+            "minHighInputSparsity": { "type": "number", "minimum": 0, "maximum": 1 },
+            "minHighMultiDomainCount": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "caseId",
+        "intentText",
+        "embeddingFrameIntentTypeId",
+        "expected"
+      ],
+      "properties": {
+        "caseId": { "type": "string", "minLength": 4 },
+        "intentText": { "type": "string", "minLength": 1 },
+        "embeddingFrameIntentTypeId": { "type": "string", "minLength": 1 },
+        "expected": { "$ref": "#/$defs/expected" }
+      }
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "primaryFrameId",
+        "primaryFrameIntentTypeId",
+        "sourceExpectation",
+        "spanAssertions",
+        "mustIncludeEffectTypes",
+        "densityRange",
+        "requiredReadoutKinds",
+        "openAtomPrefixes",
+        "coverageRationale"
+      ],
+      "properties": {
+        "primaryFrameId": { "type": "string", "minLength": 1 },
+        "primaryFrameIntentTypeId": { "type": "string", "minLength": 1 },
+        "sourceExpectation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "required"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["self_contained", "external_url", "imported_file", "provider_read", "selected_text"]
+            },
+            "required": { "type": "boolean" }
+          }
+        },
+        "spanAssertions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "text"],
+            "properties": {
+              "kind": { "type": "string", "minLength": 1 },
+              "text": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "mustIncludeEffectTypes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "densityRange": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "requiredReadoutKinds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "openAtomPrefixes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "nonKeywordCapabilityProbe": { "type": "boolean" },
+        "coverageRationale": { "$ref": "#/$defs/coverageRationale" }
+      }
+    },
+    "coverageRationale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "paraphraseDistance",
+        "inputSparsity",
+        "multiDomainCount",
+        "rationale"
+      ],
+      "properties": {
+        "paraphraseDistance": { "type": "number", "minimum": 0, "maximum": 1 },
+        "inputSparsity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "multiDomainCount": { "type": "integer", "minimum": 0 },
+        "rationale": { "type": "string", "minLength": 8 }
+      }
+    }
+  }
+}

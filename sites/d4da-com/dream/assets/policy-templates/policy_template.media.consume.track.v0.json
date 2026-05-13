@@ -1,0 +1,249 @@
+{
+  "policyId": "policy_template.media.consume.track.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Auth_Credential",
+      "description": "Allow Auth.Credential for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Auth.Credential"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Auth_Passkey",
+      "description": "Allow Auth.Passkey for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Auth.Passkey"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Capture_LiveFrames",
+      "description": "Allow Capture.LiveFrames for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Capture.LiveFrames"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Capture_Video",
+      "description": "Allow Capture.Video for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Capture.Video"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Codec_Decode",
+      "description": "Allow Codec.Decode for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Codec.Decode"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Display_Wake",
+      "description": "Allow Display.Wake for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Display.Wake"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Notify",
+      "description": "Allow Notify for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Pack_Build",
+      "description": "Allow Pack.Build for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Pack.Build"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Pack_Import",
+      "description": "Allow Pack.Import for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Pack.Import"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Permission_Query",
+      "description": "Allow Permission.Query for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Permission.Query"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Storage_Cache",
+      "description": "Allow Storage.Cache for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Storage.Cache"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Storage_IndexedDB",
+      "description": "Allow Storage.IndexedDB for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Storage.IndexedDB"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Storage_Persist",
+      "description": "Allow Storage.Persist for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Storage.Persist"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:media.consume.track.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:media.consume.track.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:media.consume.track",
+    "riskClass": "low",
+    "effectTypes": [
+      "Auth.Credential",
+      "Auth.Passkey",
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.LiveFrames",
+      "Capture.SpeechRecognize",
+      "Capture.Video",
+      "Codec.Decode",
+      "Compute.Run",
+      "Display.Wake",
+      "File.Pick",
+      "Net.Fetch",
+      "Notify",
+      "Pack.Build",
+      "Pack.Import",
+      "Permission.Query",
+      "Storage.Cache",
+      "Storage.IndexedDB",
+      "Storage.Persist",
+      "Store.Read",
+      "Store.Write",
+      "UI.Patch"
+    ],
+    "intentTypeId": "media.consume.track",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "d56ccb87ada1ad191706d6c2bd52156f9b69f65fb83961c48a9e53e6a61573fe"
+    }
+  }
+}

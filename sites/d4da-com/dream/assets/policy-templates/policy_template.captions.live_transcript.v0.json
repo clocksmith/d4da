@@ -1,0 +1,168 @@
+{
+  "policyId": "policy_template.captions.live_transcript.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:captions.live_transcript.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:captions.live_transcript.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:captions.live_transcript.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:captions.live_transcript.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:captions.live_transcript.allow.Capture_Photo",
+      "description": "Allow Capture.Photo for frame frame:captions.live_transcript.",
+      "when": {
+        "effectType": "Capture.Photo"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:captions.live_transcript.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:captions.live_transcript.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:captions.live_transcript.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:captions.live_transcript.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:captions.live_transcript.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:captions.live_transcript.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:captions.live_transcript.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:captions.live_transcript.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:captions.live_transcript.allow.Notify",
+      "description": "Allow Notify for frame frame:captions.live_transcript.",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:captions.live_transcript.allow.Notify_Badge",
+      "description": "Allow Notify.Badge for frame frame:captions.live_transcript.",
+      "when": {
+        "effectType": "Notify.Badge"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:captions.live_transcript.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:captions.live_transcript.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:captions.live_transcript.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:captions.live_transcript.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:captions.live_transcript.allow.Sync_Periodic",
+      "description": "Allow Sync.Periodic for frame frame:captions.live_transcript.",
+      "when": {
+        "effectType": "Sync.Periodic"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:captions.live_transcript.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:captions.live_transcript.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:captions.live_transcript",
+    "riskClass": "low",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.Photo",
+      "Capture.SpeechRecognize",
+      "Compute.Run",
+      "File.Pick",
+      "Net.Fetch",
+      "Notify",
+      "Notify.Badge",
+      "Store.Read",
+      "Store.Write",
+      "Sync.Periodic",
+      "UI.Patch"
+    ],
+    "intentTypeId": "captions.live_transcript",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "a8e1ea3036dab3391aedb0f99847138e917f5742867c2b19a72b35c7b76fb9f5"
+    }
+  }
+}

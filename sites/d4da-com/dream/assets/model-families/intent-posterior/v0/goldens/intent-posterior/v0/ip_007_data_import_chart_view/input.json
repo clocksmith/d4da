@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_007_data_import_chart_view",
+  "description": "Import local data, chart it, and persist view state.",
+  "nowIso": "2026-02-24T10:30:00.000Z",
+  "intentText": "Import my CSV, chart trends, and save the dashboard view.",
+  "envContext": {
+    "supportedEffectTypes": [
+      "Store.Read",
+      "Store.Write",
+      "UI.Patch",
+      "Compute.Run"
+    ]
+  },
+  "policyContext": {
+    "modes": {
+      "network": "deny",
+      "execution": "interactive"
+    }
+  },
+  "embedding": {
+    "queryEmbedding": [
+      0.7,
+      -0.09,
+      0.45,
+      0.26,
+      -0.19,
+      0.54,
+      0.22,
+      0.37
+    ],
+    "embedModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+    "embedModelHash": {
+      "alg": "sha256",
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "iphOutput": {
+    "schemaVersion": 1,
+    "controls": {
+      "density": 0.57,
+      "layoutBias": "focus",
+      "tone": "neutral",
+      "interactionLevel": "high",
+      "latencyBudgetMs": 1300,
+      "riskStrictness": "balanced"
+    },
+    "atoms": [
+      {
+        "atomId": "goal.import",
+        "probability": 0.9
+      },
+      {
+        "atomId": "goal.visualize",
+        "probability": 0.94
+      },
+      {
+        "atomId": "goal.persist_view",
+        "probability": 0.86
+      }
+    ],
+    "capabilityRequirements": [
+      {
+        "effectType": "Store.Read",
+        "required": true,
+        "weight": 0.95
+      },
+      {
+        "effectType": "Compute.Run",
+        "required": true,
+        "weight": 0.91
+      },
+      {
+        "effectType": "UI.Patch",
+        "required": false,
+        "weight": 0.72
+      },
+      {
+        "effectType": "Store.Write",
+        "required": true,
+        "weight": 0.83
+      }
+    ],
+    "uncertainty": {
+      "intent": 0.16,
+      "capability": 0.14,
+      "overall": 0.15
+    },
+    "diffusionInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "iphModelId": "iph.golden.v0.case007",
+    "iphModelHash": {
+      "alg": "sha256",
+      "hex": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "7777777777777777777777777777777777777777777777777777777777777777"
+    }
+  }
+}

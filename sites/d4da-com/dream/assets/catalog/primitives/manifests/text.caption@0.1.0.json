@@ -1,0 +1,32 @@
+{
+  "primitiveId": "text.caption",
+  "version": "0.1.0",
+  "displayName": "Caption Text",
+  "description": "Small caption text.",
+  "tags": [
+    "typography"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e245ff8664ffd01f6a28cb073940959523112e87b75667afaa79737b6f210bb9"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Caption content.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "text": ""
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "componentId": "whiteboard.xform.score",
+  "version": "0.1.0",
+  "displayName": "Whiteboard Score",
+  "role": "xform.score",
+  "description": "Scores whiteboard signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "whiteboard",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "0b1fe345bad0c0f1fb565e14760b2d9ee8e3fbcac644e3d979b17cd028d7eee2"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "whiteboard.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "whiteboard.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:whiteboard",
+    "object:whiteboard",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:rank",
+    "tag:whiteboard",
+    "tag:xform"
+  ]
+}

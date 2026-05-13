@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "modelType": "ebrm-linear",
+  "modelId": "dream-ebrm-linear-v0",
+  "createdAt": "2026-02-15T15:06:37.681Z",
+  "featureIds": [
+    "node_count",
+    "link_count",
+    "requested_effect_count",
+    "requested_dep_count",
+    "duplicate_effect_id_count",
+    "dangling_dep_count",
+    "net_fetch_count",
+    "store_read_count",
+    "store_write_count",
+    "notify_count",
+    "ui_patch_count",
+    "compute_run_count",
+    "share_handoff_count",
+    "pack_build_count",
+    "pack_import_count",
+    "policy_network_allowlist",
+    "policy_network_deny",
+    "policy_storage_allowlist_size",
+    "policy_max_write_bytes_norm",
+    "write_bytes_total_norm",
+    "policy_network_origin_violation_count",
+    "policy_storage_namespace_violation_count",
+    "policy_write_bytes_over_limit_count",
+    "compile_failed",
+    "compile_missing_manifest",
+    "compile_envelope_violation",
+    "eg_effect_count",
+    "eg_edge_count"
+  ],
+  "weights": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    17.498616942,
+    13.316384707,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "bias": 0,
+  "training": {
+    "datasets": [
+      {
+        "datasetId": "creative-invite-export",
+        "pairCount": 200,
+        "acceptedPos": 200,
+        "rejectedNeg": 200,
+        "rejectRate": 1
+      },
+      {
+        "datasetId": "friday-night",
+        "pairCount": 500,
+        "acceptedPos": 500,
+        "rejectedNeg": 500,
+        "rejectRate": 1
+      },
+      {
+        "datasetId": "group-plans",
+        "pairCount": 250,
+        "acceptedPos": 250,
+        "rejectedNeg": 250,
+        "rejectRate": 1
+      },
+      {
+        "datasetId": "offline-subway-feed",
+        "pairCount": 290,
+        "acceptedPos": 290,
+        "rejectedNeg": 290,
+        "rejectRate": 1
+      },
+      {
+        "datasetId": "show-my-data",
+        "pairCount": 352,
+        "acceptedPos": 352,
+        "rejectedNeg": 352,
+        "rejectRate": 1
+      },
+      {
+        "datasetId": "thread-to-decisions",
+        "pairCount": 200,
+        "acceptedPos": 200,
+        "rejectedNeg": 200,
+        "rejectRate": 1
+      },
+      {
+        "datasetId": "travel-itinerary",
+        "pairCount": 250,
+        "acceptedPos": 250,
+        "rejectedNeg": 250,
+        "rejectRate": 1
+      },
+      {
+        "datasetId": "universal-feed",
+        "pairCount": 250,
+        "acceptedPos": 250,
+        "rejectedNeg": 250,
+        "rejectRate": 1
+      }
+    ],
+    "params": {
+      "epochs": 80,
+      "learningRate": 0.05,
+      "l2": 0.001,
+      "margin": 1,
+      "seed": 42,
+      "trainRatio": 0.8,
+      "origin": "https://fixtures.local",
+      "maxPairsPerDataset": null
+    },
+    "split": {
+      "totalPairs": 2292,
+      "trainPairs": 1857,
+      "valPairs": 435
+    },
+    "pairDecisionSummary": {
+      "pairCount": 2292,
+      "posAcceptRate": 1,
+      "negRejectRate": 1
+    },
+    "metrics": {
+      "train": {
+        "pairCount": 1857,
+        "pairAccuracy": 0.982229,
+        "meanLoss": 0.711714,
+        "meanMargin": 0.971193
+      },
+      "val": {
+        "pairCount": 435,
+        "pairAccuracy": 0.983908,
+        "meanLoss": 0.709535,
+        "meanMargin": 0.975114
+      },
+      "all": {
+        "pairCount": 2292,
+        "pairAccuracy": 0.982548,
+        "meanLoss": 0.711301,
+        "meanMargin": 0.971937
+      }
+    },
+    "history": [
+      {
+        "epoch": 1,
+        "learningRate": 0.05,
+        "meanLoss": 1.2673482314925684,
+        "pairAccuracy": 0.9811523963381799
+      },
+      {
+        "epoch": 10,
+        "learningRate": 0.041522739926869986,
+        "meanLoss": 0.868717552422461,
+        "pairAccuracy": 0.9822294022617124
+      },
+      {
+        "epoch": 20,
+        "learningRate": 0.03580574370197164,
+        "meanLoss": 0.7631352198074668,
+        "pairAccuracy": 0.9822294022617124
+      },
+      {
+        "epoch": 30,
+        "learningRate": 0.031943828249996996,
+        "meanLoss": 0.7313005951797958,
+        "pairAccuracy": 0.9822294022617124
+      },
+      {
+        "epoch": 40,
+        "learningRate": 0.0291111254869791,
+        "meanLoss": 0.7198556962483387,
+        "pairAccuracy": 0.9822294022617124
+      },
+      {
+        "epoch": 50,
+        "learningRate": 0.026919095102908276,
+        "meanLoss": 0.7152380965382971,
+        "pairAccuracy": 0.9822294022617124
+      },
+      {
+        "epoch": 60,
+        "learningRate": 0.02515773027133138,
+        "meanLoss": 0.7131926679740045,
+        "pairAccuracy": 0.9822294022617124
+      },
+      {
+        "epoch": 70,
+        "learningRate": 0.023702273156998865,
+        "meanLoss": 0.712228534776785,
+        "pairAccuracy": 0.9822294022617124
+      },
+      {
+        "epoch": 80,
+        "learningRate": 0.022473328748774734,
+        "meanLoss": 0.7117341480362329,
+        "pairAccuracy": 0.9822294022617124
+      }
+    ],
+    "topWeights": [
+      {
+        "featureId": "policy_network_origin_violation_count",
+        "weight": 17.498616942
+      },
+      {
+        "featureId": "policy_storage_namespace_violation_count",
+        "weight": 13.316384707
+      },
+      {
+        "featureId": "compile_envelope_violation",
+        "weight": 0
+      },
+      {
+        "featureId": "compile_failed",
+        "weight": 0
+      },
+      {
+        "featureId": "compile_missing_manifest",
+        "weight": 0
+      },
+      {
+        "featureId": "compute_run_count",
+        "weight": 0
+      },
+      {
+        "featureId": "dangling_dep_count",
+        "weight": 0
+      },
+      {
+        "featureId": "duplicate_effect_id_count",
+        "weight": 0
+      },
+      {
+        "featureId": "eg_edge_count",
+        "weight": 0
+      },
+      {
+        "featureId": "eg_effect_count",
+        "weight": 0
+      },
+      {
+        "featureId": "link_count",
+        "weight": 0
+      },
+      {
+        "featureId": "net_fetch_count",
+        "weight": 0
+      },
+      {
+        "featureId": "node_count",
+        "weight": 0
+      },
+      {
+        "featureId": "notify_count",
+        "weight": 0
+      },
+      {
+        "featureId": "pack_build_count",
+        "weight": 0
+      },
+      {
+        "featureId": "pack_import_count",
+        "weight": 0
+      }
+    ]
+  },
+  "modelHash": {
+    "alg": "sha256",
+    "hex": "ef2b727a8c7de82defdcb813957621c4e9cc9679739574161d339d60bdd9c3c2"
+  }
+}

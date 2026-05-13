@@ -1,0 +1,62 @@
+{
+  "componentId": "parking.xform.score",
+  "version": "0.1.0",
+  "displayName": "Parking Score",
+  "role": "xform.score",
+  "description": "Scores parking signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "parking",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8906a33e359478ea71ea53ba6cc09c32d7eff261b61f5be252fb32f467dc7ebf"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "parking.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "parking.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:parking",
+    "object:parking",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:parking",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

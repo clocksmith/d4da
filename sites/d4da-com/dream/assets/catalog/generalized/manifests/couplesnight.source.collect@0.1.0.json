@@ -1,0 +1,56 @@
+{
+  "componentId": "couplesnight.source.collect",
+  "version": "0.1.0",
+  "displayName": "Couplesnight Source Collect",
+  "role": "source.collect",
+  "description": "Collects couplesnight inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "couplesnight",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8ce2f154976580b404caf1c8cc80cc2cfe383122e9b5ae2f783ed4ec06d1c2ff"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "couplesnight.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Store.Read",
+    "namespace:couplesnight",
+    "object:couplesnight",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:couplesnight",
+    "tag:dream",
+    "tag:source"
+  ]
+}

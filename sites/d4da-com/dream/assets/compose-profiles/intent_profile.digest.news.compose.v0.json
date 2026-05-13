@@ -1,0 +1,74 @@
+{
+  "profileId": "intent_profile.digest.news.compose.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:digest.news.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "brief",
+    "digest",
+    "read",
+    "summarize"
+  ],
+  "activatesByObjectTypes": [
+    "article",
+    "briefing",
+    "headline",
+    "news"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "news.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "news.action.handoff",
+      "boost": 0.465
+    },
+    {
+      "componentId": "news.xform.score",
+      "boost": 0.43
+    },
+    {
+      "componentId": "news.source.collect",
+      "boost": 0.395
+    },
+    {
+      "componentId": "captions.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "commute.xform.extract",
+      "boost": 0.325
+    },
+    {
+      "componentId": "couplesnight.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "creator.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "digest.",
+      "news."
+    ]
+  },
+  "requiredComponents": [
+    "news.xform.extract",
+    "news.action.handoff",
+    "news.xform.score",
+    "news.source.collect"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "28f4df35d96259bcec802959a3157ca55956ba0c3a82d5e84920738b484cd607"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:digest.news.compose; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

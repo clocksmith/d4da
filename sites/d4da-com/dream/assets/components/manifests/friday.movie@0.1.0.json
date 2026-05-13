@@ -1,0 +1,56 @@
+{
+  "componentId": "friday.movie",
+  "version": "0.1.0",
+  "displayName": "Movie Picker",
+  "description": "Reads live movie candidates through Provider.Read web data contract and persists the selected movie/showtime to storage.",
+  "tags": [
+    "dream",
+    "friday-night",
+    "live-data"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "47a1cb842668f161181db6cec01e9334fac13880dddc6ebf2fee6c3e2d660668"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "selection",
+      "direction": "out",
+      "type": "venue.v0"
+    },
+    {
+      "portId": "time",
+      "direction": "out",
+      "type": "timeslot.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Provider.Read",
+      "Net.Fetch",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Provider.Read",
+    "effect:Store.Write",
+    "namespace:friday",
+    "namespace:movie",
+    "object:friday",
+    "object:movie",
+    "tag:dream",
+    "tag:friday_night",
+    "tag:live_data"
+  ]
+}

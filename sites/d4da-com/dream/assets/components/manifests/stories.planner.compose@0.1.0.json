@@ -1,0 +1,55 @@
+{
+  "componentId": "stories.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Stories Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a stories plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "stories",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "a341ace164d25ca62ef798adaaa870f3bab0578afc02a03c02639fb6ab5c86ec"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "stories.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "stories.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:stories",
+    "object:stories",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner",
+    "tag:stories"
+  ]
+}

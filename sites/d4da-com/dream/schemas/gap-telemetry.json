@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/gap-telemetry.json",
+  "title": "GapTelemetryEvent",
+  "description": "Structured record emitted when the runtime encounters an intent it cannot serve. Feeds coverage-matrix and the roadmap with real gap data instead of guesses.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["eventId", "at", "kind", "revisionRef"],
+  "properties": {
+    "eventId": { "type": "string", "minLength": 8 },
+    "at": { "type": "string", "format": "date-time" },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "unsupported.intent_type",
+        "unsupported.capability",
+        "unsupported.provider",
+        "unsupported.catalog_family",
+        "unsupported.policy_blocked",
+        "speculation.budget_exceeded",
+        "commit.revision_mismatch",
+        "commit.hash_mismatch"
+      ]
+    },
+    "revisionRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessionId", "revision"],
+      "properties": {
+        "sessionId": { "type": "string" },
+        "revision": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "intentTypeId": { "type": "string" },
+    "details": {
+      "type": "object",
+      "description": "Kind-specific details. Kept as an open object to avoid coupling telemetry to code churn.",
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "profileId": "intent_profile.commute.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:commute.plan.coordinate"
+  ],
+  "activatesByGoalVerbs": [
+    "plan",
+    "navigate",
+    "commute"
+  ],
+  "activatesByObjectTypes": [
+    "commute",
+    "transit",
+    "route",
+    "trip"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "commute.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "commute.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "commute.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "commute.state.track",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "commute.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "commute.source.collect",
+    "commute.xform.extract",
+    "commute.planner.compose",
+    "commute.state.track"
+  ],
+  "paramDefaults": [
+    {
+      "componentId": "commute.source.collect",
+      "params": {
+        "mode": "auto"
+      }
+    }
+  ],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "c85896f3048507535c25f051aa9e5a9a63285d5b19cd9de366cf8de49f834937"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the commute family. Compose-time injection only — runtime effect dispatch falls through to synth-fallback for plausible data."
+  }
+}

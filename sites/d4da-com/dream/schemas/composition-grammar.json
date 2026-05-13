@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/composition-grammar.json",
+  "title": "CompositionGrammarPlacement",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["anchor", "rhythm", "symmetry", "layer", "revealsWhen", "clustersWith"],
+  "properties": {
+    "anchor": {
+      "type": "string",
+      "enum": ["top", "bottom", "left", "right", "center", "primary", "secondary", "footer"]
+    },
+    "rhythm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["period", "axis"],
+      "properties": {
+        "period": { "type": "number", "minimum": 0 },
+        "axis": { "type": "string", "enum": ["x", "y"] }
+      }
+    },
+    "symmetry": {
+      "type": "string",
+      "enum": ["none", "mirror-x", "mirror-y", "radial"]
+    },
+    "layer": { "type": "string", "enum": ["fg", "mg", "bg"] },
+    "revealsWhen": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "string", "minLength": 1 },
+        { "type": "object", "additionalProperties": true }
+      ]
+    },
+    "clustersWith": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "componentId": "couplesnight.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Couplesnight Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a couplesnight output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "couplesnight",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "b12cf320ca5389a149a4160590be3aca9c41734cec9c8faf8d8ec158628b9c33"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "couplesnight.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "couplesnight.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "UI.Patch",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "capability:state",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:couplesnight",
+    "namespace:handoff",
+    "object:couplesnight",
+    "object:handoff",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:couplesnight",
+    "tag:dream"
+  ]
+}

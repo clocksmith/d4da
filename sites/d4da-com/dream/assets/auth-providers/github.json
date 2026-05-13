@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "providerId": "github",
+  "displayName": "GitHub",
+  "endpoints": {
+    "authorize": "https://github.com/login/oauth/authorize",
+    "token": "https://github.com/login/oauth/access_token",
+    "userinfo": "https://api.github.com/user"
+  },
+  "scopesByCapability": {
+    "default": ["read:user"],
+    "repo.read": ["repo"],
+    "issues.read": ["repo"],
+    "gists.read": ["gist"]
+  },
+  "resources": [
+    {
+      "resourceId": "user.profile",
+      "capability": "default",
+      "fetch": { "method": "GET", "urlTemplate": "https://api.github.com/user" }
+    },
+    {
+      "resourceId": "user.repos",
+      "capability": "repo.read",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://api.github.com/user/repos",
+        "queryParams": { "visibility": "visibility", "sort": "sort", "per_page": "perPage" }
+      }
+    },
+    {
+      "resourceId": "issues.assigned",
+      "capability": "issues.read",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://api.github.com/issues",
+        "queryParams": { "filter": "filter", "state": "state", "labels": "labels", "per_page": "perPage" }
+      }
+    }
+  ]
+}

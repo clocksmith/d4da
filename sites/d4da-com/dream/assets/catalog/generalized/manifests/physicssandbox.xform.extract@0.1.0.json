@@ -1,0 +1,63 @@
+{
+  "componentId": "physicssandbox.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Physicssandbox Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured physicssandbox signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "physicssandbox",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "50a3089a9082487776c02f9970868800499a324533ee84d38a370c19f3bbd3f5"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "physicssandbox.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "physicssandbox.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run",
+      "WASM.Run",
+      "GPU.Run",
+      "OffscreenRender"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:GPU.Run",
+    "effect:OffscreenRender",
+    "effect:Store.Read",
+    "effect:WASM.Run",
+    "namespace:physicssandbox",
+    "object:physicssandbox",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:physicssandbox",
+    "tag:xform"
+  ]
+}

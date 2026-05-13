@@ -1,0 +1,58 @@
+{
+  "componentId": "xform.storyboard.layout",
+  "version": "0.1.0",
+  "displayName": "Storyboard Layout",
+  "description": "Lays out clips into storyboard sequences and stores timeline metadata.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "storyboard",
+    "media"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "a42d1f2ce455f18f3302eadc11cb9b4e125cfcef0e2362173efc406882cd916f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "clips",
+      "direction": "in",
+      "type": "clips.v0"
+    },
+    {
+      "portId": "storyboard",
+      "direction": "out",
+      "type": "storyboard.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:layout",
+    "namespace:storyboard",
+    "object:layout",
+    "object:storyboard",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:media",
+    "tag:storyboard",
+    "tag:xform"
+  ]
+}

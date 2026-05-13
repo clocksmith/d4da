@@ -1,0 +1,38 @@
+{
+  "primitiveId": "text.mono",
+  "version": "0.1.0",
+  "displayName": "Monospace Text",
+  "description": "Monospace/code text.",
+  "tags": [
+    "typography"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "778af01dee8e48c74b2a45e1f6ea1bc6aa0d8fce2304359e19b7595ff3d35269"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Code or monospace content.",
+          "default": ""
+        },
+        "wrap": {
+          "type": "boolean",
+          "description": "Whether text wraps at container boundary.",
+          "default": true
+        }
+      }
+    },
+    "defaults": {
+      "text": "",
+      "wrap": true
+    }
+  }
+}

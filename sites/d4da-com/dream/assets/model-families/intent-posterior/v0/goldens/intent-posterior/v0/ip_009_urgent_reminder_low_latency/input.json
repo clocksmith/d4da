@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_009_urgent_reminder_low_latency",
+  "description": "Urgent reminder flow with low latency budget.",
+  "nowIso": "2026-02-24T10:40:00.000Z",
+  "intentText": "Remind me in 10 minutes to leave now.",
+  "envContext": {
+    "supportedEffectTypes": [
+      "Notify",
+      "Store.Write"
+    ]
+  },
+  "policyContext": {
+    "modes": {
+      "network": "deny",
+      "execution": "interactive"
+    }
+  },
+  "embedding": {
+    "queryEmbedding": [
+      0.53,
+      -0.06,
+      0.24,
+      0.19,
+      -0.12,
+      0.37,
+      0.15,
+      0.21
+    ],
+    "embedModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+    "embedModelHash": {
+      "alg": "sha256",
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "iphOutput": {
+    "schemaVersion": 1,
+    "controls": {
+      "density": 0.41,
+      "layoutBias": "focus",
+      "tone": "neutral",
+      "interactionLevel": "high",
+      "latencyBudgetMs": 300,
+      "riskStrictness": "strict"
+    },
+    "atoms": [
+      {
+        "atomId": "goal.remind",
+        "probability": 0.98
+      },
+      {
+        "atomId": "constraint.urgent",
+        "probability": 0.96
+      }
+    ],
+    "capabilityRequirements": [
+      {
+        "effectType": "Notify",
+        "required": true,
+        "weight": 0.99
+      },
+      {
+        "effectType": "Store.Write",
+        "required": true,
+        "weight": 0.86
+      }
+    ],
+    "uncertainty": {
+      "intent": 0.08,
+      "capability": 0.09,
+      "overall": 0.08
+    },
+    "diffusionInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "iphModelId": "iph.golden.v0.case009",
+    "iphModelHash": {
+      "alg": "sha256",
+      "hex": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "9999999999999999999999999999999999999999999999999999999999999999"
+    }
+  }
+}

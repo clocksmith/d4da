@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grid://schemas/scene-style-controls.v0.json",
+  "title": "Grid Scene Style Controls",
+  "type": "object",
+  "required": ["version"],
+  "additionalProperties": true,
+  "properties": {
+    "version": { "const": 1 },
+    "time": { "type": ["string", "null"] },
+    "biome": { "type": ["string", "null"] },
+    "secondaryBiome": { "type": ["string", "null"] },
+    "density": { "type": ["string", "null"] },
+    "color": { "type": ["string", "null"] },
+    "moods": { "type": "array", "items": { "type": "string" } },
+    "cameraIntent": { "type": ["string", "null"] }
+  }
+}

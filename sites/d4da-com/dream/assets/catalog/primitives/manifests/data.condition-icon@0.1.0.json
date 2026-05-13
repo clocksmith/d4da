@@ -1,0 +1,56 @@
+{
+  "primitiveId": "data.condition-icon",
+  "version": "0.1.0",
+  "displayName": "Condition Icon",
+  "description": "Hand-drawn SVG icon for a weather/sensor condition. Tints via currentColor with a kind-appropriate accent default. Used standalone in weather/dailybriefing/datastory and embedded by data.forecast-strip.",
+  "tags": [
+    "data",
+    "weather",
+    "sensor",
+    "icon"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "525ca461cf051997fb11f469ddc85f06c98a986c065f8d7cf349860bbbfd3e06"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "sunny",
+            "clear-night",
+            "partly-cloudy",
+            "cloudy",
+            "rain",
+            "snow",
+            "thunder",
+            "fog",
+            "wind",
+            "unknown"
+          ]
+        },
+        "size": {
+          "type": "number",
+          "minimum": 12
+        },
+        "accent": {
+          "type": "string",
+          "description": "CSS color (or var()) override for currentColor."
+        }
+      }
+    },
+    "defaults": {
+      "size": 24
+    }
+  }
+}

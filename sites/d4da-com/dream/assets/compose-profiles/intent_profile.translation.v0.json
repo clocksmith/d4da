@@ -1,0 +1,46 @@
+{
+  "profileId": "intent_profile.translation.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:translation.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "translate"
+  ],
+  "activatesByObjectTypes": [
+    "translation",
+    "language",
+    "locale"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "translation.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "translation.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "translation.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "translation."
+  },
+  "requiredComponents": [
+    "translation.source.collect",
+    "translation.xform.extract",
+    "translation.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "15005c29fd38abbd024fea8d94c5cc28dbd9a12e6736dbc6e5ac34081d2b2fcf"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the translation family."
+  }
+}

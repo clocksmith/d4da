@@ -1,0 +1,58 @@
+{
+  "componentId": "voicememo.source.collect",
+  "version": "0.1.0",
+  "displayName": "Voicememo Source Collect",
+  "role": "source.collect",
+  "description": "Captures a microphone audio clip and persists it locally as a normalized voicememo item.",
+  "tags": [
+    "dream",
+    "voicememo",
+    "source",
+    "sensor_capture_audio"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "54bee95c2e6e25e018bbfac0a7a0cb7705fffd9781bc7b5528758b0ec8273ece"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "voicememo.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Capture.Audio",
+      "Store.Read",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Capture.Audio",
+    "effect:Store.Read",
+    "effect:Store.Write",
+    "namespace:voicememo",
+    "object:voicememo",
+    "role:source.collect",
+    "tag:dream",
+    "tag:sensor_capture_audio",
+    "tag:source",
+    "tag:voicememo"
+  ]
+}

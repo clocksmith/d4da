@@ -1,0 +1,57 @@
+{
+  "componentId": "microscheduler.state.track",
+  "version": "0.1.0",
+  "displayName": "Microscheduler State Track",
+  "role": "state.track",
+  "description": "Tracks committed microscheduler plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "microscheduler",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e9000e3640004c63e4122e1b6ee5a7756329f93cb0436fc73ea50831fe5c0494"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "microscheduler.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "microscheduler.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Store.Write",
+    "namespace:microscheduler",
+    "object:microscheduler",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:microscheduler",
+    "tag:state"
+  ]
+}

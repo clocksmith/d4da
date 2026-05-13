@@ -1,0 +1,339 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/task-contract.json",
+  "title": "TaskContract",
+  "description": "Typed, stable compilation target derived from open-ended projected intent. TaskContract is not an intent-type enum: it projects user goals into bounded, schema-valid goals, slots, capabilities, controls, and UX intent that downstream stages can retrieve, compose, check, and dispatch. Every downstream stage (retrieval, compose, UI, check) consumes TaskContract rather than raw text, which is what makes the runtime speculation-friendly: small text edits produce small contract deltas, so most speculative work diff-patches instead of recomputing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractId",
+    "revisionRef",
+    "createdAt",
+    "goal",
+    "workflowArchetype",
+    "domainTags",
+    "requiredCaps",
+    "optionalCaps",
+    "stateSlots",
+    "actionSlots",
+    "dataDeps",
+    "riskLevel",
+    "uxMode",
+    "designIntent",
+    "confidence",
+    "provenance"
+  ],
+  "properties": {
+    "contractId": { "type": "string", "minLength": 8 },
+    "revisionRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessionId", "revision"],
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 4 },
+        "revision": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "goal": { "type": "string", "minLength": 1 },
+    "workflowArchetype": {
+      "type": "string",
+      "enum": [
+        "plan_coordinate_share",
+        "collect_transform_present",
+        "search_compare_decide",
+        "summarize_extract_track",
+        "monitor_alert",
+        "create_export_handoff",
+        "import_analyze_visualize",
+        "provider_read_assist",
+        "local_automation",
+        "multi_step_handoff"
+      ]
+    },
+    "domainTags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "uniqueItems": true
+    },
+    "goalVerbs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "objectTypes": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "frameRefs": {
+      "type": "object",
+      "description": "Pointers into the shipped task-frame/operator-neighborhood asset used during open-intent projection.",
+      "additionalProperties": false,
+      "required": ["primary"],
+      "properties": {
+        "primary": { "$ref": "#/$defs/frameRef" },
+        "secondary": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/frameRef" }
+        }
+      }
+    },
+    "requiredCaps": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/capability" }
+    },
+    "optionalCaps": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/capability" }
+    },
+    "capabilityRefs": {
+      "type": "array",
+      "description": "Ranked capability IDs or masks emitted by the projector, kept separate from requiredCaps/optionalCaps compatibility rows.",
+      "items": { "$ref": "#/$defs/capabilityRef" }
+    },
+    "manifestEnvelopeRefs": {
+      "type": "array",
+      "description": "Pointers to shipped manifest effect envelopes that ground capability decisions.",
+      "items": { "$ref": "#/$defs/manifestEnvelopeRef" }
+    },
+    "stateSlots": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/slot" }
+    },
+    "actionSlots": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/slot" }
+    },
+    "dataDeps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["depId", "shape"],
+        "properties": {
+          "depId": { "type": "string" },
+          "shape": { "type": "string" },
+          "required": { "type": "boolean" }
+        }
+      }
+    },
+    "sourceExpectation": {
+      "type": "object",
+      "description": "Whether the intent is self-contained or expects material from an explicit source.",
+      "additionalProperties": false,
+      "required": ["kind", "required"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["self_contained", "external_url", "imported_file", "provider_read", "selected_text"]
+        },
+        "required": { "type": "boolean" },
+        "references": {
+          "type": "array",
+          "description": "Span IDs or unresolved reference IDs that justify the source expectation.",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "spans": {
+      "type": "array",
+      "description": "Pointers into the input text for extracted objects, dates, URLs, constraints, and raw material.",
+      "items": { "$ref": "#/$defs/spanPointer" }
+    },
+    "completionCriteria": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "confirmationRequirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["effectType", "level"],
+        "properties": {
+          "effectType": { "type": "string" },
+          "level": { "type": "string", "enum": ["implicit", "preview", "explicit"] }
+        }
+      }
+    },
+    "riskLevel": { "type": "string", "enum": ["relaxed", "balanced", "strict"] },
+    "uxMode": {
+      "type": "string",
+      "enum": ["one_shot", "guided_task", "interactive_edit", "streaming_view", "decision_board"]
+    },
+    "designIntent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["archetype", "density", "layoutBias", "tone", "primaryAction"],
+      "properties": {
+        "archetype": {
+          "type": "string",
+          "enum": ["planner", "feed", "viewer", "editor", "transactor", "decision_board", "dashboard", "wizard"]
+        },
+        "density": { "type": "number", "minimum": 0, "maximum": 1 },
+        "layoutBias": { "type": "string" },
+        "tone": { "type": "string" },
+        "primaryAction": { "type": "string" },
+        "secondaryActions": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "seedConstraints": {
+      "type": "object",
+      "description": "Opaque, implementation-defined constraints forwarded to prior construction (e.g., bridge output)."
+    },
+    "userPriorRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["userPriorHash"],
+      "properties": {
+        "userPriorHash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "readouts": {
+      "type": "array",
+      "description": "Hash-bound constrained projector decisions used to assemble this contract.",
+      "items": { "$ref": "#/$defs/readout" }
+    },
+    "uncertainty": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "intent": { "type": "number", "minimum": 0, "maximum": 1 },
+        "capability": { "type": "number", "minimum": 0, "maximum": 1 },
+        "overall": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sources", "outputHash"],
+      "properties": {
+        "sources": {
+          "type": "array",
+          "description": "Ordered list of artifacts fused into this contract (e.g., IntentPosterior, UserPrior).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "hash"],
+            "properties": {
+              "kind": { "type": "string" },
+              "id": { "type": "string" },
+              "hash": { "$ref": "#/$defs/hashRef" }
+            }
+          }
+        },
+        "outputHash": { "$ref": "#/$defs/hashRef" },
+        "adapterId": { "type": "string" },
+        "adapterVersion": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "frameRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frameId", "frameAssetId", "frameAssetHash"],
+      "properties": {
+        "frameId": { "type": "string", "minLength": 1 },
+        "frameAssetId": { "type": "string", "minLength": 1 },
+        "frameAssetHash": { "$ref": "#/$defs/hashRef" },
+        "rank": { "type": "integer", "minimum": 0 },
+        "score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "operatorNeighborhoodIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "spanPointer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spanId", "kind", "charStart", "charEnd"],
+      "properties": {
+        "spanId": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "minLength": 1 },
+        "charStart": { "type": "integer", "minimum": 0 },
+        "charEnd": { "type": "integer", "minimum": 0 },
+        "sourceId": { "type": "string" },
+        "textHash": { "$ref": "#/$defs/hashRef" },
+        "ref": { "type": "string" }
+      }
+    },
+    "readout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["readoutId", "kind", "value", "hash"],
+      "properties": {
+        "readoutId": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "minLength": 1 },
+        "value": true,
+        "hash": { "$ref": "#/$defs/hashRef" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "capabilityRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capabilityRefId", "effectType"],
+      "properties": {
+        "capabilityRefId": { "type": "string", "minLength": 1 },
+        "effectType": { "type": "string", "minLength": 1 },
+        "required": { "type": "boolean" },
+        "weight": { "type": "number", "minimum": 0, "maximum": 1 },
+        "readoutId": { "type": "string" }
+      }
+    },
+    "manifestEnvelopeRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["refId", "effectType"],
+      "properties": {
+        "refId": { "type": "string", "minLength": 1 },
+        "effectType": { "type": "string", "minLength": 1 },
+        "frameId": { "type": "string" },
+        "componentId": { "type": "string" },
+        "version": { "type": "string" },
+        "manifestHash": { "$ref": "#/$defs/hashRef" },
+        "envelopeHash": { "$ref": "#/$defs/hashRef" },
+        "required": { "type": "boolean" },
+        "weight": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["family", "weight"],
+      "properties": {
+        "family": { "type": "string" },
+        "weight": { "type": "number", "minimum": 0, "maximum": 1 },
+        "effectTypes": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "slot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slotId", "role"],
+      "properties": {
+        "slotId": { "type": "string" },
+        "role": { "type": "string" },
+        "shape": { "type": "string" },
+        "required": { "type": "boolean" }
+      }
+    }
+  }
+}

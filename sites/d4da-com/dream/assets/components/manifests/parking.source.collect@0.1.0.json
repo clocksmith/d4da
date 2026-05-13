@@ -1,0 +1,56 @@
+{
+  "componentId": "parking.source.collect",
+  "version": "0.1.0",
+  "displayName": "Parking Source Collect",
+  "role": "source.collect",
+  "description": "Collects parking inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "parking",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "f6c1ec585ecb1d932a747b6197158e61292fd29c63068a345d185328c3c608f2"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "parking.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Store.Read",
+    "namespace:parking",
+    "object:parking",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:parking",
+    "tag:source"
+  ]
+}

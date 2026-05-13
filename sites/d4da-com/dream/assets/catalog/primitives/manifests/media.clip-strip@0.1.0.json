@@ -1,0 +1,90 @@
+{
+  "primitiveId": "media.clip-strip",
+  "version": "0.1.0",
+  "displayName": "Clip Strip",
+  "description": "Horizontal strip of clip thumbnails with optional duration overlays and selection state. Used by video editor, podcast queues, stories reels, captions frame previews. Composes media.thumbnail per cell.",
+  "tags": [
+    "media",
+    "strip",
+    "list"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "2badad8cba5e709d25f2620bfb3a41eb1c0950956cd734d579fab87b3e6fdb28"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clips": {
+          "type": "array",
+          "description": "Clips in display order.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "durationSec": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "src": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "image",
+                  "video",
+                  "audio"
+                ]
+              },
+              "badge": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "up",
+                      "down",
+                      "neutral",
+                      "highlight"
+                    ]
+                  }
+                }
+              },
+              "selected": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "activeClipId": {
+          "type": "string",
+          "description": "Highlights the matching clip with the accent border."
+        },
+        "emptyMessage": {
+          "type": "string"
+        },
+        "onSelect": {
+          "type": "string",
+          "description": "Event id surfaced via dataset.actionId; selected clip id surfaced via dataset.clipId."
+        }
+      }
+    },
+    "defaults": {}
+  }
+}

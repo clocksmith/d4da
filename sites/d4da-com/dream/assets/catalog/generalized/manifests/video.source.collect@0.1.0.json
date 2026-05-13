@@ -1,0 +1,63 @@
+{
+  "componentId": "video.source.collect",
+  "version": "0.1.0",
+  "displayName": "Video Source Collect",
+  "role": "source.collect",
+  "description": "Collects video inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "video",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "cb5025d3a396fafb55e8860957153d2c4b93b8a12c564c5a43fef463baf40631"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "video.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run",
+      "Capture.Video",
+      "Capture.LiveFrames",
+      "Display.Wake"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "capability:xform",
+    "effect:Capture.LiveFrames",
+    "effect:Capture.Video",
+    "effect:Compute.Run",
+    "effect:Display.Wake",
+    "effect:Store.Read",
+    "namespace:video",
+    "object:video",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:source",
+    "tag:video"
+  ]
+}

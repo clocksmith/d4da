@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dream.local/schemas/intent-projector-projector-config.json",
+  "title": "Dream Intent Projector Config",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "configVersion",
+    "modelId",
+    "modelType",
+    "headRole",
+    "runtimeKind",
+    "taskFrameAsset",
+    "heads",
+    "architectural"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "configVersion": { "type": "string", "minLength": 1 },
+    "modelId": { "const": "intent-controls-task-contract-projector-v1" },
+    "modelType": { "const": "task_contract_projection_head" },
+    "headRole": { "const": "intent_projector" },
+    "runtimeKind": { "const": "bounded_readout_task_contract_projector" },
+    "taskFrameAsset": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["path", "frameAssetId", "assetHash", "frameCount", "embeddingDim"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "frameAssetId": { "type": "string", "minLength": 1 },
+        "assetHash": { "$ref": "#/$defs/hashRef" },
+        "frameCount": { "type": "integer", "minimum": 1 },
+        "embeddingDim": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "heads": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criterionId", "head", "supervision"],
+        "properties": {
+          "criterionId": { "type": "string", "minLength": 1 },
+          "head": { "type": "string", "minLength": 1 },
+          "lossKind": { "type": ["string", "null"] },
+          "supervision": {
+            "enum": ["supervised_label", "derived_from_observed", "architectural", "deterministic"]
+          }
+        }
+      }
+    },
+    "architectural": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["decodeMode", "assembly", "noLongFormJsonDecode"],
+      "properties": {
+        "decodeMode": { "const": "bounded_readouts" },
+        "assembly": { "const": "deterministic" },
+        "noLongFormJsonDecode": { "const": true }
+      }
+    }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "const": "sha256" },
+        "hex": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/embedding-gemma-remote.json",
+  "title": "Dream EmbeddingGemma remote-resolution descriptor",
+  "description": "Schema for assets/runtime/embedding-gemma.remote.v0.json. Declares canonical fetch URLs, expected hashes, and resolver integration for the download-on-demand EmbeddingGemma artifact.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "descriptorId",
+    "modelId",
+    "expectedLocalPath",
+    "expectedLocalSymlinkTarget",
+    "remote",
+    "expectedFiles",
+    "verification",
+    "states"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "descriptorId": { "type": "string" },
+    "modelId": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "description": { "type": "string" },
+    "expectedLocalPath": { "type": "string", "minLength": 1 },
+    "expectedLocalSymlinkTarget": { "type": "string", "minLength": 1 },
+    "remote": {
+      "type": "object",
+      "required": ["primaryUrlTemplate", "fetchSources"],
+      "properties": {
+        "primaryUrlTemplate": { "type": "string", "minLength": 1 },
+        "fetchSources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["kind", "rationale"],
+            "properties": {
+              "kind": { "type": "string", "minLength": 1 },
+              "urlTemplate": { "type": "string" },
+              "absolutePathHint": { "type": "string" },
+              "rationale": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "expectedFiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["filename", "expectedSha256", "expectedSizeBytes", "kind"],
+        "properties": {
+          "filename": { "type": "string", "minLength": 1 },
+          "expectedSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "expectedSizeBytes": { "type": "integer", "minimum": 1 },
+          "kind": { "type": "string", "enum": ["manifest", "shard", "tokenizer", "weights"] }
+        }
+      }
+    },
+    "expectedFilesNote": { "type": "string" },
+    "verification": {
+      "type": "object",
+      "required": ["resolverScript"],
+      "properties": {
+        "resolverScript": { "type": "string" },
+        "verifierIntegration": { "type": "string" }
+      }
+    },
+    "states": {
+      "type": "object",
+      "required": ["materialized", "materialized_hash_mismatch", "remote_pending", "symlink_missing"],
+      "properties": {
+        "materialized": { "type": "string" },
+        "materialized_hash_mismatch": { "type": "string" },
+        "remote_pending": { "type": "string" },
+        "symlink_missing": { "type": "string" }
+      }
+    },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  }
+}

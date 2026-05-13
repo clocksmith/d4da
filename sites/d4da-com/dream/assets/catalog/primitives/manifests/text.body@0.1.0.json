@@ -1,0 +1,32 @@
+{
+  "primitiveId": "text.body",
+  "version": "0.1.0",
+  "displayName": "Body Text",
+  "description": "Body text paragraph.",
+  "tags": [
+    "typography"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "a514590f691abed5d60892db299e22c75d33432c303cfc7d70de9b772aa34890"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "Paragraph content.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "text": ""
+    }
+  }
+}

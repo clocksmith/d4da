@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-05-10",
+  "families": [
+    {
+      "familyId": "compute-run-audio",
+      "version": "v0",
+      "path": "assets/model-families/compute-run-audio/v0/manifest.lock.json",
+      "sha256": "d8dae0f7e0b82a2ef97f5e451572b12092847df797167c46fa1798c055c6e0f2"
+    },
+    {
+      "familyId": "compute-run-ocr",
+      "version": "v0",
+      "path": "assets/model-families/compute-run-ocr/v0/manifest.lock.json",
+      "sha256": "62b8927789c7e3a266862c2ace543211ccf10060820aec2ff55cac6b4e794358"
+    },
+    {
+      "familyId": "concept-graph",
+      "version": "v0",
+      "path": "assets/model-families/concept-graph/v0/manifest.lock.json",
+      "sha256": "d42cdfe6a148df463bff5906111ec9ba7fa2cc159fa448574568bd8e0fa1cefa"
+    },
+    {
+      "familyId": "d1-to2-bridge",
+      "version": "v0",
+      "path": "assets/model-families/d1-to2-bridge/v0/manifest.lock.json",
+      "sha256": "34a2d68e34e263d7108d18aaa1fcf41872d9d2343d708e3b6ecb8f6338161087"
+    },
+    {
+      "familyId": "ebrm",
+      "version": "v0",
+      "path": "assets/model-families/ebrm/v0/manifest.lock.json",
+      "sha256": "2220f9fc6995fc8c644d1e9cb0a537d7af61d0f96004b9b5cb7af13495e14387"
+    },
+    {
+      "familyId": "intent-posterior",
+      "version": "v0",
+      "path": "assets/model-families/intent-posterior/v0/manifest.lock.json",
+      "sha256": "313dbcf81363312dafd099672a7afd29eb0bf7ac0e5c32bb427905e85e166f28"
+    },
+    {
+      "familyId": "query-embedding",
+      "version": "v0",
+      "path": "assets/model-families/query-embedding/v0/manifest.lock.json",
+      "sha256": "55dcee431e9b5c7e9756daff3fd3dd2032c0f1d2d7cab65cd9a2b023175967ce"
+    },
+    {
+      "familyId": "synthesis-mixer",
+      "version": "v0",
+      "path": "assets/model-families/synthesis-mixer/v0/manifest.lock.json",
+      "sha256": "4c9137a186d3f6897772e8241852616fd85bd7bee0f1c58021d9c2b96e3630eb"
+    },
+    {
+      "familyId": "ui-composer",
+      "version": "v0",
+      "path": "assets/model-families/ui-composer/v0/manifest.lock.json",
+      "sha256": "5e6004fb451bda5204f13e0a7c96c2c62d90f3c3246caa8ab6f4d6964061ff11"
+    },
+    {
+      "familyId": "ui-ebrm",
+      "version": "v0",
+      "path": "assets/model-families/ui-ebrm/v0/manifest.lock.json",
+      "sha256": "c2ef2dcc827f26104f90b5b6eca78cfc15ccb52fccecbef11c1f98b2ed30688a"
+    }
+  ],
+  "notes": [
+    "Root lock for model-family manifests.",
+    "Each family manifest hash must match this lock."
+  ]
+}

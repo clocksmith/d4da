@@ -1,0 +1,17 @@
+{
+  "candidateOrder": [
+    "beta.component@0.1.0"
+  ],
+  "topCandidateId": "beta.component@0.1.0",
+  "retrievalMode": "hybrid",
+  "rerankMode": "linear",
+  "partitionSource": "dynamic_scan",
+  "partitionCandidateCount": 3,
+  "candidateCount": 1,
+  "hybrid": {
+    "embeddingWeight": 0,
+    "lexicalWeight": 1
+  },
+  "hasStructuredPriors": true,
+  "noteIncludes": ["retrieve=hybrid", "rerank=linear"]
+}

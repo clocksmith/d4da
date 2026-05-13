@@ -1,0 +1,55 @@
+{
+  "componentId": "shopping.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Shopping Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a shopping plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "shopping",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "7724722b3c1608c7939429125b29c523764b06d54f676056a18cb032d8aec6a6"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "shopping.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "shopping.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:shopping",
+    "object:shopping",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner",
+    "tag:shopping"
+  ]
+}

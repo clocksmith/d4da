@@ -1,0 +1,77 @@
+{
+  "modelId": "dream-ebrm-gpu-v1",
+  "runtimeKind": "webgpu_energy_reranker",
+  "runnerId": "dream.webgpu.energy-reranker.v0",
+  "runnerVersion": "v0",
+  "opSet": {
+    "name": "dream.webgpu.opset",
+    "version": "v0"
+  },
+  "backendRequirement": "webgpu_required",
+  "backend": "webgpu",
+  "tensorNames": [
+    "linear.weights",
+    "linear.bias"
+  ],
+  "tensorShapes": {
+    "linear.weights": [
+      28
+    ],
+    "linear.bias": [
+      1
+    ]
+  },
+  "tensorOffsets": {
+    "linear.weights": {
+      "offset": 0,
+      "lengthBytes": 112,
+      "dtype": "fp32"
+    },
+    "linear.bias": {
+      "offset": 112,
+      "lengthBytes": 4,
+      "dtype": "fp32"
+    }
+  },
+  "inputSchemaHash": "ab9b2aa8a3cc72faf156136360c6719bc980aa58e803db2ff207f13b76d6ae10",
+  "featureSchemaHash": "ab9b2aa8a3cc72faf156136360c6719bc980aa58e803db2ff207f13b76d6ae10",
+  "outputSchemaHash": "e5d6ef9592b588096d65d6f4da6c177d9221fc5368e831dfa949952af45bc49a",
+  "parameterCount": 29,
+  "macsPerInvocation": 28,
+  "dtype": "fp32",
+  "quantization": "none",
+  "weightHashes": {
+    "linear.weights": "c43825aa3f9ab4672278d51c2f8cca3004f40047aec6a8cc2e34b2de29b9d9f0",
+    "linear.bias": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+  },
+  "trainingCorpusHash": "29027a8418ff81198205fe496b57396368a4f89f77f45360acb5a44d9a0abbbb",
+  "seedPolicy": {
+    "trainingSeed": 42,
+    "samplingSeed": null,
+    "samplingPolicy": "fixed"
+  },
+  "batchingPolicy": {
+    "kind": "dynamic",
+    "size": null,
+    "maxSize": 1024
+  },
+  "fallbackPolicy": "blocked",
+  "requiredForModelBackedRun": true,
+  "productIntelligenceClaim": true,
+  "maySatisfyModelBackedPolicy": true,
+  "role": "primary_reranker",
+  "tensorsBinPath": "tensors.bin",
+  "tensorsBinSha256": "7dd80877b0ae8f0c16e171eda8dc83815e2566a623864f5f5e232b9d5db544cb",
+  "tensorsBinSizeBytes": 116,
+  "modelType": "webgpu-energy-reranker",
+  "createdAt": "2026-05-08T00:00:00.000Z",
+  "sourceArtifact": {
+    "modelId": "dream-ebrm-diffusion-v0",
+    "role": "cpu_baseline",
+    "note": "Linear weights ported verbatim from ebrm-diffusion-v0; numerical parity asserted in tests/ebrm-gpu-parity.test.js. The diffusion denoiser MLP is not in this artifact (out-of-runtime training-time concern)."
+  },
+  "artifactHash": "7dd80877b0ae8f0c16e171eda8dc83815e2566a623864f5f5e232b9d5db544cb",
+  "modelHash": "99069560e9cb7bc3942e25bd1fdbbef1099c9623c5f586c630745e7e9ec0e335",
+  "headRole": "compose_energy",
+  "modelFamily": "ebrm"
+}

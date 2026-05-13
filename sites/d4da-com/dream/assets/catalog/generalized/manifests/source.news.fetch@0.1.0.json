@@ -1,0 +1,55 @@
+{
+  "componentId": "source.news.fetch",
+  "version": "0.1.0",
+  "displayName": "News Fetch",
+  "description": "Fetches normalized news items from allowlisted feeds.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "news",
+    "source",
+    "net"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "40dbfd8062bce9ca9864aba590f5f80197d706fbd15e261901eaecc852940d6f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "news.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Net.Fetch",
+    "namespace:fetch",
+    "namespace:news",
+    "object:fetch",
+    "object:news",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:net",
+    "tag:news",
+    "tag:source"
+  ]
+}

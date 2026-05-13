@@ -1,0 +1,2602 @@
+{
+  "schemaVersion": "dream.concept_graph.rules.v0",
+  "createdAt": "2026-05-10T00:00:00.000Z",
+  "sourceTaskFrameAsset": {
+    "path": "assets/task-frames/task-frames.v0.json",
+    "assetHash": {
+      "alg": "sha256",
+      "hex": "8c88ca5b0b46962604d082915d8d875540bd6ef0968724460e38d77cd5419d4d"
+    }
+  },
+  "rules": [
+    {
+      "ruleId": "rule:captions.live_transcript",
+      "frameId": "frame:captions.live_transcript",
+      "matchVerb": "caption transcribe watch",
+      "matchObject": "live_audio transcript",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:captions_live_transcript",
+            "type": "object",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:state",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:UI.Patch",
+              "object:live_audio",
+              "object:transcript"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:state",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:live_audio",
+              "object:transcript"
+            ],
+            "reducers": [
+              "archetype:monitor_alert"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:captions_live_transcript",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:captions.live_transcript"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:civic.parking",
+      "frameId": "frame:civic.parking",
+      "matchVerb": "find pay remind",
+      "matchObject": "lot meter",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:civic_parking",
+            "type": "place",
+            "parts": [
+              "archetype:transactor",
+              "archetype:viewer",
+              "capability:action",
+              "capability:collect",
+              "capability:state",
+              "effect:Net.Fetch",
+              "effect:Notify",
+              "effect:Store.Write",
+              "object:lot",
+              "object:meter"
+            ],
+            "requiredParts": [
+              "capability:action",
+              "capability:collect",
+              "capability:state"
+            ],
+            "varyingParts": [
+              "object:lot",
+              "object:meter"
+            ],
+            "reducers": [
+              "archetype:search_compare_decide"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:civic_parking",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:civic.parking"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:civic.parking.find",
+      "frameId": "frame:civic.parking.find",
+      "matchVerb": "find park",
+      "matchObject": "lot meter parking spot",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:civic_parking_find",
+            "type": "place",
+            "parts": [
+              "archetype:planner",
+              "archetype:transactor",
+              "capability:collect",
+              "capability:rank",
+              "capability:xform",
+              "effect:Location.Now",
+              "effect:Net.Fetch",
+              "effect:Pay.Request",
+              "object:lot",
+              "object:meter",
+              "object:parking",
+              "object:spot"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:rank",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:lot",
+              "object:meter",
+              "object:parking",
+              "object:spot"
+            ],
+            "reducers": [
+              "archetype:search_compare_decide"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:civic_parking_find",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:civic.parking.find"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:communication.chat.draft",
+      "frameId": "frame:communication.chat.draft",
+      "matchVerb": "draft reply respond",
+      "matchObject": "chat message reply thread",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:communication_chat_draft",
+            "type": "object",
+            "parts": [
+              "archetype:editor",
+              "capability:collect",
+              "capability:share",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Notify.System",
+              "effect:Share.System",
+              "effect:Stream.Open",
+              "object:chat",
+              "object:message",
+              "object:reply",
+              "object:thread"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:chat",
+              "object:message",
+              "object:reply",
+              "object:thread"
+            ],
+            "reducers": [
+              "archetype:create_export_handoff"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:communication_chat_draft",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:communication.chat.draft"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:communication.thread.compose",
+      "frameId": "frame:communication.thread.compose",
+      "matchVerb": "post reply thread tweet",
+      "matchObject": "post thread tweet",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:communication_thread_compose",
+            "type": "relationship",
+            "parts": [
+              "archetype:editor",
+              "capability:collect",
+              "capability:share",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Share.System",
+              "effect:Store.Write",
+              "object:post",
+              "object:thread",
+              "object:tweet"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:post",
+              "object:thread",
+              "object:tweet"
+            ],
+            "reducers": [
+              "archetype:create_export_handoff"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:communication_thread_compose",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:communication.thread.compose"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:creative.invite.export",
+      "frameId": "frame:creative.invite.export",
+      "matchVerb": "create design export send",
+      "matchObject": "flyer invite post",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:creative_invite_export",
+            "type": "event",
+            "parts": [
+              "archetype:editor",
+              "archetype:transactor",
+              "capability:share",
+              "capability:xform",
+              "effect:Share.Handoff",
+              "effect:Store.Read",
+              "object:flyer",
+              "object:invite",
+              "object:post"
+            ],
+            "requiredParts": [
+              "capability:share",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:flyer",
+              "object:invite",
+              "object:post"
+            ],
+            "reducers": [
+              "archetype:create_export_handoff"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:creative_invite_export",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:creative.invite.export"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:creative.whiteboard",
+      "frameId": "frame:creative.whiteboard",
+      "matchVerb": "brainstorm share sketch",
+      "matchObject": "board note",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:creative_whiteboard",
+            "type": "object",
+            "parts": [
+              "archetype:editor",
+              "capability:collect",
+              "capability:share",
+              "capability:state",
+              "effect:Share.Handoff",
+              "effect:Store.Write",
+              "object:board",
+              "object:note"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:state"
+            ],
+            "varyingParts": [
+              "object:board",
+              "object:note"
+            ],
+            "reducers": [
+              "archetype:create_export_handoff"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:creative_whiteboard",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:creative.whiteboard"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:creator.compose",
+      "frameId": "frame:creator.compose",
+      "matchVerb": "create draft make publish",
+      "matchObject": "content creator draft post",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:creator_compose",
+            "type": "abstract",
+            "parts": [
+              "archetype:editor",
+              "archetype:transactor",
+              "capability:collect",
+              "capability:share",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Share.System",
+              "effect:Store.Write",
+              "object:content",
+              "object:creator",
+              "object:draft",
+              "object:post"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:content",
+              "object:creator",
+              "object:draft",
+              "object:post"
+            ],
+            "reducers": [
+              "archetype:create_export_handoff"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:creator_compose",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:creator.compose"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:crm.relationship.track",
+      "frameId": "frame:crm.relationship.track",
+      "matchVerb": "contact log remind track",
+      "matchObject": "contact crm customer lead",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:crm_relationship_track",
+            "type": "creature",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:planner",
+              "capability:collect",
+              "capability:state",
+              "capability:xform",
+              "effect:Store.Read",
+              "effect:Store.Write",
+              "object:contact",
+              "object:crm",
+              "object:customer",
+              "object:lead"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:state",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:contact",
+              "object:crm",
+              "object:customer",
+              "object:lead"
+            ],
+            "reducers": [
+              "archetype:summarize_extract_track"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:crm_relationship_track",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:crm.relationship.track"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:data.import.view",
+      "frameId": "frame:data.import.view",
+      "matchVerb": "chart import show",
+      "matchObject": "chart dataset table",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:data_import_view",
+            "type": "abstract",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Store.Read",
+              "effect:UI.Patch",
+              "object:chart",
+              "object:dataset",
+              "object:table"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:chart",
+              "object:dataset",
+              "object:table"
+            ],
+            "reducers": [
+              "archetype:import_analyze_visualize"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:data_import_view",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:data.import.view"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:datastory.compose",
+      "frameId": "frame:datastory.compose",
+      "matchVerb": "chart narrate present tell",
+      "matchObject": "chart data report story",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:datastory_compose",
+            "type": "abstract",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:editor",
+              "capability:collect",
+              "capability:rank",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Net.Fetch",
+              "effect:Store.Write",
+              "effect:UI.Patch",
+              "object:chart",
+              "object:data",
+              "object:report",
+              "object:story"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:rank",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:chart",
+              "object:data",
+              "object:report",
+              "object:story"
+            ],
+            "reducers": [
+              "archetype:collect_transform_present"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:datastory_compose",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:datastory.compose"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:decision.compare",
+      "frameId": "frame:decision.compare",
+      "matchVerb": "choose compare decide select",
+      "matchObject": "choice decision option tradeoff",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:decision_compare",
+            "type": "abstract",
+            "parts": [
+              "archetype:decision_board",
+              "capability:collect",
+              "capability:rank",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Store.Read",
+              "effect:UI.Patch",
+              "object:choice",
+              "object:decision",
+              "object:option",
+              "object:tradeoff"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:rank",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:choice",
+              "object:decision",
+              "object:option",
+              "object:tradeoff"
+            ],
+            "reducers": [
+              "archetype:search_compare_decide"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:decision_compare",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:decision.compare"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:digest.news.compose",
+      "frameId": "frame:digest.news.compose",
+      "matchVerb": "brief digest read summarize",
+      "matchObject": "article briefing headline news",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:digest_news_compose",
+            "type": "object",
+            "parts": [
+              "archetype:feed",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:rank",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Store.Read",
+              "effect:Store.Write",
+              "effect:UI.Patch",
+              "object:article",
+              "object:briefing",
+              "object:headline",
+              "object:news"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:rank",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:article",
+              "object:briefing",
+              "object:headline",
+              "object:news"
+            ],
+            "reducers": [
+              "archetype:summarize_extract_track"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:digest_news_compose",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:digest.news.compose"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:education.studygroup",
+      "frameId": "frame:education.studygroup",
+      "matchVerb": "coordinate share study",
+      "matchObject": "deck question session",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:education_studygroup",
+            "type": "abstract",
+            "parts": [
+              "archetype:planner",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:share",
+              "capability:state",
+              "effect:Share.Handoff",
+              "effect:Store.Read",
+              "effect:Store.Write",
+              "object:deck",
+              "object:question",
+              "object:session"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:state"
+            ],
+            "varyingParts": [
+              "object:deck",
+              "object:question",
+              "object:session"
+            ],
+            "reducers": [
+              "archetype:plan_coordinate_share"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:education_studygroup",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:education.studygroup"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:education.studygroup.session",
+      "frameId": "frame:education.studygroup.session",
+      "matchVerb": "learn prep review study",
+      "matchObject": "flashcard quiz session study",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:education_studygroup_session",
+            "type": "abstract",
+            "parts": [
+              "archetype:planner",
+              "archetype:wizard",
+              "capability:collect",
+              "capability:rank",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Share.Handoff",
+              "effect:Store.Read",
+              "object:flashcard",
+              "object:quiz",
+              "object:session",
+              "object:study"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:rank",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:flashcard",
+              "object:quiz",
+              "object:session",
+              "object:study"
+            ],
+            "reducers": [
+              "archetype:plan_coordinate_share"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:education_studygroup_session",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:education.studygroup.session"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:event.date.plan",
+      "frameId": "frame:event.date.plan",
+      "matchVerb": "date plan romance",
+      "matchObject": "couple date dinner night romantic",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:event_date_plan",
+            "type": "relationship",
+            "parts": [
+              "archetype:decision_board",
+              "archetype:planner",
+              "capability:collect",
+              "capability:rank",
+              "capability:share",
+              "effect:Compute.Run",
+              "effect:Share.Handoff",
+              "effect:Store.Read",
+              "object:couple",
+              "object:date",
+              "object:dinner",
+              "object:night",
+              "object:romantic"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:rank",
+              "capability:share"
+            ],
+            "varyingParts": [
+              "object:couple",
+              "object:date",
+              "object:dinner",
+              "object:night",
+              "object:romantic"
+            ],
+            "reducers": [
+              "archetype:plan_coordinate_share"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:event_date_plan",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:event.date.plan"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:event.games.plan",
+      "frameId": "frame:event.games.plan",
+      "matchVerb": "games organize plan",
+      "matchObject": "game games night",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:event_games_plan",
+            "type": "abstract",
+            "parts": [
+              "archetype:decision_board",
+              "archetype:planner",
+              "capability:collect",
+              "capability:share",
+              "effect:Compute.Run",
+              "effect:Share.Handoff",
+              "effect:Store.Read",
+              "object:game",
+              "object:games",
+              "object:night"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share"
+            ],
+            "varyingParts": [
+              "object:game",
+              "object:games",
+              "object:night"
+            ],
+            "reducers": [
+              "archetype:plan_coordinate_share"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:event_games_plan",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:event.games.plan"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:event.plan.coordinate",
+      "frameId": "frame:event.plan.coordinate",
+      "matchVerb": "choose coordinate plan share",
+      "matchObject": "availability event movie restaurant",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:event_plan_coordinate",
+            "type": "place",
+            "parts": [
+              "archetype:decision_board",
+              "archetype:planner",
+              "capability:collect",
+              "capability:rank",
+              "capability:share",
+              "effect:Share.Handoff",
+              "effect:Store.Read",
+              "effect:Store.Write",
+              "object:availability",
+              "object:event",
+              "object:movie",
+              "object:restaurant"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:rank",
+              "capability:share"
+            ],
+            "varyingParts": [
+              "object:availability",
+              "object:event",
+              "object:movie",
+              "object:restaurant"
+            ],
+            "reducers": [
+              "archetype:plan_coordinate_share"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:event_plan_coordinate",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:event.plan.coordinate"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:feed.personal.consume",
+      "frameId": "frame:feed.personal.consume",
+      "matchVerb": "consume feed follow",
+      "matchObject": "feed personalfeed timeline",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:feed_personal_consume",
+            "type": "object",
+            "parts": [
+              "archetype:feed",
+              "capability:collect",
+              "capability:rank",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Store.Read",
+              "effect:UI.Patch",
+              "object:feed",
+              "object:personalfeed",
+              "object:timeline"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:rank",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:feed",
+              "object:personalfeed",
+              "object:timeline"
+            ],
+            "reducers": [
+              "archetype:monitor_alert"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:feed_personal_consume",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:feed.personal.consume"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:feed.surface.rank",
+      "frameId": "frame:feed.surface.rank",
+      "matchVerb": "rank show surface",
+      "matchObject": "article feed post",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:feed_surface_rank",
+            "type": "object",
+            "parts": [
+              "archetype:feed",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:rank",
+              "effect:Net.Fetch",
+              "effect:Store.Read",
+              "object:article",
+              "object:feed",
+              "object:post"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:rank"
+            ],
+            "varyingParts": [
+              "object:article",
+              "object:feed",
+              "object:post"
+            ],
+            "reducers": [
+              "archetype:collect_transform_present"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:feed_surface_rank",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:feed.surface.rank"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:finance.billsplit.coordinate",
+      "frameId": "frame:finance.billsplit.coordinate",
+      "matchVerb": "divide share split",
+      "matchObject": "bill expense receipt tab",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:finance_billsplit_coordinate",
+            "type": "object",
+            "parts": [
+              "archetype:decision_board",
+              "archetype:transactor",
+              "capability:collect",
+              "capability:share",
+              "capability:xform",
+              "effect:Capture.Photo",
+              "effect:Share.System",
+              "effect:Store.Read",
+              "effect:Store.Write",
+              "object:bill",
+              "object:expense",
+              "object:receipt",
+              "object:tab"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:bill",
+              "object:expense",
+              "object:receipt",
+              "object:tab"
+            ],
+            "reducers": [
+              "archetype:plan_coordinate_share"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:finance_billsplit_coordinate",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:finance.billsplit.coordinate"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:finance.expense.track",
+      "frameId": "frame:finance.expense.track",
+      "matchVerb": "expense log reimburse track",
+      "matchObject": "expense receipt reimbursement spend",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:finance_expense_track",
+            "type": "object",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:transactor",
+              "capability:collect",
+              "capability:state",
+              "capability:xform",
+              "effect:Capture.Photo",
+              "effect:Compute.Run",
+              "effect:Store.Write",
+              "object:expense",
+              "object:receipt",
+              "object:reimbursement",
+              "object:spend"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:state",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:expense",
+              "object:receipt",
+              "object:reimbursement",
+              "object:spend"
+            ],
+            "reducers": [
+              "archetype:summarize_extract_track"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:finance_expense_track",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:finance.expense.track"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:finance.personal.track",
+      "frameId": "frame:finance.personal.track",
+      "matchVerb": "review split track",
+      "matchObject": "expense receipt subscription",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:finance_personal_track",
+            "type": "object",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:state",
+              "capability:xform",
+              "effect:Store.Read",
+              "effect:Store.Write",
+              "object:expense",
+              "object:receipt",
+              "object:subscription"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:state",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:expense",
+              "object:receipt",
+              "object:subscription"
+            ],
+            "reducers": [
+              "archetype:collect_transform_present"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:finance_personal_track",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:finance.personal.track"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:finance.portfolio.review",
+      "frameId": "frame:finance.portfolio.review",
+      "matchVerb": "allocate hold review",
+      "matchObject": "asset holding portfolio position",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:finance_portfolio_review",
+            "type": "abstract",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:rank",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Net.Fetch",
+              "effect:Store.Write",
+              "object:asset",
+              "object:holding",
+              "object:portfolio",
+              "object:position"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:rank",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:asset",
+              "object:holding",
+              "object:portfolio",
+              "object:position"
+            ],
+            "reducers": [
+              "archetype:collect_transform_present"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:finance_portfolio_review",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:finance.portfolio.review"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:finance.subscription.review",
+      "frameId": "frame:finance.subscription.review",
+      "matchVerb": "cancel renew review subscribe",
+      "matchObject": "plan renewal subscription",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:finance_subscription_review",
+            "type": "abstract",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:transactor",
+              "capability:collect",
+              "capability:share",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Net.Fetch",
+              "effect:Pay.Request",
+              "effect:Store.Write",
+              "object:plan",
+              "object:renewal",
+              "object:subscription"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:plan",
+              "object:renewal",
+              "object:subscription"
+            ],
+            "reducers": [
+              "archetype:summarize_extract_track"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:finance_subscription_review",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:finance.subscription.review"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:food.takeout.order",
+      "frameId": "frame:food.takeout.order",
+      "matchVerb": "delivery order takeout",
+      "matchObject": "delivery food order takeout",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:food_takeout_order",
+            "type": "abstract",
+            "parts": [
+              "archetype:decision_board",
+              "archetype:transactor",
+              "capability:collect",
+              "capability:share",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Net.Fetch",
+              "effect:Pay.Request",
+              "object:delivery",
+              "object:food",
+              "object:order",
+              "object:takeout"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:delivery",
+              "object:food",
+              "object:order",
+              "object:takeout"
+            ],
+            "reducers": [
+              "archetype:search_compare_decide"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:food_takeout_order",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:food.takeout.order"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:handoff.multistep",
+      "frameId": "frame:handoff.multistep",
+      "matchVerb": "chain continue handoff",
+      "matchObject": "microapp",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:handoff_multistep",
+            "type": "abstract",
+            "parts": [
+              "archetype:wizard",
+              "capability:share",
+              "capability:state",
+              "effect:Share.Handoff",
+              "object:microapp"
+            ],
+            "requiredParts": [
+              "capability:share",
+              "capability:state"
+            ],
+            "varyingParts": [
+              "object:microapp"
+            ],
+            "reducers": [
+              "archetype:multi_step_handoff"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:handoff_multistep",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:handoff.multistep"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:household.habit_track",
+      "frameId": "frame:household.habit_track",
+      "matchVerb": "log remind track",
+      "matchObject": "habit reminder",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:household_habit_track",
+            "type": "abstract",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:viewer",
+              "capability:state",
+              "effect:Notify",
+              "effect:Store.Read",
+              "effect:Store.Write",
+              "object:habit",
+              "object:reminder"
+            ],
+            "requiredParts": [
+              "capability:state"
+            ],
+            "varyingParts": [
+              "object:habit",
+              "object:reminder"
+            ],
+            "reducers": [
+              "archetype:local_automation"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:household_habit_track",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:household.habit_track"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:media.consume.track",
+      "frameId": "frame:media.consume.track",
+      "matchVerb": "listen track watch",
+      "matchObject": "article podcast video",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:media_consume_track",
+            "type": "object",
+            "parts": [
+              "archetype:feed",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:state",
+              "capability:xform",
+              "effect:Net.Fetch",
+              "effect:Store.Read",
+              "effect:Store.Write",
+              "object:article",
+              "object:podcast",
+              "object:video"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:state",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:article",
+              "object:podcast",
+              "object:video"
+            ],
+            "reducers": [
+              "archetype:collect_transform_present"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:media_consume_track",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:media.consume.track"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:media.podcast.consume",
+      "frameId": "frame:media.podcast.consume",
+      "matchVerb": "listen play queue",
+      "matchObject": "audio episode podcast",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:media_podcast_consume",
+            "type": "object",
+            "parts": [
+              "archetype:feed",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:rank",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Notify.Badge",
+              "effect:Store.Read",
+              "object:audio",
+              "object:episode",
+              "object:podcast"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:rank",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:audio",
+              "object:episode",
+              "object:podcast"
+            ],
+            "reducers": [
+              "archetype:monitor_alert"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:media_podcast_consume",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:media.podcast.consume"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:media.read.queue",
+      "frameId": "frame:media.read.queue",
+      "matchVerb": "archive queue read save",
+      "matchObject": "article reading readlater",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:media_read_queue",
+            "type": "object",
+            "parts": [
+              "archetype:feed",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:state",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Net.Fetch",
+              "effect:Storage.Persist",
+              "effect:Store.Write",
+              "object:article",
+              "object:reading",
+              "object:readlater"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:state",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:article",
+              "object:reading",
+              "object:readlater"
+            ],
+            "reducers": [
+              "archetype:summarize_extract_track"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:media_read_queue",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:media.read.queue"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:media.video.compose",
+      "frameId": "frame:media.video.compose",
+      "matchVerb": "clip compose edit watch",
+      "matchObject": "clip reel video",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:media_video_compose",
+            "type": "object",
+            "parts": [
+              "archetype:editor",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:share",
+              "capability:xform",
+              "effect:Capture.Continuous",
+              "effect:Compute.Run",
+              "effect:File.Save",
+              "object:clip",
+              "object:reel",
+              "object:video"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:clip",
+              "object:reel",
+              "object:video"
+            ],
+            "reducers": [
+              "archetype:create_export_handoff"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:media_video_compose",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:media.video.compose"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:memo.voice.capture",
+      "frameId": "frame:memo.voice.capture",
+      "matchVerb": "capture memo record",
+      "matchObject": "action audio memo voicememo",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:memo_voice_capture",
+            "type": "object",
+            "parts": [
+              "archetype:editor",
+              "archetype:planner",
+              "capability:collect",
+              "capability:share",
+              "capability:xform",
+              "effect:Capture.Audio",
+              "effect:Compute.Run",
+              "effect:Store.Write",
+              "object:action",
+              "object:audio",
+              "object:memo",
+              "object:voicememo"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:action",
+              "object:audio",
+              "object:memo",
+              "object:voicememo"
+            ],
+            "reducers": [
+              "archetype:collect_transform_present"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:memo_voice_capture",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:memo.voice.capture"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:monitoring.live.track",
+      "frameId": "frame:monitoring.live.track",
+      "matchVerb": "monitor track watch",
+      "matchObject": "alert anomaly live stream",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:monitoring_live_track",
+            "type": "abstract",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:feed",
+              "capability:collect",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Notify",
+              "effect:Stream.Open",
+              "object:alert",
+              "object:anomaly",
+              "object:live",
+              "object:stream"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:alert",
+              "object:anomaly",
+              "object:live",
+              "object:stream"
+            ],
+            "reducers": [
+              "archetype:monitor_alert"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:monitoring_live_track",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:monitoring.live.track"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:physicssandbox.simulate",
+      "frameId": "frame:physicssandbox.simulate",
+      "matchVerb": "experiment play simulate",
+      "matchObject": "physics sandbox simulation",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:physicssandbox_simulate",
+            "type": "abstract",
+            "parts": [
+              "archetype:editor",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:state",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:GPU.Run",
+              "effect:Store.Write",
+              "object:physics",
+              "object:sandbox",
+              "object:simulation"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:state",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:physics",
+              "object:sandbox",
+              "object:simulation"
+            ],
+            "reducers": [
+              "archetype:create_export_handoff"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:physicssandbox_simulate",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:physicssandbox.simulate"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:portfolio.digest",
+      "frameId": "frame:portfolio.digest",
+      "matchVerb": "compare summarize track",
+      "matchObject": "holding portfolio",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:portfolio_digest",
+            "type": "abstract",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:state",
+              "capability:xform",
+              "effect:Net.Fetch",
+              "effect:Store.Read",
+              "effect:Store.Write",
+              "object:holding",
+              "object:portfolio"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:state",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:holding",
+              "object:portfolio"
+            ],
+            "reducers": [
+              "archetype:collect_transform_present"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:portfolio_digest",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:portfolio.digest"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:shopping.list.compose",
+      "frameId": "frame:shopping.list.compose",
+      "matchVerb": "buy list queue shop",
+      "matchObject": "cart grocery list shopping",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:shopping_list_compose",
+            "type": "abstract",
+            "parts": [
+              "archetype:editor",
+              "archetype:planner",
+              "capability:collect",
+              "capability:share",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Store.Read",
+              "effect:Store.Write",
+              "object:cart",
+              "object:grocery",
+              "object:list",
+              "object:shopping"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:cart",
+              "object:grocery",
+              "object:list",
+              "object:shopping"
+            ],
+            "reducers": [
+              "archetype:create_export_handoff"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:shopping_list_compose",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:shopping.list.compose"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:shopping.transact",
+      "frameId": "frame:shopping.transact",
+      "matchVerb": "buy checkout shop",
+      "matchObject": "cart order product",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:shopping_transact",
+            "type": "abstract",
+            "parts": [
+              "archetype:transactor",
+              "capability:action",
+              "capability:collect",
+              "capability:rank",
+              "capability:state",
+              "effect:Net.Fetch",
+              "effect:Share.Handoff",
+              "effect:Store.Write",
+              "object:cart",
+              "object:order",
+              "object:product"
+            ],
+            "requiredParts": [
+              "capability:action",
+              "capability:collect",
+              "capability:rank",
+              "capability:state"
+            ],
+            "varyingParts": [
+              "object:cart",
+              "object:order",
+              "object:product"
+            ],
+            "reducers": [
+              "archetype:search_compare_decide"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:shopping_transact",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:shopping.transact"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:subway.offline.prepare",
+      "frameId": "frame:subway.offline.prepare",
+      "matchVerb": "cache download prepare",
+      "matchObject": "feed route schedule",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:subway_offline_prepare",
+            "type": "place",
+            "parts": [
+              "archetype:viewer",
+              "capability:collect",
+              "capability:state",
+              "capability:xform",
+              "effect:Net.Fetch",
+              "effect:Pack.Build",
+              "effect:Store.Write",
+              "object:feed",
+              "object:route",
+              "object:schedule"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:state",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:feed",
+              "object:route",
+              "object:schedule"
+            ],
+            "reducers": [
+              "archetype:collect_transform_present"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:subway_offline_prepare",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:subway.offline.prepare"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:subway.transit.consume",
+      "frameId": "frame:subway.transit.consume",
+      "matchVerb": "board ride transit",
+      "matchObject": "route station subway train",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:subway_transit_consume",
+            "type": "place",
+            "parts": [
+              "archetype:feed",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Net.Fetch",
+              "effect:UI.Patch",
+              "object:route",
+              "object:station",
+              "object:subway",
+              "object:train"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:route",
+              "object:station",
+              "object:subway",
+              "object:train"
+            ],
+            "reducers": [
+              "archetype:monitor_alert"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:subway_transit_consume",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:subway.transit.consume"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:text.translate.compose",
+      "frameId": "frame:text.translate.compose",
+      "matchVerb": "translate",
+      "matchObject": "language locale translation",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:text_translate_compose",
+            "type": "abstract",
+            "parts": [
+              "archetype:editor",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:share",
+              "capability:xform",
+              "effect:Clipboard.Write",
+              "effect:Compute.Run",
+              "effect:Store.Read",
+              "object:language",
+              "object:locale",
+              "object:translation"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:language",
+              "object:locale",
+              "object:translation"
+            ],
+            "reducers": [
+              "archetype:collect_transform_present"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:text_translate_compose",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:text.translate.compose"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:thread.summarize.track",
+      "frameId": "frame:thread.summarize.track",
+      "matchVerb": "decide summarize track",
+      "matchObject": "decision thread",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:thread_summarize_track",
+            "type": "relationship",
+            "parts": [
+              "archetype:decision_board",
+              "archetype:viewer",
+              "capability:state",
+              "capability:xform",
+              "effect:Store.Read",
+              "effect:Store.Write",
+              "object:decision",
+              "object:thread"
+            ],
+            "requiredParts": [
+              "capability:state",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:decision",
+              "object:thread"
+            ],
+            "reducers": [
+              "archetype:summarize_extract_track"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:thread_summarize_track",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:thread.summarize.track"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:time.microschedule.compose",
+      "frameId": "frame:time.microschedule.compose",
+      "matchVerb": "block schedule time",
+      "matchObject": "block calendar schedule slot",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:time_microschedule_compose",
+            "type": "event",
+            "parts": [
+              "archetype:planner",
+              "archetype:wizard",
+              "capability:collect",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Store.Read",
+              "effect:Store.Write",
+              "object:block",
+              "object:calendar",
+              "object:schedule",
+              "object:slot"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:block",
+              "object:calendar",
+              "object:schedule",
+              "object:slot"
+            ],
+            "reducers": [
+              "archetype:plan_coordinate_share"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:time_microschedule_compose",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:time.microschedule.compose"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:travel.commute.plan",
+      "frameId": "frame:travel.commute.plan",
+      "matchVerb": "commute navigate plan",
+      "matchObject": "commute route transit trip",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:travel_commute_plan",
+            "type": "place",
+            "parts": [
+              "archetype:planner",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:rank",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Location.Now",
+              "effect:Store.Read",
+              "object:commute",
+              "object:route",
+              "object:transit",
+              "object:trip"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:rank",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:commute",
+              "object:route",
+              "object:transit",
+              "object:trip"
+            ],
+            "reducers": [
+              "archetype:plan_coordinate_share"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:travel_commute_plan",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:travel.commute.plan"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:travel.ops.coordinate",
+      "frameId": "frame:travel.ops.coordinate",
+      "matchVerb": "book itinerary travel",
+      "matchObject": "itinerary travelops trip",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:travel_ops_coordinate",
+            "type": "event",
+            "parts": [
+              "archetype:planner",
+              "archetype:wizard",
+              "capability:collect",
+              "capability:share",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Net.Fetch",
+              "effect:Share.Handoff",
+              "object:itinerary",
+              "object:travelops",
+              "object:trip"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:itinerary",
+              "object:travelops",
+              "object:trip"
+            ],
+            "reducers": [
+              "archetype:plan_coordinate_share"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:travel_ops_coordinate",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:travel.ops.coordinate"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:travel.plan.itinerary",
+      "frameId": "frame:travel.plan.itinerary",
+      "matchVerb": "book itinerary plan",
+      "matchObject": "route stay trip",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:travel_plan_itinerary",
+            "type": "place",
+            "parts": [
+              "archetype:planner",
+              "archetype:wizard",
+              "capability:collect",
+              "capability:rank",
+              "capability:share",
+              "effect:Net.Fetch",
+              "effect:Share.Handoff",
+              "effect:Store.Write",
+              "object:route",
+              "object:stay",
+              "object:trip"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:rank",
+              "capability:share"
+            ],
+            "varyingParts": [
+              "object:route",
+              "object:stay",
+              "object:trip"
+            ],
+            "reducers": [
+              "archetype:plan_coordinate_share"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:travel_plan_itinerary",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:travel.plan.itinerary"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:weather.monitor",
+      "frameId": "frame:weather.monitor",
+      "matchVerb": "alert check forecast",
+      "matchObject": "forecast weather",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:weather_monitor",
+            "type": "event",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:viewer",
+              "capability:collect",
+              "effect:Net.Fetch",
+              "effect:UI.Patch",
+              "object:forecast",
+              "object:weather"
+            ],
+            "requiredParts": [
+              "capability:collect"
+            ],
+            "varyingParts": [
+              "object:forecast",
+              "object:weather"
+            ],
+            "reducers": [
+              "archetype:monitor_alert"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:weather_monitor",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:weather.monitor"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:weather.plan.coordinate",
+      "frameId": "frame:weather.plan.coordinate",
+      "matchVerb": "check plan",
+      "matchObject": "conditions forecast weather",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:weather_plan_coordinate",
+            "type": "event",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:planner",
+              "capability:collect",
+              "capability:xform",
+              "effect:Location.Now",
+              "effect:Net.Fetch",
+              "effect:Store.Write",
+              "object:conditions",
+              "object:forecast",
+              "object:weather"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:conditions",
+              "object:forecast",
+              "object:weather"
+            ],
+            "reducers": [
+              "archetype:plan_coordinate_share"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:weather_plan_coordinate",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:weather.plan.coordinate"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:workops.briefing",
+      "frameId": "frame:workops.briefing",
+      "matchVerb": "brief status summarize",
+      "matchObject": "meeting standup status",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:workops_briefing",
+            "type": "abstract",
+            "parts": [
+              "archetype:dashboard",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:state",
+              "capability:xform",
+              "effect:Store.Read",
+              "effect:Store.Write",
+              "object:meeting",
+              "object:standup",
+              "object:status"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:state",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:meeting",
+              "object:standup",
+              "object:status"
+            ],
+            "reducers": [
+              "archetype:summarize_extract_track"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:workops_briefing",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:workops.briefing"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    },
+    {
+      "ruleId": "rule:workops.briefing.compose",
+      "frameId": "frame:workops.briefing.compose",
+      "matchVerb": "brief compose plan summarize",
+      "matchObject": "agenda briefing digest meeting summary",
+      "conceptGraph": {
+        "schemaVersion": "dream.concept_graph.v0",
+        "nodes": [
+          {
+            "conceptId": "concept:workops_briefing_compose",
+            "type": "abstract",
+            "parts": [
+              "archetype:planner",
+              "archetype:viewer",
+              "capability:collect",
+              "capability:share",
+              "capability:xform",
+              "effect:Compute.Run",
+              "effect:Share.Handoff",
+              "effect:Store.Read",
+              "object:agenda",
+              "object:briefing",
+              "object:digest",
+              "object:meeting",
+              "object:summary"
+            ],
+            "requiredParts": [
+              "capability:collect",
+              "capability:share",
+              "capability:xform"
+            ],
+            "varyingParts": [
+              "object:agenda",
+              "object:briefing",
+              "object:digest",
+              "object:meeting",
+              "object:summary"
+            ],
+            "reducers": [
+              "archetype:summarize_extract_track"
+            ]
+          }
+        ],
+        "edges": [],
+        "rootConceptId": "concept:workops_briefing_compose",
+        "provenance": {
+          "sources": [
+            "task-frame:frame:workops.briefing.compose"
+          ],
+          "rulesetHash": {
+            "alg": "sha256",
+            "hex": "d73937a17e88aad901b03eaa5d0ec315431bfa61f14c48521913b8f2530d244f"
+          }
+        }
+      }
+    }
+  ]
+}

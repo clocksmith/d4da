@@ -1,0 +1,53 @@
+{
+  "profileId": "intent_profile.travel.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:travel.plan.coordinate"
+  ],
+  "activatesByGoalVerbs": [
+    "travel",
+    "trip",
+    "book"
+  ],
+  "activatesByObjectTypes": [
+    "flight",
+    "hotel",
+    "itinerary",
+    "trip"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "travel.search",
+      "boost": 0.5
+    },
+    {
+      "componentId": "travel.booking",
+      "boost": 0.5
+    },
+    {
+      "componentId": "travel.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "travel.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "travel.search",
+    "travel.booking",
+    "travel.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "0a2d6531cb8b730207e6b5a5dbd19d836c1a5dbde536061762c2b0399ab6db71"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the travel family. Compose-time injection only."
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "profileId": "intent_profile.feed.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:feed.consume"
+  ],
+  "activatesByGoalVerbs": [
+    "scroll",
+    "consume",
+    "feed"
+  ],
+  "activatesByObjectTypes": [
+    "feed",
+    "timeline",
+    "stream"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "feed.fetch",
+      "boost": 0.5
+    },
+    {
+      "componentId": "feed.xform.score",
+      "boost": 0.5
+    },
+    {
+      "componentId": "feed.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "feed."
+  },
+  "requiredComponents": [
+    "feed.fetch",
+    "feed.xform.score",
+    "feed.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "d680634ee2e2ac8e61be9fcfedb32686c5829eb7b5dd4be4f790b4475c99ff02"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the feed family."
+  }
+}

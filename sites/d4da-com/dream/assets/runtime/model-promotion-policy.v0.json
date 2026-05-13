@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "policyId": "dream.model-promotion.v0",
+  "createdAt": "2026-05-08T00:00:00.000Z",
+  "description": "Promotion authority and state-machine policy for Dream model artifacts. This policy keeps training, gate acceptance, shadow rollout, default promotion, and rollback separate.",
+  "states": [
+    "trained",
+    "accepted_not_default",
+    "shadow_default",
+    "default",
+    "failed",
+    "rolled_back"
+  ],
+  "roles": {
+    "teacher_data_owner": {
+      "mayAuthorTeacherLabels": true,
+      "mayTrainModelArtifacts": false,
+      "mayPromoteModelArtifacts": false,
+      "allowedActions": [
+        "create_source_windows",
+        "create_teacher_plan",
+        "author_labels",
+        "validate_labels",
+        "export_verified_rows"
+      ]
+    },
+    "model_gate_owner": {
+      "mayAuthorTeacherLabels": false,
+      "mayTrainModelArtifacts": true,
+      "mayPromoteModelArtifacts": false,
+      "allowedActions": [
+        "build_dataset",
+        "train_candidate",
+        "run_family_gate",
+        "write_lineage",
+        "mark_trained",
+        "mark_accepted_not_default",
+        "mark_failed",
+        "mark_rolled_back"
+      ]
+    },
+    "promotion_authority": {
+      "mayAuthorTeacherLabels": false,
+      "mayTrainModelArtifacts": false,
+      "mayPromoteModelArtifacts": true,
+      "allowedActions": [
+        "approve_shadow_default",
+        "approve_default",
+        "approve_rollback"
+      ]
+    },
+    "automated_gate": {
+      "mayAuthorTeacherLabels": false,
+      "mayTrainModelArtifacts": false,
+      "mayPromoteModelArtifacts": false,
+      "allowedActions": [
+        "block_transition",
+        "record_gate_failure"
+      ]
+    }
+  },
+  "transitions": [
+    {
+      "from": "trained",
+      "to": "accepted_not_default",
+      "allowedRoles": ["model_gate_owner"],
+      "requiredGateCommands": [
+        "npm run verify:assets",
+        "npm run verify:model-families",
+        "npm run verify:training"
+      ],
+      "requiredLineageFields": [
+        "candidateArtifact",
+        "promotionGateResults",
+        "metrics.movingSplit",
+        "metrics.fixedSlice",
+        "metrics.globalE2E"
+      ]
+    },
+    {
+      "from": "accepted_not_default",
+      "to": "shadow_default",
+      "allowedRoles": ["promotion_authority"],
+      "requiredGateCommands": [
+        "npm run verify:model-backed-runtime",
+        "npm run gate:model-backed-e2e",
+        "npm run gate:product-claims"
+      ],
+      "requiredLineageFields": [
+        "previousDefault",
+        "candidateArtifact",
+        "promotionGateResults",
+        "runtimeReceipts"
+      ]
+    },
+    {
+      "from": "shadow_default",
+      "to": "default",
+      "allowedRoles": ["promotion_authority"],
+      "requiredGateCommands": [
+        "npm run gate:interactive-learning",
+        "npm run gate:model-backed-e2e",
+        "npm run gate:product-claims",
+        "npm test"
+      ],
+      "requiredLineageFields": [
+        "previousDefault",
+        "candidateArtifact",
+        "promotionGateResults",
+        "shadowRunResults",
+        "runtimeReceipts"
+      ]
+    },
+    {
+      "from": "trained",
+      "to": "failed",
+      "allowedRoles": ["model_gate_owner", "automated_gate"],
+      "requiredLineageFields": [
+        "candidateArtifact",
+        "regressionFlags"
+      ]
+    },
+    {
+      "from": "accepted_not_default",
+      "to": "failed",
+      "allowedRoles": ["model_gate_owner", "automated_gate"],
+      "requiredLineageFields": [
+        "candidateArtifact",
+        "regressionFlags"
+      ]
+    },
+    {
+      "from": "shadow_default",
+      "to": "rolled_back",
+      "allowedRoles": ["model_gate_owner", "promotion_authority", "automated_gate"],
+      "requiredGateCommands": [
+        "npm run check:lineage-rollback"
+      ],
+      "requiredLineageFields": [
+        "rollbackTarget",
+        "rollbackReason"
+      ]
+    },
+    {
+      "from": "default",
+      "to": "rolled_back",
+      "allowedRoles": ["promotion_authority", "automated_gate"],
+      "requiredGateCommands": [
+        "npm run check:lineage-rollback"
+      ],
+      "requiredLineageFields": [
+        "rollbackTarget",
+        "rollbackReason"
+      ]
+    }
+  ],
+  "lineageRequiredFieldsByState": {
+    "trained": [
+      "candidateArtifact",
+      "metrics.movingSplit"
+    ],
+    "accepted_not_default": [
+      "candidateArtifact",
+      "promotionGateResults",
+      "metrics.movingSplit",
+      "metrics.fixedSlice",
+      "metrics.globalE2E"
+    ],
+    "shadow_default": [
+      "previousDefault",
+      "candidateArtifact",
+      "promotionGateResults",
+      "runtimeReceipts"
+    ],
+    "default": [
+      "previousDefault",
+      "candidateArtifact",
+      "promotionGateResults",
+      "shadowRunResults",
+      "runtimeReceipts"
+    ],
+    "failed": [
+      "candidateArtifact",
+      "regressionFlags"
+    ],
+    "rolled_back": [
+      "rollbackTarget",
+      "rollbackReason"
+    ]
+  },
+  "authorityRules": {
+    "defaultPromotionRequiresPromotionAuthority": true,
+    "shadowDefaultRequiresPromotionAuthority": true,
+    "modelGateOwnerCannotPromoteDefault": true,
+    "teacherDataOwnerCannotTrainOrPromote": true,
+    "cpuFallbackMakesPromotionEligibleFalse": true
+  },
+  "notes": [
+    "Promotion authority is intentionally separate from the agent that trains or evaluates a candidate.",
+    "The policy is enforced structurally by gate:promotion-policy. Runtime and quality gates still decide whether a specific artifact is good enough.",
+    "Existing legacy lineage entries may omit promotionState. New GPU-primary lineage entries must include it."
+  ]
+}

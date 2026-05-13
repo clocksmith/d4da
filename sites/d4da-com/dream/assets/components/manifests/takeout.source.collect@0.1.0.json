@@ -1,0 +1,53 @@
+{
+  "componentId": "takeout.source.collect",
+  "version": "0.1.0",
+  "displayName": "Takeout Source Collect",
+  "role": "source.collect",
+  "description": "Collects takeout inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "takeout",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "349adcf07feaea584fed9b79f2f73f1bc4c72aa41c37e37f6c1551e67870b018"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "takeout.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Net.Fetch",
+    "namespace:takeout",
+    "object:takeout",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:source",
+    "tag:takeout"
+  ]
+}

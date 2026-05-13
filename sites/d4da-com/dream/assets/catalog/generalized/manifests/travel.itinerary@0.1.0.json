@@ -1,0 +1,51 @@
+{
+  "componentId": "travel.itinerary",
+  "version": "0.1.0",
+  "displayName": "Itinerary Builder",
+  "description": "Turns travel options into an itinerary and persists it locally.",
+  "tags": [
+    "dream",
+    "travel-itinerary",
+    "local"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "f23bde763fcde0641a0715c24b306eafbf39d031479d108fabd9d23e3a8b62b0"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "options",
+      "direction": "in",
+      "type": "traveloptions.v0"
+    },
+    {
+      "portId": "itinerary",
+      "direction": "out",
+      "type": "itinerary.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:itinerary",
+    "namespace:travel",
+    "object:itinerary",
+    "object:travel",
+    "tag:dream",
+    "tag:local",
+    "tag:travel_itinerary"
+  ]
+}

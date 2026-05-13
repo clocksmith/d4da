@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/teacher-distillation-plan.json",
+  "title": "TeacherDistillationPlan",
+  "description": "Offline plan for collecting teacher-model labels and promoting validated rows into Dream training corpora. Plans are training-time artifacts only; runtime must never call teacher providers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "planId", "stageId", "createdAt", "objective", "teacher", "sampling", "output", "evaluation"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "planId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]*$" },
+    "stageId": {
+      "type": "string",
+      "enum": ["rerank", "intent_projector", "bridge", "synthesis", "compose", "ui_compose", "ui_energy", "repair"]
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "status": { "type": "string", "enum": ["active", "paused", "retired"] },
+    "objective": { "type": "string", "minLength": 1 },
+    "teacher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["teacherId", "providerKind", "responseKind", "instructions"],
+      "properties": {
+        "teacherId": { "type": "string", "minLength": 1 },
+        "providerKind": { "type": "string", "minLength": 1 },
+        "responseKind": { "type": "string", "minLength": 1 },
+        "modelHint": { "type": "string" },
+        "temperature": { "type": "number", "minimum": 0 },
+        "instructions": { "type": "string", "minLength": 1 }
+      }
+    },
+    "sampling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceKind", "sourceRefs", "maxRecords", "seed"],
+      "properties": {
+        "sourceKind": {
+          "type": "string",
+          "enum": ["generalized_cases", "manual_curation_cases", "intent_posterior_cases", "bridge_rows", "ui_composer_corpus", "ui_ebrm_corpus", "jsonl"]
+        },
+        "sourceRefs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "maxRecords": { "type": "integer", "minimum": 1 },
+        "seed": { "type": "string", "minLength": 1 },
+        "candidateCount": { "type": "integer", "minimum": 1 },
+        "taskFrameAssetPath": { "type": "string" },
+        "candidates": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "catalogIndexPath": { "type": "string" },
+            "count": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+    "adjudication": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": ["all_items_require_adjudicator"]
+        },
+        "requiredPrimaryCount": { "type": "integer", "minimum": 1 },
+        "notes": { "type": "string" }
+      }
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resultKind", "promotionTarget"],
+      "properties": {
+        "resultKind": { "type": "string", "minLength": 1 },
+        "promotionTarget": {
+          "type": "string",
+          "enum": ["teacher-distillation-only", "intent-projector-feedback", "bridge-extra-rows", "synthesis-extra-cases", "compose-extra-pairs", "ui-composer-corpus", "ui-ebrm-corpus"]
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gates"],
+      "properties": {
+        "baseline": { "type": "string" },
+        "gates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["gateId", "metric", "mode"],
+            "properties": {
+              "gateId": { "type": "string" },
+              "metric": { "type": "string" },
+              "mode": { "type": "string", "enum": ["non_regression", "minimum", "maximum", "informational"] },
+              "threshold": { "type": "number" },
+              "notes": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

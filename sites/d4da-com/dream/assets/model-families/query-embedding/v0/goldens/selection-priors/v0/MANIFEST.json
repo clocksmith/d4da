@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "selection-priors-goldens.v0",
+  "version": "v0",
+  "updatedAt": "2026-02-24",
+  "totalCases": 6,
+  "cases": [
+    {
+      "caseId": "sp_001_linear_baseline",
+      "description": "Baseline retrieve + linear rerank over the full admissible set.",
+      "inputPath": "assets/model-families/query-embedding/v0/goldens/selection-priors/v0/sp_001_linear_baseline/input.json",
+      "expectedPath": "assets/model-families/query-embedding/v0/goldens/selection-priors/v0/sp_001_linear_baseline/expected.json"
+    },
+    {
+      "caseId": "sp_002_partition_precomputed",
+      "description": "Precomputed policy/env partition restricts candidate pool before scoring.",
+      "inputPath": "assets/model-families/query-embedding/v0/goldens/selection-priors/v0/sp_002_partition_precomputed/input.json",
+      "expectedPath": "assets/model-families/query-embedding/v0/goldens/selection-priors/v0/sp_002_partition_precomputed/expected.json"
+    },
+    {
+      "caseId": "sp_003_ann_probe_gamma",
+      "description": "ANN retrieval probes centroid list and only admits gamma candidate.",
+      "inputPath": "assets/model-families/query-embedding/v0/goldens/selection-priors/v0/sp_003_ann_probe_gamma/input.json",
+      "expectedPath": "assets/model-families/query-embedding/v0/goldens/selection-priors/v0/sp_003_ann_probe_gamma/expected.json"
+    },
+    {
+      "caseId": "sp_004_hybrid_lexical_bias",
+      "description": "Hybrid retrieval with lexical weight dominates top candidate selection.",
+      "inputPath": "assets/model-families/query-embedding/v0/goldens/selection-priors/v0/sp_004_hybrid_lexical_bias/input.json",
+      "expectedPath": "assets/model-families/query-embedding/v0/goldens/selection-priors/v0/sp_004_hybrid_lexical_bias/expected.json"
+    },
+    {
+      "caseId": "sp_005_pairwise_rerank",
+      "description": "Pairwise rerank mode remains deterministic over the same pool.",
+      "inputPath": "assets/model-families/query-embedding/v0/goldens/selection-priors/v0/sp_005_pairwise_rerank/input.json",
+      "expectedPath": "assets/model-families/query-embedding/v0/goldens/selection-priors/v0/sp_005_pairwise_rerank/expected.json"
+    },
+    {
+      "caseId": "sp_006_energy_rerank",
+      "description": "Energy rerank provider score order overrides embedding-only rerank.",
+      "inputPath": "assets/model-families/query-embedding/v0/goldens/selection-priors/v0/sp_006_energy_rerank/input.json",
+      "expectedPath": "assets/model-families/query-embedding/v0/goldens/selection-priors/v0/sp_006_energy_rerank/expected.json"
+    }
+  ]
+}

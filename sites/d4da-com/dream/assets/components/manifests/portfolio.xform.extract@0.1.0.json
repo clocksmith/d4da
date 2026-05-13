@@ -1,0 +1,54 @@
+{
+  "componentId": "portfolio.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Portfolio Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured portfolio signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "portfolio",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "7b8f006e2310d7f5bb6896599fcdfb437d1e4c6cf6a56a7d774845c677a4ef75"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "portfolio.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "portfolio.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:portfolio",
+    "object:portfolio",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:portfolio",
+    "tag:xform"
+  ]
+}

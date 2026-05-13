@@ -1,0 +1,186 @@
+{
+  "policyId": "policy_template.subway.transit.consume.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.Capture_Photo",
+      "description": "Allow Capture.Photo for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "Capture.Photo"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.Directory_Pick",
+      "description": "Allow Directory.Pick for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "Directory.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.File_DragDrop",
+      "description": "Allow File.DragDrop for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "File.DragDrop"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.File_Handle",
+      "description": "Allow File.Handle for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "File.Handle"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.Pack_Build",
+      "description": "Allow Pack.Build for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "Pack.Build"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.Pack_Import",
+      "description": "Allow Pack.Import for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "Pack.Import"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:subway.transit.consume.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:subway.transit.consume.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:subway.transit.consume",
+    "riskClass": "low",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.Photo",
+      "Capture.SpeechRecognize",
+      "Compute.Run",
+      "Directory.Pick",
+      "File.DragDrop",
+      "File.Handle",
+      "File.Pick",
+      "Net.Fetch",
+      "Pack.Build",
+      "Pack.Import",
+      "Store.Read",
+      "Store.Write",
+      "UI.Patch"
+    ],
+    "intentTypeId": "subway.transit.consume",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "110721fc62bd5ea8e2d92b4ccfa3e03ebac9eaa909b0d42cac31fbe15b080d9a"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "intentText": "Plan with my group and show poll plus booking.",
+  "nowIso": "2026-02-24T12:00:00.000Z",
+  "origin": "https://example.test",
+  "policy": {
+    "policyId": "compose-ebrm-golden",
+    "version": "0.1.0",
+    "modes": { "execution": "interactive", "network": "allowlist" },
+    "allowlists": {
+      "origins": ["https://example.test"],
+      "storageNamespaces": ["data", "cache", "preferences", "session", "audit", "offline", "routing"]
+    },
+    "limits": { "maxWriteBytes": 2097152 },
+    "rules": [{ "ruleId": "notify.allow", "when": { "effectType": "Notify" }, "action": "allow" }]
+  },
+  "priors": {
+    "priorsId": "priors_compose_golden_001",
+    "baseScore": 10,
+    "candidateIds": [
+      "group.options@0.1.0",
+      "group.poll@0.1.0",
+      "group.booking@0.1.0",
+      "group.viewer@0.1.0"
+    ]
+  },
+  "modelSource": "assets/models/ebrm-linear-v0/model.json",
+  "searchProfile": "assistant_v0",
+  "maxCandidates": 18,
+  "maxSteps": 8,
+  "stableFrames": 4,
+  "sampleFrames": 6
+}

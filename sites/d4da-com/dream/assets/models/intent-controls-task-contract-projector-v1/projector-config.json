@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "configVersion": "intent-projector.config.v1.seeded_readouts",
+  "createdAt": "2026-04-29T00:00:00.000Z",
+  "modelId": "intent-controls-task-contract-projector-v1",
+  "modelType": "task_contract_projection_head",
+  "headRole": "intent_projector",
+  "runtimeKind": "bounded_readout_task_contract_projector",
+  "taskFrameAsset": {
+    "path": "assets/task-frames/task-frames.v0.json",
+    "frameAssetId": "dream.task-frames.v0",
+    "assetHash": {
+      "alg": "sha256",
+      "hex": "c63da365d6a21ec3827e9b3749e40193782c666ca5f872e39212fbe2fdd3a349"
+    },
+    "frameCount": 19,
+    "embeddingDim": 768
+  },
+  "heads": [
+    {
+      "criterionId": "continuous_controls_scalars",
+      "head": "controls_regressor",
+      "lossKind": "mse_plus_categorical",
+      "supervision": "derived_from_observed"
+    },
+    {
+      "criterionId": "frame_refs_into_shipped_asset",
+      "head": "frame_retrieval_ranker",
+      "lossKind": "ranking_or_xent",
+      "supervision": "supervised_label"
+    },
+    {
+      "criterionId": "learned_capability_mask_over_manifest_envelopes",
+      "head": "capability_mask",
+      "lossKind": "multilabel_bce",
+      "supervision": "supervised_label"
+    },
+    {
+      "criterionId": "open_vocabulary_atoms",
+      "head": "atom_decoder",
+      "lossKind": "open_vocabulary_set_loss",
+      "supervision": "derived_from_observed"
+    },
+    {
+      "criterionId": "source_expectation_from_input",
+      "head": "source_expectation_classifier",
+      "lossKind": "categorical_xent",
+      "supervision": "supervised_label"
+    },
+    {
+      "criterionId": "span_pointers_into_input_text",
+      "head": "span_extractor",
+      "lossKind": "pointer_network_or_bio",
+      "supervision": "supervised_label"
+    },
+    {
+      "criterionId": "uncertainty_decoded",
+      "head": "uncertainty_regressor",
+      "lossKind": "mse_with_calibration_term",
+      "supervision": "derived_from_observed"
+    }
+  ],
+  "architectural": {
+    "decodeMode": "bounded_readouts",
+    "assembly": "deterministic",
+    "noLongFormJsonDecode": true,
+    "contractAssembly": "core/runtime/intent-projector.js"
+  },
+  "inputs": {
+    "feedbackCaseCount": 120,
+    "feedbackLabelCount": 120,
+    "acceptanceCaseCount": 6,
+    "coverageMapId": "intent-projector-criterion-coverage.v0"
+  }
+}

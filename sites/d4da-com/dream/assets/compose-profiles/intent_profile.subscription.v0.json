@@ -1,0 +1,49 @@
+{
+  "profileId": "intent_profile.subscription.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:subscription.review"
+  ],
+  "activatesByGoalVerbs": [
+    "cancel",
+    "review",
+    "renew",
+    "subscribe"
+  ],
+  "activatesByObjectTypes": [
+    "subscription",
+    "plan",
+    "renewal"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "subscription.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "subscription.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "subscription.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "subscription."
+  },
+  "requiredComponents": [
+    "subscription.source.collect",
+    "subscription.xform.extract",
+    "subscription.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "491f14be8718dc1df5f0808380171e6fb9441d514093fa7b96ab1926ac805eaa"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the subscription family."
+  }
+}

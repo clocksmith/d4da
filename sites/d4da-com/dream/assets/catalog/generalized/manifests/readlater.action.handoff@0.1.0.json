@@ -1,0 +1,62 @@
+{
+  "componentId": "readlater.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Readlater Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a readlater output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "readlater",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "5aded03fb604585fdd998011384095d92548e8464ee308790c90aefb023fca02"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "readlater.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "readlater.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Pack.Import",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:collect",
+    "capability:handoff",
+    "capability:pack",
+    "capability:share",
+    "capability:state",
+    "effect:Pack.Import",
+    "effect:Store.Write",
+    "namespace:handoff",
+    "namespace:readlater",
+    "object:handoff",
+    "object:readlater",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:readlater"
+  ]
+}

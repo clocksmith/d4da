@@ -1,0 +1,64 @@
+{
+  "componentId": "captions.source.collect",
+  "version": "0.1.0",
+  "displayName": "Captions Source Collect",
+  "role": "source.collect",
+  "description": "Collects captions inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "captions",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "c4c41fb128cdb2ce711717fd5b0982f537e44eb7d243d7a20290de810ec0f4f7"
+    },
+    "entry": "index.js",
+    "assets": [
+      "../_shared/flagship-panel.js"
+    ]
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "captions.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Capture.Audio",
+      "Net.Fetch",
+      "Store.Read",
+      "Capture.SpeechRecognize",
+      "Capture.Continuous"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Capture.Audio",
+    "effect:Capture.Continuous",
+    "effect:Capture.SpeechRecognize",
+    "effect:Net.Fetch",
+    "effect:Store.Read",
+    "namespace:captions",
+    "object:captions",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:captions",
+    "tag:dream",
+    "tag:source"
+  ]
+}

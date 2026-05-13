@@ -1,0 +1,77 @@
+{
+  "primitiveId": "place.distance",
+  "version": "0.1.0",
+  "displayName": "Distance Pill",
+  "description": "Compact distance pill with optional 8-way bearing arrow, travel-time hint, mode glyph (walk/drive/transit/bike), and optional label. Used inline by friday, commute, parking, takeout, travel, travelops.",
+  "tags": [
+    "place",
+    "distance",
+    "pill"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "df121805559398168a3f7cc4ae347225d88604e9bf7be912b59cc5151829551b"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "meters": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "miles": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "mi",
+            "km",
+            "m",
+            "ft",
+            "auto"
+          ]
+        },
+        "bearingDeg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Compass bearing 0..360 (0=N). Renders nearest 8-way arrow."
+        },
+        "etaMin": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "walk",
+            "drive",
+            "transit",
+            "bike",
+            "unknown"
+          ]
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "defaults": {
+      "unit": "auto"
+    }
+  }
+}

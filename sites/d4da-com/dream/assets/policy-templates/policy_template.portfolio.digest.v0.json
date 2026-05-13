@@ -1,0 +1,231 @@
+{
+  "policyId": "policy_template.portfolio.digest.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 1048576,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Auth_Credential",
+      "description": "Allow Auth.Credential for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Auth.Credential"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Auth_Passkey",
+      "description": "Allow Auth.Passkey for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Auth.Passkey"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Capture_Photo",
+      "description": "Allow Capture.Photo for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Capture.Photo"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Directory_Pick",
+      "description": "Allow Directory.Pick for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Directory.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.File_DragDrop",
+      "description": "Allow File.DragDrop for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "File.DragDrop"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.File_Handle",
+      "description": "Allow File.Handle for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "File.Handle"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Location_Now",
+      "description": "Allow Location.Now for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Location.Now"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Notify",
+      "description": "Allow Notify for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Permission_Query",
+      "description": "Allow Permission.Query for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Permission.Query"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Push_Subscribe",
+      "description": "Allow Push.Subscribe for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Push.Subscribe"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.Stream_Broadcast",
+      "description": "Allow Stream.Broadcast for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "Stream.Broadcast"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:portfolio.digest.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:portfolio.digest.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:portfolio.digest",
+    "riskClass": "medium",
+    "effectTypes": [
+      "Auth.Credential",
+      "Auth.Passkey",
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.Photo",
+      "Capture.SpeechRecognize",
+      "Compute.Run",
+      "Directory.Pick",
+      "File.DragDrop",
+      "File.Handle",
+      "File.Pick",
+      "Location.Now",
+      "Net.Fetch",
+      "Notify",
+      "Permission.Query",
+      "Push.Subscribe",
+      "Store.Read",
+      "Store.Write",
+      "Stream.Broadcast",
+      "UI.Patch"
+    ],
+    "intentTypeId": "portfolio.digest",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "4157e48776458d3ba4a704bd0d19895315fc912a4b730fd57fc8d9dbdf13474e"
+    }
+  }
+}

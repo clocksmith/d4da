@@ -1,0 +1,53 @@
+{
+  "profileId": "intent_profile.studygroup.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:studygroup.coordinate"
+  ],
+  "activatesByGoalVerbs": [
+    "study",
+    "prep",
+    "review"
+  ],
+  "activatesByObjectTypes": [
+    "study",
+    "group",
+    "flashcard",
+    "quiz"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "studygroup.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "studygroup.xform.score",
+      "boost": 0.5
+    },
+    {
+      "componentId": "studygroup.planner.compose",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "studygroup.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "studygroup.source.collect",
+    "studygroup.xform.score",
+    "studygroup.planner.compose"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "0267032c941544c220ca1415a88cdfa707a87299d37454708f19bc5cea7f6023"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the studygroup family. Compose-time injection only."
+  }
+}

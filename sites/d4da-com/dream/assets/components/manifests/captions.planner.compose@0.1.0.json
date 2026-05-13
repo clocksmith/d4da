@@ -1,0 +1,60 @@
+{
+  "componentId": "captions.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Captions Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a captions plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "captions",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "565b4bb3fe73c00404fd6ec0a543488d25bb090b2f29214b324f367b1e7f6ebf"
+    },
+    "entry": "index.js",
+    "assets": [
+      "../_shared/flagship-panel.js"
+    ]
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "captions.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "captions.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:captions",
+    "object:captions",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:captions",
+    "tag:dream",
+    "tag:planner"
+  ]
+}

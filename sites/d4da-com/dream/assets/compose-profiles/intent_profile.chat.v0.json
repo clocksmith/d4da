@@ -1,0 +1,65 @@
+{
+  "profileId": "intent_profile.chat.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:chat.draft.reply"
+  ],
+  "activatesByGoalVerbs": [
+    "draft",
+    "reply",
+    "respond"
+  ],
+  "activatesByObjectTypes": [
+    "chat",
+    "message",
+    "thread",
+    "reply"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "chat.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "chat.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "chat.action.handoff",
+      "boost": 0.5
+    },
+    {
+      "componentId": "chat.state.track",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "chat.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "chat.source.collect",
+    "chat.xform.extract",
+    "chat.action.handoff",
+    "chat.state.track"
+  ],
+  "paramDefaults": [
+    {
+      "componentId": "chat.source.collect",
+      "params": {
+        "mode": "thread"
+      }
+    }
+  ],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "5a5d1b60043702fcfb66d5dc83e5d087e43a57b3d91fc1f3881b88e45f747c9f"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the chat family. Compose-time injection only — runtime effect dispatch falls through to synth-fallback for plausible data."
+  }
+}

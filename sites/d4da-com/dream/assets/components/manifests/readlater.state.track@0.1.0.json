@@ -1,0 +1,61 @@
+{
+  "componentId": "readlater.state.track",
+  "version": "0.1.0",
+  "displayName": "Readlater State Track",
+  "role": "state.track",
+  "description": "Tracks committed readlater plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "readlater",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "921eec831409f6995c5b9d7f4f456cf635fdb74be78491ee244af9aae6081285"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "readlater.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "readlater.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify",
+      "Storage.Cache",
+      "Storage.Persist"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Storage.Cache",
+    "effect:Storage.Persist",
+    "effect:Store.Write",
+    "namespace:readlater",
+    "object:readlater",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:readlater",
+    "tag:state"
+  ]
+}

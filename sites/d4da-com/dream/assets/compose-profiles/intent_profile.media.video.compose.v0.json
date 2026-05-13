@@ -1,0 +1,72 @@
+{
+  "profileId": "intent_profile.media.video.compose.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:media.video.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "clip",
+    "compose",
+    "edit",
+    "watch"
+  ],
+  "activatesByObjectTypes": [
+    "clip",
+    "reel",
+    "video"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "video.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "video.xform.extract",
+      "boost": 0.465
+    },
+    {
+      "componentId": "video.xform.score",
+      "boost": 0.43
+    },
+    {
+      "componentId": "source.video.feed.fetch",
+      "boost": 0.395
+    },
+    {
+      "componentId": "video.action.handoff",
+      "boost": 0.36
+    },
+    {
+      "componentId": "video.planner.compose",
+      "boost": 0.325
+    },
+    {
+      "componentId": "billsplit.action.handoff",
+      "boost": 0.29
+    },
+    {
+      "componentId": "billsplit.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "video."
+    ]
+  },
+  "requiredComponents": [
+    "video.source.collect",
+    "video.xform.extract",
+    "video.xform.score",
+    "source.video.feed.fetch"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "a349476ea5effa628cfa3ffcd8e4ffb27c0abfcbde56e741a26ce580c767fe39"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:media.video.compose; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

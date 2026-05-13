@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "reportId": "synthesis-mixer-gpu-v1.acceptance.v0",
+  "familyId": "synthesis",
+  "modelId": "dream-synthesis-mixer-gpu-v1",
+  "createdAt": "2026-05-08T00:00:00.000Z",
+  "description": "Acceptance summary for the synthesis GPU runner. The artifact ports the existing synthesis MLP denoiser into a WebGPU tensor format. This asserts numerical parity, not a quality lift from retraining.",
+  "cpuBaselineVsGpuCandidate": {
+    "comparisonKind": "numerical_parity",
+    "cpuArtifact": "dream-synthesis-mixer-diffusion-v0",
+    "gpuArtifact": "dream-synthesis-mixer-gpu-v1",
+    "expectedSummary": "identical_to_cpu_baseline_within_fp32_epsilon",
+    "epsilon": 0.00001,
+    "rationale": "Weights, sampler schedule, blend, and feature schema are ported unchanged. Parity is checked in tests/synthesis-gpu-parity.test.js."
+  },
+  "stageAblation": {
+    "comparisonKind": "pipeline_with_vs_without_synthesis",
+    "pipelineWithSynthesis": {
+      "stagesUsed": [
+        "intent",
+        "bridge",
+        "synthesis",
+        "compose",
+        "ui"
+      ],
+      "synthesisArtifact": "dream-synthesis-mixer-gpu-v1"
+    },
+    "pipelineWithoutSynthesis": {
+      "stagesUsed": [
+        "intent",
+        "bridge",
+        "compose",
+        "ui"
+      ],
+      "synthesisArtifact": null
+    },
+    "expectedDegradation": "Medium. Synthesis expands and mutates bridge seeds; without it the candidate pool remains bridge-only."
+  },
+  "currentDefault": {
+    "currentDefaultArtifact": "dream-synthesis-mixer-diffusion-v0",
+    "currentRuntimeKind": "doppler_energy_head_webgpu_auto_cpu_fallback",
+    "candidateRuntimeKind": "webgpu_tensor_diffusion",
+    "transitionType": "cpu_fallback_capable_to_webgpu_tensor_format_port",
+    "qualityChangeAssertion": "identical_within_fp32_epsilon"
+  },
+  "heldOutTaskSet": {
+    "taskSetPath": "reports/ebrm-head2head/2026-W19.latest.json",
+    "taskSetCases": 337,
+    "gpuCandidateSummary": {
+      "expectedSummary": "identical_to_cpu_baseline_within_fp32_epsilon",
+      "rationale": "The scoring function and denoiser weights are identical to the current synthesis default."
+    }
+  },
+  "summaryHash": "843b834bfc7098362b6245949bb98513ef3be62514955d0de29dfde2317b983d",
+  "pass": true
+}

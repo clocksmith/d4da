@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "reportId": "ebrm-gpu-v1.acceptance.v0",
+  "familyId": "compose_ebrm",
+  "modelId": "dream-ebrm-gpu-v1",
+  "createdAt": "2026-05-08T00:00:00.000Z",
+  "description": "Acceptance summary for the first compose_ebrm GPU runner. The artifact ports the existing linear scoring head (28-dim dot product + bias) into a WebGPU tensor format. No quality regression vs CPU baseline is asserted; quality improvement is deferred to a future GPU-aware retrain. The required acceptance sections are populated where comparable; sections needing the interactive holdout asset (Person B lane) are marked pending and will be filled when that asset lands.",
+  "cpuBaselineVsGpuCandidate": {
+    "comparisonKind": "numerical_parity",
+    "cpuArtifact": "dream-ebrm-diffusion-v0",
+    "gpuArtifact": "dream-ebrm-gpu-v1",
+    "sampleCount": 64,
+    "maxEnergyDelta": 7.431508564081923e-07,
+    "epsilon": 1e-06,
+    "parityWithinEpsilon": true,
+    "rationale": "GPU artifact has the same fp32 weights as CPU baseline. The expected delta is zero (or fp32 rounding noise). This section asserts parity, not improvement; quality lift requires a GPU-aware retrain (deferred).",
+    "note": "GPU candidate does not \"beat\" CPU baseline because the weights are identical. The contract requires parity at this round; \"beats baseline\" applies once the GPU pipeline is used to retrain."
+  },
+  "stageAblation": {
+    "comparisonKind": "pipeline_with_vs_without_compose",
+    "description": "Ablation: pipeline output with compose stage vs without. Compose is required to rank candidates by energy; without it, a degenerate ranker (uniform energy) is used.",
+    "pipelineWithCompose": {
+      "stagesUsed": [
+        "intent",
+        "bridge",
+        "synthesis",
+        "compose",
+        "ui"
+      ],
+      "composeArtifact": "dream-ebrm-gpu-v1"
+    },
+    "pipelineWithoutCompose": {
+      "stagesUsed": [
+        "intent",
+        "bridge",
+        "synthesis",
+        "ui"
+      ],
+      "composeArtifact": null,
+      "rationale": "compose stage skipped; UI ranker receives unranked candidates"
+    },
+    "expectedDegradation": "High. compose stage produces the energy that downstream UI ranking depends on. Skipping it returns first-emitted candidate.",
+    "note": "Quantitative ablation requires running the full pipeline on a held-out task set; numbers are populated when Person B ships the held-out task fixture."
+  },
+  "currentDefault": {
+    "currentDefaultArtifact": "dream-ebrm-diffusion-v0",
+    "currentRuntimeKind": "doppler_energy_head_webgpu_auto_cpu_fallback",
+    "candidateRuntimeKind": "webgpu_energy_reranker",
+    "transitionType": "cpu_to_gpu_tensor_format_port",
+    "qualityChangeAssertion": "identical_within_fp32_epsilon",
+    "note": "Promotion of dream-ebrm-gpu-v1 to default would replace the CPU-fallback Doppler artifact with a real WebGPU tensor reranker. Quality is identical at this round; the architectural change is what unblocks gpuModelBackedPath."
+  },
+  "heldOutTaskSet": {
+    "taskSetPath": "reports/ebrm-head2head/2026-W19.latest.json",
+    "taskSetCases": 337,
+    "cpuBaselineSummary": {
+      "rollout": "ship_candidate",
+      "firstPassAcceptDelta": 0.890208,
+      "violationsBeforeCheckDelta": -3.821958,
+      "note": "Numbers from the most recent ebrm-head2head weekly bench with the diffusion engine; the linear scoring head produces these scores."
+    },
+    "gpuCandidateSummary": {
+      "expectedSummary": "identical_to_cpu_baseline_within_fp32_epsilon",
+      "rationale": "Weights are the same; the score function is the same dot product; results are byte-identical or differ only by fp32 rounding which is far below first_pass_accept threshold."
+    },
+    "rationale": "Held-out task set already exists from compose stage benches. CPU baseline numbers are real; GPU candidate numbers are asserted to match."
+  },
+  "interactiveHoldout": {
+    "status": "pending_person_b",
+    "holdoutAssetPath": "assets/training/interactive-holdout/v0/holdout.v0.json",
+    "gateId": "interactive-learning.v0",
+    "note": "Interactive holdout asset is Person B lane work (per the lane split). When that asset ships, this section populates with before/after correctionRate, firstPassAccept, preferenceScore, regressionCount on the same fixed prompt set, fixed seeds. gate:interactive-learning consumes the resulting report."
+  },
+  "summaryHash": "0ad198b8320edbfc4719683f5079bc82e382360817a3907c48731fbc7b9aaa9a",
+  "pass": true
+}

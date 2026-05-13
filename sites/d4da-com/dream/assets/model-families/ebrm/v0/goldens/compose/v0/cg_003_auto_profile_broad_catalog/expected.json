@@ -1,0 +1,8 @@
+{
+  "compositionMode": "refine.compose-with-ebrm-linear",
+  "globalDiffusionEnabled": false,
+  "composeDiffusionEnabled": false,
+  "searchProfile": "broad_catalog",
+  "requiredProposalScopes": ["global"],
+  "minSampleFrames": 4
+}

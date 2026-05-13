@@ -1,0 +1,62 @@
+{
+  "componentId": "datastory.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Datastory Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a datastory output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "datastory",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "99044d0b8c9cac7ee2bb32d7ed34843ff20a8eb279856a2df9d5b49360f41841"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "datastory.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "datastory.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Pack.Import",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:collect",
+    "capability:handoff",
+    "capability:pack",
+    "capability:share",
+    "capability:state",
+    "effect:Pack.Import",
+    "effect:Store.Write",
+    "namespace:datastory",
+    "namespace:handoff",
+    "object:datastory",
+    "object:handoff",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:datastory",
+    "tag:dream"
+  ]
+}

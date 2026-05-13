@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/typed-handoff-envelope.json",
+  "title": "TypedHandoffEnvelope",
+  "description": "Schema for the typed-state payload passed between microapps via Share.Handoff. The envelope names a target intent (by taxonomy intentTypeId) plus a structured state object that conforms to the target intent's handoff type contract. Phase 4 wires this end-to-end: the compile step preserves the envelope, the checker validates targetIntent references a known intentTypeId and that state conforms to the target's handoffSurface type ids, the dispatcher passes it through the adapter, and audit records the hash.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["envelopeVersion", "targetIntent", "state", "createdAt", "outputHash"],
+  "properties": {
+    "envelopeVersion": { "type": "integer", "minimum": 1 },
+    "sourceIntentTypeId": { "type": "string", "description": "Optional intentTypeId of the source microapp for audit." },
+    "targetIntent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["intentTypeId"],
+      "properties": {
+        "intentTypeId": { "type": "string" },
+        "intentText": { "type": "string" }
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shape", "payloadHash"],
+      "description": "The shape field names a typed transport id from the source's handoffSurface.transportTypeIds. payloadHash binds the typed payload for audit.",
+      "properties": {
+        "shape": { "type": "string" },
+        "payloadHash": { "$ref": "#/$defs/hashRef" },
+        "payloadPreview": { "type": "object", "description": "Optional redacted preview for UI; never authoritative." }
+      }
+    },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "outputHash": { "$ref": "#/$defs/hashRef" }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "componentId": "dailybriefing.source.collect",
+  "version": "0.1.0",
+  "displayName": "Dailybriefing Source Collect",
+  "role": "source.collect",
+  "description": "Collects dailybriefing inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "dailybriefing",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "b6be9c7b9a0e49d5e4213e6c8589dc0c08f3aac15915621f0067f16937b139ff"
+    },
+    "entry": "index.js",
+    "assets": [
+      "../_shared/flagship-panel.js"
+    ]
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "dailybriefing.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Store.Read",
+    "namespace:dailybriefing",
+    "object:dailybriefing",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dailybriefing",
+    "tag:dream",
+    "tag:source"
+  ]
+}

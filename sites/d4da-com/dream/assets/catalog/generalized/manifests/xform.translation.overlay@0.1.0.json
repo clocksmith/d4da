@@ -1,0 +1,58 @@
+{
+  "componentId": "xform.translation.overlay",
+  "version": "0.1.0",
+  "displayName": "Translation Overlay",
+  "description": "Produces translated caption overlays and patches localized UI regions.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "translation",
+    "overlay"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "393204888c0127fc17ee97bbe27e5f526a396b2a9418e11143f9ed573bd06cb7"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "captions",
+      "direction": "in",
+      "type": "captions.v0"
+    },
+    {
+      "portId": "overlay",
+      "direction": "out",
+      "type": "translation.overlay.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "UI.Patch"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:UI.Patch",
+    "namespace:overlay",
+    "namespace:translation",
+    "object:overlay",
+    "object:translation",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:overlay",
+    "tag:translation",
+    "tag:xform"
+  ]
+}

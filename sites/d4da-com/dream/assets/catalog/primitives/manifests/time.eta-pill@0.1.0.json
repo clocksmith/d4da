@@ -1,0 +1,55 @@
+{
+  "primitiveId": "time.eta-pill",
+  "version": "0.1.0",
+  "displayName": "ETA Pill",
+  "description": "Compact pill expressing arrival time. Renders an absolute clock when `etaIso` is supplied (formatted like \"5:42 PM\") or a relative phrase from `minutesAway` (\"in 18 min\"). Tinted by tone token. Used by commute, courier, calendar.next.",
+  "tags": [
+    "time",
+    "eta",
+    "pill"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "383bc6599279b6da59b379886d1e920e8ce416a67cd69ccb6346418469686f3b"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "etaIso": {
+          "type": "string",
+          "description": "ISO target time. Formats to a clock string when present."
+        },
+        "minutesAway": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Minutes until arrival. Used when etaIso is absent."
+        },
+        "label": {
+          "type": "string",
+          "description": "Prefix label rendered before the time body. Defaults to \"ETA\"."
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "default",
+            "positive",
+            "warning",
+            "danger",
+            "muted"
+          ]
+        }
+      }
+    },
+    "defaults": {
+      "label": "ETA",
+      "tone": "default"
+    }
+  }
+}

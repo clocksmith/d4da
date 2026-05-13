@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "reportId": "ui-composer-graph-webgpu-v1.acceptance.v0",
+  "familyId": "ui_composer",
+  "modelId": "ui-composer-graph-webgpu-v1",
+  "createdAt": "2026-05-08T00:00:00.000Z",
+  "description": "Acceptance summary for the placement-aware UI composer WebGPU graph-generator artifact. The tensor denoiser is ported from ui-composer-diffusion-v0.",
+  "cpuBaselineVsGpuCandidate": {
+    "comparisonKind": "numerical_parity",
+    "cpuArtifact": "ui-composer-diffusion-v0",
+    "gpuArtifact": "ui-composer-graph-webgpu-v1",
+    "expectedSummary": "identical_to_cpu_baseline_within_fp32_epsilon",
+    "epsilon": 0.00001,
+    "rationale": "Weights, sampler schedule, graph-vector decode, and controls conditioning are preserved. Parity is checked in tests/ui-composer-gpu-parity.test.js."
+  },
+  "stageAblation": {
+    "comparisonKind": "pipeline_with_vs_without_ui_composer",
+    "pipelineWithUiComposer": {
+      "stagesUsed": [
+        "intent",
+        "bridge",
+        "synthesis",
+        "compose",
+        "ui_compose"
+      ],
+      "uiComposerArtifact": "ui-composer-graph-webgpu-v1"
+    },
+    "pipelineWithoutUiComposer": {
+      "stagesUsed": [
+        "intent",
+        "bridge",
+        "synthesis",
+        "compose"
+      ],
+      "uiComposerArtifact": null
+    },
+    "expectedDegradation": "High. Without UI composition, the committed CG has no rendered UIGraph candidates."
+  },
+  "currentDefault": {
+    "currentDefaultArtifact": "ui-composer-graph-webgpu-v1",
+    "currentRuntimeKind": "cpu_js_mlp",
+    "candidateRuntimeKind": "webgpu_graph_generator",
+    "transitionType": "cpu_js_mlp_to_webgpu_graph_generator_port",
+    "qualityChangeAssertion": "identical_within_fp32_epsilon"
+  },
+  "heldOutTaskSet": {
+    "taskSetPath": "assets/training/energy/ui-composer/eval/ui-composer-acceptance.v0.json",
+    "gpuCandidateSummary": {
+      "expectedSummary": "schema_valid_and_numerically_parity_equivalent",
+      "rationale": "The generated graph-vector is decoded through the same primitive grammar and validated by gate:ui-composer-gpu plus the acceptance fixture."
+    }
+  },
+  "interactiveHoldout": {
+    "status": "holdout_asset_present",
+    "holdoutAssetPath": "assets/eval/interactive-holdout/compose-ebrm.v0.json",
+    "gateId": "interactive-learning.v0",
+    "note": "A real shadow-run report is still required for promotion to default. This artifact is accepted_not_default until that report exists."
+  },
+  "renderedQualityFixtures": {
+    "status": "acceptance_fixture_present",
+    "fixturePath": "assets/training/energy/ui-composer/eval/ui-composer-acceptance.v0.json",
+    "gateId": "ui-composer-graph-webgpu-v1.acceptance.v0",
+    "note": "Rendered-quality fixture coverage is represented by the committed UI composer acceptance suite and primitive/schema checks."
+  },
+  "summaryHash": "9eca767c8c83db07b4779839da275f0baa51a23e04bfa1c2b509166982a36bee",
+  "pass": true
+}

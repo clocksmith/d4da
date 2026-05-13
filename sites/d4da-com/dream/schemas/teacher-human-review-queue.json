@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/teacher-human-review-queue.json",
+  "title": "TeacherHumanReviewQueueRow",
+  "description": "One JSONL row queued for human review after an adjudicator requests review or returns an invalid or ungrounded output.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "queueVersion", "queueId", "adjudicationQueueId", "planId", "batchId", "requestId", "stageId", "source", "sourceWindowHash", "promptHash", "request", "teacherVotes", "adjudicator", "adjudicatorResponseHash", "reasons", "response"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "queueVersion": { "type": "string", "const": "dream.teacher-human-review.queue.v0" },
+    "queueId": { "type": "string", "minLength": 8 },
+    "adjudicationQueueId": { "type": "string", "minLength": 8 },
+    "planId": { "type": "string", "minLength": 1 },
+    "batchId": { "type": "string", "minLength": 8 },
+    "requestId": { "type": "string", "minLength": 8 },
+    "stageId": { "$ref": "#/$defs/stageId" },
+    "source": { "$ref": "#/$defs/sourceRef" },
+    "sourceWindowHash": { "$ref": "#/$defs/hashRef" },
+    "promptHash": { "$ref": "#/$defs/hashRef" },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input", "expectedOutput"],
+      "properties": {
+        "input": { "type": "object" },
+        "expectedOutput": { "type": "object" }
+      }
+    },
+    "teacherVotes": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": true }
+    },
+    "adjudicator": {
+      "type": ["object", "null"],
+      "additionalProperties": true
+    },
+    "adjudicatorResponseHash": {
+      "anyOf": [{ "$ref": "#/$defs/hashRef" }, { "type": "null" }]
+    },
+    "reasons": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "response": {
+      "type": ["object", "null"],
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "stageId": {
+      "type": "string",
+      "enum": ["rerank", "intent_projector", "bridge", "synthesis", "compose", "ui_compose", "ui_energy", "repair"]
+    },
+    "sourceRef": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["sourceKind", "sourceId", "sourceHash"],
+      "properties": {
+        "sourceKind": { "type": "string" },
+        "sourceId": { "type": "string" },
+        "sourceHash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

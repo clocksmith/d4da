@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "descriptorId": "dream.embedding-gemma.remote.v0",
+  "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+  "createdAt": "2026-05-08T00:00:00.000Z",
+  "description": "Canonical remote-resolution descriptor for the EmbeddingGemma artifact. The artifact is download-on-demand: it is not vendored in this repository. This descriptor declares where the runtime fetches it from, what hashes are expected, and gives the resolver script enough information to produce a machine-checkable state report. scripts/resolve-embedding-gemma.js is the resolver; scripts/verify-model-runtime.js consults the resolver instead of emitting generic 'broken symlink' warnings.",
+  "expectedLocalPath": "assets/models/google-embeddinggemma-300m-q4k-ehf16-af32",
+  "expectedLocalSymlinkTarget": "../../models/google-embeddinggemma-300m-q4k-ehf16-af32",
+  "remote": {
+    "primaryUrlTemplate": "{origin}/doppler/models/local/google-embeddinggemma-300m-q4k-ehf16-af32",
+    "fetchSources": [
+      {
+        "kind": "doppler_curated_local",
+        "urlTemplate": "{origin}/doppler/models/local/google-embeddinggemma-300m-q4k-ehf16-af32",
+        "rationale": "When Dream is served via scripts/serve-dream.js, doppler/models/local/<modelId>/ is the canonical fetch path."
+      },
+      {
+        "kind": "doppler_curated_repo",
+        "absolutePathHint": "../../models/google-embeddinggemma-300m-q4k-ehf16-af32",
+        "rationale": "Sibling repo checkout: when the doppler models repo is cloned next to dream/, this path materializes the artifact locally and the symlink resolves."
+      }
+    ]
+  },
+  "expectedFiles": [
+    {
+      "filename": "manifest.json",
+      "expectedSha256": "0f3282e68f4ddbed00ae4fbf1e70d09e77c7445e1fcfe8d7fab27d4b6e05bfd0",
+      "expectedSizeBytes": 95027,
+      "kind": "manifest"
+    }
+  ],
+  "expectedFilesNote": "Manifest is the only file hash this descriptor pins. The manifest itself enumerates shard filenames + per-shard sha256/blake3 + tokenizer hash, so once manifest.json is materialized the runtime verifier (already shipped) checks the rest. This avoids duplicating per-shard hashes in two places.",
+  "verification": {
+    "resolverScript": "scripts/resolve-embedding-gemma.js",
+    "verifierIntegration": "scripts/lib/model-runtime-report.js consults the resolver via resolveEmbeddingGemmaState() and substitutes a single explicit 'remote-resolved' info message for the legacy two-warning pair."
+  },
+  "states": {
+    "materialized": "Symlink resolves; manifest.json present; sha256 matches expectedSha256.",
+    "materialized_hash_mismatch": "Symlink resolves; manifest.json present; sha256 differs. Treat as error: a remote artifact diverged from its declaration.",
+    "remote_pending": "Symlink target absent on local fs. Expected when the dream repo is checked out without the doppler-curated sibling. Not an error; warning at most.",
+    "symlink_missing": "The symlink itself is missing or replaced by a regular file/dir. This is a contract violation: the symlink declares the mount point."
+  },
+  "notes": [
+    "Materializing the artifact is an operational action (sync from the curated source), not a build step. This descriptor only describes what materialization means and what to expect.",
+    "Hash pinned to manifest.json only. Adding shard hashes here would duplicate the manifest's own internal records and create two sources of truth.",
+    "The asset-map entry retains availability=download-on-demand; this descriptor adds resolution proof without changing availability semantics."
+  ]
+}

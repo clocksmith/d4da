@@ -1,0 +1,56 @@
+{
+  "componentId": "xform.feed.cluster",
+  "version": "0.1.0",
+  "displayName": "Feed Cluster",
+  "description": "Clusters feed items into topical groups and stores cluster state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "feed"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e0bf1eddc41af25593a92a28e292618f2c5028a2d2c8c6b6984612d798ddb510"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "feeditems.v0"
+    },
+    {
+      "portId": "clusters",
+      "direction": "out",
+      "type": "clusters.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:cluster",
+    "namespace:feed",
+    "object:cluster",
+    "object:feed",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:feed",
+    "tag:xform"
+  ]
+}

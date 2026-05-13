@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "familyId": "query-embedding",
+  "version": "v0",
+  "updatedAt": "2026-05-10",
+  "ownedArtifacts": [
+    {
+      "artifactId": "runtime.embed.default_manifest",
+      "path": "assets/models/google-embeddinggemma-300m-q4k-ehf16-af32/manifest.json",
+      "sha256": "0f3282e68f4ddbed00ae4fbf1e70d09e77c7445e1fcfe8d7fab27d4b6e05bfd0",
+      "class": "runtime-model",
+      "role": "default query embedding Doppler manifest"
+    },
+    {
+      "artifactId": "runtime.embed.alias_manifest",
+      "path": "assets/models/embeddinggemma-300m/manifest.json",
+      "sha256": "0f3282e68f4ddbed00ae4fbf1e70d09e77c7445e1fcfe8d7fab27d4b6e05bfd0",
+      "class": "runtime-model",
+      "role": "embed model compatibility alias manifest"
+    },
+    {
+      "artifactId": "goldens.selection_priors.v0",
+      "path": "assets/model-families/query-embedding/v0/goldens/selection-priors/v0/MANIFEST.json",
+      "sha256": "d90be5400c7544f852bebfd97d5dde7016ed1d4225e70550ef4fe9a51a198909",
+      "class": "golden-suite",
+      "role": "selection priors contract suite"
+    }
+  ],
+  "sharedArtifacts": [
+    {
+      "artifactId": "runtime.catalog.index_v0",
+      "path": "assets/catalog-index/catalog.v0/index.json",
+      "sha256": "de6f61a181da8afc0af3a9fb0c422c860bfbb704d2ab938b9093bb7e9fabdb0b",
+      "class": "runtime-control",
+      "role": "embed-first retrieval index"
+    },
+    {
+      "artifactId": "runtime.catalog.lock_v0",
+      "path": "assets/catalog/generalized/MANIFESTS.lock.json",
+      "sha256": "17318cfdbbfaaf31214a8e2a1bbb659d6bfdf06cea502d84071521c33728f222",
+      "class": "runtime-control",
+      "role": "catalog admission lock"
+    },
+    {
+      "artifactId": "runtime.theme.space_v0",
+      "path": "assets/themes/theme-space.v0.json",
+      "sha256": "834226bb8a2c0b06bdcbe1849a2833efece979c3d56015bb2ecad572799f44a4",
+      "class": "runtime-control",
+      "role": "theme selector vector space"
+    }
+  ],
+  "ownedDirectories": [
+    "assets/model-families/query-embedding/v0/goldens/selection-priors"
+  ],
+  "notes": [
+    "Selection priors goldens are owned here because retrieval/rerank depends on query embeddings.",
+    "Shared retrieval index remains centralized and hash-locked via sharedArtifacts."
+  ]
+}

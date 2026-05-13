@@ -1,0 +1,55 @@
+{
+  "componentId": "couplesnight.state.track",
+  "version": "0.1.0",
+  "displayName": "Couplesnight State Track",
+  "role": "state.track",
+  "description": "Tracks committed couplesnight plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "couplesnight",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "091e8f305845ffa93a724b53719fa1919bff4b9fc5a002dc1663bb5cc8b74fed"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "couplesnight.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "couplesnight.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "UI.Patch"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:couplesnight",
+    "object:couplesnight",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:couplesnight",
+    "tag:dream",
+    "tag:state"
+  ]
+}

@@ -1,0 +1,1029 @@
+{
+  "lockVersion": 1,
+  "manifests": [
+    {
+      "file": "action.checkout.handoff@0.1.0.json",
+      "sha256": "822bbec68654182995eb5eb432aef36ac135071707dc69cb56b41e2889dd8e15"
+    },
+    {
+      "file": "action.message.draft@0.1.0.json",
+      "sha256": "c95cf5d6a2cd48ff67703d4cd4e99fbf122ba32eaaf4c79fb5918517ea11fbac"
+    },
+    {
+      "file": "billsplit.action.handoff@0.1.0.json",
+      "sha256": "c85036819996e95dbf29189613eb8f646fd9b202999745e7d9bfd488cda62756"
+    },
+    {
+      "file": "billsplit.planner.compose@0.1.0.json",
+      "sha256": "adff9aa001a5d3b31c4742e4d21a0f276037e95d98ca92a07672772d1d89a4f1"
+    },
+    {
+      "file": "billsplit.source.collect@0.1.0.json",
+      "sha256": "af1e9ec9c7481e2ec13ece155ce80f631fccd799fe8a911d9afa786cce20ab8b"
+    },
+    {
+      "file": "billsplit.state.track@0.1.0.json",
+      "sha256": "838efe520c7e4532d19164e7a42f8e8db327264ce79c645435ade843b9703d20"
+    },
+    {
+      "file": "billsplit.xform.extract@0.1.0.json",
+      "sha256": "981e4c122ce1e7b499e1ffc55ec2bfdb6504532ae7d6af3b8f82a7064101995e"
+    },
+    {
+      "file": "billsplit.xform.score@0.1.0.json",
+      "sha256": "d3777a81abbd248071cad70aaddb49e04aa1243504944f0a1893d08c0e3522e5"
+    },
+    {
+      "file": "captions.action.handoff@0.1.0.json",
+      "sha256": "722420dc6ddfd24f286f5f431369e3f78f6aa80261b293b7e7623269cf04cd50"
+    },
+    {
+      "file": "captions.planner.compose@0.1.0.json",
+      "sha256": "de5767ee0ea615e5e63dfba7ad75989769ff4877ebf36bb746a6a1cecd10b569"
+    },
+    {
+      "file": "captions.source.collect@0.1.0.json",
+      "sha256": "aa722bf8e414b662c34723e6a9d99928cac2f4733b30d63c647a457cfaa476e8"
+    },
+    {
+      "file": "captions.state.track@0.1.0.json",
+      "sha256": "231c1492a210099351f6e8b958fa7e79e476e6d7899fecb9eef162b682b256ea"
+    },
+    {
+      "file": "captions.xform.extract@0.1.0.json",
+      "sha256": "4e8228eca4d6bea71460899abe65ab2cb155e66cce90510ea8bd372fe40e743d"
+    },
+    {
+      "file": "captions.xform.score@0.1.0.json",
+      "sha256": "02d0105cd686cb7a24021e7d05d5d574f8003ff8dd18f65e4a0f89db5e6f7e84"
+    },
+    {
+      "file": "commute.action.handoff@0.1.0.json",
+      "sha256": "69d4929ec9babe08be14385fc8de7d7cb6e2406ab2c29af3e44b6655a50f2453"
+    },
+    {
+      "file": "commute.planner.compose@0.1.0.json",
+      "sha256": "94c8e4b17338f0e9b82701464ec0d9c72352fff17fb91f85051a84f5e32eac64"
+    },
+    {
+      "file": "commute.source.collect@0.1.0.json",
+      "sha256": "0f5bd4a773577f336c6b79463e5e4ad75397c8cdd70de2433855b07b572a7510"
+    },
+    {
+      "file": "commute.state.track@0.1.0.json",
+      "sha256": "ad884d3449c870a139f792cf2adaf236f1c2f15d604d6d5519918a4ba796932a"
+    },
+    {
+      "file": "commute.xform.extract@0.1.0.json",
+      "sha256": "a42364531cf9016d6c36b69a0ca5406e1d9f94d45c24c4d3c10ba5829f94b9c3"
+    },
+    {
+      "file": "commute.xform.score@0.1.0.json",
+      "sha256": "9a7eb5e7ce85e416070c204fe800136ac0d86ae8f3f9ba78fe24e512864aee8e"
+    },
+    {
+      "file": "couplesnight.action.handoff@0.1.0.json",
+      "sha256": "a3ac1a9bcf786e5db6f7bfbd6936453561ea244c075ebaca7fd4029d7db51f8a"
+    },
+    {
+      "file": "couplesnight.planner.compose@0.1.0.json",
+      "sha256": "270e0f103acfba1cbbeed66dbc4790b6cceb9f98373cf2f1a648c1998578cd72"
+    },
+    {
+      "file": "couplesnight.source.collect@0.1.0.json",
+      "sha256": "d7040dab9344730a51aba89562b3dd097e914fbf47b709448f5eaf5ebc13c24c"
+    },
+    {
+      "file": "couplesnight.state.track@0.1.0.json",
+      "sha256": "3668d8dd27c5bbe4ac4a3c895ff63722c5ae47ee93049b0933d73f50d12e27ec"
+    },
+    {
+      "file": "couplesnight.xform.extract@0.1.0.json",
+      "sha256": "e8ba70688a46e48bdaa40e3b92d5c9d656a0d53b00ec2453dd85213048a8b431"
+    },
+    {
+      "file": "couplesnight.xform.score@0.1.0.json",
+      "sha256": "92eb624e12ddb95ec336019ad6e364c69eb619974a93656eb640cb5407f9a513"
+    },
+    {
+      "file": "creator.action.handoff@0.1.0.json",
+      "sha256": "e73e4b141b5d31d4ca19ecea8ec90b0f9fb89745ae793429dd0be82359337dbd"
+    },
+    {
+      "file": "creator.planner.compose@0.1.0.json",
+      "sha256": "33199fb37539fe075f5a276b8a473a9fa119e9080b11d4582dca83d60dea2279"
+    },
+    {
+      "file": "creator.source.collect@0.1.0.json",
+      "sha256": "292671c8fdd0ffc947a9105cb7dd23d44b8849bda67fdd413720d1169c333dac"
+    },
+    {
+      "file": "creator.state.track@0.1.0.json",
+      "sha256": "a18af9e95e4ed0478fb1d5d3371b3a9639f5223ebb10d857f65d7c56d53827f6"
+    },
+    {
+      "file": "creator.xform.extract@0.1.0.json",
+      "sha256": "f9ba4f9b588dc61522558cebf9d532b5f1bbb83bed169e28ae96d3c78d02933b"
+    },
+    {
+      "file": "creator.xform.score@0.1.0.json",
+      "sha256": "24ae5cb9baf2d5208f976fe9ffe09dc37adee5d093b4c8344ddf32c4901d1ea9"
+    },
+    {
+      "file": "crm.action.handoff@0.1.0.json",
+      "sha256": "14727364cf4bd0381404cbb953d86bf9e666ef39ea2a7ef63ef6383c39de018e"
+    },
+    {
+      "file": "crm.planner.compose@0.1.0.json",
+      "sha256": "1ff100a5eef24111c8dc4d21698a4f034eb949edc6c786970079d7905caea6b3"
+    },
+    {
+      "file": "crm.source.collect@0.1.0.json",
+      "sha256": "e0453784f0f06ffce36c315dd146022acf78d58fe7325d600c4b6b4c0ae17d68"
+    },
+    {
+      "file": "crm.state.track@0.1.0.json",
+      "sha256": "33a6fb032dbbd524e10c8ff91990469f76b5e1e8ba6fee5f34b5bbf97dcfa72f"
+    },
+    {
+      "file": "crm.xform.extract@0.1.0.json",
+      "sha256": "3f039d64857e14a79e442e41dbdf92e2f00eb7383ef101503cd12f9839eaed67"
+    },
+    {
+      "file": "crm.xform.score@0.1.0.json",
+      "sha256": "ba876d785b6459c474370a87a6c45a7949f95fa58b6a9939f878088378371522"
+    },
+    {
+      "file": "dailybriefing.action.handoff@0.1.0.json",
+      "sha256": "21e4655c7df8fb76dd121a4d6c237e77ef0f318ade830e8e1916f6082bf0f350"
+    },
+    {
+      "file": "dailybriefing.planner.compose@0.1.0.json",
+      "sha256": "33149714dad46d339f597f03c2c82e607344c66da548972dd85aa57a877f86dd"
+    },
+    {
+      "file": "dailybriefing.source.collect@0.1.0.json",
+      "sha256": "e1639b2ad5482fa3b5df4f43b58e3bb164ff1c06569fd232351ca00fb4dff9e0"
+    },
+    {
+      "file": "dailybriefing.state.track@0.1.0.json",
+      "sha256": "fe46248c28efba5afac5c1bbd4e2f8b2854b8225a2d74a8a90e9b71039281ec9"
+    },
+    {
+      "file": "dailybriefing.xform.extract@0.1.0.json",
+      "sha256": "da277b8875d1889790e0a2a1f12c671a2c14d1d281be486b170859e67091ec85"
+    },
+    {
+      "file": "dailybriefing.xform.score@0.1.0.json",
+      "sha256": "d506db1432ef1c16bb97fec0fcc7bd2501d3311320bc863a87ab96794d297cc4"
+    },
+    {
+      "file": "data.chart@0.1.0.json",
+      "sha256": "5e14520cbd359e7d452d2511b4cabc3a6850dd7bd904698c0db8d9bf84e1c057"
+    },
+    {
+      "file": "data.import@0.1.0.json",
+      "sha256": "07102e2c316eda032b0589d5589ecfb0f7c4af676f583b61ded300ce4a9cde9f"
+    },
+    {
+      "file": "data.table@0.1.0.json",
+      "sha256": "ce8a829b973c9a15f35c15f488bd1b2998a6c852279d6a8eddcdccc6767b498d"
+    },
+    {
+      "file": "data.view.save@0.1.0.json",
+      "sha256": "25593a521eb522ee492b6c49fe3d9334081005f00d03cfcd80d9c2d50fdb3b30"
+    },
+    {
+      "file": "datastory.action.handoff@0.1.0.json",
+      "sha256": "767e5c37fd4be8965c53a4a09c48463b2d57d3ba144002bc7ed3e5d662f17733"
+    },
+    {
+      "file": "datastory.planner.compose@0.1.0.json",
+      "sha256": "83ffdc20504f398490709c825ae158b05aed587faf4aeacad614da217bd8484f"
+    },
+    {
+      "file": "datastory.source.collect@0.1.0.json",
+      "sha256": "74bceb5b2ba1c177572705caad3508bec497ece5000b80e468c5b47c7d4b9561"
+    },
+    {
+      "file": "datastory.state.track@0.1.0.json",
+      "sha256": "2d6557bdf29f47ce00fb5b3c7b54c96a17cca5a6ae06a74b40db8452b7a7dc05"
+    },
+    {
+      "file": "datastory.xform.extract@0.1.0.json",
+      "sha256": "20900e3637e6325897f1b03af60ba8c48a3c9e51960b500114834f12d942ff9c"
+    },
+    {
+      "file": "datastory.xform.score@0.1.0.json",
+      "sha256": "7fededf70c13981927003aead35dc5da61dfa2e4571e25989ce520673bdc3292"
+    },
+    {
+      "file": "decision.ledger@0.1.0.json",
+      "sha256": "c6799eaacab4ebdd4f72f886bd420135c6c4bb493489e1783b21618fc1e73177"
+    },
+    {
+      "file": "decision.viewer@0.1.0.json",
+      "sha256": "d1fc8ff5f64556b856b844cabdaaa4eebb40fc469f0c91bfabb34e3bdaa2aa61"
+    },
+    {
+      "file": "digest.viewer@0.1.0.json",
+      "sha256": "7a91f35a5993a39ea83baed63d4bd7111c78e997c0b6bb35c10fcf711e7b0a93"
+    },
+    {
+      "file": "eventinvite.action.handoff@0.1.0.json",
+      "sha256": "ce7e5421c30cbf7da0e423d640583cb2db0e197817afa60fd4a0a44befe2b1b8"
+    },
+    {
+      "file": "eventinvite.planner.compose@0.1.0.json",
+      "sha256": "34655038d9dcd0b8be6fe04dc96d9c78b36945928abf5fb829ce7dcbb17d325f"
+    },
+    {
+      "file": "eventinvite.source.collect@0.1.0.json",
+      "sha256": "5a68c1dc1aa604ee334d7f2b59613cb727e4476d923ff6782c606357432545fd"
+    },
+    {
+      "file": "eventinvite.state.track@0.1.0.json",
+      "sha256": "dd068fef2747bd28dba3544cea38368e59300254217e5e2a42d7d8efa563adcb"
+    },
+    {
+      "file": "eventinvite.xform.extract@0.1.0.json",
+      "sha256": "ff1728d979dab90beef2e4eae2c512ae23018c082db703155cecdacb2c73e7f9"
+    },
+    {
+      "file": "eventinvite.xform.score@0.1.0.json",
+      "sha256": "6ce79edd9592fafc9bbd3eb7fc9ea6b7a05a0e915ac07f475a332d3aaca9de07"
+    },
+    {
+      "file": "expense.action.handoff@0.1.0.json",
+      "sha256": "17395365125ccb6be3ccd9e3526f92452cfa8a6913bfd73cce154ed43384d592"
+    },
+    {
+      "file": "expense.planner.compose@0.1.0.json",
+      "sha256": "c3af48d3704f6ff20384991c23a73ad31ce4bbafba2e7b8a0650ddc41c1200fc"
+    },
+    {
+      "file": "expense.source.collect@0.1.0.json",
+      "sha256": "2020d82c8579d5743b637ac3d3f3f22cebbba1aa3bb36dcb6ae8af2eeeb9e32f"
+    },
+    {
+      "file": "expense.state.track@0.1.0.json",
+      "sha256": "a5a56a49b071404b47113137abd02d36b8ff67b9055884992866f1fb0753823a"
+    },
+    {
+      "file": "expense.xform.extract@0.1.0.json",
+      "sha256": "99611c4b1c71ddefc6f0a33bdb0e229eff5b52a8e42f12c963ea2262a8877f7d"
+    },
+    {
+      "file": "expense.xform.score@0.1.0.json",
+      "sha256": "80c446f7e9707fc742c76942f9ddf12ef039217c5d603c5424525ca2be87bd3e"
+    },
+    {
+      "file": "feed.fetch@0.1.0.json",
+      "sha256": "42db8bde2b85bea9de841432ed4665c36e61671ded69913157bdaf44584cf6ee"
+    },
+    {
+      "file": "feed.rank@0.1.0.json",
+      "sha256": "6adc2e94e2475d9e705b03675bd37c1a7058a5e0e58aab7d87b007569d692a66"
+    },
+    {
+      "file": "friday.map@0.1.0.json",
+      "sha256": "4094274b4b999eeafbfabfe44bfa8d62b84a8a2d330187eec5dca367aa6dc6a7"
+    },
+    {
+      "file": "friday.movie@0.1.0.json",
+      "sha256": "6a2e2f84139e550d986a12848828942f5b29652ff6daaf5e512b24eee4f661d8"
+    },
+    {
+      "file": "friday.restaurant@0.1.0.json",
+      "sha256": "f3cd0ada28589156281f8e22b60c5c21cb83cc630e39e668f279d13313d2f427"
+    },
+    {
+      "file": "friday.schedule@0.1.0.json",
+      "sha256": "6cdf1a45e4b35d973896786b93dd23e1db7a686aadaf96a2fcb649f55ed1faca"
+    },
+    {
+      "file": "gamesnight.action.handoff@0.1.0.json",
+      "sha256": "c0da79300791037f19f3f76fc6353bd276c5b5b477901577a16a6d604f4f76e3"
+    },
+    {
+      "file": "gamesnight.planner.compose@0.1.0.json",
+      "sha256": "a7185d2db1f83b41e818a202c91cce25d167d9120fdd553de48bf065f3ac31b0"
+    },
+    {
+      "file": "gamesnight.source.collect@0.1.0.json",
+      "sha256": "cc8221da59f6a587fcead8bfb68489afe58f6de8594572fc28fd644c7a596d1a"
+    },
+    {
+      "file": "gamesnight.state.track@0.1.0.json",
+      "sha256": "f41dee293929b72e552d522a5b4a6795df52a88fdcf8656a8ebab1a301106518"
+    },
+    {
+      "file": "gamesnight.xform.extract@0.1.0.json",
+      "sha256": "2bacf7cf926863de86fc8388bf0ee9b83d16c077898fedf055ffe7a1050cd221"
+    },
+    {
+      "file": "gamesnight.xform.score@0.1.0.json",
+      "sha256": "546b3e768c523dcf454a0f0657d91ff9bca59cfa25136fbcc19b254b48c47a94"
+    },
+    {
+      "file": "group.booking@0.1.0.json",
+      "sha256": "43616c442dbe2bb6da60e6027f74f7927df032455173501f009c7e9fbbbf4f1b"
+    },
+    {
+      "file": "group.options@0.1.0.json",
+      "sha256": "470ee365d66223458c9be5837c432b3855c2fa1b142afaab526a1b381072d53b"
+    },
+    {
+      "file": "group.poll@0.1.0.json",
+      "sha256": "eecc707021a306736df046bdc40925c92c06318249dd72ebf615635c90a86d7c"
+    },
+    {
+      "file": "group.viewer@0.1.0.json",
+      "sha256": "3c3fcd6736a7ddd8e3923da7cec586e23a0e470999b397663c9979f19c763791"
+    },
+    {
+      "file": "habit.action.handoff@0.1.0.json",
+      "sha256": "99e3303ef13098b8bbfb74795a3d65b16050d977ce3e6292615237157d2f1a88"
+    },
+    {
+      "file": "habit.planner.compose@0.1.0.json",
+      "sha256": "c0976ae86af49c075adeb0ad90fda321ddcac667242bf774a26036d2ae504dca"
+    },
+    {
+      "file": "habit.source.collect@0.1.0.json",
+      "sha256": "90dc6aabda3852afd86f63d242c0e76fe296a5434fa817b2e760e633e7f86a0a"
+    },
+    {
+      "file": "habit.state.track@0.1.0.json",
+      "sha256": "d64f83a91306bd5630019088e31b33894f64d9bad2c475f1e7114a1ac4f5036d"
+    },
+    {
+      "file": "habit.xform.extract@0.1.0.json",
+      "sha256": "c9f6ac5b6c2ceb3e1775d4f7c8d87191156854e7ccf1823b804896ffb48ca0d9"
+    },
+    {
+      "file": "habit.xform.score@0.1.0.json",
+      "sha256": "d6fc91b673e7359d19a2379d68350cb0705ce796f5f03fd670450cde6c046f05"
+    },
+    {
+      "file": "invite.editor@0.1.0.json",
+      "sha256": "80b03ba04fde617b7ee7dd3f38391a8f0d8a8ad4e990c5ec563beaabddf1a720"
+    },
+    {
+      "file": "invite.export@0.1.0.json",
+      "sha256": "5489db8c44cc354e0878b114e4d49cd2342577eb84237e845f70195f1e442e0a"
+    },
+    {
+      "file": "invite.viewer@0.1.0.json",
+      "sha256": "0cd93b813c9f8eac38fe52eb280fc784cffed5e907d7df08d8aa6572146fae1e"
+    },
+    {
+      "file": "microscheduler.action.handoff@0.1.0.json",
+      "sha256": "bb3ab37bf68b54939515df42112e1619bc53cad957a657d87b1eb61f7b7b087d"
+    },
+    {
+      "file": "microscheduler.planner.compose@0.1.0.json",
+      "sha256": "dc68e8e213ccad000fce0b7c5296c32030d4b6325b18c2763e6af336eb3faf15"
+    },
+    {
+      "file": "microscheduler.source.collect@0.1.0.json",
+      "sha256": "65437dc886436b72408e03371278e5c405506abdfdb927b0be18fbae85ddb5c8"
+    },
+    {
+      "file": "microscheduler.state.track@0.1.0.json",
+      "sha256": "95d2b8c9a1ed25f2cb6afcdaed1d943b7d8e6b57a7277998605648d96a681bcd"
+    },
+    {
+      "file": "microscheduler.xform.extract@0.1.0.json",
+      "sha256": "b9b2eb493e53741147feb689474be8583241347d7dd2c007578e88cbabef9379"
+    },
+    {
+      "file": "microscheduler.xform.score@0.1.0.json",
+      "sha256": "b15561382aa64b349c400e167fa46106d826c7f2c16cf60d50446f95fa094cb5"
+    },
+    {
+      "file": "news.action.handoff@0.1.0.json",
+      "sha256": "c4a72efbd864da9ee6d0e8f479f9a69c36df807e0d22538d673ac782d4d35245"
+    },
+    {
+      "file": "news.planner.compose@0.1.0.json",
+      "sha256": "f83f86d42f95bbf75ea69c953e9addcc0a6d5e39deddaf356ef42ff178ccb728"
+    },
+    {
+      "file": "news.source.collect@0.1.0.json",
+      "sha256": "8472b7859d4326c0c50cab74b16641ba5df6bc658f5cca2c0fcd6931cf01cd62"
+    },
+    {
+      "file": "news.state.track@0.1.0.json",
+      "sha256": "ec06d20105852f35b2d305eca023d3019cab81d9c19d88d1d72f8fd0010e8bbf"
+    },
+    {
+      "file": "news.xform.extract@0.1.0.json",
+      "sha256": "0169daa92f1ac889f838ddc943fe840a86515abb02d79be30f733f2d039afc93"
+    },
+    {
+      "file": "news.xform.score@0.1.0.json",
+      "sha256": "4e0deb483f4aab1874098074d4763724b4480af6df045ee3f4102535b825db67"
+    },
+    {
+      "file": "parking.action.handoff@0.1.0.json",
+      "sha256": "f5c76e31541b78851609bc11ad35bede57a2a5c41c64c9e88818db495b97675e"
+    },
+    {
+      "file": "parking.planner.compose@0.1.0.json",
+      "sha256": "9a68fb8ea272faec7fe81726f94552121844b9505d28e9518e57e756888ce1f7"
+    },
+    {
+      "file": "parking.source.collect@0.1.0.json",
+      "sha256": "d21480f86f2a56670cd998f741af29c37f72adbfad08d348c3800830c7c1e439"
+    },
+    {
+      "file": "parking.state.track@0.1.0.json",
+      "sha256": "40f99188b1a5911ed0f2a40d793d0ee2d4f9a3f7fdf4ed0ad747d0ec399de096"
+    },
+    {
+      "file": "parking.xform.extract@0.1.0.json",
+      "sha256": "96425423ba9e40675abae357d3b9bb335301c089d76ce87c2b89daff65f32648"
+    },
+    {
+      "file": "parking.xform.score@0.1.0.json",
+      "sha256": "b4f829cf9cb3a414e933a7f6fd75b6c02867fc3d4e2a9a2ebeab42021160ea0e"
+    },
+    {
+      "file": "personalfeed.action.handoff@0.1.0.json",
+      "sha256": "f424c5072516ba4bd2953c4c7a4e573c9cf4cf8a45842b19c936c0e097dd34c2"
+    },
+    {
+      "file": "personalfeed.planner.compose@0.1.0.json",
+      "sha256": "50ca33d1a15b4aefe2c75410ad670afee523621a163d4138d4afcb502f30e15a"
+    },
+    {
+      "file": "personalfeed.source.collect@0.1.0.json",
+      "sha256": "4ed553db6a338007797f6480f2a8289ddb4904ea9c61fd0f68b87eb74739509d"
+    },
+    {
+      "file": "personalfeed.state.track@0.1.0.json",
+      "sha256": "ef0e7583d3b1908fbe6e35d29d048cc5e457a46741cc2a5a7d4b88ebe6d40fee"
+    },
+    {
+      "file": "personalfeed.xform.extract@0.1.0.json",
+      "sha256": "0bd3e87b68192dadaf24cb2d781e77b19936bbce887e27f05203c9a2b20e9509"
+    },
+    {
+      "file": "personalfeed.xform.score@0.1.0.json",
+      "sha256": "3bc46ab332275317530deca749a759d0e565da1472efc0569f76cfb00e06406b"
+    },
+    {
+      "file": "physicssandbox.action.handoff@0.1.0.json",
+      "sha256": "c72c00a13cfd7443a76ea23cbe34dfed4fa43543e51ed0a0f3aa895afaf545b6"
+    },
+    {
+      "file": "physicssandbox.planner.compose@0.1.0.json",
+      "sha256": "b22f85038a66e95756a7464417829eadee4b0b3dc74b5d0c72e806b79c648b84"
+    },
+    {
+      "file": "physicssandbox.source.collect@0.1.0.json",
+      "sha256": "d839b5a297b715f57b83a6a8419fc0b7319548f4703b74cd9daa79ee0eb1bf75"
+    },
+    {
+      "file": "physicssandbox.state.track@0.1.0.json",
+      "sha256": "95cbdf3fa4b3bf7354c23ca4af8340dcf4f9c12625979b78ef2b104a668b9a96"
+    },
+    {
+      "file": "physicssandbox.xform.extract@0.1.0.json",
+      "sha256": "54b867b41769e2a927aed8dde2f9d0cc44af625f764cd7bb8a3ade9f380a1aba"
+    },
+    {
+      "file": "physicssandbox.xform.score@0.1.0.json",
+      "sha256": "63c4ad320d9cb87508da82f3a58d3a47ac4e2f729a488a7486b00307f57ffb38"
+    },
+    {
+      "file": "planner.briefing.compose@0.1.0.json",
+      "sha256": "9fb2b069e5237e6b0629d376f33c89fd4dc75943176d2901409de3d3e8e3cfc0"
+    },
+    {
+      "file": "planner.daily.briefing@0.1.0.json",
+      "sha256": "44ce69e25735cf6b51522aea2dcc7151e705c267fee46837a48270fe78adc75c"
+    },
+    {
+      "file": "planner.event.invite@0.1.0.json",
+      "sha256": "1d38c37355a3175bd805505764b6c2ccf9c86fc189b5ae2e3f4de4e311563115"
+    },
+    {
+      "file": "planner.readlater.pack@0.1.0.json",
+      "sha256": "29c986f41bd32b64a3dbf02932200beca68c6af1087126625416bce741fc347c"
+    },
+    {
+      "file": "podcast.action.handoff@0.1.0.json",
+      "sha256": "8241764fd35ad6a3ecae6b55228eab48798a32dc9dc6b4d09b063fa6528f38e9"
+    },
+    {
+      "file": "podcast.planner.compose@0.1.0.json",
+      "sha256": "56dbbd3a4ddcf4fc28ad56ee7d387b03ae476c5e0a82b9502e06ea3ef8200e79"
+    },
+    {
+      "file": "podcast.source.collect@0.1.0.json",
+      "sha256": "a809069bf26da3012174e4cb3d18145f297a40925ed603779ce94aaa73f83eaf"
+    },
+    {
+      "file": "podcast.state.track@0.1.0.json",
+      "sha256": "243a656f3ca8fcce0c37ad2f0bfa6ba295b0c4413d34453f9ab2828dfa30d642"
+    },
+    {
+      "file": "podcast.xform.extract@0.1.0.json",
+      "sha256": "5b93661f606d2155259789be57af17f38e973b2866009e1a09f74b8fafb0eb6e"
+    },
+    {
+      "file": "podcast.xform.score@0.1.0.json",
+      "sha256": "7e6c3605929339542c5de8b2b5aa3dc0aa344f4e57749702113fd4f43a1c20c3"
+    },
+    {
+      "file": "portfolio.action.handoff@0.1.0.json",
+      "sha256": "42e41364db57f7c7eeef94a01f7051c07d26bc31825e9ac6a22b280a7eadddc9"
+    },
+    {
+      "file": "portfolio.planner.compose@0.1.0.json",
+      "sha256": "8f3c0f4c0ffc8cf3bef94a34ef56fbe5f442a9838f088527133588e1174d9081"
+    },
+    {
+      "file": "portfolio.source.collect@0.1.0.json",
+      "sha256": "36450342c938ac38f70fdb6055e7255b3becf5130dfeb765524c60343624ef9a"
+    },
+    {
+      "file": "portfolio.state.track@0.1.0.json",
+      "sha256": "74c6292da837510a173d3a67fbffa5f4f7aa742d073c91222ea508f18b13b224"
+    },
+    {
+      "file": "portfolio.xform.extract@0.1.0.json",
+      "sha256": "f29c03761437b21357151c11b9a449bd877db6abaa5b15108c13ef3d973c1598"
+    },
+    {
+      "file": "portfolio.xform.score@0.1.0.json",
+      "sha256": "ea26f8166580dae5bd081ca2f73ce1611c49671e2a9ef24806e9e0957c0543d5"
+    },
+    {
+      "file": "readlater.action.handoff@0.1.0.json",
+      "sha256": "44c04af6070c83db8dd990b4d0cb3a63e77b3508b5bab039b7cb05dbf54a6a15"
+    },
+    {
+      "file": "readlater.planner.compose@0.1.0.json",
+      "sha256": "8aeb63978cbbd2667f66d5060940a420c7548b34edec96b9f65798a2312d52eb"
+    },
+    {
+      "file": "readlater.source.collect@0.1.0.json",
+      "sha256": "2425130a035083f8d6c497a011dbac335697f03fd4ec937415b832f8e86a765a"
+    },
+    {
+      "file": "readlater.state.track@0.1.0.json",
+      "sha256": "a613c60178d7af654f04ecf16e16e885bb44a352a5d6fccd21eef8592b2fbeb6"
+    },
+    {
+      "file": "readlater.xform.extract@0.1.0.json",
+      "sha256": "39974978deea69513e14bcefa486d8c66c1fb225607874876236a3a61b39b14a"
+    },
+    {
+      "file": "readlater.xform.score@0.1.0.json",
+      "sha256": "2becb20f472d1ecbc8a14fe2c02ac32a1ea7a475d9560089cc36a562716a08fa"
+    },
+    {
+      "file": "shopping.action.handoff@0.1.0.json",
+      "sha256": "51fc650610916534a64f9a050d230635af51c0831a47e68fb91b06c00a20c198"
+    },
+    {
+      "file": "shopping.planner.compose@0.1.0.json",
+      "sha256": "5bc7a88520d6d51897def2cbe8fd3ebc1101d891058d58c6d55a84183e8b4346"
+    },
+    {
+      "file": "shopping.source.collect@0.1.0.json",
+      "sha256": "6c725dacf557eff21f773e143db9025784d04d45b7dec0b4877e164f7cdf67bb"
+    },
+    {
+      "file": "shopping.state.track@0.1.0.json",
+      "sha256": "39b9b4064519e99c2ef5577ccae9f8acb2bbb5a49e6c509d50f9c3ea38ab3abe"
+    },
+    {
+      "file": "shopping.xform.extract@0.1.0.json",
+      "sha256": "4fe9cb4fd9b3b41cdf09d6ba342dd1660c488eb4b67d9af0ec17760cba960410"
+    },
+    {
+      "file": "shopping.xform.score@0.1.0.json",
+      "sha256": "4676ef621a819fbf5e04f07e40b03963e76a6f78d6ae8c1f062108060e956c3d"
+    },
+    {
+      "file": "source.calendar.availability@0.1.0.json",
+      "sha256": "f420aed0649aa9f4cc35b05f2d875625c885b7da3dfbbc17497e4e52b202c9eb"
+    },
+    {
+      "file": "source.calendar.import@0.1.0.json",
+      "sha256": "02685fd129e7af4cf577237f2c408c51a4921775cf4ea0ad2f02fa5bbb3a7d4d"
+    },
+    {
+      "file": "source.contacts.import@0.1.0.json",
+      "sha256": "c8e85ff4ef844242cefb234b8f2d73c57175d493a39e438c50bbace759c07408"
+    },
+    {
+      "file": "source.expense.receipt.import@0.1.0.json",
+      "sha256": "8ad753bd653b248fb218e4be9e6ee3912ad35f2528587b4d52b66992956bd603"
+    },
+    {
+      "file": "source.links.import@0.1.0.json",
+      "sha256": "b93022e509f7473fa2f07245598f14dbb9b75aa59da34100a203b9e78d80b918"
+    },
+    {
+      "file": "source.location.eta@0.1.0.json",
+      "sha256": "48690803413676453b7960036411be049281b52d9f7a73ee136148cf6a0e7289"
+    },
+    {
+      "file": "source.news.fetch@0.1.0.json",
+      "sha256": "b2ae1e5ae1e5f1f24afe19d5ecc15a52a18e267c88747a7ae84154ec97cadf2f"
+    },
+    {
+      "file": "source.podcast.fetch@0.1.0.json",
+      "sha256": "863ee9d72149a75c415112539abd419ee6a7902c7f1052b43bf952f31e44081a"
+    },
+    {
+      "file": "source.timeseries.fetch@0.1.0.json",
+      "sha256": "4a76a7e6b9500a79b1030334227fc8c13818942a5eeb57293a49274477702455"
+    },
+    {
+      "file": "source.transactions.import@0.1.0.json",
+      "sha256": "6cfed44c27bbc004d46a1c8a2ccd3836767cbc2fc87a6906d8ec4e5d99ad2a91"
+    },
+    {
+      "file": "source.transcript.import@0.1.0.json",
+      "sha256": "5a0284e1e587924ca472046153b21150857bc97992953638eea914e98e3c02ee"
+    },
+    {
+      "file": "source.video.feed.fetch@0.1.0.json",
+      "sha256": "ba46eced5eac5b1923899132430a77c8f7701c4f7deb93e31a6db42735a4713b"
+    },
+    {
+      "file": "source.weather.fetch@0.1.0.json",
+      "sha256": "4d048b0ebd71fb3f9a96857ca7a7a24a8721d1863612586025b3077b3145bcd2"
+    },
+    {
+      "file": "source.workspace.notes.import@0.1.0.json",
+      "sha256": "84532004d479dc242c0ce199368bf7f5e4493407fd12105f0c54453300995d11"
+    },
+    {
+      "file": "state.crm.followup@0.1.0.json",
+      "sha256": "3a5f91962b55277568d166270c6657cd0ad02a08b9b5d877d16b62bf0e33d154"
+    },
+    {
+      "file": "state.habit.streaks@0.1.0.json",
+      "sha256": "c47d3a550bf5b5bddaadcfc65396720bd8d81d153d61ee6736a28c2a096ea4d6"
+    },
+    {
+      "file": "state.rsvp.tracker@0.1.0.json",
+      "sha256": "27f18d752385619805eacc6cebe0d9b9268aad27a298d56ac9e3ef4351aaa4ef"
+    },
+    {
+      "file": "stories.action.handoff@0.1.0.json",
+      "sha256": "57139088bf5159589fc58a31c6b4dd2b4a6235cebd705ffce51816ae2c266ede"
+    },
+    {
+      "file": "stories.planner.compose@0.1.0.json",
+      "sha256": "d864af1735714716aced2dc4eb0d9e71d76bc1c775393b7376671d14138b85c9"
+    },
+    {
+      "file": "stories.source.collect@0.1.0.json",
+      "sha256": "4fe4a019052122146864059403dede5656f3a48da32277aec31c8330b8e4e78c"
+    },
+    {
+      "file": "stories.state.track@0.1.0.json",
+      "sha256": "dc97f96c642edbdc1956151646075cfba54298c7d98ecfe4973f5bce3a811a55"
+    },
+    {
+      "file": "stories.xform.extract@0.1.0.json",
+      "sha256": "52921a9a8c5ea39a1087e08fba5f4fb8098974c7e2d128f95f1f504976697faa"
+    },
+    {
+      "file": "stories.xform.score@0.1.0.json",
+      "sha256": "fa428bf0735f4e401b6171925a2687b10af31d47989cf329bd29230c7480c2b8"
+    },
+    {
+      "file": "studygroup.action.handoff@0.1.0.json",
+      "sha256": "49315a7722970e0f626012051d78e8235e5045a95622b651ea6a5a15d1f63341"
+    },
+    {
+      "file": "studygroup.planner.compose@0.1.0.json",
+      "sha256": "47b8a5511b0ce449a0243827054c98ca3d1444f26f73a6c9a52f160856b8badc"
+    },
+    {
+      "file": "studygroup.source.collect@0.1.0.json",
+      "sha256": "57b44b70e18abc0b4c3e2a65ac4aacb2a5925f93711bd7549ca774f69b306f71"
+    },
+    {
+      "file": "studygroup.state.track@0.1.0.json",
+      "sha256": "a396dc6e1859f2522a741f90efcafd4bc100f95c43fd4778dfacf9de1c250739"
+    },
+    {
+      "file": "studygroup.xform.extract@0.1.0.json",
+      "sha256": "689f912dde5884bcbaf898e101a9a3876aa196e400b155646667738b04607332"
+    },
+    {
+      "file": "studygroup.xform.score@0.1.0.json",
+      "sha256": "2aaeb6b7e0f933760c66d634c049dc9d127b7d8dbcbae11f944dbe699a9d2520"
+    },
+    {
+      "file": "subscription.action.handoff@0.1.0.json",
+      "sha256": "6437808ac8995c629c1a4bc55d6a6553254a4389013462657bade261b4e4540e"
+    },
+    {
+      "file": "subscription.planner.compose@0.1.0.json",
+      "sha256": "5284243b3415fbc5c0b0421466f6e02a29be270df09f8814a0c8aa95e5014bee"
+    },
+    {
+      "file": "subscription.source.collect@0.1.0.json",
+      "sha256": "a95f0fde4f312e8eb521761dc8773ad5ab36cda3437aea1f87e1154a7d540f4d"
+    },
+    {
+      "file": "subscription.state.track@0.1.0.json",
+      "sha256": "c155cf79ea98d15f476b91950e4b222e159a61e62d59d638774d6cecfd24c475"
+    },
+    {
+      "file": "subscription.xform.extract@0.1.0.json",
+      "sha256": "71b9d6a991ecc09b6d7e49e407e7df2d48e3b6877ad276f83b30e713e346ff27"
+    },
+    {
+      "file": "subscription.xform.score@0.1.0.json",
+      "sha256": "6a533bf72358da929936659772ddce094010378b1fce3721fac802b4970e3491"
+    },
+    {
+      "file": "subway.feed.fetch@0.1.0.json",
+      "sha256": "690282e3235b3abbcf9a12550bc0190ea69460d3ed9d5941765081e5022c3f3a"
+    },
+    {
+      "file": "subway.pack.compute@0.1.0.json",
+      "sha256": "d591bf6bb5dbb79553d02ccbf8a1d303b9b2ea21125f86fffaf68007023155be"
+    },
+    {
+      "file": "subway.pack.export@0.1.0.json",
+      "sha256": "a4a973e3bb5110d41adff17d080bf8e11d8f520ea4892663ed63d035b5b910a3"
+    },
+    {
+      "file": "subway.pack.ingest@0.1.0.json",
+      "sha256": "3049f6186074bd73661090a74d5685a12fc460e90450deac5bf55614375c3c87"
+    },
+    {
+      "file": "subway.pack.viewer@0.1.0.json",
+      "sha256": "5dda2dbb37c5b697c41a8e1638b444e27535e45b16fe88dbe8ecd23b506c228c"
+    },
+    {
+      "file": "takeout.action.handoff@0.1.0.json",
+      "sha256": "4abcbecec589c1fbbc37301132cd12681456f859da9c44903e577956495571a2"
+    },
+    {
+      "file": "takeout.planner.compose@0.1.0.json",
+      "sha256": "69ec6ffca8e6ae5d955d7f408d8c0660e78dd6377a61bf41059e992bd62cf08d"
+    },
+    {
+      "file": "takeout.source.collect@0.1.0.json",
+      "sha256": "571f2a241b16f338c05935608c5b493da75b3276948b389a657a6abc91b95e61"
+    },
+    {
+      "file": "takeout.state.track@0.1.0.json",
+      "sha256": "1580405fd97939e32aba87ef6217ea991a21c5e12f69a38fad40b2ead35bd067"
+    },
+    {
+      "file": "takeout.xform.extract@0.1.0.json",
+      "sha256": "68ad01b33a36b66f9fadfebd0047d79740e05355aab824a462fb045eac36bb7f"
+    },
+    {
+      "file": "takeout.xform.score@0.1.0.json",
+      "sha256": "75312d35027326baec4783f151d785942740890a6d70875498c07bfc93ad141c"
+    },
+    {
+      "file": "thread.import@0.1.0.json",
+      "sha256": "9da8e7c3faef0de6135695fa4d696968793c2e01e39d996c6f91826fbdd14372"
+    },
+    {
+      "file": "translation.action.handoff@0.1.0.json",
+      "sha256": "168fecdc69981f5f2c3f1af0ca67bca6cd3a32908adb67bc328d7ef024af0d2a"
+    },
+    {
+      "file": "translation.planner.compose@0.1.0.json",
+      "sha256": "5b7eadac58a312c84edf1d0172c67251a003167ae977da937fd96d6d1e9fc600"
+    },
+    {
+      "file": "translation.source.collect@0.1.0.json",
+      "sha256": "cfc3dc65ca95a24eda5dfe1ba8ffd9000e336d3ee5aea480a01e398bb7ffde52"
+    },
+    {
+      "file": "translation.state.track@0.1.0.json",
+      "sha256": "94b959c736ca6de60e26c943ed354beff089ba97d9a63a9b50dcb9f9a2a31c9e"
+    },
+    {
+      "file": "translation.xform.extract@0.1.0.json",
+      "sha256": "a4b168787dcc5450ea939da6804e3a7fc677fb8510b67660851c6c1091f4f5e5"
+    },
+    {
+      "file": "translation.xform.score@0.1.0.json",
+      "sha256": "7cd6852340d54fa14d0f8a179efcdddcd6afb6eea4cc0f21f6a64a896ba309d4"
+    },
+    {
+      "file": "travel.booking@0.1.0.json",
+      "sha256": "ec0bce19b29551cb48f82ebbd3c801d6745c2171c8bf58df84b43bab5f243525"
+    },
+    {
+      "file": "travel.itinerary@0.1.0.json",
+      "sha256": "3b72812bd478c788fe2d77d61dcfab7642b4a6dfeb0b1da73657f657091afa7a"
+    },
+    {
+      "file": "travel.search@0.1.0.json",
+      "sha256": "5eb9dfdd84f37717d5b9c2127cca96df880b776c230063d6ca2aa2f03e581e2d"
+    },
+    {
+      "file": "travel.viewer@0.1.0.json",
+      "sha256": "085d9288429aab4f72a2456fe59c1728795192af78832503c0ac9ea97473361d"
+    },
+    {
+      "file": "travelops.action.handoff@0.1.0.json",
+      "sha256": "dea431bdcad8a2ad950fd222096c46ce5ac5503283ce44a932a5408bba39bae3"
+    },
+    {
+      "file": "travelops.planner.compose@0.1.0.json",
+      "sha256": "2e9d613b08fdce94cc0341da6983d78a9715da23f923e6b1029523c5c8c20ef9"
+    },
+    {
+      "file": "travelops.source.collect@0.1.0.json",
+      "sha256": "34c8bf2ca1609cc3e6bd233cfaf23309309ff140f0256a68e77d38cc57be6315"
+    },
+    {
+      "file": "travelops.state.track@0.1.0.json",
+      "sha256": "6e3de97f3fed483d6ebce5d31466fea3960e790942e255b29f515ceaead1f106"
+    },
+    {
+      "file": "travelops.xform.extract@0.1.0.json",
+      "sha256": "bf15bcfce5b79161e89ec5d515fb262be862e868e14a17589f10f5e626af180e"
+    },
+    {
+      "file": "travelops.xform.score@0.1.0.json",
+      "sha256": "263b21ba368f8a549b1256d540374a253d27c8fc1a44c357358549326812f526"
+    },
+    {
+      "file": "video.action.handoff@0.1.0.json",
+      "sha256": "f7dbeb55d9110f18f0df8d58ab26488a1a9b0b280161a3147b937e008c6aa982"
+    },
+    {
+      "file": "video.planner.compose@0.1.0.json",
+      "sha256": "83035d0daa65f80397305c6bd73de18494b28a19417e272e8edaac46219681fa"
+    },
+    {
+      "file": "video.source.collect@0.1.0.json",
+      "sha256": "1f32b9bfa9e1f6ad70fb21adb1a97e12303e5ca3d0dbd68f12027e01c9c40646"
+    },
+    {
+      "file": "video.state.track@0.1.0.json",
+      "sha256": "069d590eb58ad1503655f00f71e202e37542487e88dfc68eb3b38626bda7ce61"
+    },
+    {
+      "file": "video.xform.extract@0.1.0.json",
+      "sha256": "f256104c2ee8d49833c961e72b9f953d64908d7cb2a62631eb08f0a9cf6c9444"
+    },
+    {
+      "file": "video.xform.score@0.1.0.json",
+      "sha256": "70ea861bc54218e10bcaef7965190e441692e1a8f255b9fad65ed3535bc175a1"
+    },
+    {
+      "file": "weather.action.handoff@0.1.0.json",
+      "sha256": "2917b128fb005e6ef9f56ed58466a2455236184cd5f56830b59831f36434be91"
+    },
+    {
+      "file": "weather.planner.compose@0.1.0.json",
+      "sha256": "955817accddaaf0c16a053a219fe871201684ff23fc9c8a600244b7b8970ccb2"
+    },
+    {
+      "file": "weather.source.collect@0.1.0.json",
+      "sha256": "0f15a39c0e5fdf136f28999663fbdcd13a6f0dff070e0ad5bf7c266915b17215"
+    },
+    {
+      "file": "weather.state.track@0.1.0.json",
+      "sha256": "4959fdab8e5c50b94f4d053f698b68f973740063c678e0228f48198ef2ac2223"
+    },
+    {
+      "file": "weather.xform.extract@0.1.0.json",
+      "sha256": "a380a99761b0ab52a2e2a51cf26e8b7fafc59440f0d5d6218b0cf791996f4357"
+    },
+    {
+      "file": "weather.xform.score@0.1.0.json",
+      "sha256": "8f3f9e155eb4d8e9d801f4a43fd0c94d8031c45489457663d53900a969e674b6"
+    },
+    {
+      "file": "whiteboard.action.handoff@0.1.0.json",
+      "sha256": "359e8d8b2c53eb00e8fa771358f6ed4f277e49da8177c2ed3ddb5e2e1c7b0aa5"
+    },
+    {
+      "file": "whiteboard.planner.compose@0.1.0.json",
+      "sha256": "31c02546930b391b1b042d023e658e445194971638292e7865d17623726af84c"
+    },
+    {
+      "file": "whiteboard.source.collect@0.1.0.json",
+      "sha256": "f54939d7ab2c69cfa4006a452b2b7afe805ae7125e713698cb6f2eab1ece97e1"
+    },
+    {
+      "file": "whiteboard.state.track@0.1.0.json",
+      "sha256": "4fb9d8c1aad2c8e6a6e952fd6bb79f7fe5c40ea86a0632b32875840d7ba0c3a7"
+    },
+    {
+      "file": "whiteboard.xform.extract@0.1.0.json",
+      "sha256": "598f352b8f59dbf941d0616caa88479162c61a4f60a8d5b0c13103129e420648"
+    },
+    {
+      "file": "whiteboard.xform.score@0.1.0.json",
+      "sha256": "d8a1b5aa0d7a905eb79e69eb4d3869ef65d906b009d03e19c19c337bc51a7be4"
+    },
+    {
+      "file": "workops.action.handoff@0.1.0.json",
+      "sha256": "9ae8c0f294a827be92043c58b6f5512acf6e0e2d3c054668164e13aa062a3fa3"
+    },
+    {
+      "file": "workops.planner.compose@0.1.0.json",
+      "sha256": "9e48e2496661fa54e518d5a44c8e7b70526b7678285b1ad6dbb9ae1b167dbecb"
+    },
+    {
+      "file": "workops.source.collect@0.1.0.json",
+      "sha256": "da9917d050fa7b17a87d91e9cc2194fdb64e9a3d8f8eaaed80fc779feb9f498a"
+    },
+    {
+      "file": "workops.state.track@0.1.0.json",
+      "sha256": "0ee5f1470b52bedabfeda8b392e37ec638a01af9c2a2606700fae3cc76d687bb"
+    },
+    {
+      "file": "workops.xform.extract@0.1.0.json",
+      "sha256": "1d7e57b16a55eadb3bec36dbb8b56db69138d9ac821b880e2fb47fc09b171c13"
+    },
+    {
+      "file": "workops.xform.score@0.1.0.json",
+      "sha256": "df631b21fb375450f7be394c89a340d9757fd2bc19b23a155b08a3fdbc861f6e"
+    },
+    {
+      "file": "xform.constraint.rank@0.1.0.json",
+      "sha256": "14b6155b1624959ec1004384d4c22bfd49f5b1eb6c67c7715c5e7de681ea6e00"
+    },
+    {
+      "file": "xform.entities.extract@0.1.0.json",
+      "sha256": "54b226e3a204240d0a1d8b28206ae406d6c6ad6079549ca51a267679bb6101f0"
+    },
+    {
+      "file": "xform.expense.categorize@0.1.0.json",
+      "sha256": "e83396d44f6411eb9c1226daab051a9756568b0dab83e73dce3ea24ac528904c"
+    },
+    {
+      "file": "xform.feed.cluster@0.1.0.json",
+      "sha256": "6c44cb3d3d4a82c20022b9fd8abb7c6c07dadb7569d1035a1a30bdccf103954c"
+    },
+    {
+      "file": "xform.feed.explain@0.1.0.json",
+      "sha256": "eb1b17b2b6f7d52dd760ff9bf6481281f95764fb75dd22c0c7886521278c037c"
+    },
+    {
+      "file": "xform.habit.score@0.1.0.json",
+      "sha256": "f65d807971619b07c3bbdae2b44a33f768e96a244c6bdf501a57cf05090cf13d"
+    },
+    {
+      "file": "xform.media.clip.extract@0.1.0.json",
+      "sha256": "20d229cf67fc3a7b0123774c5d17bbfc21c6ecb7788a874713e3bdd70d03f7ac"
+    },
+    {
+      "file": "xform.realtime.caption@0.1.0.json",
+      "sha256": "379e7f93d169d12490cf591908f0ea27ac62e72637fad5c0b46636503360fc3d"
+    },
+    {
+      "file": "xform.route.optimize@0.1.0.json",
+      "sha256": "be150fb96d55660d589a295de978a5ba9825e340eee1bc0af372e37273fd6d65"
+    },
+    {
+      "file": "xform.rsvp.predict@0.1.0.json",
+      "sha256": "8da52a1181563b5bc5ddd96095f5602488c82e7ea1024b0d050bea74cc108952"
+    },
+    {
+      "file": "xform.storyboard.layout@0.1.0.json",
+      "sha256": "132bdb8fd4bbe6b85b48457de4f528076323488fbb422ceb1945484ce7cee1b2"
+    },
+    {
+      "file": "xform.subscription.detect@0.1.0.json",
+      "sha256": "e13f45c0eeba605e89691953b96a6855297ea3ebda79f23e506664aa00e95593"
+    },
+    {
+      "file": "xform.timeseries.compare@0.1.0.json",
+      "sha256": "3743c90e46a79c85f49a6b5d3b86f7f81a55386837f15a566151b4a208276094"
+    },
+    {
+      "file": "xform.timeslot.find@0.1.0.json",
+      "sha256": "ee4ebdabf1357e08a65ed25e9b5ad346faf6dc9a9ffc362be18b74d0b81ddaee"
+    },
+    {
+      "file": "xform.transcript.summarize@0.1.0.json",
+      "sha256": "1107c1be0876cc6d2e8088801385cc12b2d69a24f396aea119f80d0560836463"
+    },
+    {
+      "file": "xform.translation.overlay@0.1.0.json",
+      "sha256": "4dc334b100da9a8986a36418bf579a4256c8aba0e66232cda08aea40f2996e3c"
+    },
+    {
+      "file": "xform.whiteboard.sync@0.1.0.json",
+      "sha256": "42fcb895a7ea832c0d1c59f26d98873ebe5725b6936d09c554fbc797678d5f50"
+    }
+  ]
+}

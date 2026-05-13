@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "providerId": "web",
+  "displayName": "Web",
+  "description": "Generic web provider. Resources are config-driven — adding a Provider.Read resource = adding a row to this file, not writing a handler module. The generic adapter executes the declared fetch; when the live URL isn't reachable (offline / CORS / network=deny), the dispatcher's synth-fallback handler steps in with plausible deterministic data shaped by the resource ID. No OAuth — these resources are public or intentionally synth-served.",
+  "endpoints": {
+    "authorize": "https://example.local/auth/web/authorize",
+    "token": "https://example.local/auth/web/token",
+    "revoke": "https://example.local/auth/web/revoke"
+  },
+  "scopesByCapability": {
+    "default": ["public"]
+  },
+  "resources": [
+    {
+      "resourceId": "web.friday.movies.search.v0",
+      "capability": "default",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://api.movie-fixtures.local/v0/movies/search",
+        "queryParams": {
+          "q": "term",
+          "near": "locationQuery",
+          "limit": "limit",
+          "after": "showtimeStartIso"
+        }
+      },
+      "synthShape": "movies"
+    },
+    {
+      "resourceId": "web.friday.restaurants.search.v0",
+      "capability": "default",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://api.restaurant-fixtures.local/v0/restaurants/search",
+        "queryParams": {
+          "near": "locationQuery",
+          "cuisine": "cuisineHint",
+          "exclude_cuisines": "excludeCuisines",
+          "max_price": "priceTierMax",
+          "limit": "limit"
+        }
+      },
+      "synthShape": "restaurants"
+    },
+    {
+      "resourceId": "web.friday.route.eta.v0",
+      "capability": "default",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://api.map-fixtures.local/v0/route/eta",
+        "queryParams": {
+          "from_lat": "fromLat",
+          "from_lon": "fromLon",
+          "to_lat": "toLat",
+          "to_lon": "toLon",
+          "mode": "mode"
+        }
+      },
+      "synthShape": "route"
+    },
+    {
+      "resourceId": "news.articles.search.v0",
+      "capability": "default",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://api.news-fixtures.local/v0/articles/search",
+        "queryParams": {
+          "q": "query",
+          "topic": "topic",
+          "since": "sinceIso",
+          "limit": "limit"
+        }
+      },
+      "synthShape": "news"
+    },
+    {
+      "resourceId": "weather.forecast.daily.v0",
+      "capability": "default",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://api.weather-fixtures.local/v0/forecast/daily",
+        "queryParams": {
+          "lat": "lat",
+          "lon": "lon",
+          "days": "days"
+        }
+      },
+      "synthShape": "weather"
+    },
+    {
+      "resourceId": "captions.audio.transcribe.v0",
+      "capability": "default",
+      "fetch": {
+        "method": "POST",
+        "urlTemplate": "https://api.captions-fixtures.local/v0/transcribe",
+        "queryParams": {
+          "lang": "lang"
+        }
+      },
+      "synthShape": "captions"
+    },
+    {
+      "resourceId": "billsplit.receipt.parse.v0",
+      "capability": "default",
+      "fetch": {
+        "method": "POST",
+        "urlTemplate": "https://api.billsplit-fixtures.local/v0/receipt/parse",
+        "queryParams": {}
+      },
+      "synthShape": "billsplit"
+    },
+    {
+      "resourceId": "commute.transit.eta.v0",
+      "capability": "default",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://api.commute-fixtures.local/v0/transit/eta",
+        "queryParams": {
+          "from": "fromQuery",
+          "to": "toQuery",
+          "mode": "mode"
+        }
+      },
+      "synthShape": "commute"
+    }
+  ],
+  "provenance": {
+    "version": "v0",
+    "notes": "All synthShape values map to entries in core/effects/handlers/synth-fallback.js. When the live fetch is unreachable (CORS / network=deny / offline), the dispatcher's synth-fallback wraps the handler and returns deterministic plausible data shaped by the resource ID. Adding a new Provider.Read resource = adding a row to this file + (optionally) extending RESOURCE_SYNTHESIZERS in synth-fallback.js."
+}
+}

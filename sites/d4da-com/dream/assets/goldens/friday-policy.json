@@ -1,0 +1,60 @@
+{
+  "policyId": "friday-night",
+  "version": "0.0.1",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "rules": [
+    {
+      "ruleId": "allow_restaurant_api",
+      "description": "Allow fetches to the restaurant fixture API.",
+      "when": { "effectType": "Net.Fetch", "origin": "https://api.restaurant-fixtures.local" },
+      "action": "allow"
+    },
+    {
+      "ruleId": "allow_movie_api",
+      "description": "Allow fetches to the movie fixture API.",
+      "when": { "effectType": "Net.Fetch", "origin": "https://api.movie-fixtures.local" },
+      "action": "allow"
+    },
+    {
+      "ruleId": "allow_map_api",
+      "description": "Allow fetches to the map fixture API.",
+      "when": { "effectType": "Net.Fetch", "origin": "https://api.map-fixtures.local" },
+      "action": "allow"
+    },
+    {
+      "ruleId": "deny_other_fetch",
+      "description": "Deny fetches to any origin not in the allowlist.",
+      "when": { "effectType": "Net.Fetch" },
+      "action": "deny",
+      "code": "network.origin_not_allowed",
+      "suggestedFix": "Use an allowlisted API origin or remove this fetch."
+    },
+    {
+      "ruleId": "allow_session_store",
+      "description": "Allow writes to the friday session namespace.",
+      "when": { "effectType": "Store.Write", "namespace": "friday" },
+      "action": "allow"
+    },
+    {
+      "ruleId": "allow_notify",
+      "description": "Allow reminder notifications.",
+      "when": { "effectType": "Notify" },
+      "action": "allow"
+    }
+  ],
+  "allowlists": {
+    "origins": [
+      "https://api.restaurant-fixtures.local",
+      "https://api.movie-fixtures.local",
+      "https://api.map-fixtures.local"
+    ],
+    "storageNamespaces": ["friday"]
+  },
+  "limits": {
+    "maxFetchPerMinute": 30,
+    "maxWriteBytes": 16384
+  }
+}

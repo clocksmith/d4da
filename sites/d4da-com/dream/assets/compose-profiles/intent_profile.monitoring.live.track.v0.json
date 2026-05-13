@@ -1,0 +1,73 @@
+{
+  "profileId": "intent_profile.monitoring.live.track.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:monitoring.live.track"
+  ],
+  "activatesByGoalVerbs": [
+    "monitor",
+    "track",
+    "watch"
+  ],
+  "activatesByObjectTypes": [
+    "alert",
+    "anomaly",
+    "live",
+    "stream"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "livefeed.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "monitor.xform.extract",
+      "boost": 0.465
+    },
+    {
+      "componentId": "livefeed.source.collect",
+      "boost": 0.43
+    },
+    {
+      "componentId": "monitor.source.collect",
+      "boost": 0.395
+    },
+    {
+      "componentId": "livefeed.action.handoff",
+      "boost": 0.36
+    },
+    {
+      "componentId": "monitor.action.handoff",
+      "boost": 0.325
+    },
+    {
+      "componentId": "billsplit.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "billsplit.xform.score",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "livefeed.",
+      "monitor."
+    ]
+  },
+  "requiredComponents": [
+    "livefeed.xform.extract",
+    "monitor.xform.extract",
+    "livefeed.source.collect",
+    "monitor.source.collect"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "2abac7cc63edf7952a198ce7bbe5f93220a8c053a403e393c00b0e8e57cda566"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:monitoring.live.track; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

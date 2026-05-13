@@ -1,0 +1,62 @@
+{
+  "componentId": "couplesnight.xform.score",
+  "version": "0.1.0",
+  "displayName": "Couplesnight Score",
+  "role": "xform.score",
+  "description": "Scores couplesnight signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "couplesnight",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "9cb7f6fccb33f2a7aeaeb7c701a610e9d43c1ed126c026ff5f1071fe2ff4ef79"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "couplesnight.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "couplesnight.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:couplesnight",
+    "object:couplesnight",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:couplesnight",
+    "tag:dream",
+    "tag:rank",
+    "tag:xform"
+  ]
+}
