@@ -1,0 +1,57 @@
+{
+  "componentId": "subscription.source.collect",
+  "version": "0.1.0",
+  "displayName": "Subscription Source Collect",
+  "role": "source.collect",
+  "description": "Collects subscription inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "subscription",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "09a2cf36b9fb59ab8aef42287f8cebc70511e792464054ff4c5c1fc04ff1a14e"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "subscription.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Read",
+    "namespace:subscription",
+    "object:subscription",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:source",
+    "tag:subscription"
+  ]
+}

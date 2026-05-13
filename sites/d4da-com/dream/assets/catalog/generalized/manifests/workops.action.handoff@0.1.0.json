@@ -1,0 +1,61 @@
+{
+  "componentId": "workops.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Workops Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a workops output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "workops",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "619793bd4d4cdb0e8a28c960f1c17fff5218c6235f9b69bbe4156d1d72adce63"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "workops.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "workops.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Pack.Build",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:pack",
+    "capability:share",
+    "capability:state",
+    "effect:Pack.Build",
+    "effect:Store.Write",
+    "namespace:handoff",
+    "namespace:workops",
+    "object:handoff",
+    "object:workops",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:workops"
+  ]
+}

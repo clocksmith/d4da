@@ -1,0 +1,54 @@
+{
+  "componentId": "livefeed.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Live Feed Xform Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured items (titles, summaries, urgency tags) from live-feed events via Compute.Run.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "livefeed",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "ca6cf6772ada3e413f5064c2087bcaf724b71796b96aa4176b75b280e9456b56"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "livefeed.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "livefeed.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:livefeed",
+    "object:livefeed",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:livefeed",
+    "tag:xform"
+  ]
+}

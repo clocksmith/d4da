@@ -1,0 +1,69 @@
+{
+  "profileId": "intent_profile.text.translate.compose.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:text.translate.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "translate"
+  ],
+  "activatesByObjectTypes": [
+    "language",
+    "locale",
+    "translation"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "translation.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "translation.xform.extract",
+      "boost": 0.465
+    },
+    {
+      "componentId": "translation.xform.score",
+      "boost": 0.43
+    },
+    {
+      "componentId": "xform.translation.overlay",
+      "boost": 0.395
+    },
+    {
+      "componentId": "commute.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "couplesnight.xform.extract",
+      "boost": 0.325
+    },
+    {
+      "componentId": "dailybriefing.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "datastory.source.collect",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "translation."
+    ]
+  },
+  "requiredComponents": [
+    "translation.source.collect",
+    "translation.xform.extract",
+    "translation.xform.score",
+    "xform.translation.overlay"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "49aab3d5cd3882b8997d51d5db5025d891ab0262f88f72e23b0316d3c61fe2d3"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:text.translate.compose; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "componentId": "stories.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Stories Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a stories output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "stories",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "c6a8856d6b218999a57dc19cb7ff84f5a37bb10e02333f45bb1c24f5f27334c8"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "stories.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "stories.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:collect",
+    "capability:handoff",
+    "capability:share",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Store.Write",
+    "namespace:handoff",
+    "namespace:stories",
+    "object:handoff",
+    "object:stories",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:stories"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "primitiveId": "data.table",
+  "version": "0.1.0",
+  "displayName": "Data Table",
+  "description": "Data table with rows and columns.",
+  "tags": [
+    "data"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "fe848397552d5af43e6a34452397fb166dc959202506a1b7e42b785bab491775"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "type": "array",
+          "description": "Column definitions.",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "label"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Row data key."
+              },
+              "label": {
+                "type": "string",
+                "description": "Column header label."
+              }
+            }
+          },
+          "default": []
+        },
+        "rows": {
+          "type": "array",
+          "description": "Row data objects.",
+          "items": {
+            "type": "object"
+          },
+          "default": []
+        },
+        "sortable": {
+          "type": "boolean",
+          "description": "Whether columns are sortable.",
+          "default": false
+        }
+      }
+    },
+    "defaults": {
+      "columns": [],
+      "rows": [],
+      "sortable": false
+    }
+  }
+}

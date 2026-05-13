@@ -1,0 +1,20 @@
+{
+  "topCandidateId": "alpha.box@0.1.0",
+  "candidateOrder": [
+    "alpha.box@0.1.0",
+    "beta.box@0.1.0",
+    "gamma.box@0.1.0"
+  ],
+  "poolCount": 3,
+  "goldSeedSet": ["alpha.box@0.1.0"],
+  "seedConstraints": {
+    "schemaVersion": 1,
+    "strategy": "topk_min_score",
+    "topK": 2,
+    "minScore": 0.95,
+    "stages": ["bridge"]
+  },
+  "provenanceSampling": {
+    "mode": "linear_single_pass"
+  }
+}

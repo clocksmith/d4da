@@ -1,0 +1,55 @@
+{
+  "componentId": "takeout.state.track",
+  "version": "0.1.0",
+  "displayName": "Takeout State Track",
+  "role": "state.track",
+  "description": "Tracks committed takeout plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "takeout",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "04e9c18ffb81224901238277beaa40f761a25b09d4b0fe6c8d8f4fe6bdf16b5a"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "takeout.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "takeout.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "UI.Patch"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:takeout",
+    "object:takeout",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:state",
+    "tag:takeout"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "synthesis-goldens.v0",
+  "version": "v0",
+  "updatedAt": "2026-02-24",
+  "totalCases": 7,
+  "cases": [
+    {
+      "caseId": "sg_001_linear_lineage",
+      "description": "Linear synthesis model emits deterministic mutate/specialize/merge lineage.",
+      "inputPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_001_linear_lineage/input.json",
+      "expectedPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_001_linear_lineage/expected.json"
+    },
+    {
+      "caseId": "sg_002_linear_network_filter",
+      "description": "Specialize operator drops network effects under deny mode.",
+      "inputPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_002_linear_network_filter/input.json",
+      "expectedPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_002_linear_network_filter/expected.json"
+    },
+    {
+      "caseId": "sg_003_diffusion_provenance_lock",
+      "description": "Diffusion synthesis model emits stable per-candidate diffusion provenance.",
+      "inputPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_003_diffusion_provenance_lock/input.json",
+      "expectedPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_003_diffusion_provenance_lock/expected.json"
+    },
+    {
+      "caseId": "sg_004_linear_high_threshold",
+      "description": "High minScore threshold keeps only the strongest synthesis proposal.",
+      "inputPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_004_linear_high_threshold/input.json",
+      "expectedPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_004_linear_high_threshold/expected.json"
+    },
+    {
+      "caseId": "sg_005_diffusion_network_filtered",
+      "description": "Diffusion synthesis preserves strict network filtering in specialized manifests.",
+      "inputPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_005_diffusion_network_filtered/input.json",
+      "expectedPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_005_diffusion_network_filtered/expected.json"
+    },
+    {
+      "caseId": "sg_006_linear_compute_handoff",
+      "description": "Linear synthesis explores compute-heavy and handoff-oriented operators with deterministic lineage coverage.",
+      "inputPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_006_linear_compute_handoff/input.json",
+      "expectedPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_006_linear_compute_handoff/expected.json"
+    },
+    {
+      "caseId": "sg_007_diffusion_strict_offline",
+      "description": "Diffusion synthesis enforces offline specialization while preserving deterministic diffusion provenance hashes.",
+      "inputPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_007_diffusion_strict_offline/input.json",
+      "expectedPath": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/sg_007_diffusion_strict_offline/expected.json"
+    }
+  ]
+}

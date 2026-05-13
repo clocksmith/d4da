@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>grid — webgpu scene engine</title>
+<link rel="stylesheet" href="./app/intent.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #view.dragging { cursor: grabbing; }
+  #error { position: fixed; top: 12px; right: 12px; color: #f88; font-size: 12px; max-width: 60ch; z-index: 12; }
+  #render-debug {
+    position: fixed; right: 12px; bottom: 56px; z-index: 9;
+    font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(0,0,0,0.42); border: 1px solid #2a2a2a; color: rgba(255,255,255,0.72);
+    padding: 7px 9px; white-space: pre; min-width: 180px;
+  }
+  #render-debug.hidden { display: none; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="mosaic-loader" class="is-active" aria-hidden="true">
+  <div class="mosaic-grid" id="mosaic-grid"></div>
+  <div class="mosaic-status" id="mosaic-status">loading grid</div>
+</div>
+<section id="intent-panel" aria-label="Grid controls">
+  <div class="control-head">
+    <div>
+      <div class="control-title">Grid</div>
+      <div class="control-help">Type anything. Grid composes after you pause.</div>
+    </div>
+    <span class="status" id="intent-status" data-kind="idle"></span>
+  </div>
+
+  <div class="select-grid" id="hud">
+    <label>Examples <select id="intent-example-select"></select></label>
+    <label>Debug <select id="debug-view-select">
+      <option value="final">final</option>
+      <option value="scene-color">scene color</option>
+      <option value="depth">depth</option>
+      <option value="normals">normals</option>
+      <option value="material">material</option>
+    </select></label>
+  </div>
+
+  <label class="prompt-label" for="intent">Prompt</label>
+  <div class="intent-input-shell">
+    <textarea id="intent" placeholder="describe a scene, e.g. a snowy pine forest at dusk with a lake and warm-lit cabin" rows="3"></textarea>
+    <button id="random-intent-btn" class="icon-btn dice-btn" type="button" title="Generate random description" aria-label="Generate random description">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+        <circle cx="9" cy="9" r="1.4"></circle>
+        <circle cx="15" cy="9" r="1.4"></circle>
+        <circle cx="9" cy="15" r="1.4"></circle>
+        <circle cx="15" cy="15" r="1.4"></circle>
+      </svg>
+    </button>
+  </div>
+
+  <div class="action-row">
+    <button id="run-btn" class="primary" type="button">Run</button>
+    <button id="stop-btn" type="button" disabled>Stop</button>
+    <button id="attach-btn" type="button">Attach</button>
+    <button id="voice-btn" type="button" title="hold to speak (browser SpeechRecognition)">Voice</button>
+    <button id="spec-btn" type="button">Trace</button>
+    <input id="file-input" type="file" multiple accept="image/*,audio/*,.json,.txt,.md" hidden>
+  </div>
+
+  <div id="intent-attachments" class="attachments hidden"></div>
+  <div class="drop-zone" id="drop-zone">drop image, audio, .json scene-spec, or text</div>
+  <div class="progress-strip" id="progress-strip"></div>
+  <div class="intent-trace" id="intent-trace" aria-live="polite"></div>
+  <pre class="spec-preview" id="spec-preview">—</pre>
+</section>
+<div class="utility-hidden" aria-hidden="true">
+  <select id="scene-select"></select>
+  <select id="gallery-select"></select>
+  <select id="camera-preset-select">
+    <option value="hero">hero</option>
+    <option value="wide">wide</option>
+  </select>
+  <button id="copy-camera-btn" type="button">copy camera</button>
+  <button id="copy-seed-btn" type="button">copy seed</button>
+  <div id="camera-readout"></div>
+  <div id="seed-readout"></div>
+</div>
+<div id="error"></div>
+<div id="render-debug" class="hidden"></div>
+<script>
+  (() => {
+    async function clearControllingServiceWorkers() {
+      if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return false;
+      const regs = await navigator.serviceWorker.getRegistrations();
+      const path = location.pathname;
+      const controlling = regs.filter((reg) => {
+        try {
+          return path.startsWith(new URL(reg.scope).pathname);
+        } catch (_) {
+          return false;
+        }
+      });
+      if (!controlling.length) return false;
+      await Promise.all(controlling.map((reg) => reg.unregister()));
+      return true;
+    }
+
+    function loadBoot() {
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.src = './boot.js';
+      document.body.appendChild(script);
+    }
+
+    clearControllingServiceWorkers()
+      .then((cleared) => {
+        if (cleared) {
+          location.reload();
+          return;
+        }
+        loadBoot();
+      })
+      .catch((err) => {
+        console.warn('service worker cleanup failed:', err);
+        loadBoot();
+      });
+  })();
+</script>
+</body>
+</html>

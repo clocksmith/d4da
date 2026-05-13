@@ -1,0 +1,63 @@
+{
+  "componentId": "eventinvite.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Eventinvite Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a eventinvite output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "eventinvite",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8ca7042c1189c63179d54ac85d0bebe778b2e167bf7e79da78bd4e311c05af06"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "eventinvite.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "eventinvite.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Share.Handoff",
+      "Contact.Pick",
+      "Notify.System",
+      "Share.System"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "effect:Contact.Pick",
+    "effect:Notify.System",
+    "effect:Share.Handoff",
+    "effect:Share.System",
+    "namespace:eventinvite",
+    "namespace:handoff",
+    "object:eventinvite",
+    "object:handoff",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:eventinvite"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "componentId": "microscheduler.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Microscheduler Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a microscheduler output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "microscheduler",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "cfb01e32a30709a2a28ba9dd77aca81185b8eff0be8c5844be5341c699fdde83"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "microscheduler.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "microscheduler.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "UI.Patch",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "capability:state",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:handoff",
+    "namespace:microscheduler",
+    "object:handoff",
+    "object:microscheduler",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:microscheduler"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "componentId": "creator.state.track",
+  "version": "0.1.0",
+  "displayName": "Creator State Track",
+  "role": "state.track",
+  "description": "Tracks committed creator plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "creator",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "f871a60ea02b52e47d836abd8b9d504a235ad022f648d09a45169682476d887e"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "creator.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "creator.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Store.Write",
+    "namespace:creator",
+    "object:creator",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:creator",
+    "tag:dream",
+    "tag:state"
+  ]
+}

@@ -1,0 +1,267 @@
+{
+  "lockVersion": 1,
+  "schemasDir": "../schemas",
+  "schemas": [
+    {
+      "file": "benchmark-sensor-compute-run.v0.json",
+      "sha256": "fa5087bee15f4e15198e7f45fa73919f986694102a46b1a30eefaf3eff2ec35d"
+    },
+    {
+      "file": "best-draft.json",
+      "sha256": "3775c92f7ba56edeaaaa175305884137418aa920bdc11472cbf1b719ad6bf312"
+    },
+    {
+      "file": "catalog-index.json",
+      "sha256": "d4d3d351054990f6c0229cb6a44988c698dbca4f00d75acbb31272928e7fd5d0"
+    },
+    {
+      "file": "committed-receipt.json",
+      "sha256": "bff4f8d245b83b5a1ff3a51f18a2bd7e7782376e26ad165794722bc650db39f3"
+    },
+    {
+      "file": "component-abi-ext.json",
+      "sha256": "9d34caf086008efcef123bf965c0bde4cf45826a78f7b53533bb11ebb9b195bb"
+    },
+    {
+      "file": "component-manifest.json",
+      "sha256": "099cb8533de5e274a918ad183b8447f95342132262ca2abc4f5a3b917fc8ecbf"
+    },
+    {
+      "file": "compose-profile.json",
+      "sha256": "2696a62bf71a96b4bf49d08b686f190defacad8628e52360fa5930407b30c50b"
+    },
+    {
+      "file": "composition-grammar.json",
+      "sha256": "b6fed0923ac0f5ff0b01529540129acf67705f21eaa959b054cc4c8a42136269"
+    },
+    {
+      "file": "composition-graph.json",
+      "sha256": "772fe1b9b4159d4068defe8fd861b71ee65aacfef57c15f34a80ceea372bae0b"
+    },
+    {
+      "file": "concept-graph-decomposer-model.json",
+      "sha256": "c565cc514f61c415d4f773dee09758a340cc0319e402469c4b9c92b98caee7f1"
+    },
+    {
+      "file": "concept-graph-ruleset.json",
+      "sha256": "beb51b2340ecfcf38b592d4eba3f6e89ceced4daf6d908b1085b709e247a1c58"
+    },
+    {
+      "file": "concept-graph.json",
+      "sha256": "0b4da84d3b0272c712633cb26f53dae50e9501a6890a8484c6453b353d713f5c"
+    },
+    {
+      "file": "coverage-matrix.json",
+      "sha256": "076b26bf01fc6b899a59a208067f3f244f9050f0bc3d0fa7ddb9a71e6fc69485"
+    },
+    {
+      "file": "coverage-taxonomy.json",
+      "sha256": "0b3ed3f8989cef4458772f41be5257428d9d182646ecc2c3128a61fb63462ecb"
+    },
+    {
+      "file": "effect-graph.json",
+      "sha256": "599e570cf4b82855634a18b811e92735d0869fc6476d57b8c8a90f3e08dc9a2e"
+    },
+    {
+      "file": "embedding-gemma-remote.json",
+      "sha256": "67f54d0a03af60d31f30eaeda281b095449dfcad45ecde82ce8bf8f9621cdb3d"
+    },
+    {
+      "file": "env-caps.json",
+      "sha256": "cbfff8c8145c249f06afdd1a973063646541d701f34b32c6b804bff4ec14b29e"
+    },
+    {
+      "file": "experience-graph.json",
+      "sha256": "ec796c213aa8f1ff49fee8a64475a36db08226d196d3c098353763bd09cf9023"
+    },
+    {
+      "file": "gap-telemetry.json",
+      "sha256": "0105b37a9e01cf03152ad964876947584ae114a4bfa7f40ec201f9cdcff72a7f"
+    },
+    {
+      "file": "intent-posterior.json",
+      "sha256": "50aff4496437125939bb3e4295d204ad100308f2cbe02e976ad68e626667b829"
+    },
+    {
+      "file": "intent-projector-acceptance-suite.json",
+      "sha256": "fed7afeda84aa28aff111dab803256c53143bcc5b849cbabb04badee55f47657"
+    },
+    {
+      "file": "intent-projector-artifact-manifest.json",
+      "sha256": "f6c9ee0f6ba40ef0be5c1df180c92db2266337fd462886bb0d3de3f5ece2e3b0"
+    },
+    {
+      "file": "intent-projector-projector-config.json",
+      "sha256": "c162a21992443593a8eee73e5af2e0fed0fd9b71b21949a615a93013d121dc11"
+    },
+    {
+      "file": "intent-projector-weights.json",
+      "sha256": "9a34166de3969081fbb880c27529da92f4c513618a01525aa8afa04a673372b0"
+    },
+    {
+      "file": "intent-revision.json",
+      "sha256": "26d85b7dc555bf28295f29e27ca67fafbebcd3d2b1681d5863f82ce8f63860d2"
+    },
+    {
+      "file": "lora-adapter-manifest.json",
+      "sha256": "50b9dbdc83b1ad7f7d1416028b445e1c1dc1a59b39b93f9d688d621ba93f9a05"
+    },
+    {
+      "file": "model-backed-claim-policy.json",
+      "sha256": "2f5763dcf79235730017a9270dbb243628f46b0083290e5d1500ee3fde64fad8"
+    },
+    {
+      "file": "model-backed-path-report.json",
+      "sha256": "81c85c6ebe2488f80a1ca6d9852e79d69754b968b2dc65239ba0bae4939ae112"
+    },
+    {
+      "file": "model-lineage-entry.json",
+      "sha256": "aa2a8cbc826ed21f17f4fa47709049385d400bb81f3c3da5fba127f9b0a7e5c0"
+    },
+    {
+      "file": "model-promotion-policy.json",
+      "sha256": "4ae2a4f3ab68442100f2f957c1a2f98a759b82cf327ceab3db9bfc29ad0c6c84"
+    },
+    {
+      "file": "model-quality-policy.json",
+      "sha256": "73b8da5fed888d641e1ac37b94ab3c2b03496a020a7e1f9b7673785ca0ca6b52"
+    },
+    {
+      "file": "opportunity-rule-asset.json",
+      "sha256": "ab330d2c135888da233cf20b4fda4e771545e3e83971c97cc879067a46ec40bd"
+    },
+    {
+      "file": "opportunity.json",
+      "sha256": "56776f4571e70fc5f170652ce4034fa5f006ecc0b53943224eed47099a1b8444"
+    },
+    {
+      "file": "part-vocabulary.json",
+      "sha256": "40bcb92e01dd68a1dd65760ee44778e3c59ba190ba389567122fe31d733927ee"
+    },
+    {
+      "file": "personal-state.json",
+      "sha256": "b4f28a6147c39939d64b9147387fccefdc5805e57744feecf83cab8ab8341b9b"
+    },
+    {
+      "file": "pipeline-config.json",
+      "sha256": "bebc128d0841d96a1a49d8a417b86db453cfb651e1a09e4ed5f521a47408ea0e"
+    },
+    {
+      "file": "policy.json",
+      "sha256": "44670d049acef55b6bbc24d3d9892e9b4e832851621c4515217cee5a1cf705bd"
+    },
+    {
+      "file": "preview-ui-graph.json",
+      "sha256": "1e5f269243c76c8ea028e38015f466f5d2103ed33f7d7e2831d1b77b56c99e92"
+    },
+    {
+      "file": "primary-model-manifest.json",
+      "sha256": "7779ef077c7a5d7ecee3bf13d530087322a5454947b25ededb739235cc6e4bac"
+    },
+    {
+      "file": "primitive-manifest.json",
+      "sha256": "ecaeeb60c9b4d024f65d563465e70f745ead916d38cf32f843d5837b3c5d28a5"
+    },
+    {
+      "file": "promotion-state.json",
+      "sha256": "6df889e988c7de3dbb43a180994cb348c62cf4d864bf390b16c81d9e58fb75af"
+    },
+    {
+      "file": "provider-config.json",
+      "sha256": "2913a8fc93f9bd111cfb103919a297f4db6118b7f1dc19bba2474e51beb57d82"
+    },
+    {
+      "file": "receipt.json",
+      "sha256": "d2d35739f451b92ebf57b9d8b1aec713dd506237d50128ef606531928ef91dd1"
+    },
+    {
+      "file": "rendered-experience-artifact.json",
+      "sha256": "418c16015041394b2509363dc265d9322c7b13a1700394761fc282bf0cef5b4c"
+    },
+    {
+      "file": "runtime-kind.json",
+      "sha256": "ab9d35f5183fef8be4bde1806773d1422089889c0185a6d857e34329bf74de1d"
+    },
+    {
+      "file": "runtime-receipt.json",
+      "sha256": "519db70f604c31958ec93b4643f28918d111594c99ed929fcc2639add98542bd"
+    },
+    {
+      "file": "selection-priors.json",
+      "sha256": "973b91dd4d1ace4974e34ff19a0eb4d892a37124ff9d0cba1d1a21ca1b534d4b"
+    },
+    {
+      "file": "situation-frame.json",
+      "sha256": "5e2464d081591f89bf05f6261fd272ece32865bf07a43537ccfdad4e2c453831"
+    },
+    {
+      "file": "speculative-decision.json",
+      "sha256": "4481e971d8dc161668f18bd27159c82f527ab9cd22424bb9c39f4d541434dce9"
+    },
+    {
+      "file": "task-contract.json",
+      "sha256": "28e340eb73fd64b5c7c093b8570ae6bc06d2c84949d1dd4d8f63d9f5ee97e7d0"
+    },
+    {
+      "file": "task-frame-asset.json",
+      "sha256": "a614306b3c7980d08c9b679202a1cb1b8bd4936318ca493bed81ab82bb75fedf"
+    },
+    {
+      "file": "task-frame-coverage.json",
+      "sha256": "1699daeb81f0e1f84143cbdcbf922b55eae7f91d8cdebe80c3ef89994f57efd9"
+    },
+    {
+      "file": "teacher-adjudication-policy.json",
+      "sha256": "ee17fbef03c257d19288d1c0f8af91da9684c54f378c2505b8350d2019df2e17"
+    },
+    {
+      "file": "teacher-adjudication-queue.json",
+      "sha256": "7c010563f74e3bce0e55812a22e351b91dfa47551e74903dc3e7ad43285885cd"
+    },
+    {
+      "file": "teacher-adjudication-result.json",
+      "sha256": "32fba55b1602b93b2a2dd249e75ededd0aee8e3b16d49c93379666be5889fe7b"
+    },
+    {
+      "file": "teacher-distillation-plan.json",
+      "sha256": "48f76c8894df7aaa29e4d6b382cdff201710e43136771cacc8b99abd9c8c5cb7"
+    },
+    {
+      "file": "teacher-human-review-queue.json",
+      "sha256": "180681de941d14adcfbb7d3362e0e3736d8f55068027414d5e1e3b02d06e0f33"
+    },
+    {
+      "file": "teacher-label-batch.json",
+      "sha256": "b9337b67386e7e51c0ac024fc588362ae161f4cf585466ba7f46bd6e6abc6b5e"
+    },
+    {
+      "file": "teacher-label-result.json",
+      "sha256": "ab6efcdc5a2de1427cd88a304e9f800a2871dcb3158d7204be5ae895b5b27358"
+    },
+    {
+      "file": "teacher-primary-queue.json",
+      "sha256": "12526e9a36b963551bccf673479a6eeef8710b1030e0a39d4d09a3b79c19dec5"
+    },
+    {
+      "file": "theme-selection.json",
+      "sha256": "202dfa0b99da9e9647705fdff79671b62815975c12bef0b419ccf972c3cafeb1"
+    },
+    {
+      "file": "theme-space.json",
+      "sha256": "cbc614bdeef4b7c1212a9be9659075a9aa068d33503633bb12858ca81c376944"
+    },
+    {
+      "file": "trace.json",
+      "sha256": "8cc36f525c75fd3005c26a4deba543da84049d01b908a341e0bf106fa82d43ec"
+    },
+    {
+      "file": "typed-handoff-envelope.json",
+      "sha256": "ff6d1d60292a68bbd0dead832be6583fc94d280b5c8c8cdb25cfc9ede6fb746a"
+    },
+    {
+      "file": "ui-graph.json",
+      "sha256": "79110a37a72a5ebb97cc35d5cb740b1d5373b09829500ce3e76f773bbe04266c"
+    }
+  ],
+  "updatedAt": "2026-05-10T12:14:45.596Z"
+}

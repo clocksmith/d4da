@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_001_friday_dinner_movie_no_pizza",
+  "description": "Friday night planner with explicit no-pizza constraint.",
+  "nowIso": "2026-02-24T10:00:00.000Z",
+  "intentText": "Plan Friday night dinner and a movie. No pizza.",
+  "envContext": {
+    "supportedEffectTypes": [
+      "Store.Write",
+      "Compute.Run",
+      "Notify"
+    ]
+  },
+  "policyContext": {
+    "modes": {
+      "network": "deny",
+      "execution": "interactive"
+    }
+  },
+  "embedding": {
+    "queryEmbedding": [
+      0.82,
+      -0.12,
+      0.27,
+      0.11,
+      -0.34,
+      0.56,
+      0.09,
+      0.44
+    ],
+    "embedModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+    "embedModelHash": {
+      "alg": "sha256",
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "iphOutput": {
+    "schemaVersion": 1,
+    "controls": {
+      "density": 0.58,
+      "layoutBias": "balanced",
+      "tone": "assistive",
+      "interactionLevel": "medium",
+      "latencyBudgetMs": 900,
+      "riskStrictness": "balanced"
+    },
+    "atoms": [
+      {
+        "atomId": "constraint.no_pizza",
+        "probability": 0.94
+      },
+      {
+        "atomId": "goal.plan_evening",
+        "probability": 0.92
+      },
+      {
+        "atomId": "domain.movie",
+        "probability": 0.87
+      },
+      {
+        "atomId": "domain.restaurant",
+        "probability": 0.9
+      }
+    ],
+    "capabilityRequirements": [
+      {
+        "effectType": "Store.Write",
+        "required": true,
+        "weight": 0.9
+      },
+      {
+        "effectType": "Compute.Run",
+        "required": true,
+        "weight": 0.88
+      }
+    ],
+    "uncertainty": {
+      "intent": 0.15,
+      "capability": 0.12,
+      "overall": 0.14
+    },
+    "diffusionInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "iphModelId": "iph.golden.v0.case001",
+    "iphModelHash": {
+      "alg": "sha256",
+      "hex": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "profileId": "intent_profile.portfolio.digest.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:portfolio.digest"
+  ],
+  "activatesByGoalVerbs": [
+    "compare",
+    "summarize",
+    "track"
+  ],
+  "activatesByObjectTypes": [
+    "holding",
+    "portfolio"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "portfolio.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "portfolio.state.track",
+      "boost": 0.465
+    },
+    {
+      "componentId": "captions.source.collect",
+      "boost": 0.43
+    },
+    {
+      "componentId": "couplesnight.source.collect",
+      "boost": 0.395
+    },
+    {
+      "componentId": "expense.source.collect",
+      "boost": 0.36
+    },
+    {
+      "componentId": "parking.source.collect",
+      "boost": 0.325
+    },
+    {
+      "componentId": "podcast.source.collect",
+      "boost": 0.29
+    },
+    {
+      "componentId": "portfolio.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "portfolio."
+    ]
+  },
+  "requiredComponents": [
+    "portfolio.source.collect",
+    "portfolio.state.track",
+    "captions.source.collect",
+    "couplesnight.source.collect"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "9f7883901997da6940f5d7fa44267691bd24111d0d8526349a660a946ecd49b1"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:portfolio.digest; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

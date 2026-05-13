@@ -1,0 +1,49 @@
+{
+  "primitiveId": "input.button",
+  "version": "0.1.0",
+  "displayName": "Button",
+  "description": "Clickable button.",
+  "tags": [
+    "input"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e00ed40af3a1c730d1be466bce548b6ce9901acff129d41c34d2b7536a71dc63"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Button label text.",
+          "default": ""
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary",
+            "ghost"
+          ],
+          "description": "Visual variant.",
+          "default": "primary"
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Whether the button is disabled.",
+          "default": false
+        }
+      }
+    },
+    "defaults": {
+      "label": "",
+      "variant": "primary",
+      "disabled": false
+    }
+  }
+}

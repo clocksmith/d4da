@@ -1,0 +1,73 @@
+{
+  "profileId": "intent_profile.finance.expense.track.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:finance.expense.track"
+  ],
+  "activatesByGoalVerbs": [
+    "expense",
+    "log",
+    "reimburse",
+    "track"
+  ],
+  "activatesByObjectTypes": [
+    "expense",
+    "receipt",
+    "reimbursement",
+    "spend"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "expense.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "xform.expense.categorize",
+      "boost": 0.465
+    },
+    {
+      "componentId": "expense.state.track",
+      "boost": 0.43
+    },
+    {
+      "componentId": "expense.xform.score",
+      "boost": 0.395
+    },
+    {
+      "componentId": "source.expense.receipt.import",
+      "boost": 0.36
+    },
+    {
+      "componentId": "expense.planner.compose",
+      "boost": 0.325
+    },
+    {
+      "componentId": "captions.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "creator.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "expense."
+    ]
+  },
+  "requiredComponents": [
+    "expense.xform.extract",
+    "xform.expense.categorize",
+    "expense.state.track",
+    "expense.xform.score"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "acda72f2e46ada84e4cb0c3f236598bd1967a6176a1547a853e9f1307a7d98ae"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:finance.expense.track; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

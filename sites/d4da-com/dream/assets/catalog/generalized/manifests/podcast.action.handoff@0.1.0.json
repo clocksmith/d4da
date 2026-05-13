@@ -1,0 +1,65 @@
+{
+  "componentId": "podcast.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Podcast Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a podcast output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "podcast",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "4fa6324650b1212a0e3f049dd7b1d5df03dc312e8248c0002c30bb8d55a497f9"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "podcast.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "podcast.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch",
+      "Store.Write",
+      "Display.Wake",
+      "Codec.Decode"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:collect",
+    "capability:handoff",
+    "capability:share",
+    "capability:state",
+    "effect:Codec.Decode",
+    "effect:Display.Wake",
+    "effect:Net.Fetch",
+    "effect:Store.Write",
+    "namespace:handoff",
+    "namespace:podcast",
+    "object:handoff",
+    "object:podcast",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:podcast"
+  ]
+}

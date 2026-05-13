@@ -1,0 +1,72 @@
+{
+  "profileId": "intent_profile.travel.commute.plan.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:travel.commute.plan"
+  ],
+  "activatesByGoalVerbs": [
+    "commute",
+    "navigate",
+    "plan"
+  ],
+  "activatesByObjectTypes": [
+    "commute",
+    "route",
+    "transit",
+    "trip"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "commute.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "commute.source.collect",
+      "boost": 0.465
+    },
+    {
+      "componentId": "commute.xform.score",
+      "boost": 0.43
+    },
+    {
+      "componentId": "commute.planner.compose",
+      "boost": 0.395
+    },
+    {
+      "componentId": "couplesnight.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "dailybriefing.xform.extract",
+      "boost": 0.325
+    },
+    {
+      "componentId": "personalfeed.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "physicssandbox.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "commute."
+    ]
+  },
+  "requiredComponents": [
+    "commute.xform.extract",
+    "commute.source.collect",
+    "commute.xform.score",
+    "commute.planner.compose"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "a55e79ac4bf6344fe9a2bdd0011571ab8a4c023424cc799dec8fddc89e9abe86"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:travel.commute.plan; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

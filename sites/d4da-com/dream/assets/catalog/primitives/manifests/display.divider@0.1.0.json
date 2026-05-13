@@ -1,0 +1,36 @@
+{
+  "primitiveId": "display.divider",
+  "version": "0.1.0",
+  "displayName": "Divider",
+  "description": "Visual separator.",
+  "tags": [
+    "display"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "423be614e6eff2f3519ac2caa5354c43ce6410bafee715157d61f30d4845704a"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ],
+          "description": "Divider orientation.",
+          "default": "horizontal"
+        }
+      }
+    },
+    "defaults": {
+      "orientation": "horizontal"
+    }
+  }
+}

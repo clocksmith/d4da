@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "familyId": "intent-posterior",
+  "version": "v0",
+  "updatedAt": "2026-05-10",
+  "ownedArtifacts": [
+    {
+      "artifactId": "runtime.iph.doppler_manifest_v0",
+      "path": "assets/models/intent-controls-diffusion-v0-neural/manifest.json",
+      "sha256": "04992ba13b27848e88f1d306cac48b3e25a4361f294a40fe7ee5af9da852a5c3",
+      "class": "runtime-model",
+      "role": "legacy runtime IPH package"
+    },
+    {
+      "artifactId": "runtime.iph.task_contract_projector_v1_manifest",
+      "path": "assets/models/intent-controls-task-contract-projector-v1/manifest.json",
+      "sha256": "f9af9a75c62cffa1a4f7efed4d3bd4d4cfc747ce8aad9ae716045110c2db2296",
+      "class": "runtime-model",
+      "role": "default runtime TaskContract projector manifest"
+    },
+    {
+      "artifactId": "runtime.iph.task_contract_projector_v1_weights",
+      "path": "assets/models/intent-controls-task-contract-projector-v1/weights.json",
+      "sha256": "80d2226d25e3e9da2d044cad5631a4cf4f24a76ebd77e332c2c5b8a12591ce47",
+      "class": "runtime-model",
+      "role": "default runtime TaskContract projector bounded-readout weights"
+    },
+    {
+      "artifactId": "runtime.iph.task_contract_projector_v1_config",
+      "path": "assets/models/intent-controls-task-contract-projector-v1/projector-config.json",
+      "sha256": "721a7d3ed764e9dc8b363a18f4d21c94790c69f6ca404308e00f9f43033c0abc",
+      "class": "runtime-control",
+      "role": "default runtime TaskContract projector configuration"
+    },
+    {
+      "artifactId": "runtime.iph.diffusion_model_v0",
+      "path": "assets/models/intent-controls-diffusion-v0/model.json",
+      "sha256": "0a7d89607545d7cf6a2b7226ea1ec2bcaec594bf6273f3090a3260ce5992e799",
+      "class": "runtime-model",
+      "role": "training/eval diffusion IPH artifact"
+    },
+    {
+      "artifactId": "runtime.iph.linear_model_v0",
+      "path": "assets/models/intent-controls-linear-v0/model.json",
+      "sha256": "78c7af0fa7ed1384c7e4295a950d4381d4253fa00f78ed72bbfe81a41d0959ac",
+      "class": "runtime-model",
+      "role": "non-default linear IPH artifact"
+    },
+    {
+      "artifactId": "train.intent.catalog_v0",
+      "path": "assets/training/energy/intent-posterior/catalog.v0.json",
+      "sha256": "6be86c72948cfe271a6c51f9f76dc2efdb3b915bdf176988229c7acc34826664",
+      "class": "training-input",
+      "role": "intent-posterior dataset catalog"
+    },
+    {
+      "artifactId": "train.intent.cases_manifest_v0",
+      "path": "assets/training/energy/intent-posterior/cases/cases.v0.shards.json",
+      "sha256": "babbc217b177f5637c5e0f363923cb4a6938851834e98d33347248c267f68281",
+      "class": "training-input",
+      "role": "IPH case shard manifest"
+    },
+    {
+      "artifactId": "train.intent.labels_manifest_v0",
+      "path": "assets/training/energy/intent-posterior/labels/iph-labels.v0.shards.json",
+      "sha256": "a4426d9069f75f2bffedf07700b1d9647a8070bc6a3f1854327968f8626b672c",
+      "class": "training-input",
+      "role": "IPH label shard manifest"
+    },
+    {
+      "artifactId": "train.intent.split_v0",
+      "path": "assets/training/energy/intent-posterior/splits/split.v0.json",
+      "sha256": "761e963c96ed063a54e1dafd991372d85a212f0dece414cbb9558bc6cfd19521",
+      "class": "training-input",
+      "role": "fixed train/val/test split"
+    },
+    {
+      "artifactId": "eval.intent.rollout_gates_v0",
+      "path": "assets/training/energy/intent-posterior/eval/rollout-gates.v0.json",
+      "sha256": "329b29aa08ef6333af3c05b7e8d70f9e5ed956a169a3a228336ba55a97feaf3c",
+      "class": "eval",
+      "role": "runtime rollout gate contract"
+    },
+    {
+      "artifactId": "eval.intent.holdout_manifest_v0",
+      "path": "assets/training/energy/intent-posterior/eval/holdout.v0.shards.json",
+      "sha256": "d0091196ddb604bdaf2010714524a1cd115ff8703029b6b3692531d956af374c",
+      "class": "eval",
+      "role": "holdout eval shard manifest"
+    },
+    {
+      "artifactId": "eval.intent.calibration_manifest_v0",
+      "path": "assets/training/energy/intent-posterior/eval/calibration.v0.shards.json",
+      "sha256": "12b9796808dffea02bcc2a3c48480516bd4e463c97a822c0dd9751b2f76d86dd",
+      "class": "eval",
+      "role": "calibration eval shard manifest"
+    },
+    {
+      "artifactId": "eval.intent.pack_validation_v0",
+      "path": "assets/training/energy/intent-posterior/eval/eval-pack-validation.v0.json",
+      "sha256": "32569702090e253ecda7ae1874aa2e914b01baaac50139386a2970afec8a5d85",
+      "class": "eval",
+      "role": "pack validation summary"
+    },
+    {
+      "artifactId": "eval.intent.cutover_readiness_v0",
+      "path": "assets/training/energy/intent-posterior/eval/cutover-readiness.v0.json",
+      "sha256": "ea2f93854606ffbc8e89c47ce565eb1041ef321d6f90ac5a11d01805518c4f04",
+      "class": "eval",
+      "role": "cutover readiness summary"
+    },
+    {
+      "artifactId": "eval.intent.projector_acceptance_suite_v0",
+      "path": "assets/training/energy/intent-posterior/eval/intent-projector-acceptance.v0.json",
+      "sha256": "0cee7745e86c4afc6349e52f7787a01ce2dee4455e62d50f6371ca0065a2b9cd",
+      "class": "eval",
+      "role": "projector acceptance suite"
+    },
+    {
+      "artifactId": "eval.intent.projector_acceptance_summary_v0",
+      "path": "assets/training/energy/intent-posterior/eval/intent-projector-acceptance.summary.v0.json",
+      "sha256": "d41fa38ba5d2af9369e8a4e522eeb83a462f6b66b687d068442074d50a49d361",
+      "class": "eval",
+      "role": "projector acceptance summary"
+    },
+    {
+      "artifactId": "eval.intent.shadow_rollout_summary_v0",
+      "path": "assets/training/energy/intent-posterior/eval/shadow-rollout.summary.v0.json",
+      "sha256": "221d45fa26ad401189d730dd9449867dae1bb33a2a90d068e0d6153861abe8df",
+      "class": "eval",
+      "role": "shadow rollout summary"
+    },
+    {
+      "artifactId": "train_export.intent.supervised_v0",
+      "path": "assets/training/energy/exports/diffusion-bundle-v0/intent-posterior.supervised.jsonl",
+      "sha256": "9e0aa390f03ffe3fb4ddd833f12c3bed23038136b2e50e15ff155f6da211a2e8",
+      "class": "training-output",
+      "role": "supervised IPH export"
+    },
+    {
+      "artifactId": "train_export.intent.diffusion_tuples_v0",
+      "path": "assets/training/energy/exports/diffusion-bundle-v0/intent-posterior.diffusion.tuples.jsonl",
+      "sha256": "a217dbefb43830bef6a99c454713da44ac634091ce0427ece0d71a3d1e9330ca",
+      "class": "training-output",
+      "role": "diffusion tuple export for IPH"
+    },
+    {
+      "artifactId": "goldens.intent_posterior.v0",
+      "path": "assets/model-families/intent-posterior/v0/goldens/intent-posterior/v0/MANIFEST.json",
+      "sha256": "f4ada20dc7f7451cb30d74271e52b011f7b897cc95588d196473cb076896ed2c",
+      "class": "golden-suite",
+      "role": "intent posterior runtime contract suite"
+    },
+    {
+      "artifactId": "train.intent.projector_criterion_coverage_v0",
+      "path": "assets/training/energy/intent-posterior/eval/intent-projector-criterion-coverage.v0.json",
+      "sha256": "983962997be814a058985f0e7b28e2f6e0239b23fca737dbac0ff9fee4734362",
+      "class": "training-input",
+      "role": "projector criterion coverage map (supervision strategy per gate criterion)"
+    },
+    {
+      "artifactId": "train.intent.projector_train_summary_v0",
+      "path": "assets/training/energy/intent-posterior/eval/intent-projector-train.summary.v0.json",
+      "sha256": "ad01b5228fffccd2006664fe5d80451e1efc741afaee11e3e5c247796412b332",
+      "class": "training-output",
+      "role": "projector training summary with locked artifact hashes"
+    }
+  ],
+  "sharedArtifacts": [
+    {
+      "artifactId": "train.energy.catalog_v0",
+      "path": "assets/training/energy/catalog.v0.json",
+      "sha256": "53f5e9ac95044aa21dcba407a3dac2b2fe1b97f4a422047788d642de95765044",
+      "class": "training-input",
+      "role": "global training catalog"
+    },
+    {
+      "artifactId": "train_export.diffusion_bundle_manifest_v0",
+      "path": "assets/training/energy/exports/diffusion-bundle-v0/manifest.json",
+      "sha256": "56accf6f2fced7a5df3312cc2c9ed34f86d198a92845b8df6d3468e4ced41b2c",
+      "class": "training-output",
+      "role": "shared diffusion bundle manifest"
+    }
+  ],
+  "ownedDirectories": [
+    "assets/models/intent-controls-task-contract-projector-v1",
+    "assets/model-families/intent-posterior/v0/goldens/intent-posterior"
+  ],
+  "notes": [
+    "This family owns the TaskContract projector runtime package, legacy IPH runtime package, training/eval inputs, and IPH-specific exports.",
+    "Global training catalog and bundle manifest remain shared references."
+  ]
+}

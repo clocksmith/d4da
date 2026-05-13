@@ -1,0 +1,55 @@
+{
+  "componentId": "habit.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Habit Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a habit plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "habit",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "5dee1d4067739edc1b4794a88022b746983615fc99abc11982fa36d8d434ac65"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "habit.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "habit.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:habit",
+    "object:habit",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:habit",
+    "tag:planner"
+  ]
+}

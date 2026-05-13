@@ -1,0 +1,48 @@
+{
+  "profileId": "intent_profile.travelops.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:travelops.coordinate"
+  ],
+  "activatesByGoalVerbs": [
+    "itinerary",
+    "book",
+    "travel"
+  ],
+  "activatesByObjectTypes": [
+    "itinerary",
+    "trip",
+    "travelops"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "travelops.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "travelops.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "travelops.planner.compose",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "travelops."
+  },
+  "requiredComponents": [
+    "travelops.source.collect",
+    "travelops.xform.extract",
+    "travelops.planner.compose"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "2022d80ce9f7705a37c2933a85ce3c5de1f73f58b99c3f45f5c8cb3cbefe30e5"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the travelops family."
+  }
+}

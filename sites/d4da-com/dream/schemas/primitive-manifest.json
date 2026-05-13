@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/primitive-manifest.json",
+  "title": "PrimitiveManifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["primitiveId", "version", "bundle", "params"],
+  "properties": {
+    "primitiveId": { "type": "string", "minLength": 3, "description": "Stable catalog identifier for this primitive." },
+    "version": { "type": "string", "description": "Semver-ish string." },
+    "displayName": { "type": "string" },
+    "description": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "embedding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vectorRef": { "type": "string", "description": "Reference to a pre-computed embedding vector for retrieval." }
+      }
+    },
+    "bundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bundleHash", "entry"],
+      "properties": {
+        "bundleHash": { "$ref": "#/$defs/hashRef" },
+        "entry": { "type": "string", "description": "Path inside the bundle to the primitive entrypoint." }
+      }
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema"],
+      "properties": {
+        "schema": {
+          "type": "object",
+          "description": "JSON Schema fragment defining param values for this primitive."
+        },
+        "defaults": { "type": "object", "additionalProperties": true }
+      }
+    }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

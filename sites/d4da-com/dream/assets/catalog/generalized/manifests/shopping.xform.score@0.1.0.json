@@ -1,0 +1,62 @@
+{
+  "componentId": "shopping.xform.score",
+  "version": "0.1.0",
+  "displayName": "Shopping Score",
+  "role": "xform.score",
+  "description": "Scores shopping signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "shopping",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "f579eae0fa4ffc3a03ad532b31ab253e69771d85a52b6f23c8b4228793642fe8"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "shopping.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "shopping.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:shopping",
+    "object:shopping",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:rank",
+    "tag:shopping",
+    "tag:xform"
+  ]
+}

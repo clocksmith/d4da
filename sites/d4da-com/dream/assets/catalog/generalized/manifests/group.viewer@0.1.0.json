@@ -1,0 +1,47 @@
+{
+  "componentId": "group.viewer",
+  "version": "0.1.0",
+  "displayName": "Plan Viewer",
+  "description": "Displays the poll and booking draft state.",
+  "tags": [
+    "dream",
+    "group-plans",
+    "ui"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "b71580f527cfbc6f89a774ee1884d2f13abb27f6d9c039d4ab29dee814056ce8"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "poll",
+      "direction": "in",
+      "type": "poll.v0"
+    },
+    {
+      "portId": "bookingDraft",
+      "direction": "in",
+      "type": "bookingdraft.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": []
+  },
+  "partsCovered": [
+    "namespace:group",
+    "namespace:viewer",
+    "object:group",
+    "object:viewer",
+    "tag:dream",
+    "tag:group_plans",
+    "tag:ui"
+  ]
+}

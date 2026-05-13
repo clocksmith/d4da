@@ -1,0 +1,126 @@
+{
+  "schemaVersion": 1,
+  "policyId": "dream.model-quality.v0",
+  "createdAt": "2026-05-08T00:00:00.000Z",
+  "description": "Quality policy for GPU-primary Dream model promotion. This file names the metrics that define better for primary stage artifacts and the acceptance sections each family gate must read before a candidate can move past trained.",
+  "globalThresholds": {
+    "fixedSliceMaxRegression": 0,
+    "globalE2EMaxErrors": 0,
+    "interactiveHoldoutMinPrompts": 10,
+    "correctionRateMaxIncrease": 0,
+    "firstPassAcceptMinIncrease": 0,
+    "preferenceScoreMinIncrease": 0,
+    "regressionCountMaxIncrease": 0
+  },
+  "metricDirections": {
+    "correctionRate": "lower_is_better",
+    "firstPassAccept": "higher_is_better",
+    "preferenceScore": "higher_is_better",
+    "regressionCount": "lower_is_better",
+    "renderedValidity": "higher_is_better",
+    "renderedQualityScore": "higher_is_better",
+    "pairwiseWinRate": "higher_is_better",
+    "fixedSliceScore": "higher_is_better",
+    "globalE2EPassRate": "higher_is_better",
+    "mse": "lower_is_better",
+    "r2": "higher_is_better"
+  },
+  "requiredComparisons": [
+    "cpuBaselineVsGpuCandidate",
+    "stageAblation",
+    "currentDefault",
+    "heldOutTaskSet"
+  ],
+  "families": {
+    "bridge": {
+      "stageId": "selection_priors",
+      "targetRuntimeKind": "webgpu_tensor_diffusion",
+      "gateCommand": "npm run gate:bridge-gpu",
+      "acceptanceSummaryPath": "assets/models/d1-to2-bridge-gpu-v1/eval-report.json",
+      "requiredAcceptanceSections": [
+        "cpuBaselineVsGpuCandidate",
+        "stageAblation",
+        "currentDefault",
+        "heldOutTaskSet"
+      ],
+      "promotionMetrics": [
+        "pairwiseWinRate",
+        "fixedSliceScore",
+        "globalE2EPassRate"
+      ]
+    },
+    "synthesis": {
+      "stageId": "component_synthesis",
+      "targetRuntimeKind": "webgpu_tensor_diffusion",
+      "gateCommand": "npm run gate:synthesis-gpu",
+      "acceptanceSummaryPath": "assets/models/synthesis-mixer-gpu-v1/eval-report.json",
+      "requiredAcceptanceSections": [
+        "cpuBaselineVsGpuCandidate",
+        "stageAblation",
+        "currentDefault",
+        "heldOutTaskSet"
+      ],
+      "promotionMetrics": [
+        "pairwiseWinRate",
+        "fixedSliceScore",
+        "globalE2EPassRate"
+      ]
+    },
+    "compose_ebrm": {
+      "stageId": "compose",
+      "targetRuntimeKind": "webgpu_energy_reranker",
+      "gateCommand": "npm run gate:compose-ebrm-gpu",
+      "acceptanceSummaryPath": "assets/models/ebrm-gpu-v1/eval-report.json",
+      "requiredAcceptanceSections": [
+        "cpuBaselineVsGpuCandidate",
+        "stageAblation",
+        "currentDefault",
+        "heldOutTaskSet",
+        "interactiveHoldout"
+      ],
+      "promotionMetrics": [
+        "pairwiseWinRate",
+        "fixedSliceScore",
+        "globalE2EPassRate",
+        "firstPassAccept",
+        "correctionRate"
+      ]
+    },
+    "ui_composer": {
+      "stageId": "ui_compose",
+      "targetRuntimeKind": "webgpu_graph_generator",
+      "gateCommand": "npm run gate:ui-composer-gpu",
+      "acceptanceSummaryPath": "assets/models/ui-composer-graph-webgpu-v1/eval-report.json",
+      "requiredAcceptanceSections": [
+        "cpuBaselineVsGpuCandidate",
+        "stageAblation",
+        "currentDefault",
+        "heldOutTaskSet",
+        "interactiveHoldout",
+        "renderedQualityFixtures"
+      ],
+      "promotionMetrics": [
+        "renderedValidity",
+        "renderedQualityScore",
+        "fixedSliceScore",
+        "globalE2EPassRate",
+        "firstPassAccept",
+        "correctionRate",
+        "preferenceScore"
+      ]
+    }
+  },
+  "promotionRules": {
+    "requiresImprovementOverCpuBaseline": true,
+    "requiresNoFixedSliceRegression": true,
+    "requiresGlobalE2EPass": true,
+    "requiresInteractiveHoldoutForUserFacingStages": true,
+    "requiresRenderedQualityForUiComposer": true,
+    "blocksOnSevereRegressionFlags": true
+  },
+  "notes": [
+    "The policy defines what better means. Family gates enforce the presence of the acceptance sections; candidate-specific metrics are read from each eval-report.json.",
+    "GPU family gates remain failing until real GPU artifacts and eval reports exist. That is intentional.",
+    "Interactive-learning thresholds are shared with gate:interactive-learning so shadow-default promotion cannot use different numbers."
+  ]
+}

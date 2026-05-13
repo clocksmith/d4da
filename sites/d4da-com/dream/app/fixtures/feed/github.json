@@ -1,0 +1,23 @@
+{
+  "source": "demo.github",
+  "generatedAt": "2026-02-13T00:00:00.000Z",
+  "events": [
+    {
+      "id": "gh_001",
+      "type": "PushEvent",
+      "repo": "dream/app",
+      "actor": "octo-demo",
+      "createdAt": "2026-02-12T23:10:00.000Z",
+      "summary": "Pushed 3 commits to main."
+    },
+    {
+      "id": "gh_002",
+      "type": "IssuesEvent",
+      "repo": "dream/app",
+      "actor": "octo-demo",
+      "createdAt": "2026-02-12T23:30:00.000Z",
+      "summary": "Opened issue: offline pack reader polish."
+    }
+  ]
+}
+

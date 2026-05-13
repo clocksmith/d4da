@@ -1,0 +1,57 @@
+{
+  "componentId": "physicssandbox.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Physicssandbox Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a physicssandbox output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "physicssandbox",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "3f55629354d08c31e9a345ec141e09e31443ba954a47e858fead695ea1a5ded3"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "physicssandbox.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "physicssandbox.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Share.Handoff"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "effect:Share.Handoff",
+    "namespace:handoff",
+    "namespace:physicssandbox",
+    "object:handoff",
+    "object:physicssandbox",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:physicssandbox"
+  ]
+}

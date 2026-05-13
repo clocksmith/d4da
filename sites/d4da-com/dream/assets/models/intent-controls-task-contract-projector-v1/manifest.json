@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "manifestVersion": "intent-projector.manifest.v1",
+  "modelId": "intent-controls-task-contract-projector-v1",
+  "modelType": "task_contract_projection_head",
+  "headRole": "intent_projector",
+  "modelFamily": "intent-posterior",
+  "modelFamilyVersion": "v0",
+  "runtimeKind": "bounded_readout_task_contract_projector",
+  "providerKind": "intentProjectorProvider.project",
+  "artifactClass": "runtime-model",
+  "artifactStatus": "shipped",
+  "modelHash": {
+    "alg": "sha256",
+    "hex": "80d2226d25e3e9da2d044cad5631a4cf4f24a76ebd77e332c2c5b8a12591ce47"
+  },
+  "createdAt": "2026-04-29T00:00:00.000Z",
+  "files": {
+    "weights": {
+      "path": "weights.json",
+      "sha256": "80d2226d25e3e9da2d044cad5631a4cf4f24a76ebd77e332c2c5b8a12591ce47"
+    },
+    "projectorConfig": {
+      "path": "projector-config.json",
+      "sha256": "721a7d3ed764e9dc8b363a18f4d21c94790c69f6ca404308e00f9f43033c0abc"
+    }
+  },
+  "acceptance": {
+    "gateId": "intent-controls-task-contract-projector-v1.acceptance.v0",
+    "acceptanceSummaryPath": "assets/training/energy/intent-posterior/eval/intent-projector-acceptance.summary.v0.json",
+    "acceptanceSummarySha256": "d41fa38ba5d2af9369e8a4e522eeb83a462f6b66b687d068442074d50a49d361"
+  },
+  "requiredHashFields": [
+    "manifest.sha256",
+    "weights.sha256",
+    "projectorConfig.sha256",
+    "acceptanceSummary.sha256"
+  ],
+  "note": "Locked manifest emitted by scripts/train-intent-projector.js. requiredHashFields below match pipeline-config artifactManifestExpectation."
+}

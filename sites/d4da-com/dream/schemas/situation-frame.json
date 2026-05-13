@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/situation-frame.json",
+  "title": "SituationFrame",
+  "description": "Local ambient context snapshot used to derive micro-experience opportunities. SituationFrame can inform intent projection, but it does not grant effect authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "frameId",
+    "createdAt",
+    "sourceMode",
+    "userIntent",
+    "localTime",
+    "environment",
+    "contextStreams",
+    "provenance",
+    "frameHash"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "number" },
+    "frameId": { "type": "string", "minLength": 4 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "sourceMode": { "type": "string", "enum": ["local_ambient", "explicit", "replay"] },
+    "userIntent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["present", "text", "textHash"],
+      "properties": {
+        "present": { "type": "boolean" },
+        "text": { "type": "string" },
+        "textHash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "localTime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["iso", "timezone", "hour", "dayOfWeek", "partOfDay", "isWeekend"],
+      "properties": {
+        "iso": { "type": "string" },
+        "timezone": { "type": "string" },
+        "hour": { "type": "integer", "minimum": 0, "maximum": 23 },
+        "dayOfWeek": { "type": "integer", "minimum": 0, "maximum": 6 },
+        "partOfDay": { "type": "string", "enum": ["morning", "afternoon", "evening", "night"] },
+        "isWeekend": { "type": "boolean" }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "contextStreams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["streamId", "kind", "sourceId", "observedAt", "valueHash", "summary"],
+        "properties": {
+          "streamId": { "type": "string" },
+          "kind": { "type": "string" },
+          "sourceId": { "type": "string" },
+          "observedAt": { "type": ["string", "null"] },
+          "valueHash": { "$ref": "#/$defs/hashRef" },
+          "summary": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "personalState": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "activeArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "title", "sourceId", "valueHash"],
+      "properties": {
+        "kind": { "type": "string" },
+        "title": { "type": ["string", "null"] },
+        "sourceId": { "type": "string" },
+        "valueHash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["localOnly", "sources"],
+      "properties": {
+        "localOnly": { "type": "boolean" },
+        "sources": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "frameHash": { "$ref": "#/$defs/hashRef" }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

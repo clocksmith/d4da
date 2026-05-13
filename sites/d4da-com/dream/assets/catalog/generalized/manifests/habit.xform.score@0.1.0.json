@@ -1,0 +1,62 @@
+{
+  "componentId": "habit.xform.score",
+  "version": "0.1.0",
+  "displayName": "Habit Score",
+  "role": "xform.score",
+  "description": "Scores habit signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "habit",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8cd4846ad486662881e0b3549685cc453a02272499197239991d3fc551abab66"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "habit.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "habit.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:habit",
+    "object:habit",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:habit",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

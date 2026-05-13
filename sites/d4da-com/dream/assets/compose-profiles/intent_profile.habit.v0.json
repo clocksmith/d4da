@@ -1,0 +1,57 @@
+{
+  "profileId": "intent_profile.habit.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:habit.track.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "track",
+    "log",
+    "build"
+  ],
+  "activatesByObjectTypes": [
+    "habit",
+    "streak",
+    "routine"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "habit.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "habit.xform.score",
+      "boost": 0.5
+    },
+    {
+      "componentId": "habit.state.track",
+      "boost": 0.5
+    },
+    {
+      "componentId": "habit.planner.compose",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "habit.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "habit.source.collect",
+    "habit.xform.score",
+    "habit.state.track",
+    "habit.planner.compose"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "bb8e7c1fd2f4c4819d6131926feae072e72010271458423e708931118a2a2dad"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the habit family. Compose-time injection only."
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "componentId": "gamesnight.source.collect",
+  "version": "0.1.0",
+  "displayName": "Gamesnight Source Collect",
+  "role": "source.collect",
+  "description": "Collects gamesnight inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "gamesnight",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "16178be2cee9e42d0c10a1647c9f132600ff251b8027a93543640cc570ae4ee1"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "gamesnight.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Store.Read",
+    "namespace:gamesnight",
+    "object:gamesnight",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:gamesnight",
+    "tag:source"
+  ]
+}

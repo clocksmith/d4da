@@ -1,0 +1,55 @@
+{
+  "componentId": "state.habit.streaks",
+  "version": "0.1.0",
+  "displayName": "Habit Streaks",
+  "description": "Tracks streak state from habit metrics and writes streak checkpoints.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "state",
+    "habit",
+    "streaks"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "5131f5d976c9afb771d71dbd0e4b5bb3274623b6f9e9b8e411c43dee4d8a597b"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "metrics",
+      "direction": "in",
+      "type": "habit.metrics.v0"
+    },
+    {
+      "portId": "streaks",
+      "direction": "out",
+      "type": "streaks.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:habit",
+    "namespace:streaks",
+    "object:habit",
+    "object:streaks",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:habit",
+    "tag:state",
+    "tag:streaks"
+  ]
+}

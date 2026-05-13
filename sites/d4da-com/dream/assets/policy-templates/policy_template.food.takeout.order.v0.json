@@ -1,0 +1,213 @@
+{
+  "policyId": "policy_template.food.takeout.order.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "deny_with_listed_allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 262144,
+    "maxFetchPerMinute": 30
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Clipboard_Read",
+      "description": "Allow Clipboard.Read for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Clipboard.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Directory_Pick",
+      "description": "Allow Directory.Pick for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Directory.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Display_Wake",
+      "description": "Allow Display.Wake for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Display.Wake"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.File_DragDrop",
+      "description": "Allow File.DragDrop for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "File.DragDrop"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.File_Handle",
+      "description": "Allow File.Handle for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "File.Handle"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.File_Save",
+      "description": "Allow File.Save for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "File.Save"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Notify_System",
+      "description": "Allow Notify.System for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Notify.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Pack_Build",
+      "description": "Allow Pack.Build for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Pack.Build"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Pay_Request",
+      "description": "Allow Pay.Request for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Pay.Request"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Protocol_Register",
+      "description": "Allow Protocol.Register for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Protocol.Register"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Speech_Speak",
+      "description": "Allow Speech.Speak for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Speech.Speak"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:food.takeout.order.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:food.takeout.order.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:food.takeout.order",
+    "riskClass": "high",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.SpeechRecognize",
+      "Clipboard.Read",
+      "Compute.Run",
+      "Directory.Pick",
+      "Display.Wake",
+      "File.DragDrop",
+      "File.Handle",
+      "File.Save",
+      "Net.Fetch",
+      "Notify.System",
+      "Pack.Build",
+      "Pay.Request",
+      "Protocol.Register",
+      "Speech.Speak",
+      "Store.Read",
+      "Store.Write"
+    ],
+    "intentTypeId": "food.takeout.order",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "74437bdb0f5a55286f20dd92d7bdb9454bc364752d40295930d3f60b3680d1d5"
+    }
+  }
+}

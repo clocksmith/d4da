@@ -1,0 +1,21 @@
+{
+  "profileId": "grid.v0",
+  "version": "0.0.1",
+  "extends": {
+    "profileId": "plasma-core.v0",
+    "version": "0.0.1"
+  },
+  "description": "Grid deployment profile for semantic scene composition and WebGPU render materialization.",
+  "requiredCapabilities": [
+    "scene.intent_project",
+    "scene.semantic_decompose",
+    "scene.primitive_select",
+    "scene.graph_compose",
+    "scene.style_condition",
+    "scene.spec_validate",
+    "scene.webgpu_render"
+  ],
+  "optionalCapabilities": [
+    "distributed.compute"
+  ]
+}

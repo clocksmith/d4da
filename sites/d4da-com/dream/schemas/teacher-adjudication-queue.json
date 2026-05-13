@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/teacher-adjudication-queue.json",
+  "title": "TeacherAdjudicationQueueRow",
+  "description": "One JSONL item queued for an adjudicator teacher. Consensus and disagreement items both require an adjudicator response before promotion or human review output.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "queueVersion", "queueId", "planId", "batchId", "requestId", "stageId", "kind", "createdAt", "source", "sourceWindowHash", "promptHash", "request", "teacherVotes", "voteSummary", "adjudicator"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "queueVersion": { "type": "string", "const": "dream.teacher-adjudication.queue.v0" },
+    "queueId": { "type": "string", "minLength": 8 },
+    "planId": { "type": "string", "minLength": 1 },
+    "batchId": { "type": "string", "minLength": 8 },
+    "requestId": { "type": "string", "minLength": 8 },
+    "stageId": { "$ref": "#/$defs/stageId" },
+    "kind": { "type": "string", "enum": ["confirm_consensus", "resolve_disagreement"] },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "source": { "$ref": "#/$defs/sourceRef" },
+    "sourceWindowHash": { "$ref": "#/$defs/hashRef" },
+    "promptHash": { "$ref": "#/$defs/hashRef" },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input", "expectedOutput"],
+      "properties": {
+        "input": { "type": "object" },
+        "expectedOutput": { "type": "object" }
+      }
+    },
+    "teacherVotes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/teacherVote" }
+    },
+    "voteSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["primaryCount", "distinctOutputCount", "outputHashCounts"],
+      "properties": {
+        "primaryCount": { "type": "integer", "minimum": 1 },
+        "distinctOutputCount": { "type": "integer", "minimum": 1 },
+        "outputHashCounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["outputHash", "count"],
+            "properties": {
+              "outputHash": { "$ref": "#/$defs/hashRef" },
+              "count": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "adjudicator": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["instructions"],
+      "properties": {
+        "instructions": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "stageId": {
+      "type": "string",
+      "enum": ["rerank", "intent_projector", "bridge", "synthesis", "compose", "ui_compose", "ui_energy", "repair"]
+    },
+    "sourceRef": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["sourceKind", "sourceId", "sourceHash"],
+      "properties": {
+        "sourceKind": { "type": "string" },
+        "sourceId": { "type": "string" },
+        "sourceHash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "teacherVote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "teacherId", "providerKind", "responseHash", "output", "outputHash"],
+      "properties": {
+        "role": { "type": "string", "const": "primary" },
+        "teacherId": { "type": "string" },
+        "modelId": { "type": "string" },
+        "providerKind": { "type": "string" },
+        "runId": { "type": "string" },
+        "responseHash": { "$ref": "#/$defs/hashRef" },
+        "createdAt": { "type": "string" },
+        "output": { "type": "object" },
+        "outputHash": { "$ref": "#/$defs/hashRef" },
+        "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "rationale": { "type": "string" }
+      }
+    },
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "primitiveId": "layout.grid",
+  "version": "0.1.0",
+  "displayName": "Grid Layout",
+  "description": "CSS grid container.",
+  "tags": [
+    "layout"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "4b82a5852f6f14346ab3a5167900a14b0e8c365144fd4302ff4ab2f6949a1bf1"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "description": "Number of grid columns.",
+          "default": 2,
+          "minimum": 1
+        },
+        "gap": {
+          "type": "number",
+          "description": "Gap between grid cells in pixels.",
+          "default": 8
+        },
+        "minColWidth": {
+          "type": "number",
+          "description": "Minimum column width in pixels.",
+          "default": 120,
+          "minimum": 0
+        }
+      }
+    },
+    "defaults": {
+      "columns": 2,
+      "gap": 8,
+      "minColWidth": 120
+    }
+  }
+}

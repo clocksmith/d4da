@@ -1,0 +1,57 @@
+{
+  "componentId": "shopping.source.collect",
+  "version": "0.1.0",
+  "displayName": "Shopping Source Collect",
+  "role": "source.collect",
+  "description": "Collects shopping inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "shopping",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "5a88e48fbff10db40151838eb49d9274278db88be4067443d9640bcc51795ed3"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "shopping.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Read",
+    "namespace:shopping",
+    "object:shopping",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:shopping",
+    "tag:source"
+  ]
+}

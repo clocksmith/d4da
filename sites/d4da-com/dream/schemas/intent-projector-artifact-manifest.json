@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dream.local/schemas/intent-projector-artifact-manifest.json",
+  "title": "Dream Intent Projector Artifact Manifest",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schemaVersion",
+    "manifestVersion",
+    "modelId",
+    "modelType",
+    "headRole",
+    "modelFamily",
+    "runtimeKind",
+    "providerKind",
+    "artifactClass",
+    "artifactStatus",
+    "modelHash",
+    "files",
+    "acceptance",
+    "requiredHashFields"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "manifestVersion": { "type": "string", "minLength": 1 },
+    "modelId": { "const": "intent-controls-task-contract-projector-v1" },
+    "modelType": { "const": "task_contract_projection_head" },
+    "headRole": { "const": "intent_projector" },
+    "modelFamily": { "const": "intent-posterior" },
+    "modelFamilyVersion": { "type": "string", "minLength": 1 },
+    "runtimeKind": { "const": "bounded_readout_task_contract_projector" },
+    "providerKind": { "const": "intentProjectorProvider.project" },
+    "artifactClass": { "const": "runtime-model" },
+    "artifactStatus": { "enum": ["shipped"] },
+    "modelHash": { "$ref": "#/$defs/hashRef" },
+    "createdAt": { "type": "string", "minLength": 1 },
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["weights", "projectorConfig"],
+      "properties": {
+        "weights": { "$ref": "#/$defs/fileRef" },
+        "projectorConfig": { "$ref": "#/$defs/fileRef" }
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gateId", "acceptanceSummaryPath", "acceptanceSummarySha256"],
+      "properties": {
+        "gateId": { "const": "intent-controls-task-contract-projector-v1.acceptance.v0" },
+        "acceptanceSummaryPath": { "type": "string", "minLength": 1 },
+        "acceptanceSummarySha256": { "$ref": "#/$defs/sha256Hex" }
+      }
+    },
+    "requiredHashFields": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "minItems": 4,
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "sha256Hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "const": "sha256" },
+        "hex": { "$ref": "#/$defs/sha256Hex" }
+      }
+    },
+    "fileRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "$ref": "#/$defs/sha256Hex" }
+      }
+    }
+  }
+}

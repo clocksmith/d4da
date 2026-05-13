@@ -1,0 +1,27 @@
+{
+  "intentText": "Plan a broad set of options with multiple viable paths.",
+  "nowIso": "2026-02-24T12:10:00.000Z",
+  "origin": "https://example.test",
+  "policy": {
+    "policyId": "compose-ebrm-golden",
+    "version": "0.1.0",
+    "modes": { "execution": "interactive", "network": "allowlist" },
+    "allowlists": {
+      "origins": ["https://example.test"],
+      "storageNamespaces": ["data", "cache", "preferences", "session", "audit", "offline", "routing"]
+    },
+    "limits": { "maxWriteBytes": 2097152 },
+    "rules": [{ "ruleId": "notify.allow", "when": { "effectType": "Notify" }, "action": "allow" }]
+  },
+  "priors": {
+    "priorsId": "priors_compose_golden_003",
+    "baseScore": 100,
+    "useCatalogSlice": 120
+  },
+  "modelSource": "assets/models/ebrm-linear-v0/model.json",
+  "searchProfile": "auto",
+  "maxCandidates": 18,
+  "maxSteps": 6,
+  "stableFrames": 4,
+  "sampleFrames": 6
+}

@@ -1,0 +1,50 @@
+{
+  "primitiveId": "feedback.status-row",
+  "version": "0.1.0",
+  "displayName": "Status Row",
+  "description": "Status indicator row.",
+  "tags": [
+    "feedback"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "364de7248ab15606e9c2d2a971ee726fed3d88b98485bf0c0e5c43e4d50ddc3a"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Status label.",
+          "default": ""
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "warning",
+            "error",
+            "pending"
+          ],
+          "description": "Status level.",
+          "default": "ok"
+        },
+        "detail": {
+          "type": "string",
+          "description": "Additional status detail.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "label": "",
+      "status": "ok",
+      "detail": ""
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "profileId": "intent_profile.crm.relationship.track.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:crm.relationship.track"
+  ],
+  "activatesByGoalVerbs": [
+    "contact",
+    "log",
+    "remind",
+    "track"
+  ],
+  "activatesByObjectTypes": [
+    "contact",
+    "crm",
+    "customer",
+    "lead"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "crm.state.track",
+      "boost": 0.5
+    },
+    {
+      "componentId": "state.crm.followup",
+      "boost": 0.465
+    },
+    {
+      "componentId": "crm.source.collect",
+      "boost": 0.43
+    },
+    {
+      "componentId": "crm.xform.extract",
+      "boost": 0.395
+    },
+    {
+      "componentId": "crm.xform.score",
+      "boost": 0.36
+    },
+    {
+      "componentId": "voicememo.source.collect",
+      "boost": 0.325
+    },
+    {
+      "componentId": "crm.action.handoff",
+      "boost": 0.29
+    },
+    {
+      "componentId": "crm.planner.compose",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "crm."
+    ]
+  },
+  "requiredComponents": [
+    "crm.state.track",
+    "state.crm.followup",
+    "crm.source.collect",
+    "crm.xform.extract"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "2a827ca1d6b58090301eae49074d944250c978b91fc3bc7dacb2e566fbe5982e"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:crm.relationship.track; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

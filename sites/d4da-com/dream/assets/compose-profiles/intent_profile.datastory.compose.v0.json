@@ -1,0 +1,74 @@
+{
+  "profileId": "intent_profile.datastory.compose.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:datastory.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "chart",
+    "narrate",
+    "present",
+    "tell"
+  ],
+  "activatesByObjectTypes": [
+    "chart",
+    "data",
+    "report",
+    "story"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "datastory.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "datastory.xform.score",
+      "boost": 0.465
+    },
+    {
+      "componentId": "data.import",
+      "boost": 0.43
+    },
+    {
+      "componentId": "datastory.source.collect",
+      "boost": 0.395
+    },
+    {
+      "componentId": "captions.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "creator.xform.extract",
+      "boost": 0.325
+    },
+    {
+      "componentId": "datastory.planner.compose",
+      "boost": 0.29
+    },
+    {
+      "componentId": "expense.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "data.",
+      "datastory."
+    ]
+  },
+  "requiredComponents": [
+    "datastory.xform.extract",
+    "datastory.xform.score",
+    "data.import",
+    "datastory.source.collect"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "3b0307bd8c04689f0afef92f47685c417d401d51c11eab2f32db142392635b92"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:datastory.compose; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

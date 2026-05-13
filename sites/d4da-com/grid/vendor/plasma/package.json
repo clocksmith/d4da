@@ -1,0 +1,22 @@
+{
+  "name": "@deco/plasma",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Contract-first substrate for deterministic artifact and compute boundaries.",
+  "exports": {
+    ".": "./src/index.js",
+    "./artifacts": "./src/artifacts/index.js",
+    "./contracts": "./src/contracts/index.js",
+    "./profiles": "./src/profiles/index.js",
+    "./runtime": "./src/runtime/index.js",
+    "./network/canonical": "./src/network/canonical.js",
+    "./network/hash": "./src/network/hash.js"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

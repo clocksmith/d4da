@@ -1,0 +1,62 @@
+{
+  "componentId": "state.rsvp.tracker",
+  "version": "0.1.0",
+  "displayName": "RSVP Tracker",
+  "description": "Tracks RSVP responses and sends reminders for pending contacts.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "state",
+    "rsvp"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "241aafb5878f9ab8daf3620ea31eb588c8542d31f81c293ca6d6e5f7dab4097d"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "contacts",
+      "direction": "in",
+      "type": "contacts.v0"
+    },
+    {
+      "portId": "draft",
+      "direction": "in",
+      "type": "message.draft.v0"
+    },
+    {
+      "portId": "rsvps",
+      "direction": "out",
+      "type": "rsvp.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Store.Write",
+    "namespace:rsvp",
+    "namespace:tracker",
+    "object:rsvp",
+    "object:tracker",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:rsvp",
+    "tag:state"
+  ]
+}

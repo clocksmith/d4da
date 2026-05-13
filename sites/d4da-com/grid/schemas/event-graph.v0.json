@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grid://schemas/event-graph.v0.json",
+  "title": "Grid Event Graph",
+  "type": "object",
+  "required": ["version", "graphVersion", "events", "edges"],
+  "additionalProperties": true,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "graphVersion": { "type": "string", "minLength": 1 },
+    "events": { "type": "array" },
+    "edges": { "type": "array" }
+  }
+}

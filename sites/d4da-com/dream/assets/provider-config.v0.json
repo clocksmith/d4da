@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "providerConfigId": "provider-config.v0",
+  "providers": [
+    {
+      "providerId": "dropbox",
+      "displayName": "Dropbox",
+      "path": "assets/auth-providers/dropbox.json",
+      "resourceCount": 3,
+      "configHash": {
+        "alg": "sha256",
+        "hex": "8523de68856ccc1b3129db31e23c843df1dd2a75b4abce5e73f941cf1ef2a83b"
+      }
+    },
+    {
+      "providerId": "github",
+      "displayName": "GitHub",
+      "path": "assets/auth-providers/github.json",
+      "resourceCount": 3,
+      "configHash": {
+        "alg": "sha256",
+        "hex": "0e129100b1cb20e7ff1bbfb110d6097a3b4ff9d8f4e7aac179aa85ed5012573b"
+      }
+    },
+    {
+      "providerId": "google",
+      "displayName": "Google",
+      "path": "assets/auth-providers/google.json",
+      "resourceCount": 3,
+      "configHash": {
+        "alg": "sha256",
+        "hex": "9af86605317bd007bf379efa22c49cf990988b62d0cabe742c6e2cf9610e63c6"
+      }
+    },
+    {
+      "providerId": "linear",
+      "displayName": "Linear",
+      "path": "assets/auth-providers/linear.json",
+      "resourceCount": 2,
+      "configHash": {
+        "alg": "sha256",
+        "hex": "d3554b57b4c9771ec4da80d081c8103c26d151d901fd5a7e55e3726903f5ff6b"
+      }
+    },
+    {
+      "providerId": "microsoft365",
+      "displayName": "Microsoft 365",
+      "path": "assets/auth-providers/microsoft365.json",
+      "resourceCount": 4,
+      "configHash": {
+        "alg": "sha256",
+        "hex": "e4a509bbece1e6d75754a9c02ebbb35fba1f708eeeff8d89ffbee626a95450cf"
+      }
+    },
+    {
+      "providerId": "notion",
+      "displayName": "Notion",
+      "path": "assets/auth-providers/notion.json",
+      "resourceCount": 3,
+      "configHash": {
+        "alg": "sha256",
+        "hex": "11bbeade48ca2880962f102365ee3664512befe4448b9234272b5144dfddc022"
+      }
+    },
+    {
+      "providerId": "plaid",
+      "displayName": "Plaid (production)",
+      "path": "assets/auth-providers/plaid.json",
+      "resourceCount": 3,
+      "configHash": {
+        "alg": "sha256",
+        "hex": "b8f6ae25459abc56fd3aca22e77cde11109e3c306e696e9730f0020a9d801ec0"
+      }
+    },
+    {
+      "providerId": "slack",
+      "displayName": "Slack",
+      "path": "assets/auth-providers/slack.json",
+      "resourceCount": 3,
+      "configHash": {
+        "alg": "sha256",
+        "hex": "190f0e601fc2931c0a6fb772fb102e4708a8b320328be608fb5f496565d10b8b"
+      }
+    },
+    {
+      "providerId": "spotify",
+      "displayName": "Spotify",
+      "path": "assets/auth-providers/spotify.json",
+      "resourceCount": 4,
+      "configHash": {
+        "alg": "sha256",
+        "hex": "b230a42c5bfa1da8afe8f52220ed03e0124cfe3ead7718e32a5a4f16d9d413be"
+      }
+    },
+    {
+      "providerId": "stripe",
+      "displayName": "Stripe",
+      "path": "assets/auth-providers/stripe.json",
+      "resourceCount": 3,
+      "configHash": {
+        "alg": "sha256",
+        "hex": "3c89d200737464371455fbd045533c60624364816ffaca04a0a3a035edbdfd43"
+      }
+    },
+    {
+      "providerId": "web",
+      "displayName": "Web",
+      "path": "assets/auth-providers/web.json",
+      "resourceCount": 8,
+      "configHash": {
+        "alg": "sha256",
+        "hex": "2b13877a1a9376e8a15731083425295ffd3f2219a15d79d90a1ce44227218cff"
+      }
+    }
+  ],
+  "provenance": {
+    "source": "assets/auth-providers/*.json",
+    "providerCount": 11,
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "8e09a8e88c7224fb46e801d7846d2ca2b5abf58a74fad99222140b4f060b3c9e"
+    }
+  }
+}

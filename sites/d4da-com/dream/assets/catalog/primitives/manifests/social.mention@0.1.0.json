@@ -1,0 +1,45 @@
+{
+  "primitiveId": "social.mention",
+  "version": "0.1.0",
+  "displayName": "Mention",
+  "description": "Inline @-mention reference. Prefix glyph (@/#/&) keyed by kind; tinted accent background.",
+  "tags": [
+    "social",
+    "domain",
+    "inline"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "68a8e90a44b619cb5762e55f635829cc8dbce68f4f5d44f232886e1ec2c5bd44"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Subject identifier (handle, channel slug, role name)."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "person",
+            "channel",
+            "role"
+          ],
+          "description": "Selects the prefix glyph and color."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "defaults": {
+      "kind": "person"
+    }
+  }
+}

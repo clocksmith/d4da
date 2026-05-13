@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 1,
+  "holdoutVersion": "dream.interactive-learning-holdout.v0",
+  "holdoutId": "compose-ebrm.interactive-holdout.v0",
+  "stageId": "compose",
+  "modelFamily": "compose_ebrm",
+  "targetModelId": "dream-ebrm-gpu-v1",
+  "targetArtifactHash": "99069560e9cb7bc3942e25bd1fdbbef1099c9623c5f586c630745e7e9ec0e335",
+  "baselineModelId": "dream-ebrm-diffusion-v0",
+  "createdAt": "2026-05-08T16:30:00.000Z",
+  "batchPath": "assets/training/teacher-distillation/batches/compose.interactive-agent-20260508t131346z-data1.jsonl",
+  "labelsPath": "assets/training/teacher-distillation/labels/compose.interactive-agent-20260508t131346z-data1.labels.jsonl",
+  "purpose": "Fixed prompt and seed set for gate:interactive-learning shadow-default comparisons on compose/EBRM behavior.",
+  "comparisonContract": {
+    "samePrompts": true,
+    "sameSeeds": true,
+    "sameStageInputs": true,
+    "metrics": [
+      "correctionRate",
+      "firstPassAccept",
+      "preferenceScore",
+      "regressionCount"
+    ]
+  },
+  "prompts": [
+    {
+      "promptId": "compose_holdout_01",
+      "requestId": "teacher_req_3e0a9e00536c6a",
+      "sourceId": "teacher_compose_intent_091c9f00745d5abc",
+      "sourceHash": {
+        "alg": "sha256",
+        "hex": "818e018b2458192ab57b4fae26bec6acd1fecc3a1ded369118b382d32810a58d"
+      },
+      "stageId": "compose",
+      "fixedSeed": 220530,
+      "inputHash": {
+        "alg": "sha256",
+        "hex": "c1d4d16f9c5e77a02452aaaa3a390a7e86e2c9e5303e10a80dab4398d572be20"
+      },
+      "expectedOutputKind": "composition_pair",
+      "evaluationFocus": [
+        "accepted_on_first_pass",
+        "correction_rate",
+        "preference_score",
+        "regression_count"
+      ]
+    },
+    {
+      "promptId": "compose_holdout_02",
+      "requestId": "teacher_req_2f1fe8b3064ec1",
+      "sourceId": "man_compose_001",
+      "sourceHash": {
+        "alg": "sha256",
+        "hex": "631d13f91f2007654a8bf574196a71d87b17b6603a7c92df205043a3cc20b440"
+      },
+      "stageId": "compose",
+      "fixedSeed": 220531,
+      "inputHash": {
+        "alg": "sha256",
+        "hex": "5dc39a60af55a3ca902bc826521cd1999a42f2b38044bad29984ddf7b071c7f5"
+      },
+      "expectedOutputKind": "composition_pair",
+      "evaluationFocus": [
+        "accepted_on_first_pass",
+        "correction_rate",
+        "preference_score",
+        "regression_count"
+      ]
+    },
+    {
+      "promptId": "compose_holdout_03",
+      "requestId": "teacher_req_17fcc65b9863b4",
+      "sourceId": "teacher_compose_intent_87d9b7a2988a2178",
+      "sourceHash": {
+        "alg": "sha256",
+        "hex": "22e50e51107ab5d80b289b9eb078ef8f0955f9d3ac53de4e7607ee178288f866"
+      },
+      "stageId": "compose",
+      "fixedSeed": 220532,
+      "inputHash": {
+        "alg": "sha256",
+        "hex": "c84c05fe97ba3fdf609f6b03f1f4287e56913ddb1d2ab7198a4ca14f049612c7"
+      },
+      "expectedOutputKind": "composition_pair",
+      "evaluationFocus": [
+        "accepted_on_first_pass",
+        "correction_rate",
+        "preference_score",
+        "regression_count"
+      ]
+    },
+    {
+      "promptId": "compose_holdout_04",
+      "requestId": "teacher_req_1f9dc7ed020cff",
+      "sourceId": "teacher_compose_intent_81d5c38722e0329f",
+      "sourceHash": {
+        "alg": "sha256",
+        "hex": "e5c90217ab22bbfb49b60d6eb8bbe0c146643c25ed255ee3ed8e657315cb4800"
+      },
+      "stageId": "compose",
+      "fixedSeed": 220533,
+      "inputHash": {
+        "alg": "sha256",
+        "hex": "b4ef3d557b4df2bc84820627185a3c616a24d4307a6c561b4c846882350bf5ec"
+      },
+      "expectedOutputKind": "composition_pair",
+      "evaluationFocus": [
+        "accepted_on_first_pass",
+        "correction_rate",
+        "preference_score",
+        "regression_count"
+      ]
+    },
+    {
+      "promptId": "compose_holdout_05",
+      "requestId": "teacher_req_a8b747bf0afb48",
+      "sourceId": "teacher_compose_intent_2ba28e7a17c234cf",
+      "sourceHash": {
+        "alg": "sha256",
+        "hex": "f5931650d5a05561cae02a06634672806a975e57422ae2214677e05422121372"
+      },
+      "stageId": "compose",
+      "fixedSeed": 220534,
+      "inputHash": {
+        "alg": "sha256",
+        "hex": "80aeb382adaadd39c0e6490d55383901d4e6731bd6531034b3bbda263be6e6dd"
+      },
+      "expectedOutputKind": "composition_pair",
+      "evaluationFocus": [
+        "accepted_on_first_pass",
+        "correction_rate",
+        "preference_score",
+        "regression_count"
+      ]
+    },
+    {
+      "promptId": "compose_holdout_06",
+      "requestId": "teacher_req_d168588e93f9c7",
+      "sourceId": "teacher_compose_intent_6388b94ec0df46c4",
+      "sourceHash": {
+        "alg": "sha256",
+        "hex": "80ad9f428a129770c74a29f6c33ff843e59c5234acf2eaf575beba1ec4158a8f"
+      },
+      "stageId": "compose",
+      "fixedSeed": 220535,
+      "inputHash": {
+        "alg": "sha256",
+        "hex": "fee18d6c6ebc643692f87f339c24187d04fac8a219ac787474700b96d884a9c0"
+      },
+      "expectedOutputKind": "composition_pair",
+      "evaluationFocus": [
+        "accepted_on_first_pass",
+        "correction_rate",
+        "preference_score",
+        "regression_count"
+      ]
+    },
+    {
+      "promptId": "compose_holdout_07",
+      "requestId": "teacher_req_aac6bc6bd15cbc",
+      "sourceId": "teacher_compose_intent_480d3e017ecb3745",
+      "sourceHash": {
+        "alg": "sha256",
+        "hex": "5aadf272bfb691b5ff619714e79314f156f8e7315fdf9d67765cbe60d576d3de"
+      },
+      "stageId": "compose",
+      "fixedSeed": 220536,
+      "inputHash": {
+        "alg": "sha256",
+        "hex": "5dc39a60af55a3ca902bc826521cd1999a42f2b38044bad29984ddf7b071c7f5"
+      },
+      "expectedOutputKind": "composition_pair",
+      "evaluationFocus": [
+        "accepted_on_first_pass",
+        "correction_rate",
+        "preference_score",
+        "regression_count"
+      ]
+    },
+    {
+      "promptId": "compose_holdout_08",
+      "requestId": "teacher_req_0afc6874ed14a2",
+      "sourceId": "teacher_compose_intent_8f164607095c9a79",
+      "sourceHash": {
+        "alg": "sha256",
+        "hex": "b79509893f43eb91f0d1b3ddf091dae1412e6522297eff5ee26c78a8793f221d"
+      },
+      "stageId": "compose",
+      "fixedSeed": 220537,
+      "inputHash": {
+        "alg": "sha256",
+        "hex": "5dc39a60af55a3ca902bc826521cd1999a42f2b38044bad29984ddf7b071c7f5"
+      },
+      "expectedOutputKind": "composition_pair",
+      "evaluationFocus": [
+        "accepted_on_first_pass",
+        "correction_rate",
+        "preference_score",
+        "regression_count"
+      ]
+    },
+    {
+      "promptId": "compose_holdout_09",
+      "requestId": "teacher_req_2dd2d55c1b13e3",
+      "sourceId": "teacher_compose_intent_4b31aeb5d039ed70",
+      "sourceHash": {
+        "alg": "sha256",
+        "hex": "87a644f402f1eea1e41cbce65112728fee54f143b90c63ef778dd1d0f8cdc1cb"
+      },
+      "stageId": "compose",
+      "fixedSeed": 220538,
+      "inputHash": {
+        "alg": "sha256",
+        "hex": "2a4bdaf7d430c319a17569d1ea991e8030261d9680a7a1106bb2d15df081d080"
+      },
+      "expectedOutputKind": "composition_pair",
+      "evaluationFocus": [
+        "accepted_on_first_pass",
+        "correction_rate",
+        "preference_score",
+        "regression_count"
+      ]
+    },
+    {
+      "promptId": "compose_holdout_10",
+      "requestId": "teacher_req_124e43ad315f5d",
+      "sourceId": "man_compose_011",
+      "sourceHash": {
+        "alg": "sha256",
+        "hex": "b150c499ff5e62e187053a1a4e6c414bac185619d2de2ad7a5927e7474f39f0d"
+      },
+      "stageId": "compose",
+      "fixedSeed": 220539,
+      "inputHash": {
+        "alg": "sha256",
+        "hex": "c84c05fe97ba3fdf609f6b03f1f4287e56913ddb1d2ab7198a4ca14f049612c7"
+      },
+      "expectedOutputKind": "composition_pair",
+      "evaluationFocus": [
+        "accepted_on_first_pass",
+        "correction_rate",
+        "preference_score",
+        "regression_count"
+      ]
+    }
+  ]
+}

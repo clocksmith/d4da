@@ -1,0 +1,55 @@
+{
+  "componentId": "source.timeseries.fetch",
+  "version": "0.1.0",
+  "displayName": "Time Series Fetch",
+  "description": "Fetches one or more time series from allowlisted origins and emits aligned samples.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "timeseries",
+    "source",
+    "net"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "5b9360993d688da1eebbedf4df87df2abb154d49529b7a3f1270319540e1295c"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "series",
+      "direction": "out",
+      "type": "timeseries.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Net.Fetch",
+    "namespace:fetch",
+    "namespace:timeseries",
+    "object:fetch",
+    "object:timeseries",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:net",
+    "tag:source",
+    "tag:timeseries"
+  ]
+}

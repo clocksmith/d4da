@@ -1,0 +1,47 @@
+{
+  "profileId": "intent_profile.gamesnight.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:gamesnight.plan"
+  ],
+  "activatesByGoalVerbs": [
+    "plan",
+    "games"
+  ],
+  "activatesByObjectTypes": [
+    "game",
+    "games",
+    "night"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "gamesnight.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "gamesnight.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "gamesnight.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "gamesnight."
+  },
+  "requiredComponents": [
+    "gamesnight.source.collect",
+    "gamesnight.planner.compose",
+    "gamesnight.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "bbec84723928b93016f7a2c09ee4226977bd607cf7b324bb2a1fcd9e3cebdd4c"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the gamesnight family."
+  }
+}

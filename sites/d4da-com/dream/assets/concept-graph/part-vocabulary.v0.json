@@ -1,0 +1,2471 @@
+{
+  "schemaVersion": "dream.part_vocabulary.v0",
+  "createdAt": "2026-05-10T00:00:00.000Z",
+  "parts": [
+    {
+      "partId": "archetype:dashboard",
+      "kind": "archetype",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "archetype:decision_board",
+      "kind": "archetype",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "archetype:editor",
+      "kind": "archetype",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "archetype:feed",
+      "kind": "archetype",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "archetype:planner",
+      "kind": "archetype",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "archetype:transactor",
+      "kind": "archetype",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "archetype:viewer",
+      "kind": "archetype",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "archetype:wizard",
+      "kind": "archetype",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "capability:action",
+      "kind": "capability",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "capability:collect",
+      "kind": "capability",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "capability:compose",
+      "kind": "capability",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "capability:extract",
+      "kind": "capability",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "capability:handoff",
+      "kind": "capability",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "capability:location",
+      "kind": "capability",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "capability:notify",
+      "kind": "capability",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "capability:pack",
+      "kind": "capability",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "capability:pay",
+      "kind": "capability",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "capability:plan",
+      "kind": "capability",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "capability:rank",
+      "kind": "capability",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "capability:score",
+      "kind": "capability",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "capability:share",
+      "kind": "capability",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "capability:state",
+      "kind": "capability",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "capability:xform",
+      "kind": "capability",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Auth.Credential",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Auth.Passkey",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Capture.Audio",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Capture.Continuous",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Capture.LiveFrames",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Capture.Photo",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Capture.Screen",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Capture.SpeechRecognize",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Capture.Video",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Clipboard.Read",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Clipboard.Write",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Codec.Decode",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Codec.Encode",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Compute.Run",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Contact.Pick",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Directory.Pick",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Directory.Watch",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Display.Fullscreen",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Display.PictureInPicture",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Display.Wake",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:File.DragDrop",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:File.Handle",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:File.Pick",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:File.Save",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Focus.Watch",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:GPU.Run",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Location.Now",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Net.Fetch",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Notify",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Notify.Badge",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Notify.System",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:OffscreenRender",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Pack.Build",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Pack.Import",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Pay.Request",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Permission.Query",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Protocol.Register",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Provider.Read",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Push.Subscribe",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Sensor.Motion",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Sensor.Orientation",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Share.Handoff",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Share.System",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Speech.Speak",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Storage.Cache",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Storage.IndexedDB",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Storage.Persist",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Store.Read",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Store.Write",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Stream.Broadcast",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Stream.Open",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Stream.Subscribe",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Sync.Background",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Sync.Periodic",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:UI.Patch",
+      "kind": "effect",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "effect:Vibrate.Pulse",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:Visibility.Watch",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "effect:WASM.Run",
+      "kind": "effect",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:availability",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:billsplit",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:booking",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:briefing",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:calendar",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:caption",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:captions",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:categorize",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:chart",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:chat",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:checkout",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:clip",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:cluster",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:commute",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:compare",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:compute",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:constraint",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:contacts",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:couplesnight",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:creator",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:crm",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:daily",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:dailybriefing",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:data",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:datastory",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:decision",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:detect",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:digest",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:draft",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:editor",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:entities",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:eta",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:event",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:eventinvite",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:expense",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:explain",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:export",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:feed",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:fetch",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:find",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:followup",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:friday",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:gamesnight",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:group",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:habit",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:handoff",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:import",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:ingest",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:invite",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:itinerary",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:layout",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:ledger",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:links",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:livefeed",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:location",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:map",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:media",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:message",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:microscheduler",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:monitor",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:movie",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:news",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:notes",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:optimize",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:options",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:overlay",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:pack",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:parking",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:personalfeed",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:physicssandbox",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:podcast",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:poll",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:portfolio",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:predict",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:rank",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:readlater",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:realtime",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:receipt",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:restaurant",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:route",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:rsvp",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:save",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:schedule",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:search",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:shopping",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:stories",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:storyboard",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:streaks",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:studygroup",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:subscription",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:subway",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:summarize",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:sync",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:table",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:takeout",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:thread",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:timeseries",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:timeslot",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:tracker",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:transactions",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:transcript",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:translation",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:travel",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:travelops",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:video",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:view",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:viewer",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:voicememo",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:weather",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:whiteboard",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:workops",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "namespace:workspace",
+      "kind": "namespace",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:action",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:agenda",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:alert",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:anomaly",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:article",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:asset",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:audio",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:availability",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:bill",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:billsplit",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:block",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:board",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:booking",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:briefing",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:calendar",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:caption",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:captions",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:cart",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:categorize",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:chart",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:chat",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:checkout",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:choice",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:clip",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:cluster",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:commute",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:compare",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:compute",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:conditions",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:constraint",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:contact",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:contacts",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:content",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:couple",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:couplesnight",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:creator",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:crm",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:customer",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:daily",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:dailybriefing",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:data",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:dataset",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:datastory",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:date",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:decision",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:deck",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:delivery",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:detect",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:digest",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:dinner",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:draft",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:editor",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:entities",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:episode",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:eta",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:event",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:eventinvite",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:expense",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:explain",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:export",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:feed",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:fetch",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:find",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:flashcard",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:flyer",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:followup",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:food",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:forecast",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:friday",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:game",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:games",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:gamesnight",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:grocery",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:group",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:habit",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:handoff",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:headline",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:holding",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:import",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:ingest",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:invite",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:itinerary",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:language",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:layout",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:lead",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:ledger",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:links",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:list",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:live",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:live_audio",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:livefeed",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:locale",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:location",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:lot",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:map",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:media",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:meeting",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:memo",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:message",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:meter",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:microapp",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:microscheduler",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:monitor",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:movie",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:news",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:night",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:note",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:notes",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:optimize",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:option",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:options",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:order",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:overlay",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:pack",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:parking",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:personalfeed",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:physics",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:physicssandbox",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:plan",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:podcast",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:poll",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:portfolio",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:position",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:post",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:predict",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:product",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:question",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:quiz",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:rank",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:reading",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:readlater",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:realtime",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:receipt",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:reel",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:reimbursement",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:reminder",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:renewal",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:reply",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:report",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:restaurant",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:romantic",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:route",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:rsvp",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:sandbox",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:save",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:schedule",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:search",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:session",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:shopping",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:simulation",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:slot",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:spend",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:spot",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:standup",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:station",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:status",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:stay",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:stories",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:story",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:storyboard",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:streaks",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:stream",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:study",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:studygroup",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:subscription",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:subway",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:summarize",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:summary",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:sync",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:tab",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:table",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:takeout",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:thread",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:timeline",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:timeseries",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:timeslot",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:tracker",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:tradeoff",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:train",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:transactions",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:transcript",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:transit",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:translation",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:travel",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:travelops",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:trip",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:tweet",
+      "kind": "object",
+      "source": "concept-rule"
+    },
+    {
+      "partId": "object:video",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:view",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:viewer",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:voicememo",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:weather",
+      "kind": "object",
+      "source": "concept-rule;component-manifest"
+    },
+    {
+      "partId": "object:whiteboard",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:workops",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "object:workspace",
+      "kind": "object",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "role:action.handoff",
+      "kind": "role",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "role:planner.compose",
+      "kind": "role",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "role:source.collect",
+      "kind": "role",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "role:state.track",
+      "kind": "role",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "role:xform.extract",
+      "kind": "role",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "role:xform.score",
+      "kind": "role",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:action",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:availability",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:billsplit",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:breadth_core",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:briefing",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:calendar",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:caption",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:captions",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:chat",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:checkout",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:clips",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:commute",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:compute",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:contacts",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:couplesnight",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:creative_invite_export",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:creator",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:crm",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:dailybriefing",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:datastory",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:draft",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:dream",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:eta",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:eventinvite",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:events",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:expense",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:explain",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:export",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:feed",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:finance",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:followup",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:friday_night",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:gamesnight",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:group_plans",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:habit",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:handoff",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:import",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:invite",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:links",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:live_data",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:livefeed",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:local",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:location",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:media",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:metrics",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:microscheduler",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:monitor",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:net",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:news",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:notes",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:offline",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:overlay",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:pack",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:parking",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:personalfeed",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:physicssandbox",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:planner",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:podcast",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:portfolio",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:prediction",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:rank",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:ranking",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:readlater",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:realtime",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:route",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:rsvp",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:sensor_capture_audio",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:shopping",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:show_my_data",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:source",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:state",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:storage",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:stories",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:storyboard",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:streaks",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:studygroup",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:subscription",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:subscriptions",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:subway",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:summary",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:takeout",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:thread",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:thread_to_decisions",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:timeseries",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:timeslot",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:transcript",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:translation",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:travel",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:travel_itinerary",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:travelops",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:ui",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:universal_feed",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:video",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:viewer",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:voicememo",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:weather",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:whiteboard",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:workops",
+      "kind": "tag",
+      "source": "component-manifest"
+    },
+    {
+      "partId": "tag:xform",
+      "kind": "tag",
+      "source": "component-manifest"
+    }
+  ]
+}

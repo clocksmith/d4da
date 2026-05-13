@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_007_data_import_chart_view",
+  "controls": {
+    "density": 0.57,
+    "layoutBias": "focus",
+    "tone": "neutral",
+    "interactionLevel": "high",
+    "latencyBudgetMs": 1300,
+    "riskStrictness": "balanced"
+  },
+  "atoms": [
+    {
+      "atomId": "goal.visualize",
+      "probability": 0.94
+    },
+    {
+      "atomId": "goal.import",
+      "probability": 0.9
+    },
+    {
+      "atomId": "goal.persist_view",
+      "probability": 0.86
+    }
+  ],
+  "capabilityRequirements": [
+    {
+      "effectType": "Compute.Run",
+      "required": true,
+      "weight": 0.91
+    },
+    {
+      "effectType": "Store.Read",
+      "required": true,
+      "weight": 0.95
+    },
+    {
+      "effectType": "Store.Write",
+      "required": true,
+      "weight": 0.83
+    },
+    {
+      "effectType": "UI.Patch",
+      "required": false,
+      "weight": 0.72
+    }
+  ],
+  "uncertainty": {
+    "intent": 0.16,
+    "capability": 0.14,
+    "overall": 0.15
+  },
+  "semanticFeatures": {
+    "dim": 8
+  },
+  "provenance": {
+    "iphModelId": "iph.golden.v0.case007",
+    "iphInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "7777777777777777777777777777777777777777777777777777777777777777"
+    }
+  }
+}

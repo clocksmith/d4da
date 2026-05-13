@@ -1,0 +1,76 @@
+{
+  "primitiveId": "social.member-row",
+  "version": "0.1.0",
+  "displayName": "Member Row",
+  "description": "One member of a group: avatar (initials, deterministic color from name) + name + optional role + optional badge. Composes display.avatar.",
+  "tags": [
+    "social",
+    "domain",
+    "row"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "9472b36155cdb82b3a547a8a8fa7d8419c87076e967af2b1c5834c01c9853792"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Member display name."
+        },
+        "role": {
+          "type": "string",
+          "description": "Optional role caption shown below the name."
+        },
+        "color": {
+          "type": "string",
+          "description": "Optional avatar background override; defaults to a deterministic hash of the name."
+        },
+        "src": {
+          "type": "string",
+          "description": "Optional avatar image URL."
+        },
+        "badge": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "default",
+                "positive",
+                "warning",
+                "danger",
+                "info"
+              ]
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "description": "Optional small badge rendered to the right of the name (e.g. 'host', 'admin')."
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 20,
+          "description": "Avatar diameter in px; defaults to 32."
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "defaults": {
+      "size": 32
+    }
+  }
+}

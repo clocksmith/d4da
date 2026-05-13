@@ -1,0 +1,231 @@
+{
+  "policyId": "policy_template.text.translate.compose.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Capture_LiveFrames",
+      "description": "Allow Capture.LiveFrames for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Capture.LiveFrames"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Capture_Photo",
+      "description": "Allow Capture.Photo for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Capture.Photo"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Capture_Video",
+      "description": "Allow Capture.Video for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Capture.Video"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Clipboard_Write",
+      "description": "Allow Clipboard.Write for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Clipboard.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Display_Wake",
+      "description": "Allow Display.Wake for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Display.Wake"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.GPU_Run",
+      "description": "Allow GPU.Run for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "GPU.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Notify_System",
+      "description": "Allow Notify.System for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Notify.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.OffscreenRender",
+      "description": "Allow OffscreenRender for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "OffscreenRender"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Pack_Build",
+      "description": "Allow Pack.Build for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Pack.Build"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Share_System",
+      "description": "Allow Share.System for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Share.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:text.translate.compose.allow.WASM_Run",
+      "description": "Allow WASM.Run for frame frame:text.translate.compose.",
+      "when": {
+        "effectType": "WASM.Run"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:text.translate.compose",
+    "riskClass": "low",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.LiveFrames",
+      "Capture.Photo",
+      "Capture.SpeechRecognize",
+      "Capture.Video",
+      "Clipboard.Write",
+      "Compute.Run",
+      "Display.Wake",
+      "File.Pick",
+      "GPU.Run",
+      "Net.Fetch",
+      "Notify.System",
+      "OffscreenRender",
+      "Pack.Build",
+      "Share.System",
+      "Store.Read",
+      "Store.Write",
+      "UI.Patch",
+      "WASM.Run"
+    ],
+    "intentTypeId": "text.translate.compose",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "4aea22e0992ccaa70bc074194d2fbb50aa763a4b0683348918b6d648c881d16d"
+    }
+  }
+}

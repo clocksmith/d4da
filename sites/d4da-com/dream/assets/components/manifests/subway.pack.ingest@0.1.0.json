@@ -1,0 +1,52 @@
+{
+  "componentId": "subway.pack.ingest",
+  "version": "0.1.0",
+  "displayName": "Pack Ingest",
+  "description": "Stages an importable pack artifact into local storage so it can be verified and installed deterministically.",
+  "tags": [
+    "dream",
+    "offline",
+    "pack",
+    "import",
+    "storage"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "79cd7ce3f954c3cb599c8e468322654826a2fa9a9cd23a9bd335362818949af9"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:ingest",
+    "namespace:pack",
+    "namespace:subway",
+    "object:ingest",
+    "object:pack",
+    "object:subway",
+    "tag:dream",
+    "tag:import",
+    "tag:offline",
+    "tag:pack",
+    "tag:storage"
+  ]
+}

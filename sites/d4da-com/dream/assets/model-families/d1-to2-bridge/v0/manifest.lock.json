@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "familyId": "d1-to2-bridge",
+  "version": "v0",
+  "updatedAt": "2026-05-10",
+  "ownedArtifacts": [
+    {
+      "artifactId": "runtime.bridge.gpu_v1_manifest",
+      "path": "assets/models/d1-to2-bridge-gpu-v1/manifest.json",
+      "sha256": "d52f3645103b08fb364b2691ff7a5e5f9c98b645d6a1a33bd6a626347617323d",
+      "class": "runtime-model",
+      "role": "default runtime bridge package (WebGPU tensor diffusion, dream.webgpu.bridge-diffusion.v0)"
+    },
+    {
+      "artifactId": "runtime.bridge.gpu_v1_tensors",
+      "path": "assets/models/d1-to2-bridge-gpu-v1/tensors.bin",
+      "sha256": "a28fec5559881adac428b4c0ae0b74c13a1d9d3f19d0fbbae197b978a9834d2e",
+      "class": "runtime-model",
+      "role": "fp32 packed weights for d1-to2-bridge-gpu-v1 (3-layer MLP denoiser)"
+    },
+    {
+      "artifactId": "runtime.bridge.doppler_manifest_v0",
+      "path": "assets/models/d1-to2-bridge-diffusion-v0/manifest.json",
+      "sha256": "3da85a4208bfb5298bb588bfe2372b768ecb364af1695e83be4e548af290a025",
+      "class": "runtime-model",
+      "role": "demoted Doppler bridge package (baseline/regression-detector role)"
+    },
+    {
+      "artifactId": "runtime.bridge.diffusion_model_v0",
+      "path": "assets/models/d1-to2-bridge-diffusion-v0/model.json",
+      "sha256": "90468c7bbd2c1b882d24a5aca7f0559e8535cd55438012a0ab290c631d522c9f",
+      "class": "runtime-model",
+      "role": "training/eval bridge diffusion artifact"
+    },
+    {
+      "artifactId": "runtime.bridge.linear_model_v0",
+      "path": "assets/models/d1-to2-bridge-linear-v0/model.json",
+      "sha256": "bb2f1b9444cd87657378ceef73fbdc82ab00b318b6ed3e071336f64b371e649b",
+      "class": "runtime-model",
+      "role": "non-default linear bridge artifact"
+    },
+    {
+      "artifactId": "train.bridge.meta_v0",
+      "path": "assets/training/energy/diffusion/d_1to2.intent_to_synth.meta.json",
+      "sha256": "b34f2eb2bbb5a59f4b55ac6d599b9cfaa44e73e16f1a99b15081552bb5bf1adc",
+      "class": "training-input",
+      "role": "bridge dataset metadata"
+    },
+    {
+      "artifactId": "train.bridge.shards_manifest_v0",
+      "path": "assets/training/energy/diffusion/d_1to2.intent_to_synth.shards.json",
+      "sha256": "c51e5006af8cac02581144391ffd411600e69024a79c2efc79e52b986c1f031a",
+      "class": "training-input",
+      "role": "bridge dataset shard manifest"
+    },
+    {
+      "artifactId": "train_export.bridge.rows_v0",
+      "path": "assets/training/energy/exports/diffusion-bundle-v0/diffusion-bridge.rows.jsonl",
+      "sha256": "54b14fc24150e5aaa93e264995324b1c5826fcf2d975c3884115b300e6c0d3fa",
+      "class": "training-output",
+      "role": "bridge row export"
+    },
+    {
+      "artifactId": "train_export.bridge.tuples_manifest_v0",
+      "path": "assets/training/energy/exports/diffusion-bundle-v0/diffusion-bridge.tuples.shards.json",
+      "sha256": "a6da8095435dc549d3b27a9ddbfde21429df9504c950ea09c2bacff489aaaa54",
+      "class": "training-output",
+      "role": "bridge tuple shard manifest"
+    },
+    {
+      "artifactId": "goldens.bridge.v0",
+      "path": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/MANIFEST.json",
+      "sha256": "aa02499247bca95895f95784c93bc855906dbfcaa5bbeaa6c53e3fbfa5e4ebd3",
+      "class": "golden-suite",
+      "role": "bridge runtime contract suite"
+    },
+    {
+      "artifactId": "train.bridge.manual_curation_rows_v0",
+      "path": "assets/training/energy/manual-curation/v0/bridge.extra.rows.v0.jsonl",
+      "sha256": "388dfe82a8cadeff9a259f14a41b6401368d93b8d754c63c09405c5ae1a83bd2",
+      "class": "training-input",
+      "role": "hand-curated bridge ranking edge cases"
+    }
+  ],
+  "sharedArtifacts": [
+    {
+      "artifactId": "train.energy.catalog_v0",
+      "path": "assets/training/energy/catalog.v0.json",
+      "sha256": "53f5e9ac95044aa21dcba407a3dac2b2fe1b97f4a422047788d642de95765044",
+      "class": "training-input",
+      "role": "global training catalog"
+    },
+    {
+      "artifactId": "train_export.diffusion_bundle_manifest_v0",
+      "path": "assets/training/energy/exports/diffusion-bundle-v0/manifest.json",
+      "sha256": "56accf6f2fced7a5df3312cc2c9ed34f86d198a92845b8df6d3468e4ced41b2c",
+      "class": "training-output",
+      "role": "shared diffusion bundle manifest"
+    }
+  ],
+  "ownedDirectories": [
+    "assets/model-families/d1-to2-bridge/v0/goldens/bridge"
+  ],
+  "notes": [
+    "Bridge family owns stage-2 diffusion dataset + bridge exports and runtime bridge artifacts.",
+    "Bridge golden suite is owned by this family."
+  ]
+}

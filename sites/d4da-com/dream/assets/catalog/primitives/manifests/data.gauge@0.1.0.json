@@ -1,0 +1,93 @@
+{
+  "primitiveId": "data.gauge",
+  "version": "0.1.0",
+  "displayName": "Gauge",
+  "description": "Arc or linear gauge for a single bounded value. Used for humidity, AQI, wind speed, pressure, battery, sentiment scores. Different from data.score-pill (inline pill) and data.histogram (multiple bins).",
+  "tags": [
+    "data",
+    "weather",
+    "sensor",
+    "chart"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "0ae42f8cf29f90e9ad8b2bd961a093dcebd8291c301c2f2836cb95bc13203824"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "arc",
+            "linear"
+          ]
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "up",
+            "down",
+            "neutral",
+            "highlight"
+          ]
+        },
+        "thresholds": {
+          "type": "array",
+          "description": "Sorted thresholds picking a tone above each cutoff. Overrides quartile auto-tone.",
+          "items": {
+            "type": "object",
+            "required": [
+              "at",
+              "tone"
+            ],
+            "properties": {
+              "at": {
+                "type": "number"
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down",
+                  "neutral",
+                  "highlight"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "defaults": {
+      "min": 0,
+      "max": 100,
+      "kind": "arc",
+      "tone": "auto"
+    }
+  }
+}

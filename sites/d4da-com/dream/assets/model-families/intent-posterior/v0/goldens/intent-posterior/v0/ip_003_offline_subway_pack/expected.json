@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_003_offline_subway_pack",
+  "controls": {
+    "density": 0.74,
+    "layoutBias": "pipeline",
+    "tone": "assistive",
+    "interactionLevel": "low",
+    "latencyBudgetMs": 700,
+    "riskStrictness": "strict"
+  },
+  "atoms": [
+    {
+      "atomId": "goal.offline_pack",
+      "probability": 0.97
+    },
+    {
+      "atomId": "constraint.network_deny",
+      "probability": 0.96
+    },
+    {
+      "atomId": "constraint.size_budget",
+      "probability": 0.93
+    }
+  ],
+  "capabilityRequirements": [
+    {
+      "effectType": "Pack.Build",
+      "required": true,
+      "weight": 0.96
+    },
+    {
+      "effectType": "Store.Read",
+      "required": true,
+      "weight": 0.89
+    },
+    {
+      "effectType": "Store.Write",
+      "required": true,
+      "weight": 0.93
+    }
+  ],
+  "uncertainty": {
+    "intent": 0.09,
+    "capability": 0.11,
+    "overall": 0.1
+  },
+  "semanticFeatures": {
+    "dim": 8
+  },
+  "provenance": {
+    "iphModelId": "iph.golden.v0.case003",
+    "iphInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "3333333333333333333333333333333333333333333333333333333333333333"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "profileId": "intent_profile.monitor.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:monitor.live.surface"
+  ],
+  "activatesByGoalVerbs": [
+    "monitor",
+    "watch",
+    "track"
+  ],
+  "activatesByObjectTypes": [
+    "stream",
+    "anomaly",
+    "live",
+    "alert"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "monitor.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "monitor.xform.score",
+      "boost": 0.5
+    },
+    {
+      "componentId": "monitor.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "monitor.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "monitor.source.collect",
+    "monitor.xform.score",
+    "monitor.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "6da728e275d4e73baa831ea916fcf97ea17717a680b47ebe8648550b87382fba"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the monitor family. Compose-time injection only."
+  }
+}

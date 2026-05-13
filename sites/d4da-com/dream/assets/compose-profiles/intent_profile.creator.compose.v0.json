@@ -1,0 +1,76 @@
+{
+  "profileId": "intent_profile.creator.compose.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:creator.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "create",
+    "draft",
+    "make",
+    "publish"
+  ],
+  "activatesByObjectTypes": [
+    "content",
+    "creator",
+    "draft",
+    "post"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "creator.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "xform.entities.extract",
+      "boost": 0.465
+    },
+    {
+      "componentId": "creator.planner.compose",
+      "boost": 0.43
+    },
+    {
+      "componentId": "creator.action.handoff",
+      "boost": 0.395
+    },
+    {
+      "componentId": "creator.xform.score",
+      "boost": 0.36
+    },
+    {
+      "componentId": "source.video.feed.fetch",
+      "boost": 0.325
+    },
+    {
+      "componentId": "stories.action.handoff",
+      "boost": 0.29
+    },
+    {
+      "componentId": "stories.source.collect",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "creator.",
+      "stories.",
+      "thread.",
+      "video."
+    ]
+  },
+  "requiredComponents": [
+    "creator.xform.extract",
+    "xform.entities.extract",
+    "creator.planner.compose",
+    "creator.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "9330bf565dfee76f643884ff73fdc650ecf2f5f5085c31a4be0b26197064c2fe"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:creator.compose; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "profileId": "intent_profile.video.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:video.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "edit",
+    "clip",
+    "watch"
+  ],
+  "activatesByObjectTypes": [
+    "video",
+    "clip",
+    "reel"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "video.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "video.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "video.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "video."
+  },
+  "requiredComponents": [
+    "video.source.collect",
+    "video.xform.extract",
+    "video.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "ece5669a0b0a98d2e497e8aaeadee27b5c0e5b59dd13e44134ff9d7faf95b014"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the video family."
+  }
+}

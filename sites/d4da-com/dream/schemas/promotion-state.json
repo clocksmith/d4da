@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/promotion-state.json",
+  "title": "Dream model promotion state",
+  "description": "Promotion-state machine for primary model artifacts and the lineage extension that captures rollout/rollback. Builds on schemas/model-lineage-entry.json. See docs/gpu-primary-model-upgrade.md §10.",
+  "definitions": {
+    "promotionState": {
+      "type": "string",
+      "enum": [
+        "trained",
+        "accepted_not_default",
+        "shadow_default",
+        "default",
+        "failed",
+        "rolled_back"
+      ]
+    }
+  },
+  "type": "object",
+  "required": ["promotionState"],
+  "properties": {
+    "promotionState": { "$ref": "#/definitions/promotionState" },
+    "previousDefault": {
+      "type": ["string", "null"],
+      "description": "Artifact hash of the prior default for this stage, if any.",
+      "pattern": "^(sha256:)?[0-9a-f]{64}$"
+    },
+    "candidateArtifact": {
+      "type": "string",
+      "description": "Artifact hash of this entry's model.",
+      "pattern": "^(sha256:)?[0-9a-f]{64}$"
+    },
+    "promotionGateResults": {
+      "type": "object",
+      "description": "Per-gate pass/fail with summary path. Required gates depend on stage; see docs/gpu-primary-model-upgrade.md §5.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["passed"],
+        "properties": {
+          "passed": { "type": "boolean" },
+          "summaryPath": { "type": "string" },
+          "gateVersion": { "type": "string" }
+        }
+      }
+    },
+    "shadowRunResults": {
+      "type": ["object", "null"],
+      "description": "Output of gate:interactive-learning when this artifact was in shadow_default.",
+      "properties": {
+        "correctionRateBefore": { "type": "number" },
+        "correctionRateAfter": { "type": "number" },
+        "firstPassAcceptBefore": { "type": "number" },
+        "firstPassAcceptAfter": { "type": "number" },
+        "preferenceScoreBefore": { "type": "number" },
+        "preferenceScoreAfter": { "type": "number" },
+        "regressionCountBefore": { "type": "integer" },
+        "regressionCountAfter": { "type": "integer" },
+        "samplePromptCount": { "type": "integer", "minimum": 1 },
+        "fixedSeed": { "type": ["integer", "null"] }
+      }
+    },
+    "rollbackTarget": {
+      "type": ["string", "null"],
+      "description": "Artifact hash to revert to on rollback. Required when promotionState=rolled_back.",
+      "pattern": "^(sha256:)?[0-9a-f]{64}$"
+    },
+    "rollbackReason": {
+      "type": ["string", "null"],
+      "description": "One sentence explaining why the rollback fired."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "promotionState": { "const": "rolled_back" } }
+      },
+      "then": {
+        "required": ["rollbackTarget", "rollbackReason"]
+      }
+    },
+    {
+      "if": {
+        "properties": { "promotionState": { "enum": ["accepted_not_default", "shadow_default", "default"] } }
+      },
+      "then": {
+        "required": ["promotionGateResults"]
+      }
+    }
+  ],
+  "additionalProperties": true
+}

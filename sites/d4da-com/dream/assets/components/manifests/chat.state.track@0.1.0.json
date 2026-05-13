@@ -1,0 +1,57 @@
+{
+  "componentId": "chat.state.track",
+  "version": "0.1.0",
+  "displayName": "Chat State Track",
+  "role": "state.track",
+  "description": "Persists chat state (unread counts, last-seen timestamps, channels) for the active intent.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "chat",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "0fa429e3e50369fc1634df368a66feef2d5a83ecea84e651c8feb95a6a6bc9c5"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "messages",
+      "direction": "in",
+      "type": "chat.messages.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "chat.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Stream.Broadcast",
+      "Push.Subscribe"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Push.Subscribe",
+    "effect:Store.Write",
+    "effect:Stream.Broadcast",
+    "namespace:chat",
+    "object:chat",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:chat",
+    "tag:dream",
+    "tag:state"
+  ]
+}

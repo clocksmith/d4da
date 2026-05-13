@@ -1,0 +1,144 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/runtime-kind.json",
+  "title": "Dream model execution kind",
+  "description": "Closed taxonomy of execution classes for Dream runtime model reports. Legacy manifest/config runtimeKind strings are mapped into these values by scripts/verify-model-runtime.js so reports can distinguish a WebGPU transformer from a CPU-side learned head from a WASM compute model. Doppler is intentionally not an execution kind on its own; it is a packaging/distribution layer that may carry artifacts of any of these kinds.",
+  "type": "string",
+  "enum": [
+    "webgpu_transformer_required",
+    "webgpu_tensor_required",
+    "webgpu_tensor_diffusion",
+    "webgpu_energy_reranker",
+    "webgpu_graph_generator",
+    "webgpu_tensor_mlp",
+    "doppler_causal_lm_lora",
+    "doppler_energy_head_webgpu_auto_cpu_fallback",
+    "cpu_js_mlp",
+    "cpu_js_linear",
+    "cpu_js_structured_decoder",
+    "wasm_compute",
+    "static_template"
+  ],
+  "x-runtime-kind-definitions": {
+    "webgpu_transformer_required": {
+      "description": "Real WebGPU tensor transformer. Requires initDevice() and shard binaries on disk to run. CPU execution is not supported.",
+      "examples": ["embeddinggemma-300m", "intent-controls-diffusion-v0-neural (when shards available)"],
+      "requires": {
+        "shardBinariesOnDisk": true,
+        "tokenizer": true,
+        "webgpuDevice": true
+      }
+    },
+    "webgpu_tensor_required": {
+      "description": "WebGPU tensor model for primary generative, transform, rank, or compose stages. Requires declared tensors and a WebGPU runner. CPU execution is not accepted for model-backed promotion.",
+      "examples": ["future bridge tensor model", "future synthesis tensor model", "future UI graph composer tensor model"],
+      "requires": {
+        "tensorWeights": true,
+        "webgpuDevice": true,
+        "cpuFallback": false
+      }
+    },
+    "webgpu_tensor_diffusion": {
+      "description": "WebGPU tensor diffusion denoiser for primary bridge or synthesis stages. Requires tensor weights, a declared runner ABI, and a WebGPU device; no CPU fallback satisfies the product path.",
+      "examples": ["future bridge diffusion model", "future synthesis diffusion model"],
+      "requires": {
+        "tensorWeights": true,
+        "runnerAbi": true,
+        "webgpuDevice": true,
+        "cpuFallback": false
+      }
+    },
+    "webgpu_energy_reranker": {
+      "description": "WebGPU tensor energy model for batched candidate scoring and reranking. It ranks candidates; it is not the generator.",
+      "examples": ["future compose EBRM GPU reranker", "future UI EBRM GPU reranker"],
+      "requires": {
+        "tensorWeights": true,
+        "runnerAbi": true,
+        "webgpuDevice": true,
+        "cpuFallback": false
+      }
+    },
+    "webgpu_graph_generator": {
+      "description": "WebGPU tensor graph diffusion or graph transformer that generates UIGraph candidates over the committed primitive vocabulary.",
+      "examples": ["future ui-composer-graph-webgpu-v1"],
+      "requires": {
+        "tensorWeights": true,
+        "runnerAbi": true,
+        "webgpuDevice": true,
+        "cpuFallback": false
+      }
+    },
+    "webgpu_tensor_mlp": {
+      "description": "WebGPU tensor MLP. This can satisfy small primary stages only when the manifest declares the runner ABI, tensors, and no CPU fallback.",
+      "examples": ["future compact GPU feature head"],
+      "requires": {
+        "tensorWeights": true,
+        "runnerAbi": true,
+        "webgpuDevice": true,
+        "cpuFallback": false
+      }
+    },
+    "doppler_causal_lm_lora": {
+      "description": "Doppler causal-LM with a LoRA adapter applied at the targeted projection modules. Adapter weights ship as adapters.safetensors with a runtime manifest declaring rank, alpha, baseModelId and target modules. Inference runs through Doppler's WebGPU text pipeline; the adapter has no meaning without the base model.",
+      "examples": ["future dream-intent-rewrite-v0 LoRA on gemma-3-270m-it"],
+      "requires": {
+        "baseModel": true,
+        "loraAdapterTensors": true,
+        "runnerAbi": true,
+        "webgpuDevice": true,
+        "cpuFallback": false
+      }
+    },
+    "doppler_energy_head_webgpu_auto_cpu_fallback": {
+      "description": "Doppler-packaged compact learned head (MLP or linear) shipped as a JSON artifact. Uses WebGPU when the Doppler device is initialized and falls back to CPU when WebGPU is unavailable.",
+      "examples": ["ebrm-diffusion-v0", "synthesis-mixer-diffusion-v0", "d1-to2-bridge-diffusion-v0"],
+      "requires": {
+        "modelJson": true,
+        "diffusionHeadsLayers": true,
+        "webgpuWhenAvailable": true,
+        "cpuFallback": true
+      }
+    },
+    "cpu_js_mlp": {
+      "description": "Multi-layer perceptron implemented in plain JS. Runs entirely on the CPU thread.",
+      "examples": ["ui-composer-diffusion-v0"],
+      "requires": {
+        "modelJson": true,
+        "diffusionHeadsLayers": true
+      }
+    },
+    "cpu_js_linear": {
+      "description": "Linear / bounded-readout JS implementation. CPU only.",
+      "examples": ["intent-controls-task-contract-projector-v1", "ui-ebrm-diffusion-v0", "ui-ebrm-diffusion-v1"],
+      "requires": {
+        "modelJson": true,
+        "weights": true
+      }
+    },
+    "cpu_js_structured_decoder": {
+      "description": "Structured decoder implemented in plain JS. Runs entirely on the CPU thread and emits schema-validated runtime artifacts.",
+      "examples": ["concept-graph-decomposer-v0"],
+      "requires": {
+        "modelJson": true,
+        "structuredDecoder": true
+      }
+    },
+    "wasm_compute": {
+      "description": "Compiled compute model executed in a WebAssembly runtime (whisper.cpp, tesseract.js). Distinct from WebGPU; uses CPU + SIMD.",
+      "examples": ["whisper-base-en-q5-1", "tesseract-ocr-v5-eng"],
+      "requires": {
+        "wasmAssetOnDisk": true
+      }
+    },
+    "static_template": {
+      "description": "Deterministic template lookup. No learned parameters. Selection is by component or role key.",
+      "examples": ["ui-composer-static-v0 (legacy default; not currently the runtime default)"],
+      "requires": {
+        "deterministicLookupTable": true
+      }
+    }
+  },
+  "x-not-a-runtime-kind": {
+    "doppler": "Doppler is a packaging convention. Use doppler_energy_head_webgpu_auto_cpu_fallback for compact learned heads shipped via Doppler; use webgpu_transformer_required for transformers shipped via Doppler shards. Never use 'doppler' alone."
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "componentId": "readlater.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Readlater Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured readlater signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "readlater",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "c07007b45726299752c383b1eec5247a753f73c721bc6131da9d0ef85e0cfff3"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "readlater.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "readlater.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:readlater",
+    "object:readlater",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:readlater",
+    "tag:xform"
+  ]
+}

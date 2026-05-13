@@ -1,0 +1,77 @@
+{
+  "profileId": "intent_profile.event.plan.coordinate.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:event.plan.coordinate"
+  ],
+  "activatesByGoalVerbs": [
+    "choose",
+    "coordinate",
+    "plan",
+    "share"
+  ],
+  "activatesByObjectTypes": [
+    "availability",
+    "event",
+    "movie",
+    "restaurant"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "couplesnight.action.handoff",
+      "boost": 0.5
+    },
+    {
+      "componentId": "couplesnight.source.collect",
+      "boost": 0.465
+    },
+    {
+      "componentId": "couplesnight.xform.extract",
+      "boost": 0.43
+    },
+    {
+      "componentId": "eventinvite.action.handoff",
+      "boost": 0.395
+    },
+    {
+      "componentId": "eventinvite.source.collect",
+      "boost": 0.36
+    },
+    {
+      "componentId": "gamesnight.action.handoff",
+      "boost": 0.325
+    },
+    {
+      "componentId": "gamesnight.source.collect",
+      "boost": 0.29
+    },
+    {
+      "componentId": "gamesnight.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "couplesnight.",
+      "eventinvite.",
+      "friday.",
+      "gamesnight.",
+      "group."
+    ]
+  },
+  "requiredComponents": [
+    "couplesnight.action.handoff",
+    "couplesnight.source.collect",
+    "couplesnight.xform.extract",
+    "eventinvite.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "a5170f6e6c4eb8f45fb86283dfaff765383a596b9a5815bd2cb0e27f7f2dba60"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:event.plan.coordinate; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

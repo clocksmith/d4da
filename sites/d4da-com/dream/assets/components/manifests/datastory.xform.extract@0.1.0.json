@@ -1,0 +1,57 @@
+{
+  "componentId": "datastory.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Datastory Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured datastory signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "datastory",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "472ad3c63a4d3485797b6cde431c9f44149319d4bab51adb2f35b89f52fb92a9"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "datastory.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "datastory.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:datastory",
+    "object:datastory",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:datastory",
+    "tag:dream",
+    "tag:xform"
+  ]
+}

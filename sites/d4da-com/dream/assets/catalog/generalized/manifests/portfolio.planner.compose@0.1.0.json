@@ -1,0 +1,58 @@
+{
+  "componentId": "portfolio.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Portfolio Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a portfolio plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "portfolio",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "2eff192558b6835b81f9b536c27ecccbbd185725b809ceed4b8f0819a1e55923"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "portfolio.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "portfolio.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:portfolio",
+    "object:portfolio",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner",
+    "tag:portfolio"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "profileId": "intent_profile.digest.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:digest.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "digest",
+    "summarize",
+    "brief"
+  ],
+  "activatesByObjectTypes": [
+    "digest",
+    "summary",
+    "brief"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "digest.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "digest.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "digest.planner.compose",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "digest."
+  },
+  "requiredComponents": [
+    "digest.source.collect",
+    "digest.xform.extract",
+    "digest.planner.compose"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "824c37e8e4f5f69a080e04fb98dfebe911d1876f83dc77c40e895c4fc59470aa"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the digest family."
+  }
+}

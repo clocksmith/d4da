@@ -1,0 +1,53 @@
+{
+  "componentId": "video.state.track",
+  "version": "0.1.0",
+  "displayName": "Video State Track",
+  "role": "state.track",
+  "description": "Tracks committed video plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "video",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "b374f5950e188430ad498daac0c677eba8caa3a34bc15c1de90ce5584b447a8c"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "video.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "video.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:video",
+    "object:video",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:state",
+    "tag:video"
+  ]
+}

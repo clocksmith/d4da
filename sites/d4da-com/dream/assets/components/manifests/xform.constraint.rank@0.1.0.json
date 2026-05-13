@@ -1,0 +1,58 @@
+{
+  "componentId": "xform.constraint.rank",
+  "version": "0.1.0",
+  "displayName": "Constraint Rank",
+  "description": "Ranks candidate items under explicit constraints and emits a scored shortlist.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "ranking"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "936de95037feabd29b6db2ee4013d636c6d78951146673fafdf1badeea9229d0"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "items.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "rankeditems.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:constraint",
+    "namespace:rank",
+    "object:constraint",
+    "object:rank",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:ranking",
+    "tag:xform"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "componentId": "action.checkout.handoff",
+  "version": "0.1.0",
+  "displayName": "Checkout Handoff",
+  "description": "Builds a checkout draft from ranked options and performs handoff/export action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "action",
+    "checkout",
+    "handoff"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "0d65dec87b84dfad13380caf6dc3f772558d23877630d76baadffd840c293e17"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "rankeditems.v0"
+    },
+    {
+      "portId": "checkout",
+      "direction": "out",
+      "type": "cart.draft.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Share.Handoff"
+    ]
+  },
+  "partsCovered": [
+    "capability:handoff",
+    "capability:share",
+    "effect:Share.Handoff",
+    "namespace:checkout",
+    "namespace:handoff",
+    "object:checkout",
+    "object:handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:checkout",
+    "tag:dream",
+    "tag:handoff"
+  ]
+}

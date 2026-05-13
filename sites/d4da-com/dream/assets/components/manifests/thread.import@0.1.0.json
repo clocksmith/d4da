@@ -1,0 +1,46 @@
+{
+  "componentId": "thread.import",
+  "version": "0.1.0",
+  "displayName": "Thread Import",
+  "description": "Reads a local thread artifact (chat/email) from storage for downstream processing.",
+  "tags": [
+    "dream",
+    "thread-to-decisions",
+    "local"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "6c936fd8071918a208308a145391a0972314813bae414dc23b9ee1d7abcd2a91"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "thread",
+      "direction": "out",
+      "type": "thread.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Read",
+    "namespace:import",
+    "namespace:thread",
+    "object:import",
+    "object:thread",
+    "tag:dream",
+    "tag:local",
+    "tag:thread_to_decisions"
+  ]
+}

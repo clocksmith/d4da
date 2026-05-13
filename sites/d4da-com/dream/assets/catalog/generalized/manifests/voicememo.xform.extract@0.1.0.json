@@ -1,0 +1,52 @@
+{
+  "componentId": "voicememo.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Voicememo Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured signals from a captured voicememo audio item (duration, transcript hints, intent cues).",
+  "tags": [
+    "dream",
+    "voicememo",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "4c02533fba1ce7854852bafcd70de26747240b9e325a4776c040072dd294c7a5"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "voicememo.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "voicememo.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:voicememo",
+    "object:voicememo",
+    "role:xform.extract",
+    "tag:dream",
+    "tag:voicememo",
+    "tag:xform"
+  ]
+}

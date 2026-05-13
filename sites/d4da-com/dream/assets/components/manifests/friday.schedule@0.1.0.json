@@ -1,0 +1,70 @@
+{
+  "componentId": "friday.schedule",
+  "version": "0.1.0",
+  "displayName": "Schedule",
+  "description": "Combines dinner + movie choices into a committed plan; persists the plan and schedules a reminder.",
+  "tags": [
+    "dream",
+    "friday-night",
+    "live-data"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "6a4108f57bd1aad6dd9903b1a65c1ba1a371a9fba346567d8359135c76036e50"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "restaurant",
+      "direction": "in",
+      "type": "venue.v0"
+    },
+    {
+      "portId": "movie",
+      "direction": "in",
+      "type": "venue.v0"
+    },
+    {
+      "portId": "dinner_time",
+      "direction": "in",
+      "type": "timeslot.v0"
+    },
+    {
+      "portId": "movie_time",
+      "direction": "in",
+      "type": "timeslot.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Store.Write",
+    "namespace:friday",
+    "namespace:schedule",
+    "object:friday",
+    "object:schedule",
+    "tag:dream",
+    "tag:friday_night",
+    "tag:live_data"
+  ]
+}

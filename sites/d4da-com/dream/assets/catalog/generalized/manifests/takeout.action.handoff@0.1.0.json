@@ -1,0 +1,66 @@
+{
+  "componentId": "takeout.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Takeout Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a takeout output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "takeout",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "696804a031820f596df2c24251cdc3923bf84ce6c597aeed9138c1d1e32251f1"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "takeout.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "takeout.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Pack.Build",
+      "Store.Write",
+      "Pay.Request",
+      "Protocol.Register"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:pack",
+    "capability:pay",
+    "capability:share",
+    "capability:state",
+    "effect:Pack.Build",
+    "effect:Pay.Request",
+    "effect:Protocol.Register",
+    "effect:Store.Write",
+    "namespace:handoff",
+    "namespace:takeout",
+    "object:handoff",
+    "object:takeout",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:takeout"
+  ]
+}

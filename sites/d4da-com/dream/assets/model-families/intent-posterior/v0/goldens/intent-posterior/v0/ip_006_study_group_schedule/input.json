@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_006_study_group_schedule",
+  "description": "Coordinate study group planning and reminders.",
+  "nowIso": "2026-02-24T10:25:00.000Z",
+  "intentText": "Schedule a study group and remind everyone one hour before.",
+  "envContext": {
+    "supportedEffectTypes": [
+      "Store.Write",
+      "Notify",
+      "Compute.Run"
+    ]
+  },
+  "policyContext": {
+    "modes": {
+      "network": "deny",
+      "execution": "interactive"
+    }
+  },
+  "embedding": {
+    "queryEmbedding": [
+      0.66,
+      -0.1,
+      0.28,
+      0.33,
+      -0.29,
+      0.51,
+      0.18,
+      0.4
+    ],
+    "embedModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+    "embedModelHash": {
+      "alg": "sha256",
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "iphOutput": {
+    "schemaVersion": 1,
+    "controls": {
+      "density": 0.63,
+      "layoutBias": "pipeline",
+      "tone": "assistive",
+      "interactionLevel": "medium",
+      "latencyBudgetMs": 1100,
+      "riskStrictness": "balanced"
+    },
+    "atoms": [
+      {
+        "atomId": "goal.schedule",
+        "probability": 0.93
+      },
+      {
+        "atomId": "goal.remind",
+        "probability": 0.9
+      },
+      {
+        "atomId": "domain.group",
+        "probability": 0.88
+      }
+    ],
+    "capabilityRequirements": [
+      {
+        "effectType": "Store.Write",
+        "required": true,
+        "weight": 0.9
+      },
+      {
+        "effectType": "Notify",
+        "required": true,
+        "weight": 0.88
+      },
+      {
+        "effectType": "Compute.Run",
+        "required": true,
+        "weight": 0.8
+      }
+    ],
+    "uncertainty": {
+      "intent": 0.14,
+      "capability": 0.16,
+      "overall": 0.15
+    },
+    "diffusionInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "iphModelId": "iph.golden.v0.case006",
+    "iphModelHash": {
+      "alg": "sha256",
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "6666666666666666666666666666666666666666666666666666666666666666"
+    }
+  }
+}

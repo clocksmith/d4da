@@ -1,0 +1,65 @@
+{
+  "componentId": "habit.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Habit Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a habit output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "habit",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "9b9d66c11e484ecff5184c97489698cc55f2bdf27a0b2809f95a2eb12d39ed42"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "habit.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "habit.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Pack.Build",
+      "Store.Write",
+      "Vibrate.Pulse",
+      "Notify.System"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:pack",
+    "capability:share",
+    "capability:state",
+    "effect:Notify.System",
+    "effect:Pack.Build",
+    "effect:Store.Write",
+    "effect:Vibrate.Pulse",
+    "namespace:habit",
+    "namespace:handoff",
+    "object:habit",
+    "object:handoff",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:habit"
+  ]
+}

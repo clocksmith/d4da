@@ -1,0 +1,49 @@
+{
+  "profileId": "intent_profile.portfolio.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:portfolio.review"
+  ],
+  "activatesByGoalVerbs": [
+    "review",
+    "hold",
+    "allocate"
+  ],
+  "activatesByObjectTypes": [
+    "portfolio",
+    "holding",
+    "asset",
+    "position"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "portfolio.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "portfolio.xform.score",
+      "boost": 0.5
+    },
+    {
+      "componentId": "portfolio.planner.compose",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "portfolio."
+  },
+  "requiredComponents": [
+    "portfolio.source.collect",
+    "portfolio.xform.score",
+    "portfolio.planner.compose"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "850c9455453472be4b205307cea2bf46a96389aa79f30763bc31cd1bce90ec67"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the portfolio family."
+  }
+}

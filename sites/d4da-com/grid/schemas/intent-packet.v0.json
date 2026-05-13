@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grid://schemas/intent-packet.v0.json",
+  "title": "Grid Intent Packet",
+  "type": "object",
+  "required": ["version", "text", "attachmentTypes", "seed"],
+  "additionalProperties": true,
+  "properties": {
+    "version": { "const": 1 },
+    "text": { "type": "string" },
+    "attachmentTypes": { "type": "array", "items": { "type": "string" } },
+    "seed": { "type": "integer" }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "primitiveId": "time.when-caption",
+  "version": "0.1.0",
+  "displayName": "When Caption",
+  "description": "One-line relative + absolute time caption with smart granularity. Auto mode shows relative for recent times and absolute otherwise. Used by news-card byline, episode meta, comment timestamps, change history rows.",
+  "tags": [
+    "time",
+    "caption"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "54f53e9797debfc02ef0da3960e2f1019666cc7d356871612932e43bac65e681"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "iso"
+      ],
+      "properties": {
+        "iso": {
+          "type": "string"
+        },
+        "nowIso": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "relative-only",
+            "absolute-only",
+            "both"
+          ]
+        },
+        "absoluteFormat": {
+          "type": "string",
+          "enum": [
+            "date",
+            "datetime",
+            "time",
+            "auto"
+          ]
+        },
+        "joiner": {
+          "type": "string"
+        },
+        "verbose": {
+          "type": "boolean"
+        }
+      }
+    },
+    "defaults": {
+      "mode": "auto",
+      "absoluteFormat": "auto"
+    }
+  }
+}

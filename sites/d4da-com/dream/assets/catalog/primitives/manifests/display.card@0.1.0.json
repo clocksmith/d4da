@@ -1,0 +1,40 @@
+{
+  "primitiveId": "display.card",
+  "version": "0.1.0",
+  "displayName": "Card",
+  "description": "Card container with optional title.",
+  "tags": [
+    "display"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "2a76571c77ea683ca166c3172f2f05dbe5cf278a1a0f5283d25334b90f3c73c3"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Card header title.",
+          "default": ""
+        },
+        "elevation": {
+          "type": "integer",
+          "description": "Shadow elevation level (0-3).",
+          "default": 1,
+          "minimum": 0,
+          "maximum": 3
+        }
+      }
+    },
+    "defaults": {
+      "title": "",
+      "elevation": 1
+    }
+  }
+}

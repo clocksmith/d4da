@@ -1,0 +1,61 @@
+{
+  "componentId": "crm.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Crm Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a crm output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "crm",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "5db5ce9fc298ae0df929c22a7570cabee372aa06521195e2718dcbdec8d490ba"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "crm.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "crm.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:collect",
+    "capability:handoff",
+    "capability:share",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Store.Write",
+    "namespace:crm",
+    "namespace:handoff",
+    "object:crm",
+    "object:handoff",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:crm",
+    "tag:dream"
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "policyId": "policy_template.digest.news.compose.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:digest.news.compose.allow.Clipboard_Write",
+      "description": "Allow Clipboard.Write for frame frame:digest.news.compose.",
+      "when": {
+        "effectType": "Clipboard.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:digest.news.compose.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:digest.news.compose.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:digest.news.compose.allow.GPU_Run",
+      "description": "Allow GPU.Run for frame frame:digest.news.compose.",
+      "when": {
+        "effectType": "GPU.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:digest.news.compose.allow.Notify_Badge",
+      "description": "Allow Notify.Badge for frame frame:digest.news.compose.",
+      "when": {
+        "effectType": "Notify.Badge"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:digest.news.compose.allow.OffscreenRender",
+      "description": "Allow OffscreenRender for frame frame:digest.news.compose.",
+      "when": {
+        "effectType": "OffscreenRender"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:digest.news.compose.allow.Share_System",
+      "description": "Allow Share.System for frame frame:digest.news.compose.",
+      "when": {
+        "effectType": "Share.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:digest.news.compose.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:digest.news.compose.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:digest.news.compose.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:digest.news.compose.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:digest.news.compose.allow.Sync_Background",
+      "description": "Allow Sync.Background for frame frame:digest.news.compose.",
+      "when": {
+        "effectType": "Sync.Background"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:digest.news.compose.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:digest.news.compose.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:digest.news.compose.allow.WASM_Run",
+      "description": "Allow WASM.Run for frame frame:digest.news.compose.",
+      "when": {
+        "effectType": "WASM.Run"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:digest.news.compose",
+    "riskClass": "low",
+    "effectTypes": [
+      "Clipboard.Write",
+      "Compute.Run",
+      "GPU.Run",
+      "Notify.Badge",
+      "OffscreenRender",
+      "Share.System",
+      "Store.Read",
+      "Store.Write",
+      "Sync.Background",
+      "UI.Patch",
+      "WASM.Run"
+    ],
+    "intentTypeId": "digest.news.compose",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "bab1d72e4ee15a8c22fb1e1a9470e60955def5a6aaf8e4210f94a2345d42171c"
+    }
+  }
+}

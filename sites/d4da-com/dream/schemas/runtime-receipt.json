@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/runtime-receipt.json",
+  "title": "Dream model-invocation runtime receipt",
+  "description": "Receipt block emitted on every primary model invocation. Captured into run traces and into lineage entries. The runClass and gpuModelBackedPath flags are derived from the live invocation backend, not from the manifest — a manifest can declare webgpu_tensor_diffusion, but if the runtime fell back to CPU, the receipt records degraded_cpu_fallback. See docs/gpu-primary-model-upgrade.md §4.",
+  "type": "object",
+  "required": [
+    "stage",
+    "modelId",
+    "artifactHash",
+    "runnerId",
+    "backend",
+    "dtype",
+    "inputHash",
+    "runClass",
+    "gpuModelBackedPath",
+    "modelBacked"
+  ],
+  "properties": {
+    "stage": {
+      "type": "string",
+      "enum": [
+        "query_embedding",
+        "intent_posterior",
+        "selection_priors",
+        "component_synthesis",
+        "compose",
+        "ui_compose",
+        "ui_energy"
+      ]
+    },
+    "modelId": { "type": "string", "minLength": 1 },
+    "artifactHash": { "type": "string", "pattern": "^(sha256:)?[0-9a-f]{64}$" },
+    "runnerId": { "type": "string", "minLength": 1 },
+    "backend": {
+      "type": "string",
+      "enum": ["webgpu", "wasm", "cpu_js"]
+    },
+    "dtype": {
+      "type": "string",
+      "enum": ["fp16", "bf16", "fp32", "q8", "q4k", "n/a"]
+    },
+    "quantization": {
+      "type": ["string", "object"]
+    },
+    "inputHash": { "type": "string", "pattern": "^(sha256:)?[0-9a-f]{64}$" },
+    "sampling": {
+      "type": "object",
+      "properties": {
+        "seed": { "type": ["integer", "null"] },
+        "temperature": { "type": "number", "minimum": 0 },
+        "candidateCount": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "required": ["passed", "gateId"],
+      "properties": {
+        "passed": { "type": "boolean" },
+        "gateId": { "type": "string", "minLength": 1 },
+        "summaryPath": { "type": "string" }
+      }
+    },
+    "runClass": {
+      "type": "string",
+      "enum": [
+        "gpu_model_backed",
+        "gpu_encoded_cpu_composed",
+        "degraded_cpu_fallback",
+        "baseline_cpu",
+        "incomplete_model_path"
+      ]
+    },
+    "gpuModelBackedPath": { "type": "boolean" },
+    "modelBacked": {
+      "type": "boolean",
+      "description": "Backward-compatible alias for gpuModelBackedPath."
+    },
+    "promotionEligible": { "type": "boolean" },
+    "fallbackTriggered": {
+      "type": "object",
+      "properties": {
+        "triggered": { "type": "boolean" },
+        "reason": { "type": "string" },
+        "fromBackend": { "type": "string" },
+        "toBackend": { "type": "string" }
+      }
+    }
+  },
+  "additionalProperties": false
+}

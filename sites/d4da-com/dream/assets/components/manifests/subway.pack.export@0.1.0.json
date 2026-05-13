@@ -1,0 +1,49 @@
+{
+  "componentId": "subway.pack.export",
+  "version": "0.1.0",
+  "displayName": "Pack Export",
+  "description": "Exports a committed offline pack artifact via Share.Handoff.",
+  "tags": [
+    "dream",
+    "offline",
+    "export"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8e31efd99ee3f288b90b614f4d7c80599501c82cbcc42174e8a437b1bf8aad00"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "pack",
+      "direction": "in",
+      "type": "offlinepack.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Share.Handoff"
+    ]
+  },
+  "partsCovered": [
+    "capability:handoff",
+    "capability:share",
+    "effect:Share.Handoff",
+    "namespace:export",
+    "namespace:pack",
+    "namespace:subway",
+    "object:export",
+    "object:pack",
+    "object:subway",
+    "tag:dream",
+    "tag:export",
+    "tag:offline"
+  ]
+}

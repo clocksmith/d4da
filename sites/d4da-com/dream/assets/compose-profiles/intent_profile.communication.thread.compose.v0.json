@@ -1,0 +1,72 @@
+{
+  "profileId": "intent_profile.communication.thread.compose.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:communication.thread.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "post",
+    "reply",
+    "thread",
+    "tweet"
+  ],
+  "activatesByObjectTypes": [
+    "post",
+    "thread",
+    "tweet"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "xform.entities.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "billsplit.action.handoff",
+      "boost": 0.465
+    },
+    {
+      "componentId": "captions.xform.extract",
+      "boost": 0.43
+    },
+    {
+      "componentId": "creator.xform.extract",
+      "boost": 0.395
+    },
+    {
+      "componentId": "datastory.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "expense.xform.extract",
+      "boost": 0.325
+    },
+    {
+      "componentId": "gamesnight.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "habit.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "thread."
+    ]
+  },
+  "requiredComponents": [
+    "xform.entities.extract",
+    "billsplit.action.handoff",
+    "captions.xform.extract",
+    "creator.xform.extract"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "01bbdc8822be8be5472f31bdbd159ab205dea67e71eddfce8eb5c293ed398a00"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:communication.thread.compose; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

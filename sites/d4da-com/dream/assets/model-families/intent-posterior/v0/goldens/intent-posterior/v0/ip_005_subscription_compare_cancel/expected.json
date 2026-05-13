@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_005_subscription_compare_cancel",
+  "controls": {
+    "density": 0.49,
+    "layoutBias": "balanced",
+    "tone": "neutral",
+    "interactionLevel": "low",
+    "latencyBudgetMs": 1600,
+    "riskStrictness": "strict"
+  },
+  "atoms": [
+    {
+      "atomId": "domain.subscriptions",
+      "probability": 0.94
+    },
+    {
+      "atomId": "goal.compare",
+      "probability": 0.9
+    },
+    {
+      "atomId": "goal.cancel",
+      "probability": 0.85
+    }
+  ],
+  "capabilityRequirements": [
+    {
+      "effectType": "Compute.Run",
+      "required": true,
+      "weight": 0.93
+    },
+    {
+      "effectType": "Net.Fetch",
+      "required": true,
+      "weight": 0.82
+    },
+    {
+      "effectType": "Share.Handoff",
+      "required": false,
+      "weight": 0.63
+    },
+    {
+      "effectType": "Store.Write",
+      "required": true,
+      "weight": 0.79
+    }
+  ],
+  "uncertainty": {
+    "intent": 0.2,
+    "capability": 0.18,
+    "overall": 0.19
+  },
+  "semanticFeatures": {
+    "dim": 8
+  },
+  "provenance": {
+    "iphModelId": "iph.golden.v0.case005",
+    "iphInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "5555555555555555555555555555555555555555555555555555555555555555"
+    }
+  }
+}

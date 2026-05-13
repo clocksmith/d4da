@@ -1,0 +1,66 @@
+{
+  "primitiveId": "data.bullets",
+  "version": "0.1.0",
+  "displayName": "Bullets",
+  "description": "Marker-tagged bulleted list. Each bullet has a kind that chooses its glyph (•, +, −, !, ★) and tone color. Used for dailybriefing summaries, news takeaways, datastory findings, decision rationale.",
+  "tags": [
+    "data",
+    "ranking",
+    "list"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d7ddcbf9a5b5ddc7e9aaffb97b33317ba14b5e0f9b607ce2cb8bc626c08b082f"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "description": "Bullets to render. String items become neutral bullets; objects allow a kind + hint.",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "positive",
+                      "negative",
+                      "neutral",
+                      "insight",
+                      "caution"
+                    ]
+                  },
+                  "hint": {
+                    "type": "string",
+                    "description": "Dim annotation rendered next to the bullet text."
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "emptyMessage": {
+          "type": "string"
+        }
+      }
+    },
+    "defaults": {}
+  }
+}

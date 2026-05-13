@@ -1,0 +1,57 @@
+{
+  "primitiveId": "time.duration-chip",
+  "version": "0.1.0",
+  "displayName": "Duration Chip",
+  "description": "Compact chip showing a trip or task duration. Auto-formats based on magnitude: seconds (\"45s\"), minutes (\"22 min\"), or hours+minutes (\"1h 14m\"). Optional tone tint and trailing label. Used by commute, recipes, builds.",
+  "tags": [
+    "time",
+    "duration",
+    "chip"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e0da093f92958710df6f8551180855fad2902d76cae9ce2dee3638519f348122"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minutes": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Duration in minutes. Takes precedence over seconds when both present."
+        },
+        "seconds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Duration in seconds. Used when minutes is absent."
+        },
+        "label": {
+          "type": "string",
+          "description": "Optional trailing label rendered next to the duration."
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "default",
+            "positive",
+            "warning",
+            "danger",
+            "muted"
+          ]
+        }
+      }
+    },
+    "defaults": {
+      "tone": "default"
+    }
+  }
+}

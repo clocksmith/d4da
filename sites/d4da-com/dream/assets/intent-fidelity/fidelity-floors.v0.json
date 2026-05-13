@@ -1,0 +1,24 @@
+{
+  "version": 0,
+  "schemaId": "fidelity-floors.v0",
+  "generatedAt": "2026-05-10T00:00:00.000Z",
+  "generator": {
+    "script": "scripts/rebuild-fidelity-floors.js",
+    "scorer": "core/runtime/intent-fidelity-scorer.js",
+    "corpus": "assets/training/energy/generalized/cases.v0.shard-*.jsonl"
+  },
+  "policy": {
+    "buffer": 0.08,
+    "globalFallback": 0.6,
+    "absoluteFloor": 0.5,
+    "rule": "floor = max(absoluteFloor, observedMean - buffer); fall back to globalFallback when no entry"
+  },
+  "datasets": {
+    "creative-invite-export": {
+      "observedMean": 1.0,
+      "observedMin": 1.0,
+      "sampleCount": 200,
+      "floor": 0.92
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "componentId": "commute.source.collect",
+  "version": "0.1.0",
+  "displayName": "Commute Source Collect",
+  "role": "source.collect",
+  "description": "Collects commute inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "commute",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "4137652c402069e84364e4a3f7519f417a71a9c0c0fa6855de9515b7c8809e8c"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "commute.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Location.Now",
+      "Store.Read"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:location",
+    "capability:state",
+    "effect:Location.Now",
+    "effect:Store.Read",
+    "namespace:commute",
+    "object:commute",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:commute",
+    "tag:dream",
+    "tag:source"
+  ]
+}

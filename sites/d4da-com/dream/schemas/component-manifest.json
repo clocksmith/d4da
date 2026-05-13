@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/component-manifest.json",
+  "title": "ComponentManifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["componentId", "version", "bundle", "ports", "params", "effects"],
+  "properties": {
+    "componentId": { "type": "string", "minLength": 3, "description": "Stable catalog identifier." },
+    "version": { "type": "string", "description": "Semver-ish string." },
+    "displayName": { "type": "string" },
+    "description": { "type": "string" },
+    "role": {
+      "type": "string",
+      "enum": ["source.collect", "xform.extract", "xform.score", "planner.compose", "action.handoff", "state.track"],
+      "description": "Canonical lifecycle role. Used by compose-stage role-completeness selection. Components without a lifecycle role omit this field."
+    },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "partsCovered": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true,
+      "description": "ConceptGraph part IDs this component can cover during selection-priors retrieval."
+    },
+    "bundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bundleHash", "entry"],
+      "properties": {
+        "bundleHash": { "$ref": "#/$defs/hashRef" },
+        "entry": { "type": "string", "description": "Path inside the bundle to the component entrypoint." },
+        "assets": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ports": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/port" }
+    },
+    "params": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema"],
+      "properties": {
+        "schema": {
+          "type": "object",
+          "description": "JSON Schema fragment defining param values for this component."
+        },
+        "defaults": { "type": "object", "additionalProperties": true }
+      }
+    },
+    "effects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["envelope"],
+      "properties": {
+        "envelope": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "Net.Fetch",
+              "Auth.Token.Resolve",
+              "Provider.Read",
+              "Store.Read",
+              "Store.Write",
+              "Vault.Read",
+              "Vault.Write",
+              "UI.Patch",
+              "Share.Handoff",
+              "Notify",
+              "Pack.Build",
+              "Pack.Import",
+              "Compute.Run",
+              "Capture.Photo",
+              "Capture.Audio",
+              "File.Pick",
+              "Location.Now"
+            ]
+          },
+          "description": "Declared effect types the component may request."
+        },
+        "interactions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/interaction" },
+          "description": "Interaction event mappings from UI primitives to operator effects."
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/claim" },
+      "description": "Optional verifiable claims this component participates in."
+    }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "port": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["portId", "direction", "type"],
+      "properties": {
+        "portId": { "type": "string" },
+        "direction": { "type": "string", "enum": ["in", "out", "event_in", "event_out"] },
+        "type": { "type": "string", "description": "Stable type ID, e.g. table.rows.v0, text.v0." }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["propertyId", "status"],
+      "properties": {
+        "propertyId": { "type": "string" },
+        "status": { "type": "string", "enum": ["declared", "provable", "proven"] },
+        "notes": { "type": "string" }
+      }
+    },
+    "interaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event", "effectType", "argsPath"],
+      "properties": {
+        "event": { "type": "string", "minLength": 1, "description": "Named interaction event from UI primitive (e.g. action.primary)." },
+        "effectType": { "type": "string", "description": "Must be one of the effect types in the manifest's effects.envelope." },
+        "argsPath": { "type": "string", "pattern": "^\\$\\.(params|inputs|derived|ctx)(\\.[a-zA-Z_][a-zA-Z0-9_]*|\\[[0-9]+\\])*$", "description": "Binding expression for effect arguments." }
+      }
+    }
+  }
+}

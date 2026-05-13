@@ -1,0 +1,58 @@
+{
+  "componentId": "source.podcast.fetch",
+  "version": "0.1.0",
+  "displayName": "Podcast Fetch",
+  "description": "Fetches podcast episodes/metadata and persists fetch state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "podcast",
+    "source",
+    "net"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "695fbb3468e800f3249cd70b694cacae73302ca1507da7ccbd0ef896bcf8fd14"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "episodes",
+      "direction": "out",
+      "type": "podcast.episodes.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Store.Write",
+    "namespace:fetch",
+    "namespace:podcast",
+    "object:fetch",
+    "object:podcast",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:net",
+    "tag:podcast",
+    "tag:source"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "componentId": "xform.rsvp.predict",
+  "version": "0.1.0",
+  "displayName": "RSVP Predict",
+  "description": "Estimates attendance likelihood from contact metadata and prior RSVP history.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "rsvp",
+    "prediction"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "c163dcc22a6163240c501e7600a8965a306a6959426026317e1627d356f73331"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "contacts",
+      "direction": "in",
+      "type": "contacts.v0"
+    },
+    {
+      "portId": "history",
+      "direction": "in",
+      "type": "rsvp.v0"
+    },
+    {
+      "portId": "attendance",
+      "direction": "out",
+      "type": "attendance.prediction.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:predict",
+    "namespace:rsvp",
+    "object:predict",
+    "object:rsvp",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:prediction",
+    "tag:rsvp",
+    "tag:xform"
+  ]
+}

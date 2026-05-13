@@ -1,0 +1,29 @@
+{
+  "policyId": "linear-readonly",
+  "version": "0.1.0",
+  "modes": {
+    "execution": "interactive",
+    "network": "allow"
+  },
+  "allowlists": {
+    "authProviders": ["linear"],
+    "providerAccounts": ["linear:me"],
+    "providerResources": [
+      "linear:viewer",
+      "linear:issues.assigned"
+    ],
+    "vaultKeyPrefixes": ["oauth/linear/"],
+    "storageNamespaces": ["data", "vault"]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxVaultWriteBytes": 32768
+  },
+  "rules": [
+    {
+      "ruleId": "notify.allow",
+      "when": { "effectType": "Notify" },
+      "action": "allow"
+    }
+  ]
+}

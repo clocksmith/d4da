@@ -1,0 +1,86 @@
+{
+  "nowIso": "2026-02-24T11:10:00.000Z",
+  "intentText": "compose an invite flow and export the result",
+  "datasetId": "creative-invite-export",
+  "modelConfig": {
+    "modelType": "d1-to2-bridge-diffusion",
+    "modelId": "bridge.golden.diffusion.case003.v0",
+    "bias": -1,
+    "minScore": 0.55,
+    "maxPool": 8,
+    "defaultTopK": 3,
+    "weightOverrides": {
+      "capability_required_match_ratio": 6,
+      "capability_required_missing_ratio": -5,
+      "atom_tag_overlap": 2,
+      "candidate_has_store_write": 0.6,
+      "candidate_has_ui_patch": 0.6
+    },
+    "diffusion": {
+      "denoiserKind": "linear",
+      "sampler": {
+        "type": "iterative_linear_x0",
+        "timesteps": [0.7, 0.4],
+        "blend": 0.6,
+        "initNoiseScale": 0.05
+      },
+      "scheduleType": "vp"
+    }
+  },
+  "intentPosterior": {
+    "controls": {
+      "density": 0.6,
+      "layoutBias": "focus",
+      "tone": "neutral",
+      "interactionLevel": "medium",
+      "latencyBudgetMs": 700,
+      "riskStrictness": "strict"
+    },
+    "atoms": [
+      { "atomId": "tag.invite_editor", "probability": 0.9 },
+      { "atomId": "constraint.export_pdf", "probability": 0.7 }
+    ],
+    "capabilityRequirements": [
+      { "effectType": "Store.Write", "required": true, "weight": 0.9 },
+      { "effectType": "UI.Patch", "required": true, "weight": 0.7 }
+    ]
+  },
+  "policy": {
+    "modes": {
+      "execution": "interactive",
+      "network": "deny"
+    }
+  },
+  "envCaps": {
+    "supportedEffectTypes": ["Store.Read", "Store.Write", "UI.Patch", "Compute.Run"]
+  },
+  "candidatePool": [
+    {
+      "candidateId": "invite.editor@0.1.0",
+      "componentId": "invite.editor",
+      "version": "0.1.0",
+      "tags": ["creative-invite-export", "invite", "editor"],
+      "effectsEnvelope": ["Store.Write", "UI.Patch"],
+      "inPorts": [],
+      "outPorts": [{ "portId": "design", "type": "design.v0" }]
+    },
+    {
+      "candidateId": "misc.viewer@0.1.0",
+      "componentId": "misc.viewer",
+      "version": "0.1.0",
+      "tags": ["misc"],
+      "effectsEnvelope": [],
+      "inPorts": [{ "portId": "input", "type": "state.v0" }],
+      "outPorts": []
+    },
+    {
+      "candidateId": "notify.sender@0.1.0",
+      "componentId": "notify.sender",
+      "version": "0.1.0",
+      "tags": ["notify"],
+      "effectsEnvelope": ["Notify"],
+      "inPorts": [{ "portId": "payload", "type": "event.v0" }],
+      "outPorts": []
+    }
+  ]
+}

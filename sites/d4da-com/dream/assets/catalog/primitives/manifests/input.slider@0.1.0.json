@@ -1,0 +1,57 @@
+{
+  "primitiveId": "input.slider",
+  "version": "0.1.0",
+  "displayName": "Slider",
+  "description": "Range slider.",
+  "tags": [
+    "input"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "9cc7ba9be0a5670e3d0f2e42da22e4cd98eaca822bb82fcc7534ba7678e862da"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "type": "number",
+          "description": "Minimum value.",
+          "default": 0
+        },
+        "max": {
+          "type": "number",
+          "description": "Maximum value.",
+          "default": 100
+        },
+        "step": {
+          "type": "number",
+          "description": "Step increment.",
+          "default": 1,
+          "exclusiveMinimum": 0
+        },
+        "value": {
+          "type": "number",
+          "description": "Current value.",
+          "default": 50
+        },
+        "label": {
+          "type": "string",
+          "description": "Accessible label for the slider.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "value": 50,
+      "label": ""
+    }
+  }
+}

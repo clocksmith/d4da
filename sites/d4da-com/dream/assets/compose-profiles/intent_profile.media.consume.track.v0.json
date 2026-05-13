@@ -1,0 +1,74 @@
+{
+  "profileId": "intent_profile.media.consume.track.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:media.consume.track"
+  ],
+  "activatesByGoalVerbs": [
+    "listen",
+    "track",
+    "watch"
+  ],
+  "activatesByObjectTypes": [
+    "article",
+    "podcast",
+    "video"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "podcast.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "source.podcast.fetch",
+      "boost": 0.465
+    },
+    {
+      "componentId": "source.video.feed.fetch",
+      "boost": 0.43
+    },
+    {
+      "componentId": "podcast.state.track",
+      "boost": 0.395
+    },
+    {
+      "componentId": "podcast.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "readlater.source.collect",
+      "boost": 0.325
+    },
+    {
+      "componentId": "readlater.state.track",
+      "boost": 0.29
+    },
+    {
+      "componentId": "readlater.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "podcast.",
+      "readlater.",
+      "stories.",
+      "video."
+    ]
+  },
+  "requiredComponents": [
+    "podcast.source.collect",
+    "source.podcast.fetch",
+    "source.video.feed.fetch",
+    "podcast.state.track"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "b610dfa271ec127f78ca7305bc1826e85614fd2636c28d8326f1131bed93e33c"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:media.consume.track; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

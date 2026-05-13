@@ -1,0 +1,45 @@
+{
+  "primitiveId": "media.icon",
+  "version": "0.1.0",
+  "displayName": "Icon",
+  "description": "Icon display.",
+  "tags": [
+    "media"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "eb39ce68c1696f1ba3fdea30fee8d4c08736b9d33ca373ae8bad5aa2caf53b6e"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Icon name from the icon set.",
+          "default": ""
+        },
+        "size": {
+          "type": "integer",
+          "description": "Icon size in pixels.",
+          "default": 24,
+          "minimum": 8
+        },
+        "color": {
+          "type": "string",
+          "description": "Icon color (CSS color value).",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "name": "",
+      "size": 24,
+      "color": ""
+    }
+  }
+}

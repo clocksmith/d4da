@@ -1,0 +1,56 @@
+{
+  "componentId": "podcast.source.collect",
+  "version": "0.1.0",
+  "displayName": "Podcast Source Collect",
+  "role": "source.collect",
+  "description": "Collects podcast inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "podcast",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "83444142dc2cbfb902df2d4fc8e84a1726c6284ff20f4fd647644bebb9366796"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "podcast.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Store.Read",
+    "namespace:podcast",
+    "object:podcast",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:podcast",
+    "tag:source"
+  ]
+}

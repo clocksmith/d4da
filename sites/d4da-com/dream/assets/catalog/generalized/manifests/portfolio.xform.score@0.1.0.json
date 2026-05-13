@@ -1,0 +1,62 @@
+{
+  "componentId": "portfolio.xform.score",
+  "version": "0.1.0",
+  "displayName": "Portfolio Score",
+  "role": "xform.score",
+  "description": "Scores portfolio signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "portfolio",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "add34c951971108a3a96f6bcc2a31b2a07966543ff203a81fe4fc185a76bfc7f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "portfolio.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "portfolio.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:portfolio",
+    "object:portfolio",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:portfolio",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

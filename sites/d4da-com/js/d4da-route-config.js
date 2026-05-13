@@ -218,6 +218,22 @@
             }),
           ]),
         }),
+        node('systems-dream', 'Dream', {
+          deck: 'Local-first intent-to-experience runtime with receipt-bound execution.',
+          destinations: Object.freeze([
+            destination('Runtime', 'Dream', '/dream/', {
+              note: 'Browser super-app runtime for verified intent-to-experience flows.',
+            }),
+          ]),
+        }),
+        node('systems-grid', 'Grid', {
+          deck: 'WebGPU scene engine hosted under the D4DA world namespace.',
+          destinations: Object.freeze([
+            destination('Extension', 'Grid', '/grid/', {
+              note: 'Static Grid WebGPU scene engine synced into the D4DA world host.',
+            }),
+          ]),
+        }),
         node('systems-reploid', 'Reploid', {
           deck: 'Self-modifying agent with explicit browser state and tool use.',
           destinations: Object.freeze([

@@ -1,0 +1,16 @@
+{
+  "version": "fixtures.restaurants.v1",
+  "city": "San Francisco",
+  "restaurants": [
+    { "id": "r_sushi", "name": "Sora Sushi Bar", "cuisine": "sushi", "priceTier": 3, "rating": 4.6, "lat": 37.7869, "lon": -122.4078, "avgDinnerMinutes": 75 },
+    { "id": "r_mexican", "name": "Pico Cantina", "cuisine": "mexican", "priceTier": 2, "rating": 4.4, "lat": 37.7833, "lon": -122.4090, "avgDinnerMinutes": 60 },
+    { "id": "r_thai", "name": "Lotus Thai Kitchen", "cuisine": "thai", "priceTier": 2, "rating": 4.5, "lat": 37.7841, "lon": -122.4101, "avgDinnerMinutes": 70 },
+    { "id": "r_italian", "name": "Spruce Pasta Bar", "cuisine": "italian", "priceTier": 2, "rating": 4.5, "lat": 37.7850, "lon": -122.4052, "avgDinnerMinutes": 70 },
+    { "id": "r_pizza", "name": "Slice Theory", "cuisine": "pizza", "priceTier": 2, "rating": 4.7, "lat": 37.7749, "lon": -122.4194, "avgDinnerMinutes": 60 },
+    { "id": "r_vegetarian", "name": "Verde Vegetariano", "cuisine": "vegetarian", "priceTier": 2, "rating": 4.7, "lat": 37.7847, "lon": -122.4088, "avgDinnerMinutes": 70 },
+    { "id": "r_plant", "name": "Banyan Plant Kitchen", "cuisine": "vegetarian", "priceTier": 2, "rating": 4.6, "lat": 37.7836, "lon": -122.4055, "avgDinnerMinutes": 65 },
+    { "id": "r_indian", "name": "Indus Spice House", "cuisine": "indian", "priceTier": 2, "rating": 4.5, "lat": 37.7864, "lon": -122.4042, "avgDinnerMinutes": 75 },
+    { "id": "r_mediterranean", "name": "The Olive Counter", "cuisine": "mediterranean", "priceTier": 2, "rating": 4.5, "lat": 37.7825, "lon": -122.4079, "avgDinnerMinutes": 70 },
+    { "id": "r_ramen", "name": "Nikko Ramen Bar", "cuisine": "ramen", "priceTier": 2, "rating": 4.6, "lat": 37.7872, "lon": -122.4096, "avgDinnerMinutes": 55 }
+  ]
+}

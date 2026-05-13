@@ -1,0 +1,59 @@
+{
+  "componentId": "livefeed.source.collect",
+  "version": "0.1.0",
+  "displayName": "Live Feed Source Collect",
+  "role": "source.collect",
+  "description": "Subscribes to a live feed (SSE or socket) and buffers items for the active intent.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "livefeed",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "1a9a0a5bbef4b84c2919d17461c95472a977159448bfc67d2c4447464759c5fe"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "endpoint",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "livefeed.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Stream.Subscribe",
+      "Net.Fetch",
+      "Visibility.Watch",
+      "Focus.Watch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Focus.Watch",
+    "effect:Net.Fetch",
+    "effect:Stream.Subscribe",
+    "effect:Visibility.Watch",
+    "namespace:livefeed",
+    "object:livefeed",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:livefeed",
+    "tag:source"
+  ]
+}

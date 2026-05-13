@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "modelType": "d1-to2-bridge-linear",
+  "modelId": "dream-d1-to2-bridge-linear-v0",
+  "createdAt": "2026-02-16T14:01:53.333Z",
+  "featureIds": [
+    "intent_density",
+    "intent_latency_norm",
+    "intent_interaction_norm",
+    "intent_risk_norm",
+    "policy_network_deny",
+    "policy_network_allowlist",
+    "env_supports_net_fetch",
+    "candidate_effect_count_norm",
+    "candidate_in_port_count_norm",
+    "candidate_out_port_count_norm",
+    "capability_required_match_ratio",
+    "capability_required_missing_ratio",
+    "atom_tag_overlap",
+    "dataset_tag_match",
+    "candidate_id_token_overlap",
+    "candidate_has_store_write",
+    "candidate_has_ui_patch"
+  ],
+  "weights": [
+    1.114119099,
+    -1.282951378,
+    0.37926675,
+    2.628222921,
+    -1.105698169,
+    1.207200501,
+    -1.532177589,
+    -4.986892159,
+    1.112358847,
+    -3.347936088,
+    2.493341082,
+    -6.269420321,
+    -1.370995205,
+    1.906013153,
+    -0.86179892,
+    -2.271084465,
+    -0.244254158
+  ],
+  "bias": 8.00856241,
+  "minScore": 0.4,
+  "maxPool": 64,
+  "defaultTopK": 4,
+  "training": {
+    "datasetIds": [
+      "d-1to2-intent-to-synth"
+    ],
+    "caseFiles": [
+      "/Users/xyz/deco/ouroboros/dream/assets/training/energy/diffusion/d_1to2.intent_to_synth.shards.json"
+    ],
+    "rowCount": 30329,
+    "recordCount": 7168,
+    "params": {
+      "epochs": 120,
+      "learningRate": 0.05,
+      "l2": 0.0001,
+      "seed": 42,
+      "datasetGroup": null,
+      "sourceCatalogPath": "/Users/xyz/deco/ouroboros/dream/assets/training/energy/catalog.v0.json"
+    },
+    "labelRate": 0.980547,
+    "avgGoldSeedSize": 4.149,
+    "metrics": {
+      "threshold": 0.4,
+      "f1": 0.993486,
+      "accuracy": 0.987141,
+      "precision": 0.987056,
+      "recall": 1,
+      "tp": 29739,
+      "fp": 390,
+      "tn": 200,
+      "fn": 0
+    },
+    "history": [
+      {
+        "epoch": 109,
+        "loss": 0.057459399337693305,
+        "accuracy": 0.9870421049160869
+      },
+      {
+        "epoch": 110,
+        "loss": 0.05750687845134176,
+        "accuracy": 0.9870091331728709
+      },
+      {
+        "epoch": 111,
+        "loss": 0.05737783261543319,
+        "accuracy": 0.9870091331728709
+      },
+      {
+        "epoch": 112,
+        "loss": 0.057419654807063965,
+        "accuracy": 0.9870091331728709
+      },
+      {
+        "epoch": 113,
+        "loss": 0.057437454873202315,
+        "accuracy": 0.9871080484025191
+      },
+      {
+        "epoch": 114,
+        "loss": 0.05734349438553229,
+        "accuracy": 0.9870750766593029
+      },
+      {
+        "epoch": 115,
+        "loss": 0.0573363250807127,
+        "accuracy": 0.9871410201457351
+      },
+      {
+        "epoch": 116,
+        "loss": 0.05741233319207652,
+        "accuracy": 0.9870750766593029
+      },
+      {
+        "epoch": 117,
+        "loss": 0.05741929441437987,
+        "accuracy": 0.9870750766593029
+      },
+      {
+        "epoch": 118,
+        "loss": 0.05738799499124899,
+        "accuracy": 0.9870091331728709
+      },
+      {
+        "epoch": 119,
+        "loss": 0.05735947442115703,
+        "accuracy": 0.9871080484025191
+      },
+      {
+        "epoch": 120,
+        "loss": 0.057328707259905146,
+        "accuracy": 0.9870750766593029
+      }
+    ]
+  },
+  "modelHash": {
+    "alg": "sha256",
+    "hex": "306b0cf64e12e7a42b883f09403bb1dbe4aee27af4c732f375cecfd9806598a1"
+  }
+}

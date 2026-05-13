@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "familyId": "compute-run-ocr",
+  "version": "v0",
+  "updatedAt": "2026-05-10",
+  "ownedArtifacts": [
+    {
+      "artifactId": "runtime.ocr.tesseract_v5_eng_manifest",
+      "path": "assets/models/tesseract-ocr-v5-eng/manifest.json",
+      "sha256": "7ce5abae7addf5e9a6bbfaab229be05fec3e019d6a50eef8cd7430e9e3ce2e5c",
+      "class": "runtime-model",
+      "role": "Phase 1B OCR receipt extraction (Tesseract.js v5 SIMD WASM core + tessdata_fast eng) backing the ocr.receipt.v0 Compute.Run op"
+    }
+  ],
+  "sharedArtifacts": [],
+  "ownedDirectories": [
+    "assets/models/tesseract-ocr-v5-eng"
+  ],
+  "notes": [
+    "First Phase 1B Compute.Run model family. Browser runtime loads the WASM core and traineddata via the tesseract.js npm package; Node tests inject a mock ocrProvider.",
+    "Manifest locks SHA256 for tesseract-core-simd.wasm, eng.traineddata, and LICENSE under requiredHashFields, so changes to any of those binaries surface through this family manifest's hash."
+  ]
+}

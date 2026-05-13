@@ -1,0 +1,58 @@
+{
+  "componentId": "planner.readlater.pack",
+  "version": "0.1.0",
+  "displayName": "Read-Later Pack Planner",
+  "description": "Builds deterministic offline read-later packs from saved links.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "planner",
+    "offline",
+    "pack"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "de03ed805280f83ceadfe8456a542d00e8aa1e76e2c53d9e39c40418d2a7c45d"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "links",
+      "direction": "in",
+      "type": "links.v0"
+    },
+    {
+      "portId": "pack",
+      "direction": "out",
+      "type": "offlinepack.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Pack.Build",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:pack",
+    "capability:state",
+    "effect:Pack.Build",
+    "effect:Store.Write",
+    "namespace:pack",
+    "namespace:readlater",
+    "object:pack",
+    "object:readlater",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:offline",
+    "tag:pack",
+    "tag:planner"
+  ]
+}

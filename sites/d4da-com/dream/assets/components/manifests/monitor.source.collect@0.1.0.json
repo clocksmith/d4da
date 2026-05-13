@@ -1,0 +1,61 @@
+{
+  "componentId": "monitor.source.collect",
+  "version": "0.1.0",
+  "displayName": "Monitor Source Collect",
+  "role": "source.collect",
+  "description": "Subscribes to log/metric streams (SSE or WebSocket) and buffers events for the active monitor intent.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "monitor",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "08c740633f85210adf8d8d7c2d0ea3e2ba43f7da1f699bb36b0e0495dcf9275c"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "endpoint",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "events",
+      "direction": "out",
+      "type": "monitor.events.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Stream.Subscribe",
+      "Net.Fetch",
+      "Visibility.Watch",
+      "Push.Subscribe",
+      "Directory.Watch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Directory.Watch",
+    "effect:Net.Fetch",
+    "effect:Push.Subscribe",
+    "effect:Stream.Subscribe",
+    "effect:Visibility.Watch",
+    "namespace:monitor",
+    "object:monitor",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:monitor",
+    "tag:source"
+  ]
+}

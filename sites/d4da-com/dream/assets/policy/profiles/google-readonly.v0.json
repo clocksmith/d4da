@@ -1,0 +1,46 @@
+{
+  "policyId": "google-readonly",
+  "version": "0.1.0",
+  "modes": {
+    "execution": "interactive",
+    "network": "allow"
+  },
+  "allowlists": {
+    "authProviders": [
+      "google"
+    ],
+    "providerAccounts": [
+      "google:me"
+    ],
+    "providerResources": [
+      "google:userinfo",
+      "google:calendar.events",
+      "google:gmail.messages",
+      "google:google.calendar.events.list.v0",
+      "google:google.gmail.messages.list.v0",
+      "google:google.gmail.messages.get.v0",
+      "google:google.tasks.tasklists.list.v0",
+      "google:google.tasks.tasks.list.v0"
+    ],
+    "vaultKeyPrefixes": [
+      "oauth/google/"
+    ],
+    "storageNamespaces": [
+      "data",
+      "vault"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxVaultWriteBytes": 32768
+  },
+  "rules": [
+    {
+      "ruleId": "notify.allow",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    }
+  ]
+}

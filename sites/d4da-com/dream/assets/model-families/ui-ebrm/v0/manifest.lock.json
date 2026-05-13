@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "familyId": "ui-ebrm",
+  "version": "v0",
+  "updatedAt": "2026-05-10",
+  "ownedArtifacts": [
+    {
+      "artifactId": "runtime.ui_ebrm.manifest_v0",
+      "path": "assets/models/ui-ebrm-diffusion-v0/manifest.json",
+      "sha256": "187e5a4f14b9eba1f243676ae8b924cfc98926c34649dadd365381f2ca6b0055",
+      "class": "runtime-model",
+      "role": "UI-EBRM model manifest"
+    },
+    {
+      "artifactId": "runtime.ui_ebrm.model_v0",
+      "path": "assets/models/ui-ebrm-diffusion-v0/model.json",
+      "sha256": "b34b9d6d2831af07da50d0f70f9db9d1d3c76fe94a448d4ccdf4ddf8061fef3e",
+      "class": "runtime-model",
+      "role": "UI-EBRM trained linear weights for UIGraph energy scoring"
+    },
+    {
+      "artifactId": "train.ui_ebrm.corpus_v0",
+      "path": "assets/training/ui-ebrm/corpus.v0.json",
+      "sha256": "2f76739fd7fb0118a2a07e947c6a441a017f5fffc46d511cc288937fd4923535",
+      "class": "training-input",
+      "role": "quality-labeled UIGraph training corpus"
+    },
+    {
+      "artifactId": "runtime.ui_ebrm.model_v1",
+      "path": "assets/models/ui-ebrm-diffusion-v1/model.json",
+      "sha256": "4bc5307c585e6e2156a1ea9a596b7d0f75c539996d8c5b3098a271e0b945e9c9",
+      "class": "runtime-model",
+      "role": "UI-EBRM v1 with semantic features (codex-session distilled corpus)"
+    },
+    {
+      "artifactId": "eval.ui_ebrm.frozen_slice_manifest_v0",
+      "path": "assets/training/ui-ebrm/eval/frozen-slice.v0.json",
+      "sha256": "d0f4b5d539d0c17eee22c289f2c33818a75b86043cba22f2f956c5002223f254",
+      "class": "eval",
+      "role": "frozen UI-EBRM eval slice manifest; excluded from training and used for fixedSlice metrics"
+    },
+    {
+      "artifactId": "eval.ui_ebrm.frozen_slice_jsonl_v0",
+      "path": "assets/training/ui-ebrm/eval/frozen-slice.v0.jsonl",
+      "sha256": "77a0010b30f6fca21619e8002f3d3f0d21af96609916ab6a8520c198d3e45276",
+      "class": "eval",
+      "role": "frozen UI-EBRM eval slice JSONL (25 pairs)"
+    }
+  ],
+  "sharedArtifacts": [],
+  "ownedDirectories": [
+    "assets/model-families/ui-ebrm/v0"
+  ],
+  "notes": [
+    "UI-EBRM family owns UIGraph energy scoring model and training data.",
+    "Scores UIGraph candidates on layout quality, binding validity, primitive fit, and interaction burden."
+  ]
+}

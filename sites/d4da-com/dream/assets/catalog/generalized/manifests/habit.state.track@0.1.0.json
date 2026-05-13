@@ -1,0 +1,57 @@
+{
+  "componentId": "habit.state.track",
+  "version": "0.1.0",
+  "displayName": "Habit State Track",
+  "role": "state.track",
+  "description": "Tracks committed habit plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "habit",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "076f374491a104f2e73ca3793dc5fa78762ac3ff51871af4362667d641525714"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "habit.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "habit.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Store.Write",
+    "namespace:habit",
+    "object:habit",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:habit",
+    "tag:state"
+  ]
+}

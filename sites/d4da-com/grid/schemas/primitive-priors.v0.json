@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grid://schemas/primitive-priors.v0.json",
+  "title": "Grid Primitive Priors",
+  "type": "object",
+  "required": ["version", "components", "selectedComponentIds"],
+  "additionalProperties": true,
+  "properties": {
+    "version": { "const": 1 },
+    "components": { "type": "array" },
+    "selectedComponentIds": { "type": "array", "items": { "type": "string" } },
+    "semanticHintCount": { "type": "integer", "minimum": 0 }
+  }
+}

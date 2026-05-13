@@ -1,0 +1,58 @@
+{
+  "componentId": "whiteboard.source.collect",
+  "version": "0.1.0",
+  "displayName": "Whiteboard Source Collect",
+  "role": "source.collect",
+  "description": "Collects whiteboard inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "whiteboard",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "194cc40ee0e504ce5d86011a36c91d7cfc9629231250a05c38e7a8dfc5d8dc2d"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "whiteboard.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Capture.Screen",
+      "Display.Fullscreen"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Capture.Screen",
+    "effect:Display.Fullscreen",
+    "effect:Store.Read",
+    "namespace:whiteboard",
+    "object:whiteboard",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:source",
+    "tag:whiteboard"
+  ]
+}

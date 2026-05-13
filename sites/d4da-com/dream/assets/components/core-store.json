@@ -1,0 +1,17 @@
+{
+  "componentId": "core/store",
+  "version": "0.0.1",
+  "displayName": "Store",
+  "description": "Requests Store.Write effects (untrusted); boundary decides.",
+  "tags": ["store", "demo"],
+  "bundle": {
+    "bundleHash": { "alg": "sha256", "hex": "1111111111111111111111111111111111111111111111111111111111111111" },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [{ "portId": "out", "direction": "out", "type": "text.v0" }],
+  "params": { "schema": {}, "defaults": {} },
+  "effects": { "envelope": ["Store.Write"] },
+  "claims": []
+}
+

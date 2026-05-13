@@ -1,0 +1,56 @@
+{
+  "componentId": "source.calendar.import",
+  "version": "0.1.0",
+  "displayName": "Calendar Import",
+  "description": "Loads calendar events from local cache and optional allowlisted refresh origins.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "calendar",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "0b32a7551681c7e61dc98ef75a2ac9eec0ca3fb2e43c10651f6105935510120d"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "events",
+      "direction": "out",
+      "type": "calendar.events.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Store.Read",
+    "namespace:calendar",
+    "namespace:import",
+    "object:calendar",
+    "object:import",
+    "tag:breadth_core",
+    "tag:calendar",
+    "tag:dream",
+    "tag:source"
+  ]
+}

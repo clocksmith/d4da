@@ -1,0 +1,62 @@
+{
+  "componentId": "creator.xform.score",
+  "version": "0.1.0",
+  "displayName": "Creator Score",
+  "role": "xform.score",
+  "description": "Scores creator signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "creator",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e22563decd4e2b377632f87f5f6732ec65d7a09eba1491e141059d87ac143d11"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "creator.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "creator.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:creator",
+    "object:creator",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:creator",
+    "tag:dream",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

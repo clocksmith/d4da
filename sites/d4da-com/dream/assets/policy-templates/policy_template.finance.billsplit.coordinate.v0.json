@@ -1,0 +1,267 @@
+{
+  "policyId": "policy_template.finance.billsplit.coordinate.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 1048576,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Capture_Photo",
+      "description": "Allow Capture.Photo for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Capture.Photo"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Clipboard_Read",
+      "description": "Allow Clipboard.Read for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Clipboard.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Clipboard_Write",
+      "description": "Allow Clipboard.Write for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Clipboard.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Contact_Pick",
+      "description": "Allow Contact.Pick for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Contact.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Display_Wake",
+      "description": "Allow Display.Wake for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Display.Wake"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.File_Save",
+      "description": "Allow File.Save for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "File.Save"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Location_Now",
+      "description": "Allow Location.Now for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Location.Now"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Notify_Badge",
+      "description": "Allow Notify.Badge for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Notify.Badge"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Notify_System",
+      "description": "Allow Notify.System for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Notify.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Pack_Build",
+      "description": "Allow Pack.Build for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Pack.Build"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Pack_Import",
+      "description": "Allow Pack.Import for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Pack.Import"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Share_Handoff",
+      "description": "Allow Share.Handoff for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Share.Handoff"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Share_System",
+      "description": "Allow Share.System for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Share.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Speech_Speak",
+      "description": "Allow Speech.Speak for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Speech.Speak"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.Sync_Background",
+      "description": "Allow Sync.Background for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "Sync.Background"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:finance.billsplit.coordinate.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:finance.billsplit.coordinate.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:finance.billsplit.coordinate",
+    "riskClass": "medium",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.Photo",
+      "Capture.SpeechRecognize",
+      "Clipboard.Read",
+      "Clipboard.Write",
+      "Compute.Run",
+      "Contact.Pick",
+      "Display.Wake",
+      "File.Pick",
+      "File.Save",
+      "Location.Now",
+      "Net.Fetch",
+      "Notify.Badge",
+      "Notify.System",
+      "Pack.Build",
+      "Pack.Import",
+      "Share.Handoff",
+      "Share.System",
+      "Speech.Speak",
+      "Store.Read",
+      "Store.Write",
+      "Sync.Background",
+      "UI.Patch"
+    ],
+    "intentTypeId": "finance.billsplit.coordinate",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "0fef6d2992703ea0c69a8aadb8fbcc20c7d1b6a8f78c733d6835fa422ac48261"
+    }
+  }
+}

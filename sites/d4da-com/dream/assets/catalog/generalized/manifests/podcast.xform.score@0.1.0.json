@@ -1,0 +1,62 @@
+{
+  "componentId": "podcast.xform.score",
+  "version": "0.1.0",
+  "displayName": "Podcast Score",
+  "role": "xform.score",
+  "description": "Scores podcast signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "podcast",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "7a4fd784efddaae3b2146fbcc0d099c1a5013f00e74ab65ee315df51025764a6"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "podcast.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "podcast.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:podcast",
+    "object:podcast",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:podcast",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "componentId": "personalfeed.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Personalfeed Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a personalfeed output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "personalfeed",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "361cd093c753ae7243f81e9b27785c49fe04325617d79b46287f9c7aa15f57e9"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "personalfeed.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "personalfeed.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Pack.Import",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:collect",
+    "capability:handoff",
+    "capability:pack",
+    "capability:share",
+    "capability:state",
+    "effect:Pack.Import",
+    "effect:Store.Write",
+    "namespace:handoff",
+    "namespace:personalfeed",
+    "object:handoff",
+    "object:personalfeed",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:personalfeed"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "profileId": "intent_profile.personalfeed.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:personalfeed.consume"
+  ],
+  "activatesByGoalVerbs": [
+    "feed",
+    "follow",
+    "consume"
+  ],
+  "activatesByObjectTypes": [
+    "personalfeed",
+    "timeline",
+    "feed"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "personalfeed.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "personalfeed.xform.score",
+      "boost": 0.5
+    },
+    {
+      "componentId": "personalfeed.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "personalfeed."
+  },
+  "requiredComponents": [
+    "personalfeed.source.collect",
+    "personalfeed.xform.score",
+    "personalfeed.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "a38a0009f5a6add927ba3442fc8482326e1f98819a2ba8128a3d6608b5535c50"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the personalfeed family."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "componentId": "source.location.eta",
+  "version": "0.1.0",
+  "displayName": "ETA Source",
+  "description": "Computes ETA candidates from route requests via allowlisted map providers.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "location",
+    "eta",
+    "net"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "f2e699e79eea62c2adf8a45df41cb11cd0c52fd35fc3730ce6e45c30228cabe2"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "routeRequest",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "eta",
+      "direction": "out",
+      "type": "eta.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Net.Fetch",
+    "namespace:eta",
+    "namespace:location",
+    "object:eta",
+    "object:location",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:eta",
+    "tag:location",
+    "tag:net"
+  ]
+}

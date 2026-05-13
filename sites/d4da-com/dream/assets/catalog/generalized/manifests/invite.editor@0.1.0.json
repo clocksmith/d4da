@@ -1,0 +1,50 @@
+{
+  "componentId": "invite.editor",
+  "version": "0.1.0",
+  "displayName": "Invite Editor",
+  "description": "Edits an invite/flyer design and persists draft state locally.",
+  "tags": [
+    "dream",
+    "creative-invite-export",
+    "local",
+    "ui"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "37f49901d3d6a9e0b836e063af4caf8cc0216eaddadcfc0d8a1f1d45c3f87e4f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "design",
+      "direction": "out",
+      "type": "design.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "UI.Patch"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:editor",
+    "namespace:invite",
+    "object:editor",
+    "object:invite",
+    "tag:creative_invite_export",
+    "tag:dream",
+    "tag:local",
+    "tag:ui"
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "primitiveId": "data.chart-line",
+  "version": "0.1.0",
+  "displayName": "Line Chart",
+  "description": "Line chart.",
+  "tags": [
+    "data",
+    "chart"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d8eb81437b7b7ad21b3f0a986c7defcb4c99b87c33dd2925ffaba9b70d178141"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "series": {
+          "type": "array",
+          "description": "Data series.",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "points"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Series label."
+              },
+              "points": {
+                "type": "array",
+                "description": "Data points.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "description": "X coordinate."
+                    },
+                    "y": {
+                      "type": "number",
+                      "description": "Y coordinate."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": []
+        },
+        "title": {
+          "type": "string",
+          "description": "Chart title.",
+          "default": ""
+        },
+        "xLabel": {
+          "type": "string",
+          "description": "X-axis label.",
+          "default": ""
+        },
+        "yLabel": {
+          "type": "string",
+          "description": "Y-axis label.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "series": [],
+      "title": "",
+      "xLabel": "",
+      "yLabel": ""
+    }
+  }
+}

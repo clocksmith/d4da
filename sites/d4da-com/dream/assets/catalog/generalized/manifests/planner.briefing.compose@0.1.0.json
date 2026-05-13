@@ -1,0 +1,66 @@
+{
+  "componentId": "planner.briefing.compose",
+  "version": "0.1.0",
+  "displayName": "Briefing Composer",
+  "description": "Composes a daily briefing from events, actions, and digest inputs and persists the briefing draft.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "planner",
+    "briefing"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "1d264b23e02095032f2124c986e50dd87b5035b0ef9c6d6784db03ca200122a5"
+    },
+    "entry": "index.js",
+    "assets": [
+      "../_shared/flagship-panel.js"
+    ]
+  },
+  "ports": [
+    {
+      "portId": "events",
+      "direction": "in",
+      "type": "calendar.events.v0"
+    },
+    {
+      "portId": "actions",
+      "direction": "in",
+      "type": "actions.v0"
+    },
+    {
+      "portId": "digest",
+      "direction": "in",
+      "type": "digest.v0"
+    },
+    {
+      "portId": "briefing",
+      "direction": "out",
+      "type": "briefing.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:briefing",
+    "object:briefing",
+    "tag:breadth_core",
+    "tag:briefing",
+    "tag:dream",
+    "tag:planner"
+  ]
+}

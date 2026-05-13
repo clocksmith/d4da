@@ -1,0 +1,55 @@
+{
+  "componentId": "eventinvite.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Eventinvite Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a eventinvite plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "eventinvite",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "108e5c776c6be526a8325261d9d5134048556c6592982fe9f15275c0940b255d"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "eventinvite.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "eventinvite.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:eventinvite",
+    "object:eventinvite",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:eventinvite",
+    "tag:planner"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "componentId": "personalfeed.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Personalfeed Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured personalfeed signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "personalfeed",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "f7b3968a1eadd18db11eb64cb63ee66356db5a448ab41da99a9c7709f6bb4e69"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "personalfeed.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "personalfeed.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Read",
+    "namespace:personalfeed",
+    "object:personalfeed",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:personalfeed",
+    "tag:xform"
+  ]
+}

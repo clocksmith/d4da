@@ -1,0 +1,57 @@
+{
+  "componentId": "news.xform.extract",
+  "version": "0.1.0",
+  "displayName": "News Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured news signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "news",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "aa71b6fb6195709569e19cf84691a06b1fefc49b91a34d8301ee037e94756001"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "news.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "news.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:news",
+    "object:news",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:news",
+    "tag:xform"
+  ]
+}

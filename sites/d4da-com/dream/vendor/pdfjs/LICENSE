@@ -1,0 +1,43 @@
+# License
+
+This vendored module is a pure-JS minimal PDF text extractor for Dream's
+`pdf.extract.v0` Compute.Run op. It is a port-in-spirit of Mozilla's
+PDF.js project (https://github.com/mozilla/pdf.js, Apache-2.0), narrowed
+to the goal of pulling a UTF-8 text approximation out of common PDFs:
+
+  - parse the cross-reference table (xref) or scan objects when xref is
+    unavailable,
+  - decompress FlateDecode streams via Node's `zlib` (browser path can
+    use the platform's DecompressionStream),
+  - iterate page content streams, recognise BT/ET text blocks, and
+    extract Tj / TJ / ' / " operators,
+  - decode Latin1 / WinAnsi text strings (with simple octal-escape
+    handling) into plain UTF-8 text.
+
+Encrypted PDFs, custom CMap-encoded fonts, embedded images, and complex
+text-positioning operators are out of scope: the op surfaces a
+`pdf.extract.parse_failed` error rather than guessing.
+
+Upstream PDF.js license, reproduced verbatim:
+
+----
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+   implied. See the License for the specific language governing
+   permissions and limitations under the License.
+
+   Copyright (c) Mozilla and pdf.js contributors
+
+The full Apache 2.0 license text is available at the URL above.

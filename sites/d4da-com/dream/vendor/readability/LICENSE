@@ -1,0 +1,43 @@
+# License
+
+This vendored module is a pure-JS HTML article extractor for Dream's
+`html.extract.v0` Compute.Run op. It is a port-in-spirit of Mozilla's
+Readability project (https://github.com/mozilla/readability), retaining
+the core scoring heuristics:
+
+  * candidate scoring weighted by paragraph length, comma density, and
+    descendant text/link ratio,
+  * positive-class boosting (article, content, main) and
+    negative-class penalty (sidebar, footer, comments, share, ad),
+  * top-candidate selection plus sibling promotion,
+  * title/byline/lang extraction from <meta>, <title>, and structural
+    cues.
+
+Includes a tiny pure-JS DOM parser sufficient for headless contexts —
+no jsdom, no browser DOMParser dependency — for use under Node and for
+local-first runtime contexts where a heavyweight DOM is unavailable.
+
+Upstream Readability license, reproduced verbatim:
+
+----
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+   implied. See the License for the specific language governing
+   permissions and limitations under the License.
+
+   Copyright (c) 2010 Arc90 Inc
+   Copyright (c) 2010+ Mozilla and contributors
+
+The full Apache 2.0 license text is available at the URL above.

@@ -1,0 +1,51 @@
+{
+  "componentId": "decision.ledger",
+  "version": "0.1.0",
+  "displayName": "Decision Ledger",
+  "description": "Extracts decisions/action items and persists them to storage as a local ledger.",
+  "tags": [
+    "dream",
+    "thread-to-decisions",
+    "local"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "29e6029b54acfe06992ff1014709f3c434849d122fd19f05b71fb4930cc171cc"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "thread",
+      "direction": "in",
+      "type": "thread.v0"
+    },
+    {
+      "portId": "decisions",
+      "direction": "out",
+      "type": "decisions.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:decision",
+    "namespace:ledger",
+    "object:decision",
+    "object:ledger",
+    "tag:dream",
+    "tag:local",
+    "tag:thread_to_decisions"
+  ]
+}

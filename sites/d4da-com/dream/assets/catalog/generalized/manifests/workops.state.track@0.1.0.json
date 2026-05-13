@@ -1,0 +1,53 @@
+{
+  "componentId": "workops.state.track",
+  "version": "0.1.0",
+  "displayName": "Workops State Track",
+  "role": "state.track",
+  "description": "Tracks committed workops plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "workops",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "43a30dda5c13f18880690b0258a6d8f6dcb071a9ecdea46b484d7b2617839c34"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "workops.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "workops.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:workops",
+    "object:workops",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:state",
+    "tag:workops"
+  ]
+}

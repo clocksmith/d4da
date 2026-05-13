@@ -1,0 +1,17 @@
+{
+  "componentId": "core/fetch",
+  "version": "0.0.1",
+  "displayName": "Fetch",
+  "description": "Requests a Net.Fetch effect (untrusted); boundary decides.",
+  "tags": ["net", "demo"],
+  "bundle": {
+    "bundleHash": { "alg": "sha256", "hex": "0000000000000000000000000000000000000000000000000000000000000000" },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [{ "portId": "out", "direction": "out", "type": "text.v0" }],
+  "params": { "schema": {}, "defaults": {} },
+  "effects": { "envelope": ["Net.Fetch"] },
+  "claims": []
+}
+

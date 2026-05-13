@@ -1,0 +1,57 @@
+{
+  "primitiveId": "commerce.money-row",
+  "version": "0.1.0",
+  "displayName": "Money Row",
+  "description": "One row showing a labeled monetary amount with optional payer attribution.",
+  "tags": [
+    "commerce",
+    "domain"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "13bb80d238bd5b80ba415e106c6d8cbad7c8c1cc55f8dc54068ffc4af1315768"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "payer": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "default",
+            "positive",
+            "warning",
+            "danger",
+            "muted"
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "amount"
+      ]
+    },
+    "defaults": {
+      "label": "",
+      "amount": 0,
+      "currency": "USD",
+      "tone": "default"
+    }
+  }
+}

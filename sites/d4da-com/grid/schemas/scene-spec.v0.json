@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grid://schemas/scene-spec.v0.json",
+  "title": "Grid Scene Spec",
+  "type": "object",
+  "required": ["sky", "light", "camera", "materials", "meshes", "scatters"],
+  "additionalProperties": true,
+  "properties": {
+    "sky": { "type": "object" },
+    "light": { "type": "object" },
+    "camera": { "type": "object" },
+    "materials": { "type": "array" },
+    "meshes": { "type": "array" },
+    "scatters": { "type": "array" }
+  }
+}

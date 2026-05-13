@@ -1,0 +1,51 @@
+{
+  "primitiveId": "social.rsvp-pill",
+  "version": "0.1.0",
+  "displayName": "RSVP Pill",
+  "description": "Pill summarizing an invitee's RSVP state (going / not going / maybe / no reply) with an approved-Unicode glyph and tinted surface.",
+  "tags": [
+    "social",
+    "domain",
+    "pill"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "b515fa43df5c1d236c2c08aec4c39ba8e3732d89c2ac021656ba9323dd3fea5f"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "maybe",
+            "pending"
+          ],
+          "description": "RSVP state. Maps to glyph + color."
+        },
+        "name": {
+          "type": "string",
+          "description": "Optional invitee name rendered before the status label."
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Optional aggregate count rendered as '(n)'."
+        }
+      },
+      "required": [
+        "status"
+      ]
+    },
+    "defaults": {
+      "status": "pending"
+    }
+  }
+}

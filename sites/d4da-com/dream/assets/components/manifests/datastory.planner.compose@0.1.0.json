@@ -1,0 +1,55 @@
+{
+  "componentId": "datastory.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Datastory Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a datastory plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "datastory",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "70de804f545f8f8a73273ce8ee5087980dec9759185adcd02947de9c8033901e"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "datastory.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "datastory.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:datastory",
+    "object:datastory",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:datastory",
+    "tag:dream",
+    "tag:planner"
+  ]
+}

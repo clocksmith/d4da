@@ -1,0 +1,258 @@
+{
+  "policyId": "policy_template.shopping.transact.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "deny_with_listed_allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 262144,
+    "maxFetchPerMinute": 30
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Clipboard_Read",
+      "description": "Allow Clipboard.Read for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Clipboard.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Codec_Decode",
+      "description": "Allow Codec.Decode for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Codec.Decode"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Display_Wake",
+      "description": "Allow Display.Wake for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Display.Wake"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.File_Save",
+      "description": "Allow File.Save for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "File.Save"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Notify",
+      "description": "Allow Notify for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Notify_System",
+      "description": "Allow Notify.System for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Notify.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Pack_Build",
+      "description": "Allow Pack.Build for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Pack.Build"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Pack_Import",
+      "description": "Allow Pack.Import for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Pack.Import"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Pay_Request",
+      "description": "Allow Pay.Request for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Pay.Request"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Protocol_Register",
+      "description": "Allow Protocol.Register for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Protocol.Register"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Push_Subscribe",
+      "description": "Allow Push.Subscribe for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Push.Subscribe"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Share_Handoff",
+      "description": "Allow Share.Handoff for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Share.Handoff"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Share_System",
+      "description": "Allow Share.System for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Share.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Speech_Speak",
+      "description": "Allow Speech.Speak for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Speech.Speak"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.Stream_Broadcast",
+      "description": "Allow Stream.Broadcast for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "Stream.Broadcast"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:shopping.transact.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:shopping.transact.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:shopping.transact",
+    "riskClass": "high",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.SpeechRecognize",
+      "Clipboard.Read",
+      "Codec.Decode",
+      "Compute.Run",
+      "Display.Wake",
+      "File.Save",
+      "Net.Fetch",
+      "Notify",
+      "Notify.System",
+      "Pack.Build",
+      "Pack.Import",
+      "Pay.Request",
+      "Protocol.Register",
+      "Push.Subscribe",
+      "Share.Handoff",
+      "Share.System",
+      "Speech.Speak",
+      "Store.Read",
+      "Store.Write",
+      "Stream.Broadcast",
+      "UI.Patch"
+    ],
+    "intentTypeId": "shopping.transact",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "8965a856b2b29f0050943a2cf6a986a93a38c61e7cc3742e517de4ddc2c1aca8"
+    }
+  }
+}

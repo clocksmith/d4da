@@ -1,0 +1,48 @@
+{
+  "componentId": "source.contacts.import",
+  "version": "0.1.0",
+  "displayName": "Contacts Import",
+  "description": "Loads local contacts and emits a normalized contact list for downstream planning.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "contacts",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "777daffe4c6ce7e774f72c99a7e9299ecbde8779d65282c5261b8891c485313f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "contacts",
+      "direction": "out",
+      "type": "contacts.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Read",
+    "namespace:contacts",
+    "namespace:import",
+    "object:contacts",
+    "object:import",
+    "tag:breadth_core",
+    "tag:contacts",
+    "tag:dream",
+    "tag:source"
+  ]
+}

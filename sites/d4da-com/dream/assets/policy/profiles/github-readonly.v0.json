@@ -1,0 +1,30 @@
+{
+  "policyId": "github-readonly",
+  "version": "0.1.0",
+  "modes": {
+    "execution": "interactive",
+    "network": "allow"
+  },
+  "allowlists": {
+    "authProviders": ["github"],
+    "providerAccounts": ["github:me", "github:octocat"],
+    "providerResources": [
+      "github:user.profile",
+      "github:user.repos",
+      "github:issues.assigned"
+    ],
+    "vaultKeyPrefixes": ["oauth/github/"],
+    "storageNamespaces": ["data", "vault"]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxVaultWriteBytes": 32768
+  },
+  "rules": [
+    {
+      "ruleId": "notify.allow",
+      "when": { "effectType": "Notify" },
+      "action": "allow"
+    }
+  ]
+}

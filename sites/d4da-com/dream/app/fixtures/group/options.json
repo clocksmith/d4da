@@ -1,0 +1,8 @@
+{
+  "options": [
+    { "id": "opt_01", "title": "Sushi @ 7:00", "costTier": "high" },
+    { "id": "opt_02", "title": "Tacos @ 6:30", "costTier": "low" },
+    { "id": "opt_03", "title": "Comedy movie @ 8:15", "costTier": "mid" }
+  ]
+}
+

@@ -1,0 +1,72 @@
+{
+  "profileId": "intent_profile.food.takeout.order.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:food.takeout.order"
+  ],
+  "activatesByGoalVerbs": [
+    "delivery",
+    "order",
+    "takeout"
+  ],
+  "activatesByObjectTypes": [
+    "delivery",
+    "food",
+    "order",
+    "takeout"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "takeout.action.handoff",
+      "boost": 0.5
+    },
+    {
+      "componentId": "takeout.source.collect",
+      "boost": 0.465
+    },
+    {
+      "componentId": "takeout.xform.extract",
+      "boost": 0.43
+    },
+    {
+      "componentId": "takeout.xform.score",
+      "boost": 0.395
+    },
+    {
+      "componentId": "takeout.planner.compose",
+      "boost": 0.36
+    },
+    {
+      "componentId": "shopping.action.handoff",
+      "boost": 0.325
+    },
+    {
+      "componentId": "weather.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "data.import",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "takeout."
+    ]
+  },
+  "requiredComponents": [
+    "takeout.action.handoff",
+    "takeout.source.collect",
+    "takeout.xform.extract",
+    "takeout.xform.score"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "bc52efb91ff98066112c446524fd241bcc1b646c3a6d16557a116b3be31dc9e4"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:food.takeout.order; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/committed-receipt.json",
+  "title": "CommittedReceipt",
+  "description": "Dispatchable receipt. Produced only by commitCheck after the deterministic checker has been re-run against the final IntentRevision and its hash-bound inputs. Dispatcher MUST verify scope === 'committed' and that intentRevisionHash, effectGraphHash, and policyHash all match the values being dispatched against.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "receiptId",
+    "scope",
+    "createdAt",
+    "status",
+    "checker",
+    "policy",
+    "inputs",
+    "properties"
+  ],
+  "properties": {
+    "receiptId": { "type": "string", "minLength": 8 },
+    "scope": { "type": "string", "const": "committed" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "status": { "type": "string", "enum": ["accept", "accept_with_warnings"] },
+    "checker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["checkerId", "checkerVersion"],
+      "properties": {
+        "checkerId": { "type": "string" },
+        "checkerVersion": { "type": "string" },
+        "implementation": { "type": "string", "enum": ["js", "compiled", "lean_wasm", "wgsl_compiled"] }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["policyId", "version", "policyHash"],
+      "properties": {
+        "policyId": { "type": "string" },
+        "version": { "type": "string" },
+        "policyHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["intentRevisionHash", "effectGraphHash", "policyHash"],
+      "properties": {
+        "intentRevisionHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "compositionGraphHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "effectGraphHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "policyHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "envCapsHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "situationFrameHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "opportunityHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "properties": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/propertyResult" }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/propertyResult" }
+    },
+    "speculativeDecisionRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional back-reference to the speculative decision whose predictions matched this commit. Purely audit-informative; does not grant authority.",
+      "required": ["decisionId"],
+      "properties": {
+        "decisionId": { "type": "string" }
+      }
+    }
+  },
+  "$defs": {
+    "propertyResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["propertyId", "status"],
+      "properties": {
+        "propertyId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pass", "fail", "unverified"] },
+        "details": { "type": "string" }
+      }
+    }
+  }
+}

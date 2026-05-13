@@ -1,0 +1,49 @@
+{
+  "componentId": "travel.search",
+  "version": "0.1.0",
+  "displayName": "Search Options",
+  "description": "Fetches flight/hotel options from allowlisted origins and emits a normalized option set.",
+  "tags": [
+    "dream",
+    "travel-itinerary",
+    "net"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "ed6c3fd787b18691f518b20b395ef632db56028a4dd28a9cf027ddba4b675a90"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "options",
+      "direction": "out",
+      "type": "traveloptions.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch",
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Net.Fetch",
+    "namespace:search",
+    "namespace:travel",
+    "object:search",
+    "object:travel",
+    "tag:dream",
+    "tag:net",
+    "tag:travel_itinerary"
+  ]
+}

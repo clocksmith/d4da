@@ -1,0 +1,31 @@
+{
+  "policyId": "spotify-readonly",
+  "version": "0.1.0",
+  "modes": {
+    "execution": "interactive",
+    "network": "allow"
+  },
+  "allowlists": {
+    "authProviders": ["spotify"],
+    "providerAccounts": ["spotify:me"],
+    "providerResources": [
+      "spotify:user.profile",
+      "spotify:user.playlists",
+      "spotify:user.saved-tracks",
+      "spotify:currently-playing"
+    ],
+    "vaultKeyPrefixes": ["oauth/spotify/"],
+    "storageNamespaces": ["data", "vault"]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxVaultWriteBytes": 32768
+  },
+  "rules": [
+    {
+      "ruleId": "notify.allow",
+      "when": { "effectType": "Notify" },
+      "action": "allow"
+    }
+  ]
+}

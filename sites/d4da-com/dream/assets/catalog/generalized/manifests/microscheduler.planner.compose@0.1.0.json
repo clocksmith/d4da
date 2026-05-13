@@ -1,0 +1,58 @@
+{
+  "componentId": "microscheduler.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Microscheduler Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a microscheduler plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "microscheduler",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e9805370329b5ccb9218f8ef7139614b64c280096a576850b365896dc0705f30"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "microscheduler.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "microscheduler.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:microscheduler",
+    "object:microscheduler",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:microscheduler",
+    "tag:planner"
+  ]
+}

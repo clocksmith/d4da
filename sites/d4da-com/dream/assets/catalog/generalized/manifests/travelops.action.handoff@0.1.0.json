@@ -1,0 +1,62 @@
+{
+  "componentId": "travelops.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Travelops Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a travelops output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "travelops",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d6461adf9019bdac667c326fbb4385a0e4d3f4ee34e024d8459a5780cce692c7"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "travelops.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "travelops.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Pack.Import",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:collect",
+    "capability:handoff",
+    "capability:pack",
+    "capability:share",
+    "capability:state",
+    "effect:Pack.Import",
+    "effect:Store.Write",
+    "namespace:handoff",
+    "namespace:travelops",
+    "object:handoff",
+    "object:travelops",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:travelops"
+  ]
+}

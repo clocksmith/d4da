@@ -1,0 +1,57 @@
+{
+  "componentId": "weather.state.track",
+  "version": "0.1.0",
+  "displayName": "Weather State Track",
+  "role": "state.track",
+  "description": "Tracks committed weather plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "weather",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "72dfe8ebc467ea34a0a446c88bb7e74caced0185ea8e322f92176a9a83d1ffcd"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "weather.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "weather.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Sync.Periodic",
+      "Storage.Cache"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Storage.Cache",
+    "effect:Store.Write",
+    "effect:Sync.Periodic",
+    "namespace:weather",
+    "object:weather",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:state",
+    "tag:weather"
+  ]
+}

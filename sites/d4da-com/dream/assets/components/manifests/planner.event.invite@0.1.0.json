@@ -1,0 +1,67 @@
+{
+  "componentId": "planner.event.invite",
+  "version": "0.1.0",
+  "displayName": "Event Invite Planner",
+  "description": "Builds invite plans from contacts and candidate timeslots, with reminder scheduling.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "planner",
+    "invite",
+    "events"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "a6bcb4a855bd7704cd8a5f65aecc95ee073f3412924d5a6e8e4fdccb277448e4"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "contacts",
+      "direction": "in",
+      "type": "contacts.v0"
+    },
+    {
+      "portId": "timeslots",
+      "direction": "in",
+      "type": "timeslots.v0"
+    },
+    {
+      "portId": "invite",
+      "direction": "out",
+      "type": "invite.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write",
+      "Notify"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Notify",
+    "effect:Store.Write",
+    "namespace:event",
+    "namespace:invite",
+    "object:event",
+    "object:invite",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:events",
+    "tag:invite",
+    "tag:planner"
+  ]
+}

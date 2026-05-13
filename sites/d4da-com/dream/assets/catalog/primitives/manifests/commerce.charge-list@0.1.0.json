@@ -1,0 +1,64 @@
+{
+  "primitiveId": "commerce.charge-list",
+  "version": "0.1.0",
+  "displayName": "Charge List",
+  "description": "Vertical list of money rows representing line-item charges.",
+  "tags": [
+    "commerce",
+    "domain"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "55a17c908a40c92b2a7a605cf73b334e2752b2cb5a9c73240576e235d9d2ecd0"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number"
+              },
+              "payer": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "amount"
+            ]
+          }
+        },
+        "currency": {
+          "type": "string"
+        },
+        "emptyMessage": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "items"
+      ]
+    },
+    "defaults": {
+      "items": [],
+      "currency": "USD",
+      "emptyMessage": "no charges"
+    }
+  }
+}

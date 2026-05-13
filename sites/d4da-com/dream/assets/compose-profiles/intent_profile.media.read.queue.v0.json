@@ -1,0 +1,72 @@
+{
+  "profileId": "intent_profile.media.read.queue.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:media.read.queue"
+  ],
+  "activatesByGoalVerbs": [
+    "archive",
+    "queue",
+    "read",
+    "save"
+  ],
+  "activatesByObjectTypes": [
+    "article",
+    "reading",
+    "readlater"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "readlater.state.track",
+      "boost": 0.5
+    },
+    {
+      "componentId": "readlater.xform.extract",
+      "boost": 0.465
+    },
+    {
+      "componentId": "readlater.planner.compose",
+      "boost": 0.43
+    },
+    {
+      "componentId": "readlater.source.collect",
+      "boost": 0.395
+    },
+    {
+      "componentId": "readlater.xform.score",
+      "boost": 0.36
+    },
+    {
+      "componentId": "planner.readlater.pack",
+      "boost": 0.325
+    },
+    {
+      "componentId": "captions.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "creator.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "readlater."
+    ]
+  },
+  "requiredComponents": [
+    "readlater.state.track",
+    "readlater.xform.extract",
+    "readlater.planner.compose",
+    "readlater.source.collect"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "fc702f530ec7cada42bb941eac24f14ed38c5da2508bc29b67eaef686adec0ac"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:media.read.queue; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "providerId": "microsoft365",
+  "displayName": "Microsoft 365",
+  "endpoints": {
+    "authorize": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+    "token": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+    "revoke": "https://login.microsoftonline.com/common/oauth2/v2.0/logout",
+    "userinfo": "https://graph.microsoft.com/v1.0/me"
+  },
+  "scopesByCapability": {
+    "default": ["openid", "profile", "User.Read"],
+    "calendar.read": ["Calendars.Read"],
+    "mail.read": ["Mail.Read"],
+    "files.read": ["Files.Read.All"],
+    "tasks.read": ["Tasks.Read"]
+  },
+  "resources": [
+    {
+      "resourceId": "user.profile",
+      "capability": "default",
+      "fetch": { "method": "GET", "urlTemplate": "https://graph.microsoft.com/v1.0/me" }
+    },
+    {
+      "resourceId": "calendar.events",
+      "capability": "calendar.read",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://graph.microsoft.com/v1.0/me/calendar/events",
+        "queryParams": { "$top": "top", "$filter": "filter", "$orderby": "orderBy" }
+      }
+    },
+    {
+      "resourceId": "mail.messages",
+      "capability": "mail.read",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://graph.microsoft.com/v1.0/me/messages",
+        "queryParams": { "$top": "top", "$filter": "filter", "$search": "q" }
+      }
+    },
+    {
+      "resourceId": "drive.recent",
+      "capability": "files.read",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://graph.microsoft.com/v1.0/me/drive/recent",
+        "queryParams": { "$top": "top" }
+      }
+    }
+  ]
+}

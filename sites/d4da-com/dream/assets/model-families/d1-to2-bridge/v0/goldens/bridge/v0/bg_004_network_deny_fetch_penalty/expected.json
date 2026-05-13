@@ -1,0 +1,23 @@
+{
+  "topCandidateId": "notes.local@0.1.0",
+  "candidateOrder": [
+    "notes.local@0.1.0",
+    "viewer.panel@0.1.0",
+    "news.fetcher@0.1.0"
+  ],
+  "poolCount": 3,
+  "goldSeedSet": [
+    "notes.local@0.1.0",
+    "viewer.panel@0.1.0"
+  ],
+  "seedConstraints": {
+    "schemaVersion": 1,
+    "strategy": "topk_min_score",
+    "topK": 2,
+    "minScore": 0.5,
+    "stages": ["bridge"]
+  },
+  "provenanceSampling": {
+    "mode": "linear_single_pass"
+  }
+}

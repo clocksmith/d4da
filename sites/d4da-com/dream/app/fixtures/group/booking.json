@@ -1,0 +1,9 @@
+{
+  "bookingId": "bk_demo_001",
+  "status": "held",
+  "holds": [
+    { "kind": "restaurant", "id": "r_sushi", "timeIso": "2026-02-13T19:00:00.000Z" },
+    { "kind": "movie", "id": "m_comedy", "timeIso": "2026-02-13T20:30:00.000Z" }
+  ]
+}
+

@@ -1,0 +1,49 @@
+{
+  "componentId": "subway.pack.viewer",
+  "version": "0.1.0",
+  "displayName": "Offline Pack Viewer",
+  "description": "Renders the pack content from local manifest + blobs (no side effects).",
+  "tags": [
+    "dream",
+    "offline",
+    "viewer"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "a89186872c8d6ff875e1c86691d50950b8caf43f4c5c354bfcd18c3198b73da3"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "pack",
+      "direction": "in",
+      "type": "offlinepack.v0"
+    },
+    {
+      "portId": "ui",
+      "direction": "out",
+      "type": "ui.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": []
+  },
+  "partsCovered": [
+    "namespace:pack",
+    "namespace:subway",
+    "namespace:viewer",
+    "object:pack",
+    "object:subway",
+    "object:viewer",
+    "tag:dream",
+    "tag:offline",
+    "tag:viewer"
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "profileId": "intent_profile.finance.portfolio.review.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:finance.portfolio.review"
+  ],
+  "activatesByGoalVerbs": [
+    "allocate",
+    "hold",
+    "review"
+  ],
+  "activatesByObjectTypes": [
+    "asset",
+    "holding",
+    "portfolio",
+    "position"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "portfolio.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "portfolio.xform.extract",
+      "boost": 0.465
+    },
+    {
+      "componentId": "portfolio.xform.score",
+      "boost": 0.43
+    },
+    {
+      "componentId": "portfolio.source.collect",
+      "boost": 0.395
+    },
+    {
+      "componentId": "captions.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "creator.xform.extract",
+      "boost": 0.325
+    },
+    {
+      "componentId": "datastory.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "expense.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "portfolio."
+    ]
+  },
+  "requiredComponents": [
+    "portfolio.planner.compose",
+    "portfolio.xform.extract",
+    "portfolio.xform.score",
+    "portfolio.source.collect"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "537128f8ca1c036cc5e6f4cdc738c944eae84eaa1578e5f6ee6cad58065b0547"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:finance.portfolio.review; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

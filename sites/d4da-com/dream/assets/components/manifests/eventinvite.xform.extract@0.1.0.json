@@ -1,0 +1,54 @@
+{
+  "componentId": "eventinvite.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Eventinvite Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured eventinvite signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "eventinvite",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d8436fd96a7d47366a3c5e30639f28c8062c883cdb0779c47eae0ed40cf53c0f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "eventinvite.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "eventinvite.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:eventinvite",
+    "object:eventinvite",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:eventinvite",
+    "tag:xform"
+  ]
+}

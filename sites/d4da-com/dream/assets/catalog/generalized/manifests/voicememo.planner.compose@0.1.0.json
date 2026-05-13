@@ -1,0 +1,56 @@
+{
+  "componentId": "voicememo.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Voicememo Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a voicememo plan from ranked candidates and persists the chosen plan locally.",
+  "tags": [
+    "dream",
+    "voicememo",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "0233c7e64e174c6f82d57be2535f89008e296aee9a89ab0a803b8afc157b0a86"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "voicememo.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "voicememo.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:voicememo",
+    "object:voicememo",
+    "role:planner.compose",
+    "tag:dream",
+    "tag:planner",
+    "tag:voicememo"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "componentId": "crm.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Crm Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a crm plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "crm",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "bc8d0502cf491ecff1a6e9a522cf1612a6c049af2623a5dcbc365b5883d0c5d3"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "crm.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "crm.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:crm",
+    "object:crm",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:crm",
+    "tag:dream",
+    "tag:planner"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_010_family_plan_relaxed_risk",
+  "controls": {
+    "density": 0.46,
+    "layoutBias": "balanced",
+    "tone": "expressive",
+    "interactionLevel": "medium",
+    "latencyBudgetMs": 1500,
+    "riskStrictness": "relaxed"
+  },
+  "atoms": [
+    {
+      "atomId": "goal.plan_evening",
+      "probability": 0.93
+    },
+    {
+      "atomId": "domain.family",
+      "probability": 0.92
+    },
+    {
+      "atomId": "tone.upbeat",
+      "probability": 0.89
+    }
+  ],
+  "capabilityRequirements": [
+    {
+      "effectType": "Net.Fetch",
+      "required": true,
+      "weight": 0.84
+    },
+    {
+      "effectType": "Store.Write",
+      "required": true,
+      "weight": 0.81
+    },
+    {
+      "effectType": "UI.Patch",
+      "required": false,
+      "weight": 0.68
+    }
+  ],
+  "uncertainty": {
+    "intent": 0.19,
+    "capability": 0.17,
+    "overall": 0.18
+  },
+  "semanticFeatures": {
+    "dim": 8
+  },
+  "provenance": {
+    "iphModelId": "iph.golden.v0.case010",
+    "iphInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  }
+}

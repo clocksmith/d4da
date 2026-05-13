@@ -1,0 +1,72 @@
+{
+  "primitiveId": "data.chart-scatter",
+  "version": "0.1.0",
+  "displayName": "Scatter Plot",
+  "description": "Scatter plot.",
+  "tags": [
+    "data",
+    "chart"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8ef00f4fa610c07853d3daeb26c9329be02fd77c2f903fe834e366631cf43a0e"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "points": {
+          "type": "array",
+          "description": "Scatter data points.",
+          "items": {
+            "type": "object",
+            "required": [
+              "x",
+              "y"
+            ],
+            "properties": {
+              "x": {
+                "type": "number",
+                "description": "X coordinate."
+              },
+              "y": {
+                "type": "number",
+                "description": "Y coordinate."
+              },
+              "label": {
+                "type": "string",
+                "description": "Optional point label."
+              }
+            }
+          },
+          "default": []
+        },
+        "title": {
+          "type": "string",
+          "description": "Chart title.",
+          "default": ""
+        },
+        "xLabel": {
+          "type": "string",
+          "description": "X-axis label.",
+          "default": ""
+        },
+        "yLabel": {
+          "type": "string",
+          "description": "Y-axis label.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "points": [],
+      "title": "",
+      "xLabel": "",
+      "yLabel": ""
+    }
+  }
+}

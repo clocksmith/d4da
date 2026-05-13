@@ -1,0 +1,240 @@
+{
+  "policyId": "policy_template.creator.compose.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Capture_LiveFrames",
+      "description": "Allow Capture.LiveFrames for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Capture.LiveFrames"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Capture_Video",
+      "description": "Allow Capture.Video for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Capture.Video"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Clipboard_Write",
+      "description": "Allow Clipboard.Write for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Clipboard.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Codec_Encode",
+      "description": "Allow Codec.Encode for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Codec.Encode"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Directory_Pick",
+      "description": "Allow Directory.Pick for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Directory.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Display_Fullscreen",
+      "description": "Allow Display.Fullscreen for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Display.Fullscreen"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Display_PictureInPicture",
+      "description": "Allow Display.PictureInPicture for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Display.PictureInPicture"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Display_Wake",
+      "description": "Allow Display.Wake for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Display.Wake"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.File_DragDrop",
+      "description": "Allow File.DragDrop for frame frame:creator.compose.",
+      "when": {
+        "effectType": "File.DragDrop"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.File_Handle",
+      "description": "Allow File.Handle for frame frame:creator.compose.",
+      "when": {
+        "effectType": "File.Handle"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.File_Save",
+      "description": "Allow File.Save for frame frame:creator.compose.",
+      "when": {
+        "effectType": "File.Save"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Notify_Badge",
+      "description": "Allow Notify.Badge for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Notify.Badge"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Pack_Build",
+      "description": "Allow Pack.Build for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Pack.Build"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Pack_Import",
+      "description": "Allow Pack.Import for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Pack.Import"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Share_System",
+      "description": "Allow Share.System for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Share.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.Sync_Background",
+      "description": "Allow Sync.Background for frame frame:creator.compose.",
+      "when": {
+        "effectType": "Sync.Background"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:creator.compose.allow.UI_Patch",
+      "description": "Allow UI.Patch for frame frame:creator.compose.",
+      "when": {
+        "effectType": "UI.Patch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:creator.compose",
+    "riskClass": "low",
+    "effectTypes": [
+      "Capture.LiveFrames",
+      "Capture.Video",
+      "Clipboard.Write",
+      "Codec.Encode",
+      "Compute.Run",
+      "Directory.Pick",
+      "Display.Fullscreen",
+      "Display.PictureInPicture",
+      "Display.Wake",
+      "File.DragDrop",
+      "File.Handle",
+      "File.Save",
+      "Net.Fetch",
+      "Notify.Badge",
+      "Pack.Build",
+      "Pack.Import",
+      "Share.System",
+      "Store.Read",
+      "Store.Write",
+      "Sync.Background",
+      "UI.Patch"
+    ],
+    "intentTypeId": "creator.compose",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "9451deb4d6afa88a89da7a5a234370a6d45eb7df3047569c1e3e66670165952f"
+    }
+  }
+}

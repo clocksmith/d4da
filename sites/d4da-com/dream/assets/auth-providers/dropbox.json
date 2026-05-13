@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "providerId": "dropbox",
+  "displayName": "Dropbox",
+  "endpoints": {
+    "authorize": "https://www.dropbox.com/oauth2/authorize",
+    "token": "https://api.dropboxapi.com/oauth2/token",
+    "revoke": "https://api.dropboxapi.com/2/auth/token/revoke",
+    "userinfo": "https://api.dropboxapi.com/2/users/get_current_account"
+  },
+  "scopesByCapability": {
+    "default": ["account_info.read"],
+    "files.read": ["files.metadata.read", "files.content.read"],
+    "files.write": ["files.metadata.write", "files.content.write"],
+    "sharing.read": ["sharing.read"]
+  },
+  "resources": [
+    {
+      "resourceId": "user.profile",
+      "capability": "default",
+      "fetch": { "method": "POST", "urlTemplate": "https://api.dropboxapi.com/2/users/get_current_account" }
+    },
+    {
+      "resourceId": "files.list",
+      "capability": "files.read",
+      "fetch": { "method": "POST", "urlTemplate": "https://api.dropboxapi.com/2/files/list_folder" }
+    },
+    {
+      "resourceId": "shared.links",
+      "capability": "sharing.read",
+      "fetch": { "method": "POST", "urlTemplate": "https://api.dropboxapi.com/2/sharing/list_shared_links" }
+    }
+  ]
+}

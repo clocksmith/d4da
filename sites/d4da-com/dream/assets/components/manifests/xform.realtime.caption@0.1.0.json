@@ -1,0 +1,58 @@
+{
+  "componentId": "xform.realtime.caption",
+  "version": "0.1.0",
+  "displayName": "Realtime Caption",
+  "description": "Converts transcript stream chunks into caption overlays for immediate UI patching.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "caption",
+    "realtime"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "7a69eea8afaec2fa8ee6593912d55ee2af5e16834536dbed4d4d153aea8ada19"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "transcript",
+      "direction": "in",
+      "type": "transcript.v0"
+    },
+    {
+      "portId": "captions",
+      "direction": "out",
+      "type": "captions.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "UI.Patch"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:UI.Patch",
+    "namespace:caption",
+    "namespace:realtime",
+    "object:caption",
+    "object:realtime",
+    "tag:breadth_core",
+    "tag:caption",
+    "tag:dream",
+    "tag:realtime",
+    "tag:xform"
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_010_family_plan_relaxed_risk",
+  "description": "Family plan request with relaxed risk profile and expressive tone.",
+  "nowIso": "2026-02-24T10:45:00.000Z",
+  "intentText": "Plan a fun family dinner and movie night with upbeat suggestions.",
+  "envContext": {
+    "supportedEffectTypes": [
+      "Net.Fetch",
+      "Store.Write",
+      "UI.Patch"
+    ]
+  },
+  "policyContext": {
+    "modes": {
+      "network": "allowlist",
+      "execution": "interactive"
+    }
+  },
+  "embedding": {
+    "queryEmbedding": [
+      0.71,
+      -0.08,
+      0.36,
+      0.28,
+      -0.16,
+      0.52,
+      0.23,
+      0.39
+    ],
+    "embedModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+    "embedModelHash": {
+      "alg": "sha256",
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "iphOutput": {
+    "schemaVersion": 1,
+    "controls": {
+      "density": 0.46,
+      "layoutBias": "balanced",
+      "tone": "expressive",
+      "interactionLevel": "medium",
+      "latencyBudgetMs": 1500,
+      "riskStrictness": "relaxed"
+    },
+    "atoms": [
+      {
+        "atomId": "goal.plan_evening",
+        "probability": 0.93
+      },
+      {
+        "atomId": "tone.upbeat",
+        "probability": 0.89
+      },
+      {
+        "atomId": "domain.family",
+        "probability": 0.92
+      }
+    ],
+    "capabilityRequirements": [
+      {
+        "effectType": "UI.Patch",
+        "required": false,
+        "weight": 0.68
+      },
+      {
+        "effectType": "Store.Write",
+        "required": true,
+        "weight": 0.81
+      },
+      {
+        "effectType": "Net.Fetch",
+        "required": true,
+        "weight": 0.84
+      }
+    ],
+    "uncertainty": {
+      "intent": 0.19,
+      "capability": 0.17,
+      "overall": 0.18
+    },
+    "diffusionInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "iphModelId": "iph.golden.v0.case010",
+    "iphModelHash": {
+      "alg": "sha256",
+      "hex": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "source": "demo.rss",
+  "generatedAt": "2026-02-13T00:00:00.000Z",
+  "items": [
+    {
+      "id": "rss_001",
+      "title": "Offline-Friendly News: Subway Edition",
+      "url": "${ORIGIN}/dream/app/fixtures/articles/news_001.html",
+      "summary": "A short article with an embedded image and audio clip for offline reading.",
+      "publishedAt": "2026-02-12T20:00:00.000Z",
+      "media": [
+        { "kind": "image", "url": "${ORIGIN}/dream/app/fixtures/media/pixel.png", "mime": "image/png" },
+        { "kind": "audio", "url": "${ORIGIN}/dream/app/fixtures/media/beep.wav", "mime": "audio/wav" }
+      ]
+    },
+    {
+      "id": "rss_002",
+      "title": "Five-Minute Briefing",
+      "url": "${ORIGIN}/dream/app/fixtures/articles/news_002.html",
+      "summary": "A compact briefing for offline use.",
+      "publishedAt": "2026-02-12T21:00:00.000Z",
+      "media": [
+        { "kind": "image", "url": "${ORIGIN}/dream/app/fixtures/media/pixel.png", "mime": "image/png" }
+      ]
+    }
+  ]
+}
+

@@ -1,0 +1,57 @@
+{
+  "componentId": "shopping.state.track",
+  "version": "0.1.0",
+  "displayName": "Shopping State Track",
+  "role": "state.track",
+  "description": "Tracks committed shopping plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "shopping",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "167d72054cc64f9b0e623898e774bfc9d8cca46245ca74b44f93f82565f45b9b"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "shopping.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "shopping.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Store.Write",
+    "namespace:shopping",
+    "object:shopping",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:shopping",
+    "tag:state"
+  ]
+}

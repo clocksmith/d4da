@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/model-backed-claim-policy.json",
+  "title": "Dream model-backed claim policy",
+  "description": "Schema for assets/runtime/model-backed-claim-policy.v0.json. The single source of truth for public claims by runClass, phrasing controls, fallback rules per run mode, and gates required to claim gpuModelBackedPath=true.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "policyId",
+    "claimsByRunClass",
+    "phrasingControls",
+    "fallbackByRunMode",
+    "requiredGatesForGpuModelBackedPath",
+    "runClassOrder"
+  ],
+  "definitions": {
+    "runClass": {
+      "type": "string",
+      "enum": [
+        "incomplete_model_path",
+        "baseline_cpu",
+        "degraded_cpu_fallback",
+        "gpu_encoded_cpu_composed",
+        "gpu_model_backed"
+      ]
+    }
+  },
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "policyId": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "description": { "type": "string" },
+    "runClassOrder": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/runClass" }
+    },
+    "claimsByRunClass": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/runClass" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["approvedClaims", "blockedClaims"],
+        "properties": {
+          "approvedClaims": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["claimId", "text"],
+              "properties": {
+                "claimId": { "type": "string", "minLength": 1 },
+                "text": { "type": "string", "minLength": 1 },
+                "requiredCaveat": { "type": "string" }
+              }
+            }
+          },
+          "blockedClaims": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "phrasingControls": {
+      "type": "object",
+      "required": ["alwaysApproved", "requiresGpuModelBackedPath", "blockedAlways"],
+      "properties": {
+        "alwaysApproved": { "type": "array", "items": { "type": "string" } },
+        "requiresGpuModelBackedPath": { "type": "array", "items": { "type": "string" } },
+        "blockedAlways": { "type": "array", "items": { "type": "string" } },
+        "scanPaths": { "type": "array", "items": { "type": "string" } },
+        "scanFileGlobs": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "fallbackByRunMode": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["fallbackPolicy", "modelBackedClaimAllowed", "rationale"],
+        "properties": {
+          "fallbackPolicy": {
+            "type": "string",
+            "enum": ["blocked", "allowed_degraded"]
+          },
+          "modelBackedClaimAllowed": { "type": "boolean" },
+          "rationale": { "type": "string", "minLength": 1 },
+          "requiredReceiptOnFallback": {
+            "type": ["object", "null"],
+            "properties": {
+              "gpuModelBackedPath": { "type": "boolean" },
+              "runClass": { "$ref": "#/definitions/runClass" },
+              "promotionEligible": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "selectionRule": { "type": "string" },
+    "requiredGatesForGpuModelBackedPath": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["gateId", "command", "rationale"],
+        "properties": {
+          "gateId": { "type": "string" },
+          "command": { "type": "string" },
+          "rationale": { "type": "string" }
+        }
+      }
+    },
+    "currentRunClassSource": { "type": "string" },
+    "notes": { "type": "array", "items": { "type": "string" } }
+  }
+}

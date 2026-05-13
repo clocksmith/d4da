@@ -1,0 +1,48 @@
+{
+  "profileId": "intent_profile.whiteboard.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:whiteboard.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "sketch",
+    "board",
+    "collab",
+    "diagram"
+  ],
+  "activatesByObjectTypes": [
+    "whiteboard",
+    "sketch",
+    "diagram"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "whiteboard.state.track",
+      "boost": 0.5
+    },
+    {
+      "componentId": "xform.whiteboard.sync",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "whiteboard.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "whiteboard.state.track",
+    "xform.whiteboard.sync"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "c870667cba9670f876ef4448e8cae1d26a015a2ad0ae05c6ff91bde18d3a0e59"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the whiteboard family. Compose-time injection only."
+  }
+}

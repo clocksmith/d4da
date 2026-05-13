@@ -1,0 +1,62 @@
+{
+  "componentId": "workops.source.collect",
+  "version": "0.1.0",
+  "displayName": "Workops Source Collect",
+  "role": "source.collect",
+  "description": "Collects workops inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "workops",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "fd8c6c92bd255b2ccd2d38dcb3c4c712e08285baf64d844593bef9cc213f3a8d"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "workops.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Net.Fetch",
+      "Auth.Passkey",
+      "Auth.Credential",
+      "Permission.Query"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Auth.Credential",
+    "effect:Auth.Passkey",
+    "effect:Net.Fetch",
+    "effect:Permission.Query",
+    "effect:Store.Read",
+    "namespace:workops",
+    "object:workops",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:source",
+    "tag:workops"
+  ]
+}

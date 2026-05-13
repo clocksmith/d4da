@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/concept-graph-decomposer-model.json",
+  "title": "ConceptGraphDecomposerModel",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schemaVersion", "modelId", "modelType", "architecture", "selectionWeights", "entries", "training", "modelHash"],
+  "properties": {
+    "schemaVersion": { "const": "dream.concept_graph_decomposer.v0" },
+    "modelId": { "type": "string", "minLength": 1 },
+    "modelType": { "const": "concept_graph_decomposer" },
+    "architecture": {
+      "type": "object",
+      "required": ["encoder", "decoder", "tokenChunkBytes"],
+      "properties": {
+        "encoder": { "const": "task_contract_intent_term_encoder_v0" },
+        "decoder": { "const": "autoregressive_json_chunk_decoder_v0" },
+        "tokenChunkBytes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "selectionWeights": {
+      "type": "object",
+      "required": ["verbMatch", "objectMatch", "intentTermMatch", "minIntentMatches"],
+      "properties": {
+        "verbMatch": { "type": "number" },
+        "objectMatch": { "type": "number" },
+        "intentTermMatch": { "type": "number" },
+        "minIntentMatches": { "type": "number" }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["entryId", "matchVerbTerms", "matchObjectTerms", "intentTerms", "taskContractHash", "conceptGraphHash", "requiredParts", "conceptGraphTokens"],
+        "properties": {
+          "entryId": { "type": "string", "minLength": 1 },
+          "matchVerbTerms": { "type": "array", "items": { "type": "string" } },
+          "matchObjectTerms": { "type": "array", "items": { "type": "string" } },
+          "intentTerms": { "type": "array", "items": { "type": "string" } },
+          "taskContractHash": { "$ref": "#/$defs/hashRef" },
+          "conceptGraphHash": { "$ref": "#/$defs/hashRef" },
+          "requiredParts": { "type": "array", "items": { "type": "string" } },
+          "conceptGraphTokens": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "training": {
+      "type": "object",
+      "required": ["corpusPath", "corpusHash", "rowCount", "trainRows", "holdoutRows"],
+      "properties": {
+        "corpusPath": { "type": "string", "minLength": 1 },
+        "corpusHash": { "$ref": "#/$defs/hashRef" },
+        "rowCount": { "type": "integer", "minimum": 1 },
+        "trainRows": { "type": "integer", "minimum": 1 },
+        "holdoutRows": { "type": "integer", "minimum": 0 },
+        "rulesetHash": { "$ref": "#/$defs/hashRef" }
+      }
+    },
+    "modelHash": { "$ref": "#/$defs/hashRef" }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "const": "sha256" },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

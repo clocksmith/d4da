@@ -1,0 +1,86 @@
+{
+  "primitiveId": "data.ranked-list",
+  "version": "0.1.0",
+  "displayName": "Ranked List",
+  "description": "Ordered list of items with rank number, primary label, optional hint, optional inline score pill, and optional action button per row. The canonical 'top N' surface used by news, decision, feed, personalfeed, readlater, datastory.",
+  "tags": [
+    "data",
+    "ranking",
+    "list"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d7817d448b26dec05c15992779a2fef752e2e5f96f39fe8a2ccf2588ed951aca"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "description": "Rows in rank order (best first).",
+          "items": {
+            "type": "object",
+            "required": [
+              "label"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string",
+                "description": "Primary row text."
+              },
+              "hint": {
+                "type": "string",
+                "description": "Dim secondary text under the label."
+              },
+              "score": {
+                "type": [
+                  "number",
+                  "string",
+                  "null"
+                ]
+              },
+              "scoreKind": {
+                "type": "string",
+                "enum": [
+                  "score",
+                  "percent",
+                  "rank"
+                ]
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down",
+                  "neutral"
+                ]
+              },
+              "actionLabel": {
+                "type": "string",
+                "description": "Optional button label rendered on the right."
+              }
+            }
+          }
+        },
+        "showScore": {
+          "type": "boolean",
+          "default": true
+        },
+        "emptyMessage": {
+          "type": "string"
+        }
+      }
+    },
+    "defaults": {
+      "showScore": true
+    }
+  }
+}

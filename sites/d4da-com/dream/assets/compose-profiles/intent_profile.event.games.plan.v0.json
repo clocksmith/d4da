@@ -1,0 +1,71 @@
+{
+  "profileId": "intent_profile.event.games.plan.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:event.games.plan"
+  ],
+  "activatesByGoalVerbs": [
+    "games",
+    "organize",
+    "plan"
+  ],
+  "activatesByObjectTypes": [
+    "game",
+    "games",
+    "night"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "gamesnight.action.handoff",
+      "boost": 0.5
+    },
+    {
+      "componentId": "gamesnight.source.collect",
+      "boost": 0.465
+    },
+    {
+      "componentId": "gamesnight.planner.compose",
+      "boost": 0.43
+    },
+    {
+      "componentId": "datastory.source.collect",
+      "boost": 0.395
+    },
+    {
+      "componentId": "eventinvite.source.collect",
+      "boost": 0.36
+    },
+    {
+      "componentId": "shopping.source.collect",
+      "boost": 0.325
+    },
+    {
+      "componentId": "source.expense.receipt.import",
+      "boost": 0.29
+    },
+    {
+      "componentId": "source.transactions.import",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "gamesnight."
+    ]
+  },
+  "requiredComponents": [
+    "gamesnight.action.handoff",
+    "gamesnight.source.collect",
+    "gamesnight.planner.compose",
+    "datastory.source.collect"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "89706bf104f88f7b83f2bf0a654631e9eb03c945fd9baa797b6402b3fbd29626"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:event.games.plan; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

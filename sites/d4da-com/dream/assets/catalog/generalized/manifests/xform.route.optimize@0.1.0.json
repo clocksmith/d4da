@@ -1,0 +1,55 @@
+{
+  "componentId": "xform.route.optimize",
+  "version": "0.1.0",
+  "displayName": "Route Optimize",
+  "description": "Optimizes candidate travel routes and emits ranked route options.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "route",
+    "travel"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "09a13c4dd9c65eb3cc9454128207bb845b456503095b3308a4f8222ae65648b4"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "options",
+      "direction": "in",
+      "type": "traveloptions.v0"
+    },
+    {
+      "portId": "routes",
+      "direction": "out",
+      "type": "routes.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:optimize",
+    "namespace:route",
+    "object:optimize",
+    "object:route",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:route",
+    "tag:travel",
+    "tag:xform"
+  ]
+}

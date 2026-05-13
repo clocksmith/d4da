@@ -1,0 +1,51 @@
+{
+  "componentId": "invite.export",
+  "version": "0.1.0",
+  "displayName": "Invite Export",
+  "description": "Exports the design to an artifact (e.g. HTML) and writes it to local storage.",
+  "tags": [
+    "dream",
+    "creative-invite-export",
+    "local"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "411a14a91b1ef3e6f19956b0d56552720e5d4dc29ba67708cffa09c49959560e"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "design",
+      "direction": "in",
+      "type": "design.v0"
+    },
+    {
+      "portId": "export",
+      "direction": "out",
+      "type": "export.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:export",
+    "namespace:invite",
+    "object:export",
+    "object:invite",
+    "tag:creative_invite_export",
+    "tag:dream",
+    "tag:local"
+  ]
+}

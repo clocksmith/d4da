@@ -1,0 +1,56 @@
+{
+  "primitiveId": "media.image",
+  "version": "0.1.0",
+  "displayName": "Image",
+  "description": "Image display.",
+  "tags": [
+    "media"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e6d03cf12dca391eea7956f07d4d79fc42b9b9ad606fe28f2eb1c24b2fbc8381"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "src": {
+          "type": "string",
+          "description": "Image source URL.",
+          "default": ""
+        },
+        "alt": {
+          "type": "string",
+          "description": "Alternative text for accessibility.",
+          "default": ""
+        },
+        "width": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Image width in pixels, or null for intrinsic.",
+          "default": null
+        },
+        "height": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Image height in pixels, or null for intrinsic.",
+          "default": null
+        }
+      }
+    },
+    "defaults": {
+      "src": "",
+      "alt": "",
+      "width": null,
+      "height": null
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "componentId": "decision.viewer",
+  "version": "0.1.0",
+  "displayName": "Decision Viewer",
+  "description": "Displays extracted decisions and action items with simple filters and search.",
+  "tags": [
+    "dream",
+    "thread-to-decisions",
+    "ui"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d193e405ff60495b174ace415e369b90340919c026fb060ea3f96f1dcfd1d56f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "decisions",
+      "direction": "in",
+      "type": "decisions.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": []
+  },
+  "partsCovered": [
+    "namespace:decision",
+    "namespace:viewer",
+    "object:decision",
+    "object:viewer",
+    "tag:dream",
+    "tag:thread_to_decisions",
+    "tag:ui"
+  ]
+}

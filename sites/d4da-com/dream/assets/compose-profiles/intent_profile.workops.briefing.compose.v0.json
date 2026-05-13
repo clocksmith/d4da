@@ -1,0 +1,75 @@
+{
+  "profileId": "intent_profile.workops.briefing.compose.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:workops.briefing.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "brief",
+    "compose",
+    "plan",
+    "summarize"
+  ],
+  "activatesByObjectTypes": [
+    "agenda",
+    "briefing",
+    "digest",
+    "meeting",
+    "summary"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "dailybriefing.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "dailybriefing.xform.extract",
+      "boost": 0.465
+    },
+    {
+      "componentId": "dailybriefing.source.collect",
+      "boost": 0.43
+    },
+    {
+      "componentId": "dailybriefing.xform.score",
+      "boost": 0.395
+    },
+    {
+      "componentId": "billsplit.planner.compose",
+      "boost": 0.36
+    },
+    {
+      "componentId": "captions.planner.compose",
+      "boost": 0.325
+    },
+    {
+      "componentId": "commute.planner.compose",
+      "boost": 0.29
+    },
+    {
+      "componentId": "couplesnight.planner.compose",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "dailybriefing.",
+      "planner."
+    ]
+  },
+  "requiredComponents": [
+    "dailybriefing.planner.compose",
+    "dailybriefing.xform.extract",
+    "dailybriefing.source.collect",
+    "dailybriefing.xform.score"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "55fe6bb20273849589772f3084b97a55b0d7bcbe0833dc6e6f13026bee61068c"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:workops.briefing.compose; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

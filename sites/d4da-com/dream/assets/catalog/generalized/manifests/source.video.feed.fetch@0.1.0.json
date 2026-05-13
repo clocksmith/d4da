@@ -1,0 +1,60 @@
+{
+  "componentId": "source.video.feed.fetch",
+  "version": "0.1.0",
+  "displayName": "Video Feed Fetch",
+  "description": "Fetches short-video feed items and stores cursor state locally.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "video",
+    "feed",
+    "net"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "4179322f234a61d6ca80462c34a3e55993db2825fcdf2aa0b0fe51145bd7c153"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "videos",
+      "direction": "out",
+      "type": "video.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Store.Write",
+    "namespace:feed",
+    "namespace:fetch",
+    "namespace:video",
+    "object:feed",
+    "object:fetch",
+    "object:video",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:feed",
+    "tag:net",
+    "tag:video"
+  ]
+}

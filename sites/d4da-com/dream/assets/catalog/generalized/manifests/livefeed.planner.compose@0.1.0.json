@@ -1,0 +1,51 @@
+{
+  "componentId": "livefeed.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Live Feed Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a live-feed plan (top items, suggested follow-ups) from extracted signals.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "livefeed",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "fe41d3d81096d892e6e34022e6ae516da34e6fd02e6e923a203acc8785fdcc6f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "livefeed.signals.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "livefeed.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": []
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "namespace:livefeed",
+    "object:livefeed",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:livefeed",
+    "tag:planner"
+  ]
+}

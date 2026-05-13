@@ -1,0 +1,71 @@
+{
+  "profileId": "intent_profile.captions.live_transcript.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:captions.live_transcript"
+  ],
+  "activatesByGoalVerbs": [
+    "caption",
+    "transcribe",
+    "watch"
+  ],
+  "activatesByObjectTypes": [
+    "live_audio",
+    "transcript"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "xform.translation.overlay",
+      "boost": 0.5
+    },
+    {
+      "componentId": "captions.xform.extract",
+      "boost": 0.465
+    },
+    {
+      "componentId": "captions.xform.score",
+      "boost": 0.43
+    },
+    {
+      "componentId": "translation.source.collect",
+      "boost": 0.395
+    },
+    {
+      "componentId": "translation.state.track",
+      "boost": 0.36
+    },
+    {
+      "componentId": "translation.xform.extract",
+      "boost": 0.325
+    },
+    {
+      "componentId": "translation.xform.score",
+      "boost": 0.29
+    },
+    {
+      "componentId": "captions.source.collect",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "captions.",
+      "translation."
+    ]
+  },
+  "requiredComponents": [
+    "xform.translation.overlay",
+    "captions.xform.extract",
+    "captions.xform.score",
+    "translation.source.collect"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "2a9b4663ffff870ff522f164098a3455e18d954a16fca3874019063ce18e7282"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:captions.live_transcript; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

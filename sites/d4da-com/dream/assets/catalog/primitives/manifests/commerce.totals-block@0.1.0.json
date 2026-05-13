@@ -1,0 +1,47 @@
+{
+  "primitiveId": "commerce.totals-block",
+  "version": "0.1.0",
+  "displayName": "Totals Block",
+  "description": "Stacked subtotal/tax/tip rows with an emphasized total row.",
+  "tags": [
+    "commerce",
+    "domain"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "09fa4a464e16ac8ee88c7d3f76e1490dc5e64a97e12393d0d6f5f2ec01d27bdd"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subtotal": {
+          "type": "number"
+        },
+        "tax": {
+          "type": "number"
+        },
+        "tip": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "total"
+      ]
+    },
+    "defaults": {
+      "total": 0,
+      "currency": "USD"
+    }
+  }
+}

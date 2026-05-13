@@ -1,0 +1,58 @@
+{
+  "componentId": "subway.pack.compute",
+  "version": "0.1.0",
+  "displayName": "Offline Pack Compute",
+  "description": "Deterministically assembles an offline pack from fetched bytes and writes pack artifacts (manifest + export).",
+  "tags": [
+    "dream",
+    "offline",
+    "pack",
+    "compute"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "9139406a512c6dc527cb1bdee28ab6daf8a67f31fca50a98383a2c699f4b2a1a"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "in",
+      "direction": "in",
+      "type": "feeditems.v0"
+    },
+    {
+      "portId": "pack",
+      "direction": "out",
+      "type": "offlinepack.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Pack.Build",
+      "Pack.Import"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:pack",
+    "effect:Pack.Build",
+    "effect:Pack.Import",
+    "namespace:compute",
+    "namespace:pack",
+    "namespace:subway",
+    "object:compute",
+    "object:pack",
+    "object:subway",
+    "tag:compute",
+    "tag:dream",
+    "tag:offline",
+    "tag:pack"
+  ]
+}

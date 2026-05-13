@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/preview-ui-graph.json",
+  "title": "PreviewUIGraph",
+  "description": "Non-authoritative UIGraph used to render F1/F2/F3 preview frames while typing. Structurally parallel to UIGraph but carries draft: true and has no committed cgNodeId bindings. Must be reconciled into a committed UIGraph only after commitCheck produces a matching receipt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["previewUIGraphId", "revisionRef", "draft", "frame", "root", "provenance"],
+  "properties": {
+    "previewUIGraphId": { "type": "string", "minLength": 8 },
+    "revisionRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sessionId", "revision"],
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 4 },
+        "revision": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "draft": { "type": "boolean", "const": true },
+    "frame": { "type": "string", "enum": ["F1_shell", "F2_structure", "F3_content"] },
+    "archetype": { "type": "string" },
+    "root": { "$ref": "#/$defs/previewNode" },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "outputHash"],
+      "properties": {
+        "source": { "type": "string", "enum": ["grammar", "diffusion", "reconciled_draft"] },
+        "outputHash": { "$ref": "#/$defs/hashRef" },
+        "grammarId": { "type": "string" },
+        "modelId": { "type": "string" },
+        "modelHash": { "$ref": "#/$defs/hashRef" }
+      }
+    }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "previewNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodeId", "primitiveId", "affordance"],
+      "properties": {
+        "nodeId": { "type": "string" },
+        "primitiveId": { "type": "string" },
+        "params": { "type": "object" },
+        "affordance": {
+          "type": "string",
+          "enum": ["draft_disabled", "draft_skeleton", "draft_interactive_readonly"],
+          "description": "Every preview node renders in a visibly non-committed state. No onAction bindings are wired until commit reconciliation."
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/previewNode" }
+        }
+      }
+    }
+  }
+}

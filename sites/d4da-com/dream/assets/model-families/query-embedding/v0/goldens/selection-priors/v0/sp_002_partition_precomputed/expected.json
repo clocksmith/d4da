@@ -1,0 +1,14 @@
+{
+  "candidateOrder": [
+    "beta.component@0.1.0",
+    "gamma.component@0.1.0"
+  ],
+  "topCandidateId": "beta.component@0.1.0",
+  "retrievalMode": "bruteforce",
+  "rerankMode": "linear",
+  "partitionSource": "precomputed",
+  "partitionCandidateCount": 2,
+  "candidateCount": 2,
+  "hasStructuredPriors": true,
+  "noteIncludes": ["retrieve=bruteforce", "rerank=linear"]
+}

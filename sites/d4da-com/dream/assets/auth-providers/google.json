@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "providerId": "google",
+  "displayName": "Google",
+  "endpoints": {
+    "authorize": "https://accounts.google.com/o/oauth2/v2/auth",
+    "token": "https://oauth2.googleapis.com/token",
+    "revoke": "https://oauth2.googleapis.com/revoke",
+    "userinfo": "https://www.googleapis.com/oauth2/v3/userinfo"
+  },
+  "scopesByCapability": {
+    "default": ["https://www.googleapis.com/auth/userinfo.email", "openid"],
+    "calendar.read": ["https://www.googleapis.com/auth/calendar.readonly"],
+    "gmail.read": ["https://www.googleapis.com/auth/gmail.readonly"],
+    "drive.read": ["https://www.googleapis.com/auth/drive.readonly"]
+  },
+  "resources": [
+    {
+      "resourceId": "userinfo",
+      "capability": "default",
+      "fetch": { "method": "GET", "urlTemplate": "https://www.googleapis.com/oauth2/v3/userinfo" }
+    },
+    {
+      "resourceId": "calendar.events",
+      "capability": "calendar.read",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+        "queryParams": { "timeMin": "timeMin", "timeMax": "timeMax", "maxResults": "maxResults" }
+      }
+    },
+    {
+      "resourceId": "gmail.messages",
+      "capability": "gmail.read",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+        "queryParams": { "q": "q", "maxResults": "maxResults" }
+      }
+    }
+  ]
+}

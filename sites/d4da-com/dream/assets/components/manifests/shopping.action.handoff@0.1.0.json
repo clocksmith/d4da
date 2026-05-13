@@ -1,0 +1,66 @@
+{
+  "componentId": "shopping.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Shopping Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a shopping output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "shopping",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d282ff7a3362e3f021ec0c6d5b232bbcabaed6997ce4265210ae612c5ddfeb5d"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "shopping.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "shopping.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Net.Fetch",
+      "Store.Write",
+      "Pay.Request",
+      "Notify.System"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:collect",
+    "capability:handoff",
+    "capability:pay",
+    "capability:share",
+    "capability:state",
+    "effect:Net.Fetch",
+    "effect:Notify.System",
+    "effect:Pay.Request",
+    "effect:Store.Write",
+    "namespace:handoff",
+    "namespace:shopping",
+    "object:handoff",
+    "object:shopping",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:shopping"
+  ]
+}

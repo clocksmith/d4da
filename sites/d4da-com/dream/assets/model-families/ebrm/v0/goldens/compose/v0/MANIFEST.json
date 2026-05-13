@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "compose-goldens.v0",
+  "version": "v0",
+  "updatedAt": "2026-02-24",
+  "totalCases": 5,
+  "cases": [
+    {
+      "caseId": "cg_001_linear_acceptance",
+      "description": "Linear compose path produces stable refine trajectory and expected search metadata.",
+      "inputPath": "assets/model-families/ebrm/v0/goldens/compose/v0/cg_001_linear_acceptance/input.json",
+      "expectedPath": "assets/model-families/ebrm/v0/goldens/compose/v0/cg_001_linear_acceptance/expected.json"
+    },
+    {
+      "caseId": "cg_002_diffusion_provenance_lock",
+      "description": "Diffusion compose path emits stable E_global diffusion provenance in composition and frames.",
+      "inputPath": "assets/model-families/ebrm/v0/goldens/compose/v0/cg_002_diffusion_provenance_lock/input.json",
+      "expectedPath": "assets/model-families/ebrm/v0/goldens/compose/v0/cg_002_diffusion_provenance_lock/expected.json"
+    },
+    {
+      "caseId": "cg_003_auto_profile_broad_catalog",
+      "description": "Auto profile switches to broad-catalog search tuning when candidate set is large.",
+      "inputPath": "assets/model-families/ebrm/v0/goldens/compose/v0/cg_003_auto_profile_broad_catalog/input.json",
+      "expectedPath": "assets/model-families/ebrm/v0/goldens/compose/v0/cg_003_auto_profile_broad_catalog/expected.json"
+    },
+    {
+      "caseId": "cg_004_linear_broad_catalog_explicit",
+      "description": "Linear compose honors explicit broad-catalog search profile with deterministic proposal scopes.",
+      "inputPath": "assets/model-families/ebrm/v0/goldens/compose/v0/cg_004_linear_broad_catalog_explicit/input.json",
+      "expectedPath": "assets/model-families/ebrm/v0/goldens/compose/v0/cg_004_linear_broad_catalog_explicit/expected.json"
+    },
+    {
+      "caseId": "cg_005_diffusion_auto_broad_catalog",
+      "description": "Diffusion compose with auto profile switches to broad-catalog tuning and preserves diffusion provenance contract.",
+      "inputPath": "assets/model-families/ebrm/v0/goldens/compose/v0/cg_005_diffusion_auto_broad_catalog/input.json",
+      "expectedPath": "assets/model-families/ebrm/v0/goldens/compose/v0/cg_005_diffusion_auto_broad_catalog/expected.json"
+    }
+  ]
+}

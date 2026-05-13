@@ -1,0 +1,158 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "schemas/primary-model-manifest.json",
+  "title": "Dream primary GPU model manifest",
+  "description": "Required manifest shape for any artifact that satisfies productIntelligenceClaim:true and requiredForModelBackedRun:true. Enforced by scripts/lib/model-runtime-report.js (PRIMARY_GPU_MANIFEST_FIELDS) and scripts/verify-model-backed-path.js --strict. See docs/gpu-primary-model-upgrade.md for prose.",
+  "type": "object",
+  "required": [
+    "modelId",
+    "runtimeKind",
+    "runnerId",
+    "runnerVersion",
+    "opSet",
+    "backendRequirement",
+    "backend",
+    "tensorNames",
+    "tensorShapes",
+    "inputSchemaHash",
+    "featureSchemaHash",
+    "outputSchemaHash",
+    "parameterCount",
+    "macsPerInvocation",
+    "dtype",
+    "quantization",
+    "weightHashes",
+    "artifactHash",
+    "trainingCorpusHash",
+    "seedPolicy",
+    "batchingPolicy",
+    "fallbackPolicy",
+    "requiredForModelBackedRun",
+    "productIntelligenceClaim",
+    "maySatisfyModelBackedPolicy"
+  ],
+  "properties": {
+    "modelId": { "type": "string", "minLength": 1 },
+    "runtimeKind": {
+      "type": "string",
+      "enum": [
+        "webgpu_transformer_required",
+        "webgpu_tensor_required",
+        "webgpu_tensor_diffusion",
+        "webgpu_tensor_mlp",
+        "webgpu_energy_reranker",
+        "webgpu_graph_generator"
+      ]
+    },
+    "runnerId": {
+      "type": "string",
+      "pattern": "^dream\\.webgpu\\.[a-z][a-z0-9-]*\\.v[0-9]+$",
+      "description": "Namespaced WebGPU runner identifier, e.g. dream.webgpu.graph-generator.v0."
+    },
+    "runnerVersion": {
+      "type": "string",
+      "pattern": "^v[0-9]+(\\.[0-9]+){0,2}$",
+      "description": "Runner implementation version. Bumped when the shader/op set changes in a way that could affect numerical output."
+    },
+    "opSet": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      },
+      "description": "Op-set the runner expects, e.g. { name: 'dream.webgpu.opset', version: 'v1' }. Lets a runner refuse to load an artifact compiled for an incompatible op set."
+    },
+    "backendRequirement": {
+      "const": "webgpu_required",
+      "description": "Primary product-path artifacts must require WebGPU. CPU-capable artifacts use the demoted/control contract instead."
+    },
+    "backend": { "const": "webgpu" },
+    "inputSchemaHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "featureSchemaHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "outputSchemaHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "tensorNames": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "tensorShapes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "parameterCount": { "type": "integer", "minimum": 1 },
+    "macsPerInvocation": { "type": "integer", "minimum": 1 },
+    "dtype": {
+      "type": "string",
+      "enum": ["fp16", "bf16", "q8", "q4k"]
+    },
+    "quantization": {
+      "oneOf": [
+        { "const": "none" },
+        {
+          "type": "object",
+          "required": ["scheme"],
+          "properties": {
+            "scheme": { "type": "string", "minLength": 1 },
+            "scale": {},
+            "zeroPoint": {},
+            "blockSize": { "type": "integer" }
+          }
+        }
+      ]
+    },
+    "weightHashes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "artifactHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "trainingCorpusHash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "seedPolicy": {
+      "type": "object",
+      "required": ["trainingSeed", "samplingPolicy"],
+      "properties": {
+        "trainingSeed": { "type": "integer" },
+        "samplingSeed": { "type": ["integer", "null"] },
+        "samplingPolicy": {
+          "type": "string",
+          "enum": ["fixed", "caller_supplied"]
+        }
+      }
+    },
+    "batchingPolicy": {
+      "type": "object",
+      "required": ["kind", "maxSize"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["fixed", "dynamic"] },
+        "size": { "type": ["integer", "null"], "minimum": 1 },
+        "maxSize": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "fallbackPolicy": {
+      "type": "string",
+      "enum": ["blocked", "allowed_degraded", "degrades_model_backed_claim"],
+      "description": "blocked = product runs, no CPU fallback; allowed_degraded = local/dev/eval, fallback permitted but receipt records runClass=degraded_cpu_fallback; degrades_model_backed_claim = legacy synonym for allowed_degraded."
+    },
+    "requiredForModelBackedRun": { "const": true },
+    "productIntelligenceClaim": { "const": true },
+    "maySatisfyModelBackedPolicy": { "const": true },
+    "role": {
+      "type": "string",
+      "enum": ["primary", "primary_generative_stage", "primary_reranker", "semantic_encoding"]
+    },
+    "targetRuntimeKind": {
+      "type": "string",
+      "description": "Optional self-describing target. Used during the upgrade window when an artifact's current runtimeKind is a CPU/Doppler placeholder and targetRuntimeKind names the eventual GPU contract."
+    },
+    "promotionContract": { "type": "string" },
+    "demotionRationale": { "type": "string" }
+  },
+  "additionalProperties": true
+}

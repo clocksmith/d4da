@@ -1,0 +1,55 @@
+{
+  "componentId": "group.poll",
+  "version": "0.1.0",
+  "displayName": "Poll + Decide",
+  "description": "Turns options into a poll, persists the poll state, and optionally notifies participants.",
+  "tags": [
+    "dream",
+    "group-plans",
+    "local"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8c5b594e3e7ca181fc579e8f43e9551c8f5c56d808fea8f034a89270d17553b9"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "options",
+      "direction": "in",
+      "type": "options.v0"
+    },
+    {
+      "portId": "poll",
+      "direction": "out",
+      "type": "poll.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Store.Write",
+    "namespace:group",
+    "namespace:poll",
+    "object:group",
+    "object:poll",
+    "tag:dream",
+    "tag:group_plans",
+    "tag:local"
+  ]
+}

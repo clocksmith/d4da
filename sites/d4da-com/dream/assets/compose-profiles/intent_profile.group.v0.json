@@ -1,0 +1,53 @@
+{
+  "profileId": "intent_profile.group.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:group.coordinate.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "coordinate",
+    "organize",
+    "plan"
+  ],
+  "activatesByObjectTypes": [
+    "group",
+    "team",
+    "meetup",
+    "event"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "group.options",
+      "boost": 0.5
+    },
+    {
+      "componentId": "group.booking",
+      "boost": 0.5
+    },
+    {
+      "componentId": "group.planner.compose",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "group.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "group.options",
+    "group.booking",
+    "group.planner.compose"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "f3b2cba72c27af915d721b79c9745ba9d56135cbc7d5def8e965b91799711390"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the group family. Compose-time injection only."
+  }
+}

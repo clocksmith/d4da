@@ -1,0 +1,49 @@
+{
+  "profileId": "intent_profile.creator.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:creator.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "create",
+    "draft",
+    "make"
+  ],
+  "activatesByObjectTypes": [
+    "creator",
+    "content",
+    "draft",
+    "post"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "creator.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "creator.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "creator.planner.compose",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "creator."
+  },
+  "requiredComponents": [
+    "creator.source.collect",
+    "creator.xform.extract",
+    "creator.planner.compose"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "dd1c31c8ee3a4f1b4bcbaf3200f9481a8761d73fbf198468b62c2a70848486ca"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the creator family."
+  }
+}

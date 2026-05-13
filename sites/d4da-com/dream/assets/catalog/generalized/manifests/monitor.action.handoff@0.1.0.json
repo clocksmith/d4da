@@ -1,0 +1,57 @@
+{
+  "componentId": "monitor.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Monitor Action Handoff",
+  "role": "action.handoff",
+  "description": "Surfaces a monitor alert via system notifications when a threshold breach lands.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "monitor",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "b8d8c94bef4d98d97c597c1ba44c2aefd19d248c5f967d134e5b65be9bec386f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "monitor.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "monitor.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Notify.System"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "effect:Notify.System",
+    "namespace:handoff",
+    "namespace:monitor",
+    "object:handoff",
+    "object:monitor",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:monitor"
+  ]
+}

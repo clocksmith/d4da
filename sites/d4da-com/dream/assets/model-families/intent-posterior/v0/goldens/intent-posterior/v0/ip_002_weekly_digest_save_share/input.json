@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_002_weekly_digest_save_share",
+  "description": "Weekly digest that must be ranked, saved, and shared.",
+  "nowIso": "2026-02-24T10:05:00.000Z",
+  "intentText": "Build a weekly digest, rank items, save it, and share it with my team.",
+  "envContext": {
+    "supportedEffectTypes": [
+      "Net.Fetch",
+      "Store.Write",
+      "Share.Handoff",
+      "Compute.Run"
+    ]
+  },
+  "policyContext": {
+    "modes": {
+      "network": "allowlist",
+      "execution": "interactive"
+    }
+  },
+  "embedding": {
+    "queryEmbedding": [
+      0.75,
+      -0.18,
+      0.39,
+      0.21,
+      -0.28,
+      0.62,
+      0.14,
+      0.31
+    ],
+    "embedModelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
+    "embedModelHash": {
+      "alg": "sha256",
+      "hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "iphOutput": {
+    "schemaVersion": 1,
+    "controls": {
+      "density": 0.66,
+      "layoutBias": "pipeline",
+      "tone": "neutral",
+      "interactionLevel": "high",
+      "latencyBudgetMs": 1200,
+      "riskStrictness": "strict"
+    },
+    "atoms": [
+      {
+        "atomId": "goal.digest",
+        "probability": 0.95
+      },
+      {
+        "atomId": "goal.share",
+        "probability": 0.91
+      },
+      {
+        "atomId": "goal.rank",
+        "probability": 0.89
+      }
+    ],
+    "capabilityRequirements": [
+      {
+        "effectType": "Share.Handoff",
+        "required": true,
+        "weight": 0.9
+      },
+      {
+        "effectType": "Compute.Run",
+        "required": true,
+        "weight": 0.95
+      },
+      {
+        "effectType": "Net.Fetch",
+        "required": true,
+        "weight": 0.9
+      },
+      {
+        "effectType": "Store.Write",
+        "required": true,
+        "weight": 0.92
+      }
+    ],
+    "uncertainty": {
+      "intent": 0.11,
+      "capability": 0.1,
+      "overall": 0.11
+    },
+    "diffusionInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "iphModelId": "iph.golden.v0.case002",
+    "iphModelHash": {
+      "alg": "sha256",
+      "hex": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "2222222222222222222222222222222222222222222222222222222222222222"
+    }
+  }
+}

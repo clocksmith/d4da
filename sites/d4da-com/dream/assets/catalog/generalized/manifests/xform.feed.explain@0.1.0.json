@@ -1,0 +1,60 @@
+{
+  "componentId": "xform.feed.explain",
+  "version": "0.1.0",
+  "displayName": "Feed Explain",
+  "description": "Builds explain-why records for ranked feed items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "feed",
+    "explain"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "3921671eda51068c6ea8df34c16474a22228918ba296881d879e868f08859272"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "feeditems.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "rankeditems.v0"
+    },
+    {
+      "portId": "explanations",
+      "direction": "out",
+      "type": "explanations.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:explain",
+    "namespace:feed",
+    "object:explain",
+    "object:feed",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:explain",
+    "tag:feed",
+    "tag:xform"
+  ]
+}

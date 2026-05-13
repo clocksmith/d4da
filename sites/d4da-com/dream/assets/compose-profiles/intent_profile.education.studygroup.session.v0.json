@@ -1,0 +1,73 @@
+{
+  "profileId": "intent_profile.education.studygroup.session.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:education.studygroup.session"
+  ],
+  "activatesByGoalVerbs": [
+    "learn",
+    "prep",
+    "review",
+    "study"
+  ],
+  "activatesByObjectTypes": [
+    "flashcard",
+    "quiz",
+    "session",
+    "study"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "studygroup.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "studygroup.xform.score",
+      "boost": 0.465
+    },
+    {
+      "componentId": "studygroup.source.collect",
+      "boost": 0.43
+    },
+    {
+      "componentId": "commute.xform.extract",
+      "boost": 0.395
+    },
+    {
+      "componentId": "couplesnight.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "dailybriefing.xform.extract",
+      "boost": 0.325
+    },
+    {
+      "componentId": "personalfeed.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "physicssandbox.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "studygroup."
+    ]
+  },
+  "requiredComponents": [
+    "studygroup.xform.extract",
+    "studygroup.xform.score",
+    "studygroup.source.collect",
+    "commute.xform.extract"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "d6e142d686698e2244638676fd6f4d4831e986279f25c833e4945f43176efbec"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:education.studygroup.session; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

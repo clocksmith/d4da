@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "providerId": "slack",
+  "displayName": "Slack",
+  "endpoints": {
+    "authorize": "https://slack.com/oauth/v2/authorize",
+    "token": "https://slack.com/api/oauth.v2.access",
+    "revoke": "https://slack.com/api/auth.revoke",
+    "userinfo": "https://slack.com/api/users.identity"
+  },
+  "scopesByCapability": {
+    "default": ["identity.basic", "identity.email"],
+    "channels.read": ["channels:read", "channels:history"],
+    "messages.read": ["im:read", "im:history", "groups:read", "groups:history"],
+    "search.read": ["search:read"]
+  },
+  "resources": [
+    {
+      "resourceId": "user.identity",
+      "capability": "default",
+      "fetch": { "method": "GET", "urlTemplate": "https://slack.com/api/users.identity" }
+    },
+    {
+      "resourceId": "channels.list",
+      "capability": "channels.read",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://slack.com/api/conversations.list",
+        "queryParams": { "types": "types", "limit": "limit", "exclude_archived": "excludeArchived" }
+      }
+    },
+    {
+      "resourceId": "search.messages",
+      "capability": "search.read",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://slack.com/api/search.messages",
+        "queryParams": { "query": "query", "count": "count", "sort": "sort" }
+      }
+    }
+  ]
+}

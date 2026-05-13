@@ -1,0 +1,28 @@
+{
+  "topCandidateId": "notify.sender@0.1.0",
+  "candidateOrder": [
+    "notify.sender@0.1.0",
+    "weather.fetch@0.1.0",
+    "schedule.planner@0.1.0"
+  ],
+  "poolCount": 3,
+  "goldSeedSet": [
+    "notify.sender@0.1.0",
+    "weather.fetch@0.1.0"
+  ],
+  "seedConstraints": {
+    "schemaVersion": 1,
+    "strategy": "topk_min_score",
+    "topK": 3,
+    "minScore": 0.45,
+    "stages": ["bridge"]
+  },
+  "provenanceSampling": {
+    "mode": "linearized_diffusion_sampler",
+    "samplerType": "iterative_linear_x0",
+    "scheduleType": "vp",
+    "targetSchemaHash": "779dfb33a007dcb0f2c6051421f33e7404da72022cd7edb4b4d0ceea40b1adea",
+    "conditionSchemaHash": "6829252f53f5c7fc1948c69254152b903d0b14ead5670ce020ca8545334c191b"
+  },
+  "requirePerCandidateDiffusionInference": true
+}

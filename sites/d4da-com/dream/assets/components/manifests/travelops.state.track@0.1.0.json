@@ -1,0 +1,53 @@
+{
+  "componentId": "travelops.state.track",
+  "version": "0.1.0",
+  "displayName": "Travelops State Track",
+  "role": "state.track",
+  "description": "Tracks committed travelops plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "travelops",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e5ae2e06a8f6e3569fa8c20671cff71a69cb1f3b647077145fb0276298c3f449"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "travelops.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "travelops.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:travelops",
+    "object:travelops",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:state",
+    "tag:travelops"
+  ]
+}

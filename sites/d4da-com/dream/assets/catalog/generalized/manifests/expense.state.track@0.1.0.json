@@ -1,0 +1,61 @@
+{
+  "componentId": "expense.state.track",
+  "version": "0.1.0",
+  "displayName": "Expense State Track",
+  "role": "state.track",
+  "description": "Tracks committed expense plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "expense",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "eab2e237457822b633cee220cd237029b752791a6e69ab5061593d7f6bef9026"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "expense.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "expense.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify",
+      "Storage.IndexedDB",
+      "Storage.Persist"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Storage.IndexedDB",
+    "effect:Storage.Persist",
+    "effect:Store.Write",
+    "namespace:expense",
+    "object:expense",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:expense",
+    "tag:state"
+  ]
+}

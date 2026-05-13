@@ -1,0 +1,39 @@
+{
+  "primitiveId": "feedback.spinner",
+  "version": "0.1.0",
+  "displayName": "Spinner",
+  "description": "Loading spinner.",
+  "tags": [
+    "feedback"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "c02a31f5b7d4e2965f7a52cdee2f23931feaed6da666e1adf6ac613bcc2a01bd"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "type": "integer",
+          "description": "Spinner diameter in pixels.",
+          "default": 24,
+          "minimum": 8
+        },
+        "label": {
+          "type": "string",
+          "description": "Accessible loading label.",
+          "default": "Loading..."
+        }
+      }
+    },
+    "defaults": {
+      "size": 24,
+      "label": "Loading..."
+    }
+  }
+}

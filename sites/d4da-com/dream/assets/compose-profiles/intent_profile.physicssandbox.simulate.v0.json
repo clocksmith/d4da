@@ -1,0 +1,71 @@
+{
+  "profileId": "intent_profile.physicssandbox.simulate.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:physicssandbox.simulate"
+  ],
+  "activatesByGoalVerbs": [
+    "experiment",
+    "play",
+    "simulate"
+  ],
+  "activatesByObjectTypes": [
+    "physics",
+    "sandbox",
+    "simulation"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "physicssandbox.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "physicssandbox.state.track",
+      "boost": 0.465
+    },
+    {
+      "componentId": "physicssandbox.planner.compose",
+      "boost": 0.43
+    },
+    {
+      "componentId": "physicssandbox.xform.score",
+      "boost": 0.395
+    },
+    {
+      "componentId": "physicssandbox.source.collect",
+      "boost": 0.36
+    },
+    {
+      "componentId": "physicssandbox.action.handoff",
+      "boost": 0.325
+    },
+    {
+      "componentId": "captions.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "creator.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "physicssandbox."
+    ]
+  },
+  "requiredComponents": [
+    "physicssandbox.xform.extract",
+    "physicssandbox.state.track",
+    "physicssandbox.planner.compose",
+    "physicssandbox.xform.score"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "7cd62c2292744d17c5f1647968cbf092c5c37c855a911bbcd980ea81978823a9"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:physicssandbox.simulate; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

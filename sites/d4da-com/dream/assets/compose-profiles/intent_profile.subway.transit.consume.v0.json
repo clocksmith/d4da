@@ -1,0 +1,72 @@
+{
+  "profileId": "intent_profile.subway.transit.consume.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:subway.transit.consume"
+  ],
+  "activatesByGoalVerbs": [
+    "board",
+    "ride",
+    "transit"
+  ],
+  "activatesByObjectTypes": [
+    "route",
+    "station",
+    "subway",
+    "train"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "weather.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "xform.realtime.caption",
+      "boost": 0.465
+    },
+    {
+      "componentId": "xform.translation.overlay",
+      "boost": 0.43
+    },
+    {
+      "componentId": "subway.feed.fetch",
+      "boost": 0.395
+    },
+    {
+      "componentId": "data.import",
+      "boost": 0.36
+    },
+    {
+      "componentId": "subway.pack.compute",
+      "boost": 0.325
+    },
+    {
+      "componentId": "subway.pack.ingest",
+      "boost": 0.29
+    },
+    {
+      "componentId": "billsplit.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "subway."
+    ]
+  },
+  "requiredComponents": [
+    "weather.xform.extract",
+    "xform.realtime.caption",
+    "xform.translation.overlay",
+    "subway.feed.fetch"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "0945d87f0694d72d4749357477bde2e0f527c41b8f11fe3bc9627cc55e28d6de"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:subway.transit.consume; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

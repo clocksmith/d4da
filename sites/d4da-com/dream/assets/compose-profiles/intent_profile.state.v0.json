@@ -1,0 +1,37 @@
+{
+  "profileId": "intent_profile.state.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:state.track"
+  ],
+  "activatesByGoalVerbs": [
+    "track",
+    "status"
+  ],
+  "activatesByObjectTypes": [
+    "state",
+    "status",
+    "progress"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "state.track",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "state."
+  },
+  "requiredComponents": [
+    "state.track"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "70237495d530de8d27e58ac4e92053ccf7d600e62c40da052496fe0a8d17878a"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the state family."
+  }
+}

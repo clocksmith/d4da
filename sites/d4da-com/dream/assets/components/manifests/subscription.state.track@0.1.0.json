@@ -1,0 +1,59 @@
+{
+  "componentId": "subscription.state.track",
+  "version": "0.1.0",
+  "displayName": "Subscription State Track",
+  "role": "state.track",
+  "description": "Tracks committed subscription plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "subscription",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "513a45ae187105d8ccd2afec78aed717fc020ffb466178ef89630e77c6979bd0"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "subscription.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "subscription.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "UI.Patch",
+      "Storage.IndexedDB",
+      "Notify.Badge"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Notify.Badge",
+    "effect:Storage.IndexedDB",
+    "effect:Store.Write",
+    "effect:UI.Patch",
+    "namespace:subscription",
+    "object:subscription",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:state",
+    "tag:subscription"
+  ]
+}

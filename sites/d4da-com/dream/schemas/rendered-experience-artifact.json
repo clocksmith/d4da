@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/rendered-experience-artifact.json",
+  "title": "RenderedExperienceArtifact",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "capturedAt",
+    "status",
+    "outcomes",
+    "uiGraphDebug",
+    "uiGraphHtml"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "capturedAt": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "intent": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "boundary": {
+      "type": ["object", "string", "null"],
+      "additionalProperties": true
+    },
+    "outcomes": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "pipeline": {
+          "$ref": "#/$defs/pipelineRange"
+        },
+        "committedCG": {
+          "$ref": "#/$defs/graphRef"
+        },
+        "hydratedCG": {
+          "$ref": "#/$defs/graphRef"
+        },
+        "outcomes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    "audit": {
+      "type": ["object", "string", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "pipeline": {
+          "$ref": "#/$defs/pipelineRange"
+        },
+        "policy": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "segment": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "replay": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "uiGraphDebug": {
+      "$ref": "#/$defs/graphRef"
+    },
+    "uiGraphHtml": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "pipelineRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startStage", "endStage"],
+      "properties": {
+        "startStage": {
+          "type": "string"
+        },
+        "endStage": {
+          "type": "string"
+        }
+      }
+    },
+    "graphRef": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["graphId", "nodes", "links"],
+      "properties": {
+        "graphId": {
+          "type": "string"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    }
+  }
+}

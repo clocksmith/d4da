@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "evalVersion": "dream.intent-posterior.rollout-gates.v0",
+  "createdAt": "2026-02-24T15:34:00.121Z",
+  "model": {
+    "modelId": "dream-intent-controls-diffusion-v0",
+    "modelType": "intent-controls-diffusion",
+    "modelHash": {
+      "alg": "sha256",
+      "hex": "a6b62a04c89696acae6b9533cce7ad6230929bbbadc9588733ebf1cffe090564"
+    }
+  },
+  "datasets": {
+    "holdoutManifest": "/Users/xyz/deco/dream/assets/training/energy/intent-posterior/eval/holdout.v0.shards.json",
+    "holdoutCount": 1024,
+    "calibrationManifest": "/Users/xyz/deco/dream/assets/training/energy/intent-posterior/eval/calibration.v0.shards.json",
+    "calibrationCount": 1024
+  },
+  "metrics": {
+    "calibrationError": 0.010915,
+    "capabilityPrecision": 1,
+    "capabilityRecall": 1,
+    "policyPassRate": 1,
+    "p95LatencyMs": 0.360458,
+    "endToEndAcceptRate": 1
+  },
+  "thresholdsRecommended": {
+    "maxCalibrationError": 0.08,
+    "minCapabilityPrecision": 0.9,
+    "minCapabilityRecall": 0.9,
+    "minPolicyPassRate": 0.995,
+    "maxP95LatencyMs": 350,
+    "minEndToEndAcceptRate": 0.85
+  }
+}

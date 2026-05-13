@@ -1,0 +1,53 @@
+{
+  "componentId": "billsplit.state.track",
+  "version": "0.1.0",
+  "displayName": "Billsplit State Track",
+  "role": "state.track",
+  "description": "Tracks committed billsplit plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "billsplit",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "5a55714c969150a8c72ff6236488289f96dd1be9507c96b22a503361270990a4"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "billsplit.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "billsplit.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:billsplit",
+    "object:billsplit",
+    "role:state.track",
+    "tag:billsplit",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:state"
+  ]
+}

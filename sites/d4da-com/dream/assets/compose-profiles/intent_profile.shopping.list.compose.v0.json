@@ -1,0 +1,73 @@
+{
+  "profileId": "intent_profile.shopping.list.compose.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:shopping.list.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "buy",
+    "list",
+    "queue",
+    "shop"
+  ],
+  "activatesByObjectTypes": [
+    "cart",
+    "grocery",
+    "list",
+    "shopping"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "shopping.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "shopping.xform.extract",
+      "boost": 0.465
+    },
+    {
+      "componentId": "shopping.action.handoff",
+      "boost": 0.43
+    },
+    {
+      "componentId": "shopping.xform.score",
+      "boost": 0.395
+    },
+    {
+      "componentId": "shopping.planner.compose",
+      "boost": 0.36
+    },
+    {
+      "componentId": "captions.xform.extract",
+      "boost": 0.325
+    },
+    {
+      "componentId": "commute.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "couplesnight.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "shopping."
+    ]
+  },
+  "requiredComponents": [
+    "shopping.source.collect",
+    "shopping.xform.extract",
+    "shopping.action.handoff",
+    "shopping.xform.score"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "5cb3c16a2c511bf295b1c7acbef9081b0e5f1d75ffc64e6ee2fa827cc8a04052"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:shopping.list.compose; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

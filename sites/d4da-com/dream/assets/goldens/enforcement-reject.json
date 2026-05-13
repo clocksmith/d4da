@@ -1,0 +1,51 @@
+{
+  "eg": {
+    "graphId": "eg_39b7b9f47d316ac9",
+    "createdAt": "2026-02-08T00:00:00.000Z",
+    "effects": [
+      {
+        "effectId": "e1",
+        "type": "Net.Fetch",
+        "args": {
+          "origin": "https://x.com",
+          "method": "GET"
+        }
+      }
+    ],
+    "edges": [],
+    "provenance": {
+      "compositionGraphHash": {
+        "alg": "sha256",
+        "hex": "36cccce66462e6dd38dfc0dcda0250ca594c3f46149392abff62af5654654fba"
+      }
+    }
+  },
+  "trace": {
+    "traceId": "trc_30bca3d64621",
+    "createdAt": "2026-02-08T00:00:00.000Z",
+    "status": "reject",
+    "summary": "Network is disabled by policy.",
+    "violations": [
+      {
+        "code": "network.deny",
+        "message": "Network is disabled by policy.",
+        "suggestedFix": "Remove network effects or switch policy network mode.",
+        "effectId": "e1",
+        "ruleId": "deny_fetch",
+        "details": {
+          "type": "Net.Fetch",
+          "origin": "https://x.com"
+        }
+      }
+    ],
+    "policy": {
+      "policyId": "p0",
+      "policyHash": "d26a731cb58d94bb6a020f4a7fe41a5cb62d1b8adf1d9f58c644633c5de1e14f"
+    },
+    "checker": {
+      "checkerId": "dream.checker.v0",
+      "checkerVersion": "0.0.0"
+    }
+  }
+}
+

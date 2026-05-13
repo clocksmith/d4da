@@ -1,0 +1,520 @@
+{
+  "schemaVersion": 1,
+  "reportVersion": "dream.intent-projector.acceptance.v0",
+  "gateId": "intent-controls-task-contract-projector-v1.acceptance.v0",
+  "createdAt": "2026-04-29T00:00:00.000Z",
+  "inputs": {
+    "suite": "assets/training/energy/intent-posterior/eval/intent-projector-acceptance.v0.json",
+    "taskFrameAsset": "assets/task-frames/task-frames.v0.json",
+    "providerModule": "adapters/projector/intent-controls-task-contract-projector-v1-provider.js",
+    "targetArtifact": "intent-controls-task-contract-projector-v1",
+    "targetArtifactStatus": "shipped",
+    "targetArtifactManifestExpectation": {
+      "artifactId": "runtime.iph.task_contract_projector_v1",
+      "familyId": "intent-posterior",
+      "familyVersion": "v0",
+      "ownedArtifactClass": "runtime-model",
+      "modelId": "intent-controls-task-contract-projector-v1",
+      "modelClass": "hybrid",
+      "providerKind": "intentProjectorProvider.project",
+      "modelType": "task_contract_projection_head",
+      "runtimeKind": "bounded_readout_task_contract_projector",
+      "headRole": "intent_projector",
+      "modelBasePath": "assets/models/intent-controls-task-contract-projector-v1",
+      "manifestPath": "assets/models/intent-controls-task-contract-projector-v1/manifest.json",
+      "acceptanceSummaryPath": "assets/training/energy/intent-posterior/eval/intent-projector-acceptance.summary.v0.json",
+      "requiredHashFields": [
+        "manifest.sha256",
+        "weights.sha256",
+        "projectorConfig.sha256",
+        "acceptanceSummary.sha256"
+      ]
+    }
+  },
+  "coverage": {
+    "gateRequirements": [
+      "frame_refs_into_shipped_asset",
+      "learned_capability_mask_over_manifest_envelopes",
+      "source_expectation_from_input",
+      "continuous_controls_scalars",
+      "uncertainty_decoded",
+      "span_pointers_into_input_text",
+      "output_hash_commits_over_readouts",
+      "no_long_form_json_decode",
+      "deterministic_assembly",
+      "open_vocabulary_atoms"
+    ],
+    "suiteCriteria": [
+      "frame_refs_into_shipped_asset",
+      "learned_capability_mask_over_manifest_envelopes",
+      "source_expectation_from_input",
+      "continuous_controls_scalars",
+      "uncertainty_decoded",
+      "span_pointers_into_input_text",
+      "output_hash_commits_over_readouts",
+      "no_long_form_json_decode",
+      "deterministic_assembly",
+      "open_vocabulary_atoms"
+    ],
+    "runnerCriteria": [
+      "frame_refs_into_shipped_asset",
+      "learned_capability_mask_over_manifest_envelopes",
+      "source_expectation_from_input",
+      "continuous_controls_scalars",
+      "uncertainty_decoded",
+      "span_pointers_into_input_text",
+      "output_hash_commits_over_readouts",
+      "no_long_form_json_decode",
+      "deterministic_assembly",
+      "open_vocabulary_atoms"
+    ],
+    "matrix": {
+      "pass": true,
+      "required": {
+        "requiredSourceExpectationKinds": [
+          "selected_text",
+          "imported_file",
+          "external_url",
+          "provider_read",
+          "self_contained"
+        ],
+        "requiredCapabilityFamilies": [
+          "compute",
+          "net",
+          "pack",
+          "provider",
+          "share",
+          "store",
+          "ui"
+        ],
+        "requiredSpanKinds": [
+          "date_ref",
+          "file_ref",
+          "provider_ref",
+          "selected_text",
+          "url"
+        ],
+        "requiredFrameFamilies": [
+          "collect_transform_present",
+          "import_analyze_visualize",
+          "plan_coordinate_share",
+          "summarize_extract_track"
+        ],
+        "openIntentAxes": {
+          "minHighParaphraseDistance": 0.65,
+          "minHighInputSparsity": 0.85,
+          "minHighMultiDomainCount": 2
+        }
+      },
+      "observed": {
+        "sourceExpectationKinds": [
+          "external_url",
+          "imported_file",
+          "provider_read",
+          "selected_text",
+          "self_contained"
+        ],
+        "capabilityFamilies": [
+          "auth",
+          "capture",
+          "clipboard",
+          "compute",
+          "contact",
+          "directory",
+          "display",
+          "file",
+          "gpu",
+          "location",
+          "net",
+          "notify",
+          "offscreenrender",
+          "pack",
+          "permission",
+          "provider",
+          "push",
+          "share",
+          "speech",
+          "storage",
+          "store",
+          "stream",
+          "sync",
+          "ui",
+          "wasm"
+        ],
+        "spanKinds": [
+          "date_ref",
+          "file_ref",
+          "provider_ref",
+          "selected_text",
+          "url"
+        ],
+        "frameFamilies": [
+          "collect_transform_present",
+          "import_analyze_visualize",
+          "plan_coordinate_share",
+          "summarize_extract_track"
+        ],
+        "openIntentRows": [
+          {
+            "caseId": "ipa_001_notes_followup_tracker",
+            "paraphraseDistance": 0.72,
+            "inputSparsity": 0.22,
+            "multiDomainCount": 1,
+            "rationale": "Paraphrases thread summarization as follow-up ownership tracking instead of naming the taxonomy cell."
+          },
+          {
+            "caseId": "ipa_002_csv_chart_import",
+            "paraphraseDistance": 0.31,
+            "inputSparsity": 0.46,
+            "multiDomainCount": 1,
+            "rationale": "Exercises imported-file source material and chart/table affordances with literal file span extraction."
+          },
+          {
+            "caseId": "ipa_003_external_feed_watch",
+            "paraphraseDistance": 0.44,
+            "inputSparsity": 0.38,
+            "multiDomainCount": 1,
+            "rationale": "Exercises external URL source material and feed ranking without treating RSS as an intent class."
+          },
+          {
+            "caseId": "ipa_004_provider_calendar_plan",
+            "paraphraseDistance": 0.58,
+            "inputSparsity": 0.41,
+            "multiDomainCount": 2,
+            "rationale": "Exercises provider-read source material and a multi-domain calendar/contacts planning request."
+          },
+          {
+            "caseId": "ipa_005_text_only_dinner_plan",
+            "paraphraseDistance": 0.36,
+            "inputSparsity": 0.33,
+            "multiDomainCount": 1,
+            "rationale": "Keeps a self-contained text-only planning case separate from provider-read planning."
+          },
+          {
+            "caseId": "ipa_006_sparse_subway_prepare",
+            "paraphraseDistance": 0.68,
+            "inputSparsity": 0.92,
+            "multiDomainCount": 0,
+            "rationale": "Probes a sparse ambiguous input whose open intent must come from embedding and frame retrieval, not taxonomy-class wording."
+          }
+        ]
+      },
+      "failures": []
+    }
+  },
+  "requirements": {
+    "frame_refs_into_shipped_asset": {
+      "pass": true,
+      "checks": 6,
+      "failures": []
+    },
+    "learned_capability_mask_over_manifest_envelopes": {
+      "pass": true,
+      "checks": 6,
+      "failures": []
+    },
+    "source_expectation_from_input": {
+      "pass": true,
+      "checks": 6,
+      "failures": []
+    },
+    "continuous_controls_scalars": {
+      "pass": true,
+      "checks": 6,
+      "failures": []
+    },
+    "uncertainty_decoded": {
+      "pass": true,
+      "checks": 7,
+      "failures": []
+    },
+    "span_pointers_into_input_text": {
+      "pass": true,
+      "checks": 6,
+      "failures": []
+    },
+    "output_hash_commits_over_readouts": {
+      "pass": true,
+      "checks": 6,
+      "failures": []
+    },
+    "no_long_form_json_decode": {
+      "pass": true,
+      "checks": 6,
+      "failures": []
+    },
+    "deterministic_assembly": {
+      "pass": true,
+      "checks": 6,
+      "failures": []
+    },
+    "open_vocabulary_atoms": {
+      "pass": true,
+      "checks": 6,
+      "failures": []
+    }
+  },
+  "cases": [
+    {
+      "caseId": "ipa_001_notes_followup_tracker",
+      "pass": true,
+      "primaryFrameId": "frame:thread.summarize.track",
+      "sourceExpectation": "selected_text",
+      "effectTypes": [
+        "Compute.Run",
+        "Display.Wake",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Push.Subscribe",
+        "Speech.Speak",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "readoutKinds": [
+        "capability.mask",
+        "controls",
+        "frame.primary",
+        "frame.secondary",
+        "source.expectation",
+        "spans",
+        "uncertainty"
+      ],
+      "spanKinds": [
+        "date_ref",
+        "selected_text"
+      ],
+      "outputHash": {
+        "alg": "sha256",
+        "hex": "8e192456d9f5031f0319e9359aef57264125e8eabea77edbfd584ee9e06da082"
+      },
+      "failures": []
+    },
+    {
+      "caseId": "ipa_002_csv_chart_import",
+      "pass": true,
+      "primaryFrameId": "frame:data.import.view",
+      "sourceExpectation": "imported_file",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "GPU.Run",
+        "Net.Fetch",
+        "OffscreenRender",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch",
+        "WASM.Run"
+      ],
+      "readoutKinds": [
+        "capability.mask",
+        "controls",
+        "frame.primary",
+        "frame.secondary",
+        "source.expectation",
+        "spans",
+        "uncertainty"
+      ],
+      "spanKinds": [
+        "file_ref"
+      ],
+      "outputHash": {
+        "alg": "sha256",
+        "hex": "cec2bad4e9b98fa8c8cce4bb0a8dcc3a6bea730ce0d6158f834ad79b448e6899"
+      },
+      "failures": []
+    },
+    {
+      "caseId": "ipa_003_external_feed_watch",
+      "pass": true,
+      "primaryFrameId": "frame:feed.surface.rank",
+      "sourceExpectation": "external_url",
+      "effectTypes": [
+        "Auth.Credential",
+        "Auth.Passkey",
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "File.DragDrop",
+        "File.Handle",
+        "File.Pick",
+        "Location.Now",
+        "Net.Fetch",
+        "Permission.Query",
+        "Store.Read",
+        "Store.Write"
+      ],
+      "readoutKinds": [
+        "capability.mask",
+        "controls",
+        "frame.primary",
+        "frame.secondary",
+        "source.expectation",
+        "spans",
+        "uncertainty"
+      ],
+      "spanKinds": [
+        "url"
+      ],
+      "outputHash": {
+        "alg": "sha256",
+        "hex": "fbdf951e4768f4d1cd4559da7c507c8ab012e2a6870b0984b6e8a5a550ac7a5d"
+      },
+      "failures": []
+    },
+    {
+      "caseId": "ipa_004_provider_calendar_plan",
+      "pass": true,
+      "primaryFrameId": "frame:event.plan.coordinate",
+      "sourceExpectation": "provider_read",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Compute.Run",
+        "Contact.Pick",
+        "File.Pick",
+        "File.Save",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.System",
+        "Pack.Import",
+        "Provider.Read",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "readoutKinds": [
+        "capability.mask",
+        "controls",
+        "frame.primary",
+        "frame.secondary",
+        "source.expectation",
+        "spans",
+        "uncertainty"
+      ],
+      "spanKinds": [
+        "date_ref",
+        "provider_ref"
+      ],
+      "outputHash": {
+        "alg": "sha256",
+        "hex": "1fd56f01700cdbe524b2dfbc555b62c6b636265d14ae95acace172b7495e9896"
+      },
+      "failures": []
+    },
+    {
+      "caseId": "ipa_005_text_only_dinner_plan",
+      "pass": true,
+      "primaryFrameId": "frame:event.plan.coordinate",
+      "sourceExpectation": "self_contained",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Compute.Run",
+        "Contact.Pick",
+        "File.Pick",
+        "File.Save",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.System",
+        "Pack.Import",
+        "Provider.Read",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "readoutKinds": [
+        "capability.mask",
+        "controls",
+        "frame.primary",
+        "frame.secondary",
+        "source.expectation",
+        "spans",
+        "uncertainty"
+      ],
+      "spanKinds": [
+        "date_ref"
+      ],
+      "outputHash": {
+        "alg": "sha256",
+        "hex": "2301c8d2b4a60886eb61b3d0544ca202374cebc5566c2884921c084268f16604"
+      },
+      "failures": []
+    },
+    {
+      "caseId": "ipa_006_sparse_subway_prepare",
+      "pass": true,
+      "primaryFrameId": "frame:subway.offline.prepare",
+      "sourceExpectation": "self_contained",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "File.DragDrop",
+        "File.Handle",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Pack.Build",
+        "Pack.Import",
+        "Push.Subscribe",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "readoutKinds": [
+        "capability.mask",
+        "controls",
+        "frame.primary",
+        "frame.secondary",
+        "source.expectation",
+        "spans",
+        "uncertainty"
+      ],
+      "spanKinds": [],
+      "outputHash": {
+        "alg": "sha256",
+        "hex": "d133150d2b3817a5a1aa982a44167e9bcb6680754cffef068abdcf3a7b8ea4e3"
+      },
+      "failures": []
+    }
+  ],
+  "pass": true
+}

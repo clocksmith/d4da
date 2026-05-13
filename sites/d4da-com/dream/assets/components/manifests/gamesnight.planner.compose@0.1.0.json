@@ -1,0 +1,55 @@
+{
+  "componentId": "gamesnight.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Gamesnight Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a gamesnight plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "gamesnight",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "a29cd64bb69de50406f8561894e4339ce2e03fbb3b4584e432e97d5a84de6bef"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "gamesnight.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "gamesnight.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:gamesnight",
+    "object:gamesnight",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:gamesnight",
+    "tag:planner"
+  ]
+}

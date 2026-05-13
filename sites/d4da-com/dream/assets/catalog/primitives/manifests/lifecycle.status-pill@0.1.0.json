@@ -1,0 +1,46 @@
+{
+  "primitiveId": "lifecycle.status-pill",
+  "version": "0.1.0",
+  "displayName": "Status Pill",
+  "description": "Pill composing an approved Unicode status glyph with a label, tinted by state.",
+  "tags": [
+    "lifecycle",
+    "domain"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "9b1f3579b4835d852fd6604e40e9fd3ace2cd082c3ecea51f2c64c4b45f86b80"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "warn",
+            "err",
+            "pending",
+            "neutral"
+          ]
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "text"
+      ]
+    },
+    "defaults": {
+      "state": "neutral",
+      "text": ""
+    }
+  }
+}

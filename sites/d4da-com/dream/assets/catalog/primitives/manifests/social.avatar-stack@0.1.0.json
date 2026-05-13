@@ -1,0 +1,64 @@
+{
+  "primitiveId": "social.avatar-stack",
+  "version": "0.1.0",
+  "displayName": "Avatar Stack",
+  "description": "Overlapping initials avatars representing a small group with overflow count.",
+  "tags": [
+    "social",
+    "domain"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "1059d8be17df7372a1d4393de73d42505ab0d5392e17431370f2619e05eae1d9"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string"
+              },
+              "src": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 16,
+          "default": 28
+        }
+      },
+      "required": [
+        "people"
+      ]
+    },
+    "defaults": {
+      "people": [],
+      "max": 5,
+      "size": 28
+    }
+  }
+}

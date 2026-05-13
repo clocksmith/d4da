@@ -1,0 +1,65 @@
+{
+  "profileId": "intent_profile.voicememo.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:capture.voice.actions"
+  ],
+  "activatesByGoalVerbs": [
+    "capture",
+    "record",
+    "memo"
+  ],
+  "activatesByObjectTypes": [
+    "voicememo",
+    "memo",
+    "audio",
+    "action"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "voicememo.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "voicememo.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "voicememo.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "voicememo.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "voicememo.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "voicememo.source.collect",
+    "voicememo.xform.extract",
+    "voicememo.planner.compose",
+    "voicememo.action.handoff"
+  ],
+  "paramDefaults": [
+    {
+      "componentId": "voicememo.source.collect",
+      "params": {
+        "source": "audio"
+      }
+    }
+  ],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "88f2712e7dfc16dfbb89e2f077bf4a27ef909a9de2ba65839060ac9d60ad9448"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the voicememo family. Compose-time injection only — runtime effect dispatch falls through to synth-fallback for plausible data."
+  }
+}

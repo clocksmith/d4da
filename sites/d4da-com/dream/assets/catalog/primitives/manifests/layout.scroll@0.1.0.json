@@ -1,0 +1,45 @@
+{
+  "primitiveId": "layout.scroll",
+  "version": "0.1.0",
+  "displayName": "Scroll Container",
+  "description": "Scrollable container.",
+  "tags": [
+    "layout"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "43215638784f31e487fde9d44e02a57bb8fd0e787678230cfd56f298dfd4a505"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "direction": {
+          "type": "string",
+          "enum": [
+            "vertical",
+            "horizontal"
+          ],
+          "description": "Scroll axis.",
+          "default": "vertical"
+        },
+        "maxHeight": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Maximum height in pixels, or null for unconstrained.",
+          "default": null
+        }
+      }
+    },
+    "defaults": {
+      "direction": "vertical",
+      "maxHeight": null
+    }
+  }
+}

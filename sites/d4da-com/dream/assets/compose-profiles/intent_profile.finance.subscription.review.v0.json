@@ -1,0 +1,72 @@
+{
+  "profileId": "intent_profile.finance.subscription.review.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:finance.subscription.review"
+  ],
+  "activatesByGoalVerbs": [
+    "cancel",
+    "renew",
+    "review",
+    "subscribe"
+  ],
+  "activatesByObjectTypes": [
+    "plan",
+    "renewal",
+    "subscription"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "xform.subscription.detect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "shopping.action.handoff",
+      "boost": 0.465
+    },
+    {
+      "componentId": "subscription.action.handoff",
+      "boost": 0.43
+    },
+    {
+      "componentId": "subscription.source.collect",
+      "boost": 0.395
+    },
+    {
+      "componentId": "subscription.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "subscription.xform.score",
+      "boost": 0.325
+    },
+    {
+      "componentId": "subscription.planner.compose",
+      "boost": 0.29
+    },
+    {
+      "componentId": "captions.action.handoff",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "subscription."
+    ]
+  },
+  "requiredComponents": [
+    "xform.subscription.detect",
+    "shopping.action.handoff",
+    "subscription.action.handoff",
+    "subscription.source.collect"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "012ebc908c910142a6c062fa4254a85780aacd1110bc267e3a18bc731710d9d1"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:finance.subscription.review; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "summaryId": "dream-intent-rewrite-v0.eval-matrix.v0",
+  "gateId": "causal-lm-lora.v0",
+  "createdAt": "2026-05-08T00:00:00.000Z",
+  "adapterId": "dream-intent-rewrite-v0",
+  "baseModelId": "gemma-3-270m-it-q4k-ehf16-af32",
+  "runnerId": "dream.doppler.causal-lm-lora.v0",
+  "artifactHash": "55a155d4e27ceec08e9a6db3bb7351ec612da9a69ece648e80d6c292e1a4154e",
+  "holdoutId": "dream-intent-rewrite-holdout.v0",
+  "holdoutPath": "assets/training/lora/intent-rewrite/holdout.v0.json",
+  "preferenceMetric": "lexicalSimilarityToReference",
+  "epsilon": 0.0001,
+  "mode": "with_provider",
+  "pass": true,
+  "expectsParity": true,
+  "parityWithinEpsilon": true,
+  "regressionCount": 0,
+  "regressionBudget": 0,
+  "preferenceDelta": 0,
+  "baselineHoldoutSummary": {
+    "meanScore": 0.167249,
+    "n": 8
+  },
+  "loraHoldoutSummary": {
+    "meanScore": 0.167249,
+    "n": 8
+  },
+  "perPromptDeltas": [
+    {
+      "promptId": "p001",
+      "baseScore": 0.105263,
+      "loraScore": 0.105263,
+      "delta": 0,
+      "regression": false
+    },
+    {
+      "promptId": "p002",
+      "baseScore": 0.235294,
+      "loraScore": 0.235294,
+      "delta": 0,
+      "regression": false
+    },
+    {
+      "promptId": "p003",
+      "baseScore": 0.111111,
+      "loraScore": 0.111111,
+      "delta": 0,
+      "regression": false
+    },
+    {
+      "promptId": "p004",
+      "baseScore": 0.055556,
+      "loraScore": 0.055556,
+      "delta": 0,
+      "regression": false
+    },
+    {
+      "promptId": "p005",
+      "baseScore": 0.222222,
+      "loraScore": 0.222222,
+      "delta": 0,
+      "regression": false
+    },
+    {
+      "promptId": "p006",
+      "baseScore": 0.230769,
+      "loraScore": 0.230769,
+      "delta": 0,
+      "regression": false
+    },
+    {
+      "promptId": "p007",
+      "baseScore": 0.111111,
+      "loraScore": 0.111111,
+      "delta": 0,
+      "regression": false
+    },
+    {
+      "promptId": "p008",
+      "baseScore": 0.266667,
+      "loraScore": 0.266667,
+      "delta": 0,
+      "regression": false
+    }
+  ],
+  "summaryHash": "db43a02112754271a50e7f83b3fafaa817994a94fcc998e86b6bd1630e240c1d"
+}

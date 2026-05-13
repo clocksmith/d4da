@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "familyId": "compute-run-audio",
+  "version": "v0",
+  "updatedAt": "2026-05-10",
+  "ownedArtifacts": [
+    {
+      "artifactId": "runtime.audio.whisper_base_en_q5_1_manifest",
+      "path": "assets/models/whisper-base-en-q5-1/manifest.json",
+      "sha256": "340f6fb2075bb920b16363b5576f299c055df501a38464d6fdef52920cd65567",
+      "class": "runtime-model",
+      "role": "Phase 1B audio transcription (whisper-base.en q5_1 ggml) backing the audio.transcribe.v0 Compute.Run op"
+    }
+  ],
+  "sharedArtifacts": [],
+  "ownedDirectories": [
+    "assets/models/whisper-base-en-q5-1"
+  ],
+  "notes": [
+    "Second Phase 1B Compute.Run model family. Browser runtime loads the ggml weights via a whisper.cpp WASM binding; Node tests inject a mock audioTranscribeProvider.",
+    "Manifest locks SHA256 for ggml-base.en-q5_1.bin and both upstream LICENSE files under requiredHashFields, so changes to any of those binaries surface through this family manifest's hash."
+  ]
+}

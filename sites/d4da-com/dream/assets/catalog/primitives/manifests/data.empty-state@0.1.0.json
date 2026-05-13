@@ -1,0 +1,38 @@
+{
+  "primitiveId": "data.empty-state",
+  "version": "0.1.0",
+  "displayName": "Empty State",
+  "description": "Empty state placeholder.",
+  "tags": [
+    "data"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "208f7f6186647a9d41fb853198dd30aafe2fa9c82412f8afde8a7b8de2111fa4"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Message shown when no data is available.",
+          "default": "No data available"
+        },
+        "icon": {
+          "type": "string",
+          "description": "Optional icon name.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "message": "No data available",
+      "icon": ""
+    }
+  }
+}

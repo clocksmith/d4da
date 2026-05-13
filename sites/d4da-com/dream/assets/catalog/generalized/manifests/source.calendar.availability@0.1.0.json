@@ -1,0 +1,55 @@
+{
+  "componentId": "source.calendar.availability",
+  "version": "0.1.0",
+  "displayName": "Calendar Availability",
+  "description": "Loads free/busy availability blocks from local calendar cache.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "calendar",
+    "availability",
+    "local"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "feed95d4ea155fd2925989c284d8af55fc46d83c59c71ddf2ace9f7deb0e1dcc"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "availability",
+      "direction": "out",
+      "type": "availability.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Read",
+    "namespace:availability",
+    "namespace:calendar",
+    "object:availability",
+    "object:calendar",
+    "tag:availability",
+    "tag:breadth_core",
+    "tag:calendar",
+    "tag:dream",
+    "tag:local"
+  ]
+}

@@ -1,0 +1,249 @@
+{
+  "policyId": "policy_template.weather.plan.coordinate.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Capture_Continuous",
+      "description": "Allow Capture.Continuous for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Capture.Continuous"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Directory_Pick",
+      "description": "Allow Directory.Pick for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Directory.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Directory_Watch",
+      "description": "Allow Directory.Watch for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Directory.Watch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.File_DragDrop",
+      "description": "Allow File.DragDrop for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "File.DragDrop"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.File_Handle",
+      "description": "Allow File.Handle for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "File.Handle"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Focus_Watch",
+      "description": "Allow Focus.Watch for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Focus.Watch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Location_Now",
+      "description": "Allow Location.Now for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Location.Now"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Provider_Read",
+      "description": "Allow Provider.Read for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Provider.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Push_Subscribe",
+      "description": "Allow Push.Subscribe for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Push.Subscribe"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Sensor_Motion",
+      "description": "Allow Sensor.Motion for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Sensor.Motion"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Sensor_Orientation",
+      "description": "Allow Sensor.Orientation for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Sensor.Orientation"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Storage_Cache",
+      "description": "Allow Storage.Cache for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Storage.Cache"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Stream_Subscribe",
+      "description": "Allow Stream.Subscribe for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Stream.Subscribe"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Sync_Periodic",
+      "description": "Allow Sync.Periodic for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Sync.Periodic"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:weather.plan.coordinate.allow.Visibility_Watch",
+      "description": "Allow Visibility.Watch for frame frame:weather.plan.coordinate.",
+      "when": {
+        "effectType": "Visibility.Watch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:weather.plan.coordinate",
+    "riskClass": "low",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.Continuous",
+      "Capture.SpeechRecognize",
+      "Compute.Run",
+      "Directory.Pick",
+      "Directory.Watch",
+      "File.DragDrop",
+      "File.Handle",
+      "File.Pick",
+      "Focus.Watch",
+      "Location.Now",
+      "Net.Fetch",
+      "Provider.Read",
+      "Push.Subscribe",
+      "Sensor.Motion",
+      "Sensor.Orientation",
+      "Storage.Cache",
+      "Store.Read",
+      "Store.Write",
+      "Stream.Subscribe",
+      "Sync.Periodic",
+      "Visibility.Watch"
+    ],
+    "intentTypeId": "weather.plan.coordinate",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "228bc5a1c5659856c46098442c59bdb77f0315b51f446e0bb8c6f0fe6a7f8f71"
+    }
+  }
+}

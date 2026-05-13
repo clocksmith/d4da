@@ -1,0 +1,76 @@
+{
+  "description": "Friday Night journey: all effects pass policy. Accept path.",
+  "eg": {
+    "graphId": "eg_friday_accept_001",
+    "createdAt": "2026-02-08T00:00:00.000Z",
+    "effects": [
+      {
+        "effectId": "e_rest_fetch",
+        "type": "Net.Fetch",
+        "args": { "origin": "https://api.restaurant-fixtures.local", "method": "GET", "url": "https://api.restaurant-fixtures.local/nearby?cuisine=italian" }
+      },
+      {
+        "effectId": "e_rest_save",
+        "type": "Store.Write",
+        "args": { "namespace": "friday", "key": "restaurant_selection", "valueHash": { "alg": "sha256", "hex": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1" }, "bytes": 256 }
+      },
+      {
+        "effectId": "e_movie_fetch",
+        "type": "Net.Fetch",
+        "args": { "origin": "https://api.movie-fixtures.local", "method": "GET", "url": "https://api.movie-fixtures.local/showtimes?date=2026-02-13" }
+      },
+      {
+        "effectId": "e_movie_save",
+        "type": "Store.Write",
+        "args": { "namespace": "friday", "key": "movie_selection", "valueHash": { "alg": "sha256", "hex": "b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1" }, "bytes": 192 }
+      },
+      {
+        "effectId": "e_plan_save",
+        "type": "Store.Write",
+        "args": { "namespace": "friday", "key": "final_plan", "valueHash": { "alg": "sha256", "hex": "c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1" }, "bytes": 512 }
+      },
+      {
+        "effectId": "e_reminder",
+        "type": "Notify",
+        "args": { "payloadHash": { "alg": "sha256", "hex": "c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2" } }
+      },
+      {
+        "effectId": "e_map_fetch",
+        "type": "Net.Fetch",
+        "args": { "origin": "https://api.map-fixtures.local", "method": "GET", "url": "https://api.map-fixtures.local/directions" }
+      }
+    ],
+    "edges": [
+      { "from": "e_rest_fetch", "to": "e_rest_save" },
+      { "from": "e_movie_fetch", "to": "e_movie_save" },
+      { "from": "e_rest_save", "to": "e_plan_save" },
+      { "from": "e_movie_save", "to": "e_plan_save" },
+      { "from": "e_plan_save", "to": "e_reminder" },
+      { "from": "e_rest_save", "to": "e_map_fetch" },
+      { "from": "e_movie_save", "to": "e_map_fetch" }
+    ]
+  },
+  "receipt": {
+    "receiptId": "rcpt_friday_accept_001",
+    "createdAt": "2026-02-08T00:00:00.000Z",
+    "status": "accept",
+    "checker": {
+      "checkerId": "dream.checker.v0",
+      "checkerVersion": "0.0.0",
+      "implementation": "js"
+    },
+    "policy": {
+      "policyId": "friday-night",
+      "version": "0.0.1",
+      "policyHash": "placeholder_will_be_computed_at_test_time"
+    },
+    "inputs": {
+      "effectGraphHash": "placeholder_will_be_computed_at_test_time"
+    },
+    "properties": [
+      { "propertyId": "network_policy_respected", "status": "pass", "details": "All Net.Fetch origins are in the allowlist." },
+      { "propertyId": "storage_policy_respected", "status": "pass", "details": "All Store.Write targets use the 'friday' namespace." },
+      { "propertyId": "execution_mode_respected", "status": "pass", "details": "Execution mode constraints satisfied." }
+    ]
+  }
+}

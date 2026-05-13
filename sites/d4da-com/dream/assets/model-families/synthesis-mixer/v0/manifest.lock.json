@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "familyId": "synthesis-mixer",
+  "version": "v0",
+  "updatedAt": "2026-05-10",
+  "ownedArtifacts": [
+    {
+      "artifactId": "runtime.synthesis.gpu_v1_manifest",
+      "path": "assets/models/synthesis-mixer-gpu-v1/manifest.json",
+      "sha256": "1ae985b37f03a2461fa4922f9603ae5a15224fcd787755145d9d1962d21ff24e",
+      "class": "runtime-model",
+      "role": "default runtime synthesis package (WebGPU tensor diffusion, dream.webgpu.synthesis-diffusion.v0)"
+    },
+    {
+      "artifactId": "runtime.synthesis.gpu_v1_tensors",
+      "path": "assets/models/synthesis-mixer-gpu-v1/tensors.bin",
+      "sha256": "31f00c5001357bda389628de1ff33438a250150d69b940cee53896342539c6b8",
+      "class": "runtime-model",
+      "role": "fp32 packed weights for synthesis-mixer-gpu-v1 (3-layer MLP denoiser, 60->192->128->40)"
+    },
+    {
+      "artifactId": "runtime.synthesis.doppler_manifest_v0",
+      "path": "assets/models/synthesis-mixer-diffusion-v0/manifest.json",
+      "sha256": "bdaafcaab141b17dd9a172ebb0aac9eb1e2633ffe904671527c0b39a80bc0dd2",
+      "class": "runtime-model",
+      "role": "demoted Doppler synthesis package (baseline/regression-detector role)"
+    },
+    {
+      "artifactId": "runtime.synthesis.diffusion_model_v0",
+      "path": "assets/models/synthesis-mixer-diffusion-v0/model.json",
+      "sha256": "790303dfe09ccbfcb0e7e1676eb6ae03e79bd850d02db8aff8a949dc674da65c",
+      "class": "runtime-model",
+      "role": "training/eval synthesis diffusion artifact"
+    },
+    {
+      "artifactId": "runtime.synthesis.linear_model_v0",
+      "path": "assets/models/synthesis-mixer-linear-v0/model.json",
+      "sha256": "25302eca201c181cfe07a59a9395b6fb12404b8d11668de5a620fae7e304e32c",
+      "class": "runtime-model",
+      "role": "non-default linear synthesis artifact"
+    },
+    {
+      "artifactId": "train_export.synthesis.cases_v0",
+      "path": "assets/training/energy/exports/diffusion-bundle-v0/synthesis-mixer.cases.jsonl",
+      "sha256": "4d980f8a0e41823a086cd005deb655866dfadb74b1a27b8273c139e238c3d762",
+      "class": "training-output",
+      "role": "synthesis case export"
+    },
+    {
+      "artifactId": "goldens.synthesis.v0",
+      "path": "assets/model-families/synthesis-mixer/v0/goldens/synthesis/v0/MANIFEST.json",
+      "sha256": "59cfd13fc293a349dc01a7b1401ec7442395e9703edc18de93621375b9933eb0",
+      "class": "golden-suite",
+      "role": "synthesis runtime contract suite"
+    },
+    {
+      "artifactId": "train.synthesis.manual_curation_cases_v0",
+      "path": "assets/training/energy/manual-curation/v0/synthesis.extra.cases.v0.jsonl",
+      "sha256": "830f8f8d226946a0e174444a5fdd7cab20f3e3c049c28f9425398d55b7e12b4c",
+      "class": "training-input",
+      "role": "hand-curated synthesis admission edge cases"
+    }
+  ],
+  "sharedArtifacts": [
+    {
+      "artifactId": "train.energy.catalog_v0",
+      "path": "assets/training/energy/catalog.v0.json",
+      "sha256": "53f5e9ac95044aa21dcba407a3dac2b2fe1b97f4a422047788d642de95765044",
+      "class": "training-input",
+      "role": "global training catalog"
+    },
+    {
+      "artifactId": "train.generalized.cases_manifest_v0",
+      "path": "assets/training/energy/generalized/cases.v0.shards.json",
+      "sha256": "c4a95369da5cba889711133474e0f6caa75e8ec231e69c6663ac78036d01f267",
+      "class": "training-input",
+      "role": "shared generalized training corpus"
+    },
+    {
+      "artifactId": "train_export.diffusion_bundle_manifest_v0",
+      "path": "assets/training/energy/exports/diffusion-bundle-v0/manifest.json",
+      "sha256": "56accf6f2fced7a5df3312cc2c9ed34f86d198a92845b8df6d3468e4ced41b2c",
+      "class": "training-output",
+      "role": "shared diffusion bundle manifest"
+    }
+  ],
+  "ownedDirectories": [
+    "assets/model-families/synthesis-mixer/v0/goldens/synthesis"
+  ],
+  "notes": [
+    "Synthesis family owns runtime artifacts and synthesis-specific export.",
+    "Generalized corpus is shared and hash-locked here via sharedArtifacts.",
+    "Synthesis golden suite is owned by this family."
+  ]
+}

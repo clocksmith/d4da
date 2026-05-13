@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/composition-graph.json",
+  "title": "CompositionGraph",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["graphId", "createdAt", "nodes", "links"],
+  "properties": {
+    "graphId": { "type": "string", "minLength": 8 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "title": { "type": "string" },
+    "notes": { "type": "string" },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/node" }
+    },
+    "links": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/link" }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Non-authoritative UI layout hints."
+    },
+    "policyRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "policyId": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "receiptRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "receiptId": { "type": "string" },
+        "receiptHash": { "type": "string" }
+      }
+    },
+    "provenance": { "$ref": "#/$defs/provenance" }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "intentText": { "type": "string" },
+        "intentTextHash": { "$ref": "#/$defs/hashRef" },
+        "generator": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "engine": { "type": "string", "description": "e.g. reploid" },
+            "modelId": { "type": "string" },
+            "modelHash": { "$ref": "#/$defs/hashRef" }
+          }
+        },
+        "inputs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/inputRef" }
+        }
+      }
+    },
+    "inputRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inputId", "kind"],
+      "properties": {
+        "inputId": { "type": "string" },
+        "kind": { "type": "string", "enum": ["text", "file", "thread", "url", "clipboard", "camera"] },
+        "hash": { "$ref": "#/$defs/hashRef" },
+        "mime": { "type": "string" },
+        "bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodeId", "componentId", "componentVersion", "params"],
+      "properties": {
+        "nodeId": { "type": "string", "minLength": 1 },
+        "componentId": { "type": "string" },
+        "componentVersion": { "type": "string" },
+        "componentBundleHash": { "$ref": "#/$defs/hashRef" },
+        "params": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Param values for this component instance. Validated by component param schema."
+        }
+      }
+    },
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to"],
+      "properties": {
+        "from": { "$ref": "#/$defs/endpoint" },
+        "to": { "$ref": "#/$defs/endpoint" }
+      }
+    },
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodeId", "portId"],
+      "properties": {
+        "nodeId": { "type": "string" },
+        "portId": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "componentId": "travelops.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Travelops Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured travelops signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "travelops",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "d65a408645ce9c06520963b5d286705be3f12ed538bc6f503d2d60b24516aaa4"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "travelops.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "travelops.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:travelops",
+    "object:travelops",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:travelops",
+    "tag:xform"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "profileId": "intent_profile.podcast.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:podcast.listen.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "listen",
+    "queue",
+    "play"
+  ],
+  "activatesByObjectTypes": [
+    "podcast",
+    "episode",
+    "audio"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "podcast.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "podcast.xform.score",
+      "boost": 0.5
+    },
+    {
+      "componentId": "podcast.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "podcast.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "podcast.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "podcast.source.collect",
+    "podcast.xform.score",
+    "podcast.planner.compose",
+    "podcast.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "59d24ba74e33b7631c63832c4723cd62fd2b90778f8a2b9f318f35dddfa0ff22"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the podcast family. Compose-time injection only."
+  }
+}

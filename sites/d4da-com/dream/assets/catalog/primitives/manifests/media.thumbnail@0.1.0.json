@@ -1,0 +1,85 @@
+{
+  "primitiveId": "media.thumbnail",
+  "version": "0.1.0",
+  "displayName": "Media Thumbnail",
+  "description": "A media tile with image (or kind-aware placeholder), aspect ratio, optional play indicator, optional duration overlay, optional badge, optional caption. Self-contained — uses CSS background-image so missing src renders a clean placeholder.",
+  "tags": [
+    "media",
+    "tile",
+    "thumbnail"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "75b19f8978b8386de9f6d5e444cb4c34981489d567494742cdbc8494c748530d"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alt"
+      ],
+      "properties": {
+        "src": {
+          "type": "string",
+          "description": "Image URL. Empty/missing renders a placeholder glyph based on kind."
+        },
+        "alt": {
+          "type": "string",
+          "description": "Accessible label."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "image",
+            "video",
+            "audio",
+            "unknown"
+          ]
+        },
+        "aspectRatio": {
+          "type": "number",
+          "description": "Width/height ratio. Default 16/9."
+        },
+        "durationSec": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "badge": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "up",
+                "down",
+                "neutral",
+                "highlight"
+              ]
+            }
+          }
+        },
+        "caption": {
+          "type": "string",
+          "description": "Single-line caption rendered under the tile."
+        }
+      }
+    },
+    "defaults": {
+      "kind": "image",
+      "aspectRatio": 1.7777777777777777
+    }
+  }
+}

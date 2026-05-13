@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "modelId": "ui-composer-diffusion-v0",
+  "candidateOf": "ui-composer-diffusion-v0",
+  "candidateLabel": "v1",
+  "createdAt": "2026-05-09T00:00:00.000Z",
+  "productionModelHash": "e833a9926d09be45939fc1066b8146510470b8116f0d5df2bbdad71663729d67",
+  "training": {
+    "script": "scripts/train-ui-composer.js",
+    "corpus": "assets/training/ui-composer/corpus.merged.v1.json",
+    "pairs": 7148,
+    "tuples": 28592,
+    "epochs": 60,
+    "trainMSE": 0.000762879,
+    "valMSE": 0.000970765,
+    "replayHash": "9c107b055085be1f4b7df469c8cdc6cc19a26f4028c4ffc8c2ff081d3816587d",
+    "featureSpaceVersion": "v1"
+  },
+  "candidateFileHash": "6bbb7f8595f46ef0dcda41db13982fbaffe45eeee08a0fafae85f3f86981dfb4",
+  "candidateWeightsHash": "a6889d427d2ae9f45b0b090d878018e22c422526fdeeb89dca7ec9898de35989"
+}

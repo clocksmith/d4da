@@ -1,0 +1,55 @@
+{
+  "componentId": "readlater.source.collect",
+  "version": "0.1.0",
+  "displayName": "Readlater Source Collect",
+  "role": "source.collect",
+  "description": "Collects readlater inputs from configured sources into normalized item rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "readlater",
+    "source"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "878324ce49327a5ca58c38e454802d653f2c2b113dbefb93e1e0536b140b617a"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "query",
+      "direction": "in",
+      "type": "text.v0"
+    },
+    {
+      "portId": "items",
+      "direction": "out",
+      "type": "readlater.items.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "File.Pick",
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:File.Pick",
+    "effect:Net.Fetch",
+    "namespace:readlater",
+    "object:readlater",
+    "role:source.collect",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:readlater",
+    "tag:source"
+  ]
+}

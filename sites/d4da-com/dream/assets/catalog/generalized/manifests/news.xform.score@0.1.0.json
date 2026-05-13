@@ -1,0 +1,62 @@
+{
+  "componentId": "news.xform.score",
+  "version": "0.1.0",
+  "displayName": "News Score",
+  "role": "xform.score",
+  "description": "Scores news signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "news",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "f1cba60cc561c6f6e7cf0cd869376a56d83341800c694a21da8ceeca5900599b"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "news.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "news.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:news",
+    "object:news",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:news",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

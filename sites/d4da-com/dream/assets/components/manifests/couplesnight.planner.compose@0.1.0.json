@@ -1,0 +1,58 @@
+{
+  "componentId": "couplesnight.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Couplesnight Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a couplesnight plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "couplesnight",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "3bf59ebfc4ad3b898700a7a862b0078ac60fd4302489891ae2f83b40e2be9be4"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "couplesnight.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "couplesnight.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:couplesnight",
+    "object:couplesnight",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:couplesnight",
+    "tag:dream",
+    "tag:planner"
+  ]
+}

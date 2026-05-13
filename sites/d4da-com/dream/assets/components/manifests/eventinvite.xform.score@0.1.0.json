@@ -1,0 +1,62 @@
+{
+  "componentId": "eventinvite.xform.score",
+  "version": "0.1.0",
+  "displayName": "Eventinvite Score",
+  "role": "xform.score",
+  "description": "Scores eventinvite signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "eventinvite",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "71abc8ee9e3cb41a0f051508c5718afbd47d02d9abdbca0935a93ed33113bb01"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "eventinvite.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "eventinvite.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:eventinvite",
+    "object:eventinvite",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:eventinvite",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

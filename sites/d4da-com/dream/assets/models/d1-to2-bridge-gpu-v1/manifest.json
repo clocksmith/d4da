@@ -1,0 +1,147 @@
+{
+  "modelId": "dream-d1-to2-bridge-gpu-v1",
+  "runtimeKind": "webgpu_tensor_diffusion",
+  "runnerId": "dream.webgpu.bridge-diffusion.v0",
+  "runnerVersion": "v0",
+  "opSet": {
+    "name": "dream.webgpu.opset",
+    "version": "v0"
+  },
+  "backendRequirement": "webgpu_required",
+  "backend": "webgpu",
+  "tensorNames": [
+    "denoiser.layer0.weight",
+    "denoiser.layer0.bias",
+    "denoiser.layer1.weight",
+    "denoiser.layer1.bias",
+    "denoiser.layer2.weight",
+    "denoiser.layer2.bias"
+  ],
+  "tensorShapes": {
+    "denoiser.layer0.weight": [
+      96,
+      42
+    ],
+    "denoiser.layer0.bias": [
+      96
+    ],
+    "denoiser.layer1.weight": [
+      64,
+      96
+    ],
+    "denoiser.layer1.bias": [
+      64
+    ],
+    "denoiser.layer2.weight": [
+      32,
+      64
+    ],
+    "denoiser.layer2.bias": [
+      32
+    ]
+  },
+  "tensorOffsets": {
+    "denoiser.layer0.weight": {
+      "offset": 0,
+      "lengthBytes": 16128,
+      "dtype": "fp32"
+    },
+    "denoiser.layer0.bias": {
+      "offset": 16128,
+      "lengthBytes": 384,
+      "dtype": "fp32"
+    },
+    "denoiser.layer1.weight": {
+      "offset": 16512,
+      "lengthBytes": 24576,
+      "dtype": "fp32"
+    },
+    "denoiser.layer1.bias": {
+      "offset": 41088,
+      "lengthBytes": 256,
+      "dtype": "fp32"
+    },
+    "denoiser.layer2.weight": {
+      "offset": 41344,
+      "lengthBytes": 8192,
+      "dtype": "fp32"
+    },
+    "denoiser.layer2.bias": {
+      "offset": 49536,
+      "lengthBytes": 128,
+      "dtype": "fp32"
+    }
+  },
+  "inputSchemaHash": "dbe06f3d3e6315f5d8c8801a55dffc676e3032e4456804a3d7235744513b36a0",
+  "featureSchemaHash": "779dfb33a007dcb0f2c6051421f33e7404da72022cd7edb4b4d0ceea40b1adea",
+  "outputSchemaHash": "779dfb33a007dcb0f2c6051421f33e7404da72022cd7edb4b4d0ceea40b1adea",
+  "conditionSchemaHash": "6829252f53f5c7fc1948c69254152b903d0b14ead5670ce020ca8545334c191b",
+  "parameterCount": 12416,
+  "macsPerInvocation": 12224,
+  "dtype": "fp32",
+  "quantization": "none",
+  "weightHashes": {
+    "denoiser.layer0.weight": "1ed6c8fca86b3edd73539eda4dd45d83d33fdd24a237f707f08c9ec778b715ea",
+    "denoiser.layer0.bias": "1d8b509eeda3c38bd9be347a223eac24f2264640c0899e8e26a87accb2e7810e",
+    "denoiser.layer1.weight": "18051e7b4f20e5ab85bbaa46d07476f4f97d7b3a61a33d744c27e1a93923de6e",
+    "denoiser.layer1.bias": "1534bd421722d4c75d4bfb7c88a3e1a13868723fb3ab3f0a15dd00806f28d15f",
+    "denoiser.layer2.weight": "534490eb512d63a92a35fbc89733cf9a21a0e19c47f68a9bcb7d911eb46629b7",
+    "denoiser.layer2.bias": "b175450a24c2b7a5e7c813ed1082825a36862025500e46516ff0f6b541882152"
+  },
+  "trainingCorpusHash": "90ee551563a53887b1ffb1d2b76fb6874f4f7e53427bde0e2796474a9656bc9d",
+  "seedPolicy": {
+    "trainingSeed": 42,
+    "samplingSeed": null,
+    "samplingPolicy": "candidate_seeded"
+  },
+  "batchingPolicy": {
+    "kind": "dynamic",
+    "size": null,
+    "maxSize": 1024
+  },
+  "sampler": {
+    "type": "iterative_neural_x0",
+    "objective": "predict_x0",
+    "scheduleType": "vp",
+    "timesteps": [
+      0.85,
+      0.6,
+      0.35,
+      0.15
+    ],
+    "blend": 0.65,
+    "initNoiseScale": 0.12
+  },
+  "architecture": {
+    "kind": "mlp_v0",
+    "activation": "silu",
+    "layerDims": [
+      42,
+      96,
+      64,
+      32
+    ],
+    "featureDim": 32,
+    "conditionDim": 9,
+    "timestepDim": 1
+  },
+  "fallbackPolicy": "blocked",
+  "requiredForModelBackedRun": true,
+  "productIntelligenceClaim": true,
+  "maySatisfyModelBackedPolicy": true,
+  "role": "primary_bridge_denoiser",
+  "headRole": "bridge_seed",
+  "modelFamily": "d1-to2-bridge",
+  "modelType": "webgpu-tensor-diffusion",
+  "createdAt": "2026-05-08T00:00:00.000Z",
+  "sourceArtifact": {
+    "modelId": "dream-d1-to2-bridge-diffusion-v0",
+    "role": "cpu_baseline",
+    "note": "MLP denoiser weights ported verbatim from assets/models/d1-to2-bridge-diffusion-v0/model.json diffusionHeads.denoiserX0; numerical parity asserted in tests/d1-to2-bridge-gpu-parity.test.js."
+  },
+  "tensorsBinPath": "tensors.bin",
+  "tensorsBinSha256": "a28fec5559881adac428b4c0ae0b74c13a1d9d3f19d0fbbae197b978a9834d2e",
+  "tensorsBinSizeBytes": 49664,
+  "artifactHash": "557668fc43a762431ffb2c0ff47489cab69fa14357a01af16ba61be45ac0b0c3",
+  "modelHash": "557668fc43a762431ffb2c0ff47489cab69fa14357a01af16ba61be45ac0b0c3"
+}

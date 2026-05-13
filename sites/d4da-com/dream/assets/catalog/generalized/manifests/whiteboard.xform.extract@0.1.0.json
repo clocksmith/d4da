@@ -1,0 +1,54 @@
+{
+  "componentId": "whiteboard.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Whiteboard Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured whiteboard signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "whiteboard",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "3c0bdff909c37afbde16a9eab699b880ca72692a912e9871d346ea8bc5907558"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "whiteboard.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "whiteboard.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:whiteboard",
+    "object:whiteboard",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:whiteboard",
+    "tag:xform"
+  ]
+}

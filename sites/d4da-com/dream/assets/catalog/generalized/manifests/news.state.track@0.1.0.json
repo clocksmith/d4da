@@ -1,0 +1,63 @@
+{
+  "componentId": "news.state.track",
+  "version": "0.1.0",
+  "displayName": "News State Track",
+  "role": "state.track",
+  "description": "Tracks committed news plan state and emits the latest state snapshot.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "news",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "9d9ad055cf475a09a277e3c9459a14fb35b612e906500f86e01eecadf7657eca"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "news.plan.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "news.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify",
+      "Sync.Background",
+      "Storage.Cache",
+      "Notify.Badge"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Notify.Badge",
+    "effect:Storage.Cache",
+    "effect:Store.Write",
+    "effect:Sync.Background",
+    "namespace:news",
+    "object:news",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:news",
+    "tag:state"
+  ]
+}

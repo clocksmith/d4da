@@ -1,0 +1,63 @@
+{
+  "selectionPriors": { "priorsId": "priors_sg_002" },
+  "seedSetHash": { "alg": "sha256", "hex": "3333333333333333333333333333333333333333333333333333333333333333" },
+  "seedPolicyHash": { "alg": "sha256", "hex": "4444444444444444444444444444444444444444444444444444444444444444" },
+  "intentControls": {
+    "schemaVersion": 1,
+    "controls": {
+      "density": 0.42,
+      "interactionLevel": "low",
+      "riskStrictness": "strict",
+      "latencyBudgetMs": 500
+    }
+  },
+  "policy": {
+    "modes": {
+      "network": "deny"
+    }
+  },
+  "envCaps": {
+    "supportedEffectTypes": ["Store.Write", "UI.Patch"]
+  },
+  "manifests": [
+    {
+      "componentId": "remote.feed",
+      "version": "0.1.0",
+      "bundle": {
+        "bundleHash": { "alg": "sha256", "hex": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee" },
+        "entry": "index.js",
+        "assets": []
+      },
+      "ports": [{ "portId": "out_main", "direction": "out", "type": "state.v0" }],
+      "params": { "schema": { "type": "object", "additionalProperties": true }, "defaults": {} },
+      "effects": { "envelope": ["Net.Fetch", "UI.Patch", "Store.Write"] }
+    },
+    {
+      "componentId": "local.notes",
+      "version": "0.1.0",
+      "bundle": {
+        "bundleHash": { "alg": "sha256", "hex": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" },
+        "entry": "index.js",
+        "assets": []
+      },
+      "ports": [{ "portId": "out_main", "direction": "out", "type": "state.v0" }],
+      "params": { "schema": { "type": "object", "additionalProperties": true }, "defaults": {} },
+      "effects": { "envelope": ["Store.Write"] }
+    }
+  ],
+  "seeds": [
+    { "candidateId": "remote.feed@0.1.0", "componentId": "remote.feed", "version": "0.1.0", "score": 0.88, "rank": 1, "stage": "bridge" },
+    { "candidateId": "local.notes@0.1.0", "componentId": "local.notes", "version": "0.1.0", "score": 0.79, "rank": 2, "stage": "rerank" }
+  ],
+  "modelConfig": {
+    "modelType": "synthesis-mixer-linear",
+    "modelId": "synthesis.golden.linear.case002.v0",
+    "bias": -0.05,
+    "minScore": 0.35,
+    "maxCandidates": 6,
+    "weightOverrides": {
+      "seed_score": 1.5,
+      "op_seed_specialize": 0.2
+    }
+  }
+}

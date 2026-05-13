@@ -1,0 +1,2432 @@
+{
+  "taxonomyId": "dream-intent-taxonomy",
+  "version": "v0",
+  "createdAt": "2026-04-17T00:00:00.000Z",
+  "archetypes": [
+    {
+      "archetypeId": "plan_coordinate_share",
+      "description": "Plan/coordinate with others and share options or outcomes."
+    },
+    {
+      "archetypeId": "collect_transform_present",
+      "description": "Collect data, normalize, and present as a viewer or dashboard."
+    },
+    {
+      "archetypeId": "search_compare_decide",
+      "description": "Surface options, compare, and commit to a choice."
+    },
+    {
+      "archetypeId": "summarize_extract_track",
+      "description": "Summarize input material into tracked decisions or follow-ups."
+    },
+    {
+      "archetypeId": "monitor_alert",
+      "description": "Watch a signal (feed, deadline, price) and notify on change."
+    },
+    {
+      "archetypeId": "create_export_handoff",
+      "description": "Create content and export or hand off to another microapp/provider."
+    },
+    {
+      "archetypeId": "import_analyze_visualize",
+      "description": "Import data, analyze, and visualize."
+    },
+    {
+      "archetypeId": "provider_read_assist",
+      "description": "Read from an authorized provider (calendar/mail/tasks) and assist."
+    },
+    {
+      "archetypeId": "local_automation",
+      "description": "Durable local automation: scheduled checks, reminders, state updates."
+    },
+    {
+      "archetypeId": "multi_step_handoff",
+      "description": "Multi-microapp flow: one microapp hands typed state to another."
+    }
+  ],
+  "domains": [
+    {
+      "domainId": "personal_planning",
+      "description": "Personal plans and events."
+    },
+    {
+      "domainId": "travel",
+      "description": "Trip planning, itineraries, commute."
+    },
+    {
+      "domainId": "household",
+      "description": "Shared household coordination."
+    },
+    {
+      "domainId": "work_ops",
+      "description": "Work planning, meetings, status."
+    },
+    {
+      "domainId": "communication",
+      "description": "Email/thread/DM based flows."
+    },
+    {
+      "domainId": "finance_admin",
+      "description": "Expenses, bills, subscriptions, purchases."
+    },
+    {
+      "domainId": "health_wellness",
+      "description": "Permitted wellness workflows."
+    },
+    {
+      "domainId": "education",
+      "description": "Study groups, learning material, research."
+    },
+    {
+      "domainId": "creator_media",
+      "description": "Content creation, publishing, export."
+    },
+    {
+      "domainId": "data_analysis",
+      "description": "Data import, charting, insights."
+    },
+    {
+      "domainId": "incident_ops",
+      "description": "Alerting, incident handling, monitoring."
+    },
+    {
+      "domainId": "civic_logistics",
+      "description": "Parking, transit, civic services."
+    }
+  ],
+  "riskClasses": [
+    {
+      "riskClassId": "low",
+      "description": "Read-only or local-only, no external writes."
+    },
+    {
+      "riskClassId": "medium",
+      "description": "Some state writes or share/handoff effects."
+    },
+    {
+      "riskClassId": "high",
+      "description": "External writes with money/identity impact; requires explicit confirmation."
+    }
+  ],
+  "uxArchetypes": [
+    {
+      "uxArchetypeId": "planner",
+      "description": "Goal + options + primary action."
+    },
+    {
+      "uxArchetypeId": "feed",
+      "description": "Ranked scroll of items."
+    },
+    {
+      "uxArchetypeId": "viewer",
+      "description": "Focused content view."
+    },
+    {
+      "uxArchetypeId": "editor",
+      "description": "Editable preview + export."
+    },
+    {
+      "uxArchetypeId": "transactor",
+      "description": "Review + confirm with receipt affordance."
+    },
+    {
+      "uxArchetypeId": "decision_board",
+      "description": "Multi-option compare with shareable outcome."
+    },
+    {
+      "uxArchetypeId": "dashboard",
+      "description": "Grid of panels, live data."
+    },
+    {
+      "uxArchetypeId": "wizard",
+      "description": "Ordered guided steps."
+    }
+  ],
+  "intents": [
+    {
+      "intentTypeId": "event.plan.coordinate",
+      "domain": "personal_planning",
+      "workflowArchetype": "plan_coordinate_share",
+      "goalVerbs": [
+        "plan",
+        "coordinate",
+        "choose",
+        "share"
+      ],
+      "objectTypes": [
+        "event",
+        "restaurant",
+        "movie",
+        "availability"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "rank",
+        "share"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Store.Write",
+        "Share.Handoff"
+      ],
+      "providerFamilies": [
+        "google.calendar",
+        "contacts"
+      ],
+      "riskClass": "medium",
+      "uxArchetypes": [
+        "decision_board",
+        "planner"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "state",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "friday",
+        "couplesnight",
+        "gamesnight",
+        "eventinvite",
+        "group"
+      ],
+      "datasets": [
+        "friday-night",
+        "group-plans",
+        "group-family-reunion-votes"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "travel.plan.itinerary",
+      "domain": "travel",
+      "workflowArchetype": "plan_coordinate_share",
+      "goalVerbs": [
+        "plan",
+        "book",
+        "itinerary"
+      ],
+      "objectTypes": [
+        "trip",
+        "route",
+        "stay"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "rank",
+        "share"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Store.Write",
+        "Share.Handoff"
+      ],
+      "providerFamilies": [
+        "maps",
+        "calendar"
+      ],
+      "riskClass": "medium",
+      "uxArchetypes": [
+        "planner",
+        "wizard"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "state",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "travel",
+        "travelops",
+        "commute"
+      ],
+      "datasets": [
+        "travel-itinerary",
+        "travel-weekend-getaway-builder"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "feed.surface.rank",
+      "domain": "communication",
+      "workflowArchetype": "collect_transform_present",
+      "goalVerbs": [
+        "show",
+        "rank",
+        "surface"
+      ],
+      "objectTypes": [
+        "feed",
+        "post",
+        "article"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "rank"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Store.Read"
+      ],
+      "providerFamilies": [
+        "rss",
+        "reader"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "feed",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform"
+      ],
+      "catalogNamespaces": [
+        "feed",
+        "personalfeed",
+        "news",
+        "digest"
+      ],
+      "datasets": [
+        "universal-feed",
+        "feed-job-board-digest"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "data.import.view",
+      "domain": "data_analysis",
+      "workflowArchetype": "import_analyze_visualize",
+      "goalVerbs": [
+        "import",
+        "show",
+        "chart"
+      ],
+      "objectTypes": [
+        "dataset",
+        "table",
+        "chart"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Compute.Run",
+        "UI.Patch"
+      ],
+      "providerFamilies": [
+        "file"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "viewer",
+        "dashboard"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform"
+      ],
+      "catalogNamespaces": [
+        "data",
+        "datastory"
+      ],
+      "datasets": [
+        "show-my-data"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "thread.summarize.track",
+      "domain": "communication",
+      "workflowArchetype": "summarize_extract_track",
+      "goalVerbs": [
+        "summarize",
+        "track",
+        "decide"
+      ],
+      "objectTypes": [
+        "thread",
+        "decision"
+      ],
+      "requiredCapabilityFamilies": [
+        "xform",
+        "state"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Store.Write"
+      ],
+      "providerFamilies": [
+        "gmail",
+        "slack"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "viewer",
+        "decision_board"
+      ],
+      "minimumCatalogFamilies": [
+        "xform",
+        "state"
+      ],
+      "catalogNamespaces": [
+        "thread",
+        "decision",
+        "dailybriefing"
+      ],
+      "datasets": [
+        "thread-to-decisions"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "subway.offline.prepare",
+      "domain": "travel",
+      "workflowArchetype": "collect_transform_present",
+      "goalVerbs": [
+        "download",
+        "cache",
+        "prepare"
+      ],
+      "objectTypes": [
+        "feed",
+        "route",
+        "schedule"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "state"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Store.Write",
+        "Pack.Build"
+      ],
+      "providerFamilies": [
+        "transit"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "state"
+      ],
+      "catalogNamespaces": [
+        "subway",
+        "commute"
+      ],
+      "datasets": [
+        "offline-subway-feed"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "creative.invite.export",
+      "domain": "creator_media",
+      "workflowArchetype": "create_export_handoff",
+      "goalVerbs": [
+        "create",
+        "design",
+        "export",
+        "send"
+      ],
+      "objectTypes": [
+        "invite",
+        "flyer",
+        "post"
+      ],
+      "requiredCapabilityFamilies": [
+        "xform",
+        "share"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Share.Handoff"
+      ],
+      "providerFamilies": [
+        "file",
+        "mail"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "editor",
+        "transactor"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "invite",
+        "creator",
+        "stories"
+      ],
+      "datasets": [
+        "creative-invite-export",
+        "invite-campus-flyer-builder"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "shopping.transact",
+      "domain": "finance_admin",
+      "workflowArchetype": "search_compare_decide",
+      "goalVerbs": [
+        "shop",
+        "buy",
+        "checkout"
+      ],
+      "objectTypes": [
+        "product",
+        "cart",
+        "order"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "rank",
+        "state",
+        "action"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Store.Write",
+        "Share.Handoff"
+      ],
+      "providerFamilies": [
+        "shop"
+      ],
+      "riskClass": "high",
+      "uxArchetypes": [
+        "transactor"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "state",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "shopping",
+        "takeout"
+      ],
+      "datasets": [],
+      "status": "partial",
+      "notes": "Compose + UI covered; Share.Handoff checkout adapters tracked in docs/integrations-status.md."
+    },
+    {
+      "intentTypeId": "finance.personal.track",
+      "domain": "finance_admin",
+      "workflowArchetype": "collect_transform_present",
+      "goalVerbs": [
+        "track",
+        "split",
+        "review"
+      ],
+      "objectTypes": [
+        "expense",
+        "receipt",
+        "subscription"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "state"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Store.Write"
+      ],
+      "providerFamilies": [
+        "file"
+      ],
+      "riskClass": "medium",
+      "uxArchetypes": [
+        "viewer",
+        "dashboard"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "state"
+      ],
+      "catalogNamespaces": [
+        "billsplit",
+        "expense",
+        "subscription"
+      ],
+      "datasets": [],
+      "status": "partial"
+    },
+    {
+      "intentTypeId": "workops.briefing",
+      "domain": "work_ops",
+      "workflowArchetype": "summarize_extract_track",
+      "goalVerbs": [
+        "brief",
+        "status",
+        "summarize"
+      ],
+      "objectTypes": [
+        "meeting",
+        "standup",
+        "status"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "state"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Store.Write"
+      ],
+      "providerFamilies": [
+        "calendar",
+        "docs"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "dashboard",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "state"
+      ],
+      "catalogNamespaces": [
+        "workops",
+        "crm",
+        "dailybriefing",
+        "planner"
+      ],
+      "datasets": [],
+      "status": "partial"
+    },
+    {
+      "intentTypeId": "education.studygroup",
+      "domain": "education",
+      "workflowArchetype": "plan_coordinate_share",
+      "goalVerbs": [
+        "study",
+        "coordinate",
+        "share"
+      ],
+      "objectTypes": [
+        "session",
+        "deck",
+        "question"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "state",
+        "share"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Store.Write",
+        "Share.Handoff"
+      ],
+      "providerFamilies": [
+        "calendar",
+        "file"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "planner",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "state",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "studygroup"
+      ],
+      "datasets": [],
+      "status": "partial"
+    },
+    {
+      "intentTypeId": "media.consume.track",
+      "domain": "creator_media",
+      "workflowArchetype": "collect_transform_present",
+      "goalVerbs": [
+        "watch",
+        "listen",
+        "track"
+      ],
+      "objectTypes": [
+        "video",
+        "podcast",
+        "article"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "state"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Store.Read",
+        "Store.Write"
+      ],
+      "providerFamilies": [
+        "media"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "viewer",
+        "feed"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "state"
+      ],
+      "catalogNamespaces": [
+        "video",
+        "podcast",
+        "readlater",
+        "stories"
+      ],
+      "datasets": [],
+      "status": "partial"
+    },
+    {
+      "intentTypeId": "captions.live_transcript",
+      "domain": "creator_media",
+      "workflowArchetype": "monitor_alert",
+      "goalVerbs": [
+        "transcribe",
+        "caption",
+        "watch"
+      ],
+      "objectTypes": [
+        "live_audio",
+        "transcript"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "state"
+      ],
+      "effectFamilies": [
+        "Compute.Run",
+        "UI.Patch"
+      ],
+      "providerFamilies": [],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "viewer",
+        "dashboard"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "state"
+      ],
+      "catalogNamespaces": [
+        "captions",
+        "translation"
+      ],
+      "datasets": [],
+      "status": "planned",
+      "notes": "Requires streaming subscription effect + live-transcript primitive (Phase 4+)."
+    },
+    {
+      "intentTypeId": "weather.monitor",
+      "domain": "household",
+      "workflowArchetype": "monitor_alert",
+      "goalVerbs": [
+        "check",
+        "forecast",
+        "alert"
+      ],
+      "objectTypes": [
+        "weather",
+        "forecast"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "UI.Patch"
+      ],
+      "providerFamilies": [
+        "weather"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "viewer",
+        "dashboard"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform"
+      ],
+      "catalogNamespaces": [
+        "weather"
+      ],
+      "datasets": [],
+      "status": "partial"
+    },
+    {
+      "intentTypeId": "household.habit_track",
+      "domain": "health_wellness",
+      "workflowArchetype": "local_automation",
+      "goalVerbs": [
+        "track",
+        "remind",
+        "log"
+      ],
+      "objectTypes": [
+        "habit",
+        "reminder"
+      ],
+      "requiredCapabilityFamilies": [
+        "state"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Store.Write",
+        "Notify"
+      ],
+      "providerFamilies": [],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "dashboard",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "state"
+      ],
+      "catalogNamespaces": [
+        "habit",
+        "microscheduler"
+      ],
+      "datasets": [],
+      "status": "partial"
+    },
+    {
+      "intentTypeId": "civic.parking",
+      "domain": "civic_logistics",
+      "workflowArchetype": "search_compare_decide",
+      "goalVerbs": [
+        "find",
+        "pay",
+        "remind"
+      ],
+      "objectTypes": [
+        "lot",
+        "meter"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "state",
+        "action"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Store.Write",
+        "Notify"
+      ],
+      "providerFamilies": [
+        "parking"
+      ],
+      "riskClass": "high",
+      "uxArchetypes": [
+        "transactor",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "state",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "parking"
+      ],
+      "datasets": [],
+      "status": "planned"
+    },
+    {
+      "intentTypeId": "creative.whiteboard",
+      "domain": "creator_media",
+      "workflowArchetype": "create_export_handoff",
+      "goalVerbs": [
+        "sketch",
+        "brainstorm",
+        "share"
+      ],
+      "objectTypes": [
+        "board",
+        "note"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "state",
+        "share"
+      ],
+      "effectFamilies": [
+        "Store.Write",
+        "Share.Handoff"
+      ],
+      "providerFamilies": [],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "editor"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "state",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "whiteboard",
+        "physicssandbox"
+      ],
+      "datasets": [],
+      "status": "planned"
+    },
+    {
+      "intentTypeId": "portfolio.digest",
+      "domain": "finance_admin",
+      "workflowArchetype": "collect_transform_present",
+      "goalVerbs": [
+        "summarize",
+        "track",
+        "compare"
+      ],
+      "objectTypes": [
+        "portfolio",
+        "holding"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "state"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Store.Read",
+        "Store.Write"
+      ],
+      "providerFamilies": [
+        "file"
+      ],
+      "riskClass": "medium",
+      "uxArchetypes": [
+        "dashboard",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "state"
+      ],
+      "catalogNamespaces": [
+        "portfolio"
+      ],
+      "datasets": [],
+      "status": "partial"
+    },
+    {
+      "intentTypeId": "handoff.multistep",
+      "domain": "personal_planning",
+      "workflowArchetype": "multi_step_handoff",
+      "goalVerbs": [
+        "chain",
+        "handoff",
+        "continue"
+      ],
+      "objectTypes": [
+        "microapp"
+      ],
+      "requiredCapabilityFamilies": [
+        "share",
+        "state"
+      ],
+      "effectFamilies": [
+        "Share.Handoff"
+      ],
+      "providerFamilies": [],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "wizard"
+      ],
+      "minimumCatalogFamilies": [
+        "state",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "action",
+        "state"
+      ],
+      "datasets": [],
+      "status": "planned",
+      "notes": "Requires typed handoff effect (Phase 4)."
+    },
+    {
+      "intentTypeId": "finance.billsplit.coordinate",
+      "domain": "finance_admin",
+      "workflowArchetype": "plan_coordinate_share",
+      "goalVerbs": [
+        "split",
+        "divide",
+        "share"
+      ],
+      "objectTypes": [
+        "bill",
+        "receipt",
+        "expense",
+        "tab"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "share"
+      ],
+      "effectFamilies": [
+        "Capture.Photo",
+        "Store.Read",
+        "Store.Write",
+        "Share.System"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "medium",
+      "uxArchetypes": [
+        "transactor",
+        "decision_board"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "billsplit"
+      ],
+      "datasets": [
+        "billsplit"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "digest.news.compose",
+      "domain": "communication",
+      "workflowArchetype": "summarize_extract_track",
+      "goalVerbs": [
+        "summarize",
+        "brief",
+        "digest",
+        "read"
+      ],
+      "objectTypes": [
+        "news",
+        "article",
+        "briefing",
+        "headline"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "rank"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Compute.Run",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "feed",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "news",
+        "digest"
+      ],
+      "datasets": [
+        "news"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "weather.plan.coordinate",
+      "domain": "personal_planning",
+      "workflowArchetype": "plan_coordinate_share",
+      "goalVerbs": [
+        "plan",
+        "check"
+      ],
+      "objectTypes": [
+        "weather",
+        "forecast",
+        "conditions"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform"
+      ],
+      "effectFamilies": [
+        "Location.Now",
+        "Net.Fetch",
+        "Store.Write"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "planner",
+        "dashboard"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner"
+      ],
+      "catalogNamespaces": [
+        "weather"
+      ],
+      "datasets": [
+        "weather"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "travel.commute.plan",
+      "domain": "travel",
+      "workflowArchetype": "plan_coordinate_share",
+      "goalVerbs": [
+        "plan",
+        "navigate",
+        "commute"
+      ],
+      "objectTypes": [
+        "commute",
+        "transit",
+        "route",
+        "trip"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "rank"
+      ],
+      "effectFamilies": [
+        "Location.Now",
+        "Store.Read",
+        "Compute.Run"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "planner",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "state"
+      ],
+      "catalogNamespaces": [
+        "commute"
+      ],
+      "datasets": [
+        "commute"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "memo.voice.capture",
+      "domain": "communication",
+      "workflowArchetype": "collect_transform_present",
+      "goalVerbs": [
+        "capture",
+        "record",
+        "memo"
+      ],
+      "objectTypes": [
+        "voicememo",
+        "memo",
+        "audio",
+        "action"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "share"
+      ],
+      "effectFamilies": [
+        "Capture.Audio",
+        "Store.Write",
+        "Compute.Run"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "editor",
+        "planner"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "voicememo"
+      ],
+      "datasets": [
+        "voicememo"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "communication.chat.draft",
+      "domain": "communication",
+      "workflowArchetype": "create_export_handoff",
+      "goalVerbs": [
+        "draft",
+        "reply",
+        "respond"
+      ],
+      "objectTypes": [
+        "chat",
+        "message",
+        "thread",
+        "reply"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "share"
+      ],
+      "effectFamilies": [
+        "Stream.Open",
+        "Compute.Run",
+        "Notify.System",
+        "Share.System"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "editor"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "action",
+        "state"
+      ],
+      "catalogNamespaces": [
+        "chat"
+      ],
+      "datasets": [
+        "chat"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "monitoring.live.track",
+      "domain": "incident_ops",
+      "workflowArchetype": "monitor_alert",
+      "goalVerbs": [
+        "monitor",
+        "watch",
+        "track"
+      ],
+      "objectTypes": [
+        "stream",
+        "anomaly",
+        "live",
+        "alert"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform"
+      ],
+      "effectFamilies": [
+        "Stream.Open",
+        "Compute.Run",
+        "Notify"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "medium",
+      "uxArchetypes": [
+        "dashboard",
+        "feed"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "monitor",
+        "livefeed"
+      ],
+      "datasets": [
+        "monitor"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "workops.briefing.compose",
+      "domain": "work_ops",
+      "workflowArchetype": "summarize_extract_track",
+      "goalVerbs": [
+        "compose",
+        "brief",
+        "summarize",
+        "plan"
+      ],
+      "objectTypes": [
+        "briefing",
+        "summary",
+        "digest",
+        "meeting",
+        "agenda"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "share"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Compute.Run",
+        "Share.Handoff"
+      ],
+      "providerFamilies": [
+        "google.calendar"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "planner",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner"
+      ],
+      "catalogNamespaces": [
+        "dailybriefing",
+        "planner"
+      ],
+      "datasets": [
+        "briefing"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "decision.compare",
+      "domain": "personal_planning",
+      "workflowArchetype": "search_compare_decide",
+      "goalVerbs": [
+        "decide",
+        "choose",
+        "select",
+        "compare"
+      ],
+      "objectTypes": [
+        "decision",
+        "choice",
+        "option",
+        "tradeoff"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "rank"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Compute.Run",
+        "UI.Patch"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "decision_board"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner"
+      ],
+      "catalogNamespaces": [
+        "decision"
+      ],
+      "datasets": [
+        "decision"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "creator.compose",
+      "domain": "creator_media",
+      "workflowArchetype": "create_export_handoff",
+      "goalVerbs": [
+        "create",
+        "draft",
+        "make",
+        "publish"
+      ],
+      "objectTypes": [
+        "creator",
+        "content",
+        "draft",
+        "post"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "share"
+      ],
+      "effectFamilies": [
+        "Compute.Run",
+        "Store.Write",
+        "Share.System"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "editor",
+        "transactor"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "creator",
+        "stories",
+        "video",
+        "thread"
+      ],
+      "datasets": [
+        "creator"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "crm.relationship.track",
+      "domain": "work_ops",
+      "workflowArchetype": "summarize_extract_track",
+      "goalVerbs": [
+        "track",
+        "log",
+        "contact",
+        "remind"
+      ],
+      "objectTypes": [
+        "crm",
+        "contact",
+        "customer",
+        "lead"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "state"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Store.Write"
+      ],
+      "providerFamilies": [
+        "contacts"
+      ],
+      "riskClass": "medium",
+      "uxArchetypes": [
+        "dashboard",
+        "planner"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "state"
+      ],
+      "catalogNamespaces": [
+        "crm"
+      ],
+      "datasets": [
+        "crm"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "finance.expense.track",
+      "domain": "finance_admin",
+      "workflowArchetype": "summarize_extract_track",
+      "goalVerbs": [
+        "track",
+        "log",
+        "expense",
+        "reimburse"
+      ],
+      "objectTypes": [
+        "expense",
+        "reimbursement",
+        "receipt",
+        "spend"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "state"
+      ],
+      "effectFamilies": [
+        "Capture.Photo",
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "medium",
+      "uxArchetypes": [
+        "dashboard",
+        "transactor"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "state",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "expense"
+      ],
+      "datasets": [
+        "expense"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "event.games.plan",
+      "domain": "personal_planning",
+      "workflowArchetype": "plan_coordinate_share",
+      "goalVerbs": [
+        "plan",
+        "games",
+        "organize"
+      ],
+      "objectTypes": [
+        "game",
+        "games",
+        "night"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "share"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Compute.Run",
+        "Share.Handoff"
+      ],
+      "providerFamilies": [
+        "contacts"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "planner",
+        "decision_board"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "planner",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "gamesnight"
+      ],
+      "datasets": [
+        "gamesnight"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "time.microschedule.compose",
+      "domain": "work_ops",
+      "workflowArchetype": "plan_coordinate_share",
+      "goalVerbs": [
+        "schedule",
+        "block",
+        "time"
+      ],
+      "objectTypes": [
+        "schedule",
+        "block",
+        "calendar",
+        "slot"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "providerFamilies": [
+        "google.calendar"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "planner",
+        "wizard"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner"
+      ],
+      "catalogNamespaces": [
+        "microscheduler"
+      ],
+      "datasets": [
+        "microscheduler"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "feed.personal.consume",
+      "domain": "communication",
+      "workflowArchetype": "monitor_alert",
+      "goalVerbs": [
+        "feed",
+        "follow",
+        "consume"
+      ],
+      "objectTypes": [
+        "personalfeed",
+        "timeline",
+        "feed"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "rank"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Compute.Run",
+        "UI.Patch"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "feed"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "personalfeed",
+        "livefeed",
+        "feed"
+      ],
+      "datasets": [
+        "personalfeed"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "media.podcast.consume",
+      "domain": "creator_media",
+      "workflowArchetype": "monitor_alert",
+      "goalVerbs": [
+        "listen",
+        "queue",
+        "play"
+      ],
+      "objectTypes": [
+        "podcast",
+        "episode",
+        "audio"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "rank"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Compute.Run",
+        "Notify.Badge"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "feed",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "podcast"
+      ],
+      "datasets": [
+        "podcast"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "finance.portfolio.review",
+      "domain": "finance_admin",
+      "workflowArchetype": "collect_transform_present",
+      "goalVerbs": [
+        "review",
+        "hold",
+        "allocate"
+      ],
+      "objectTypes": [
+        "portfolio",
+        "holding",
+        "asset",
+        "position"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "rank"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "medium",
+      "uxArchetypes": [
+        "dashboard",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner"
+      ],
+      "catalogNamespaces": [
+        "portfolio"
+      ],
+      "datasets": [
+        "portfolio"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "media.read.queue",
+      "domain": "creator_media",
+      "workflowArchetype": "summarize_extract_track",
+      "goalVerbs": [
+        "save",
+        "read",
+        "archive",
+        "queue"
+      ],
+      "objectTypes": [
+        "article",
+        "readlater",
+        "reading"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "state"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Compute.Run",
+        "Store.Write",
+        "Storage.Persist"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "feed",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "state"
+      ],
+      "catalogNamespaces": [
+        "readlater"
+      ],
+      "datasets": [
+        "readlater"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "food.takeout.order",
+      "domain": "finance_admin",
+      "workflowArchetype": "search_compare_decide",
+      "goalVerbs": [
+        "order",
+        "takeout",
+        "delivery"
+      ],
+      "objectTypes": [
+        "takeout",
+        "delivery",
+        "food",
+        "order"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "share"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Compute.Run",
+        "Pay.Request"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "high",
+      "uxArchetypes": [
+        "transactor",
+        "decision_board"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "takeout"
+      ],
+      "datasets": [
+        "takeout"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "communication.thread.compose",
+      "domain": "communication",
+      "workflowArchetype": "create_export_handoff",
+      "goalVerbs": [
+        "post",
+        "thread",
+        "tweet",
+        "reply"
+      ],
+      "objectTypes": [
+        "thread",
+        "post",
+        "tweet"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "share"
+      ],
+      "effectFamilies": [
+        "Compute.Run",
+        "Store.Write",
+        "Share.System"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "editor"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "thread"
+      ],
+      "datasets": [
+        "thread"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "text.translate.compose",
+      "domain": "communication",
+      "workflowArchetype": "collect_transform_present",
+      "goalVerbs": [
+        "translate"
+      ],
+      "objectTypes": [
+        "translation",
+        "language",
+        "locale"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "share"
+      ],
+      "effectFamilies": [
+        "Compute.Run",
+        "Store.Read",
+        "Clipboard.Write"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "editor",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "translation"
+      ],
+      "datasets": [
+        "translation"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "travel.ops.coordinate",
+      "domain": "travel",
+      "workflowArchetype": "plan_coordinate_share",
+      "goalVerbs": [
+        "itinerary",
+        "book",
+        "travel"
+      ],
+      "objectTypes": [
+        "itinerary",
+        "trip",
+        "travelops"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "share"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Compute.Run",
+        "Share.Handoff"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "medium",
+      "uxArchetypes": [
+        "planner",
+        "wizard"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner"
+      ],
+      "catalogNamespaces": [
+        "travelops",
+        "travel"
+      ],
+      "datasets": [
+        "travelops"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "media.video.compose",
+      "domain": "creator_media",
+      "workflowArchetype": "create_export_handoff",
+      "goalVerbs": [
+        "edit",
+        "clip",
+        "watch",
+        "compose"
+      ],
+      "objectTypes": [
+        "video",
+        "clip",
+        "reel"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "share"
+      ],
+      "effectFamilies": [
+        "Capture.Continuous",
+        "Compute.Run",
+        "File.Save"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "editor",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "video"
+      ],
+      "datasets": [
+        "video"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "event.date.plan",
+      "domain": "personal_planning",
+      "workflowArchetype": "plan_coordinate_share",
+      "goalVerbs": [
+        "plan",
+        "date",
+        "romance"
+      ],
+      "objectTypes": [
+        "date",
+        "couple",
+        "night",
+        "dinner",
+        "romantic"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "rank",
+        "share"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Compute.Run",
+        "Share.Handoff"
+      ],
+      "providerFamilies": [
+        "contacts"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "decision_board",
+        "planner"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "couplesnight"
+      ],
+      "datasets": [
+        "couplesnight"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "finance.subscription.review",
+      "domain": "finance_admin",
+      "workflowArchetype": "summarize_extract_track",
+      "goalVerbs": [
+        "cancel",
+        "review",
+        "renew",
+        "subscribe"
+      ],
+      "objectTypes": [
+        "subscription",
+        "plan",
+        "renewal"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "share"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Compute.Run",
+        "Store.Write",
+        "Pay.Request"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "medium",
+      "uxArchetypes": [
+        "dashboard",
+        "transactor"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "subscription"
+      ],
+      "datasets": [
+        "subscription"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "datastory.compose",
+      "domain": "data_analysis",
+      "workflowArchetype": "collect_transform_present",
+      "goalVerbs": [
+        "tell",
+        "narrate",
+        "present",
+        "chart"
+      ],
+      "objectTypes": [
+        "data",
+        "story",
+        "chart",
+        "report"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "rank"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Compute.Run",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "dashboard",
+        "editor"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner"
+      ],
+      "catalogNamespaces": [
+        "datastory",
+        "data"
+      ],
+      "datasets": [
+        "datastory"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "physicssandbox.simulate",
+      "domain": "education",
+      "workflowArchetype": "create_export_handoff",
+      "goalVerbs": [
+        "simulate",
+        "play",
+        "experiment"
+      ],
+      "objectTypes": [
+        "physics",
+        "sandbox",
+        "simulation"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "state"
+      ],
+      "effectFamilies": [
+        "GPU.Run",
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "editor",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "state",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "physicssandbox"
+      ],
+      "datasets": [
+        "physicssandbox"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "civic.parking.find",
+      "domain": "civic_logistics",
+      "workflowArchetype": "search_compare_decide",
+      "goalVerbs": [
+        "find",
+        "park"
+      ],
+      "objectTypes": [
+        "parking",
+        "spot",
+        "meter",
+        "lot"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "rank"
+      ],
+      "effectFamilies": [
+        "Location.Now",
+        "Net.Fetch",
+        "Pay.Request"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "high",
+      "uxArchetypes": [
+        "transactor",
+        "planner"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "parking"
+      ],
+      "datasets": [
+        "parking"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "subway.transit.consume",
+      "domain": "travel",
+      "workflowArchetype": "monitor_alert",
+      "goalVerbs": [
+        "ride",
+        "board",
+        "transit"
+      ],
+      "objectTypes": [
+        "subway",
+        "train",
+        "route",
+        "station"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform"
+      ],
+      "effectFamilies": [
+        "Net.Fetch",
+        "Compute.Run",
+        "UI.Patch"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "feed",
+        "viewer"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "subway"
+      ],
+      "datasets": [
+        "subway"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "shopping.list.compose",
+      "domain": "finance_admin",
+      "workflowArchetype": "create_export_handoff",
+      "goalVerbs": [
+        "shop",
+        "buy",
+        "list",
+        "queue"
+      ],
+      "objectTypes": [
+        "shopping",
+        "list",
+        "cart",
+        "grocery"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "share"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "planner",
+        "editor"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner",
+        "action"
+      ],
+      "catalogNamespaces": [
+        "shopping"
+      ],
+      "datasets": [
+        "shopping"
+      ],
+      "status": "covered"
+    },
+    {
+      "intentTypeId": "education.studygroup.session",
+      "domain": "education",
+      "workflowArchetype": "plan_coordinate_share",
+      "goalVerbs": [
+        "study",
+        "prep",
+        "review",
+        "learn"
+      ],
+      "objectTypes": [
+        "study",
+        "flashcard",
+        "quiz",
+        "session"
+      ],
+      "requiredCapabilityFamilies": [
+        "collect",
+        "xform",
+        "rank"
+      ],
+      "effectFamilies": [
+        "Store.Read",
+        "Compute.Run",
+        "Share.Handoff"
+      ],
+      "providerFamilies": [
+        "none"
+      ],
+      "riskClass": "low",
+      "uxArchetypes": [
+        "planner",
+        "wizard"
+      ],
+      "minimumCatalogFamilies": [
+        "source",
+        "xform",
+        "planner"
+      ],
+      "catalogNamespaces": [
+        "studygroup"
+      ],
+      "datasets": [
+        "studygroup"
+      ],
+      "status": "covered"
+    }
+  ]
+}

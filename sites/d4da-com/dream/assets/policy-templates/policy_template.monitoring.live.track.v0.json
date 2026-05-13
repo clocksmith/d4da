@@ -1,0 +1,195 @@
+{
+  "policyId": "policy_template.monitoring.live.track.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 1048576,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Capture_Photo",
+      "description": "Allow Capture.Photo for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Capture.Photo"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Clipboard_Write",
+      "description": "Allow Clipboard.Write for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Clipboard.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Directory_Watch",
+      "description": "Allow Directory.Watch for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Directory.Watch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Focus_Watch",
+      "description": "Allow Focus.Watch for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Focus.Watch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Notify",
+      "description": "Allow Notify for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Notify"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Notify_System",
+      "description": "Allow Notify.System for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Notify.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Push_Subscribe",
+      "description": "Allow Push.Subscribe for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Push.Subscribe"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Share_System",
+      "description": "Allow Share.System for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Share.System"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Stream_Open",
+      "description": "Allow Stream.Open for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Stream.Open"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Stream_Subscribe",
+      "description": "Allow Stream.Subscribe for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Stream.Subscribe"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:monitoring.live.track.allow.Visibility_Watch",
+      "description": "Allow Visibility.Watch for frame frame:monitoring.live.track.",
+      "when": {
+        "effectType": "Visibility.Watch"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:monitoring.live.track",
+    "riskClass": "medium",
+    "effectTypes": [
+      "Capture.Photo",
+      "Clipboard.Write",
+      "Compute.Run",
+      "Directory.Watch",
+      "File.Pick",
+      "Focus.Watch",
+      "Net.Fetch",
+      "Notify",
+      "Notify.System",
+      "Push.Subscribe",
+      "Share.System",
+      "Store.Read",
+      "Store.Write",
+      "Stream.Open",
+      "Stream.Subscribe",
+      "Visibility.Watch"
+    ],
+    "intentTypeId": "monitoring.live.track",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "a30204e28d716034a739555c566151beca708e7f53e0c461a8a2450e59295068"
+    }
+  }
+}

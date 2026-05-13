@@ -1,0 +1,59 @@
+{
+  "componentId": "captions.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Captions Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured captions signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "captions",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "4c067e1328423075cde8f1e762edc560fdbeb04d5c2c08f5b2187ca966fd9b6f"
+    },
+    "entry": "index.js",
+    "assets": [
+      "../_shared/flagship-panel.js"
+    ]
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "captions.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "captions.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:captions",
+    "object:captions",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:captions",
+    "tag:dream",
+    "tag:xform"
+  ]
+}

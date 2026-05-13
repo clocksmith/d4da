@@ -1,0 +1,62 @@
+{
+  "componentId": "datastory.xform.score",
+  "version": "0.1.0",
+  "displayName": "Datastory Score",
+  "role": "xform.score",
+  "description": "Scores datastory signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "datastory",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "bb611cf038a655923c1bc176c3f2ba37729a3ec5e4c0a0fa5748575dec070bdd"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "datastory.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "datastory.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:datastory",
+    "object:datastory",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:datastory",
+    "tag:dream",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

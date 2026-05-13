@@ -1,0 +1,30 @@
+{
+  "policyId": "notion-readonly",
+  "version": "0.1.0",
+  "modes": {
+    "execution": "interactive",
+    "network": "allow"
+  },
+  "allowlists": {
+    "authProviders": ["notion"],
+    "providerAccounts": ["notion:me"],
+    "providerResources": [
+      "notion:user.me",
+      "notion:search",
+      "notion:page"
+    ],
+    "vaultKeyPrefixes": ["oauth/notion/"],
+    "storageNamespaces": ["data", "vault"]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxVaultWriteBytes": 32768
+  },
+  "rules": [
+    {
+      "ruleId": "notify.allow",
+      "when": { "effectType": "Notify" },
+      "action": "allow"
+    }
+  ]
+}

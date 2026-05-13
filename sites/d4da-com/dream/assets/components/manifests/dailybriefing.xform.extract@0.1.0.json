@@ -1,0 +1,59 @@
+{
+  "componentId": "dailybriefing.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Dailybriefing Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured dailybriefing signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "dailybriefing",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "91d6b4d3166fa6a9358b83bb8f69ad9a5c4b28103be6797cece1772805792aa9"
+    },
+    "entry": "index.js",
+    "assets": [
+      "../_shared/flagship-panel.js"
+    ]
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "dailybriefing.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "dailybriefing.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read",
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Read",
+    "namespace:dailybriefing",
+    "object:dailybriefing",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dailybriefing",
+    "tag:dream",
+    "tag:xform"
+  ]
+}

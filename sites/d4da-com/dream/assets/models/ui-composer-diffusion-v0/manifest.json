@@ -1,0 +1,71 @@
+{
+  "modelId": "ui-composer-diffusion-v0",
+  "modelType": "energy_row_head",
+  "headRole": "ui_compose",
+  "version": "0.1.0",
+  "description": "UI composer diffusion model for generating UIGraphs from semantic role + IPH controls.",
+  "checkpoint": {
+    "format": "dream_json_v0",
+    "path": "model.json"
+  },
+  "inputSchema": {
+    "roleEmbedding": {
+      "type": "float32",
+      "shape": [
+        32
+      ]
+    },
+    "controlsVector": {
+      "type": "float32",
+      "shape": [
+        8
+      ]
+    },
+    "dataSchemaFeatures": {
+      "type": "float32",
+      "shape": [
+        16
+      ]
+    },
+    "cgPositionFeatures": {
+      "type": "float32",
+      "shape": [
+        8
+      ]
+    },
+    "policyContext": {
+      "type": "float32",
+      "shape": [
+        8
+      ]
+    }
+  },
+  "outputSchema": {
+    "templateSelection": {
+      "type": "float32",
+      "shape": [
+        32
+      ]
+    },
+    "paramVector": {
+      "type": "float32",
+      "shape": [
+        32
+      ]
+    }
+  },
+  "modelHash": {
+    "alg": "sha256",
+    "hex": "d8fd879b62fcbfd723168ac5a05f23b68369bc69836f1f5273c3a7dddfba61dc"
+  },
+  "runtimeKind": "cpu_js_mlp",
+  "role": "baseline",
+  "requiredForModelBackedRun": false,
+  "requiredForGpuModelBackedPath": false,
+  "productIntelligenceClaim": false,
+  "maySatisfyModelBackedPolicy": false,
+  "targetRuntimeKind": "webgpu_graph_generator",
+  "fallbackPolicy": "allowed_degraded",
+  "promotionContract": "UI composer must execute as a WebGPU graph generator in a gpuModelBackedPath run. This current CPU JS MLP is a baseline/control artifact.",
+  "demotionRationale": "Current artifact runs in plain JS and decodes through a bounded UIGraph grammar, so it cannot satisfy the GPU-primary product path."
+}

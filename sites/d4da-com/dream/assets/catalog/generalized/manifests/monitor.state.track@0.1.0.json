@@ -1,0 +1,53 @@
+{
+  "componentId": "monitor.state.track",
+  "version": "0.1.0",
+  "displayName": "Monitor State Track",
+  "role": "state.track",
+  "description": "Persists monitor state (last alert ts, count, breach windows) for the active intent.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "monitor",
+    "state"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "926cafe15978523bce3194dd45266b61fad15f02c237b86ec216135b4acaa342"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "events",
+      "direction": "in",
+      "type": "monitor.events.v0"
+    },
+    {
+      "portId": "state",
+      "direction": "out",
+      "type": "monitor.state.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Write",
+    "namespace:monitor",
+    "object:monitor",
+    "role:state.track",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:monitor",
+    "tag:state"
+  ]
+}

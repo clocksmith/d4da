@@ -1,0 +1,57 @@
+{
+  "componentId": "gamesnight.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Gamesnight Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured gamesnight signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "gamesnight",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "b87560bfd6de7d0644ce7cd9a52fea82803848a5e549dfc2e55ef5c0be03aa5e"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "gamesnight.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "gamesnight.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:gamesnight",
+    "object:gamesnight",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:gamesnight",
+    "tag:xform"
+  ]
+}

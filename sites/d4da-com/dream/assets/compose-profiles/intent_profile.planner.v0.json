@@ -1,0 +1,48 @@
+{
+  "profileId": "intent_profile.planner.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:planner.coordinate"
+  ],
+  "activatesByGoalVerbs": [
+    "plan",
+    "schedule",
+    "organize"
+  ],
+  "activatesByObjectTypes": [
+    "plan",
+    "planner",
+    "agenda"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "planner.briefing",
+      "boost": 0.5
+    },
+    {
+      "componentId": "planner.daily.briefing",
+      "boost": 0.5
+    },
+    {
+      "componentId": "planner.readlater",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "planner."
+  },
+  "requiredComponents": [
+    "planner.briefing",
+    "planner.daily.briefing",
+    "planner.readlater"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "232266c49dfebc9c0a615bb2b19e36224f7bc0bdc64fc9d0ed43f5f6b69db858"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the planner family."
+  }
+}

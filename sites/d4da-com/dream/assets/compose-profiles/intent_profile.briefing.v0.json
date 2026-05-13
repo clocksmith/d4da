@@ -1,0 +1,62 @@
+{
+  "profileId": "intent_profile.briefing.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:briefing.daily.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "compose",
+    "brief",
+    "summarize"
+  ],
+  "activatesByObjectTypes": [
+    "briefing",
+    "summary",
+    "digest",
+    "meeting"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "dailybriefing.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "dailybriefing.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "dailybriefing.planner.compose",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "briefing.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "dailybriefing.source.collect",
+    "dailybriefing.xform.extract",
+    "dailybriefing.planner.compose"
+  ],
+  "paramDefaults": [
+    {
+      "componentId": "dailybriefing.planner.compose",
+      "params": {
+        "brief": {
+          "topK": 5
+        }
+      }
+    }
+  ],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "e67136ff6d97ace9f2a0b958efbf05013c187500b67673554e9bd5451a71ccf7"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the briefing family. Compose-time injection only."
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/intent-posterior.json",
+  "title": "IntentPosterior",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "posteriorId",
+    "createdAt",
+    "intentTextHash",
+    "atoms",
+    "controls",
+    "uncertainty",
+    "capabilityRequirements",
+    "semanticFeatures",
+    "embedding",
+    "provenance"
+  ],
+  "properties": {
+    "posteriorId": { "type": "string", "minLength": 8 },
+    "createdAt": { "type": "string" },
+    "intentTextHash": { "$ref": "#/$defs/hashRef" },
+    "atoms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["atomId", "probability"],
+        "properties": {
+          "atomId": { "type": "string" },
+          "probability": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "controls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "density",
+        "layoutBias",
+        "tone",
+        "interactionLevel",
+        "latencyBudgetMs",
+        "riskStrictness"
+      ],
+      "properties": {
+        "density": { "type": "number", "minimum": 0, "maximum": 1 },
+        "layoutBias": { "type": "string" },
+        "tone": { "type": "string" },
+        "interactionLevel": { "type": "string" },
+        "latencyBudgetMs": { "type": "number", "minimum": 1 },
+        "riskStrictness": { "type": "string" }
+      }
+    },
+    "uncertainty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["intent", "capability", "overall"],
+      "properties": {
+        "intent": { "type": "number", "minimum": 0, "maximum": 1 },
+        "capability": { "type": "number", "minimum": 0, "maximum": 1 },
+        "overall": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "capabilityRequirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["effectType", "required", "weight"],
+        "properties": {
+          "effectType": { "type": "string" },
+          "required": { "type": "boolean" },
+          "weight": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "semanticFeatures": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dim", "norm", "embeddingPrefix"],
+      "properties": {
+        "dim": { "type": "integer", "minimum": 1 },
+        "norm": { "type": "number", "minimum": 0 },
+        "embeddingPrefix": {
+          "type": "array",
+          "items": { "type": "number" }
+        }
+      }
+    },
+    "embedding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["embedModelId", "embedModelHash", "queryEmbeddingHash", "dim"],
+      "properties": {
+        "embedModelId": { "type": "string" },
+        "embedModelHash": { "$ref": "#/$defs/hashRef" },
+        "queryEmbeddingHash": { "$ref": "#/$defs/hashRef" },
+        "dim": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["intentPosteriorVersion", "iphSchemaVersion", "iphModelId", "promptHash"],
+      "properties": {
+        "intentPosteriorVersion": { "type": "string" },
+        "iphSchemaVersion": { "type": "integer", "minimum": 1 },
+        "iphModelId": { "type": "string" },
+        "iphModelHash": { "$ref": "#/$defs/hashRef" },
+        "promptHash": { "$ref": "#/$defs/hashRef" }
+      }
+    }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

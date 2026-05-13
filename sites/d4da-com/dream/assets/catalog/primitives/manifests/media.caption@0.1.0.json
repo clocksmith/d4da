@@ -1,0 +1,69 @@
+{
+  "primitiveId": "media.caption",
+  "version": "0.1.0",
+  "displayName": "Media Caption",
+  "description": "A captioning block — speaker label + timestamp range + caption text. Different from Layer 1 text.caption (generic small text). Used for video/podcast transcripts, live captions, translations.",
+  "tags": [
+    "media",
+    "captions",
+    "transcript"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "6283984b6c6bde7d4ab7390361bbad7342721ccc4714512d47e3ca56fa094617"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "speaker": {
+          "type": "string",
+          "description": "Speaker label / role (e.g. 'host', 'guest'). Tinted with the kind accent."
+        },
+        "startMs": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Caption start timestamp in milliseconds."
+        },
+        "endMs": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Caption end timestamp in milliseconds."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "spoken",
+            "translated",
+            "system"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "description": "ASR confidence 0..1."
+        },
+        "language": {
+          "type": "string",
+          "description": "BCP-47 language tag (e.g. 'en', 'es-MX')."
+        }
+      }
+    },
+    "defaults": {
+      "kind": "spoken"
+    }
+  }
+}

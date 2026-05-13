@@ -1,0 +1,59 @@
+{
+  "componentId": "xform.entities.extract",
+  "version": "0.1.0",
+  "displayName": "Entities + Actions Extract",
+  "description": "Extracts entities and action items from thread-like inputs and persists extraction state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "thread"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "a714cb26f4e9e13ba7b3a8c2a5bac31a78d7e00ff62adbe1358b9c8f7321da5d"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "thread",
+      "direction": "in",
+      "type": "thread.v0"
+    },
+    {
+      "portId": "entities",
+      "direction": "out",
+      "type": "entities.v0"
+    },
+    {
+      "portId": "actions",
+      "direction": "out",
+      "type": "actions.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:entities",
+    "object:entities",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:thread",
+    "tag:xform"
+  ]
+}

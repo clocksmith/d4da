@@ -119,10 +119,12 @@ Deploy commands:
 ```bash
 npm run deploy              # deploy d4da.com + legacy redirect
 npm run deploy:app          # build + deploy data.d4da.com
-npm run deploy:world        # syncs Doppler + Harbor demos, then deploys d4da.com + legacy redirect
+npm run deploy:world        # syncs world extensions, then deploys d4da.com + legacy redirect
 npm run deploy:all          # deploy both surfaces
 npm run sync:world:doppler  # copy ../doppler -> sites/d4da-com/doppler
 npm run sync:world:harbor   # copy ../columbo/generated/dist-harbor-demo -> sites/d4da-com/harbor/demo
+npm run sync:world:dream    # copy ../dream runtime assets -> sites/d4da-com/dream
+npm run sync:world:grid     # copy ../256one/public/labs/grid -> sites/d4da-com/grid
 ```
 
 The Harbor demo lives at `d4da.com/harbor/demo`. Build output is owned by the Columbo repo (`(cd ../columbo && npm run build:harbor-demo)`); D4DA only copies and serves it. See `columbo/docs/product-deployment.md`.

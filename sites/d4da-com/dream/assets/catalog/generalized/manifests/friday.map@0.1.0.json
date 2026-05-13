@@ -1,0 +1,63 @@
+{
+  "componentId": "friday.map",
+  "version": "0.1.0",
+  "displayName": "Map",
+  "description": "Reads live route data through Provider.Read web data contract based on selected venues.",
+  "tags": [
+    "dream",
+    "friday-night",
+    "live-data"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "79946f3984ccc253cf31126385757385c26e8bd6d60a5de31b8dd4affbdcaf6b"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "restaurant",
+      "direction": "in",
+      "type": "venue.v0"
+    },
+    {
+      "portId": "movie",
+      "direction": "in",
+      "type": "venue.v0"
+    },
+    {
+      "portId": "venues",
+      "direction": "in",
+      "type": "venue.v0"
+    },
+    {
+      "portId": "route",
+      "direction": "out",
+      "type": "maproute.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Provider.Read",
+      "Net.Fetch"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "effect:Net.Fetch",
+    "effect:Provider.Read",
+    "namespace:friday",
+    "namespace:map",
+    "object:friday",
+    "object:map",
+    "tag:dream",
+    "tag:friday_night",
+    "tag:live_data"
+  ]
+}

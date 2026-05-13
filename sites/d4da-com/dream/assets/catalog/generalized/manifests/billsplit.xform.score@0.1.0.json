@@ -1,0 +1,62 @@
+{
+  "componentId": "billsplit.xform.score",
+  "version": "0.1.0",
+  "displayName": "Billsplit Score",
+  "role": "xform.score",
+  "description": "Scores billsplit signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "billsplit",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "22e542a2529d9170466801e0c3e8fb02280f02f9cd7aca5156524a3231acd57f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "billsplit.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "billsplit.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:billsplit",
+    "object:billsplit",
+    "role:xform.score",
+    "tag:billsplit",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

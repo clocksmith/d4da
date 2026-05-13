@@ -1,0 +1,62 @@
+{
+  "componentId": "personalfeed.xform.score",
+  "version": "0.1.0",
+  "displayName": "Personalfeed Score",
+  "role": "xform.score",
+  "description": "Scores personalfeed signals under explicit constraints and emits a ranked set.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "personalfeed",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e72e8e2ae99c3e2000bf308683f5585210c10a7dec3fa953d6833b94df9248a7"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "personalfeed.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "personalfeed.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:personalfeed",
+    "object:personalfeed",
+    "role:xform.score",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:personalfeed",
+    "tag:rank",
+    "tag:xform"
+  ]
+}

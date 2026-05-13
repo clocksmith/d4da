@@ -1,0 +1,73 @@
+{
+  "profileId": "intent_profile.travel.plan.itinerary.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:travel.plan.itinerary"
+  ],
+  "activatesByGoalVerbs": [
+    "book",
+    "itinerary",
+    "plan"
+  ],
+  "activatesByObjectTypes": [
+    "route",
+    "stay",
+    "trip"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "commute.action.handoff",
+      "boost": 0.5
+    },
+    {
+      "componentId": "travelops.action.handoff",
+      "boost": 0.465
+    },
+    {
+      "componentId": "travelops.source.collect",
+      "boost": 0.43
+    },
+    {
+      "componentId": "travel.booking",
+      "boost": 0.395
+    },
+    {
+      "componentId": "commute.state.track",
+      "boost": 0.36
+    },
+    {
+      "componentId": "travelops.planner.compose",
+      "boost": 0.325
+    },
+    {
+      "componentId": "travelops.state.track",
+      "boost": 0.29
+    },
+    {
+      "componentId": "captions.action.handoff",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "commute.",
+      "travel.",
+      "travelops."
+    ]
+  },
+  "requiredComponents": [
+    "commute.action.handoff",
+    "travelops.action.handoff",
+    "travelops.source.collect",
+    "travel.booking"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "afe4675a8ac627d69fa9c95d6216415cdb1c7f0e0782cf491aadd7af672f7957"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:travel.plan.itinerary; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

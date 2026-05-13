@@ -1,0 +1,57 @@
+{
+  "componentId": "habit.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Habit Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured habit signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "habit",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "0451c6aeffd901799d2f01a7f40aba663f092c18a4c98cc2ed2494d5a23d9516"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "habit.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "habit.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:habit",
+    "object:habit",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:habit",
+    "tag:xform"
+  ]
+}

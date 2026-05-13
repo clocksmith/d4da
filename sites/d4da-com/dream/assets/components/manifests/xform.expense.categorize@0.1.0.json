@@ -1,0 +1,58 @@
+{
+  "componentId": "xform.expense.categorize",
+  "version": "0.1.0",
+  "displayName": "Expense Categorize",
+  "description": "Categorizes receipts/transactions into budget categories and writes ledger rows.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "expense",
+    "finance"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "ad3d67ebcf264238e1a99a0e53923209e17f094b964abfc072c7c3db6024ceda"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "receipts",
+      "direction": "in",
+      "type": "receipts.v0"
+    },
+    {
+      "portId": "expenses",
+      "direction": "out",
+      "type": "expenses.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:categorize",
+    "namespace:expense",
+    "object:categorize",
+    "object:expense",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:expense",
+    "tag:finance",
+    "tag:xform"
+  ]
+}

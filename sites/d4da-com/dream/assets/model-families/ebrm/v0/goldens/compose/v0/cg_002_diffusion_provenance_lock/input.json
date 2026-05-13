@@ -1,0 +1,42 @@
+{
+  "intentText": "Plan with my group and show poll plus booking.",
+  "nowIso": "2026-02-24T12:05:00.000Z",
+  "origin": "https://example.test",
+  "policy": {
+    "policyId": "compose-ebrm-golden",
+    "version": "0.1.0",
+    "modes": { "execution": "interactive", "network": "allowlist" },
+    "allowlists": {
+      "origins": ["https://example.test"],
+      "storageNamespaces": ["data", "cache", "preferences", "session", "audit", "offline", "routing"]
+    },
+    "limits": { "maxWriteBytes": 2097152 },
+    "rules": [{ "ruleId": "notify.allow", "when": { "effectType": "Notify" }, "action": "allow" }]
+  },
+  "priors": {
+    "priorsId": "priors_compose_golden_002",
+    "baseScore": 10,
+    "candidateIds": [
+      "group.options@0.1.0",
+      "group.poll@0.1.0",
+      "group.booking@0.1.0",
+      "group.viewer@0.1.0"
+    ]
+  },
+  "diffusionModelConfig": {
+    "modelId": "dream-ebrm-diffusion-golden-case002-v0",
+    "modelHashHex": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "sampler": {
+      "type": "iterative_linear_x0",
+      "timesteps": [0.85, 0.6, 0.35, 0.15],
+      "blend": 0.65,
+      "initNoiseScale": 0.12
+    },
+    "scheduleType": "vp"
+  },
+  "searchProfile": "assistant_v0",
+  "maxCandidates": 18,
+  "maxSteps": 8,
+  "stableFrames": 4,
+  "sampleFrames": 6
+}

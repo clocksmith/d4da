@@ -1,0 +1,10 @@
+{
+  "holdId": "hold_demo_001",
+  "status": "active",
+  "expiresAt": "2026-02-13T01:00:00.000Z",
+  "items": [
+    { "kind": "flight", "id": "f_002" },
+    { "kind": "hotel", "id": "h_001" }
+  ]
+}
+

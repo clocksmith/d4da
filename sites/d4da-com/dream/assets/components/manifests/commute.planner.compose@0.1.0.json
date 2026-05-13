@@ -1,0 +1,55 @@
+{
+  "componentId": "commute.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Commute Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a commute plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "commute",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "345645896466ec0431d553c53a0aa014572393b54d68bdd9814117a811c76a2c"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "commute.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "commute.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:commute",
+    "object:commute",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:commute",
+    "tag:dream",
+    "tag:planner"
+  ]
+}

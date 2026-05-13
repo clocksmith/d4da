@@ -1,0 +1,44 @@
+{
+  "primitiveId": "input.text-field",
+  "version": "0.1.0",
+  "displayName": "Text Field",
+  "description": "Text input field.",
+  "tags": [
+    "input"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "31a44a5594de8428fe85a67490fc9bd9505f5bd1be828b93370844863adb6518"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "placeholder": {
+          "type": "string",
+          "description": "Placeholder text shown when empty.",
+          "default": ""
+        },
+        "value": {
+          "type": "string",
+          "description": "Current input value.",
+          "default": ""
+        },
+        "label": {
+          "type": "string",
+          "description": "Accessible label for the field.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "placeholder": "",
+      "value": "",
+      "label": ""
+    }
+  }
+}

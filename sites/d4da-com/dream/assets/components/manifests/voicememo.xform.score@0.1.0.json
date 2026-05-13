@@ -1,0 +1,60 @@
+{
+  "componentId": "voicememo.xform.score",
+  "version": "0.1.0",
+  "displayName": "Voicememo Score",
+  "role": "xform.score",
+  "description": "Scores voicememo signals under explicit constraints and emits a ranked set of candidate dispositions.",
+  "tags": [
+    "dream",
+    "voicememo",
+    "xform",
+    "rank"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "98e38955915fb2358a33ac77c7abdc463df54393d999c1785a94a56479d5243f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "signals",
+      "direction": "in",
+      "type": "voicememo.signals.v0"
+    },
+    {
+      "portId": "constraints",
+      "direction": "in",
+      "type": "constraints.v0"
+    },
+    {
+      "portId": "ranked",
+      "direction": "out",
+      "type": "voicememo.ranked.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:rank",
+    "capability:score",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:voicememo",
+    "object:voicememo",
+    "role:xform.score",
+    "tag:dream",
+    "tag:rank",
+    "tag:voicememo",
+    "tag:xform"
+  ]
+}

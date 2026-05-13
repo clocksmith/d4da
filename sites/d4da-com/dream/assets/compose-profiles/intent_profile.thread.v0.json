@@ -1,0 +1,54 @@
+{
+  "profileId": "intent_profile.thread.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:thread.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "post",
+    "thread",
+    "tweet",
+    "reply"
+  ],
+  "activatesByObjectTypes": [
+    "thread",
+    "post",
+    "tweet"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "thread.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "thread.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "thread.planner.compose",
+      "boost": 0.5
+    },
+    {
+      "componentId": "thread.action.handoff",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "thread."
+  },
+  "requiredComponents": [
+    "thread.source.collect",
+    "thread.xform.extract",
+    "thread.planner.compose",
+    "thread.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "1fb9e3d1f4764eb1ca3b64065dd5f6393eae376189b61bc26710c06231357f35"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the thread family."
+  }
+}

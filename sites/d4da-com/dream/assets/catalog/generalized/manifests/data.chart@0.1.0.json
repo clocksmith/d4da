@@ -1,0 +1,42 @@
+{
+  "componentId": "data.chart",
+  "version": "0.1.0",
+  "displayName": "Chart",
+  "description": "Renders a chart view of the dataset.",
+  "tags": [
+    "dream",
+    "show-my-data",
+    "ui"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "4a97f0e550001f09bd19ea23ac4b6613e5f205b40caa625bc83b1389161c3939"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "dataset",
+      "direction": "in",
+      "type": "dataset.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": []
+  },
+  "partsCovered": [
+    "namespace:chart",
+    "namespace:data",
+    "object:chart",
+    "object:data",
+    "tag:dream",
+    "tag:show_my_data",
+    "tag:ui"
+  ]
+}

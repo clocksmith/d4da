@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_006_study_group_schedule",
+  "controls": {
+    "density": 0.63,
+    "layoutBias": "pipeline",
+    "tone": "assistive",
+    "interactionLevel": "medium",
+    "latencyBudgetMs": 1100,
+    "riskStrictness": "balanced"
+  },
+  "atoms": [
+    {
+      "atomId": "goal.schedule",
+      "probability": 0.93
+    },
+    {
+      "atomId": "goal.remind",
+      "probability": 0.9
+    },
+    {
+      "atomId": "domain.group",
+      "probability": 0.88
+    }
+  ],
+  "capabilityRequirements": [
+    {
+      "effectType": "Compute.Run",
+      "required": true,
+      "weight": 0.8
+    },
+    {
+      "effectType": "Notify",
+      "required": true,
+      "weight": 0.88
+    },
+    {
+      "effectType": "Store.Write",
+      "required": true,
+      "weight": 0.9
+    }
+  ],
+  "uncertainty": {
+    "intent": 0.14,
+    "capability": 0.16,
+    "overall": 0.15
+  },
+  "semanticFeatures": {
+    "dim": 8
+  },
+  "provenance": {
+    "iphModelId": "iph.golden.v0.case006",
+    "iphInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "6666666666666666666666666666666666666666666666666666666666666666"
+    }
+  }
+}

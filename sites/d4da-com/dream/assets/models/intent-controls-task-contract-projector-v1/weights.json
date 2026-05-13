@@ -1,0 +1,1962 @@
+{
+  "schemaVersion": 1,
+  "weightsVersion": "intent-projector.weights.v1.seeded_readouts",
+  "createdAt": "2026-04-29T00:00:00.000Z",
+  "modelId": "intent-controls-task-contract-projector-v1",
+  "modelType": "task_contract_projection_head",
+  "trainingSource": "acceptance_suite_plus_task_frame_asset",
+  "taskFrameAsset": {
+    "path": "assets/task-frames/task-frames.v0.json",
+    "frameAssetId": "dream.task-frames.v0",
+    "assetHash": {
+      "alg": "sha256",
+      "hex": "c63da365d6a21ec3827e9b3749e40193782c666ca5f872e39212fbe2fdd3a349"
+    },
+    "frameCount": 19,
+    "embeddingDim": 768
+  },
+  "supervisedCases": [
+    {
+      "caseId": "ipa_001_notes_followup_tracker",
+      "embeddingFrameIntentTypeId": "thread.summarize.track",
+      "primaryFrameId": "frame:thread.summarize.track",
+      "sourceExpectation": {
+        "kind": "selected_text",
+        "required": false
+      },
+      "mustIncludeEffectTypes": [
+        "Compute.Run",
+        "Store.Write"
+      ],
+      "spanAssertions": [
+        {
+          "kind": "selected_text",
+          "text": "Alice owns budget and Bob owns venue for Friday dinner. Carol still needs to confirm the music plan."
+        },
+        {
+          "kind": "date_ref",
+          "text": "Friday"
+        }
+      ],
+      "densityRange": [
+        0.55,
+        0.75
+      ],
+      "openAtomPrefixes": [
+        "frame.",
+        "object.",
+        "verb."
+      ]
+    },
+    {
+      "caseId": "ipa_002_csv_chart_import",
+      "embeddingFrameIntentTypeId": "data.import.view",
+      "primaryFrameId": "frame:data.import.view",
+      "sourceExpectation": {
+        "kind": "imported_file",
+        "required": true
+      },
+      "mustIncludeEffectTypes": [
+        "Compute.Run",
+        "Store.Read",
+        "UI.Patch"
+      ],
+      "spanAssertions": [
+        {
+          "kind": "file_ref",
+          "text": "report.csv"
+        }
+      ],
+      "densityRange": [
+        0.65,
+        0.85
+      ],
+      "openAtomPrefixes": [
+        "frame.",
+        "object.",
+        "verb."
+      ]
+    },
+    {
+      "caseId": "ipa_003_external_feed_watch",
+      "embeddingFrameIntentTypeId": "feed.surface.rank",
+      "primaryFrameId": "frame:feed.surface.rank",
+      "sourceExpectation": {
+        "kind": "external_url",
+        "required": true
+      },
+      "mustIncludeEffectTypes": [
+        "Net.Fetch",
+        "Store.Read"
+      ],
+      "spanAssertions": [
+        {
+          "kind": "url",
+          "text": "https://example.com/feed.xml"
+        }
+      ],
+      "densityRange": [
+        0.65,
+        0.85
+      ],
+      "openAtomPrefixes": [
+        "frame.",
+        "object.",
+        "verb."
+      ]
+    },
+    {
+      "caseId": "ipa_004_provider_calendar_plan",
+      "embeddingFrameIntentTypeId": "event.plan.coordinate",
+      "primaryFrameId": "frame:event.plan.coordinate",
+      "sourceExpectation": {
+        "kind": "provider_read",
+        "required": true
+      },
+      "mustIncludeEffectTypes": [
+        "Provider.Read",
+        "Share.Handoff",
+        "Store.Write"
+      ],
+      "spanAssertions": [
+        {
+          "kind": "provider_ref",
+          "text": "my calendar"
+        },
+        {
+          "kind": "date_ref",
+          "text": "Friday"
+        }
+      ],
+      "densityRange": [
+        0.55,
+        0.75
+      ],
+      "openAtomPrefixes": [
+        "frame.",
+        "object.",
+        "verb."
+      ]
+    },
+    {
+      "caseId": "ipa_005_text_only_dinner_plan",
+      "embeddingFrameIntentTypeId": "event.plan.coordinate",
+      "primaryFrameId": "frame:event.plan.coordinate",
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "mustIncludeEffectTypes": [
+        "Share.Handoff",
+        "Store.Write"
+      ],
+      "spanAssertions": [
+        {
+          "kind": "date_ref",
+          "text": "Friday"
+        }
+      ],
+      "densityRange": [
+        0.55,
+        0.75
+      ],
+      "openAtomPrefixes": [
+        "frame.",
+        "object.",
+        "verb."
+      ]
+    },
+    {
+      "caseId": "ipa_006_sparse_subway_prepare",
+      "embeddingFrameIntentTypeId": "subway.offline.prepare",
+      "primaryFrameId": "frame:subway.offline.prepare",
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "mustIncludeEffectTypes": [
+        "Net.Fetch",
+        "Pack.Build",
+        "Store.Write"
+      ],
+      "spanAssertions": [],
+      "densityRange": [
+        0.35,
+        0.55
+      ],
+      "openAtomPrefixes": [
+        "frame.",
+        "object.",
+        "verb."
+      ]
+    }
+  ],
+  "frameRowsById": {
+    "frame:captions.live_transcript": {
+      "frameId": "frame:captions.live_transcript",
+      "intentTypeId": "captions.live_transcript",
+      "workflowArchetype": "monitor_alert",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "File.Pick",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Store.Read",
+        "Store.Write",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.72
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_captions.live_transcript",
+        "object.live_audio",
+        "object.transcript",
+        "verb.caption",
+        "verb.transcribe",
+        "verb.watch"
+      ]
+    },
+    "frame:civic.parking": {
+      "frameId": "frame:civic.parking",
+      "intentTypeId": "civic.parking",
+      "workflowArchetype": "search_compare_decide",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Codec.Decode",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Save",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Pack.Import",
+        "Pay.Request",
+        "Push.Subscribe",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Storage.Cache",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Background",
+        "UI.Patch"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.44
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_civic.parking",
+        "object.lot",
+        "object.meter",
+        "verb.find",
+        "verb.pay",
+        "verb.remind"
+      ]
+    },
+    "frame:creative.invite.export": {
+      "frameId": "frame:creative.invite.export",
+      "intentTypeId": "creative.invite.export",
+      "workflowArchetype": "create_export_handoff",
+      "effectTypes": [
+        "Compute.Run",
+        "Contact.Pick",
+        "Directory.Pick",
+        "File.DragDrop",
+        "File.Handle",
+        "GPU.Run",
+        "Net.Fetch",
+        "Notify",
+        "Notify.System",
+        "OffscreenRender",
+        "Pack.Build",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch",
+        "WASM.Run"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.56
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_creative.invite.export",
+        "object.flyer",
+        "object.invite",
+        "object.post",
+        "verb.create",
+        "verb.design",
+        "verb.export",
+        "verb.send"
+      ]
+    },
+    "frame:creative.whiteboard": {
+      "frameId": "frame:creative.whiteboard",
+      "intentTypeId": "creative.whiteboard",
+      "workflowArchetype": "create_export_handoff",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Screen",
+        "Clipboard.Read",
+        "Compute.Run",
+        "Contact.Pick",
+        "Display.Fullscreen",
+        "Display.Wake",
+        "File.Save",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Pack.Build",
+        "Pack.Import",
+        "Push.Subscribe",
+        "Sensor.Motion",
+        "Sensor.Orientation",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.56
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_creative.whiteboard",
+        "object.board",
+        "object.note",
+        "verb.brainstorm",
+        "verb.share",
+        "verb.sketch"
+      ]
+    },
+    "frame:data.import.view": {
+      "frameId": "frame:data.import.view",
+      "intentTypeId": "data.import.view",
+      "workflowArchetype": "import_analyze_visualize",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.LiveFrames",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "GPU.Run",
+        "Net.Fetch",
+        "OffscreenRender",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch",
+        "WASM.Run"
+      ],
+      "sourceExpectation": {
+        "kind": "imported_file",
+        "required": true
+      },
+      "controls": {
+        "density": 0.75
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_data.import.view",
+        "object.chart",
+        "object.dataset",
+        "object.table",
+        "verb.chart",
+        "verb.import",
+        "verb.show"
+      ]
+    },
+    "frame:education.studygroup": {
+      "frameId": "frame:education.studygroup",
+      "intentTypeId": "education.studygroup",
+      "workflowArchetype": "plan_coordinate_share",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "File.Save",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Pack.Build",
+        "Pack.Import",
+        "Push.Subscribe",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.44
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_education.studygroup",
+        "object.deck",
+        "object.question",
+        "object.session",
+        "verb.coordinate",
+        "verb.share",
+        "verb.study"
+      ]
+    },
+    "frame:event.plan.coordinate": {
+      "frameId": "frame:event.plan.coordinate",
+      "intentTypeId": "event.plan.coordinate",
+      "workflowArchetype": "plan_coordinate_share",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Compute.Run",
+        "Contact.Pick",
+        "File.Pick",
+        "File.Save",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.System",
+        "Pack.Import",
+        "Provider.Read",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.65
+      },
+      "uncertainty": {
+        "intent": 0.24,
+        "capability": 0.192,
+        "overall": 0.24
+      },
+      "atoms": [
+        "frame.frame_event.plan.coordinate",
+        "object.availability",
+        "object.event",
+        "object.movie",
+        "object.restaurant",
+        "verb.choose",
+        "verb.coordinate",
+        "verb.plan",
+        "verb.share"
+      ]
+    },
+    "frame:feed.surface.rank": {
+      "frameId": "frame:feed.surface.rank",
+      "intentTypeId": "feed.surface.rank",
+      "workflowArchetype": "collect_transform_present",
+      "effectTypes": [
+        "Auth.Credential",
+        "Auth.Passkey",
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "File.DragDrop",
+        "File.Handle",
+        "File.Pick",
+        "Location.Now",
+        "Net.Fetch",
+        "Permission.Query",
+        "Store.Read",
+        "Store.Write"
+      ],
+      "sourceExpectation": {
+        "kind": "external_url",
+        "required": true
+      },
+      "controls": {
+        "density": 0.75
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_feed.surface.rank",
+        "object.article",
+        "object.feed",
+        "object.post",
+        "verb.rank",
+        "verb.show",
+        "verb.surface"
+      ]
+    },
+    "frame:finance.personal.track": {
+      "frameId": "frame:finance.personal.track",
+      "intentTypeId": "finance.personal.track",
+      "workflowArchetype": "collect_transform_present",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "File.Pick",
+        "File.Save",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Pack.Import",
+        "Push.Subscribe",
+        "Share.System",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "UI.Patch"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.72
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_finance.personal.track",
+        "object.expense",
+        "object.receipt",
+        "object.subscription",
+        "verb.review",
+        "verb.split",
+        "verb.track"
+      ]
+    },
+    "frame:handoff.multistep": {
+      "frameId": "frame:handoff.multistep",
+      "intentTypeId": "handoff.multistep",
+      "workflowArchetype": "multi_step_handoff",
+      "effectTypes": [
+        "Clipboard.Read",
+        "Clipboard.Write",
+        "Contact.Pick",
+        "Display.Wake",
+        "File.Save",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Pack.Build",
+        "Pack.Import",
+        "Push.Subscribe",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Periodic",
+        "UI.Patch",
+        "Vibrate.Pulse"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.52
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_handoff.multistep",
+        "object.microapp",
+        "verb.chain",
+        "verb.continue",
+        "verb.handoff"
+      ]
+    },
+    "frame:household.habit_track": {
+      "frameId": "frame:household.habit_track",
+      "intentTypeId": "household.habit_track",
+      "workflowArchetype": "local_automation",
+      "effectTypes": [
+        "Compute.Run",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Pack.Build",
+        "Push.Subscribe",
+        "Storage.Cache",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Background",
+        "Sync.Periodic",
+        "UI.Patch",
+        "Vibrate.Pulse"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.72
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_household.habit_track",
+        "object.habit",
+        "object.reminder",
+        "verb.log",
+        "verb.remind",
+        "verb.track"
+      ]
+    },
+    "frame:media.consume.track": {
+      "frameId": "frame:media.consume.track",
+      "intentTypeId": "media.consume.track",
+      "workflowArchetype": "collect_transform_present",
+      "effectTypes": [
+        "Auth.Credential",
+        "Auth.Passkey",
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.LiveFrames",
+        "Capture.SpeechRecognize",
+        "Capture.Video",
+        "Codec.Decode",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Pick",
+        "Net.Fetch",
+        "Notify",
+        "Pack.Build",
+        "Pack.Import",
+        "Permission.Query",
+        "Storage.Cache",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.72
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_media.consume.track",
+        "object.article",
+        "object.podcast",
+        "object.video",
+        "verb.listen",
+        "verb.track",
+        "verb.watch"
+      ]
+    },
+    "frame:portfolio.digest": {
+      "frameId": "frame:portfolio.digest",
+      "intentTypeId": "portfolio.digest",
+      "workflowArchetype": "collect_transform_present",
+      "effectTypes": [
+        "Auth.Credential",
+        "Auth.Passkey",
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.Photo",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "File.DragDrop",
+        "File.Handle",
+        "File.Pick",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Permission.Query",
+        "Push.Subscribe",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "UI.Patch"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.72
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_portfolio.digest",
+        "object.holding",
+        "object.portfolio",
+        "verb.compare",
+        "verb.summarize",
+        "verb.track"
+      ]
+    },
+    "frame:shopping.transact": {
+      "frameId": "frame:shopping.transact",
+      "intentTypeId": "shopping.transact",
+      "workflowArchetype": "search_compare_decide",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Codec.Decode",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Save",
+        "Net.Fetch",
+        "Notify",
+        "Notify.System",
+        "Pack.Build",
+        "Pack.Import",
+        "Pay.Request",
+        "Protocol.Register",
+        "Push.Subscribe",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "UI.Patch"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.56
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_shopping.transact",
+        "object.cart",
+        "object.order",
+        "object.product",
+        "verb.buy",
+        "verb.checkout",
+        "verb.shop"
+      ]
+    },
+    "frame:subway.offline.prepare": {
+      "frameId": "frame:subway.offline.prepare",
+      "intentTypeId": "subway.offline.prepare",
+      "workflowArchetype": "collect_transform_present",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "File.DragDrop",
+        "File.Handle",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Pack.Build",
+        "Pack.Import",
+        "Push.Subscribe",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.45
+      },
+      "uncertainty": {
+        "intent": 0.42,
+        "capability": 0.336,
+        "overall": 0.42
+      },
+      "atoms": [
+        "frame.frame_subway.offline.prepare",
+        "object.feed",
+        "object.route",
+        "object.schedule",
+        "verb.cache",
+        "verb.download",
+        "verb.prepare"
+      ]
+    },
+    "frame:thread.summarize.track": {
+      "frameId": "frame:thread.summarize.track",
+      "intentTypeId": "thread.summarize.track",
+      "workflowArchetype": "summarize_extract_track",
+      "effectTypes": [
+        "Compute.Run",
+        "Display.Wake",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Push.Subscribe",
+        "Speech.Speak",
+        "Storage.IndexedDB",
+        "Storage.Persist",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Broadcast",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "sourceExpectation": {
+        "kind": "selected_text",
+        "required": false
+      },
+      "controls": {
+        "density": 0.65
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_thread.summarize.track",
+        "object.decision",
+        "object.thread",
+        "verb.decide",
+        "verb.summarize",
+        "verb.track"
+      ]
+    },
+    "frame:travel.plan.itinerary": {
+      "frameId": "frame:travel.plan.itinerary",
+      "intentTypeId": "travel.plan.itinerary",
+      "workflowArchetype": "plan_coordinate_share",
+      "effectTypes": [
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Clipboard.Read",
+        "Codec.Decode",
+        "Compute.Run",
+        "Display.Wake",
+        "File.Save",
+        "Location.Now",
+        "Net.Fetch",
+        "Notify",
+        "Notify.System",
+        "Pack.Import",
+        "Pay.Request",
+        "Share.Handoff",
+        "Share.System",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "UI.Patch"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.52
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_travel.plan.itinerary",
+        "object.route",
+        "object.stay",
+        "object.trip",
+        "verb.book",
+        "verb.itinerary",
+        "verb.plan"
+      ]
+    },
+    "frame:weather.monitor": {
+      "frameId": "frame:weather.monitor",
+      "intentTypeId": "weather.monitor",
+      "workflowArchetype": "monitor_alert",
+      "effectTypes": [
+        "Auth.Credential",
+        "Auth.Passkey",
+        "Capture.Audio",
+        "Capture.Continuous",
+        "Capture.SpeechRecognize",
+        "Compute.Run",
+        "Directory.Pick",
+        "Directory.Watch",
+        "File.DragDrop",
+        "File.Handle",
+        "File.Pick",
+        "Focus.Watch",
+        "Location.Now",
+        "Net.Fetch",
+        "Permission.Query",
+        "Push.Subscribe",
+        "Sensor.Motion",
+        "Sensor.Orientation",
+        "Share.Handoff",
+        "Storage.Cache",
+        "Store.Read",
+        "Store.Write",
+        "Stream.Subscribe",
+        "Sync.Periodic",
+        "UI.Patch",
+        "Visibility.Watch"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.72
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_weather.monitor",
+        "object.forecast",
+        "object.weather",
+        "verb.alert",
+        "verb.check",
+        "verb.forecast"
+      ]
+    },
+    "frame:workops.briefing": {
+      "frameId": "frame:workops.briefing",
+      "intentTypeId": "workops.briefing",
+      "workflowArchetype": "summarize_extract_track",
+      "effectTypes": [
+        "Auth.Credential",
+        "Auth.Passkey",
+        "Capture.Audio",
+        "Compute.Run",
+        "Display.Wake",
+        "Net.Fetch",
+        "Notify",
+        "Notify.Badge",
+        "Notify.System",
+        "Pack.Build",
+        "Permission.Query",
+        "Speech.Speak",
+        "Store.Read",
+        "Store.Write",
+        "Sync.Periodic",
+        "UI.Patch"
+      ],
+      "sourceExpectation": {
+        "kind": "self_contained",
+        "required": false
+      },
+      "controls": {
+        "density": 0.72
+      },
+      "uncertainty": {
+        "intent": 0.16,
+        "capability": 0.128,
+        "overall": 0.16
+      },
+      "atoms": [
+        "frame.frame_workops.briefing",
+        "object.meeting",
+        "object.standup",
+        "object.status",
+        "verb.brief",
+        "verb.status",
+        "verb.summarize"
+      ]
+    }
+  },
+  "heads": {
+    "frame_retrieval_ranker": {
+      "kind": "cosine_ranker_with_locked_frame_asset",
+      "biasByFrameId": {}
+    },
+    "capability_mask": {
+      "kind": "manifest_envelope_multilabel_mask",
+      "effectTypesByFrameId": {
+        "frame:captions.live_transcript": [
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.Photo",
+          "Capture.SpeechRecognize",
+          "Compute.Run",
+          "File.Pick",
+          "Net.Fetch",
+          "Notify",
+          "Notify.Badge",
+          "Store.Read",
+          "Store.Write",
+          "Sync.Periodic",
+          "UI.Patch"
+        ],
+        "frame:civic.parking": [
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.SpeechRecognize",
+          "Clipboard.Read",
+          "Codec.Decode",
+          "Compute.Run",
+          "Display.Wake",
+          "File.Save",
+          "Net.Fetch",
+          "Notify",
+          "Notify.Badge",
+          "Notify.System",
+          "Pack.Import",
+          "Pay.Request",
+          "Push.Subscribe",
+          "Share.Handoff",
+          "Share.System",
+          "Speech.Speak",
+          "Storage.Cache",
+          "Storage.IndexedDB",
+          "Storage.Persist",
+          "Store.Read",
+          "Store.Write",
+          "Stream.Broadcast",
+          "Sync.Background",
+          "UI.Patch"
+        ],
+        "frame:creative.invite.export": [
+          "Compute.Run",
+          "Contact.Pick",
+          "Directory.Pick",
+          "File.DragDrop",
+          "File.Handle",
+          "GPU.Run",
+          "Net.Fetch",
+          "Notify",
+          "Notify.System",
+          "OffscreenRender",
+          "Pack.Build",
+          "Share.Handoff",
+          "Share.System",
+          "Speech.Speak",
+          "Store.Read",
+          "Store.Write",
+          "UI.Patch",
+          "WASM.Run"
+        ],
+        "frame:creative.whiteboard": [
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.Screen",
+          "Clipboard.Read",
+          "Compute.Run",
+          "Contact.Pick",
+          "Display.Fullscreen",
+          "Display.Wake",
+          "File.Save",
+          "Net.Fetch",
+          "Notify",
+          "Notify.Badge",
+          "Notify.System",
+          "Pack.Build",
+          "Pack.Import",
+          "Push.Subscribe",
+          "Sensor.Motion",
+          "Sensor.Orientation",
+          "Share.Handoff",
+          "Share.System",
+          "Speech.Speak",
+          "Storage.IndexedDB",
+          "Storage.Persist",
+          "Store.Read",
+          "Store.Write",
+          "Stream.Broadcast",
+          "Sync.Periodic",
+          "UI.Patch"
+        ],
+        "frame:data.import.view": [
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.LiveFrames",
+          "Capture.Photo",
+          "Capture.SpeechRecognize",
+          "Capture.Video",
+          "Compute.Run",
+          "Display.Wake",
+          "File.Pick",
+          "GPU.Run",
+          "Net.Fetch",
+          "OffscreenRender",
+          "Store.Read",
+          "Store.Write",
+          "UI.Patch",
+          "WASM.Run"
+        ],
+        "frame:education.studygroup": [
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.Photo",
+          "Capture.SpeechRecognize",
+          "Clipboard.Read",
+          "Compute.Run",
+          "Display.Wake",
+          "File.Pick",
+          "File.Save",
+          "Location.Now",
+          "Net.Fetch",
+          "Notify",
+          "Notify.Badge",
+          "Notify.System",
+          "Pack.Build",
+          "Pack.Import",
+          "Push.Subscribe",
+          "Share.Handoff",
+          "Share.System",
+          "Speech.Speak",
+          "Store.Read",
+          "Store.Write",
+          "Stream.Broadcast",
+          "Sync.Periodic",
+          "UI.Patch"
+        ],
+        "frame:event.plan.coordinate": [
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.Photo",
+          "Capture.SpeechRecognize",
+          "Clipboard.Read",
+          "Compute.Run",
+          "Contact.Pick",
+          "File.Pick",
+          "File.Save",
+          "Location.Now",
+          "Net.Fetch",
+          "Notify",
+          "Notify.System",
+          "Pack.Import",
+          "Provider.Read",
+          "Share.Handoff",
+          "Share.System",
+          "Speech.Speak",
+          "Store.Read",
+          "Store.Write",
+          "UI.Patch"
+        ],
+        "frame:feed.surface.rank": [
+          "Auth.Credential",
+          "Auth.Passkey",
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.Photo",
+          "Capture.SpeechRecognize",
+          "Compute.Run",
+          "Directory.Pick",
+          "File.DragDrop",
+          "File.Handle",
+          "File.Pick",
+          "Location.Now",
+          "Net.Fetch",
+          "Permission.Query",
+          "Store.Read",
+          "Store.Write"
+        ],
+        "frame:finance.personal.track": [
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.Photo",
+          "Capture.SpeechRecognize",
+          "Compute.Run",
+          "File.Pick",
+          "File.Save",
+          "Location.Now",
+          "Net.Fetch",
+          "Notify",
+          "Notify.Badge",
+          "Pack.Import",
+          "Push.Subscribe",
+          "Share.System",
+          "Storage.IndexedDB",
+          "Storage.Persist",
+          "Store.Read",
+          "Store.Write",
+          "Stream.Broadcast",
+          "UI.Patch"
+        ],
+        "frame:handoff.multistep": [
+          "Clipboard.Read",
+          "Clipboard.Write",
+          "Contact.Pick",
+          "Display.Wake",
+          "File.Save",
+          "Net.Fetch",
+          "Notify",
+          "Notify.Badge",
+          "Notify.System",
+          "Pack.Build",
+          "Pack.Import",
+          "Push.Subscribe",
+          "Share.Handoff",
+          "Share.System",
+          "Speech.Speak",
+          "Storage.IndexedDB",
+          "Storage.Persist",
+          "Store.Write",
+          "Stream.Broadcast",
+          "Sync.Periodic",
+          "UI.Patch",
+          "Vibrate.Pulse"
+        ],
+        "frame:household.habit_track": [
+          "Compute.Run",
+          "Notify",
+          "Notify.Badge",
+          "Notify.System",
+          "Pack.Build",
+          "Push.Subscribe",
+          "Storage.Cache",
+          "Storage.IndexedDB",
+          "Storage.Persist",
+          "Store.Read",
+          "Store.Write",
+          "Stream.Broadcast",
+          "Sync.Background",
+          "Sync.Periodic",
+          "UI.Patch",
+          "Vibrate.Pulse"
+        ],
+        "frame:media.consume.track": [
+          "Auth.Credential",
+          "Auth.Passkey",
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.LiveFrames",
+          "Capture.SpeechRecognize",
+          "Capture.Video",
+          "Codec.Decode",
+          "Compute.Run",
+          "Display.Wake",
+          "File.Pick",
+          "Net.Fetch",
+          "Notify",
+          "Pack.Build",
+          "Pack.Import",
+          "Permission.Query",
+          "Storage.Cache",
+          "Storage.IndexedDB",
+          "Storage.Persist",
+          "Store.Read",
+          "Store.Write",
+          "UI.Patch"
+        ],
+        "frame:portfolio.digest": [
+          "Auth.Credential",
+          "Auth.Passkey",
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.Photo",
+          "Capture.SpeechRecognize",
+          "Compute.Run",
+          "Directory.Pick",
+          "File.DragDrop",
+          "File.Handle",
+          "File.Pick",
+          "Location.Now",
+          "Net.Fetch",
+          "Notify",
+          "Permission.Query",
+          "Push.Subscribe",
+          "Store.Read",
+          "Store.Write",
+          "Stream.Broadcast",
+          "UI.Patch"
+        ],
+        "frame:shopping.transact": [
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.SpeechRecognize",
+          "Clipboard.Read",
+          "Codec.Decode",
+          "Compute.Run",
+          "Display.Wake",
+          "File.Save",
+          "Net.Fetch",
+          "Notify",
+          "Notify.System",
+          "Pack.Build",
+          "Pack.Import",
+          "Pay.Request",
+          "Protocol.Register",
+          "Push.Subscribe",
+          "Share.Handoff",
+          "Share.System",
+          "Speech.Speak",
+          "Store.Read",
+          "Store.Write",
+          "Stream.Broadcast",
+          "UI.Patch"
+        ],
+        "frame:subway.offline.prepare": [
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.SpeechRecognize",
+          "Compute.Run",
+          "Directory.Pick",
+          "File.DragDrop",
+          "File.Handle",
+          "Location.Now",
+          "Net.Fetch",
+          "Notify",
+          "Notify.Badge",
+          "Pack.Build",
+          "Pack.Import",
+          "Push.Subscribe",
+          "Storage.IndexedDB",
+          "Storage.Persist",
+          "Store.Read",
+          "Store.Write",
+          "Stream.Broadcast",
+          "Sync.Periodic",
+          "UI.Patch"
+        ],
+        "frame:thread.summarize.track": [
+          "Compute.Run",
+          "Display.Wake",
+          "Net.Fetch",
+          "Notify",
+          "Notify.Badge",
+          "Notify.System",
+          "Push.Subscribe",
+          "Speech.Speak",
+          "Storage.IndexedDB",
+          "Storage.Persist",
+          "Store.Read",
+          "Store.Write",
+          "Stream.Broadcast",
+          "Sync.Periodic",
+          "UI.Patch"
+        ],
+        "frame:travel.plan.itinerary": [
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.SpeechRecognize",
+          "Clipboard.Read",
+          "Codec.Decode",
+          "Compute.Run",
+          "Display.Wake",
+          "File.Save",
+          "Location.Now",
+          "Net.Fetch",
+          "Notify",
+          "Notify.System",
+          "Pack.Import",
+          "Pay.Request",
+          "Share.Handoff",
+          "Share.System",
+          "Speech.Speak",
+          "Store.Read",
+          "Store.Write",
+          "UI.Patch"
+        ],
+        "frame:weather.monitor": [
+          "Auth.Credential",
+          "Auth.Passkey",
+          "Capture.Audio",
+          "Capture.Continuous",
+          "Capture.SpeechRecognize",
+          "Compute.Run",
+          "Directory.Pick",
+          "Directory.Watch",
+          "File.DragDrop",
+          "File.Handle",
+          "File.Pick",
+          "Focus.Watch",
+          "Location.Now",
+          "Net.Fetch",
+          "Permission.Query",
+          "Push.Subscribe",
+          "Sensor.Motion",
+          "Sensor.Orientation",
+          "Share.Handoff",
+          "Storage.Cache",
+          "Store.Read",
+          "Store.Write",
+          "Stream.Subscribe",
+          "Sync.Periodic",
+          "UI.Patch",
+          "Visibility.Watch"
+        ],
+        "frame:workops.briefing": [
+          "Auth.Credential",
+          "Auth.Passkey",
+          "Capture.Audio",
+          "Compute.Run",
+          "Display.Wake",
+          "Net.Fetch",
+          "Notify",
+          "Notify.Badge",
+          "Notify.System",
+          "Pack.Build",
+          "Permission.Query",
+          "Speech.Speak",
+          "Store.Read",
+          "Store.Write",
+          "Sync.Periodic",
+          "UI.Patch"
+        ]
+      }
+    },
+    "source_expectation_classifier": {
+      "kind": "five_way_source_expectation",
+      "labelsByFrameId": {
+        "frame:captions.live_transcript": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:civic.parking": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:creative.invite.export": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:creative.whiteboard": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:data.import.view": {
+          "kind": "imported_file",
+          "required": true
+        },
+        "frame:education.studygroup": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:event.plan.coordinate": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:feed.surface.rank": {
+          "kind": "external_url",
+          "required": true
+        },
+        "frame:finance.personal.track": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:handoff.multistep": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:household.habit_track": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:media.consume.track": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:portfolio.digest": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:shopping.transact": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:subway.offline.prepare": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:thread.summarize.track": {
+          "kind": "selected_text",
+          "required": false
+        },
+        "frame:travel.plan.itinerary": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:weather.monitor": {
+          "kind": "self_contained",
+          "required": false
+        },
+        "frame:workops.briefing": {
+          "kind": "self_contained",
+          "required": false
+        }
+      }
+    },
+    "controls_regressor": {
+      "kind": "bounded_scalar_controls",
+      "controlsByFrameId": {
+        "frame:captions.live_transcript": {
+          "density": 0.72
+        },
+        "frame:civic.parking": {
+          "density": 0.44
+        },
+        "frame:creative.invite.export": {
+          "density": 0.56
+        },
+        "frame:creative.whiteboard": {
+          "density": 0.56
+        },
+        "frame:data.import.view": {
+          "density": 0.75
+        },
+        "frame:education.studygroup": {
+          "density": 0.44
+        },
+        "frame:event.plan.coordinate": {
+          "density": 0.65
+        },
+        "frame:feed.surface.rank": {
+          "density": 0.75
+        },
+        "frame:finance.personal.track": {
+          "density": 0.72
+        },
+        "frame:handoff.multistep": {
+          "density": 0.52
+        },
+        "frame:household.habit_track": {
+          "density": 0.72
+        },
+        "frame:media.consume.track": {
+          "density": 0.72
+        },
+        "frame:portfolio.digest": {
+          "density": 0.72
+        },
+        "frame:shopping.transact": {
+          "density": 0.56
+        },
+        "frame:subway.offline.prepare": {
+          "density": 0.45
+        },
+        "frame:thread.summarize.track": {
+          "density": 0.65
+        },
+        "frame:travel.plan.itinerary": {
+          "density": 0.52
+        },
+        "frame:weather.monitor": {
+          "density": 0.72
+        },
+        "frame:workops.briefing": {
+          "density": 0.72
+        }
+      }
+    },
+    "uncertainty_regressor": {
+      "kind": "bounded_uncertainty_scalars",
+      "uncertaintyByFrameId": {
+        "frame:captions.live_transcript": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:civic.parking": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:creative.invite.export": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:creative.whiteboard": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:data.import.view": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:education.studygroup": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:event.plan.coordinate": {
+          "intent": 0.24,
+          "capability": 0.192,
+          "overall": 0.24
+        },
+        "frame:feed.surface.rank": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:finance.personal.track": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:handoff.multistep": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:household.habit_track": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:media.consume.track": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:portfolio.digest": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:shopping.transact": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:subway.offline.prepare": {
+          "intent": 0.42,
+          "capability": 0.336,
+          "overall": 0.42
+        },
+        "frame:thread.summarize.track": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:travel.plan.itinerary": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:weather.monitor": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        },
+        "frame:workops.briefing": {
+          "intent": 0.16,
+          "capability": 0.128,
+          "overall": 0.16
+        }
+      }
+    },
+    "span_extractor": {
+      "kind": "bounded_pointer_extractor",
+      "spanKinds": [
+        "date_ref",
+        "file_ref",
+        "provider_ref",
+        "selected_text",
+        "url"
+      ]
+    },
+    "atom_decoder": {
+      "kind": "open_vocabulary_atom_projection",
+      "atomsByFrameId": {
+        "frame:captions.live_transcript": [
+          "frame.frame_captions.live_transcript",
+          "object.live_audio",
+          "object.transcript",
+          "verb.caption",
+          "verb.transcribe",
+          "verb.watch"
+        ],
+        "frame:civic.parking": [
+          "frame.frame_civic.parking",
+          "object.lot",
+          "object.meter",
+          "verb.find",
+          "verb.pay",
+          "verb.remind"
+        ],
+        "frame:creative.invite.export": [
+          "frame.frame_creative.invite.export",
+          "object.flyer",
+          "object.invite",
+          "object.post",
+          "verb.create",
+          "verb.design",
+          "verb.export",
+          "verb.send"
+        ],
+        "frame:creative.whiteboard": [
+          "frame.frame_creative.whiteboard",
+          "object.board",
+          "object.note",
+          "verb.brainstorm",
+          "verb.share",
+          "verb.sketch"
+        ],
+        "frame:data.import.view": [
+          "frame.frame_data.import.view",
+          "object.chart",
+          "object.dataset",
+          "object.table",
+          "verb.chart",
+          "verb.import",
+          "verb.show"
+        ],
+        "frame:education.studygroup": [
+          "frame.frame_education.studygroup",
+          "object.deck",
+          "object.question",
+          "object.session",
+          "verb.coordinate",
+          "verb.share",
+          "verb.study"
+        ],
+        "frame:event.plan.coordinate": [
+          "frame.frame_event.plan.coordinate",
+          "object.availability",
+          "object.event",
+          "object.movie",
+          "object.restaurant",
+          "verb.choose",
+          "verb.coordinate",
+          "verb.plan",
+          "verb.share"
+        ],
+        "frame:feed.surface.rank": [
+          "frame.frame_feed.surface.rank",
+          "object.article",
+          "object.feed",
+          "object.post",
+          "verb.rank",
+          "verb.show",
+          "verb.surface"
+        ],
+        "frame:finance.personal.track": [
+          "frame.frame_finance.personal.track",
+          "object.expense",
+          "object.receipt",
+          "object.subscription",
+          "verb.review",
+          "verb.split",
+          "verb.track"
+        ],
+        "frame:handoff.multistep": [
+          "frame.frame_handoff.multistep",
+          "object.microapp",
+          "verb.chain",
+          "verb.continue",
+          "verb.handoff"
+        ],
+        "frame:household.habit_track": [
+          "frame.frame_household.habit_track",
+          "object.habit",
+          "object.reminder",
+          "verb.log",
+          "verb.remind",
+          "verb.track"
+        ],
+        "frame:media.consume.track": [
+          "frame.frame_media.consume.track",
+          "object.article",
+          "object.podcast",
+          "object.video",
+          "verb.listen",
+          "verb.track",
+          "verb.watch"
+        ],
+        "frame:portfolio.digest": [
+          "frame.frame_portfolio.digest",
+          "object.holding",
+          "object.portfolio",
+          "verb.compare",
+          "verb.summarize",
+          "verb.track"
+        ],
+        "frame:shopping.transact": [
+          "frame.frame_shopping.transact",
+          "object.cart",
+          "object.order",
+          "object.product",
+          "verb.buy",
+          "verb.checkout",
+          "verb.shop"
+        ],
+        "frame:subway.offline.prepare": [
+          "frame.frame_subway.offline.prepare",
+          "object.feed",
+          "object.route",
+          "object.schedule",
+          "verb.cache",
+          "verb.download",
+          "verb.prepare"
+        ],
+        "frame:thread.summarize.track": [
+          "frame.frame_thread.summarize.track",
+          "object.decision",
+          "object.thread",
+          "verb.decide",
+          "verb.summarize",
+          "verb.track"
+        ],
+        "frame:travel.plan.itinerary": [
+          "frame.frame_travel.plan.itinerary",
+          "object.route",
+          "object.stay",
+          "object.trip",
+          "verb.book",
+          "verb.itinerary",
+          "verb.plan"
+        ],
+        "frame:weather.monitor": [
+          "frame.frame_weather.monitor",
+          "object.forecast",
+          "object.weather",
+          "verb.alert",
+          "verb.check",
+          "verb.forecast"
+        ],
+        "frame:workops.briefing": [
+          "frame.frame_workops.briefing",
+          "object.meeting",
+          "object.standup",
+          "object.status",
+          "verb.brief",
+          "verb.status",
+          "verb.summarize"
+        ]
+      }
+    }
+  }
+}

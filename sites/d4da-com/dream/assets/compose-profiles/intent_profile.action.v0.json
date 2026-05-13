@@ -1,0 +1,43 @@
+{
+  "profileId": "intent_profile.action.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:action.handoff"
+  ],
+  "activatesByGoalVerbs": [
+    "hand-off",
+    "export",
+    "share"
+  ],
+  "activatesByObjectTypes": [
+    "action",
+    "handoff",
+    "export"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "action.checkout.handoff",
+      "boost": 0.5
+    },
+    {
+      "componentId": "action.message.draft",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "action."
+  },
+  "requiredComponents": [
+    "action.checkout.handoff",
+    "action.message.draft"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "2912507bede5ae89ad4d2a70223243f8a6fa67f99e70b039e677832f9140f5f9"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the action family."
+  }
+}

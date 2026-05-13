@@ -1,0 +1,45 @@
+{
+  "primitiveId": "display.avatar",
+  "version": "0.1.0",
+  "displayName": "Avatar",
+  "description": "Circular avatar.",
+  "tags": [
+    "display"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "9fa72ab84f760ed9ba8e7fde6928e849992b69d3c44042ef609cc134657de5bf"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "src": {
+          "type": "string",
+          "description": "Image source URL.",
+          "default": ""
+        },
+        "initials": {
+          "type": "string",
+          "description": "Fallback initials when no image is available.",
+          "default": ""
+        },
+        "size": {
+          "type": "integer",
+          "description": "Avatar diameter in pixels.",
+          "default": 40,
+          "minimum": 16
+        }
+      }
+    },
+    "defaults": {
+      "src": "",
+      "initials": "",
+      "size": 40
+    }
+  }
+}

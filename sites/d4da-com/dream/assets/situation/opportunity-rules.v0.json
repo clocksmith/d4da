@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "artifactId": "dream.ambient.opportunity-rules.v0",
+  "version": "0.1.0",
+  "thresholds": {
+    "minConfidence": 0.55,
+    "maxOpportunities": 6
+  },
+  "rules": [
+    {
+      "ruleId": "ambient.morning.dashboard.v0",
+      "version": "0.1.0",
+      "enabled": true,
+      "priority": 40,
+      "confidence": 0.66,
+      "microUxRole": "morning_dashboard",
+      "interruptLevel": "passive",
+      "goalTextTemplate": "show a morning dashboard with weather, calendar, commute, and priorities.",
+      "expectedSources": ["situation_frame", "local_time", "personal_state"],
+      "requiredCapabilities": ["Location.Now", "Compute.Run"],
+      "when": {
+        "all": [
+          { "path": "userIntent.present", "op": "eq", "value": false },
+          { "path": "localTime.partOfDay", "op": "eq", "value": "morning" }
+        ]
+      },
+      "reasons": [
+        "part_of_day={localTime.partOfDay}",
+        "home_available={personalState.hasHomeLocation}"
+      ]
+    },
+    {
+      "ruleId": "ambient.weather.plan.v0",
+      "version": "0.1.0",
+      "enabled": true,
+      "priority": 80,
+      "confidence": 0.78,
+      "microUxRole": "weather_aware_plan",
+      "interruptLevel": "suggest",
+      "goalTextTemplate": "show a weather-aware day plan for {environment.weather.condition}, including commute and schedule adjustments.",
+      "expectedSources": ["situation_frame", "weather"],
+      "requiredCapabilities": ["Location.Now", "Compute.Run"],
+      "when": {
+        "all": [
+          { "path": "userIntent.present", "op": "eq", "value": false },
+          { "path": "environment.weather.condition", "op": "in", "values": ["rain", "storm", "snow", "ice", "heat", "smoke"] }
+        ]
+      },
+      "reasons": [
+        "weather={environment.weather.condition}",
+        "temperatureF={environment.weather.temperatureF}"
+      ]
+    },
+    {
+      "ruleId": "ambient.next_event.prepare.v0",
+      "version": "0.1.0",
+      "enabled": true,
+      "priority": 90,
+      "confidence": 0.82,
+      "microUxRole": "event_prep",
+      "interruptLevel": "suggest",
+      "goalTextTemplate": "prepare for {environment.calendar.nextEvent.title}: show timing, materials, travel, and relevant notes.",
+      "expectedSources": ["situation_frame", "calendar"],
+      "requiredCapabilities": ["Compute.Run", "Location.Now"],
+      "when": {
+        "all": [
+          { "path": "userIntent.present", "op": "eq", "value": false },
+          { "path": "environment.calendar.nextEvent.minutesUntilStart", "op": "gte", "value": 0 },
+          { "path": "environment.calendar.nextEvent.minutesUntilStart", "op": "lte", "value": 90 }
+        ]
+      },
+      "reasons": [
+        "next_event={environment.calendar.nextEvent.title}",
+        "minutes_until_start={environment.calendar.nextEvent.minutesUntilStart}"
+      ]
+    },
+    {
+      "ruleId": "ambient.active_canvas.v0",
+      "version": "0.1.0",
+      "enabled": true,
+      "priority": 60,
+      "confidence": 0.7,
+      "microUxRole": "active_artifact_assistant",
+      "interruptLevel": "passive",
+      "goalTextTemplate": "create a focused control surface for the active {activeArtifact.kind}: {activeArtifact.title}.",
+      "expectedSources": ["situation_frame", "active_artifact"],
+      "requiredCapabilities": ["Compute.Run"],
+      "when": {
+        "all": [
+          { "path": "userIntent.present", "op": "eq", "value": false },
+          { "path": "activeArtifact.kind", "op": "exists", "value": true }
+        ]
+      },
+      "reasons": [
+        "active_artifact={activeArtifact.kind}",
+        "title={activeArtifact.title}"
+      ]
+    },
+    {
+      "ruleId": "ambient.evening.plan.v0",
+      "version": "0.1.0",
+      "enabled": true,
+      "priority": 35,
+      "confidence": 0.62,
+      "microUxRole": "evening_planner",
+      "interruptLevel": "passive",
+      "goalTextTemplate": "plan the evening around food, errands, commute, and the next calendar commitment.",
+      "expectedSources": ["situation_frame", "local_time", "personal_state"],
+      "requiredCapabilities": ["Location.Now", "Compute.Run"],
+      "when": {
+        "all": [
+          { "path": "userIntent.present", "op": "eq", "value": false },
+          { "path": "localTime.partOfDay", "op": "eq", "value": "evening" }
+        ]
+      },
+      "reasons": [
+        "part_of_day={localTime.partOfDay}",
+        "favorite_cuisines={personalState.favoriteCuisines}"
+      ]
+    }
+  ]
+}

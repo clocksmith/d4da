@@ -1,0 +1,61 @@
+{
+  "componentId": "chat.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Chat Action Handoff",
+  "role": "action.handoff",
+  "description": "Hands off the chat plan via system notifications, system share, or clipboard for downstream apps.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "chat",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "c10e708b7c9526c9e4014f9fcfd62a46752befe622e949ac4528fc8693d2c186"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "chat.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "chat.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Notify.System",
+      "Share.System",
+      "Clipboard.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "effect:Clipboard.Write",
+    "effect:Notify.System",
+    "effect:Share.System",
+    "namespace:chat",
+    "namespace:handoff",
+    "object:chat",
+    "object:handoff",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:chat",
+    "tag:dream"
+  ]
+}

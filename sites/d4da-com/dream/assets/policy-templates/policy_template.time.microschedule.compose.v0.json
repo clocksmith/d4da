@@ -1,0 +1,177 @@
+{
+  "policyId": "policy_template.time.microschedule.compose.v0",
+  "version": "0.1.0",
+  "modes": {
+    "network": "allowlist",
+    "execution": "interactive"
+  },
+  "allowlists": {
+    "origins": [
+      "${ORIGIN}"
+    ],
+    "storageNamespaces": [
+      "dream",
+      "session",
+      "drafts",
+      "exports",
+      "vault",
+      "demo",
+      "friday",
+      "billsplit",
+      "captions",
+      "news",
+      "weather",
+      "commute",
+      "voicememo",
+      "readlater",
+      "chat",
+      "eventinvite",
+      "briefing",
+      "monitor"
+    ]
+  },
+  "limits": {
+    "maxWriteBytes": 2097152,
+    "maxFetchPerMinute": 240
+  },
+  "rules": [
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.Capture_Audio",
+      "description": "Allow Capture.Audio for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "Capture.Audio"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.Capture_LiveFrames",
+      "description": "Allow Capture.LiveFrames for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "Capture.LiveFrames"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.Capture_Photo",
+      "description": "Allow Capture.Photo for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "Capture.Photo"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.Capture_SpeechRecognize",
+      "description": "Allow Capture.SpeechRecognize for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "Capture.SpeechRecognize"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.Capture_Video",
+      "description": "Allow Capture.Video for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "Capture.Video"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.Compute_Run",
+      "description": "Allow Compute.Run for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "Compute.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.Display_Wake",
+      "description": "Allow Display.Wake for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "Display.Wake"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.File_Pick",
+      "description": "Allow File.Pick for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "File.Pick"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.GPU_Run",
+      "description": "Allow GPU.Run for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "GPU.Run"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.Net_Fetch",
+      "description": "Allow Net.Fetch for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "Net.Fetch"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.OffscreenRender",
+      "description": "Allow OffscreenRender for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "OffscreenRender"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.Store_Read",
+      "description": "Allow Store.Read for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "Store.Read"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.Store_Write",
+      "description": "Allow Store.Write for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "Store.Write"
+      },
+      "action": "allow"
+    },
+    {
+      "ruleId": "frame.frame:time.microschedule.compose.allow.WASM_Run",
+      "description": "Allow WASM.Run for frame frame:time.microschedule.compose.",
+      "when": {
+        "effectType": "WASM.Run"
+      },
+      "action": "allow"
+    }
+  ],
+  "provenance": {
+    "source": "frame-default",
+    "frameId": "frame:time.microschedule.compose",
+    "riskClass": "low",
+    "effectTypes": [
+      "Capture.Audio",
+      "Capture.LiveFrames",
+      "Capture.Photo",
+      "Capture.SpeechRecognize",
+      "Capture.Video",
+      "Compute.Run",
+      "Display.Wake",
+      "File.Pick",
+      "GPU.Run",
+      "Net.Fetch",
+      "OffscreenRender",
+      "Store.Read",
+      "Store.Write",
+      "WASM.Run"
+    ],
+    "intentTypeId": "time.microschedule.compose",
+    "taskFrameHash": {
+      "alg": "sha256",
+      "hex": "6cfb3b119c29254736cc1abe9c1b8d72b6853866bce3b33aa50425bf75fed7c8"
+    }
+  }
+}

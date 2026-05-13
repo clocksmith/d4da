@@ -1,0 +1,55 @@
+{
+  "componentId": "whiteboard.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Whiteboard Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a whiteboard plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "whiteboard",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "0a2cb2d05a79f9e24a2bf4a3e32cc1481ab50d675bb7aa50ba65d74d2c2be5b0"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "whiteboard.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "whiteboard.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:whiteboard",
+    "object:whiteboard",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner",
+    "tag:whiteboard"
+  ]
+}

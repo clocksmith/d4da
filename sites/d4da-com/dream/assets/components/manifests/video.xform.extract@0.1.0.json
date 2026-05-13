@@ -1,0 +1,54 @@
+{
+  "componentId": "video.xform.extract",
+  "version": "0.1.0",
+  "displayName": "Video Extract",
+  "role": "xform.extract",
+  "description": "Extracts structured video signals from collected items.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "video",
+    "xform"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "8b9fa9c22b8c6b94852aad8c30ac504d0330783145d1719ec75e901538f27da9"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "items",
+      "direction": "in",
+      "type": "video.items.v0"
+    },
+    {
+      "portId": "signals",
+      "direction": "out",
+      "type": "video.signals.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run"
+    ]
+  },
+  "partsCovered": [
+    "capability:extract",
+    "capability:xform",
+    "effect:Compute.Run",
+    "namespace:video",
+    "object:video",
+    "role:xform.extract",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:video",
+    "tag:xform"
+  ]
+}

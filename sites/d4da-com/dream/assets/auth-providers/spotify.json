@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "providerId": "spotify",
+  "displayName": "Spotify",
+  "endpoints": {
+    "authorize": "https://accounts.spotify.com/authorize",
+    "token": "https://accounts.spotify.com/api/token",
+    "userinfo": "https://api.spotify.com/v1/me"
+  },
+  "scopesByCapability": {
+    "default": ["user-read-private", "user-read-email"],
+    "library.read": ["user-library-read"],
+    "playlists.read": ["playlist-read-private", "playlist-read-collaborative"],
+    "playback.read": ["user-read-playback-state", "user-read-currently-playing"]
+  },
+  "resources": [
+    {
+      "resourceId": "user.profile",
+      "capability": "default",
+      "fetch": { "method": "GET", "urlTemplate": "https://api.spotify.com/v1/me" }
+    },
+    {
+      "resourceId": "user.playlists",
+      "capability": "playlists.read",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://api.spotify.com/v1/me/playlists",
+        "queryParams": { "limit": "limit", "offset": "offset" }
+      }
+    },
+    {
+      "resourceId": "user.saved-tracks",
+      "capability": "library.read",
+      "fetch": {
+        "method": "GET",
+        "urlTemplate": "https://api.spotify.com/v1/me/tracks",
+        "queryParams": { "limit": "limit", "offset": "offset" }
+      }
+    },
+    {
+      "resourceId": "currently-playing",
+      "capability": "playback.read",
+      "fetch": { "method": "GET", "urlTemplate": "https://api.spotify.com/v1/me/player/currently-playing" }
+    }
+  ]
+}

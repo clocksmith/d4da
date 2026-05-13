@@ -1,0 +1,50 @@
+{
+  "componentId": "source.links.import",
+  "version": "0.1.0",
+  "displayName": "Links Import",
+  "description": "Loads saved links/read-later seeds from local storage.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "links",
+    "source",
+    "local"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "677ce3be52b380fd87415fb83ade80afc6245fb97cbee7dd9438cf1a016eb92a"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "links",
+      "direction": "out",
+      "type": "links.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Read"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "effect:Store.Read",
+    "namespace:import",
+    "namespace:links",
+    "object:import",
+    "object:links",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:links",
+    "tag:local",
+    "tag:source"
+  ]
+}

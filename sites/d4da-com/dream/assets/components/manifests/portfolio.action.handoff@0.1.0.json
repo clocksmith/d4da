@@ -1,0 +1,57 @@
+{
+  "componentId": "portfolio.action.handoff",
+  "version": "0.1.0",
+  "displayName": "Portfolio Action Handoff",
+  "role": "action.handoff",
+  "description": "Prepares a portfolio output artifact from the active plan and performs the selected handoff action.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "portfolio",
+    "action"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "2de83b48d049eccec6dffa6a8d77eabacff424f85680e71f2cc04b9871a0187d"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "plan",
+      "direction": "in",
+      "type": "portfolio.plan.v0"
+    },
+    {
+      "portId": "artifact",
+      "direction": "out",
+      "type": "portfolio.artifact.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Share.Handoff"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:handoff",
+    "capability:share",
+    "effect:Share.Handoff",
+    "namespace:handoff",
+    "namespace:portfolio",
+    "object:handoff",
+    "object:portfolio",
+    "role:action.handoff",
+    "tag:action",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:portfolio"
+  ]
+}

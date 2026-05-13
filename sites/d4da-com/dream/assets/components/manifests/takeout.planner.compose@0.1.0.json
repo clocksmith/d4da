@@ -1,0 +1,58 @@
+{
+  "componentId": "takeout.planner.compose",
+  "version": "0.1.0",
+  "displayName": "Takeout Planner Compose",
+  "role": "planner.compose",
+  "description": "Composes a takeout plan from ranked candidates and saves plan state.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "takeout",
+    "planner"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "ea9adebad7042cf48598e632522be35649c000e29fcd4d144508a71936e815d6"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "ranked",
+      "direction": "in",
+      "type": "takeout.ranked.v0"
+    },
+    {
+      "portId": "plan",
+      "direction": "out",
+      "type": "takeout.plan.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:compose",
+    "capability:plan",
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:takeout",
+    "object:takeout",
+    "role:planner.compose",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:planner",
+    "tag:takeout"
+  ]
+}

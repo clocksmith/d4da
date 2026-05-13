@@ -1,0 +1,71 @@
+{
+  "profileId": "intent_profile.media.podcast.consume.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:media.podcast.consume"
+  ],
+  "activatesByGoalVerbs": [
+    "listen",
+    "play",
+    "queue"
+  ],
+  "activatesByObjectTypes": [
+    "audio",
+    "episode",
+    "podcast"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "podcast.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "podcast.xform.score",
+      "boost": 0.465
+    },
+    {
+      "componentId": "podcast.source.collect",
+      "boost": 0.43
+    },
+    {
+      "componentId": "commute.xform.extract",
+      "boost": 0.395
+    },
+    {
+      "componentId": "couplesnight.xform.extract",
+      "boost": 0.36
+    },
+    {
+      "componentId": "dailybriefing.xform.extract",
+      "boost": 0.325
+    },
+    {
+      "componentId": "personalfeed.xform.extract",
+      "boost": 0.29
+    },
+    {
+      "componentId": "physicssandbox.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "podcast."
+    ]
+  },
+  "requiredComponents": [
+    "podcast.xform.extract",
+    "podcast.xform.score",
+    "podcast.source.collect",
+    "commute.xform.extract"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "b92f82ec996f92e917d96cb5c85f56fb3a4051f6cc4e2dbc7ff8ea25a1b3cdcd"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:media.podcast.consume; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

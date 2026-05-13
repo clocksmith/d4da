@@ -1,0 +1,58 @@
+{
+  "componentId": "xform.transcript.summarize",
+  "version": "0.1.0",
+  "displayName": "Transcript Summarize",
+  "description": "Summarizes transcript segments into compact briefs and persists the result.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "transcript",
+    "summary"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "a74ffc3ea52981fe60132e511391ca1a71a742c6602cceed305b52d18a88880b"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "transcript",
+      "direction": "in",
+      "type": "transcript.v0"
+    },
+    {
+      "portId": "summary",
+      "direction": "out",
+      "type": "summary.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:summarize",
+    "namespace:transcript",
+    "object:summarize",
+    "object:transcript",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:summary",
+    "tag:transcript",
+    "tag:xform"
+  ]
+}

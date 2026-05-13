@@ -1,0 +1,52 @@
+{
+  "profileId": "intent_profile.stories.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:stories.compose"
+  ],
+  "activatesByGoalVerbs": [
+    "write",
+    "tell",
+    "narrate"
+  ],
+  "activatesByObjectTypes": [
+    "story",
+    "narrative",
+    "draft"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "stories.source.collect",
+      "boost": 0.5
+    },
+    {
+      "componentId": "stories.xform.extract",
+      "boost": 0.5
+    },
+    {
+      "componentId": "stories.planner.compose",
+      "boost": 0.5
+    }
+  ],
+  "namespacePreferences": {
+    "requiredPrefix": "stories.",
+    "excludedComponentIds": [
+      "action.checkout.handoff",
+      "action.message.draft"
+    ]
+  },
+  "requiredComponents": [
+    "stories.source.collect",
+    "stories.xform.extract",
+    "stories.planner.compose"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "4009dada9fe8eabc3410393f476826de1237fa043b64aa349d7d07e56cc04d9f"
+    },
+    "version": "v0",
+    "notes": "Activates by goalVerbs/objectTypes for the stories family. Compose-time injection only."
+  }
+}

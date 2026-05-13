@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "caseId": "ip_004_budget_trip_with_alerts",
+  "controls": {
+    "density": 0.52,
+    "layoutBias": "focus",
+    "tone": "neutral",
+    "interactionLevel": "medium",
+    "latencyBudgetMs": 1400,
+    "riskStrictness": "balanced"
+  },
+  "atoms": [
+    {
+      "atomId": "goal.travel_budget",
+      "probability": 0.91
+    },
+    {
+      "atomId": "goal.price_alert",
+      "probability": 0.9
+    },
+    {
+      "atomId": "domain.travel",
+      "probability": 0.88
+    }
+  ],
+  "capabilityRequirements": [
+    {
+      "effectType": "Compute.Run",
+      "required": true,
+      "weight": 0.86
+    },
+    {
+      "effectType": "Net.Fetch",
+      "required": true,
+      "weight": 0.9
+    },
+    {
+      "effectType": "Notify",
+      "required": true,
+      "weight": 0.87
+    },
+    {
+      "effectType": "Store.Write",
+      "required": true,
+      "weight": 0.84
+    }
+  ],
+  "uncertainty": {
+    "intent": 0.17,
+    "capability": 0.16,
+    "overall": 0.17
+  },
+  "semanticFeatures": {
+    "dim": 8
+  },
+  "provenance": {
+    "iphModelId": "iph.golden.v0.case004",
+    "iphInference": {
+      "mode": "linear_single_pass",
+      "samplerType": "none",
+      "scheduleType": "none",
+      "steps": 1
+    },
+    "promptHash": {
+      "alg": "sha256",
+      "hex": "4444444444444444444444444444444444444444444444444444444444444444"
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "profileId": "intent_profile.weather.monitor.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:weather.monitor"
+  ],
+  "activatesByGoalVerbs": [
+    "alert",
+    "check",
+    "forecast"
+  ],
+  "activatesByObjectTypes": [
+    "forecast",
+    "weather"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "source.weather.fetch",
+      "boost": 0.5
+    },
+    {
+      "componentId": "weather.source.collect",
+      "boost": 0.465
+    },
+    {
+      "componentId": "weather.xform.extract",
+      "boost": 0.43
+    },
+    {
+      "componentId": "weather.xform.score",
+      "boost": 0.395
+    },
+    {
+      "componentId": "captions.source.collect",
+      "boost": 0.36
+    },
+    {
+      "componentId": "couplesnight.source.collect",
+      "boost": 0.325
+    },
+    {
+      "componentId": "creator.source.collect",
+      "boost": 0.29
+    },
+    {
+      "componentId": "crm.source.collect",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "weather."
+    ]
+  },
+  "requiredComponents": [
+    "source.weather.fetch",
+    "weather.source.collect",
+    "weather.xform.extract",
+    "weather.xform.score"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "10b736237d402f364048c3db868b45cf4154ee58347b793a45c33ecf3e5589b6"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:weather.monitor; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

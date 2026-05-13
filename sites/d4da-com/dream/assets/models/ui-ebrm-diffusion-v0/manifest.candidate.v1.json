@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "modelId": "ui-ebrm-diffusion-v0",
+  "candidateOf": "ui-ebrm-diffusion-v0",
+  "candidateLabel": "v1",
+  "createdAt": "2026-05-09T00:00:00.000Z",
+  "productionModelHash": "07c62fe10a992a6f591f7484b0c59dcd7d347b6b2275b590ffa82de79372ad5f",
+  "training": {
+    "script": "scripts/train-ui-ebrm.js",
+    "corpus": "assets/training/ui-ebrm/corpus.merged.v1.json",
+    "pairs": 66510,
+    "epochs": 200,
+    "trainMSE": 0.011491,
+    "valMSE": 0.011362,
+    "trainR2": 0.2049,
+    "valR2": 0.21,
+    "featureSpaceVersion": "v1"
+  },
+  "candidateFileHash": "73ab3750251a160ca9879b640944e34740a9c55f6fddf31acd395669760e044f",
+  "candidateWeightsHash": "ffa1f71ebfc51e730d36da1cee394295125ab2105abd7236565c9a8ae7b2adcb"
+}

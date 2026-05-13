@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "modelType": "ui-ebrm-linear",
+  "modelId": "dream-ui-ebrm-diffusion-v0",
+  "createdAt": "2026-05-09T17:34:28.606Z",
+  "featureNames": [
+    "bindingValidityRatio",
+    "branchingFactor",
+    "dataPrimitiveRatio",
+    "depth",
+    "displayPrimitiveRatio",
+    "feedbackPrimitiveRatio",
+    "inputPrimitiveRatio",
+    "interactionCount",
+    "layoutPrimitiveRatio",
+    "leafCount",
+    "nodeCount",
+    "readingFlowScore",
+    "textPrimitiveRatio",
+    "visualBalance"
+  ],
+  "weights": {
+    "global": [
+      0.349853352,
+      -0.011171224,
+      0.151306951,
+      -0.022534101,
+      -0.214115125,
+      0.193989277,
+      -0.123463149,
+      0.000818552,
+      -0.340786457,
+      0.000378981,
+      -0.000205578,
+      0.518084543,
+      0.188228976,
+      -0.263732053
+    ],
+    "local": [
+      0.209912011,
+      -0.006702735,
+      0.090784171,
+      -0.013520461,
+      -0.128469075,
+      0.116393566,
+      -0.07407789,
+      0.000491131,
+      -0.204471874,
+      0.000227389,
+      -0.000123347,
+      0.310850726,
+      0.112937386,
+      -0.158239232
+    ]
+  },
+  "bias": {
+    "global": 0.232215324,
+    "local": 0.139329194
+  },
+  "normalization": {
+    "mean": [
+      0.905902001,
+      2.669218168,
+      0.075556393,
+      2.346938776,
+      0.041110014,
+      0.032884768,
+      0.132116007,
+      2.746938776,
+      0.346640872,
+      9.314285714,
+      14.632653061,
+      0.968353407,
+      0.259388452,
+      0.881800182
+    ],
+    "std": [
+      0.259490822,
+      1.074226605,
+      0.119597225,
+      1.481188442,
+      0.074500863,
+      0.064355663,
+      0.14319385,
+      4.168056467,
+      0.144386683,
+      12.245582294,
+      20.149131624,
+      0.095095929,
+      0.187580648,
+      0.115200415
+    ]
+  },
+  "training": {
+    "corpus": "/home/x/deco/dream/assets/training/ui-ebrm/corpus.v0.json",
+    "params": {
+      "epochs": 100,
+      "learningRate": 0.01,
+      "l2": 0.001,
+      "seed": 42,
+      "trainRatio": 0.8
+    },
+    "split": {
+      "totalPairs": 245,
+      "trainPairs": 195,
+      "valPairs": 50
+    },
+    "metrics": {
+      "train": {
+        "mse": 0.019019,
+        "r2": 0.531109
+      },
+      "val": {
+        "mse": 0.029152,
+        "r2": 0.515298
+      },
+      "fixedSlice": {
+        "pairCount": 25,
+        "mse": 0.035636,
+        "r2": 0.471588,
+        "manifestPath": "assets/training/ui-ebrm/eval/frozen-slice.v0.json",
+        "jsonlSha256": "77a0010b30f6fca21619e8002f3d3f0d21af96609916ab6a8520c198d3e45276"
+      }
+    },
+    "history": [
+      {
+        "epoch": 0,
+        "trainMSE": 0.601674,
+        "valMSE": 0.600162,
+        "trainR2": -13.833578,
+        "valR2": -8.978577
+      },
+      {
+        "epoch": 10,
+        "trainMSE": 0.396074,
+        "valMSE": 0.40361,
+        "trainR2": -8.764741,
+        "valR2": -5.710623
+      },
+      {
+        "epoch": 20,
+        "trainMSE": 0.2652,
+        "valMSE": 0.277172,
+        "trainR2": -5.538196,
+        "valR2": -3.60839
+      },
+      {
+        "epoch": 30,
+        "trainMSE": 0.179264,
+        "valMSE": 0.192908,
+        "trainR2": -3.419541,
+        "valR2": -2.20738
+      },
+      {
+        "epoch": 40,
+        "trainMSE": 0.122362,
+        "valMSE": 0.136178,
+        "trainR2": -2.016705,
+        "valR2": -1.264159
+      },
+      {
+        "epoch": 50,
+        "trainMSE": 0.084541,
+        "valMSE": 0.097834,
+        "trainR2": -1.084262,
+        "valR2": -0.626634
+      },
+      {
+        "epoch": 60,
+        "trainMSE": 0.059335,
+        "valMSE": 0.071865,
+        "trainR2": -0.462823,
+        "valR2": -0.194868
+      },
+      {
+        "epoch": 70,
+        "trainMSE": 0.042498,
+        "valMSE": 0.054257,
+        "trainR2": -0.047736,
+        "valR2": 0.097892
+      },
+      {
+        "epoch": 80,
+        "trainMSE": 0.031229,
+        "valMSE": 0.042309,
+        "trainR2": 0.230075,
+        "valR2": 0.296542
+      },
+      {
+        "epoch": 90,
+        "trainMSE": 0.023673,
+        "valMSE": 0.034199,
+        "trainR2": 0.416362,
+        "valR2": 0.43139
+      },
+      {
+        "epoch": 99,
+        "trainMSE": 0.019019,
+        "valMSE": 0.029152,
+        "trainR2": 0.531109,
+        "valR2": 0.515298
+      }
+    ],
+    "featuresVersion": "v1",
+    "topWeights": [
+      {
+        "name": "readingFlowScore",
+        "weight": 0.518084543
+      },
+      {
+        "name": "bindingValidityRatio",
+        "weight": 0.349853352
+      },
+      {
+        "name": "layoutPrimitiveRatio",
+        "weight": -0.340786457
+      },
+      {
+        "name": "visualBalance",
+        "weight": -0.263732053
+      },
+      {
+        "name": "displayPrimitiveRatio",
+        "weight": -0.214115125
+      },
+      {
+        "name": "feedbackPrimitiveRatio",
+        "weight": 0.193989277
+      },
+      {
+        "name": "textPrimitiveRatio",
+        "weight": 0.188228976
+      },
+      {
+        "name": "dataPrimitiveRatio",
+        "weight": 0.151306951
+      },
+      {
+        "name": "inputPrimitiveRatio",
+        "weight": -0.123463149
+      },
+      {
+        "name": "depth",
+        "weight": -0.022534101
+      }
+    ]
+  },
+  "modelHash": {
+    "alg": "sha256",
+    "hex": "5a7ba6a5ad08081d639cb5718c61f90536c1d914a3e8c25361ead789c84b83af"
+  }
+}

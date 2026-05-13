@@ -1,0 +1,64 @@
+{
+  "componentId": "state.crm.followup",
+  "version": "0.1.0",
+  "displayName": "CRM Follow-ups",
+  "description": "Maintains follow-up queue/state for contacts and emits reminder-ready followups.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "state",
+    "crm",
+    "followup"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "c145ad2cf9862272b240517ca061d2d1cfeeab1eab798bbde51f8e8f30275763"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "contacts",
+      "direction": "in",
+      "type": "contacts.v0"
+    },
+    {
+      "portId": "notes",
+      "direction": "in",
+      "type": "notes.v0"
+    },
+    {
+      "portId": "followups",
+      "direction": "out",
+      "type": "followups.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Store.Write",
+      "Notify"
+    ]
+  },
+  "partsCovered": [
+    "capability:action",
+    "capability:notify",
+    "capability:state",
+    "effect:Notify",
+    "effect:Store.Write",
+    "namespace:crm",
+    "namespace:followup",
+    "object:crm",
+    "object:followup",
+    "tag:breadth_core",
+    "tag:crm",
+    "tag:dream",
+    "tag:followup",
+    "tag:state"
+  ]
+}

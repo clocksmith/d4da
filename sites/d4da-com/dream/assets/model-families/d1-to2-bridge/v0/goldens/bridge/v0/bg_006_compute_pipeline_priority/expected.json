@@ -1,0 +1,23 @@
+{
+  "topCandidateId": "expense.pipeline@0.1.0",
+  "candidateOrder": [
+    "expense.pipeline@0.1.0",
+    "remote.fetcher@0.1.0",
+    "notes.local@0.1.0"
+  ],
+  "poolCount": 3,
+  "goldSeedSet": [
+    "expense.pipeline@0.1.0",
+    "remote.fetcher@0.1.0"
+  ],
+  "seedConstraints": {
+    "schemaVersion": 1,
+    "strategy": "topk_min_score",
+    "topK": 4,
+    "minScore": 0.5,
+    "stages": ["bridge"]
+  },
+  "provenanceSampling": {
+    "mode": "linear_single_pass"
+  }
+}

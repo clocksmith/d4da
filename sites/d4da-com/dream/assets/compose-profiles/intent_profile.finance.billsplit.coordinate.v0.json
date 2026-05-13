@@ -1,0 +1,72 @@
+{
+  "profileId": "intent_profile.finance.billsplit.coordinate.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:finance.billsplit.coordinate"
+  ],
+  "activatesByGoalVerbs": [
+    "divide",
+    "share",
+    "split"
+  ],
+  "activatesByObjectTypes": [
+    "bill",
+    "expense",
+    "receipt",
+    "tab"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "billsplit.action.handoff",
+      "boost": 0.5
+    },
+    {
+      "componentId": "billsplit.source.collect",
+      "boost": 0.465
+    },
+    {
+      "componentId": "billsplit.xform.extract",
+      "boost": 0.43
+    },
+    {
+      "componentId": "billsplit.xform.score",
+      "boost": 0.395
+    },
+    {
+      "componentId": "eventinvite.source.collect",
+      "boost": 0.36
+    },
+    {
+      "componentId": "news.action.handoff",
+      "boost": 0.325
+    },
+    {
+      "componentId": "voicememo.source.collect",
+      "boost": 0.29
+    },
+    {
+      "componentId": "billsplit.state.track",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "billsplit."
+    ]
+  },
+  "requiredComponents": [
+    "billsplit.action.handoff",
+    "billsplit.source.collect",
+    "billsplit.xform.extract",
+    "billsplit.xform.score"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "ae31b6aed98f0834d605ae46b73ce01c174e2c82b3f25350c5c43434553d3063"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:finance.billsplit.coordinate; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

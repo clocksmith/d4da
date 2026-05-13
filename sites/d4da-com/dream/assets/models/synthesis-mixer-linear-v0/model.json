@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "modelType": "synthesis-mixer-linear",
+  "modelId": "dream-synthesis-mixer-linear-v0",
+  "createdAt": "2026-02-13T22:34:08.088Z",
+  "featureIds": [
+    "op_seed_mutate",
+    "op_seed_merge",
+    "op_seed_specialize",
+    "seed_score",
+    "aux_seed_score",
+    "seed_rank_norm",
+    "intent_density",
+    "intent_latency_norm",
+    "intent_interaction_norm",
+    "intent_risk_norm",
+    "policy_network_deny",
+    "policy_network_allowlist",
+    "env_supports_net_fetch",
+    "seed_effect_count_norm",
+    "seed_port_count_norm",
+    "same_namespace_merge",
+    "seed_is_synth",
+    "aux_is_synth"
+  ],
+  "weights": [
+    1.05559227,
+    -2.213519761,
+    1.057841392,
+    8.564979414,
+    -2.545547725,
+    0.136186845,
+    -5.091892218,
+    -3.118431437,
+    -0.407055028,
+    -0.159122374,
+    -0.363597749,
+    0.26351165,
+    -0.100086099,
+    6.184750964,
+    9.392209472,
+    0.07327859,
+    0,
+    0
+  ],
+  "bias": -3.083027648,
+  "minScore": 0.45,
+  "maxCandidates": 8,
+  "training": {
+    "datasetIds": [
+      "creative-invite-export",
+      "friday-night",
+      "group-plans",
+      "offline-subway-feed",
+      "show-my-data",
+      "thread-to-decisions",
+      "travel-itinerary",
+      "universal-feed"
+    ],
+    "rowCount": 22600,
+    "params": {
+      "epochs": 140,
+      "learningRate": 0.05,
+      "l2": 0.0001,
+      "seed": 42,
+      "topSeeds": 8,
+      "mergeSeeds": 4
+    },
+    "labelRate": 0.831858,
+    "metrics": {
+      "accuracy": 0.880619,
+      "precision": 0.93533,
+      "recall": 0.920106,
+      "tp": 17298,
+      "fp": 1196,
+      "tn": 2604,
+      "fn": 1502
+    },
+    "history": [
+      {
+        "epoch": 129,
+        "loss": 0.23412265126046206,
+        "accuracy": 0.8873008849557522
+      },
+      {
+        "epoch": 130,
+        "loss": 0.23457332862900607,
+        "accuracy": 0.8871238938053098
+      },
+      {
+        "epoch": 131,
+        "loss": 0.234729381474482,
+        "accuracy": 0.8864601769911504
+      },
+      {
+        "epoch": 132,
+        "loss": 0.2345368675623266,
+        "accuracy": 0.886283185840708
+      },
+      {
+        "epoch": 133,
+        "loss": 0.23441105970358855,
+        "accuracy": 0.8860619469026548
+      },
+      {
+        "epoch": 134,
+        "loss": 0.23451194183462745,
+        "accuracy": 0.8870353982300885
+      },
+      {
+        "epoch": 135,
+        "loss": 0.23421400347040178,
+        "accuracy": 0.8875221238938054
+      },
+      {
+        "epoch": 136,
+        "loss": 0.23437395983751308,
+        "accuracy": 0.8896902654867257
+      },
+      {
+        "epoch": 137,
+        "loss": 0.2341443752683604,
+        "accuracy": 0.8860619469026548
+      },
+      {
+        "epoch": 138,
+        "loss": 0.23460322771814301,
+        "accuracy": 0.8878761061946903
+      },
+      {
+        "epoch": 139,
+        "loss": 0.2338325729263022,
+        "accuracy": 0.886283185840708
+      },
+      {
+        "epoch": 140,
+        "loss": 0.23425946729091937,
+        "accuracy": 0.8861504424778761
+      }
+    ]
+  },
+  "modelHash": {
+    "alg": "sha256",
+    "hex": "60962129abced21b520efb98e3a0a5d83e5c772e005c2ef8fd75ad48397bb2e2"
+  }
+}

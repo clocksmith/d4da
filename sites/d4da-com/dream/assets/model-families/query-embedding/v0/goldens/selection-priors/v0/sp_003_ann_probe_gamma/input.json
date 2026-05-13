@@ -1,0 +1,35 @@
+{
+  "intentText": "find gamma candidate",
+  "nowIso": "2026-02-24T10:02:00.000Z",
+  "policy": { "modes": { "execution": "interactive", "network": "allow" } },
+  "envCaps": { "supportedEffectTypes": ["Compute.Run", "Store.Write"] },
+  "topK": 3,
+  "rerankTopK": 3,
+  "retrievalMode": "ann",
+  "queryEmbedding": [0, 1],
+  "indexEmbeddingRows": {
+    "alpha.component@0.1.0": [0.99, 0.01],
+    "beta.component@0.1.0": [0.85, 0.15],
+    "gamma.component@0.1.0": [0.1, 0.9]
+  },
+  "rerankEmbeddings": {
+    "alpha": [0.8, 0.2],
+    "beta": [0.98, 0.02],
+    "gamma": [0.2, 0.8]
+  },
+  "ann": {
+    "scheme": "centroid_ivf_v0",
+    "probeCount": 1,
+    "centroids": [[1, 0], [0, 1]],
+    "lists": [
+      {
+        "centroidIndex": 0,
+        "candidateIds": ["alpha.component@0.1.0", "beta.component@0.1.0"]
+      },
+      {
+        "centroidIndex": 1,
+        "candidateIds": ["gamma.component@0.1.0"]
+      }
+    ]
+  }
+}

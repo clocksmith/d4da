@@ -1,0 +1,42 @@
+{
+  "componentId": "digest.viewer",
+  "version": "0.1.0",
+  "displayName": "Digest Viewer",
+  "description": "Displays a ranked digest with follow-up suggestions and filters.",
+  "tags": [
+    "dream",
+    "universal-feed",
+    "ui"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "e837c02a856c7442322e37ed8f02d05e3749e7242108eb14e47f301bdb85342f"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "digest",
+      "direction": "in",
+      "type": "digest.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": []
+  },
+  "partsCovered": [
+    "namespace:digest",
+    "namespace:viewer",
+    "object:digest",
+    "object:viewer",
+    "tag:dream",
+    "tag:ui",
+    "tag:universal_feed"
+  ]
+}

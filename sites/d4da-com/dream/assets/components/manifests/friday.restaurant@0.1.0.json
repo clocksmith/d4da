@@ -1,0 +1,59 @@
+{
+  "componentId": "friday.restaurant",
+  "version": "0.1.0",
+  "displayName": "Restaurant Picker",
+  "description": "Reads live restaurant options through Provider.Read web data contract and persists the selected restaurant to storage.",
+  "tags": [
+    "dream",
+    "friday-night",
+    "live-data"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "15d7e188477cb63f0aa94c8ef2a09e01818d6a02b7b60b49a7ffec527b1cf4c1"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "selection",
+      "direction": "out",
+      "type": "venue.v0"
+    },
+    {
+      "portId": "time",
+      "direction": "out",
+      "type": "timeslot.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Location.Now",
+      "Net.Fetch",
+      "Provider.Read",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:collect",
+    "capability:location",
+    "capability:state",
+    "effect:Location.Now",
+    "effect:Net.Fetch",
+    "effect:Provider.Read",
+    "effect:Store.Write",
+    "namespace:friday",
+    "namespace:restaurant",
+    "object:friday",
+    "object:restaurant",
+    "tag:dream",
+    "tag:friday_night",
+    "tag:live_data"
+  ]
+}

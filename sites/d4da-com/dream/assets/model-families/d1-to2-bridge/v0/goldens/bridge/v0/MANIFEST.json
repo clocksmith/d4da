@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "bridge-goldens.v0",
+  "version": "v0",
+  "updatedAt": "2026-02-24",
+  "totalCases": 7,
+  "cases": [
+    {
+      "caseId": "bg_001_linear_invite_priority",
+      "description": "Linear bridge model prioritizes invite editor candidate under write/patch requirements.",
+      "inputPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_001_linear_invite_priority/input.json",
+      "expectedPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_001_linear_invite_priority/expected.json"
+    },
+    {
+      "caseId": "bg_002_linear_fetch_priority",
+      "description": "Linear bridge model prioritizes fetch-capable candidate when policy allows network.",
+      "inputPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_002_linear_fetch_priority/input.json",
+      "expectedPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_002_linear_fetch_priority/expected.json"
+    },
+    {
+      "caseId": "bg_003_diffusion_provenance_lock",
+      "description": "Diffusion bridge inference emits stable per-row diffusion provenance hashes.",
+      "inputPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_003_diffusion_provenance_lock/input.json",
+      "expectedPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_003_diffusion_provenance_lock/expected.json"
+    },
+    {
+      "caseId": "bg_004_network_deny_fetch_penalty",
+      "description": "Linear bridge ranking penalizes fetch-heavy candidates when policy is network deny.",
+      "inputPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_004_network_deny_fetch_penalty/input.json",
+      "expectedPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_004_network_deny_fetch_penalty/expected.json"
+    },
+    {
+      "caseId": "bg_005_minscore_fallback_seed",
+      "description": "When no candidate meets minScore, fallback seed remains deterministic.",
+      "inputPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_005_minscore_fallback_seed/input.json",
+      "expectedPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_005_minscore_fallback_seed/expected.json"
+    },
+    {
+      "caseId": "bg_006_compute_pipeline_priority",
+      "description": "Linear bridge prioritizes compute-run + store-write pipelines over fetch-heavy alternatives under network deny.",
+      "inputPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_006_compute_pipeline_priority/input.json",
+      "expectedPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_006_compute_pipeline_priority/expected.json"
+    },
+    {
+      "caseId": "bg_007_diffusion_notify_priority",
+      "description": "Diffusion bridge preserves deterministic notify-first ranking and per-row diffusion provenance under allowlist mode.",
+      "inputPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_007_diffusion_notify_priority/input.json",
+      "expectedPath": "assets/model-families/d1-to2-bridge/v0/goldens/bridge/v0/bg_007_diffusion_notify_priority/expected.json"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "profileId": "intent_profile.communication.chat.draft.v0",
+  "schemaVersion": 1,
+  "activatesByFrameIds": [
+    "frame:communication.chat.draft"
+  ],
+  "activatesByGoalVerbs": [
+    "draft",
+    "reply",
+    "respond"
+  ],
+  "activatesByObjectTypes": [
+    "chat",
+    "message",
+    "reply",
+    "thread"
+  ],
+  "componentBoosts": [
+    {
+      "componentId": "chat.action.handoff",
+      "boost": 0.5
+    },
+    {
+      "componentId": "chat.source.collect",
+      "boost": 0.465
+    },
+    {
+      "componentId": "chat.xform.extract",
+      "boost": 0.43
+    },
+    {
+      "componentId": "eventinvite.action.handoff",
+      "boost": 0.395
+    },
+    {
+      "componentId": "livefeed.action.handoff",
+      "boost": 0.36
+    },
+    {
+      "componentId": "chat.state.track",
+      "boost": 0.325
+    },
+    {
+      "componentId": "billsplit.action.handoff",
+      "boost": 0.29
+    },
+    {
+      "componentId": "billsplit.xform.extract",
+      "boost": 0.255
+    }
+  ],
+  "namespacePreferences": {
+    "allowedPrefixes": [
+      "chat."
+    ]
+  },
+  "requiredComponents": [
+    "chat.action.handoff",
+    "chat.source.collect",
+    "chat.xform.extract",
+    "eventinvite.action.handoff"
+  ],
+  "paramDefaults": [],
+  "provenance": {
+    "sourceHash": {
+      "alg": "sha256",
+      "hex": "7487294ac71db1477f0aa145ce5b17fba1c5d0a84590a91aa0b1bb955cb2bb2f"
+    },
+    "version": "v0",
+    "notes": "Activated by frame:communication.chat.draft; generated from task-frame componentRefs and intent vocabulary."
+  }
+}

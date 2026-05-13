@@ -1,0 +1,56 @@
+{
+  "componentId": "xform.habit.score",
+  "version": "0.1.0",
+  "displayName": "Habit Score",
+  "description": "Scores habit consistency from journal/notes signals and stores metric snapshots.",
+  "tags": [
+    "dream",
+    "breadth-core",
+    "xform",
+    "habit",
+    "metrics"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "7ca130927dcb388f5127809e26c3983a562f57992a5efb0e2243af587412b5ae"
+    },
+    "entry": "index.js",
+    "assets": []
+  },
+  "ports": [
+    {
+      "portId": "journal",
+      "direction": "in",
+      "type": "notes.v0"
+    },
+    {
+      "portId": "metrics",
+      "direction": "out",
+      "type": "habit.metrics.v0"
+    }
+  ],
+  "params": {
+    "schema": {},
+    "defaults": {}
+  },
+  "effects": {
+    "envelope": [
+      "Compute.Run",
+      "Store.Write"
+    ]
+  },
+  "partsCovered": [
+    "capability:state",
+    "capability:xform",
+    "effect:Compute.Run",
+    "effect:Store.Write",
+    "namespace:habit",
+    "object:habit",
+    "tag:breadth_core",
+    "tag:dream",
+    "tag:habit",
+    "tag:metrics",
+    "tag:xform"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "primitiveId": "text.heading",
+  "version": "0.1.0",
+  "displayName": "Heading",
+  "description": "Heading text.",
+  "tags": [
+    "typography"
+  ],
+  "bundle": {
+    "bundleHash": {
+      "alg": "sha256",
+      "hex": "6a737616a95485c5f88f5e33cf9fd474d9de8d5d2ac25dbbb8e0a07dcf82ece1"
+    },
+    "entry": "index.js"
+  },
+  "params": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "type": "integer",
+          "description": "Heading level (1-6).",
+          "default": 2,
+          "minimum": 1,
+          "maximum": 6
+        },
+        "text": {
+          "type": "string",
+          "description": "Heading content.",
+          "default": ""
+        }
+      }
+    },
+    "defaults": {
+      "level": 2,
+      "text": ""
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ouroboros.dev/schemas/intent-revision.json",
+  "title": "IntentRevision",
+  "description": "Monotonic per-session revision of a typed intent. Every speculative artifact produced during typing carries an IntentRevision reference so downstream work can be cancelled, invalidated, or reused when the intent changes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sessionId",
+    "revision",
+    "intentText",
+    "intentTextHash",
+    "policyHash",
+    "envCapsHash",
+    "createdAt"
+  ],
+  "properties": {
+    "sessionId": { "type": "string", "minLength": 4 },
+    "revision": { "type": "integer", "minimum": 0 },
+    "intentText": { "type": "string" },
+    "intentTextHash": { "$ref": "#/$defs/hashRef" },
+    "policyHash": { "$ref": "#/$defs/hashRef" },
+    "envCapsHash": { "$ref": "#/$defs/hashRef" },
+    "userPriorHash": { "$ref": "#/$defs/hashRef" },
+    "situationFrameHash": { "$ref": "#/$defs/hashRef" },
+    "opportunityHash": { "$ref": "#/$defs/hashRef" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "parentRevision": { "type": "integer", "minimum": 0 }
+  },
+  "$defs": {
+    "hashRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "hex"],
+      "properties": {
+        "alg": { "type": "string", "enum": ["sha256"] },
+        "hex": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}
