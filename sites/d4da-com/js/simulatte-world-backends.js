@@ -1112,7 +1112,57 @@
     }
   }
 
+  class SceneCanvasFallbackRenderer {
+    constructor(canvasEl) {
+      this.canvas = canvasEl;
+      this.ctx = null;
+      this.capability = 'fallback';
+    }
+
+    initialize() {
+      this.ctx = this.canvas.getContext('2d');
+      return Boolean(this.ctx);
+    }
+
+    resize() {
+      // Canvas dimensions are owned by the runtime resize path.
+    }
+
+    draw(frame) {
+      if (!this.ctx) return;
+      const width = this.canvas.width;
+      const height = this.canvas.height;
+      const ctx = this.ctx;
+      const theme = frame?.clearColor || [0.04, 0.04, 0.06];
+      const r = Math.round(theme[0] * 255);
+      const g = Math.round(theme[1] * 255);
+      const b = Math.round(theme[2] * 255);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      const gradient = ctx.createLinearGradient(0, 0, 0, height);
+      gradient.addColorStop(0, `rgb(${r}, ${g}, ${b})`);
+      gradient.addColorStop(1, 'rgb(5, 6, 10)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = Math.max(1, width * 0.001);
+      for (let i = 0; i < 10; i += 1) {
+        const y = height * (0.36 + i * 0.045);
+        ctx.beginPath();
+        ctx.moveTo(width * 0.12, y);
+        ctx.bezierCurveTo(width * 0.34, y - height * 0.012, width * 0.66, y + height * 0.012, width * 0.88, y);
+        ctx.stroke();
+      }
+    }
+  }
+
   async function canUseWebGPU() {
+    const capabilityProbe = window.D4DACanvasCapabilities;
+    if (capabilityProbe && typeof capabilityProbe.probe === 'function') {
+      const caps = await capabilityProbe.probe();
+      return Boolean(caps.webgpuDevice && caps.webgpuContext);
+    }
+
     if (typeof navigator === 'undefined' || !navigator.gpu || typeof document === 'undefined') {
       return false;
     }
@@ -1161,6 +1211,11 @@
     }
     if (preferredCapability === 'webgl') {
       throw new Error('Requested WebGL renderer could not be initialized for the D4DA world.');
+    }
+
+    const fallbackRenderer = new SceneCanvasFallbackRenderer(canvasEl);
+    if (fallbackRenderer.initialize()) {
+      return fallbackRenderer;
     }
 
     throw new Error('Neither WebGPU nor WebGL could be initialized for the D4DA world.');

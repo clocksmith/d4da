@@ -47,8 +47,41 @@ async function isXRSupported(mode) {
   }
 }
 
+function probeHtmlInCanvas() {
+  const out = {
+    html_canvas_2d: false,
+    html_canvas_webgl: false,
+    html_canvas_webgpu: false,
+  };
+
+  try {
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    out.html_canvas_2d =
+      typeof ctx?.drawElementImage === "function" &&
+      typeof canvas.requestPaint === "function";
+  } catch {
+    // ignore
+  }
+
+  try {
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    out.html_canvas_webgl =
+      Boolean(gl) &&
+      typeof gl.texElementImage2D === "function" &&
+      typeof canvas.requestPaint === "function" &&
+      typeof canvas.getElementTransform === "function";
+  } catch {
+    // ignore
+  }
+
+  return out;
+}
+
 export async function probeWebGPU() {
   const out = {
+    ...probeHtmlInCanvas(),
     webgpu_api: false,
     adapter_obtained: false,
     device_obtained: false,
@@ -124,6 +157,13 @@ export async function probeWebGPU() {
           const compatLikely =
             !hasCoreFeatures && device.limits.maxStorageBuffersInVertexStage === 0;
           out.compat_mode = Boolean(compatLikely);
+        } catch {
+          // ignore
+        }
+        try {
+          out.html_canvas_webgpu =
+            typeof device.queue?.copyElementImageToTexture === "function" &&
+            typeof document.createElement("canvas").requestPaint === "function";
         } catch {
           // ignore
         }

@@ -1,4 +1,5 @@
 (() => {
+  const CAPABILITIES_SRC = '/js/d4da-canvas-capabilities.js';
   const CORE_SRC = '/js/simulatte-world-core.js';
   const BACKEND_SRC = '/js/simulatte-world-backends.js';
   const RENDER_SRC = '/js/simulatte-world-rendering.js';
@@ -34,6 +35,7 @@
       return window.SimulatteWorldRuntime;
     }
 
+    await loadScript(CAPABILITIES_SRC);
     await loadScript(CORE_SRC);
     await loadScript(BACKEND_SRC);
     await loadScript(RENDER_SRC);

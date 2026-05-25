@@ -211,7 +211,13 @@ describe('isWebGPUSupported', () => {
   it('checks navigator.gpu', () => {
     const result = isWebGPUSupported();
 
-    if (typeof navigator !== 'undefined' && 'gpu' in navigator) {
+    const secureContext =
+      typeof window === 'undefined' || typeof window.isSecureContext === 'undefined' || window.isSecureContext;
+    if (
+      secureContext &&
+      typeof navigator !== 'undefined' &&
+      typeof navigator.gpu?.requestAdapter === 'function'
+    ) {
       expect(result).toBe(true);
     } else {
       expect(result).toBe(false);
