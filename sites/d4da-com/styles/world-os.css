@@ -644,6 +644,11 @@ a {
   background: rgba(255, 255, 255, 0.1);
 }
 
+.renderer-mode:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
 .mode-label {
   color: var(--fg-muted);
   font-family: var(--font-ui);
@@ -931,6 +936,59 @@ body.is-hero-transition .arrival-detail {
 
 .shell-fallback[hidden] {
   display: none;
+}
+
+.html-canvas-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  contain: layout style paint;
+  transform-origin: 0 0;
+  font-family: var(--font-ui);
+}
+
+.html-canvas-label-anchor {
+  min-width: 4.8em;
+  min-height: 1.2em;
+  padding: 0 2px;
+  color: rgba(255, 255, 255, 0.46);
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.html-canvas-label-anchor[data-variant="selected"] {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.html-canvas-label-node {
+  min-height: 20px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.56);
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 11px;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+
+.html-canvas-label-node[data-variant="focused"] {
+  background: rgba(0, 0, 0, 0.74);
+  color: rgba(255, 255, 255, 0.96);
+}
+
+.html-canvas-label-node[data-variant="selected"] {
+  border-color: rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.88);
+  color: #fff;
 }
 
 .sr-only {

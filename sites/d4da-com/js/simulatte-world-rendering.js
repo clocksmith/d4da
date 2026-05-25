@@ -11,6 +11,126 @@ let simulatteWorldStartPromise = null;
 const rendererPreferenceStorageKey = 'd4da-renderer-preference';
 let sceneRendererPreference = 'auto';
 const shellFallbackEl = document.getElementById('shell-fallback');
+let canvasCapabilitySnapshot = null;
+
+const htmlCanvasLabelLayer = {
+  active: false,
+  snapshotReady: false,
+  paintPending: false,
+  failCount: 0,
+  labels: new Map(),
+
+  init(caps) {
+    if (!caps?.htmlInCanvas2D || !overlayCanvas || !ctx) {
+      return false;
+    }
+    this.active = true;
+    overlayCanvas.setAttribute('layoutsubtree', '');
+    overlayCanvas.dataset.htmlInCanvas = 'labels';
+    overlayCanvas.addEventListener('paint', () => {
+      this.snapshotReady = true;
+      this.paintPending = false;
+    });
+    try {
+      overlayCanvas.layoutSubtree = true;
+    } catch {
+      // Attribute support is enough for current Chromium origin-trial builds.
+    }
+    this.requestSnapshot();
+    return true;
+  },
+
+  requestSnapshot() {
+    if (!this.active || this.paintPending || typeof overlayCanvas.requestPaint !== 'function') {
+      return;
+    }
+    this.paintPending = true;
+    overlayCanvas.requestPaint();
+  },
+
+  getLabel(key, text, kind, variant) {
+    let element = this.labels.get(key);
+    if (!element) {
+      element = document.createElement('span');
+      element.className = `html-canvas-label html-canvas-label-${kind}`;
+      element.setAttribute('aria-hidden', 'true');
+      element.style.transform = 'translate3d(-10000px, -10000px, 0)';
+      overlayCanvas.appendChild(element);
+      this.labels.set(key, element);
+      this.requestSnapshot();
+    }
+    if (element.textContent !== text) {
+      element.textContent = text;
+      this.requestSnapshot();
+    }
+    if (element.dataset.variant !== variant) {
+      element.dataset.variant = variant;
+      this.requestSnapshot();
+    }
+    return element;
+  },
+
+  draw(key, text, kind, variant, centerX, centerY) {
+    if (!this.active || !Number.isFinite(centerX) || !Number.isFinite(centerY)) {
+      return false;
+    }
+    const element = this.getLabel(key, text, kind, variant);
+    if (!this.snapshotReady || typeof ctx.drawElementImage !== 'function') {
+      this.requestSnapshot();
+      return false;
+    }
+
+    try {
+      const rect = element.getBoundingClientRect();
+      const elementWidth = element.offsetWidth || rect.width || 1;
+      const elementHeight = element.offsetHeight || rect.height || 1;
+      const transform = ctx.drawElementImage(
+        element,
+        centerX - elementWidth * 0.5,
+        centerY - elementHeight * 0.5
+      );
+      if (transform) {
+        element.style.transform = transform.toString();
+      }
+      this.failCount = 0;
+      return true;
+    } catch (error) {
+      this.snapshotReady = false;
+      this.requestSnapshot();
+      this.failCount += 1;
+      if (this.failCount > 8) {
+        this.disable(error);
+      }
+      return false;
+    }
+  },
+
+  disable(error) {
+    if (!this.active) return;
+    console.warn('[d4da.com] HTML-in-Canvas labels disabled; using canvas overlay labels.', error);
+    this.active = false;
+    this.snapshotReady = false;
+    this.paintPending = false;
+    overlayCanvas.removeAttribute('layoutsubtree');
+    delete overlayCanvas.dataset.htmlInCanvas;
+    try {
+      overlayCanvas.layoutSubtree = false;
+    } catch {
+      // ignore
+    }
+    for (const element of this.labels.values()) {
+      element.remove();
+    }
+    this.labels.clear();
+  },
+};
+
+function rendererModeAvailable(mode, caps) {
+  if (!caps) return true;
+  if (mode === 'webgpu') return Boolean(caps.webgpuDevice && caps.webgpuContext);
+  if (mode === 'webgl') return Boolean(caps.webgl);
+  return true;
+}
 
 function loadRendererPreference() {
   try {
@@ -30,8 +150,40 @@ function persistRendererPreference(preference) {
 
 function syncRendererModeButtons(preference) {
   rendererModeButtons.forEach((button) => {
-    button.setAttribute('aria-pressed', String((button.dataset.rendererMode || 'auto') === preference));
+    const mode = button.dataset.rendererMode || 'auto';
+    const available = rendererModeAvailable(mode, canvasCapabilitySnapshot);
+    button.setAttribute('aria-pressed', String(mode === preference));
+    button.disabled = !available;
+    button.setAttribute('aria-disabled', String(!available));
+    if (!available) {
+      button.title = `${mode.toUpperCase()} is unavailable in this browser; Auto will use the best supported renderer.`;
+    } else {
+      button.removeAttribute('title');
+    }
   });
+}
+
+function reconcileRendererPreference(caps) {
+  if (!rendererModeAvailable(sceneRendererPreference, caps)) {
+    sceneRendererPreference = 'auto';
+    persistRendererPreference(sceneRendererPreference);
+  }
+}
+
+async function loadCanvasCapabilities() {
+  const probe = window.D4DACanvasCapabilities;
+  if (!probe || typeof probe.probe !== 'function') {
+    canvasCapabilitySnapshot = null;
+    return null;
+  }
+  canvasCapabilitySnapshot = await probe.probe();
+  document.documentElement.classList.toggle('has-html-in-canvas', Boolean(canvasCapabilitySnapshot.htmlInCanvas));
+  document.documentElement.classList.toggle('has-html-in-canvas-2d', Boolean(canvasCapabilitySnapshot.htmlInCanvas2D));
+  document.documentElement.classList.toggle('has-html-in-canvas-webgl', Boolean(canvasCapabilitySnapshot.htmlInCanvasWebGL));
+  document.documentElement.classList.toggle('has-html-in-canvas-webgpu', Boolean(canvasCapabilitySnapshot.htmlInCanvasWebGPU));
+  reconcileRendererPreference(canvasCapabilitySnapshot);
+  syncRendererModeButtons(sceneRendererPreference);
+  return canvasCapabilitySnapshot;
 }
 
 function attachCanvasInteractionListeners(targetCanvas) {
@@ -75,6 +227,10 @@ async function initializeSceneRenderer() {
 
 async function setSceneRendererPreference(preference) {
   if (preference !== 'auto' && preference !== 'webgpu' && preference !== 'webgl') {
+    return;
+  }
+  if (!rendererModeAvailable(preference, canvasCapabilitySnapshot)) {
+    syncRendererModeButtons(sceneRendererPreference);
     return;
   }
   if (sceneRendererPreference === preference && sceneRenderer) {
@@ -595,9 +751,20 @@ function drawAnchors() {
     }
 
     const center = toScreen(marker.x, marker.z, fieldHeightStatic(marker.x, marker.z));
-    ctx.font = '10px "SF Mono", "Menlo", "Consolas", monospace';
-    ctx.fillStyle = isSelected ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 255, 255, 0.46)';
-    ctx.fillText(anchor.label.toUpperCase(), center.x, center.y - 2);
+    if (
+      !htmlCanvasLabelLayer.draw(
+        `anchor:${anchor.id}`,
+        anchor.label.toUpperCase(),
+        'anchor',
+        isSelected ? 'selected' : 'idle',
+        center.x,
+        center.y - 2
+      )
+    ) {
+      ctx.font = '10px "SF Mono", "Menlo", "Consolas", monospace';
+      ctx.fillStyle = isSelected ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 255, 255, 0.46)';
+      ctx.fillText(anchor.label.toUpperCase(), center.x, center.y - 2);
+    }
   }
 
   ctx.font = '11px "SF Mono", "Menlo", "Consolas", monospace';
@@ -623,38 +790,49 @@ function drawAnchors() {
       }
     }
 
-    const metrics = ctx.measureText(routeNode.label);
-    const padX = 6;
-    const padY = 4;
-    ctx.fillStyle = isSelectedNode
-      ? 'rgba(0, 0, 0, 0.88)'
-      : isRouteFocused
-        ? 'rgba(0, 0, 0, 0.74)'
-        : 'rgba(0, 0, 0, 0.56)';
-    ctx.fillRect(
-      center.x - metrics.width * 0.5 - padX,
-      center.y - 6 - padY,
-      metrics.width + padX * 2,
-      12 + padY * 2
-    );
-
-    if (isSelectedNode) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(
+    if (
+      !htmlCanvasLabelLayer.draw(
+        `node:${routeNode.id}`,
+        routeNode.label,
+        'node',
+        isSelectedNode ? 'selected' : isRouteFocused ? 'focused' : 'idle',
+        center.x,
+        center.y
+      )
+    ) {
+      const metrics = ctx.measureText(routeNode.label);
+      const padX = 6;
+      const padY = 4;
+      ctx.fillStyle = isSelectedNode
+        ? 'rgba(0, 0, 0, 0.88)'
+        : isRouteFocused
+          ? 'rgba(0, 0, 0, 0.74)'
+          : 'rgba(0, 0, 0, 0.56)';
+      ctx.fillRect(
         center.x - metrics.width * 0.5 - padX,
         center.y - 6 - padY,
         metrics.width + padX * 2,
         12 + padY * 2
       );
-    }
 
-    ctx.fillStyle = isSelectedNode
-      ? '#fff'
-      : isRouteFocused
-        ? 'rgba(255, 255, 255, 0.96)'
-        : 'rgba(255, 255, 255, 0.84)';
-    ctx.fillText(routeNode.label, center.x, center.y);
+      if (isSelectedNode) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(
+          center.x - metrics.width * 0.5 - padX,
+          center.y - 6 - padY,
+          metrics.width + padX * 2,
+          12 + padY * 2
+        );
+      }
+
+      ctx.fillStyle = isSelectedNode
+        ? '#fff'
+        : isRouteFocused
+          ? 'rgba(255, 255, 255, 0.96)'
+          : 'rgba(255, 255, 255, 0.84)';
+      ctx.fillText(routeNode.label, center.x, center.y);
+    }
   }
 }
 
@@ -835,6 +1013,7 @@ function tick(now) {
 
 function handleWindowResize() {
   resize();
+  htmlCanvasLabelLayer.requestSnapshot();
   if (sceneRenderer) {
     sceneRenderer.resize(canvas.width, canvas.height);
   }
@@ -850,6 +1029,7 @@ async function startSimulatteWorld() {
 
   simulatteWorldStartPromise = (async () => {
     sceneRendererPreference = loadRendererPreference();
+    await loadCanvasCapabilities();
     syncRendererModeButtons(sceneRendererPreference);
 
     modeButtons.forEach((button) => {
@@ -882,6 +1062,7 @@ async function startSimulatteWorld() {
     window.addEventListener('resize', handleWindowResize);
 
     resize();
+    htmlCanvasLabelLayer.init(canvasCapabilitySnapshot);
     initMeshFrameData();
     await initializeSceneRenderer();
     setTileAlphaMode(renderSettings.tileAlpha);
@@ -908,6 +1089,7 @@ window.SimulatteWorldRuntime = {
   getRouteId: () => routeRuntime.currentId,
   getRendererCapability: () => sceneRendererCapability,
   getRendererPreference: () => sceneRendererPreference,
+  getCanvasCapabilities: () => canvasCapabilitySnapshot,
   setRendererPreference: setSceneRendererPreference,
   setHoverAnchor: function(key) {
     state.hoverAnchor = key || null;

@@ -492,5 +492,11 @@ export async function createRenderer(
  * Check if WebGPU is available.
  */
 export function isWebGPUSupported(): boolean {
-  return typeof navigator !== 'undefined' && 'gpu' in navigator;
+  const secureContext =
+    typeof window === 'undefined' || typeof window.isSecureContext === 'undefined' || window.isSecureContext;
+  return (
+    secureContext &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.gpu?.requestAdapter === 'function'
+  );
 }
