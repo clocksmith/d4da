@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "grid://schemas/world-plan.v0.json",
-  "title": "Grid World Plan",
+  "title": "GRID World Plan",
   "type": "object",
   "required": ["version", "intentText"],
   "additionalProperties": true,

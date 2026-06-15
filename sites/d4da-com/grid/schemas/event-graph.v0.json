@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "grid://schemas/event-graph.v0.json",
-  "title": "Grid Event Graph",
+  "title": "GRID Event Graph",
   "type": "object",
   "required": ["version", "graphVersion", "events", "edges"],
   "additionalProperties": true,

@@ -5,7 +5,7 @@ import { log } from '../../../debug/index.js';
 import { mergeRuntimeValues } from '../../../config/runtime-merge.js';
 import { selectRuleValue } from '../../../rules/rule-registry.js';
 import { decodeReadback } from './debug-utils/index.js';
-import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance } from '../../../gpu/weight-buffer.js';
+import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer } from '../../../gpu/weight-buffer.js';
 import { resolveRangeAwareSelectiveWideningConfig } from './finiteness-policy.js';
 import { resolveActiveExecutionPlan } from './execution-plan.js';
 import { isPlainObject } from '../../../utils/plain-object.js';
@@ -123,6 +123,7 @@ export function buildLayerContext(state, recorder, isDecodeMode, debugLayers, de
     kvCache: state.kvCache,
     currentSeqLen: state.currentSeqLen,
     currentTokenIds: state.currentTokenIds ?? null,
+    diffusionGemmaDecoder: false,
     useGPU: state.useGPU,
     debug: state.debug,
     stats: state.stats,
@@ -202,7 +203,7 @@ export function getLogitsWeights(state) {
   if (!finalNorm || !(isGpuBufferInstance(finalNorm) || finalNorm instanceof Float32Array)) {
     throw new Error('Final norm not found or invalid type');
   }
-  if (!lmHead || !(isGpuBufferInstance(lmHead) || lmHead instanceof Float32Array || isWeightBuffer(lmHead) || isCpuWeightBuffer(lmHead))) {
+  if (!lmHead || !(isGpuBufferInstance(lmHead) || lmHead instanceof Float32Array || isWeightBuffer(lmHead) || isCpuWeightBuffer(lmHead) || isSplitWeightBuffer(lmHead))) {
     throw new Error('LM head not found or invalid type');
   }
   return { finalNorm, lmHead };

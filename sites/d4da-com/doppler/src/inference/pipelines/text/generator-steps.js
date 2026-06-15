@@ -22,7 +22,7 @@ import { embed } from './embed.js';
 import { resolvePerLayerInputsSession } from './generator-helpers.js';
 import { processLayer } from './layer.js';
 import { computeLogits, computeLogitsGPU, recordLogitsGPU, extractLastPositionLogits, finalizeLogits, applySoftcapping } from './logits/index.js';
-import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, getWeightDtype } from '../../../gpu/weight-buffer.js';
+import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer, getWeightDtype, getWeightMetadata } from '../../../gpu/weight-buffer.js';
 import { decodeReadback } from './debug-utils/index.js';
 import { getFinalNormWeights, extractEmbeddingFromHidden } from './generator-runtime.js';
 import { parseFinitenessStatusWords } from './finiteness-guard-status.js';
@@ -33,6 +33,7 @@ import {
   createPleBufferCache,
   prefetchPerLayerRow,
   hasRangeBackedPerLayerInputEmbeddings,
+  hasGpuSplitPerLayerInputEmbeddings,
   getPleHotVocabularyRuntime,
 } from './per-layer-inputs.js';
 
@@ -358,13 +359,14 @@ async function runDecodeLayers(state, tokenId, opts, helpers) {
   const decodeAltBuffer = state.decodeBuffers.getOutputHiddenBuffer();
 
   const embedBufferRaw = state.weights.get('embed');
-  if (!isGpuBufferInstance(embedBufferRaw) && !isWeightBuffer(embedBufferRaw) && !isCpuWeightBuffer(embedBufferRaw) && !(embedBufferRaw instanceof Float32Array)) {
+  if (!isGpuBufferInstance(embedBufferRaw) && !isWeightBuffer(embedBufferRaw) && !isCpuWeightBuffer(embedBufferRaw) && !isSplitWeightBuffer(embedBufferRaw) && !(embedBufferRaw instanceof Float32Array)) {
     throw new Error('Embed buffer not found or not a supported buffer type');
   }
   const embedBuffer = isWeightBuffer(embedBufferRaw) ? embedBufferRaw.buffer : embedBufferRaw;
   const embedDtype = isCpuWeightBuffer(embedBufferRaw)
     ? embedBufferRaw.dtype
     : getWeightDtype(embedBufferRaw);
+  const embedMetadata = getWeightMetadata(embedBufferRaw);
   const activationDtype = getEffectiveActivationDtype(state, opts);
 
   const embedTensor = await embed([tokenId], embedBuffer, {
@@ -376,7 +378,8 @@ async function runDecodeLayers(state, tokenId, opts, helpers) {
     debugProbes: state.runtimeConfig.shared.debug.probes,
     operatorDiagnostics: state.operatorDiagnostics,
     activationDtype,
-    embeddingDtype: selectRuleValue('inference', 'dtype', 'f16OrF32FromDtype', { dtype: embedDtype }),
+    embeddingDtype: selectRuleValue('inference', 'dtype', 'embeddingDtype', { dtype: embedDtype }),
+    embeddingStorageEncoding: embedMetadata?.storageEncoding ?? null,
     executionPolicies: state.executionV1State?.policies ?? null,
   });
 
@@ -441,8 +444,8 @@ function createDecodeRecorder(state, opts) {
   let recorder;
   if (recorderEnabled) {
     recorder = opts.profile
-      ? createProfilingRecorder('decode')
-      : createCommandRecorder('decode');
+      ? createProfilingRecorder('decode', device)
+      : createCommandRecorder('decode', undefined, device);
   }
   if (state.decodeStepCount === 1) {
     const path = selectRuleValue('inference', 'config', 'tracePath', { useRecorder: Boolean(recorder) });
@@ -507,13 +510,14 @@ export async function decodeStep(state, currentIds, opts, helpers) {
   const decodeAltBuffer = state.decodeBuffers.getOutputHiddenBuffer();
 
   const embedBufferRaw = state.weights.get('embed');
-  if (!isGpuBufferInstance(embedBufferRaw) && !isWeightBuffer(embedBufferRaw) && !isCpuWeightBuffer(embedBufferRaw) && !(embedBufferRaw instanceof Float32Array)) {
+  if (!isGpuBufferInstance(embedBufferRaw) && !isWeightBuffer(embedBufferRaw) && !isCpuWeightBuffer(embedBufferRaw) && !isSplitWeightBuffer(embedBufferRaw) && !(embedBufferRaw instanceof Float32Array)) {
     throw new Error('Embed buffer not found or not a supported buffer type');
   }
   const embedBuffer = isWeightBuffer(embedBufferRaw) ? embedBufferRaw.buffer : embedBufferRaw;
   const embedDtype = isCpuWeightBuffer(embedBufferRaw)
     ? embedBufferRaw.dtype
     : getWeightDtype(embedBufferRaw);
+  const embedMetadata = getWeightMetadata(embedBufferRaw);
   const activationDtype = getEffectiveActivationDtype(state, opts);
   const activationBytes = selectRuleValue('shared', 'dtype', 'bytesFromDtype', { dtype: activationDtype });
 
@@ -527,7 +531,8 @@ export async function decodeStep(state, currentIds, opts, helpers) {
     debugProbes: state.runtimeConfig.shared.debug.probes,
     operatorDiagnostics: state.operatorDiagnostics,
     activationDtype,
-    embeddingDtype: selectRuleValue('inference', 'dtype', 'f16OrF32FromDtype', { dtype: embedDtype }),
+    embeddingDtype: selectRuleValue('inference', 'dtype', 'embeddingDtype', { dtype: embedDtype }),
+    embeddingStorageEncoding: embedMetadata?.storageEncoding ?? null,
     executionPolicies: state.executionV1State?.policies ?? null,
   });
 
@@ -1213,8 +1218,8 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
   state.batchingStats.batchedForwardCalls += 1;
   const tokensPerInterval = batchSize * readbackInterval;
   const recorder = opts.profile
-    ? createProfilingRecorder('batch_decode')
-    : createCommandRecorder('batch_decode');
+    ? createProfilingRecorder('batch_decode', device)
+    : createCommandRecorder('batch_decode', undefined, device);
   const lmHead = state.weights.get('lm_head');
   if (lmHead && isCpuWeightBuffer(lmHead)) {
     throw new Error('[Pipeline] GPU-only decode not supported with CPU-resident LM head.');
@@ -1228,6 +1233,10 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
   }
 
   const hasRangeBackedPerLayerInputs = hasRangeBackedPerLayerInputEmbeddings({
+    config,
+    weights: state.weights,
+  });
+  const hasGpuSplitPerLayerInputs = hasGpuSplitPerLayerInputEmbeddings({
     config,
     weights: state.weights,
   });
@@ -1357,11 +1366,12 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
     if (isCpuWeightBuffer(embedBufferRaw)) {
       throw new Error('[Pipeline] GPU-only decode not supported with CPU-resident embeddings.');
     }
-    if (!isGpuBufferInstance(embedBufferRaw) && !isWeightBuffer(embedBufferRaw)) {
+    if (!isGpuBufferInstance(embedBufferRaw) && !isWeightBuffer(embedBufferRaw) && !isSplitWeightBuffer(embedBufferRaw)) {
       throw new Error('Embed buffer not found or not a GPUBuffer/WeightBuffer');
     }
     const embedBuffer = isWeightBuffer(embedBufferRaw) ? embedBufferRaw.buffer : embedBufferRaw;
     const embedDtype = getWeightDtype(embedBufferRaw);
+    const embedMetadata = getWeightMetadata(embedBufferRaw);
     const activationDtype = getEffectiveActivationDtype(state, opts);
 
     // GPU-side repetition penalty: upload deduplicated history before batch
@@ -1380,7 +1390,7 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
     }
 
     // Hoist loop-invariant values to avoid repeated rule lookups and allocations.
-    const embeddingDtype = selectRuleValue('inference', 'dtype', 'f16OrF32FromDtype', { dtype: embedDtype });
+    const embeddingDtype = selectRuleValue('inference', 'dtype', 'embeddingDtype', { dtype: embedDtype });
     const debugProbes = state.runtimeConfig.shared.debug.probes;
     const currentTokenIdsArray = [startToken];
 
@@ -1406,6 +1416,7 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
         operatorDiagnostics: state.operatorDiagnostics,
         activationDtype,
         embeddingDtype,
+        embeddingStorageEncoding: embedMetadata?.storageEncoding ?? null,
         executionPolicies: state.executionV1State?.policies ?? null,
         numTokens: 1,
         indexOffset: i,
@@ -1415,7 +1426,7 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
       const perLayerInputs = await preparePerLayerInputs(tokensBuffer, hiddenTensor, context, {
         numTokens: 1,
         indexOffset: i,
-        perLayerTokenIds: pleInputTokensBuffer,
+        perLayerTokenIds: pleInputTokensBuffer ?? (hasGpuSplitPerLayerInputs ? tokensBuffer : null),
         perLayerIndexOffset: i,
         tokenIdHint: i === 0 ? startToken : null,
         pleCache: state.pleCache ?? null,

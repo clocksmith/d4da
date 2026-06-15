@@ -1,6 +1,6 @@
-# Grid Graphics Architecture Checklist
+# GRID Graphics Architecture Checklist
 
-This document tracks the renderer, asset, material, and Dream-to-scene work needed for Grid to become a modern WebGPU scene renderer. Each checklist item names the capability, explains what it is, and describes how to implement it in this codebase.
+This document tracks the renderer, asset, material, and Dream-to-scene work needed for GRID to become a modern WebGPU scene renderer. Each checklist item names the capability, explains what it is, and describes how to implement it in this codebase.
 
 Long-term target: no half-measures. WebGPU does not expose mesh shaders or hardware ray tracing, but the renderer can still reach a modern real-time architecture with a render graph, HDR color, PBR, clustered lights, compute culling, volumetrics, GI approximations, GPU particles, high-quality assets, and a Dream compiler that emits render-grade scene manifests.
 

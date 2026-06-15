@@ -1,52 +1,55 @@
 export const SVG_THEME = Object.freeze({
   palette: Object.freeze({
-    text: '#ffffff',
-    muted: '#cbd5e1',
-    grid: '#1f2937',
-    doppler: '#9d4edd',
-    transformersjs: '#ffbd45',
-    fail: '#3f3f46',
-    failFill: '#7f1d1d',
+    bg: '#ffffff',
+    panel: '#ffffff',
+    panelAlt: '#f7f7f7',
+    border: '#111111',
+    text: '#111111',
+    muted: '#5a5a5a',
+    grid: '#d8d8d8',
+    accent: '#111111',
+    good: '#b8a8d8',
+    warn: '#9bb7d6',
+    bad: '#d98b8b',
+    doppler: '#111111',
+    transformersjs: '#9bb7d6',
+    fail: '#d8d8d8',
+    failFill: '#d98b8b',
     metric: Object.freeze([
-      '#9d4edd',
-      '#c77dff',
-      '#7c3aed',
-      '#ffbd45',
-      '#ffd580',
-      '#22d3ee',
-      '#4ade80',
-      '#f59e0b',
+      '#111111',
+      '#9bb7d6',
+      '#b8a8d8',
+      '#d98b8b',
+      '#5a5a5a',
     ]),
     phase: Object.freeze({
-      warmLoad: '#ef4444',
-      prefill: '#fbbf24',
-      ttftMarker: '#ffffff',
-      decode: '#3b82f6',
+      warmLoad: '#111111',
+      prefill: '#9bb7d6',
+      ttftMarker: '#111111',
+      decode: '#b8a8d8',
     }),
     architecture: Object.freeze({
-      loadBorder: '#ef4444',
-      inferBorder: '#2563eb',
-      edge: '#7c3aed',
-      arrow: '#7c3aed',
-      arrowMuted: '#2563eb',
-      nodeLoad: '#ef4444',
-      nodeInfer: '#2563eb',
-      columnLeftStart: '#ef444412',
-      columnLeftMid: '#ef444418',
-      columnLeftEnd: '#7c3aed16',
-      columnRightStart: '#7c3aed12',
-      columnRightMid: '#7c3aed16',
-      columnRightEnd: '#2563eb16',
+      loadBorder: '#111111',
+      inferBorder: '#111111',
+      edge: '#111111',
+      arrow: '#111111',
+      arrowMuted: '#5a5a5a',
+      nodeLoad: '#111111',
+      nodeInfer: '#111111',
     }),
   }),
   fonts: Object.freeze({
-    ui: 'Segoe UI, Helvetica Neue, Arial, sans-serif',
+    ui: 'Inter, Segoe UI, Helvetica Neue, Arial, sans-serif',
     mono: 'SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace',
   }),
-  textStroke: Object.freeze({
-    color: '#000000',
-    width: '2px',
-    lineJoin: 'round',
+  stroke: Object.freeze({
+    thin: 1.25,
+    normal: 1.75,
+    heavy: 2.5,
+  }),
+  radius: Object.freeze({
+    panel: 4,
+    badge: 3,
   }),
 });
 
@@ -66,8 +69,9 @@ const FONT_STACKS = Object.freeze({
 });
 
 export function makeSvgTextStyle(selector = 'text') {
+  const palette = SVG_THEME.palette;
   return `<defs><style>
-  ${selector} { paint-order: stroke fill; stroke: ${SVG_THEME.textStroke.color}; stroke-width: ${SVG_THEME.textStroke.width}; stroke-linejoin: ${SVG_THEME.textStroke.lineJoin}; }
+  ${selector} { fill: ${palette.text}; font-family: ${SVG_FONTS.uiCss}; letter-spacing: 0; }
 </style></defs>`;
 }
 

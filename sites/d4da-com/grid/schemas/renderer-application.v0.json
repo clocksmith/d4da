@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "grid://schemas/renderer-application.v0.json",
-  "title": "Grid Renderer Application",
+  "title": "GRID Renderer Application",
   "type": "object",
   "required": ["version", "renderer", "meshCount", "scatterCount", "materialCount"],
   "additionalProperties": true,

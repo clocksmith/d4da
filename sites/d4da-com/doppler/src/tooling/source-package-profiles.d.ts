@@ -12,17 +12,34 @@ export interface DirectSourcePackageRuntimeProfile {
 
 export interface DirectSourcePackageProfile {
   id: string;
-  runtime: DirectSourcePackageRuntimeProfile;
+  runtime?: DirectSourcePackageRuntimeProfile | null;
   package: {
     task?: {
       tfliteEntry?: string | null;
       tokenizerModelEntry?: string | null;
       metadataEntry?: string | null;
+      unsupported?: {
+        code?: string | null;
+        message?: string | null;
+        recommendation?: string | null;
+      } | null;
     } | null;
     litertlm?: {
       tfliteModelType?: string | null;
+      embedderTFLiteModelType?: string | null;
+      graphAdapter?: string | null;
+      fixedInt4Scale?: number | null;
+      fixedInt4StorageEncoding?: 'signed' | 'offset_binary' | null;
+      layerScalarLayers?: number[] | null;
+      missingLayerScalarValue?: number | null;
+      executionTemplateProfileId?: string | null;
       tokenizerSectionType?: string | null;
       metadataSectionType?: string | null;
+      unsupported?: {
+        code?: string | null;
+        message?: string | null;
+        recommendation?: string | null;
+      } | null;
     } | null;
   } | null;
 }

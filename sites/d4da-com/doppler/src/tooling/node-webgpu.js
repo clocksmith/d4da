@@ -3,6 +3,7 @@ import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const DEFAULT_PROVIDER_CREATE_ARGS = 'enable-dawn-features=allow_unsafe_apis';
+const ADAPTER_PROBE_ATTEMPTS = 3;
 const DEFAULT_WEBGPU_PROVIDER_SPECIFIERS = Object.freeze([
   'webgpu',
 ]);
@@ -67,6 +68,14 @@ function resolveExplicitWebgpuModuleSpecifier() {
     return resolveCandidateModuleSpecifier(fromEnv.trim());
   }
   return null;
+}
+
+function resolveWebgpuProviderCreateArgs() {
+  const fromEnv = process.env.DOPPLER_NODE_WEBGPU_PROVIDER_ARGS;
+  const rawArgs = typeof fromEnv === 'string' && fromEnv.trim().length > 0
+    ? fromEnv
+    : DEFAULT_PROVIDER_CREATE_ARGS;
+  return rawArgs.split(',').map((value) => value.trim()).filter(Boolean);
 }
 
 async function importWithProviderOverride(specifier) {
@@ -183,7 +192,7 @@ function resolveGpuFromModule(mod) {
     return fromModule;
   }
 
-  const defaultCreateArgs = DEFAULT_PROVIDER_CREATE_ARGS.split(',').filter(Boolean);
+  const defaultCreateArgs = resolveWebgpuProviderCreateArgs();
 
   const tryCreateFactory = (factory) => {
     if (typeof factory !== 'function') {
@@ -274,15 +283,17 @@ async function probeInstalledGpuAdapter() {
 
   let lastError = null;
   for (const adapterOptions of ADAPTER_PROBE_OPTIONS) {
-    try {
-      const adapter = adapterOptions
-        ? await globalThis.navigator.gpu.requestAdapter(adapterOptions)
-        : await globalThis.navigator.gpu.requestAdapter();
-      if (adapter) {
-        return { ok: true, detail: null };
+    for (let attempt = 0; attempt < ADAPTER_PROBE_ATTEMPTS; attempt++) {
+      try {
+        const adapter = adapterOptions
+          ? await globalThis.navigator.gpu.requestAdapter(adapterOptions)
+          : await globalThis.navigator.gpu.requestAdapter();
+        if (adapter) {
+          return { ok: true, detail: null };
+        }
+      } catch (error) {
+        lastError = error;
       }
-    } catch (error) {
-      lastError = error;
     }
   }
 
@@ -347,12 +358,14 @@ export async function bootstrapNodeWebGPUProvider(providerSpecifier, options = {
   };
 }
 
-/**
+/*
  * Bootstrap Node WebGPU by attempting providers in priority order:
  *
  * 1. **Environment override** (`DOPPLER_NODE_WEBGPU_MODULE` env var) — highest priority.
  *    When set, only this specifier is attempted. Supports npm package names,
  *    relative/absolute file paths, and `file://` URLs.
+ *    `DOPPLER_NODE_WEBGPU_PROVIDER_ARGS` may also be set to comma-separated
+ *    provider create args such as `backend=vulkan,adapter=Radeon ...`.
  *
  * 2. **Pre-installed** — if `navigator.gpu` and GPU enums are already present
  *    (e.g., a WebGPU-enabled Node build or prior bootstrap), no module is loaded.
@@ -361,7 +374,6 @@ export async function bootstrapNodeWebGPUProvider(providerSpecifier, options = {
  *    a. `'webgpu'` (community Dawn bindings)
  *    The first one that imports, installs, and passes an adapter probe wins.
  *
- * @returns {Promise<{ ok: boolean, provider: string | null }>}
  */
 export async function bootstrapNodeWebGPU() {
   const explicitSpecifier = resolveExplicitWebgpuModuleSpecifier();

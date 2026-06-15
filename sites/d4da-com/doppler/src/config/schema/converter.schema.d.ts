@@ -9,10 +9,14 @@
 import type {
   HashAlgorithm,
   QuantizationValue,
+  SourceQuantizationFormat,
+  SourceQuantizationTarget,
+  SourceTrainingQuantization,
   RuntimeOptimizationsSchema,
   ConversionInfoSchema,
   ManifestArtifactIdentitySchema,
   ManifestWeightsRefSchema,
+  MoEConfigSchema,
 } from './manifest.schema.js';
 import type {
   ExecutionV1GraphSchema,
@@ -28,6 +32,9 @@ export interface ConverterQuantizationConfigSchema {
   weights: QuantizationValue | null;
   embeddings: QuantizationValue | null;
   lmHead: QuantizationValue | null;
+  sourceTrainingQuantization: SourceTrainingQuantization | null;
+  sourceQuantizationTarget: SourceQuantizationTarget | null;
+  sourceQuantizationFormat: SourceQuantizationFormat | null;
   vision: QuantizationValue | null;
   audio: QuantizationValue | null;
   projector: QuantizationValue | null;
@@ -105,6 +112,10 @@ export interface ConverterConfigSchema {
   manifest: ConverterManifestConfigSchema;
   inference: ConverterInferenceConfigSchema;
   output: ConverterOutputConfigSchema;
+  moeConfig?: MoEConfigSchema | null;
+  execution?: ExecutionV1GraphSchema;
+  session?: ExecutionV1SessionSchema;
+  modelType?: string;
 }
 
 export declare const DEFAULT_CONVERTER_QUANTIZATION_CONFIG: ConverterQuantizationConfigSchema;

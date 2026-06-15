@@ -39,6 +39,7 @@ import { MemoryMonitor } from './memory-monitor.js';
 import {
   loadTensorToGPU,
   loadTensorToCPU,
+  isLiteRTAffineInt4FusedEligible,
 } from './tensors/tensor-loader.js';
 import { annotateWeightLoadError } from '../inference/pipelines/text/load-errors.js';
 import { loadEmbeddings } from './embedding-loader.js';
@@ -157,6 +158,8 @@ export class DopplerLoader {
   finalNorm = null;
 
   embeddingPostprocessor = null;
+
+  diffusionGemmaSelfConditioning = null;
 
   perLayerInputWeights = null;
 
@@ -827,9 +830,14 @@ export class DopplerLoader {
     const streamedUpload = toGPU && this.#shouldStreamUploadToGPU(location);
     let shardData;
     try {
+      const preserveRawSourceBytes = toGPU && isLiteRTAffineInt4FusedEligible(location, {
+        gpuCapabilities: this.gpuCapabilities,
+      });
       shardData = streamedUpload
         ? await this.#assembleShardDataToGpuBuffer(location, name)
-        : await this.#assembleShardData(location, name);
+        : await this.#assembleShardData(location, name, {
+            materializeSourceTransform: !preserveRawSourceBytes,
+          });
     } catch (error) {
       throw annotateTensorLoadError(error, name, location, {
         tensorLoadStage: streamedUpload ? 'streamShardToGpuBuffer' : 'assembleShardData',
@@ -895,15 +903,41 @@ export class DopplerLoader {
   }
 
   
-  async #assembleShardData(location, name) {
+  async #assembleShardData(location, name, options = {}) {
     const loadShard = this.#getLoadShard();
     const loadShardRange = (idx, offset, length) => this.shardCache.loadRange(idx, offset, length);
-    return assembleShardData(location, name, loadShard, loadShardRange);
+    const data = await assembleShardData(location, name, loadShard, loadShardRange, options);
+    const companions = Array.isArray(location?.storage?.companions)
+      ? location.storage.companions
+      : [];
+    if (companions.length === 0) {
+      return data;
+    }
+    const storageCompanions = {};
+    for (const companion of companions) {
+      const companionLocation = this.tensorLocations.get(companion.tensorId);
+      if (!companionLocation) {
+        throw new Error(
+          `[DopplerLoader] Tensor "${name}" storage companion "${companion.tensorId}" for role "${companion.role}" was not found.`
+        );
+      }
+      storageCompanions[companion.role] = {
+        tensorId: companion.tensorId,
+        location: companionLocation,
+        bytes: await assembleShardData(companionLocation, companion.tensorId, loadShard, loadShardRange),
+      };
+    }
+    Object.defineProperty(data, 'storageCompanions', {
+      value: storageCompanions,
+      enumerable: false,
+    });
+    return data;
   }
 
   #shouldStreamUploadToGPU(location) {
     if (!location?.size || location.size <= 0) return false;
     if (hasSourceTransform(location)) return false;
+    if (Array.isArray(location?.storage?.companions) && location.storage.companions.length > 0) return false;
     if (this.shardCache.hasCustomLoader && !this.shardCache.canStreamRanges) return false;
     const chunkBytes = this.#loadingConfig?.storage?.backend?.streaming?.readChunkBytes ?? 0;
     if (!Number.isFinite(chunkBytes) || chunkBytes <= 0) return false;
@@ -1015,6 +1049,7 @@ export class DopplerLoader {
       // gather.wgsl reads embeddings as f32; downcasting here corrupts reads.
       preserveF32Embeddings: String(this.manifest?.quantizationInfo?.embeddings ?? '').toLowerCase() === 'f32',
       hostHasShaderF16: this.gpuCapabilities?.hasF16 ?? null,
+      embeddingKernel: this.manifest?.inference?.execution?.kernels?.embed ?? null,
     };
 
     this.embeddings = await loadEmbeddings(ctx);
@@ -1049,6 +1084,7 @@ export class DopplerLoader {
       keepF32Weights: this.keepF32Weights,
       isMoE: this.isMoE,
       isExpertLayer: (idx) => this.#isExpertLayer(idx),
+      loadDenseFfnForMoeLayers: this.manifest?.inference?.ffn?.branchMode === 'dense_plus_moe',
       numHeads: this.manifest?.architecture?.numAttentionHeads ?? null,
       numKVHeads: this.manifest?.architecture?.numKeyValueHeads ?? null,
       headDim: this.manifest?.architecture?.headDim ?? null,
@@ -1088,6 +1124,7 @@ export class DopplerLoader {
     const loadShard = this.#getLoadShard();
     return {
       manifest: this.manifest,
+      tensorLocations: this.tensorLocations,
       loadTensor: (name, toGPU, silent) => this.#loadTensor(name, toGPU, silent),
       loadShard,
       shardCache: this.shardCache,
@@ -1130,6 +1167,7 @@ export class DopplerLoader {
     this.finalNorm = result.finalNorm;
     this.lmHead = result.lmHead;
     this.embeddingPostprocessor = result.embeddingPostprocessor;
+    this.diffusionGemmaSelfConditioning = result.diffusionGemmaSelfConditioning;
     this.#normOffsetDebugLogged = result.normOffsetDebugLogged;
   }
 
@@ -1199,10 +1237,21 @@ export class DopplerLoader {
       }
       this.gpuBuffers.delete(gpuBuffer);
     };
+    const releaseSplitCandidate = (value) => {
+      const sections = value?.gpuSplitWeight?.sections;
+      if (!Array.isArray(sections)) {
+        return;
+      }
+      for (const section of sections) {
+        releaseCandidate(section?.buffer ?? null);
+      }
+      value.gpuSplitWeight = null;
+    };
 
     for (const buffer of this.gpuBuffers) {
       releaseCandidate(buffer);
     }
+    releaseSplitCandidate(this.lmHead);
     this.gpuBuffers.clear();
 
     if (this.expertCache) {

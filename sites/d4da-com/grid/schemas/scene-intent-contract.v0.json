@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "grid://schemas/scene-intent-contract.v0.json",
-  "title": "Grid Scene Intent Contract",
+  "title": "GRID Scene Intent Contract",
   "type": "object",
   "required": ["version", "contractVersion"],
   "additionalProperties": true,
