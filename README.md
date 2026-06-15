@@ -99,12 +99,12 @@ public/                 # Static assets, DuckDB WASM bundles
 docs/                   # Documentation
 sites/                  # Static hosting surfaces owned by this repo
   d4da-com/             # d4da.com world / systems site
-  simulatte-redirect/   # Legacy redirect surface
+  simulatte-redirect/   # Legacy redirect target, not part of normal world deploy
 ```
 
 ## Hosting Surfaces
 
-D4DA now owns two separate Firebase Hosting surfaces from this repo:
+D4DA now owns two active Firebase Hosting surfaces from this repo:
 
 - `data.d4da.com` via the `binesc` project and the `app` target
 - `d4da.com` via the `d4da-21169` project and the `world` target
@@ -117,9 +117,9 @@ paths such as `seed.json`.
 Deploy commands:
 
 ```bash
-npm run deploy              # deploy d4da.com + legacy redirect
+npm run deploy              # deploy d4da.com
 npm run deploy:app          # build + deploy data.d4da.com
-npm run deploy:world        # syncs world extensions, then deploys d4da.com + legacy redirect
+npm run deploy:world        # syncs world extensions, then deploys d4da.com
 npm run deploy:all          # deploy both surfaces
 npm run sync:world:doppler  # copy ../doppler -> sites/d4da-com/doppler
 npm run sync:world:harbor   # copy ../columbo/generated/dist-harbor-demo -> sites/d4da-com/harbor/demo

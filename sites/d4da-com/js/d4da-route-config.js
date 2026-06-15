@@ -226,11 +226,11 @@
             }),
           ]),
         }),
-        node('systems-grid', 'Grid', {
-          deck: 'WebGPU scene engine hosted under the D4DA world namespace.',
+        node('systems-simulatte', 'Simulatte', {
+          deck: 'Playable world-model surface for turning scenarios into runnable simulations.',
           destinations: Object.freeze([
-            destination('Extension', 'Grid', '/grid/', {
-              note: 'Static Grid WebGPU scene engine synced into the D4DA world host.',
+            destination('World', 'simulatte.world', 'https://simulatte.world', {
+              note: 'External Simulatte product surface. The legacy Grid copy remains hosted only for compatibility.',
             }),
           ]),
         }),

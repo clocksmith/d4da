@@ -54,7 +54,7 @@ Primary URL map:
 - `/doe` -> `doe/index.html`
 - `/doppler` -> `doppler/index.html`
 - `/dream` -> `dream/index.html`
-- `/grid` -> `grid/index.html`
+- `/grid` -> `grid/index.html` (legacy Grid compatibility surface)
 - `/reploid` -> `reploid/index.html`
 - `/data` -> `data/index.html`
 - static assets under `/assets/*`, `/js/*`, `/styles/*`, `/system/*`, `/src/*`, `/favicon.svg`
@@ -68,7 +68,11 @@ Notes:
 
 - Firebase target: `simulatteRedirect`
 - public root: `sites/simulatte-redirect/`
-- behavior: redirects everything to `https://d4da.com`
+- status: legacy target retained in config, not deployed by `npm run deploy:world`
+- behavior: redirects everything to `https://d4da.com` if deployed manually
+
+The active D4DA world route links Simulatte externally at `https://simulatte.world`.
+D4DA should not redeploy this redirect while Simulatte owns that domain.
 
 ## Asset ownership
 
@@ -110,7 +114,7 @@ Owned by `sites/d4da-com/`:
   - Plasma browser modules copied from `../plasma/` under `dream/vendor/plasma/`
   - runtime asset subsets under `dream/assets/*`
   - selected non-HF model artifacts under `dream/assets/models/*`
-- the hosted `grid/` static surface, including:
+- the hosted `grid/` legacy compatibility surface, including:
   - `grid/index.html`
   - the Grid WebGPU scene engine synced from `../256one/public/labs/grid/`
   - Plasma browser modules under `grid/vendor/plasma/`
@@ -177,11 +181,13 @@ from `@deco/plasma` to `/dream/vendor/plasma/src/index.js`.
 The hosted Dream copy also rewrites the embedding runtime URL to the HF
 `Clocksmith/rdrr` artifact instead of `/doppler/models/local/`.
 
-## Grid world sync
+## Grid compatibility sync
 
-The `d4da.com/grid` surface is a static copy of the Grid WebGPU scene engine.
-The currently available browser artifact is owned by the sibling `../256one`
-repo at `public/labs/grid/`.
+The `d4da.com/grid` surface is a static compatibility copy of the Grid WebGPU
+scene engine. The active D4DA systems route points users to
+`https://simulatte.world` for the world-model product. The currently available
+Grid browser artifact is owned by the sibling `../256one` repo at
+`public/labs/grid/`.
 
 - synced from `../256one/public/labs/grid/` on every `npm run deploy:world`
 - vendored from `../plasma/` to `sites/d4da-com/grid/vendor/plasma/`
@@ -199,7 +205,8 @@ the canonical editable source.
 
 ## Canonical rule
 
-- `d4da` repo is the only canonical owner of `d4da.com`, `data.d4da.com`, and
-  the legacy redirect.
+- `d4da` repo is the only canonical owner of `d4da.com` and `data.d4da.com`.
+- The legacy Simulatte redirect target is retained as historical config and is
+  not part of the normal D4DA deploy path.
 - The workspace root `deco/` must not contain a second Firebase Hosting config
   or duplicate world-site content for these surfaces.

@@ -20,7 +20,7 @@
     "sync:world:harbor": "node scripts/sync-world-harbor.mjs",
     "sync:world:dream": "node scripts/sync-world-dream.mjs",
     "sync:world:grid": "node scripts/sync-world-grid.mjs",
-    "deploy:world": "npm run sync:world:doppler && npm run sync:world:harbor && npm run sync:world:dream && npm run sync:world:grid && firebase deploy --only hosting:world,hosting:simulatteRedirect --project d4da-21169 --account anthony@d4da.com",
+    "deploy:world": "npm run sync:world:doppler && npm run sync:world:harbor && npm run sync:world:dream && npm run sync:world:grid && firebase deploy --only hosting:world --project d4da-21169 --account anthony@d4da.com",
     "deploy:all": "npm run deploy:app && npm run deploy:world",
     "seed:generate": "tsx scripts/generate-seed.ts",
     "signaling": "tsx server/signaling.ts",
