@@ -7,7 +7,17 @@ import { markWarmed as markKernelCacheWarmed } from '../../../gpu/kernel-selecti
 import { resetSubmitStats, logSubmitStats } from '../../../gpu/submit-tracker.js';
 import { createCommandRecorder, createProfilingRecorder, CommandRecorder } from '../../../gpu/command-recorder.js';
 import { allowReadback } from '../../../gpu/perf-guards.js';
-import { log, trace } from '../../../debug/index.js';
+import { log, trace, isTraceEnabled } from '../../../debug/index.js';
+import {
+  runMatmul,
+  runRMSNorm,
+  runGeLU,
+  runResidualAdd,
+  runScale,
+  runSoftmax,
+  runSoftEmbeddingSplitF16,
+} from '../../../gpu/kernel-selector.js';
+import { runDiffusionGemmaCanvasStats } from '../../../gpu/kernels/diffusion-gemma-sampling.js';
 import {
   CAPTURE_LEVELS,
   createDefaultCaptureConfig,
@@ -21,9 +31,9 @@ import { sample, applyRepetitionPenalty, logitsSanity, getTopK } from './samplin
 import { createKVCache, isStopToken } from './init.js';
 import { embed } from './embed.js';
 import { processLayer } from './layer.js';
-import { computeLogits, recordLogitsGPU, extractLastPositionLogits, applySoftcapping } from './logits/index.js';
+import { computeLogits, computeLogitsGPU, recordLogitsGPU, extractLastPositionLogits, applySoftcapping } from './logits/index.js';
 import { OperatorEventEmitter } from './operator-events.js';
-import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, getWeightDtype } from '../../../gpu/weight-buffer.js';
+import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer, getWeightDtype, getWeightMetadata } from '../../../gpu/weight-buffer.js';
 import {
   decodeStep,
   decodeStepLogits,
@@ -84,6 +94,11 @@ import {
   hasRangeBackedPerLayerInputEmbeddings,
 } from './per-layer-inputs.js';
 import { createTensor } from '../../../gpu/tensor.js';
+import { getQKNormOnesBuffer } from './attention/types.js';
+import {
+  getWeightBuffer as getPipelineWeightBuffer,
+  getNormWeightBuffer as getPipelineNormWeightBuffer,
+} from './weights.js';
 
 // Extracted standalone helpers
 import {
@@ -93,7 +108,9 @@ import {
   resolvePrefillEmbeddingInputIds,
   resolvePrefillMultimodalBidirectionalSpan,
   applyPrefixEmbeddingOverride,
+  resolvePrefixEmbeddingOverrideTransitionDeclaredBy,
   shouldDisablePrefillCommandBatching,
+  resolveEffectivePrefillTokenChunkSize,
 } from './generator-prefill-helpers.js';
 import {
   shouldDisableBatchDecodeAfterShortBatch,
@@ -111,7 +128,189 @@ import {
   cloneRuntimeInferenceWithKVDtype,
 } from './generator-decode-policy.js';
 
+const SPECIAL_LIKE_TOKEN_RE = /^(<pad>|<unused\d*>|<eos>|<bos>|<s>|<\/s>|\[PAD\]|\[UNK\]|\[SEP\]|\[CLS\]|<[^>\n]{1,32}>)$/i;
 const FINITENESS_RESET_WORDS = new Uint32Array(4);
+const tokenizerSuppressionCache = new WeakMap();
+
+function getTokenizerSuppressionCache(tokenizer) {
+  let cache = tokenizerSuppressionCache.get(tokenizer);
+  if (!cache) {
+    cache = new Map();
+    tokenizerSuppressionCache.set(tokenizer, cache);
+  }
+  return cache;
+}
+
+function decodeSingleTokenForSuppression(tokenizer, tokenId) {
+  if (!tokenizer || typeof tokenizer.decode !== 'function') {
+    return '';
+  }
+  try {
+    return tokenizer.decode([tokenId], false, false);
+  } catch {
+    return '';
+  }
+}
+
+function collectTokenizerSuppressedTokenIds(tokenizer, vocabSize, samplingConfig) {
+  if (!tokenizer || !Number.isInteger(vocabSize) || vocabSize < 1) {
+    return [];
+  }
+  if (samplingConfig.suppressSpecialTokens !== true && samplingConfig.suppressSpecialLikeTokens !== true) {
+    return [];
+  }
+  const cache = getTokenizerSuppressionCache(tokenizer);
+  const cacheKey = [
+    vocabSize,
+    samplingConfig.suppressSpecialTokens === true ? 'special' : 'plain',
+    samplingConfig.suppressSpecialLikeTokens === true ? 'specialLike' : 'literal',
+  ].join(':');
+  const cached = cache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+  const tokenIds = [];
+  for (let tokenId = 0; tokenId < vocabSize; tokenId++) {
+    const tokenizerSpecial = samplingConfig.suppressSpecialTokens === true
+      && typeof tokenizer.isSpecialToken === 'function'
+      && tokenizer.isSpecialToken(tokenId);
+    const specialLike = samplingConfig.suppressSpecialLikeTokens === true
+      && SPECIAL_LIKE_TOKEN_RE.test(decodeSingleTokenForSuppression(tokenizer, tokenId).trim());
+    if (tokenizerSpecial || specialLike) {
+      tokenIds.push(tokenId);
+    }
+  }
+  cache.set(cacheKey, tokenIds);
+  return tokenIds;
+}
+
+function resolveSuppressedSamplingTokenIds(state, samplingConfig) {
+  const vocabSize = state.modelConfig?.vocabSize;
+  const suppressed = new Set(samplingConfig.suppressTokenIds);
+  const stopTokenIds = new Set(state.modelConfig?.stopTokenIds ?? []);
+  const eosToken = state.tokenizer?.getSpecialTokens?.()?.eos;
+  if (Number.isInteger(eosToken)) {
+    stopTokenIds.add(eosToken);
+  }
+  for (const tokenId of collectTokenizerSuppressedTokenIds(state.tokenizer, vocabSize, samplingConfig)) {
+    if (!stopTokenIds.has(tokenId)) {
+      suppressed.add(tokenId);
+    }
+  }
+  return [...suppressed];
+}
+
+async function traceActivationHealth(label, buffer, dtype, elementCount) {
+  if (!isTraceEnabled('logits') || !isGpuBufferInstance(buffer)) {
+    return;
+  }
+  const bytesPerElement = selectRuleValue('shared', 'dtype', 'bytesFromDtype', { dtype });
+  const data = await readBuffer(buffer, elementCount * bytesPerElement);
+  trace.logits(label, getLogitsHealth(decodeReadback(data, dtype)));
+}
+
+function ownsBorrowedWeightBuffer(weight) {
+  return !isGpuBufferInstance(weight) && !isWeightBuffer(weight);
+}
+
+function borrowLinearWeight(weight, label) {
+  if (!weight) {
+    throw new Error(`DiffusionGemma self-conditioning missing ${label}.`);
+  }
+  if (isSplitWeightBuffer(weight)) {
+    throw new Error(
+      `DiffusionGemma self-conditioning does not support split weight storage for ${label}.`
+    );
+  }
+  return {
+    value: getPipelineWeightBuffer(weight, label),
+    owned: ownsBorrowedWeightBuffer(weight),
+  };
+}
+
+function borrowNormWeight(weight, label) {
+  if (!weight) {
+    throw new Error(`DiffusionGemma self-conditioning missing ${label}.`);
+  }
+  if (isSplitWeightBuffer(weight)) {
+    throw new Error(
+      `DiffusionGemma self-conditioning does not support split norm storage for ${label}.`
+    );
+  }
+  return {
+    value: getPipelineNormWeightBuffer(weight, label),
+    owned: ownsBorrowedWeightBuffer(weight),
+  };
+}
+
+function releaseBorrowedWeight(borrowed) {
+  if (!borrowed?.owned) {
+    return;
+  }
+  const value = borrowed.value;
+  releaseBuffer(isWeightBuffer(value) ? value.buffer : value);
+}
+
+function normalizeCanvasTokenIds(canvas, context) {
+  if (!Array.isArray(canvas) && !ArrayBuffer.isView(canvas)) {
+    throw new Error(`[DiffusionGemma] ${context}.canvas must be an array or typed array of token IDs.`);
+  }
+  return Array.from(canvas, (value, index) => {
+    if (!Number.isFinite(value) || Math.floor(value) !== value || value < 0) {
+      throw new Error(`[DiffusionGemma] ${context}.canvas[${index}] must be a non-negative integer token ID.`);
+    }
+    return value;
+  });
+}
+
+function normalizeSelfConditioningLogits(logits, canvasLength, vocabSize) {
+  if (logits == null) {
+    return null;
+  }
+  const expected = canvasLength * vocabSize;
+  const values = logits instanceof Float32Array
+    ? logits
+    : (Array.isArray(logits) ? Float32Array.from(logits) : null);
+  if (!values) {
+    throw new Error('[DiffusionGemma] selfConditioningLogits must be a Float32Array or number array.');
+  }
+  if (values.length !== expected) {
+    throw new Error(
+      `[DiffusionGemma] selfConditioningLogits length mismatch: expected ${expected}, got ${values.length}.`
+    );
+  }
+  return values;
+}
+
+function normalizeSelfConditioningLogitsState(logits, canvasLength, vocabSize) {
+  if (logits == null || !isGpuBufferInstance(logits.logitsBuffer)) {
+    return null;
+  }
+  const dtype = logits.logitsDtype;
+  if (dtype !== 'f32') {
+    throw new Error(`[DiffusionGemma] GPU selfConditioningLogits require f32 logits, got "${dtype}".`);
+  }
+  if (logits.vocabSize !== vocabSize) {
+    throw new Error(
+      `[DiffusionGemma] GPU selfConditioningLogits vocab mismatch: expected ${vocabSize}, got ${logits.vocabSize}.`
+    );
+  }
+  if (logits.canvasLength !== canvasLength) {
+    throw new Error(
+      `[DiffusionGemma] GPU selfConditioningLogits canvas mismatch: expected ${canvasLength}, got ${logits.canvasLength}.`
+    );
+  }
+  const temperature = logits.temperature ?? 1.0;
+  if (typeof temperature !== 'number' || !Number.isFinite(temperature) || temperature <= 0) {
+    throw new Error('[DiffusionGemma] GPU selfConditioningLogits temperature must be positive.');
+  }
+  return {
+    logitsBuffer: logits.logitsBuffer,
+    logitsDtype: dtype,
+    temperature,
+    releaseOnUse: logits.releaseOnUse !== false,
+  };
+}
 
 let intentBundleModulePromise = null;
 
@@ -269,6 +468,10 @@ export class PipelineGenerator {
       totalBatchedTimeMs: 0,
       totalUnbatchedTimeMs: 0,
       gpuSubmissions: 0,
+      requestedBatchTokens: 0,
+      effectiveBatchTokens: 0,
+      maxBatchTokenCap: null,
+      batchClampCount: 0,
     };
     resetActiveExecutionPlan(this.#state);
     this.#state.decodeRing?.reset();
@@ -341,6 +544,7 @@ export class PipelineGenerator {
       topK: opts.topK,
       padTokenId,
       seed: opts.seed,
+      suppressTokenIds: opts.suppressTokenIds,
     });
     if (typeof opts.onLogits === 'function') {
       opts.onLogits(sampledLogits, {
@@ -351,6 +555,65 @@ export class PipelineGenerator {
     return tokenId;
   }
 
+  _resolvePrefillTokenChunkSize(inputIds) {
+    const chunkSize = resolveEffectivePrefillTokenChunkSize(this.#state);
+    if (chunkSize === undefined) {
+      throw new Error('inference.session.prefillTokenChunkSize is required; use null to disable token-chunked prefill.');
+    }
+    if (chunkSize === null) {
+      return null;
+    }
+    if (!Number.isInteger(chunkSize) || chunkSize <= 0) {
+      throw new Error('inference.session.prefillTokenChunkSize must be null or a positive integer.');
+    }
+    return chunkSize < inputIds.length ? chunkSize : null;
+  }
+
+  async _commitPrefillHiddenChunk(prefillResult) {
+    const {
+      numTokens,
+      startPos,
+      currentRecorder,
+      recordProfile,
+      currentHiddenBuffer,
+    } = prefillResult;
+
+    try {
+      if (currentRecorder) {
+        await currentRecorder.submitAndWait();
+        await recordProfile(currentRecorder);
+      } else {
+        const device = getDevice();
+        if (device) {
+          await device.queue.onSubmittedWorkDone();
+        }
+      }
+      this.#state.currentSeqLen = startPos + numTokens;
+    } finally {
+      releaseBuffer(currentHiddenBuffer);
+    }
+  }
+
+  async _prefillInputIdsToLogits(inputIds, opts) {
+    const chunkSize = this._resolvePrefillTokenChunkSize(inputIds);
+    if (chunkSize === null) {
+      return this._prefill(inputIds, opts);
+    }
+
+    for (let offset = 0; offset < inputIds.length; offset += chunkSize) {
+      const end = Math.min(offset + chunkSize, inputIds.length);
+      const chunk = inputIds.slice(offset, end);
+      const isFinalChunk = end === inputIds.length;
+      if (isFinalChunk) {
+        return this._prefill(chunk, opts);
+      }
+      const prefillResult = await this._prefillToHidden(chunk, opts);
+      await this._commitPrefillHiddenChunk(prefillResult);
+    }
+
+    return this._prefill(inputIds, opts);
+  }
+
   async _prefillPromptToLogits(prompt, opts, contextLabel) {
     const prefillStartSeqLen = this.#state.currentSeqLen;
     const inputIds = this._resolvePromptOrInputIds(prompt, opts.useChatTemplate, contextLabel, opts.inputIds);
@@ -359,8 +622,9 @@ export class PipelineGenerator {
     }
 
     let logits;
+    const runPrefill = () => this._prefillInputIdsToLogits(inputIds, opts);
     try {
-      logits = await this._prefill(inputIds, opts);
+      logits = await runPrefill();
     } catch (error) {
       if (!this._shouldUseFinitenessFallback(error, contextLabel)) {
         throw error;
@@ -370,7 +634,7 @@ export class PipelineGenerator {
         opts,
         contextLabel,
         opts.maxTokens ?? 1,
-        () => this._prefill(inputIds, opts),
+        runPrefill,
         prefillStartSeqLen
       );
     }
@@ -454,6 +718,7 @@ export class PipelineGenerator {
     opts.topP = samplingConfig.topP;
     opts.topK = samplingConfig.topK;
     opts.repetitionPenalty = samplingConfig.repetitionPenalty;
+    opts.suppressTokenIds = resolveSuppressedSamplingTokenIds(this.#state, samplingConfig);
     const diagnosticsEnabled = options?.diagnostics?.enabled === true
       || this.#state.runtimeConfig?.shared?.harness?.mode === 'diagnose';
     const tsirFixtureCfg = this.#state.runtimeConfig?.shared?.harness?.tsirFixture ?? null;
@@ -826,7 +1091,7 @@ export class PipelineGenerator {
   // Generation Public API
   // ==========================================================================
 
-  /**
+  /*
    * Truncate the KV cache back to `seqLen` tokens and set `currentSeqLen` to
    * match. Intended for "prefix-reuse" workflows where a caller wants to run
    * several decodes that share a common prompt prefix: prefill once with the
@@ -850,6 +1115,447 @@ export class PipelineGenerator {
     }
     this.#state.kvCache?.truncate?.(target);
     this.#state.currentSeqLen = target;
+  }
+
+  async _createDiffusionGemmaSelfConditioningEmbeddings(canvasIds, selfConditioningLogits, opts) {
+    const config = this.#state.modelConfig;
+    const canvasLength = canvasIds.length;
+    const hiddenSize = config.hiddenSize;
+    const vocabSize = config.vocabSize;
+    const elementCount = canvasLength * hiddenSize;
+    const logitsState = normalizeSelfConditioningLogitsState(selfConditioningLogits, canvasLength, vocabSize);
+    const logits = logitsState
+      ? null
+      : normalizeSelfConditioningLogits(selfConditioningLogits, canvasLength, vocabSize);
+    const weights = this.#state.weights.get('diffusion_gemma_self_conditioning');
+    if (!weights || typeof weights !== 'object') {
+      throw new Error(
+        'DiffusionGemma self-conditioning weights were not loaded. ' +
+        'Expected model.decoder.self_conditioning tensors in the manifest.'
+      );
+    }
+
+    const embedBufferRaw = this.#state.weights.get('embed');
+    if (!embedBufferRaw) {
+      throw new Error('DiffusionGemma self-conditioning requires loaded embed_tokens weights.');
+    }
+    const borrowed = {
+      preNorm: null,
+      gateProj: null,
+      upProj: null,
+      downProj: null,
+      softEmbedding: null,
+    };
+    let softLogitsTensor = null;
+    let softLogitsOwned = true;
+    let softmaxTensor = null;
+    let softEmbeddings = null;
+    let scaledSoftEmbeddings = null;
+    let baseEmbeddings = null;
+    let normedSoft = null;
+    let gate = null;
+    let up = null;
+    let activated = null;
+    let down = null;
+    let combined = null;
+    let output = null;
+
+    const releaseTensorOnce = (() => {
+      const released = new Set();
+      return (tensor) => {
+        const buffer = tensor?.buffer ?? null;
+        if (!buffer || released.has(buffer)) return;
+        released.add(buffer);
+        releaseBuffer(buffer);
+      };
+    })();
+
+    try {
+      borrowed.preNorm = borrowNormWeight(weights.preNorm, 'diffusion_gemma_self_conditioning.pre_norm');
+      borrowed.gateProj = borrowLinearWeight(weights.gateProj, 'diffusion_gemma_self_conditioning.gate_proj');
+      borrowed.upProj = borrowLinearWeight(weights.upProj, 'diffusion_gemma_self_conditioning.up_proj');
+      borrowed.downProj = borrowLinearWeight(weights.downProj, 'diffusion_gemma_self_conditioning.down_proj');
+      if (isSplitWeightBuffer(embedBufferRaw) && this.#state.embeddingTranspose === true) {
+        throw new Error(
+          'DiffusionGemma self-conditioning split embeddings require row-major embedding storage.'
+        );
+      }
+      borrowed.softEmbedding = isSplitWeightBuffer(embedBufferRaw)
+        ? null
+        : borrowLinearWeight(embedBufferRaw, 'diffusion_gemma_self_conditioning.embed_tokens');
+
+      const embedBuffer = isWeightBuffer(embedBufferRaw) ? embedBufferRaw.buffer : embedBufferRaw;
+      const embedDtype = isCpuWeightBuffer(embedBufferRaw)
+        ? embedBufferRaw.dtype
+        : getWeightDtype(embedBufferRaw);
+      const embedMetadata = getWeightMetadata(embedBufferRaw);
+      baseEmbeddings = await embed(canvasIds, embedBuffer, {
+        hiddenSize,
+        vocabSize,
+        scaleEmbeddings: config.scaleEmbeddings,
+        debug: opts.debug,
+        recorder: null,
+        transpose: this.#state.embeddingTranspose,
+        activationDtype: 'f32',
+        embeddingDtype: selectRuleValue('inference', 'dtype', 'embeddingDtype', { dtype: embedDtype }),
+        embeddingStorageEncoding: embedMetadata?.storageEncoding ?? null,
+        executionPolicies: this.#state.executionV1State?.policies ?? null,
+        operatorDiagnostics: this.#state.operatorDiagnostics,
+      });
+
+      if (logitsState || logits) {
+        const softmaxTemperature = logitsState?.temperature ?? 1.0;
+        if (logitsState) {
+          softLogitsOwned = logitsState.releaseOnUse;
+          softLogitsTensor = createTensor(
+            logitsState.logitsBuffer,
+            logitsState.logitsDtype,
+            [canvasLength, vocabSize],
+            'diffusion_gemma_self_conditioning_logits'
+          );
+        } else {
+          const logitsBuffer = acquireBuffer(logits.byteLength, undefined, 'diffusion_gemma_self_conditioning_logits');
+          uploadData(logitsBuffer, logits);
+          softLogitsTensor = createTensor(logitsBuffer, 'f32', [canvasLength, vocabSize], 'diffusion_gemma_self_conditioning_logits');
+        }
+        softmaxTensor = await runSoftmax(softLogitsTensor, -1, {
+          batchSize: canvasLength,
+          size: vocabSize,
+          temperature: softmaxTemperature,
+        });
+        softEmbeddings = isSplitWeightBuffer(embedBufferRaw)
+          ? await runSoftEmbeddingSplitF16(
+            softmaxTensor,
+            embedBufferRaw,
+            canvasLength,
+            hiddenSize,
+            vocabSize
+          )
+          : await runMatmul(
+            softmaxTensor,
+            borrowed.softEmbedding.value,
+            canvasLength,
+            hiddenSize,
+            vocabSize,
+            {
+              transposeB: this.#state.embeddingTranspose === true,
+              role: 'diffusion_gemma_self_conditioning_embed',
+              outputDtype: 'f32',
+              executionPolicies: this.#state.executionV1State?.policies ?? null,
+            }
+          );
+        scaledSoftEmbeddings = await runScale(softEmbeddings, Math.sqrt(hiddenSize), {
+          count: elementCount,
+        });
+        releaseTensorOnce(softEmbeddings);
+        softEmbeddings = scaledSoftEmbeddings;
+        scaledSoftEmbeddings = null;
+      } else {
+        const zeroBuffer = acquireBuffer(elementCount * Float32Array.BYTES_PER_ELEMENT, undefined, 'diffusion_gemma_self_conditioning_zero');
+        uploadData(zeroBuffer, new Uint8Array(elementCount * Float32Array.BYTES_PER_ELEMENT));
+        softEmbeddings = createTensor(zeroBuffer, 'f32', [canvasLength, hiddenSize], 'diffusion_gemma_self_conditioning_zero');
+      }
+
+      normedSoft = await runRMSNorm(softEmbeddings, borrowed.preNorm.value, config.rmsNormEps, {
+        batchSize: canvasLength,
+        hiddenSize,
+        rmsNormWeightOffset: false,
+      });
+      const intermediateSize = config.intermediateSize;
+      gate = await runMatmul(
+        normedSoft,
+        borrowed.gateProj.value,
+        canvasLength,
+        intermediateSize,
+        hiddenSize,
+        {
+          transposeB: 'auto',
+          role: 'diffusion_gemma_self_conditioning_gate',
+          outputDtype: 'f32',
+          executionPolicies: this.#state.executionV1State?.policies ?? null,
+        }
+      );
+      up = await runMatmul(
+        normedSoft,
+        borrowed.upProj.value,
+        canvasLength,
+        intermediateSize,
+        hiddenSize,
+        {
+          transposeB: 'auto',
+          role: 'diffusion_gemma_self_conditioning_up',
+          outputDtype: 'f32',
+          executionPolicies: this.#state.executionV1State?.policies ?? null,
+        }
+      );
+      activated = await runGeLU(up, {
+        size: canvasLength * intermediateSize,
+        gate,
+      });
+      down = await runMatmul(
+        activated,
+        borrowed.downProj.value,
+        canvasLength,
+        hiddenSize,
+        intermediateSize,
+        {
+          transposeB: 'auto',
+          role: 'diffusion_gemma_self_conditioning_down',
+          outputDtype: 'f32',
+          executionPolicies: this.#state.executionV1State?.policies ?? null,
+        }
+      );
+      combined = await runResidualAdd(baseEmbeddings, down, elementCount, {
+        executionPolicies: this.#state.executionV1State?.policies ?? null,
+      });
+      const postNormWeight = weights.postNorm
+        ? borrowNormWeight(weights.postNorm, 'diffusion_gemma_self_conditioning.post_norm')
+        : {
+          value: getQKNormOnesBuffer(hiddenSize),
+          owned: false,
+        };
+      borrowed.postNorm = postNormWeight;
+      output = await runRMSNorm(combined, postNormWeight.value, config.rmsNormEps, {
+        batchSize: canvasLength,
+        hiddenSize,
+        rmsNormWeightOffset: false,
+      });
+      return output;
+    } catch (error) {
+      releaseTensorOnce(output);
+      throw error;
+    } finally {
+      releaseTensorOnce(combined);
+      releaseTensorOnce(down);
+      releaseTensorOnce(activated);
+      releaseTensorOnce(up);
+      releaseTensorOnce(gate);
+      releaseTensorOnce(normedSoft);
+      releaseTensorOnce(softEmbeddings);
+      releaseTensorOnce(softmaxTensor);
+      if (softLogitsOwned) {
+        releaseTensorOnce(softLogitsTensor);
+      }
+      releaseTensorOnce(baseEmbeddings);
+      releaseBorrowedWeight(borrowed.postNorm);
+      releaseBorrowedWeight(borrowed.downProj);
+      releaseBorrowedWeight(borrowed.upProj);
+      releaseBorrowedWeight(borrowed.gateProj);
+      releaseBorrowedWeight(borrowed.preNorm);
+      releaseBorrowedWeight(borrowed.softEmbedding);
+    }
+  }
+
+  async computeDiffusionGemmaCanvasLogits(args, options = {}) {
+    if (!this.#state.isLoaded) throw new Error('Model not loaded');
+    if (this.#state.isGenerating && options.__internalGenerate !== true) {
+      throw new Error('Generation already in progress');
+    }
+    const canvasIds = normalizeCanvasTokenIds(args?.canvas, 'computeDiffusionGemmaCanvasLogits');
+    if (canvasIds.length === 0) {
+      throw new Error('[DiffusionGemma] computeDiffusionGemmaCanvasLogits requires at least one canvas token.');
+    }
+    this._assertTokenIdsInRange(canvasIds, 'computeDiffusionGemmaCanvasLogits.canvas');
+    const seqLenBefore = this.#state.currentSeqLen;
+    const opts = {
+      ...resolvePrefillOptions(this.#state, {
+        ...options,
+        useChatTemplate: false,
+      }),
+      _diffusionGemmaDecoder: true,
+    };
+    let selfConditioned = null;
+    let currentHiddenBuffer = null;
+    try {
+      selfConditioned = await this._createDiffusionGemmaSelfConditioningEmbeddings(
+        canvasIds,
+        args?.selfConditioningLogits ?? null,
+        opts
+      );
+      const prefillResult = await this._prefillToHidden(canvasIds, {
+        ...opts,
+        embeddingOverrides: {
+          offset: 0,
+          prefixLength: canvasIds.length,
+          embeddings: selfConditioned.buffer,
+        },
+      });
+      const {
+        numTokens,
+        currentRecorder,
+        recordProfile,
+        debugCheckBuffer,
+      } = prefillResult;
+      currentHiddenBuffer = prefillResult.currentHiddenBuffer;
+      if (currentRecorder) {
+        await currentRecorder.submitAndWait();
+        await recordProfile(currentRecorder);
+      } else {
+        const device = getDevice();
+        if (device) {
+          await device.queue.onSubmittedWorkDone();
+        }
+      }
+      const logits = await computeLogits(
+        currentHiddenBuffer,
+        numTokens,
+        getLogitsWeights(this.#state),
+        getLogitsConfig(this.#state),
+        this.#state.useGPU,
+        this.#state.debugFlags,
+        undefined,
+        debugCheckBuffer,
+        this.#state.runtimeConfig.shared.debug.probes,
+        { lastPositionOnly: false },
+        this.#state.operatorDiagnostics
+      );
+      const expected = canvasIds.length * this.#state.modelConfig.vocabSize;
+      if (logits.length !== expected) {
+        throw new Error(
+          `[DiffusionGemma] canvas logits length mismatch: expected ${expected}, got ${logits.length}.`
+        );
+      }
+      return logits;
+    } finally {
+      this.#state.currentSeqLen = seqLenBefore;
+      if (currentHiddenBuffer) {
+        releaseBuffer(currentHiddenBuffer);
+      }
+      if (selfConditioned?.buffer) {
+        releaseBuffer(selfConditioned.buffer);
+      }
+    }
+  }
+
+  async computeDiffusionGemmaCanvasStep(args, options = {}) {
+    if (!this.#state.isLoaded) throw new Error('Model not loaded');
+    if (this.#state.isGenerating && options.__internalGenerate !== true) {
+      throw new Error('Generation already in progress');
+    }
+    const canvasIds = normalizeCanvasTokenIds(args?.canvas, 'computeDiffusionGemmaCanvasStep');
+    if (canvasIds.length === 0) {
+      throw new Error('[DiffusionGemma] computeDiffusionGemmaCanvasStep requires at least one canvas token.');
+    }
+    this._assertTokenIdsInRange(canvasIds, 'computeDiffusionGemmaCanvasStep.canvas');
+    const temperature = args?.temperature;
+    if (typeof temperature !== 'number' || !Number.isFinite(temperature) || temperature <= 0) {
+      throw new Error('[DiffusionGemma] computeDiffusionGemmaCanvasStep requires a positive temperature.');
+    }
+    const seqLenBefore = this.#state.currentSeqLen;
+    const opts = {
+      ...resolvePrefillOptions(this.#state, {
+        ...options,
+        useChatTemplate: false,
+      }),
+      _diffusionGemmaDecoder: true,
+    };
+    let selfConditioned = null;
+    let currentHiddenBuffer = null;
+    let logitsBuffer = null;
+    let statsBuffers = null;
+    try {
+      selfConditioned = await this._createDiffusionGemmaSelfConditioningEmbeddings(
+        canvasIds,
+        args?.selfConditioningLogits ?? null,
+        opts
+      );
+      const prefillResult = await this._prefillToHidden(canvasIds, {
+        ...opts,
+        embeddingOverrides: {
+          offset: 0,
+          prefixLength: canvasIds.length,
+          embeddings: selfConditioned.buffer,
+        },
+      });
+      const {
+        numTokens,
+        currentRecorder,
+        recordProfile,
+        debugCheckBuffer,
+      } = prefillResult;
+      currentHiddenBuffer = prefillResult.currentHiddenBuffer;
+      if (currentRecorder) {
+        await currentRecorder.submitAndWait();
+        await recordProfile(currentRecorder);
+      } else {
+        const device = getDevice();
+        if (device) {
+          await device.queue.onSubmittedWorkDone();
+        }
+      }
+
+      const logitsResult = await computeLogitsGPU(
+        currentHiddenBuffer,
+        numTokens,
+        getLogitsWeights(this.#state),
+        getLogitsConfig(this.#state),
+        this.#state.debugFlags,
+        this.#state.operatorDiagnostics
+      );
+      if (!logitsResult?.logitsBuffer) {
+        throw new Error('[DiffusionGemma] GPU canvas step requires GPU logits.');
+      }
+      logitsBuffer = logitsResult.logitsBuffer;
+      if (logitsResult.logitsDtype !== 'f32') {
+        throw new Error(
+          `[DiffusionGemma] GPU canvas stats require f32 logits, got "${logitsResult.logitsDtype}".`
+        );
+      }
+      if (logitsResult.vocabSize !== this.#state.modelConfig.vocabSize) {
+        throw new Error(
+          `[DiffusionGemma] canvas logits vocab mismatch: expected ${this.#state.modelConfig.vocabSize}, ` +
+          `got ${logitsResult.vocabSize}.`
+        );
+      }
+
+      statsBuffers = await runDiffusionGemmaCanvasStats(logitsBuffer, {
+        canvasLength: canvasIds.length,
+        vocabSize: logitsResult.vocabSize,
+        temperature,
+        padTokenId: this.#state.modelConfig.diffusionGemma?.padTokenId ?? null,
+        logitSoftcap: this.#state.modelConfig.finalLogitSoftcapping ?? 0,
+      });
+      const [argmaxData, entropyData] = await Promise.all([
+        readBuffer(statsBuffers.argmaxBuffer, canvasIds.length * Uint32Array.BYTES_PER_ELEMENT),
+        readBuffer(statsBuffers.entropyBuffer, canvasIds.length * Float32Array.BYTES_PER_ELEMENT),
+      ]);
+      const argmaxCanvas = Int32Array.from(new Uint32Array(argmaxData));
+      const entropies = new Float32Array(entropyData);
+      const returnedLogitsBuffer = logitsBuffer;
+      logitsBuffer = null;
+      return {
+        argmaxCanvas,
+        entropies,
+        selfConditioningLogits: {
+          logitsBuffer: returnedLogitsBuffer,
+          logitsDtype: logitsResult.logitsDtype,
+          vocabSize: logitsResult.vocabSize,
+          canvasLength: canvasIds.length,
+          temperature,
+          releaseOnUse: true,
+          release() {
+            releaseBuffer(returnedLogitsBuffer);
+          },
+        },
+      };
+    } finally {
+      this.#state.currentSeqLen = seqLenBefore;
+      if (statsBuffers?.argmaxBuffer) {
+        releaseBuffer(statsBuffers.argmaxBuffer);
+      }
+      if (statsBuffers?.entropyBuffer) {
+        releaseBuffer(statsBuffers.entropyBuffer);
+      }
+      if (logitsBuffer) {
+        releaseBuffer(logitsBuffer);
+      }
+      if (currentHiddenBuffer) {
+        releaseBuffer(currentHiddenBuffer);
+      }
+      if (selfConditioned?.buffer) {
+        releaseBuffer(selfConditioned.buffer);
+      }
+    }
   }
 
   async *generate(prompt, options = {}) {
@@ -898,6 +1604,7 @@ export class PipelineGenerator {
     opts.topP = samplingConfig.topP;
     opts.topK = samplingConfig.topK;
     opts.repetitionPenalty = samplingConfig.repetitionPenalty;
+    opts.suppressTokenIds = resolveSuppressedSamplingTokenIds(this.#state, samplingConfig);
     const diagnosticsEnabled = options?.diagnostics?.enabled === true
       || this.#state.runtimeConfig?.shared?.harness?.mode === 'diagnose';
     const tsirFixtureCfg = this.#state.runtimeConfig?.shared?.harness?.tsirFixture ?? null;
@@ -1292,6 +1999,7 @@ export class PipelineGenerator {
         topK: opts.topK,
         padTokenId,
         seed: opts.seed,
+        suppressTokenIds: opts.suppressTokenIds,
       });
 
       const decodeRuntime = {
@@ -1374,6 +2082,7 @@ export class PipelineGenerator {
     const hasLinearLayers = hasLinearAttentionLayers(this.#state.modelConfig.layerTypes);
     const replayPrefillDecode = usesReplayPrefillDecode(this.#state);
     const gpuSamplingAvailable = isGPUSamplingAvailable() && !hasCpuWeights;
+    const hasSuppressedSamplingTokens = Array.isArray(opts.suppressTokenIds) && opts.suppressTokenIds.length > 0;
     const hasRangeBackedPerLayerInputs = hasRangeBackedPerLayerInputEmbeddings({
       config: this.#state.modelConfig,
       weights: this.#state.weights,
@@ -1381,6 +2090,7 @@ export class PipelineGenerator {
     const hasGpuSplitPerLayerInputs = hasGpuSplitPerLayerInputEmbeddings({
       config: this.#state.modelConfig,
       weights: this.#state.weights,
+      perLayerInputsSession: resolvedPerLayerInputsSession,
     });
     const pleHotVocabularyRuntime = getPleHotVocabularyRuntime({ weights: this.#state.weights });
     const resolveCurrentHotVocabularyBatchDecodeAvailable = () => resolveHotVocabularyBatchDecodeAvailability({
@@ -1396,7 +2106,7 @@ export class PipelineGenerator {
           batchSize: executionPlan.batchSize,
           useGPU: this.#state.useGPU,
           gpuSamplingAvailable,
-          disableMultiTokenDecode: executionPlan.disableMultiTokenDecode,
+          disableMultiTokenDecode: executionPlan.disableMultiTokenDecode || hasSuppressedSamplingTokens,
           disableCommandBatching: executionPlan.disableCommandBatching,
           isBdpaPagedLayout: this.#state.kvCache?.layout === 'bdpa_paged',
           finitenessFallbackWindowOpen: this._hasFinitenessFallbackWindow(),
@@ -1411,6 +2121,7 @@ export class PipelineGenerator {
       else if (!this.#state.useGPU) reason = 'no_gpu';
       else if (!gpuSamplingAvailable) reason = 'no_gpu_sampling';
       else if (executionPlan.disableCommandBatching) reason = 'command_batching_disabled';
+      else if (hasSuppressedSamplingTokens) reason = 'sampling_suppression_requires_cpu_logits';
       else if (executionPlan.disableMultiTokenDecode) reason = 'multi_token_decode_disabled';
       else if (executionPlan.batchSize <= 1) reason = 'batch_size_1';
       else if (this.#state.kvCache?.layout === 'bdpa_paged') reason = 'bdpa_paged_layout';
@@ -1456,23 +2167,58 @@ export class PipelineGenerator {
           hasHotVocabularyBatchDecode: hotVocabularyBatchDecodeAvailable,
           hasGpuSplitPerLayerInputs,
           hasLinearAttentionLayers: hasLinearLayers,
+          modelId: this.#state.modelConfig.modelId ?? executionPlan.kernelPathId,
+          activationDtype: executionPlan.activationDtype,
           currentSeqLen: this.#state.currentSeqLen,
           maxDecodeTokens: opts.maxTokens,
+          numLayers: this.#state.modelConfig.numLayers,
+          hiddenSize: this.#state.modelConfig.hiddenSize,
         });
         const requestedBatchTokens = executionPlan.batchSize * intervalBatches;
         const boundedBatchTokens = maxBatchDecodeTokens == null
           ? requestedBatchTokens
           : Math.min(requestedBatchTokens, maxBatchDecodeTokens);
         const thisBatchSize = Math.min(boundedBatchTokens, remaining);
+        this.#state.batchingStats.requestedBatchTokens = Math.max(
+          this.#state.batchingStats.requestedBatchTokens ?? 0,
+          requestedBatchTokens
+        );
+        this.#state.batchingStats.effectiveBatchTokens = Math.max(
+          this.#state.batchingStats.effectiveBatchTokens ?? 0,
+          thisBatchSize
+        );
+        if (maxBatchDecodeTokens != null) {
+          this.#state.batchingStats.maxBatchTokenCap = Math.max(
+            this.#state.batchingStats.maxBatchTokenCap ?? 0,
+            maxBatchDecodeTokens
+          );
+        }
+        if (thisBatchSize < requestedBatchTokens) {
+          this.#state.batchingStats.batchClampCount = (this.#state.batchingStats.batchClampCount ?? 0) + 1;
+        }
         const lastToken = generatedIds[generatedIds.length - 1];
+        const boundedExecutionPlan = thisBatchSize < requestedBatchTokens
+          ? {
+            ...executionPlan,
+            batchSize: Math.min(executionPlan.batchSize, thisBatchSize),
+            readbackInterval: readbackInterval == null
+              ? null
+              : Math.min(intervalBatches, thisBatchSize),
+          }
+          : executionPlan;
+        const batchOpts = boundedExecutionPlan === executionPlan
+          ? opts
+          : { ...opts, executionPlan: boundedExecutionPlan };
 
         try {
-          const batchResult = await this._generateNTokensGPU(lastToken, thisBatchSize, generatedIds, opts);
+          const batchResult = await this._generateNTokensGPU(lastToken, thisBatchSize, generatedIds, batchOpts);
           let batchTokens = [];
           let hitStop = false;
+          let stopTokenId = null;
           for (const tokenId of batchResult.tokens) {
             if (isStopToken(tokenId, stopTokenIds, eosToken)) {
               hitStop = true;
+              stopTokenId = tokenId;
               break;
             }
             generatedIds.push(tokenId);
@@ -1501,7 +2247,7 @@ export class PipelineGenerator {
             }
           }
           if (hitStop) {
-            this._recordStopReason('stop-token');
+            this._recordStopReason('stop-token', stopTokenId);
             break;
           }
           if (shouldDisableBatchDecodeAfterShortBatch({
@@ -1725,6 +2471,7 @@ export class PipelineGenerator {
     this.#state.stats.decodeTimeMs = performance.now() - decodeStart;
     this.#state.stats.tokensGenerated = tokensGenerated;
     this.#state.stats.decodeTokens = tokensGenerated;
+    this.#state.stats.batching = { ...this.#state.batchingStats };
   }
 
   async _prefillToHidden(inputIds, opts) {
@@ -1737,6 +2484,8 @@ export class PipelineGenerator {
     const numTokens = inputIds.length;
     const config = this.#state.modelConfig;
     const startPos = this.#state.currentSeqLen;
+    const tracePrefillEnabled = isTraceEnabled('perf');
+    const prefillTraceStart = tracePrefillEnabled ? performance.now() : 0;
     const returnHidden = opts?._returnHidden === true;
     const embeddingInputIds = resolvePrefillEmbeddingInputIds(
       inputIds,
@@ -1772,13 +2521,14 @@ export class PipelineGenerator {
     }
 
     const embedBufferRaw = this.#state.weights.get('embed');
-    if (!isGpuBufferInstance(embedBufferRaw) && !isWeightBuffer(embedBufferRaw) && !isCpuWeightBuffer(embedBufferRaw) && !(embedBufferRaw instanceof Float32Array)) {
+    if (!isGpuBufferInstance(embedBufferRaw) && !isWeightBuffer(embedBufferRaw) && !isCpuWeightBuffer(embedBufferRaw) && !isSplitWeightBuffer(embedBufferRaw) && !(embedBufferRaw instanceof Float32Array)) {
       throw new Error('Embed buffer not found or not a supported buffer type');
     }
     const embedBuffer = isWeightBuffer(embedBufferRaw) ? embedBufferRaw.buffer : embedBufferRaw;
     const embedDtype = isCpuWeightBuffer(embedBufferRaw)
       ? embedBufferRaw.dtype
       : getWeightDtype(embedBufferRaw);
+    const embedMetadata = getWeightMetadata(embedBufferRaw);
     if (opts.debug) {
       const embedSize = isGpuBufferInstance(embedBuffer) ? embedBuffer.size : 'N/A';
       log.debug('Pipeline', `Embed buffer: type=${embedBuffer?.constructor?.name}, size=${embedSize}, dtype=${embedDtype}`);
@@ -1793,7 +2543,7 @@ export class PipelineGenerator {
     );
     const createRecorder = (label) => {
       if (!device || disableCommandBatching) return undefined;
-      return opts.profile ? createProfilingRecorder(label) : createCommandRecorder(label);
+      return opts.profile ? createProfilingRecorder(label, device) : createCommandRecorder(label, undefined, device);
     };
     const recorder = createRecorder('prefill');
     const debugCheckBuffer = this.#state.debug
@@ -1809,6 +2559,7 @@ export class PipelineGenerator {
       opts.executionPlan
     );
     context.currentTokenIds = inputIds;
+    context.diffusionGemmaDecoder = opts?._diffusionGemmaDecoder === true;
     context.multimodalBidirectionalSpan = multimodalBidirectionalSpan == null
       ? null
       : {
@@ -1858,6 +2609,16 @@ export class PipelineGenerator {
 
     const activationDtype = opts.executionPlan?.activationDtype ?? this._getEffectiveActivationDtype();
     const activationBytes = selectRuleValue('shared', 'dtype', 'bytesFromDtype', { dtype: activationDtype });
+    if (tracePrefillEnabled) {
+      trace.perf('Prefill phase start', {
+        numTokens,
+        startPos,
+        numLayers: config.numLayers,
+        activationDtype,
+        returnHidden,
+      });
+    }
+    const embedTraceStart = tracePrefillEnabled ? performance.now() : 0;
     let baseEmbeddings = await embed(embeddingInputIds, embedBuffer, {
       hiddenSize: config.hiddenSize,
       vocabSize: config.vocabSize,
@@ -1868,18 +2629,29 @@ export class PipelineGenerator {
       debugProbes: this.#state.runtimeConfig.shared.debug.probes,
       operatorDiagnostics: this.#state.operatorDiagnostics,
       activationDtype,
-      embeddingDtype: selectRuleValue('inference', 'dtype', 'f16OrF32FromDtype', { dtype: embedDtype }),
+      embeddingDtype: selectRuleValue('inference', 'dtype', 'embeddingDtype', { dtype: embedDtype }),
+      embeddingStorageEncoding: embedMetadata?.storageEncoding ?? null,
       executionPolicies: this.#state.executionV1State?.policies ?? null,
     });
+    if (tracePrefillEnabled) {
+      trace.perf('Prefill embed complete', {
+        numTokens,
+        elapsedMs: performance.now() - embedTraceStart,
+      });
+    }
     let hiddenStates = baseEmbeddings;
     let perLayerInputs = null;
+    const perLayerInputsTraceStart = tracePrefillEnabled ? performance.now() : 0;
     try {
       hiddenStates = await applyPrefixEmbeddingOverride(
         baseEmbeddings,
         embeddingOverride,
         config.hiddenSize,
         '_prefill',
-        this.#state.executionV1State?.policies ?? null
+        {
+          executionPolicies: this.#state.executionV1State?.policies ?? null,
+          transitionDeclaredBy: resolvePrefixEmbeddingOverrideTransitionDeclaredBy(this.#state.executionV1State),
+        }
       );
       perLayerInputs = await preparePerLayerInputs(
         embeddingInputIds,
@@ -1890,6 +2662,13 @@ export class PipelineGenerator {
           pleCache: this.#state.pleCache ?? null,
         }
       );
+      if (tracePrefillEnabled) {
+        trace.perf('Prefill per-layer inputs complete', {
+          numTokens,
+          elapsedMs: performance.now() - perLayerInputsTraceStart,
+          materialized: Array.isArray(perLayerInputs),
+        });
+      }
     } catch (error) {
       if (isGpuBufferInstance(hiddenStates?.buffer)) {
         releaseBuffer(hiddenStates.buffer);
@@ -1955,6 +2734,8 @@ export class PipelineGenerator {
     let currentHiddenBuffer = hiddenStates.buffer;
     let prefillRecordMs = 0;
     let prefillSubmitWaitMs = 0;
+    const layerLoopTraceStart = tracePrefillEnabled ? performance.now() : 0;
+    const traceLayerHealthEnabled = isTraceEnabled('logits');
     try {
       for (let l = 0; l < config.numLayers; l++) {
         // Per-layer hard cancellation: when the caller's AbortSignal aborts,
@@ -1991,6 +2772,7 @@ export class PipelineGenerator {
 
         const isCheckpoint = useCheckpoints && opts.debugLayers?.includes(l);
         const isChunkBoundary = !isCheckpoint
+          && !traceLayerHealthEnabled
           && currentRecorder
           && l < config.numLayers - 1
           && (l + 1) % prefillRecorderChunkLayers === 0;
@@ -2004,6 +2786,27 @@ export class PipelineGenerator {
           await currentRecorder.submitAndWait();
           await recordProfile(currentRecorder);
           currentRecorder = undefined;
+        }
+
+        if (traceLayerHealthEnabled && currentRecorder) {
+          currentHiddenBuffer = preserveBufferAcrossRecorderSubmit(
+            currentHiddenBuffer,
+            currentRecorder,
+            'prefill_trace_layer_health_carry'
+          );
+          const traceSubmitStart = performance.now();
+          await currentRecorder.submitAndWait();
+          await recordProfile(currentRecorder);
+          prefillSubmitWaitMs += performance.now() - traceSubmitStart;
+          await traceActivationHealth(
+            `PREFILL_LAYER_${l}_HEALTH`,
+            currentHiddenBuffer,
+            activationDtype,
+            numTokens * config.hiddenSize
+          );
+          currentRecorder = l < config.numLayers - 1
+            ? createRecorder('prefill-trace')
+            : undefined;
         }
 
         const shouldDebug = opts.debug && currentHiddenBuffer && (!recorder || isCheckpoint);
@@ -2072,8 +2875,30 @@ export class PipelineGenerator {
             await recordProfile(currentRecorder);
           }
           prefillSubmitWaitMs += performance.now() - chunkSubmitStart;
+          await traceActivationHealth(
+            `PREFILL_LAYER_${l}_HEALTH`,
+            currentHiddenBuffer,
+            activationDtype,
+            numTokens * config.hiddenSize
+          );
+          if (tracePrefillEnabled) {
+            trace.perf('Prefill chunk submitted', {
+              layer: l,
+              elapsedMs: performance.now() - layerLoopTraceStart,
+              prefillRecordMs,
+              prefillSubmitWaitMs,
+            });
+          }
           currentRecorder = createRecorder('prefill-chunk');
         }
+      }
+      if (tracePrefillEnabled) {
+        trace.perf('Prefill layer loop recorded', {
+          numTokens,
+          elapsedMs: performance.now() - layerLoopTraceStart,
+          prefillRecordMs,
+          prefillSubmitWaitMs,
+        });
       }
     } finally {
       context.perLayerInputBuffer = null;
@@ -2186,6 +3011,7 @@ export class PipelineGenerator {
       && !this.#state.disableRecordedLogits
       && numTokens === 1;
     if (currentRecorder && canRecordLogits) {
+      const logitsTraceStart = tracePrefillEnabled ? performance.now() : 0;
       const recorded = await recordLogitsGPU(
         currentRecorder,
         currentHiddenBuffer,
@@ -2206,6 +3032,13 @@ export class PipelineGenerator {
       const logitsData = await readBufferSlice(recorded.logitsBuffer, lastLogitsOffset, lastLogitsSize);
       releaseBuffer(recorded.logitsBuffer);
       lastLogits = decodeReadback(logitsData, recorded.logitsDtype);
+      if (tracePrefillEnabled) {
+        trace.perf('Prefill recorded logits complete', {
+          numTokens,
+          vocabSize: logitsVocabSize,
+          elapsedMs: performance.now() - logitsTraceStart,
+        });
+      }
 
       const health = getLogitsHealth(lastLogits);
       if (health.nanCount > 0 || health.infCount > 0 || health.nonZeroCount === 0) {
@@ -2244,6 +3077,7 @@ export class PipelineGenerator {
 
       releaseBuffer(currentHiddenBuffer);
     } else {
+      const logitsTraceStart = tracePrefillEnabled ? performance.now() : 0;
       if (currentRecorder) {
         currentHiddenBuffer = preserveBufferAcrossRecorderSubmit(
           currentHiddenBuffer,
@@ -2271,6 +3105,13 @@ export class PipelineGenerator {
         ? logits
         : extractLastPositionLogits(logits, numTokens, logitsVocabSize);
       releaseBuffer(currentHiddenBuffer);
+      if (tracePrefillEnabled) {
+        trace.perf('Prefill logits complete', {
+          numTokens,
+          vocabSize: logitsVocabSize,
+          elapsedMs: performance.now() - logitsTraceStart,
+        });
+      }
     }
 
     this.#state.currentSeqLen = startPos + numTokens;
@@ -2290,6 +3131,9 @@ export class PipelineGenerator {
     if (opts.debug) {
       logitsSanity(lastLogits, 'Prefill', (tokens) => resolveTokenText(this.#state.tokenizer, tokens));
     }
+    if (isTraceEnabled('logits')) {
+      trace.logits('PREFILL_LOGITS_HEALTH', getLogitsHealth(lastLogits));
+    }
 
     if (opts.debug) {
       if (this.#state.kvCache?.hasGPUCache?.()) {
@@ -2297,6 +3141,13 @@ export class PipelineGenerator {
       } else {
         log.warn('Pipeline', `KV cache NOT active after prefill! hasGPUCache=${this.#state.kvCache?.hasGPUCache?.()}`);
       }
+    }
+
+    if (tracePrefillEnabled) {
+      trace.perf('Prefill phase complete', {
+        numTokens,
+        totalMs: performance.now() - prefillTraceStart,
+      });
     }
 
     return lastLogits;

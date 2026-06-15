@@ -14,13 +14,14 @@ import { getDevice } from '../../../../gpu/device.js';
 import { acquireBuffer, releaseBuffer, readBuffer } from '../../../../memory/buffer-pool.js';
 import { runMatmul, runRMSNorm, castF16ToF32, castF32ToF16 } from '../../../../gpu/kernel-selector.js';
 import { createTensor } from '../../../../gpu/tensor.js';
-import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, getWeightDtype } from '../../../../gpu/weight-buffer.js';
+import { isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer, getWeightDtype } from '../../../../gpu/weight-buffer.js';
 import { kernelTrace, traceStep } from '../kernel-trace.js';
 import { log, trace, isTraceEnabled } from '../../../../debug/index.js';
 import { runProbes } from '../probes.js';
 import { rmsNormCPU, matmulCPU, f16BufferToF32 } from './cpu.js';
-import { resolveCpuWeightDims, computeChunkedLogitsGPU } from './gpu.js';
+import { resolveCpuWeightDims, computeChunkedLogitsGPU, computeSplitLogitsGPU } from './gpu.js';
 import { finalizeLogits, readBufferWithCleanup } from './utils.js';
+import { getLogitsHealth } from '../debug-utils/index.js';
 import { getRuntimeConfig } from '../../../../config/runtime.js';
 import { getKernelPathMatmulPrecision, getKernelPathStepPrecision } from '../../../../config/kernel-path-loader.js';
 import { selectRuleValue } from '../../../../rules/rule-registry.js';
@@ -59,6 +60,10 @@ function resolveMatmulStepDtype(role, phase, kernelPath, fallback, field) {
 function resolvePostLayerStepDtype(op, phase, kernelPath, fallback, field) {
   const precision = getKernelPathStepPrecision(op, 'postLayer', phase, 0, kernelPath);
   return resolvePrecisionFieldDtype(precision, fallback, field);
+}
+
+function resolveLmHeadMatmulRole(phase) {
+  return phase === 'prefill' ? 'lm_head_prefill' : 'lm_head';
 }
 
 async function coerceTensorDtype(tensor, targetDtype, options = {}) {
@@ -144,6 +149,21 @@ function createStableF32LogitsKernelPath(kernelPath) {
   };
 }
 
+async function traceTensorHealth(label, tensor, elementCount) {
+  if (!isTraceEnabled('logits')) {
+    return;
+  }
+  const dtype = tensor?.dtype;
+  const buffer = tensor?.buffer;
+  if (!buffer || (dtype !== 'f16' && dtype !== 'f32')) {
+    return;
+  }
+  const bytesPerElement = selectRuleValue('shared', 'dtype', 'bytesFromDtype', { dtype });
+  const data = await readBuffer(buffer, elementCount * bytesPerElement);
+  const values = dtype === 'f16' ? f16BufferToF32(data) : new Float32Array(data);
+  trace.logits(label, getLogitsHealth(values));
+}
+
 export function resolveLmHeadMatmulConfig(numTokens, options = null) {
   const lastPositionOnly = options?.lastPositionOnly === true && numTokens > 1;
   return {
@@ -206,6 +226,7 @@ export async function computeLogits(
   let cpuWeightVocabSize = null;
   
   let cpuWeightLayout = null;
+  let splitWeightVocabSize = null;
 
   if (isCpuWeightBuffer(lmHead)) {
     const dims = resolveCpuWeightDims(lmHead);
@@ -214,6 +235,17 @@ export async function computeLogits(
     if (!cpuWeightLayout) {
       throw new Error('LM head CPU weight is missing layout metadata.');
     }
+    if (dims.hiddenSize !== hiddenSize) {
+      log.warn('Logits', `LM head hiddenSize mismatch: weight=${dims.hiddenSize}, expected=${hiddenSize}`);
+    }
+    if (matmulVocabSize > dims.vocabSize) {
+      log.warn('Logits', `LM head vocabSize smaller than requested: weight=${dims.vocabSize}, requested=${matmulVocabSize}. Clamping.`);
+      matmulVocabSize = dims.vocabSize;
+    }
+  }
+  if (isSplitWeightBuffer(lmHead)) {
+    const dims = resolveCpuWeightDims(lmHead);
+    splitWeightVocabSize = dims.vocabSize;
     if (dims.hiddenSize !== hiddenSize) {
       log.warn('Logits', `LM head hiddenSize mismatch: weight=${dims.hiddenSize}, expected=${hiddenSize}`);
     }
@@ -305,6 +337,7 @@ export async function computeLogits(
 
   // Wrap input buffer as Tensor for RMSNorm
   const inputTensor = createTensor(inputBuffer, inputDtype, [numTokens, hiddenSize], 'logits_input');
+  await traceTensorHealth('LOGITS_INPUT_HEALTH', inputTensor, numTokens * hiddenSize);
   const phase = numTokens === 1 ? 'decode' : 'prefill';
   const kernelPath = config.kernelPath ?? null;
   const finalNormPrecision = getKernelPathStepPrecision('final_norm', 'postLayer', phase, 0, kernelPath);
@@ -372,6 +405,7 @@ export async function computeLogits(
     operatorDiagnostics,
     dtype: finalNormTensor.dtype,
   });
+  await traceTensorHealth('FINAL_NORM_HEALTH', finalNormTensor, numTokens * hiddenSize);
 
   // Trace final norm output
   if (kernelTrace.enabled) {
@@ -384,29 +418,64 @@ export async function computeLogits(
     await debugCheckBuffer(finalNormTensor.buffer, 'After final norm', numTokens, hiddenSize);
   }
 
-  if (isCpuWeightBuffer(lmHead)) {
-    if (cpuWeightVocabSize == null) {
-      throw new Error('LM head CPU weight is missing vocabSize metadata.');
+  const lastTokenMatmul = resolveLmHeadMatmulConfig(numTokens, options);
+  const { lastPositionOnly, matmulRows } = lastTokenMatmul;
+  const matmulPhaseOverride = lastTokenMatmul.phaseOverride;
+  const lmHeadPhase = matmulPhaseOverride ?? (matmulRows === 1 ? 'decode' : 'prefill');
+  const lmHeadRole = resolveLmHeadMatmulRole(lmHeadPhase);
+
+  let matmulInputTensor = finalNormTensor;
+  let matmulInputOwned = false;
+  if (lastPositionOnly) {
+    const inputBytes = selectRuleValue('shared', 'dtype', 'bytesFromDtype', { dtype: finalNormTensor.dtype });
+    const rowSize = hiddenSize * inputBytes;
+    const rowOffset = (numTokens - 1) * rowSize;
+    const lastInputBuffer = acquireBuffer(rowSize, undefined, 'logits_input_last');
+    const encoder = device.createCommandEncoder();
+    encoder.copyBufferToBuffer(finalNormTensor.buffer, rowOffset, lastInputBuffer, 0, rowSize);
+    device.queue.submit([encoder.finish()]);
+    matmulInputTensor = createTensor(lastInputBuffer, finalNormTensor.dtype, [1, hiddenSize], 'logits_input_last');
+    matmulInputOwned = true;
+  }
+
+  if (isCpuWeightBuffer(lmHead) || isSplitWeightBuffer(lmHead)) {
+    const weightVocabSize = isCpuWeightBuffer(lmHead) ? cpuWeightVocabSize : splitWeightVocabSize;
+    if (weightVocabSize == null) {
+      throw new Error('LM head weight is missing vocabSize metadata.');
     }
-    const rawLogits = await computeChunkedLogitsGPU(
-      finalNormTensor,
-      lmHead,
-      numTokens,
-      hiddenSize,
-      matmulVocabSize,
-      cpuWeightVocabSize,
-      debugProbes,
-      operatorDiagnostics,
-      largeWeights,
-      stableKernelPath,
-      config.executionPolicies ?? null
-    );
+    const rawLogits = isCpuWeightBuffer(lmHead)
+      ? await computeChunkedLogitsGPU(
+        matmulInputTensor,
+        lmHead,
+        matmulRows,
+        hiddenSize,
+        matmulVocabSize,
+        weightVocabSize,
+        debugProbes,
+        operatorDiagnostics,
+        largeWeights,
+        stableKernelPath,
+        config.executionPolicies ?? null
+      )
+      : await computeSplitLogitsGPU(
+        matmulInputTensor,
+        lmHead,
+        matmulRows,
+        hiddenSize,
+        matmulVocabSize,
+        weightVocabSize,
+        debugProbes,
+        operatorDiagnostics,
+        stableKernelPath,
+        config.executionPolicies ?? null
+      );
 
     if (inputBufferOwned) releaseBuffer(inputBuffer);
     releaseBuffer(finalNormTensor.buffer);
+    if (matmulInputOwned) releaseBuffer(matmulInputTensor.buffer);
     if (!getNormWeightBuffer && !isGpuBufferInstance(finalNorm)) releaseBuffer(normWeightBuffer);
 
-    return finalizeLogits(rawLogits, numTokens, matmulVocabSize, vocabSize, config, debugProbes, operatorDiagnostics);
+    return finalizeLogits(rawLogits, matmulRows, matmulVocabSize, vocabSize, config, debugProbes, operatorDiagnostics);
   }
 
   // 3. Project to vocab via LM head
@@ -424,11 +493,6 @@ export async function computeLogits(
     lmHeadBufferOwned = true;
   }
 
-  const lastTokenMatmul = resolveLmHeadMatmulConfig(numTokens, options);
-  const { lastPositionOnly, matmulRows } = lastTokenMatmul;
-  const matmulPhaseOverride = lastTokenMatmul.phaseOverride;
-  const lmHeadPhase = matmulPhaseOverride ?? (matmulRows === 1 ? 'decode' : 'prefill');
-
   // Debug: Log buffer info for lm_head matmul
   const lmHeadGPU = isWeightBuffer(lmHeadBuffer) ? lmHeadBuffer.buffer : lmHeadBuffer;
   const lmHeadDtype = getWeightDtype(lmHeadBuffer);
@@ -441,25 +505,12 @@ export async function computeLogits(
     );
   }
 
-  let matmulInputTensor = finalNormTensor;
-  let matmulInputOwned = false;
-  if (lastPositionOnly) {
-    const inputBytes = selectRuleValue('shared', 'dtype', 'bytesFromDtype', { dtype: finalNormTensor.dtype });
-    const rowSize = hiddenSize * inputBytes;
-    const rowOffset = (numTokens - 1) * rowSize;
-    const lastInputBuffer = acquireBuffer(rowSize, undefined, 'logits_input_last');
-    const encoder = device.createCommandEncoder();
-    encoder.copyBufferToBuffer(finalNormTensor.buffer, rowOffset, lastInputBuffer, 0, rowSize);
-    device.queue.submit([encoder.finish()]);
-    matmulInputTensor = createTensor(lastInputBuffer, finalNormTensor.dtype, [1, hiddenSize], 'logits_input_last');
-    matmulInputOwned = true;
-  }
   const lmHeadInputDtype = forceStableF32Logits
     ? matmulInputTensor.dtype
-    : resolveMatmulStepDtype('lm_head', lmHeadPhase, stableKernelPath, matmulInputTensor.dtype, 'inputDtype');
+    : resolveMatmulStepDtype(lmHeadRole, lmHeadPhase, stableKernelPath, matmulInputTensor.dtype, 'inputDtype');
   const lmHeadOutputDtype = forceStableF32Logits
     ? matmulInputTensor.dtype
-    : resolveMatmulStepDtype('lm_head', lmHeadPhase, stableKernelPath, matmulInputTensor.dtype, 'outputDtype');
+    : resolveMatmulStepDtype(lmHeadRole, lmHeadPhase, stableKernelPath, matmulInputTensor.dtype, 'outputDtype');
   if (lmHeadInputDtype !== matmulInputTensor.dtype) {
     const coercedInput = await coerceTensorDtype(matmulInputTensor, lmHeadInputDtype, {
       executionPolicies: config.executionPolicies ?? null,
@@ -476,7 +527,7 @@ export async function computeLogits(
   // HuggingFace models store lm_head as [vocabSize, hiddenSize], so transposeB=true
   const logitsTensor = await runMatmul(matmulInputTensor, lmHeadBuffer, matmulRows, matmulVocabSize, hiddenSize, {
     transposeB: 'auto',
-    role: 'lm_head',
+    role: lmHeadRole,
     phaseOverride: matmulPhaseOverride,
     kernelPath: stableKernelPath,
     outputDtype: lmHeadOutputDtype,
@@ -510,5 +561,8 @@ export async function computeLogits(
   const rawLogits = logitsTensor.dtype === 'f16'
     ? f16BufferToF32(logitsData)
     : new Float32Array(logitsData);
+  if (isTraceEnabled('logits')) {
+    trace.logits('LM_HEAD_RAW_LOGITS_HEALTH', getLogitsHealth(rawLogits));
+  }
   return finalizeLogits(rawLogits, matmulRows, matmulVocabSize, vocabSize, config, debugProbes, operatorDiagnostics);
 }

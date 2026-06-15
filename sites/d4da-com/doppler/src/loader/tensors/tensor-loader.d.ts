@@ -72,6 +72,16 @@ export declare function getWeightLayout(
   config: TensorLoadConfig
 ): WeightLayout;
 
+export declare function isLiteRTAffineInt4FusedEligible(
+  location: TensorLocation,
+  config: Partial<TensorLoadConfig> | null
+): boolean;
+
+export declare function isW4A16FusedEligible(
+  location: TensorLocation,
+  config: Partial<TensorLoadConfig> | null
+): boolean;
+
 /**
  * Convert BF16 data to F32 on CPU.
  */
@@ -89,6 +99,20 @@ export declare function loadQ4KFused(
   shardData: Uint8Array,
   location: TensorLocation,
   name: string
+): Promise<TensorLoadResult>;
+
+export declare function loadLiteRTInt4Fused(
+  shardData: Uint8Array,
+  location: TensorLocation,
+  name: string,
+  config?: TensorLoadConfig | null
+): Promise<TensorLoadResult>;
+
+export declare function loadW4A16Fused(
+  shardData: Uint8Array,
+  location: TensorLocation,
+  name: string,
+  config?: TensorLoadConfig | null
 ): Promise<TensorLoadResult>;
 
 /**
@@ -125,6 +149,16 @@ export declare function loadBF16(
  * Load F16/F32 tensor to GPU.
  */
 export declare function loadFloat(
+  shardData: Uint8Array,
+  location: TensorLocation,
+  name: string,
+  config: TensorLoadConfig
+): Promise<TensorLoadResult>;
+
+/**
+ * Load W4A16 packed tensor through the reference dequantization path.
+ */
+export declare function loadW4A16Dequant(
   shardData: Uint8Array,
   location: TensorLocation,
   name: string,

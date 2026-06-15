@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "grid://schemas/scene-style-controls.v0.json",
-  "title": "Grid Scene Style Controls",
+  "title": "GRID Scene Style Controls",
   "type": "object",
   "required": ["version"],
   "additionalProperties": true,

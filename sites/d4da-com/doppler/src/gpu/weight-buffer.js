@@ -46,6 +46,22 @@ function normalizeDtype(dtype) {
   return value.length > 0 ? value : null;
 }
 
+function normalizeWeightMetadata(metadata) {
+  if (!metadata || typeof metadata !== 'object') {
+    return null;
+  }
+  const normalized = {};
+  for (const [key, value] of Object.entries(metadata)) {
+    if (value === undefined) {
+      continue;
+    }
+    normalized[key] = key === 'storageEncoding' && typeof value === 'string'
+      ? value.toLowerCase()
+      : value;
+  }
+  return Object.keys(normalized).length > 0 ? Object.freeze(normalized) : null;
+}
+
 export function tagBufferDtype(buffer, dtype) {
   if (!canTrackBuffer(buffer)) return;
   const normalized = normalizeDtype(dtype);
@@ -65,9 +81,11 @@ export function createWeightBuffer(
   layout,
   shape,
   label,
-  materializations = null
+  materializations = null,
+  metadata = null
 ) {
   tagBufferDtype(buffer, dtype);
+  const normalizedMetadata = normalizeWeightMetadata(metadata);
   const normalizedMaterializations = {};
   if (materializations && typeof materializations === 'object') {
     for (const [materializationDtype, descriptor] of Object.entries(materializations)) {
@@ -92,6 +110,7 @@ export function createWeightBuffer(
     shape: Object.freeze([...shape]),
     label,
     materializations: Object.freeze(normalizedMaterializations),
+    ...(normalizedMetadata ? { metadata: normalizedMetadata } : {}),
   };
 }
 
@@ -110,6 +129,43 @@ export function createCpuWeightBuffer(
     shape: Object.freeze([...shape]),
     label,
   };
+}
+
+export function createSplitWeightBuffer(
+  sections,
+  dtype,
+  layout,
+  shape,
+  label
+) {
+  if (!Array.isArray(sections) || sections.length === 0) {
+    throw new Error('[WeightBuffer] split weight buffer requires at least one section.');
+  }
+  const normalizedSections = sections.map((section, index) => {
+    if (!section || !canTrackBuffer(section.buffer)) {
+      throw new Error(`[WeightBuffer] split section ${index} is missing a GPU buffer.`);
+    }
+    if (!Number.isInteger(section.rowStart) || section.rowStart < 0) {
+      throw new Error(`[WeightBuffer] split section ${index} has invalid rowStart.`);
+    }
+    if (!Number.isInteger(section.rowCount) || section.rowCount <= 0) {
+      throw new Error(`[WeightBuffer] split section ${index} has invalid rowCount.`);
+    }
+    tagBufferDtype(section.buffer, dtype);
+    return Object.freeze({
+      buffer: section.buffer,
+      rowStart: section.rowStart,
+      rowCount: section.rowCount,
+    });
+  });
+  return Object.freeze({
+    kind: 'split_weight_buffer',
+    sections: Object.freeze(normalizedSections),
+    dtype,
+    layout,
+    shape: Object.freeze([...shape]),
+    label,
+  });
 }
 
 
@@ -141,6 +197,19 @@ export function isCpuWeightBuffer(value) {
   );
 }
 
+
+export function isSplitWeightBuffer(value) {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    value.kind === 'split_weight_buffer' &&
+    Array.isArray(value.sections) &&
+    'dtype' in value &&
+    'layout' in value &&
+    'shape' in value
+  );
+}
+
 // Intentionally lenient: does not call isValidGPUBuffer on value.buffer.
 // This function is used as a structural duck-type check to distinguish tensor-like
 // wrappers from raw GPUBuffer objects. The buffer property may hold a CPU typed array,
@@ -165,17 +234,29 @@ export function getBuffer(weight) {
 
 
 export function getLayout(weight) {
+  if (isSplitWeightBuffer(weight)) return weight.layout;
   return isWeightBuffer(weight) ? weight.layout : null;
 }
 
 
 export function getWeightDtype(weight) {
+  if (isSplitWeightBuffer(weight)) return weight.dtype;
   if (isWeightBuffer(weight)) return weight.dtype;
   if (isTensorLike(weight)) return weight.dtype;
   return getBufferDtype(weight);
 }
 
+export function getWeightMetadata(weight) {
+  if (isWeightBuffer(weight) || isCpuWeightBuffer(weight) || isSplitWeightBuffer(weight)) {
+    return weight.metadata ?? null;
+  }
+  return null;
+}
+
 export function resolveWeightBufferMaterialization(weight, preferredDtype = null) {
+  if (isSplitWeightBuffer(weight)) {
+    return weight;
+  }
   if (!isWeightBuffer(weight) || preferredDtype == null || preferredDtype === weight.dtype) {
     return weight;
   }

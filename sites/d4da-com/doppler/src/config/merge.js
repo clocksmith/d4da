@@ -51,6 +51,18 @@ function mergeAttention(
       runtime?.queryKeyNorm,
       sources
     ),
+    queryKeyNormLayers: overlay(
+      `${prefix}.queryKeyNormLayers`,
+      manifest.queryKeyNormLayers,
+      runtime?.queryKeyNormLayers,
+      sources
+    ),
+    queryKeyNormWeightLayers: overlay(
+      `${prefix}.queryKeyNormWeightLayers`,
+      manifest.queryKeyNormWeightLayers,
+      runtime?.queryKeyNormWeightLayers,
+      sources
+    ),
     valueNorm: overlay(
       `${prefix}.valueNorm`,
       manifest.valueNorm,
@@ -135,6 +147,12 @@ function mergeFFN(
       `${prefix}.gatedActivation`,
       manifest.gatedActivation,
       runtime?.gatedActivation,
+      sources
+    ),
+    branchMode: overlay(
+      `${prefix}.branchMode`,
+      manifest.branchMode,
+      runtime?.branchMode,
       sources
     ),
     useDoubleWideMlp: overlay(
@@ -361,6 +379,7 @@ function mergeSession(
     perLayerInputs: overlay(`${prefix}.perLayerInputs`, manifestSession.perLayerInputs, runtimeSession.perLayerInputs, sources),
     speculation: overlay(`${prefix}.speculation`, manifestSession.speculation, runtimeSession.speculation, sources),
     prefillChunkSubmitMode: overlay(`${prefix}.prefillChunkSubmitMode`, manifestSession.prefillChunkSubmitMode, runtimeSession.prefillChunkSubmitMode, sources),
+    prefillTokenChunkSize: overlay(`${prefix}.prefillTokenChunkSize`, manifestSession.prefillTokenChunkSize, runtimeSession.prefillTokenChunkSize, sources),
     useFlashPrefillAttention: overlay(`${prefix}.useFlashPrefillAttention`, manifestSession.useFlashPrefillAttention, runtimeSession.useFlashPrefillAttention, sources),
     useWideTileQ4KPrefill: overlay(`${prefix}.useWideTileQ4KPrefill`, manifestSession.useWideTileQ4KPrefill, runtimeSession.useWideTileQ4KPrefill, sources),
     retainQ4KMaterialization: overlay(`${prefix}.retainQ4KMaterialization`, manifestSession.retainQ4KMaterialization, runtimeSession.retainQ4KMaterialization, sources),
@@ -378,6 +397,11 @@ function mergeLargeWeights(manifest, runtime, sources) {
       sources
     ),
   };
+}
+
+function mergeDiffusionGemmaContract(manifest, sources) {
+  sources.set('inference.diffusionGemma', 'manifest');
+  return manifest ?? null;
 }
 
 // =============================================================================
@@ -425,6 +449,7 @@ export function mergeConfig(
     output: mergeOutput(manifestInf.output, runtimeOverrides?.output, sources),
     session: mergeSession(manifestInf.session, runtimeOverrides?.session, sources),
     largeWeights: mergeLargeWeights(manifestInf.largeWeights, runtimeOverrides?.largeWeights, sources),
+    diffusionGemma: mergeDiffusionGemmaContract(manifestInf.diffusionGemma, sources),
     pipeline,
     layerPattern,
     chatTemplate,

@@ -175,6 +175,8 @@ export interface ExecutionV1SessionSchema {
   speculation: ExecutionV1SelfSpeculationSchema | null;
   /** "sync" (default): wait each prefill chunk. "async": queue without waiting. */
   prefillChunkSubmitMode: 'sync' | 'async';
+  /** Nullable token count for streaming prompt prefill before final logits. */
+  prefillTokenChunkSize: number | null;
   /** Opt into flash-attention prefill kernel. Requires head_dim=256, f16 KV, contiguous layout. */
   useFlashPrefillAttention: boolean;
   /** Opt into WideTile Q4_K prefill matmul. Requires f32 activations + Q4_K weights + shader-f16 + M>=TILE_M. */
@@ -291,11 +293,16 @@ export interface ExecutionV1PatchSchema {
 /** Expanded step — what the runtime actually works with after tuple expansion. */
 export interface ExecutionV1ExpandedStepSchema {
   op: string;
+  src: string;
+  dst: string;
   kernel: string;
   entry: string;
   digest: string;
   weights: string | null;
   constants: Record<string, number | boolean> | null;
+  precision?: ExecutionV1PrecisionSchema;
+  fromDtype?: ExecutionV1Dtype;
+  toDtype?: ExecutionV1Dtype;
   layers: 'all' | number[];
   phase: 'decode' | 'prefill' | 'both';
   section: 'preLayer' | 'layer' | 'postLayer';
@@ -328,6 +335,8 @@ export interface ExpandExecutionV1Options {
   knownOps?: ReadonlySet<string> | null;
   /** When true, unknown ops throw instead of warn. Default false. */
   strict?: boolean;
+  /** Skip kernel digest validation for derived transform kernels. */
+  skipDigestValidation?: boolean;
 }
 
 /** Validate and expand a v1 execution graph into runtime-ready expanded steps. */

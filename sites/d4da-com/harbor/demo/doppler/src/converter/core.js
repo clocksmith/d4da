@@ -170,7 +170,75 @@ export function normalizeStorageQuant(value) {
   if (lower === 'fp32' || lower === 'float32') return 'f32';
   if (lower === 'bfloat16') return 'bf16';
   if (lower === 'q4_k_m' || lower === 'q4km') return 'q4k';
+  if (lower === 'q4_0' || lower === 'q4-0') return 'q4_0';
+  if (
+    lower === 'w4a16-ct'
+    || lower === 'w4a16_ct'
+    || lower === 'compressed-tensors-w4a16'
+    || lower === 'compressed_tensors_w4a16'
+  ) return 'w4a16';
+  if (lower === 'wna8-o8' || lower === 'wna8_o8') return 'wna8o8';
   return lower;
+}
+
+const SOURCE_PACKED_QUANT_DTYPES = new Set(['q4_0', 'w4a16', 'wna8o8']);
+
+const SOURCE_PACKED_MANIFEST_DTYPES = {
+  q4_0: 'Q4_0',
+  w4a16: 'W4A16',
+  wna8o8: 'WNA8O8',
+};
+
+const SOURCE_PACKED_STORAGE_DESCRIPTORS = {
+  q4_0: {
+    packing: 'q4_0',
+    blockShape: [32],
+    blockBytes: 18,
+  },
+  w4a16: {
+    packing: 'w4a16',
+    blockShape: [32],
+    blockBytes: 16,
+  },
+};
+
+const COMPRESSED_TENSORS_W4A16_SUFFIXES = {
+  packed: '.weight_packed',
+  scale: '.weight_scale',
+  shape: '.weight_shape',
+};
+
+function cloneSourcePackedStorageDescriptor(targetQuant) {
+  const descriptor = SOURCE_PACKED_STORAGE_DESCRIPTORS[targetQuant];
+  if (!descriptor) return null;
+  return {
+    ...descriptor,
+    blockShape: [...descriptor.blockShape],
+    ...(Array.isArray(descriptor.companions)
+      ? { companions: descriptor.companions.map((companion) => ({ ...companion })) }
+      : {}),
+  };
+}
+
+function resolveExplicitRoleQuant(tensor, quantizationInfo) {
+  if (!quantizationInfo || typeof quantizationInfo !== 'object') {
+    return null;
+  }
+  const role = resolveTensorRole(tensor);
+  if (role === 'embedding') {
+    return normalizeStorageQuant(quantizationInfo.embeddings ?? null);
+  }
+  if (role === 'lm_head') {
+    return normalizeStorageQuant(
+      quantizationInfo.lmHead
+        ?? quantizationInfo.embeddings
+        ?? null
+    );
+  }
+  if (role === 'matmul' || role === 'expert' || role === 'router') {
+    return normalizeStorageQuant(quantizationInfo.weights ?? null);
+  }
+  return null;
 }
 
 export function resolveTensorTargetQuant(tensorOrName, fallbackQuant, quantizationInfo) {
@@ -214,30 +282,45 @@ function shouldExcludeTextOnlyTensor(name) {
   const lower = name.toLowerCase();
   return lower.startsWith('vision_tower.')
     || lower.startsWith('model.vision_tower.')
+    || lower.startsWith('model.encoder.vision_tower.')
     || lower.startsWith('vision_model.')
     || lower.startsWith('model.vision_model.')
+    || lower.startsWith('model.encoder.vision_model.')
     || lower.startsWith('visual.')
     || lower.startsWith('model.visual.')
+    || lower.startsWith('model.encoder.visual.')
     || lower.startsWith('embed_vision.')
     || lower.startsWith('model.embed_vision.')
+    || lower.startsWith('model.encoder.embed_vision.')
     || lower.startsWith('vision.')
     || lower.startsWith('model.vision.')
+    || lower.startsWith('model.encoder.vision.')
     || lower.startsWith('vision_encoder.')
+    || lower.startsWith('model.encoder.vision_encoder.')
     || lower.startsWith('image_encoder.')
+    || lower.startsWith('model.encoder.image_encoder.')
     || lower.startsWith('image_tower.')
+    || lower.startsWith('model.encoder.image_tower.')
     || lower.startsWith('image.')
     || lower.startsWith('model.image.')
+    || lower.startsWith('model.encoder.image.')
     || lower.startsWith('audio_tower.')
     || lower.startsWith('model.audio_tower.')
+    || lower.startsWith('model.encoder.audio_tower.')
     || lower.startsWith('audio_model.')
     || lower.startsWith('model.audio_model.')
+    || lower.startsWith('model.encoder.audio_model.')
     || lower.startsWith('audio.')
     || lower.startsWith('model.audio.')
+    || lower.startsWith('model.encoder.audio.')
     || lower.startsWith('audio_encoder.')
+    || lower.startsWith('model.encoder.audio_encoder.')
     || lower.startsWith('multi_modal_projector.')
     || lower.startsWith('model.multi_modal_projector.')
+    || lower.startsWith('model.encoder.multi_modal_projector.')
     || lower.startsWith('mm_projector.')
-    || lower.startsWith('model.mm_projector.');
+    || lower.startsWith('model.mm_projector.')
+    || lower.startsWith('model.encoder.mm_projector.');
 }
 
 function resolveConversionTensors(model, converterConfig) {
@@ -275,15 +358,212 @@ function resolveConversionTensors(model, converterConfig) {
   ));
 }
 
+function normalizePositiveIntegerShape(value, tensorName) {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`Compressed-tensors W4A16 tensor "${tensorName}" is missing a logical shape.`);
+  }
+  return value.map((entry, index) => {
+    const number = Number(entry);
+    if (!Number.isInteger(number) || number <= 0) {
+      throw new Error(
+        `Compressed-tensors W4A16 tensor "${tensorName}" has invalid shape[${index}]=${JSON.stringify(entry)}.`
+      );
+    }
+    return number;
+  });
+}
+
+function resolveCompressedTensorBaseName(name, suffix) {
+  return name.endsWith(suffix)
+    ? name.slice(0, -suffix.length)
+    : null;
+}
+
+function collectCompressedTensorsW4A16(tensors) {
+  const groups = new Map();
+  const groupFor = (baseName) => {
+    const existing = groups.get(baseName);
+    if (existing) return existing;
+    const created = {
+      baseName,
+      packed: null,
+      scale: null,
+      shape: null,
+    };
+    groups.set(baseName, created);
+    return created;
+  };
+
+  for (const tensor of tensors) {
+    const name = normalizeTensorName(tensor);
+    const packedBase = resolveCompressedTensorBaseName(name, COMPRESSED_TENSORS_W4A16_SUFFIXES.packed);
+    if (packedBase) {
+      groupFor(packedBase).packed = tensor;
+      continue;
+    }
+    const scaleBase = resolveCompressedTensorBaseName(name, COMPRESSED_TENSORS_W4A16_SUFFIXES.scale);
+    if (scaleBase) {
+      groupFor(scaleBase).scale = tensor;
+      continue;
+    }
+    const shapeBase = resolveCompressedTensorBaseName(name, COMPRESSED_TENSORS_W4A16_SUFFIXES.shape);
+    if (shapeBase) {
+      groupFor(shapeBase).shape = tensor;
+    }
+  }
+
+  return groups;
+}
+
+function assertCompressedTensorsW4A16Group(group) {
+  const missing = [];
+  if (!group.packed) missing.push('weight_packed');
+  if (!group.scale) missing.push('weight_scale');
+  if (!group.shape) missing.push('weight_shape');
+  if (missing.length > 0) {
+    throw new Error(
+      `Compressed-tensors W4A16 tensor "${group.baseName}.weight" is missing companion tensors: ${missing.join(', ')}.`
+    );
+  }
+  const packedShape = normalizePositiveIntegerShape(group.packed.shape, group.packed.name);
+  if (packedShape.length !== 2) {
+    throw new Error(
+      `Compressed-tensors W4A16 tensor "${group.packed.name}" must be 2D; got shape ${JSON.stringify(packedShape)}.`
+    );
+  }
+  const scaleShape = normalizePositiveIntegerShape(group.scale.shape, group.scale.name);
+  if (scaleShape.length !== 2) {
+    throw new Error(
+      `Compressed-tensors W4A16 scale tensor "${group.scale.name}" must be 2D; got shape ${JSON.stringify(scaleShape)}.`
+    );
+  }
+  normalizePositiveIntegerShape(group.shape.shape, group.shape.name);
+  const shapeDtype = String(group.shape.dtype || '').toUpperCase();
+  if (shapeDtype !== 'I64' && shapeDtype !== 'I32' && shapeDtype !== 'U32') {
+    throw new Error(
+      `Compressed-tensors W4A16 shape tensor "${group.shape.name}" must use I64, I32, or U32; got "${group.shape.dtype}".`
+    );
+  }
+}
+
+const COMPRESSED_TENSORS_W4A16_PACKED_VALUES_PER_ELEMENT = {
+  U8: 2,
+  I8: 2,
+  U16: 4,
+  I16: 4,
+  U32: 8,
+  I32: 8,
+};
+
+function inferCompressedTensorsW4A16LogicalShape(group) {
+  const packedShape = normalizePositiveIntegerShape(group.packed.shape, group.packed.name);
+  const packedDtype = String(group.packed.dtype || '').toUpperCase();
+  const valuesPerElement = COMPRESSED_TENSORS_W4A16_PACKED_VALUES_PER_ELEMENT[packedDtype];
+  if (!valuesPerElement) {
+    throw new Error(
+      `Compressed-tensors W4A16 tensor "${group.packed.name}" has unsupported packed dtype "${group.packed.dtype}".`
+    );
+  }
+  return [packedShape[0], packedShape[1] * valuesPerElement];
+}
+
+function shouldNormalizeCompressedTensorsW4A16(converterConfig) {
+  return normalizeStorageQuant(converterConfig?.quantization?.weights) === 'w4a16'
+    || normalizeStorageQuant(converterConfig?.quantization?.sourceQuantizationTarget) === 'w4a16';
+}
+
+function sortTensorsForConversion(tensors) {
+  return [...tensors].sort((left, right) => normalizeTensorName(left).localeCompare(normalizeTensorName(right)));
+}
+
+function normalizeCompressedTensorsW4A16(tensors, converterConfig) {
+  const groups = collectCompressedTensorsW4A16(tensors);
+  if (groups.size === 0) {
+    return tensors;
+  }
+  if (!shouldNormalizeCompressedTensorsW4A16(converterConfig)) {
+    throw new Error(
+      'Compressed-tensors W4A16 tensors were detected, but converter.quantization.weights or ' +
+      'converter.quantization.sourceQuantizationTarget is not "w4a16".'
+    );
+  }
+
+  const byName = new Map(tensors.map((tensor) => [normalizeTensorName(tensor), tensor]));
+  const consumed = new Set();
+  const companionByName = new Map();
+  const synthetic = [];
+  const sortedGroups = [...groups.values()].sort((left, right) => left.baseName.localeCompare(right.baseName));
+  for (const group of sortedGroups) {
+    assertCompressedTensorsW4A16Group(group);
+    const logicalName = `${group.baseName}.weight`;
+    if (byName.has(logicalName)) {
+      throw new Error(
+        `Compressed-tensors W4A16 logical tensor "${logicalName}" conflicts with an existing source tensor.`
+      );
+    }
+    consumed.add(group.packed.name);
+    companionByName.set(group.scale.name, {
+      ...group.scale,
+      compressedTensorsW4A16Companion: {
+        role: 'scales',
+        primary: logicalName,
+      },
+    });
+    companionByName.set(group.shape.name, {
+      ...group.shape,
+      compressedTensorsW4A16Companion: {
+        role: 'shape',
+        primary: logicalName,
+      },
+    });
+    synthetic.push({
+      ...group.packed,
+      name: logicalName,
+      dtype: 'W4A16',
+      shape: inferCompressedTensorsW4A16LogicalShape(group),
+      packedSourceName: group.packed.name,
+      compressedTensorsW4A16: {
+        packed: group.packed.name,
+        scales: group.scale.name,
+        shape: group.shape.name,
+      },
+      storage: {
+        packing: 'w4a16',
+        blockShape: [32],
+        blockBytes: 16,
+        companions: [
+          { role: 'scales', tensorId: group.scale.name },
+          { role: 'shape', tensorId: group.shape.name },
+        ],
+      },
+    });
+  }
+
+  return sortTensorsForConversion([
+    ...tensors
+      .filter((tensor) => !consumed.has(normalizeTensorName(tensor)))
+      .map((tensor) => companionByName.get(normalizeTensorName(tensor)) ?? tensor),
+    ...synthetic,
+  ]);
+}
+
+function isCompressedTensorsW4A16CompanionTensor(tensor) {
+  return Boolean(
+    tensor?.compressedTensorsW4A16Companion
+    && typeof tensor.compressedTensorsW4A16Companion === 'object'
+  );
+}
+
 function shouldMaterializeTiedLmHead(tensors, options) {
   if (options?.inference?.output?.tieWordEmbeddings !== true) {
     return false;
   }
-  if (normalizeStorageQuant(options?.quantizationInfo?.lmHead ?? null) !== 'q4k') {
+  const lmHeadQuant = normalizeStorageQuant(options?.quantizationInfo?.lmHead ?? null);
+  if (!SOURCE_PACKED_QUANT_DTYPES.has(lmHeadQuant) && lmHeadQuant !== 'q4k') {
     return false;
   }
   const embeddingQuant = normalizeStorageQuant(options?.quantizationInfo?.embeddings ?? null);
-  if (embeddingQuant === 'q4k') {
+  if (embeddingQuant === lmHeadQuant) {
     return false;
   }
   return !tensors.some((tensor) => resolveTensorRole(tensor) === 'lm_head');
@@ -299,6 +579,15 @@ function resolveTiedLmHeadName(embeddingName) {
   }
   if (name === 'model.language_model.embed_tokens.weight') {
     return 'model.language_model.lm_head.weight';
+  }
+  if (name === 'model.decoder.embed_tokens.weight') {
+    return 'lm_head.weight';
+  }
+  if (name === 'decoder.embed_tokens.weight') {
+    return 'lm_head.weight';
+  }
+  if (name === 'model.encoder.language_model.embed_tokens.weight') {
+    return 'lm_head.weight';
   }
   if (name === 'language_model.embed_tokens.weight') {
     return 'language_model.lm_head.weight';
@@ -536,6 +825,9 @@ function resolveMoEExpertFormat(rawConfig, resolvedModelType, quantizationInfo, 
   if (modelType.includes('gpt_oss') || modelType.includes('gpt-oss') || modelType.includes('gptoss')) {
     return 'gpt-oss';
   }
+  if (modelType === 'diffusion_gemma' || modelType === 'diffusion_gemma_text') {
+    return 'gemma4';
+  }
   return 'mixtral';
 }
 
@@ -544,7 +836,10 @@ function normalizeMoEConfig(config, contextLabel) {
   const numExperts = Number(config.numExperts);
   const numExpertsPerToken = Number(config.numExpertsPerToken);
   const expertFormat = String(config.expertFormat || '').trim();
-  const allowedExpertFormat = expertFormat === 'gpt-oss' || expertFormat === 'mixtral';
+  const expertIntermediateSize = config.expertIntermediateSize == null
+    ? null
+    : Number(config.expertIntermediateSize);
+  const allowedExpertFormat = expertFormat === 'gpt-oss' || expertFormat === 'mixtral' || expertFormat === 'gemma4';
   if (!Number.isFinite(numExperts) || numExperts <= 0) {
     throw new Error(`Invalid moeConfig.numExperts for ${contextLabel}`);
   }
@@ -557,10 +852,20 @@ function normalizeMoEConfig(config, contextLabel) {
   if (!allowedExpertFormat) {
     throw new Error(`Invalid moeConfig.expertFormat for ${contextLabel}: "${expertFormat}"`);
   }
+  if (
+    expertIntermediateSize != null
+    && (!Number.isFinite(expertIntermediateSize) || expertIntermediateSize <= 0)
+  ) {
+    throw new Error(`Invalid moeConfig.expertIntermediateSize for ${contextLabel}`);
+  }
+  if (expertFormat === 'gemma4' && expertIntermediateSize == null) {
+    throw new Error(`Invalid moeConfig for ${contextLabel}: gemma4 experts require expertIntermediateSize`);
+  }
   return {
     numExperts,
     numExpertsPerToken,
     expertFormat,
+    ...(expertIntermediateSize == null ? {} : { expertIntermediateSize }),
   };
 }
 
@@ -605,9 +910,17 @@ export function resolveManifestMoEConfig(model, options, rawConfig, resolvedMode
     options?.quantizationInfo ?? null,
     null
   );
+  const expertIntermediateSize = expertFormat === 'gemma4'
+    ? resolveMoEConfigNumber(rawConfig, 'moe_intermediate_size', 'expert_intermediate_size')
+    : null;
 
   return normalizeMoEConfig(
-    { numExperts, numExpertsPerToken, expertFormat },
+    {
+      numExperts,
+      numExpertsPerToken,
+      expertFormat,
+      ...(expertIntermediateSize == null ? {} : { expertIntermediateSize }),
+    },
     options?.modelId ?? 'model'
   );
 }
@@ -978,11 +1291,74 @@ export function transformTensorBytes(tensor, rawData, options = {}) {
     return buildInt4PerRowPleTransform(tensor, tensorDataInput, sourceDtype, options);
   }
 
+  if (isCompressedTensorsW4A16CompanionTensor(tensor)) {
+    return {
+      tensorData,
+      outDtype: sourceDtype,
+      outLayout: null,
+      sourceDtype,
+      tensorTargetQuant: null,
+    };
+  }
+
+  if (SOURCE_PACKED_QUANT_DTYPES.has(tensorTargetQuant)) {
+    const sourceQuant = normalizeStorageQuant(sourceDtype);
+    if (sourceQuant === tensorTargetQuant) {
+      const descriptor = cloneSourcePackedStorageDescriptor(tensorTargetQuant);
+      const sourceCompanions = Array.isArray(tensor?.storage?.companions)
+        ? tensor.storage.companions.map((companion) => ({ ...companion }))
+        : null;
+      return {
+        tensorData,
+        outDtype: SOURCE_PACKED_MANIFEST_DTYPES[tensorTargetQuant],
+        outLayout: null,
+        sourceDtype,
+        tensorTargetQuant,
+        storage: {
+          ...descriptor,
+          ...(sourceCompanions ? { companions: sourceCompanions } : {}),
+        },
+      };
+    }
+    const roleQuant = resolveExplicitRoleQuant(tensor, quantizationInfo);
+    const requiresPackedSource = (
+      forceQuantizeDecision
+      ?? (
+        roleQuant === tensorTargetQuant
+        || shouldQuantize(tensor.name, tensor.shape, {
+          quantizeEmbeddings,
+          modulesToNotConvert,
+          role: tensor.role ?? null,
+        })
+      )
+    );
+    if (!requiresPackedSource) {
+      return {
+        tensorData,
+        outDtype: sourceDtype,
+        outLayout: null,
+        sourceDtype,
+        tensorTargetQuant,
+      };
+    }
+    throw new Error(
+      `Cannot materialize ${tensorTargetQuant} for ${tensor.name}: ` +
+      `native import requires source dtype ${SOURCE_PACKED_MANIFEST_DTYPES[tensorTargetQuant]}; ` +
+      'the converter does not re-quantize tensors into this packed format.'
+    );
+  }
+
   if (tensorTargetQuant === 'q4k') {
     const sourceQuant = normalizeStorageQuant(sourceDtype);
+    const tensorRole = resolveTensorRole(tensor);
+    const isMatrixLikeShape = Array.isArray(tensor.shape) && tensor.shape.length >= 2;
+    const is2DMatrixShape = Array.isArray(tensor.shape) && tensor.shape.length === 2;
+    const useQ4KRowWise = isMatrixLikeShape
+      && q4kLayout === 'row'
+      && (is2DMatrixShape || tensorRole === 'expert');
     if (sourceQuant === 'q4k') {
       outDtype = 'Q4_K_M';
-      if (Array.isArray(tensor.shape) && tensor.shape.length === 2) {
+      if (is2DMatrixShape) {
         outLayout = q4kLayout;
       }
       return {
@@ -1004,15 +1380,17 @@ export function transformTensorBytes(tensor, rawData, options = {}) {
     if (shouldQuantizeTensor) {
       const f32Data = toFloat32ForQ4K(tensorData, sourceDtype, tensor.name);
       const quantized = (
-        Array.isArray(tensor.shape) && tensor.shape.length === 2
+        is2DMatrixShape
           ? (q4kLayout === 'col'
             ? quantizeToQ4KMColumnWise(f32Data, tensor.shape)
             : quantizeToQ4KMRowWise(f32Data, tensor.shape))
+          : useQ4KRowWise
+            ? quantizeToQ4KMRowWise(f32Data, tensor.shape)
           : quantizeToQ4KM(f32Data, tensor.shape)
       );
       tensorData = quantized.quantized;
       outDtype = 'Q4_K_M';
-      if (Array.isArray(tensor.shape) && tensor.shape.length === 2) {
+      if (is2DMatrixShape || useQ4KRowWise) {
         outLayout = q4kLayout;
       }
     } else if (sourceDtype === 'BF16') {
@@ -1333,10 +1711,35 @@ function getNestedTextConfig(config) {
 function resolveGemma4TextConfig(rawConfig) {
   const textConfig = getNestedTextConfig(rawConfig);
   const modelType = String(textConfig?.model_type ?? rawConfig?.model_type ?? '').trim().toLowerCase();
-  if (modelType !== 'gemma4' && modelType !== 'gemma4_text') {
+  if (
+    modelType !== 'gemma4'
+    && modelType !== 'gemma4_text'
+    && modelType !== 'gemma4_unified'
+    && modelType !== 'gemma4_unified_text'
+  ) {
     return null;
   }
   return textConfig ?? rawConfig ?? null;
+}
+
+function resolveDiffusionGemmaConfig(rawConfig, resolvedModelType = null) {
+  const textConfig = getNestedTextConfig(rawConfig);
+  const modelType = String(
+    resolvedModelType
+    ?? rawConfig?.model_type
+    ?? textConfig?.model_type
+    ?? ''
+  ).trim().toLowerCase();
+  const textModelType = String(textConfig?.model_type ?? '').trim().toLowerCase();
+  if (
+    modelType !== 'diffusion_gemma'
+    && modelType !== 'diffusion_gemma_text'
+    && textModelType !== 'diffusion_gemma'
+    && textModelType !== 'diffusion_gemma_text'
+  ) {
+    return null;
+  }
+  return textConfig ?? rawConfig ?? {};
 }
 
 function collectGemma4UnsupportedTensorFlags(tensors) {
@@ -1408,6 +1811,143 @@ function assertSupportedGemma4Conversion(model, tensors, modelId) {
     'only supports Mixtral/GPT-OSS semantics. ' +
     `Detected: ${unsupportedFlags.length > 0 ? unsupportedFlags.join(', ') : 'Gemma 4 MoE tensors'}.`
   );
+}
+
+function readDiffusionGemmaPositiveInteger(value, label, modelId) {
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error(`DiffusionGemma model "${modelId}" requires ${label} to be a positive integer.`);
+  }
+  return value;
+}
+
+function readDiffusionGemmaNonNegativeNumber(value, label, modelId) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new Error(`DiffusionGemma model "${modelId}" requires ${label} to be a non-negative finite number.`);
+  }
+  return value;
+}
+
+function readDiffusionGemmaEntropyBound(generationConfig, modelId) {
+  if (generationConfig && Object.hasOwn(generationConfig, 'entropy_bound')) {
+    return readDiffusionGemmaNonNegativeNumber(
+      generationConfig.entropy_bound,
+      'generation_config.entropy_bound',
+      modelId
+    );
+  }
+  return readDiffusionGemmaNonNegativeNumber(
+    generationConfig?.sampler_config?.entropy_bound,
+    'generation_config.sampler_config.entropy_bound',
+    modelId
+  );
+}
+
+function readDiffusionGemmaNullableTokenId(value, label, modelId) {
+  if (value == null) return null;
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`DiffusionGemma model "${modelId}" requires ${label} to be null or a non-negative integer.`);
+  }
+  return value;
+}
+
+function readDiffusionGemmaTokenId(value, label, modelId) {
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`DiffusionGemma model "${modelId}" requires ${label} to be a non-negative integer.`);
+  }
+  return value;
+}
+
+function readDiffusionGemmaEosTokenIds(rawConfig, generationConfig, modelId) {
+  const eos = resolveTokenizerIds(
+    generationConfig?.eos_token_id
+    ?? generationConfig?.eos_token_ids
+    ?? rawConfig?.eos_token_id
+    ?? rawConfig?.eos_token_ids
+  );
+  if (!Array.isArray(eos) || eos.length === 0) {
+    throw new Error(`DiffusionGemma model "${modelId}" requires generation_config.eos_token_id.`);
+  }
+  return eos;
+}
+
+function resolveDiffusionGemmaInferenceContract(rawConfig, generationConfig, modelId) {
+  const canvasLength = readDiffusionGemmaPositiveInteger(
+    rawConfig?.canvas_length,
+    'config.canvas_length',
+    modelId
+  );
+  const maxDenoisingSteps = readDiffusionGemmaPositiveInteger(
+    generationConfig?.max_denoising_steps,
+    'generation_config.max_denoising_steps',
+    modelId
+  );
+  const maxNewTokens = readDiffusionGemmaPositiveInteger(
+    generationConfig?.max_new_tokens,
+    'generation_config.max_new_tokens',
+    modelId
+  );
+  const stabilityThreshold = readDiffusionGemmaPositiveInteger(
+    generationConfig?.stability_threshold,
+    'generation_config.stability_threshold',
+    modelId
+  );
+  const padTokenId = readDiffusionGemmaTokenId(
+    generationConfig?.pad_token_id ?? rawConfig?.pad_token_id,
+    'generation_config.pad_token_id',
+    modelId
+  );
+  const tMin = readDiffusionGemmaNonNegativeNumber(
+    generationConfig?.t_min,
+    'generation_config.t_min',
+    modelId
+  );
+  const tMax = readDiffusionGemmaNonNegativeNumber(
+    generationConfig?.t_max,
+    'generation_config.t_max',
+    modelId
+  );
+  if (tMax < tMin) {
+    throw new Error(`DiffusionGemma model "${modelId}" requires generation_config.t_max >= t_min.`);
+  }
+  return {
+    canvasLength,
+    maxDenoisingSteps,
+    maxNewTokens,
+    tMin,
+    tMax,
+    entropyBound: readDiffusionGemmaEntropyBound(generationConfig, modelId),
+    confidenceThreshold: readDiffusionGemmaNonNegativeNumber(
+      generationConfig?.confidence_threshold,
+      'generation_config.confidence_threshold',
+      modelId
+    ),
+    stabilityThreshold,
+    padTokenId,
+    eosTokenIds: readDiffusionGemmaEosTokenIds(rawConfig, generationConfig, modelId),
+    boiTokenId: readDiffusionGemmaNullableTokenId(rawConfig?.boi_token_id, 'config.boi_token_id', modelId),
+    eoiTokenId: readDiffusionGemmaNullableTokenId(rawConfig?.eoi_token_id, 'config.eoi_token_id', modelId),
+    imageTokenId: readDiffusionGemmaNullableTokenId(rawConfig?.image_token_id, 'config.image_token_id', modelId),
+    selfConditioning: true,
+    decoderCacheMode: 'encoder_kv_readonly_canvas_concat',
+    router: {
+      scaleHiddenStates: true,
+      normalizeTopK: true,
+      perExpertScale: true,
+    },
+  };
+}
+
+function applyDiffusionGemmaInferenceContract(inference, rawConfig, generationConfig, modelId, resolvedModelType) {
+  if (!resolveDiffusionGemmaConfig(rawConfig, resolvedModelType)) {
+    return inference;
+  }
+  if (inference?.diffusionGemma && typeof inference.diffusionGemma === 'object') {
+    return inference;
+  }
+  return {
+    ...inference,
+    diffusionGemma: resolveDiffusionGemmaInferenceContract(rawConfig, generationConfig, modelId),
+  };
 }
 
 
@@ -1740,6 +2280,13 @@ export function createManifest(
   if (!inference) {
     throw new Error('inference config is required — use a v1 conversion config');
   }
+  inference = applyDiffusionGemmaInferenceContract(
+    inference,
+    rawConfig,
+    generationConfig,
+    modelId,
+    resolvedModelType
+  );
 
   const embeddingOutput = inferEmbeddingOutputConfig(tensorLocations);
   const hasExplicitEmbeddingPostprocessor = Object.prototype.hasOwnProperty.call(
@@ -1779,7 +2326,8 @@ export function createManifest(
     throw new Error('Missing hashAlgorithm for manifest');
   }
 
-  const multimodalConfig = isDiffusion
+  const isTextOnlyArtifact = options.textOnly === true;
+  const multimodalConfig = isDiffusion || isTextOnlyArtifact
     ? { vision_config: null, audio_config: null }
     : resolveManifestMultimodalConfig(rawConfig, manifestPolicy);
   const manifestConfig = isDiffusion
@@ -1867,7 +2415,10 @@ export async function convertModel(model, io, options = {}) {
     throw new Error('Missing modelId for conversion');
   }
   const tensors = materializeTiedLmHeadTensor(
-    resolveConversionTensors(model, converterConfig),
+    normalizeCompressedTensorsW4A16(
+      resolveConversionTensors(model, converterConfig),
+      converterConfig
+    ),
     {
       inference: options.inference ?? converterConfig?.inference ?? null,
       quantizationInfo: options.quantizationInfo ?? null,
@@ -1996,6 +2547,7 @@ export async function convertModel(model, io, options = {}) {
     const sourceTensorSize = Number.isFinite(tensor?.size) ? Number(tensor.size) : null;
     let outDtype = tensor.dtype;
     let outLayout = null;
+    let tensorStorage = null;
     let tensorSize = 0;
 
     if (
@@ -2027,9 +2579,11 @@ export async function convertModel(model, io, options = {}) {
           }
           const chunkOutDtype = result?.outDtype ?? tensor.dtype;
           const chunkOutLayout = result?.outLayout ?? null;
+          const chunkStorage = result?.storage ?? null;
           if (!emittedChunk) {
             outDtype = chunkOutDtype;
             outLayout = chunkOutLayout;
+            tensorStorage = chunkStorage;
             emittedChunk = true;
           } else {
             if (chunkOutDtype !== outDtype) {
@@ -2037,6 +2591,9 @@ export async function convertModel(model, io, options = {}) {
             }
             if (chunkOutLayout !== outLayout) {
               throw new Error(`Large tensor transformer returned inconsistent layout for ${tensor.name}.`);
+            }
+            if (JSON.stringify(chunkStorage) !== JSON.stringify(tensorStorage)) {
+              throw new Error(`Large tensor transformer returned inconsistent storage descriptor for ${tensor.name}.`);
             }
           }
           tensorSize += tensorData.byteLength;
@@ -2112,6 +2669,7 @@ export async function convertModel(model, io, options = {}) {
       }
       outDtype = transformResult?.outDtype ?? tensor.dtype;
       outLayout = transformResult?.outLayout ?? null;
+      tensorStorage = transformResult?.storage ?? null;
       tensorSize = tensorData.byteLength;
       await appendTensorBytes(tensorData, tensorSpans);
 
@@ -2163,6 +2721,7 @@ export async function convertModel(model, io, options = {}) {
         role,
         group,
         ...(outLayout ? { layout: outLayout } : {}),
+        ...(tensorStorage ? { storage: tensorStorage } : {}),
         ...(pleSourceTransform ? { sourceTransform: pleSourceTransform } : {}),
       };
     } else {
@@ -2174,6 +2733,7 @@ export async function convertModel(model, io, options = {}) {
         role,
         group,
         ...(outLayout ? { layout: outLayout } : {}),
+        ...(tensorStorage ? { storage: tensorStorage } : {}),
         ...(pleSourceTransform ? { sourceTransform: pleSourceTransform } : {}),
       };
     }
@@ -2234,15 +2794,17 @@ export async function convertModel(model, io, options = {}) {
     modelType: options.modelType,
     quantization: effectiveManifestQuantization,
     quantizationInfo: effectiveQuantizationInfo,
+    moeConfig: converterConfig?.moeConfig ?? options.moeConfig ?? null,
     artifactIdentity,
     weightsRef: converterConfig?.manifest?.weightsRef ?? options.weightsRef ?? null,
     hashAlgorithm: converterConfig.manifest.hashAlgorithm,
     architecture: options.architecture,
     inference: options.inference,
-    eosTokenId: options.eosTokenId,
+    eosTokenId: converterConfig?.manifest?.eosTokenId ?? options.eosTokenId,
     convertedAt: converterConfig?.manifest?.conversion?.convertedAt ?? null,
     conversionInfo: converterConfig?.manifest?.conversion ?? null,
     manifestConfig: converterConfig?.manifest ?? null,
+    textOnly: converterConfig?.output?.textOnly === true,
   });
 
   // Write manifest

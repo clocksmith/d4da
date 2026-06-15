@@ -1,6 +1,7 @@
-# Grid
+# GRID
 
-Grid is a static WebGPU scene engine for turning natural-language scene intent into a validated JSON SceneSpec and rendering it with a free-fly camera.
+GRID is a static WebGPU scene engine for turning natural-language scene intent
+into a validated JSON SceneSpec and rendering it with a free-fly camera.
 
 ## Run
 
@@ -36,7 +37,7 @@ This runs:
 - Intent coverage, shape-cache, and fidelity checks.
 - Plasma stage-slot, artifact-envelope, and capability-admission checks.
 - SceneSpec validator checks.
-- JavaScript syntax checks for every Grid module.
+- JavaScript syntax checks for every GRID module.
 
 ## Architecture
 
@@ -48,8 +49,8 @@ intent packet -> scene intent contract -> world plan / concept graph / event gra
 -> SceneSpec -> validateSpec -> applySceneSpec -> Renderer
 ```
 
-Grid reports that loop through Plasma without giving Plasma ownership of Grid
-scene semantics. `public/labs/grid/plasma/runtime.js` maps Grid stages to the
+GRID reports that loop through Plasma without giving Plasma ownership of GRID
+scene semantics. `public/labs/grid/plasma/runtime.js` maps GRID stages to the
 shared stage slots, `public/labs/grid/plasma/artifacts.js` wraps stage outputs
 as `artifact.v0` envelopes, and `public/labs/grid/plasma/capabilities.grid.v0.json`
 declares the product-local implementations admitted for each slot. Static

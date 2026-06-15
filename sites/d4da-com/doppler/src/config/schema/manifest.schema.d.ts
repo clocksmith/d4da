@@ -48,6 +48,7 @@ export type ModelType =
   | 'mixtral'      // MoE transformer (Mixtral, Arctic)
   | 'deepseek'     // MoE with shared experts
   | 'diffusion'    // Diffusion pipelines (Stable Diffusion, SD3)
+  | 'diffusion_gemma' // Block-diffusion Gemma text generation
   | 'energy'       // Energy-based models (EBM/JEM-style demos)
   | string;        // Allow future extensions
 
@@ -71,8 +72,11 @@ export type WeightLayout = 'row' | 'column';
 /** Quantization value (string for forward compatibility) */
 export type QuantizationValue =
   | 'q4k'      // Q4_K_M block quantization (canonical short form)
+  | 'q4_0'     // GGUF Q4_0 block quantization
   | 'q6k'      // Q6_K block quantization
   | 'q8_0'     // Q8_0 quantization
+  | 'w4a16'    // Packed W4A16 quantization
+  | 'wna8o8'   // Mobile wNa8o8 quantization
   | 'mxfp4'    // MXFP4 quantization (MoE experts)
   | 'f16'      // Float16
   | 'bf16'     // BFloat16
@@ -83,6 +87,19 @@ export type QuantizationValue =
   | 'i4'       // Int4
   | string;    // Allow future extensions
 
+export type SourceTrainingQuantization =
+  | 'qat'
+  | 'ptq';
+
+export type SourceQuantizationTarget =
+  | 'q4_0'
+  | 'w4a16'
+  | 'wNa8o8';
+
+export type SourceQuantizationFormat =
+  | 'compressed-tensors'
+  | 'gguf';
+
 /**
  * Quantization metadata for different weight groups.
  */
@@ -91,6 +108,9 @@ export interface QuantizationInfoSchema {
   weights: QuantizationValue;
   embeddings?: QuantizationValue;
   lmHead?: QuantizationValue;
+  sourceTrainingQuantization?: SourceTrainingQuantization;
+  sourceQuantizationTarget?: SourceQuantizationTarget;
+  sourceQuantizationFormat?: SourceQuantizationFormat;
   experts?: QuantizationValue;
   expertsFormat?: string;
 
@@ -240,6 +260,10 @@ export interface ManifestAttentionSchema {
   slidingWindow: number | null;
   /** Query-key normalization */
   queryKeyNorm: boolean;
+  /** Layers that apply query-key normalization; null means all layers when queryKeyNorm=true */
+  queryKeyNormLayers: number[] | null;
+  /** Layers that have explicit Q/K RMSNorm scale tensors; null means every normalized layer must have weights */
+  queryKeyNormWeightLayers: number[] | null;
   /** Value RMSNorm with implicit unit scale (Gemma 4 text attention) */
   valueNorm: boolean;
   /** Whether attention mask is causal (false = bidirectional attention) */
@@ -275,6 +299,8 @@ export interface ManifestFFNSchema {
   activation: 'silu' | 'gelu' | 'geglu' | 'swiglu' | 'relu';
   /** Whether activation is gated (e.g., SwiGLU, GeGLU) */
   gatedActivation: boolean;
+  /** FFN branch composition. `auto` preserves legacy dense-or-MoE routing. */
+  branchMode?: 'auto' | 'dense' | 'moe' | 'dense_plus_moe';
   /** Double the FFN intermediate width on KV-shared layers. */
   useDoubleWideMlp: boolean;
   /** Clamp SwiGLU output (null = disabled) */
@@ -388,12 +414,59 @@ export interface ManifestChatTemplateSchema {
   enabled: boolean;
 }
 
+export interface ManifestUnsupportedSchema {
+  code?: string | null;
+  message?: string | null;
+  recommendation?: string | null;
+}
+
+export interface ManifestDiffusionGemmaSchema {
+  /** Fixed decoder canvas length for block diffusion. */
+  canvasLength: number;
+  /** Maximum denoising iterations per canvas. */
+  maxDenoisingSteps: number;
+  /** Default generation cap in new tokens. */
+  maxNewTokens: number;
+  /** Lower bound for the linear denoising temperature schedule. */
+  tMin: number;
+  /** Upper bound for the linear denoising temperature schedule. */
+  tMax: number;
+  /** Entropy budget used by the entropy-bound sampler. */
+  entropyBound: number;
+  /** Mean-entropy threshold for adaptive canvas stopping. */
+  confidenceThreshold: number;
+  /** Number of stable argmax steps required before adaptive stopping can finish. */
+  stabilityThreshold: number;
+  /** Token used for padding completed canvases. */
+  padTokenId: number;
+  /** End-of-sequence token set used to terminate generated canvases. */
+  eosTokenIds: number[];
+  /** Beginning-of-image token id for multimodal inputs, null when unsupported by the artifact. */
+  boiTokenId: number | null;
+  /** End-of-image token id for multimodal inputs, null when unsupported by the artifact. */
+  eoiTokenId: number | null;
+  /** Image placeholder token id for multimodal inputs, null when unsupported by the artifact. */
+  imageTokenId: number | null;
+  /** Whether decoder self-conditioning logits are part of the runtime contract. */
+  selfConditioning: boolean;
+  /** Decoder attention must read encoder KV plus canvas K/V without committing the canvas to encoder cache. */
+  decoderCacheMode: 'encoder_kv_readonly_canvas_concat';
+  /** Router contract for DiffusionGemma/Gemma 4 MoE layers. */
+  router: {
+    scaleHiddenStates: boolean;
+    normalizeTopK: boolean;
+    perExpertScale: boolean;
+  };
+}
+
 /**
  * Complete inference configuration embedded in manifest.
  * All fields are required - converter must populate everything.
  * Use `null` values to indicate "not applicable" or "disabled".
  */
 export interface ManifestInferenceSchema {
+  /** Optional fail-fast marker for manifests with known unverified runtime contracts. */
+  unsupported?: ManifestUnsupportedSchema | null;
   /** Execution contract discriminator (null = legacy inference contract). */
   schema: string | null;
   /** Attention configuration */
@@ -410,6 +483,8 @@ export interface ManifestInferenceSchema {
   layerPattern: ManifestLayerPatternSchema;
   /** Chat template configuration */
   chatTemplate: ManifestChatTemplateSchema;
+  /** DiffusionGemma block-diffusion runtime contract, null for non-DiffusionGemma models. */
+  diffusionGemma: ManifestDiffusionGemmaSchema | null;
   /** Layer pipeline override (null = use optimized hardcoded path) */
   pipeline: LayerPipelineSchema | null;
   /** Explicit session policy for execution v1 manifests */
@@ -463,6 +538,20 @@ export interface TensorSchema {
   spans?: TensorSpanSchema[];
   layout?: WeightLayout;
   originalShape?: number[];
+  storage?: {
+    packing: 'dense' | 'q4k' | 'q4_0' | 'w4a16' | 'gguf-block-v2' | string;
+    blockShape?: number[];
+    blockBytes?: number;
+    companions?: Array<{
+      role: string;
+      tensorId: string;
+    }>;
+    shardSpans?: Array<{
+      shardIndex: number;
+      byteStart: number;
+      byteEnd: number;
+    }>;
+  };
   sourceTransform?: {
     kind: 'affine_dequant';
     scheme: 'per_tensor_affine';
@@ -543,7 +632,9 @@ export interface MoEConfigSchema {
   numExperts: number;
   numExpertsPerToken: number;
   /** Expert tensor format (required for MoE models) */
-  expertFormat: 'mixtral' | 'gpt-oss';
+  expertFormat: 'mixtral' | 'gpt-oss' | 'gemma4';
+  /** Expert hidden width when it differs from architecture.intermediateSize. */
+  expertIntermediateSize?: number;
   sharedExperts?: number[];
   expertShardMap?: Record<string, number[]>;
   expertTensors?: Record<string, string[]>;

@@ -24,12 +24,36 @@ import {
   hasPerLayerInputBlock,
   applyPerLayerInputBlock,
   applyLayerScalar,
+  resolveLayerScalarValue,
 } from './layer.js';
 
 // ============================================================================
 // Configurable Layer Pipeline (JSON-Driven)
 // ============================================================================
 
+function isFinalResidualOutputStep(steps, stepIndex) {
+  const step = steps[stepIndex];
+  return step?.op === 'residual_add'
+    && step.dst === 'state'
+    && !step.probeStage
+    && stepIndex === steps.length - 1;
+}
+
+function resolveResidualOutputScaleForPlan(steps, stepIndex, config, context, layerWeights, residualDtype) {
+  if (!isFinalResidualOutputStep(steps, stepIndex)) {
+    return 1;
+  }
+  if (hasPerLayerInputBlock(config)) {
+    return 1;
+  }
+  if (residualDtype !== resolveActivationDtype(context.activationDtype)) {
+    return 1;
+  }
+  if (context.debugProbes?.length) {
+    return 1;
+  }
+  return resolveLayerScalarValue(layerWeights?.layerScalar ?? null);
+}
 
 function resolveNormWeightForPlan(weight, layerWeights) {
   if (!layerWeights) return null;
@@ -60,7 +84,7 @@ export async function processLayerPlanGPU(layerIdx, inputBuffer, numTokens, isPr
 
   const planSteps = getLayerPlanSteps(context.pipelinePlan, layerIdx);
   const steps = filterLayerPlanStepsByPhase(planSteps, isPrefill);
-  const device = getDevice();
+  const device = recorder?.device ?? getDevice();
   if (!device) throw new Error('No GPU device available');
 
   const layerType = config.layerTypes?.[layerIdx];
@@ -194,7 +218,9 @@ export async function processLayerPlanGPU(layerIdx, inputBuffer, numTokens, isPr
   };
 
   try {
-    for (const step of steps) {
+    let layerScalarFused = false;
+    for (let stepIndex = 0; stepIndex < steps.length; stepIndex++) {
+      const step = steps[stepIndex];
       switch (step.op) {
         case 'save': {
           const src = getSlot(step.src);
@@ -239,6 +265,7 @@ export async function processLayerPlanGPU(layerIdx, inputBuffer, numTokens, isPr
             attnSoftcap: config.attnLogitSoftcapping === null ? 0 : config.attnLogitSoftcapping,
             queryPreAttnScalar: config.queryPreAttnScalar,
             queryKeyNorm: config.queryKeyNorm,
+            queryKeyNormWeightLayers: config.queryKeyNormWeightLayers,
             valueNorm: config.valueNorm,
             attentionOutputGate: config.attentionOutputGate,
             outputGateType: config.outputGateType ?? null,
@@ -265,8 +292,8 @@ export async function processLayerPlanGPU(layerIdx, inputBuffer, numTokens, isPr
             attnState,
             context.debug,
             { debugLayers: context.debugLayers },
-            (weight, label) => getWeightBuffer(weight, label),
-            (weight, label) => getNormWeightBuffer(weight, label, weightConfig, debugFlags),
+            (weight, label) => getWeightBuffer(weight, label, device),
+            (weight, label) => getNormWeightBuffer(weight, label, weightConfig, debugFlags, device),
             context.debugCheckBuffer,
             recorder,
             context.lora
@@ -304,9 +331,9 @@ export async function processLayerPlanGPU(layerIdx, inputBuffer, numTokens, isPr
 
           const outputTensor = await doConv(
             srcTensor,
-            getWeightBuffer(convInProj, `L${layerIdx}.plan_conv_in_proj`),
-            convKernel ? getWeightBuffer(convKernel, `L${layerIdx}.plan_conv_kernel`) : null,
-            getWeightBuffer(convOutProj, `L${layerIdx}.plan_conv_out_proj`),
+            getWeightBuffer(convInProj, `L${layerIdx}.plan_conv_in_proj`, device),
+            convKernel ? getWeightBuffer(convKernel, `L${layerIdx}.plan_conv_kernel`, device) : null,
+            getWeightBuffer(convOutProj, `L${layerIdx}.plan_conv_out_proj`, device),
             {
               numTokens,
               hiddenSize,
@@ -340,7 +367,7 @@ export async function processLayerPlanGPU(layerIdx, inputBuffer, numTokens, isPr
           if (!weight) {
             throw new Error(`Layer pipeline rmsnorm missing weights for "${step.weight}" at L${layerIdx}`);
           }
-          const normWeightBuf = getNormWeightBuffer(weight, `rmsnorm_${step.weight}`, weightConfig, debugFlags);
+          const normWeightBuf = getNormWeightBuffer(weight, `rmsnorm_${step.weight}`, weightConfig, debugFlags, device);
           const residualBuf = step.residual ? getSlot(step.residual) : null;
 
           const activationDtype = resolveStepInputDtype(step, step.src);
@@ -388,6 +415,13 @@ export async function processLayerPlanGPU(layerIdx, inputBuffer, numTokens, isPr
           let outputTensor;
           const { runMoEFFNGPU, runDenseFFNGPU } = await import('./ffn/index.js');
 
+          if (config.ffnBranchMode === 'dense_plus_moe') {
+            throw new Error(
+              `Layer ${layerIdx} uses ffn.branchMode="dense_plus_moe", but execution-v1 generic ffn steps ` +
+              'cannot express separate dense, expert, and router inputs. Use the sandwich FFN runtime path or add a dedicated plan op.'
+            );
+          }
+
           const canAutoMoe = config.useMoE && isMoELayer(layerIdx, config);
           const useMoe = selectRuleValue(
             'inference',
@@ -422,11 +456,23 @@ export async function processLayerPlanGPU(layerIdx, inputBuffer, numTokens, isPr
           const activationDtype = resolveStepInputDtype(step, step.a ?? 'state');
           const aTensor = createTensor(aBuf, activationDtype, [numTokens, hiddenSize], 'plan_residual_a');
           const bTensor = createTensor(bBuf, activationDtype, [numTokens, hiddenSize], 'plan_residual_b');
+          const outputScale = resolveResidualOutputScaleForPlan(
+            steps,
+            stepIndex,
+            config,
+            context,
+            layerWeights,
+            activationDtype
+          );
           const outputTensor = await doResidualAdd(aTensor, bTensor, size, recorder, {
             label: `L${layerIdx}.residual_add`,
             layerIdx,
+            outputScale,
             executionPolicies: context.executionPolicies ?? null,
           });
+          if (outputScale !== 1) {
+            layerScalarFused = true;
+          }
           const outputDtype = resolveStepOutputDtype(step, resolveActivationDtype(outputTensor.dtype));
           setSlot(step.dst, outputTensor.buffer, outputDtype);
           if (step.probeStage) {
@@ -499,12 +545,14 @@ export async function processLayerPlanGPU(layerIdx, inputBuffer, numTokens, isPr
       const outputDtype = resolveActivationDtype(outputTensor.dtype);
       setSlot('state', outputTensor.buffer, outputDtype);
     }
-    const stateBuffer = getSlot('state');
-    const stateDtype = getSlotDtype('state') ?? activationDtype;
-    const stateTensor = createTensor(stateBuffer, stateDtype, [numTokens, hiddenSize], 'plan_state_layer_scalar');
-    const scaledTensor = await applyLayerScalar(layerIdx, stateTensor, size, context, layerWeights);
-    if (scaledTensor.buffer !== stateTensor.buffer) {
-      setSlot('state', scaledTensor.buffer, resolveActivationDtype(scaledTensor.dtype));
+    if (!layerScalarFused) {
+      const stateBuffer = getSlot('state');
+      const stateDtype = getSlotDtype('state') ?? activationDtype;
+      const stateTensor = createTensor(stateBuffer, stateDtype, [numTokens, hiddenSize], 'plan_state_layer_scalar');
+      const scaledTensor = await applyLayerScalar(layerIdx, stateTensor, size, context, layerWeights);
+      if (scaledTensor.buffer !== stateTensor.buffer) {
+        setSlot('state', scaledTensor.buffer, resolveActivationDtype(scaledTensor.dtype));
+      }
     }
   } catch (err) {
     cleanupSlots();

@@ -10,6 +10,9 @@ export const DEFAULT_CONVERTER_QUANTIZATION_CONFIG = {
   weights: null,
   embeddings: null,
   lmHead: null,
+  sourceTrainingQuantization: null,
+  sourceQuantizationTarget: null,
+  sourceQuantizationFormat: null,
   vision: DEFAULT_QUANTIZATION_DEFAULTS.visionDtype,
   audio: DEFAULT_QUANTIZATION_DEFAULTS.audioDtype,
   projector: DEFAULT_QUANTIZATION_DEFAULTS.projectorDtype,
@@ -44,6 +47,7 @@ export const DEFAULT_CONVERTER_MANIFEST_CONFIG = {
   conversion: null,
   artifactIdentity: null,
   weightsRef: null,
+  eosTokenId: null,
   visionConfig: null,
   audioConfig: null,
 };
@@ -87,6 +91,7 @@ export const DEFAULT_CONVERTER_CONFIG = {
   manifest: DEFAULT_CONVERTER_MANIFEST_CONFIG,
   inference: DEFAULT_CONVERTER_INFERENCE_CONFIG,
   output: DEFAULT_CONVERTER_OUTPUT_CONFIG,
+  moeConfig: null,
 };
 
 export function createConverterConfig(overrides) {
@@ -128,6 +133,9 @@ export function createConverterConfig(overrides) {
     output: overrides.output
       ? { ...DEFAULT_CONVERTER_OUTPUT_CONFIG, ...overrides.output }
       : { ...DEFAULT_CONVERTER_OUTPUT_CONFIG },
+    moeConfig: Object.prototype.hasOwnProperty.call(overrides, 'moeConfig')
+      ? (overrides.moeConfig ?? null)
+      : null,
   };
   // V1 conversion configs place execution, session, and modelType at the top level.
   // Pass them through so isV1Config() can detect the v1 format and resolveConversionPlanV1

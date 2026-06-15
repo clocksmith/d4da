@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "grid://schemas/scene-composition-graph.v0.json",
-  "title": "Grid Scene Composition Graph",
+  "title": "GRID Scene Composition Graph",
   "type": "object",
   "required": ["graphId", "nodes", "provenance"],
   "additionalProperties": true,

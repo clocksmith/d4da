@@ -1,7 +1,7 @@
 {
   "version": 1,
   "lifecycleSchemaVersion": 1,
-  "updatedAt": "2026-04-28",
+  "updatedAt": "2026-06-15",
   "models": [
     {
       "modelId": "gemma-3-270m-it-q4k-ehf16-af32",
@@ -397,6 +397,213 @@
       "weightsRefAllowed": true
     },
     {
+      "modelId": "gemma-4-12b-it-text-q4k-ehf16-af32",
+      "family": "gemma4",
+      "label": "Gemma 4 12B Instruct Text (Q4K/F32a)",
+      "description": "Gemma 4 12B text-only local RDRR lane. Q4K weights, F16 embeddings/head, F32 activation contract.",
+      "modes": [
+        "text"
+      ],
+      "aliases": [
+        "gemma4-12b",
+        "google/gemma-4-12b-it"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": null,
+      "baseUrl": null,
+      "quickstart": false,
+      "demoVisible": false,
+      "sizeBytes": 8159955902,
+      "recommended": false,
+      "sortOrder": 15.5,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": false
+        },
+        "status": {
+          "runtime": "experimental",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "none"
+        },
+        "tested": null
+      },
+      "vendorBenchmark": null,
+      "sourceCheckpointId": "google/gemma-4-12B-it",
+      "weightPackId": "gemma-4-12b-it-text-q4k-ehf16-af32-wp-catalog-v1",
+      "manifestVariantId": "gemma-4-12b-it-text-q4k-ehf16-af32-mv-q4-fused-v1",
+      "artifactCompleteness": "complete",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": false
+    },
+    {
+      "modelId": "gemma-4-12b-it-text-q4k-ehf16-af16",
+      "family": "gemma4",
+      "label": "Gemma 4 12B Instruct Text (Q4K/F16a)",
+      "description": "Gemma 4 12B text-only local f16 activation sibling over the existing Q4K weight pack.",
+      "modes": [
+        "text"
+      ],
+      "aliases": [
+        "gemma4-12b-f16",
+        "gemma4-12b-af16"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": null,
+      "baseUrl": null,
+      "quickstart": false,
+      "demoVisible": false,
+      "sizeBytes": 8159955902,
+      "recommended": false,
+      "sortOrder": 15.6,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": false
+        },
+        "status": {
+          "runtime": "experimental",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "none"
+        },
+        "tested": null
+      },
+      "vendorBenchmark": null,
+      "sourceCheckpointId": "google/gemma-4-12B-it",
+      "weightPackId": "gemma-4-12b-it-text-q4k-ehf16-af32-wp-catalog-v1",
+      "manifestVariantId": "gemma-4-12b-it-text-q4k-ehf16-af16-mv-f16-activations-v1",
+      "artifactCompleteness": "weights-ref",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": true
+    },
+    {
+      "modelId": "gemma-4-12b-it-text-w4a16-ct-ehf16-af16",
+      "family": "gemma4",
+      "label": "Gemma 4 12B Instruct Text (W4A16 QAT/F16a)",
+      "description": "Gemma 4 12B text-only RDRR lane from Google's W4A16 QAT compressed-tensors checkpoint. W4A16 weights, F16 embeddings/head, F16 activation contract.",
+      "modes": [
+        "text"
+      ],
+      "aliases": [
+        "gemma4-12b-w4a16",
+        "gemma4-12b-qat-w4a16",
+        "google/gemma-4-12B-it-qat-w4a16-ct"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "path": "models/gemma-4-12b-it-text-w4a16-ct-ehf16-af16",
+        "revision": "21476587d77976ed3dd9859ba8baf97b66e9a327"
+      },
+      "baseUrl": null,
+      "quickstart": false,
+      "demoVisible": false,
+      "sizeBytes": 10173636932,
+      "recommended": false,
+      "sortOrder": 15.7,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-06-08",
+          "source": "runtime-verify",
+          "notes": "Node/WebGPU verified from /home/x/models/rdrr/gemma-4-12b-it-text-w4a16-ct-ehf16-af16 with deterministic greedy output. Report reports/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-08T22-33-51.728Z.json produced coherent text, executionContractOk=true, manifest-owned decodeBatchSize=8/readbackInterval=8, and batched decode only with 2 batched forward calls and 0 unbatched calls.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
+      },
+      "vendorBenchmark": null,
+      "sourceCheckpointId": "google/gemma-4-12B-it-qat-w4a16-ct",
+      "weightPackId": "gemma-4-12b-it-text-w4a16-ct-ehf16-af16-wp-catalog-v1",
+      "manifestVariantId": "gemma-4-12b-it-text-w4a16-ct-ehf16-af16-mv-w4a16-ct-reference-f16-dequant-v1",
+      "artifactCompleteness": "complete",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": false
+    },
+    {
+      "modelId": "diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
+      "family": "diffusiongemma",
+      "label": "DiffusionGemma 26B A4B Instruct (Q4K/F16a)",
+      "description": "DiffusionGemma 26B A4B text-only block-diffusion MoE artifact. Q4K weights, F16 embeddings/head, F16 activation contract, and DiffusionGemma throughput runtime profile.",
+      "modes": [
+        "diffusion",
+        "text"
+      ],
+      "aliases": [
+        "diffusiongemma",
+        "diffusiongemma-26b",
+        "google/diffusiongemma-26B-A4B-it"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": null,
+      "baseUrl": null,
+      "quickstart": false,
+      "demoVisible": false,
+      "sizeBytes": 15694066921,
+      "recommended": false,
+      "sortOrder": 15.8,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": false
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-06-12",
+          "source": "runtime-verify",
+          "notes": "Node/WebGPU on AMD RDNA-3 verified with DiffusionGemma compact denoising and throughput profile runs. Reports include reports/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/2026-06-12T07-45-58.680Z.json for deterministic topk-readback output and reports/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/2026-06-12T07-56-00.089Z.json for the profile-driven 64-token canvas benchmark.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
+      },
+      "vendorBenchmark": null,
+      "sourceCheckpointId": "google/diffusiongemma-26B-A4B-it",
+      "weightPackId": "diffusiongemma-26b-a4b-it-q4k-ehf16-af16-wp-34a45084026a",
+      "manifestVariantId": "diffusiongemma-26b-a4b-it-q4k-ehf16-af16-mv-f5de4fbe6653",
+      "artifactCompleteness": "complete",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": false
+    },
+    {
       "modelId": "gemma-4-31b-it-text-q4k-ehf16-af32",
       "family": "gemma4",
       "label": "Gemma 4 31B Instruct Text (Q4K/F32a)",
@@ -595,8 +802,7 @@
       "label": "Qwen 3.5 0.8B (Q4K)",
       "description": "Qwen 3.5 0.8B text model with hybrid linear attention. Q4K weights, F16 embeddings, Q4 tied LM head, F32 accumulation.",
       "modes": [
-        "text",
-        "vision"
+        "text"
       ],
       "aliases": [
         "qwen3-0.8b",
@@ -607,21 +813,16 @@
       "artifact": {
         "format": "rdrr"
       },
-      "hf": {
-        "repoId": "Clocksmith/rdrr",
-        "revision": "95a01447eecbf13fc5964986f507b08ded0cd40f",
-        "path": "models/qwen-3-5-0-8b-q4k-ehaf16"
-      },
       "baseUrl": null,
-      "quickstart": true,
+      "quickstart": false,
       "sizeBytes": 1155348912,
-      "recommended": true,
+      "recommended": false,
       "sortOrder": 20,
       "lifecycle": {
         "availability": {
           "curated": false,
           "local": true,
-          "hf": true
+          "hf": false
         },
         "status": {
           "runtime": "active",
@@ -636,9 +837,9 @@
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-04-21",
-          "source": "vendor-compare",
-          "notes": "Browser/WebGPU on AMD Strix Halo / Radeon 8060S re-verified 2026-04-21 from the repaired Clocksmith/rdrr hosted manifest. Compare receipt benchmarks/vendors/results/compare_20260421T002103.json shows exact output match against the paired Transformers.js runner, 64/64 prompt tokens, Doppler decode 61.76 vs TJS 36.14 tok/s, and TTFT 541.0 ms vs 7019.3 ms. Earlier 2026-04-18 Node/WebGPU verification after the Qwen prefill kernel-ref swap remains valid; execution contract gate pass. Full artifact republished to HF 2026-04-21 at revision cf02075803e0a8de7ab26bd76888f55ded35ac5f.",
+          "lastVerifiedAt": "2026-06-15",
+          "source": "local-node-webgpu-verify",
+          "notes": "Node/WebGPU on AMD Strix Halo / Radeon 8060S re-verified 2026-06-15 after making Qwen ChatML stop tokens explicit in the manifest and preserving batch-path stopTokenId receipts. Local receipt reports/qwen-3-5-0-8b-q4k-ehaf16/2026-06-15T00-06-08.527Z.json produced \"The sky is blue.\", stopReason=stop-token, stopTokenId=248046, executionContractOk=true. Existing comparable claim still rests on the 2026-04-21 vendor compare receipt benchmarks/vendors/results/compare_20260421T002103.json: exact output match against Transformers.js, 64/64 prompt tokens, Doppler decode 61.76 vs TJS 36.14 tok/s, TTFT 541.0 ms vs 7019.3 ms. Hosted Clocksmith/rdrr revision 95a01447eecbf13fc5964986f507b08ded0cd40f still exposes scalar eos_token_id=248044 rather than [248046, 248044], so HF/quickstart availability is disabled until republished. The local artifact includes qwen3vl vision weights, but release-facing modes stay text-only until Qwen vision has an end-to-end receipt.",
           "contracts": {
             "executionContractOk": true
           }
@@ -663,8 +864,7 @@
       "label": "Qwen 3.5 2B (Q4K)",
       "description": "Qwen 3.5 2B text model with hybrid linear attention. Q4K weights, F16 embeddings, Q4 tied LM head, F32 accumulation.",
       "modes": [
-        "text",
-        "vision"
+        "text"
       ],
       "aliases": [
         "qwen3-2b",
@@ -675,13 +875,8 @@
       "artifact": {
         "format": "rdrr"
       },
-      "hf": {
-        "repoId": "Clocksmith/rdrr",
-        "revision": "a8c45dd885a789042d3b82c95b471d66ca8d5152",
-        "path": "models/qwen-3-5-2b-q4k-ehaf16"
-      },
       "baseUrl": null,
-      "quickstart": true,
+      "quickstart": false,
       "sizeBytes": 2496068973,
       "recommended": false,
       "sortOrder": 21,
@@ -689,7 +884,7 @@
         "availability": {
           "curated": false,
           "local": true,
-          "hf": true
+          "hf": false
         },
         "status": {
           "runtime": "active",
@@ -704,9 +899,9 @@
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-04-21",
-          "source": "vendor-compare",
-          "notes": "Browser/WebGPU on AMD Strix Halo / Radeon 8060S re-verified 2026-04-21 from the repaired Clocksmith/rdrr hosted manifest; execution contract pass with manifest-owned decodeBatchSize=12. Current execution-v1 uses the fixed fused-Q4 main_gemv transformer decode path, keeps stable fused-Q4 main_multicol declared as fallback, upgrades the tied LM head to Q4 via optimized lm_head_q4 GEMV 64x4, upgrades prefill projections to q4_widetile, and upgrades prefill attention to attn_head256. Compare receipt benchmarks/vendors/results/compare_20260421T002238.json shows exact output match against the paired Transformers.js runner, 64/64 prompt tokens, Doppler decode 50.00 vs TJS 32.66 tok/s, and TTFT 602.9 ms vs 7297.8 ms; run with --allow-non-comparable-lane because the lane remains capability_only. Full artifact republished to HF 2026-04-21 at revision a8c45dd885a789042d3b82c95b471d66ca8d5152.",
+          "lastVerifiedAt": "2026-06-15",
+          "source": "local-node-webgpu-verify",
+          "notes": "Node/WebGPU on AMD Strix Halo / Radeon 8060S re-verified 2026-06-15 after making Qwen ChatML stop tokens explicit in the manifest. Local receipt reports/qwen-3-5-2b-q4k-ehaf16/2026-06-15T00-07-18.449Z.json produced a coherent sky-color answer, executionContractOk=true, required inference fields pass, and decode 34.48 tok/s on a 24-token capped run. Current execution-v1 uses the fixed fused-Q4 main_gemv transformer decode path, keeps stable fused-Q4 main_multicol declared as fallback, upgrades the tied LM head to Q4 via optimized lm_head_q4 GEMV 64x4, upgrades prefill projections to q4_widetile, and upgrades prefill attention to attn_head256. The 2026-04-21 compare receipt benchmarks/vendors/results/compare_20260421T002238.json showed exact output match against Transformers.js with --allow-non-comparable-lane; the release lane remains capability_only until a correctness-clean comparable fixture is committed. Hosted Clocksmith/rdrr revision a8c45dd885a789042d3b82c95b471d66ca8d5152 still exposes scalar eos_token_id=248044 rather than [248046, 248044], so HF/quickstart availability is disabled until republished.",
           "contracts": {
             "executionContractOk": true
           }

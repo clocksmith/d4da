@@ -47,6 +47,7 @@ import {
 } from '../../../../config/kernel-path-loader.js';
 import {
   resolveKVCacheState,
+  createDiffusionGemmaDecoderKVState,
   buildAttentionDispatchParams,
   buildAttentionInputsData,
 } from './dispatch-params.js';
@@ -108,6 +109,7 @@ export async function runLayerAttentionGPU(
     multimodalBidirectionalSpan = null,
     sharedKVSourceLayerIdx = null,
     storeSharedKV = false,
+    diffusionGemmaDecoder = false,
   } = config;
 
   const device = getDevice();
@@ -130,6 +132,9 @@ export async function runLayerAttentionGPU(
   const kvCacheFallback = selectRuleValue('inference', 'dtype', 'f16OrF32', { useF16: useF16Activations });
   const kvCacheDtype = attentionPrecisionContract.resolvedKvCacheDtype ?? state.kvCache?.kvDtype ?? kvCacheFallback;
   const allowF16Attention = useF16Activations && kvCacheDtype === 'f16';
+  const attentionInputTransitionDeclaredBy = attentionPrecisionContract.explicitInputDtype
+    ? 'step_precision'
+    : null;
   let attentionInput = input;
   let attentionInputTemp = false;
   let normed = attentionInput;
@@ -143,12 +148,16 @@ export async function runLayerAttentionGPU(
   let finalOutput = null;
   let oProjInputTemp = null;
   let valueAliasesKey = false;
+  let decoderKVState = null;
+  let decoderKTemp = null;
+  let decoderVTemp = null;
   if (!allowF16Attention && input.dtype !== attentionActivationDtype) {
     assertAttentionDtypeTransitionAllowed(
       state,
       input.dtype,
       attentionActivationDtype,
-      'The attention kernel selection would widen the input implicitly.'
+      'The attention kernel selection would widen the input implicitly.',
+      attentionInputTransitionDeclaredBy
     );
     attentionInput = attentionActivationDtype === 'f16'
       ? await castF32ToF16(input)
@@ -409,14 +418,31 @@ export async function runLayerAttentionGPU(
   const wantsQKNorm = config.queryKeyNorm === true;
   const hasQNorm = !!layerWeights.qNorm;
   const hasKNorm = !!layerWeights.kNorm;
+  const qkNormWeightLayers = Array.isArray(config.queryKeyNormWeightLayers)
+    ? config.queryKeyNormWeightLayers
+    : null;
+  const expectsWeightedQKNorm = qkNormWeightLayers
+    ? qkNormWeightLayers.includes(layerIdx)
+    : true;
+  const allowUnitQKNorm = wantsQKNorm && qkNormWeightLayers !== null && !expectsWeightedQKNorm;
   if (isKernelDebugEnabled(layerIdx)) {
-    logKernelStep('qk_norm', { layerIdx, label: `hasQ=${hasQNorm} hasK=${hasKNorm} wants=${wantsQKNorm}` });
+    logKernelStep('qk_norm', { layerIdx, label: `hasQ=${hasQNorm} hasK=${hasKNorm} wants=${wantsQKNorm} unit=${allowUnitQKNorm}` });
   }
-  if (wantsQKNorm && layerIdx === 0 && (!hasQNorm || !hasKNorm)) {
-    log.warn('Attention', `Q/K norm requested but weights missing (hasQ=${hasQNorm}, hasK=${hasKNorm}); skipping QK norm.`);
+  if (wantsQKNorm && allowUnitQKNorm && (hasQNorm || hasKNorm)) {
+    throw new Error(
+      `Layer ${layerIdx} declares unit-scale Q/K norm but companion weights are present ` +
+      `(hasQ=${hasQNorm}, hasK=${hasKNorm}). Check manifest.inference.attention.queryKeyNormWeightLayers.`
+    );
+  }
+  if (wantsQKNorm && expectsWeightedQKNorm && (!hasQNorm || (!hasKNorm && !reusesSharedKV))) {
+    throw new Error(
+      `Layer ${layerIdx} requested Q/K norm but companion weights are missing ` +
+      `(hasQ=${hasQNorm}, hasK=${hasKNorm}). Check manifest.inference.attention.queryKeyNormWeightLayers.`
+    );
   }
 
-  ({ qTensor, kTensor } = await applyAttentionQKNorm({
+  if (wantsQKNorm) {
+    ({ qTensor, kTensor } = await applyAttentionQKNorm({
     recorder: null,
     qTensor,
     kTensor,
@@ -449,9 +475,11 @@ export async function runLayerAttentionGPU(
           dtype: tensor.dtype,
         });
       }
-    : null,
+      : null,
     retainKInput: valueAliasesKey,
-  }));
+    allowUnitQKNorm,
+    }));
+  }
 
   if (config.valueNorm === true && !reusesSharedKV) {
     const valueNormInputAliasesKey = vTensor.buffer === kTensor.buffer;
@@ -478,23 +506,25 @@ export async function runLayerAttentionGPU(
     });
   }
 
-  await runProbes('q_norm', qTensor.buffer, {
-    layerIdx,
-    numTokens,
-    hiddenSize: numHeads * headDim,
-    probes: state.debugProbes,
-    operatorDiagnostics: state.operatorDiagnostics,
-    dtype: qTensor.dtype,
-  });
-  if (!reusesSharedKV) {
-    await runProbes('k_norm', kTensor.buffer, {
+  if (wantsQKNorm) {
+    await runProbes('q_norm', qTensor.buffer, {
       layerIdx,
       numTokens,
-      hiddenSize: numKVHeads * headDim,
+      hiddenSize: numHeads * headDim,
       probes: state.debugProbes,
       operatorDiagnostics: state.operatorDiagnostics,
-      dtype: kTensor.dtype,
+      dtype: qTensor.dtype,
     });
+    if (!reusesSharedKV) {
+      await runProbes('k_norm', kTensor.buffer, {
+        layerIdx,
+        numTokens,
+        hiddenSize: numKVHeads * headDim,
+        probes: state.debugProbes,
+        operatorDiagnostics: state.operatorDiagnostics,
+        dtype: kTensor.dtype,
+      });
+    }
   }
 
   if (normed !== attentionInput) releaseBuffer(normed.buffer);
@@ -582,7 +612,7 @@ export async function runLayerAttentionGPU(
 
   // 4. Update KV cache (cache stores raw GPUBuffers for memory efficiency)
 
-  if (state.kvCache?.hasGPUCache?.()) {
+  if (!diffusionGemmaDecoder && state.kvCache?.hasGPUCache?.()) {
     if (state.kvCache.kvDtype === 'f16') {
       const hasExplicitF16KvContract = isAttentionKvDtypeExplicit(attentionPrecisionContract, 'f16');
       if (kTensor.dtype !== 'f16' && !hasExplicitF16KvContract) {
@@ -610,11 +640,66 @@ export async function runLayerAttentionGPU(
   }
 
   // Resolve KV cache state and build dispatch parameters (shared with record.js)
-  const kvState = resolveKVCacheState(state, layerIdx, kTensor, vTensor, currentSeqLen, numTokens);
+  let kvState;
+  if (diffusionGemmaDecoder) {
+    const decoderKVDtype = kvCacheDtype ?? kTensor.dtype;
+    let decoderKTensor = kTensor;
+    let decoderVTensor = vTensor;
+    if (decoderKVDtype === 'f16' && decoderKTensor.dtype !== 'f16') {
+      const hasExplicitF16KvContract = isAttentionKvDtypeExplicit(attentionPrecisionContract, 'f16');
+      if (!hasExplicitF16KvContract) {
+        assertAttentionDtypeTransitionAllowed(state, decoderKTensor.dtype, 'f16', 'DiffusionGemma decoder K would be narrowed implicitly.');
+      }
+      decoderKTensor = await castF32ToF16(decoderKTensor);
+      decoderKTemp = decoderKTensor;
+    } else if (decoderKVDtype === 'f32' && decoderKTensor.dtype !== 'f32') {
+      assertAttentionDtypeTransitionAllowed(state, decoderKTensor.dtype, 'f32', 'DiffusionGemma decoder K would be widened implicitly.');
+      decoderKTensor = await castF16ToF32(decoderKTensor);
+      decoderKTemp = decoderKTensor;
+    }
+    if (decoderKVDtype === 'f16' && decoderVTensor.dtype !== 'f16') {
+      const hasExplicitF16KvContract = isAttentionKvDtypeExplicit(attentionPrecisionContract, 'f16');
+      if (!hasExplicitF16KvContract) {
+        assertAttentionDtypeTransitionAllowed(state, decoderVTensor.dtype, 'f16', 'DiffusionGemma decoder V would be narrowed implicitly.');
+      }
+      decoderVTensor = await castF32ToF16(decoderVTensor);
+      decoderVTemp = decoderVTensor;
+    } else if (decoderKVDtype === 'f32' && decoderVTensor.dtype !== 'f32') {
+      assertAttentionDtypeTransitionAllowed(state, decoderVTensor.dtype, 'f32', 'DiffusionGemma decoder V would be widened implicitly.');
+      decoderVTensor = await castF16ToF32(decoderVTensor);
+      decoderVTemp = decoderVTensor;
+    }
+    kvState = await createDiffusionGemmaDecoderKVState({
+      state,
+      layerIdx,
+      kTensor: decoderKTensor,
+      vTensor: decoderVTensor,
+      currentSeqLen,
+      numTokens,
+      numKVHeads,
+      headDim,
+      layerType,
+      slidingWindow,
+      kvDtype: decoderKVDtype,
+    });
+    if (decoderKTemp) {
+      releaseBuffer(decoderKTemp.buffer);
+      decoderKTemp = null;
+    }
+    if (decoderVTemp && decoderVTemp.buffer !== decoderKTensor.buffer) {
+      releaseBuffer(decoderVTemp.buffer);
+    }
+    decoderVTemp = null;
+  } else {
+    kvState = resolveKVCacheState(state, layerIdx, kTensor, vTensor, currentSeqLen, numTokens);
+  }
   const dispatchConfig = {
     layerIdx, numTokens, isPrefill, numHeads, numKVHeads, headDim, hiddenSize,
-    slidingWindow, layerType, layerTypes: config.layerTypes,
-    queryPreAttnScalar, causalAttention: config.causalAttention,
+    slidingWindow: diffusionGemmaDecoder ? null : slidingWindow,
+    layerType,
+    layerTypes: config.layerTypes,
+    queryPreAttnScalar,
+    causalAttention: diffusionGemmaDecoder ? false : config.causalAttention,
     activationDtype: attentionActivationDtype,
     kvCacheDtype: attentionPrecisionContract.resolvedKvCacheDtype ?? state.kvCache?.kvDtype ?? null,
   };
@@ -823,8 +908,8 @@ export async function runLayerAttentionGPU(
       // see comment above at the rmsNorm fusion check). The kernel itself
       // enforces remaining preconditions (head_dim=256, etc.).
       const mergedSession = getRuntimeConfig()?.inference?.session;
-      const useFlashPrefill = mergedSession?.useFlashPrefillAttention === true && numTokens > 1;
-      const useOrtFlashPrefill = mergedSession?.useOrtFlashPrefillAttention === true && numTokens > 1;
+      const useFlashPrefill = !diffusionGemmaDecoder && mergedSession?.useFlashPrefillAttention === true && numTokens > 1;
+      const useOrtFlashPrefill = !diffusionGemmaDecoder && mergedSession?.useOrtFlashPrefillAttention === true && numTokens > 1;
       const result = await runAttention(qTensor, kForAttn, vForAttn, null, numHeads, headDim, {
         seqLen: numTokens,
         kvLen: kvState.kvLenForAttention,
@@ -858,7 +943,16 @@ export async function runLayerAttentionGPU(
     throw new Error(`Unsupported attention kernel variant "${attentionKernelVariant}" at layer ${layerIdx}`);
   }
 
-  attnOutput = await runAttentionKernel();
+  try {
+    attnOutput = await runAttentionKernel();
+  } finally {
+    if (decoderKVState?.ownedBuffers) {
+      for (const buffer of decoderKVState.ownedBuffers) {
+        releaseBuffer(buffer);
+      }
+      decoderKVState.ownedBuffers = null;
+    }
+  }
   await runProbes('attn_core_out', attnOutput.buffer, {
     layerIdx,
     numTokens,
@@ -1110,6 +1204,18 @@ export async function runLayerAttentionGPU(
     }
     if (attentionInputTemp && attentionInput?.buffer) {
       releaseOnce(attentionInput.buffer);
+    }
+    if (decoderKTemp?.buffer) {
+      releaseOnce(decoderKTemp.buffer);
+    }
+    if (decoderVTemp?.buffer) {
+      releaseOnce(decoderVTemp.buffer);
+    }
+    if (decoderKVState?.ownedBuffers) {
+      for (const buffer of decoderKVState.ownedBuffers) {
+        releaseOnce(buffer);
+      }
+      decoderKVState.ownedBuffers = null;
     }
     throw error;
   }

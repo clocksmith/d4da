@@ -211,6 +211,17 @@ function resolveSessionSettings(inferenceConfig, modelId) {
       `"${String(submit)}"; expected one of ${PREFILL_CHUNK_SUBMIT_MODES.join(', ')}.`
     );
   }
+  const tokenChunk = session?.prefillTokenChunkSize;
+  if (
+    tokenChunk !== undefined
+    && tokenChunk !== null
+    && (!Number.isInteger(tokenChunk) || tokenChunk <= 0)
+  ) {
+    throw new Error(
+      `Manifest "${modelId}" has invalid inference.session.prefillTokenChunkSize ` +
+      `"${String(tokenChunk)}"; expected null or a positive integer.`
+    );
+  }
   const flash = session?.useFlashPrefillAttention;
   if (flash !== undefined && flash !== null && typeof flash !== 'boolean') {
     throw new Error(`Manifest "${modelId}" has invalid inference.session.useFlashPrefillAttention "${String(flash)}"; expected boolean.`);
@@ -225,6 +236,7 @@ function resolveSessionSettings(inferenceConfig, modelId) {
   }
   return {
     prefillChunkSubmitMode: submit ?? null,
+    prefillTokenChunkSize: tokenChunk ?? null,
     useFlashPrefillAttention: flash ?? null,
     useWideTileQ4KPrefill: wide ?? null,
     retainQ4KMaterialization: retain ?? null,
@@ -598,6 +610,33 @@ function hasManifestInference(manifest) {
   return 'inference' in manifest && manifest.inference != null;
 }
 
+function normalizeUnsupportedText(value) {
+  if (typeof value !== 'string') return '';
+  return value.trim();
+}
+
+export function assertSupportedManifestInference(manifest) {
+  const modelId = manifest?.modelId ?? 'unknown';
+  const unsupported = manifest?.inference?.unsupported;
+  if (unsupported == null) {
+    return;
+  }
+  if (typeof unsupported !== 'object' || Array.isArray(unsupported)) {
+    throw new Error(
+      `Manifest "${modelId}" has invalid inference.unsupported. ` +
+      'Expected null or an object with code, message, and recommendation fields.'
+    );
+  }
+  const code = normalizeUnsupportedText(unsupported.code) || 'unsupported-manifest-contract';
+  const message = normalizeUnsupportedText(unsupported.message);
+  const recommendation = normalizeUnsupportedText(unsupported.recommendation);
+  throw new Error(
+    `Manifest "${modelId}" is not supported by Doppler runtime (${code}).` +
+    (message ? ` ${message}` : '') +
+    (recommendation ? ` ${recommendation}` : '')
+  );
+}
+
 
 export function validateRequiredInferenceFields(inf, modelId) {
   inf = inf ?? {};
@@ -616,6 +655,36 @@ export function validateRequiredInferenceFields(inf, modelId) {
   }
   if (inf.attention.queryKeyNorm == null) {
     errors.push('attention.queryKeyNorm is required');
+  }
+  if (
+    inf.attention.queryKeyNormLayers !== undefined
+    && inf.attention.queryKeyNormLayers !== null
+  ) {
+    if (!Array.isArray(inf.attention.queryKeyNormLayers)) {
+      errors.push('attention.queryKeyNormLayers must be null or an array of layer indices');
+    } else {
+      for (const layerIdx of inf.attention.queryKeyNormLayers) {
+        if (!Number.isInteger(layerIdx) || layerIdx < 0) {
+          errors.push('attention.queryKeyNormLayers must contain only non-negative integer layer indices');
+          break;
+        }
+      }
+    }
+  }
+  if (
+    inf.attention.queryKeyNormWeightLayers !== undefined
+    && inf.attention.queryKeyNormWeightLayers !== null
+  ) {
+    if (!Array.isArray(inf.attention.queryKeyNormWeightLayers)) {
+      errors.push('attention.queryKeyNormWeightLayers must be null or an array of layer indices');
+    } else {
+      for (const layerIdx of inf.attention.queryKeyNormWeightLayers) {
+        if (!Number.isInteger(layerIdx) || layerIdx < 0) {
+          errors.push('attention.queryKeyNormWeightLayers must contain only non-negative integer layer indices');
+          break;
+        }
+      }
+    }
   }
   if (inf.attention.valueNorm == null) {
     errors.push('attention.valueNorm is required');
@@ -657,6 +726,15 @@ export function validateRequiredInferenceFields(inf, modelId) {
   }
   if (inf.ffn.gatedActivation == null) {
     errors.push('ffn.gatedActivation is required');
+  }
+  if (inf.ffn.branchMode !== undefined) {
+    const normalizedBranchMode = typeof inf.ffn.branchMode === 'string'
+      ? inf.ffn.branchMode.trim().toLowerCase()
+      : '';
+    const supportedBranchModes = new Set(['auto', 'dense', 'moe', 'dense_plus_moe']);
+    if (!supportedBranchModes.has(normalizedBranchMode)) {
+      errors.push('ffn.branchMode must be one of: auto, dense, moe, dense_plus_moe');
+    }
   }
   if (inf.ffn.useDoubleWideMlp == null) {
     errors.push('ffn.useDoubleWideMlp is required');
@@ -921,6 +999,17 @@ function resolveVisionConfig(rawConfig, manifest) {
     }
     return Math.trunc(number);
   };
+  const resolveRequiredNonNegativeInteger = (keys, label) => {
+    const value = resolveRequiredVisionField(keys, label);
+    const number = Number(value);
+    if (!Number.isFinite(number) || number < 0 || Math.floor(number) !== number) {
+      throw new Error(
+        `Manifest "${modelId}" has invalid vision_config.${label}=${JSON.stringify(value)}. ` +
+        'Expected a non-negative integer.'
+      );
+    }
+    return Math.trunc(number);
+  };
   const resolveRequiredPositiveNumber = (value, label) => {
     const number = Number(value);
     if (!Number.isFinite(number) || number <= 0) {
@@ -940,14 +1029,21 @@ function resolveVisionConfig(rawConfig, manifest) {
   }
 
   if (visionArchitecture === 'gemma4') {
+    const depth = resolveRequiredNonNegativeInteger(['depth', 'num_hidden_layers'], 'num_hidden_layers');
+    const isEncoderFree = (depth === 0);
+
     const hiddenSize = resolveRequiredPositiveInteger(['hidden_size'], 'hidden_size');
-    const numHeads = resolveRequiredPositiveInteger(['num_heads', 'num_attention_heads'], 'num_attention_heads');
+    const numHeads = isEncoderFree
+      ? (vc.num_heads !== undefined || vc.num_attention_heads !== undefined ? resolveRequiredPositiveInteger(['num_heads', 'num_attention_heads'], 'num_attention_heads') : 1)
+      : resolveRequiredPositiveInteger(['num_heads', 'num_attention_heads'], 'num_attention_heads');
     const ropeParameters = vc.rope_parameters;
     if (!ropeParameters || typeof ropeParameters !== 'object') {
-      throw new Error(
-        `Manifest "${modelId}" is missing vision_config.rope_parameters. ` +
-        'Re-convert the model with explicit Gemma 4 vision RoPE metadata.'
-      );
+      if (!isEncoderFree) {
+        throw new Error(
+          `Manifest "${modelId}" is missing vision_config.rope_parameters. ` +
+          'Re-convert the model with explicit Gemma 4 vision RoPE metadata.'
+        );
+      }
     }
     const hiddenActivation = String(resolveRequiredVisionField(['hidden_activation'], 'hidden_activation')).trim();
     if (hiddenActivation !== 'gelu' && hiddenActivation !== 'gelu_pytorch_tanh') {
@@ -968,12 +1064,18 @@ function resolveVisionConfig(rawConfig, manifest) {
     }
 
     return {
-      depth: resolveRequiredPositiveInteger(['depth', 'num_hidden_layers'], 'num_hidden_layers'),
+      depth,
       hiddenSize,
-      intermediateSize: resolveRequiredPositiveInteger(['intermediate_size'], 'intermediate_size'),
+      intermediateSize: isEncoderFree
+        ? (vc.intermediate_size !== undefined ? resolveRequiredPositiveInteger(['intermediate_size'], 'intermediate_size') : 1)
+        : resolveRequiredPositiveInteger(['intermediate_size'], 'intermediate_size'),
       numHeads,
-      numKeyValueHeads: resolveRequiredPositiveInteger(['num_key_value_heads'], 'num_key_value_heads'),
-      headDim: resolveRequiredPositiveInteger(['head_dim', 'global_head_dim'], 'head_dim'),
+      numKeyValueHeads: isEncoderFree
+        ? (vc.num_key_value_heads !== undefined ? resolveRequiredPositiveInteger(['num_key_value_heads'], 'num_key_value_heads') : 1)
+        : resolveRequiredPositiveInteger(['num_key_value_heads'], 'num_key_value_heads'),
+      headDim: isEncoderFree
+        ? (vc.head_dim !== undefined || vc.global_head_dim !== undefined ? resolveRequiredPositiveInteger(['head_dim', 'global_head_dim'], 'head_dim') : 1)
+        : resolveRequiredPositiveInteger(['head_dim', 'global_head_dim'], 'head_dim'),
       outHiddenSize: vc.out_hidden_size ?? vc.output_proj_dims ?? null,
       patchSize: resolveRequiredPositiveInteger(['patch_size'], 'patch_size'),
       poolingKernelSize: resolveRequiredPositiveInteger(['pooling_kernel_size'], 'pooling_kernel_size'),
@@ -981,7 +1083,9 @@ function resolveVisionConfig(rawConfig, manifest) {
       temporalPatchSize: vc.temporal_patch_size ?? null,
       positionEmbeddingSize: resolveRequiredPositiveInteger(['position_embedding_size'], 'position_embedding_size'),
       defaultOutputLength: resolveRequiredPositiveInteger(['default_output_length'], 'default_output_length'),
-      ropeTheta: resolveRequiredPositiveNumber(ropeParameters.rope_theta, 'vision_config.rope_parameters.rope_theta'),
+      ropeTheta: isEncoderFree && (!ropeParameters || ropeParameters.rope_theta === undefined)
+        ? 10000
+        : resolveRequiredPositiveNumber(ropeParameters.rope_theta, 'vision_config.rope_parameters.rope_theta'),
       eps: resolveRequiredPositiveNumber(
         resolveRequiredVisionField(['eps', 'rms_norm_eps'], 'rms_norm_eps'),
         'vision_config.rms_norm_eps'
@@ -1079,6 +1183,16 @@ function resolveAudioConfig(rawConfig, manifest) {
     }
     return Math.trunc(number);
   };
+  const resolveRequiredNonNegativeInteger = (value, label) => {
+    const number = Number(value);
+    if (!Number.isFinite(number) || number < 0 || Math.floor(number) !== number) {
+      throw new Error(
+        `Manifest "${modelId}" has invalid audio_config.${label}=${JSON.stringify(value)}. ` +
+        'Expected a non-negative integer.'
+      );
+    }
+    return Math.trunc(number);
+  };
   const resolveRequiredPositiveNumber = (value, label) => {
     const number = Number(value);
     if (!Number.isFinite(number) || number <= 0) {
@@ -1097,31 +1211,50 @@ function resolveAudioConfig(rawConfig, manifest) {
     );
   }
 
+  const depth = resolveRequiredNonNegativeInteger(ac.num_hidden_layers, 'num_hidden_layers');
+  const isEncoderFree = (depth === 0);
+
   const hiddenSize = resolveRequiredPositiveInteger(ac.hidden_size, 'hidden_size');
-  const numAttentionHeads = resolveRequiredPositiveInteger(ac.num_attention_heads, 'num_attention_heads');
+  const numAttentionHeads = isEncoderFree
+    ? (ac.num_attention_heads !== undefined ? resolveRequiredPositiveInteger(ac.num_attention_heads, 'num_attention_heads') : 1)
+    : resolveRequiredPositiveInteger(ac.num_attention_heads, 'num_attention_heads');
   const headDim = Math.trunc(hiddenSize / numAttentionHeads);
 
-  if (!Array.isArray(ac.subsampling_conv_channels) || ac.subsampling_conv_channels.length < 1) {
-    throw new Error(
-      `Manifest "${modelId}" is missing audio_config.subsampling_conv_channels array.`
-    );
+  if (!isEncoderFree) {
+    if (!Array.isArray(ac.subsampling_conv_channels) || ac.subsampling_conv_channels.length < 1) {
+      throw new Error(
+        `Manifest "${modelId}" is missing audio_config.subsampling_conv_channels array.`
+      );
+    }
   }
 
   return {
     audioArchitecture,
-    depth: resolveRequiredPositiveInteger(ac.num_hidden_layers, 'num_hidden_layers'),
+    depth,
     hiddenSize,
     numAttentionHeads,
     headDim,
-    convKernelSize: resolveRequiredPositiveInteger(ac.conv_kernel_size, 'conv_kernel_size'),
-    subsamplingConvChannels: ac.subsampling_conv_channels.map(Number),
+    convKernelSize: isEncoderFree
+      ? (ac.conv_kernel_size !== undefined ? resolveRequiredPositiveInteger(ac.conv_kernel_size, 'conv_kernel_size') : 1)
+      : resolveRequiredPositiveInteger(ac.conv_kernel_size, 'conv_kernel_size'),
+    subsamplingConvChannels: isEncoderFree
+      ? (ac.subsampling_conv_channels ? ac.subsampling_conv_channels.map(Number) : [])
+      : ac.subsampling_conv_channels.map(Number),
     outputProjDims: resolveRequiredPositiveInteger(ac.output_proj_dims, 'output_proj_dims'),
-    attentionContextLeft: resolveRequiredPositiveInteger(ac.attention_context_left, 'attention_context_left'),
+    attentionContextLeft: isEncoderFree
+      ? (ac.attention_context_left !== undefined ? resolveRequiredPositiveInteger(ac.attention_context_left, 'attention_context_left') : 1)
+      : resolveRequiredPositiveInteger(ac.attention_context_left, 'attention_context_left'),
     attentionContextRight: Number(ac.attention_context_right ?? 0),
-    attentionChunkSize: resolveRequiredPositiveInteger(ac.attention_chunk_size, 'attention_chunk_size'),
-    attentionLogitCap: resolveRequiredPositiveNumber(ac.attention_logit_cap, 'attention_logit_cap'),
+    attentionChunkSize: isEncoderFree
+      ? (ac.attention_chunk_size !== undefined ? resolveRequiredPositiveInteger(ac.attention_chunk_size, 'attention_chunk_size') : 1)
+      : resolveRequiredPositiveInteger(ac.attention_chunk_size, 'attention_chunk_size'),
+    attentionLogitCap: isEncoderFree
+      ? (ac.attention_logit_cap !== undefined ? resolveRequiredPositiveNumber(ac.attention_logit_cap, 'attention_logit_cap') : 1.0)
+      : resolveRequiredPositiveNumber(ac.attention_logit_cap, 'attention_logit_cap'),
     attentionInvalidLogitsValue: Number(ac.attention_invalid_logits_value ?? -1e9),
-    residualWeight: resolveRequiredPositiveNumber(ac.residual_weight, 'residual_weight'),
+    residualWeight: isEncoderFree
+      ? (ac.residual_weight !== undefined ? resolveRequiredPositiveNumber(ac.residual_weight, 'residual_weight') : 1.0)
+      : resolveRequiredPositiveNumber(ac.residual_weight, 'residual_weight'),
     rmsNormEps: resolveRequiredPositiveNumber(ac.rms_norm_eps ?? 1e-6, 'rms_norm_eps'),
     hiddenAct: String(ac.hidden_act ?? 'silu').trim(),
     useClippedLinears: ac.use_clipped_linears === true,
@@ -1351,6 +1484,16 @@ function toParsedConfigFromMerged(merged, manifest) {
   const numExperts = useMoE ? moeConfig.numExperts : 0;
   const moeTopK = useMoE ? moeConfig.numExpertsPerToken : 0;
   const expertFormat = useMoE ? moeConfig.expertFormat : null;
+  const moeExpertIntermediateSize = useMoE && moeConfig.expertIntermediateSize != null
+    ? Number(moeConfig.expertIntermediateSize)
+    : resolvedIntermediateSize;
+  if (
+    useMoE
+    && expertFormat === 'gemma4'
+    && (!Number.isFinite(moeExpertIntermediateSize) || moeExpertIntermediateSize <= 0)
+  ) {
+    throw new Error(`Manifest "${manifest.modelId}" has invalid moeConfig.expertIntermediateSize for Gemma-style experts.`);
+  }
 
   // RoPE scaling - use manifest inference as source of truth (not raw config)
   const ropeScale = inf.rope.ropeScalingFactor;
@@ -1512,8 +1655,10 @@ function toParsedConfigFromMerged(merged, manifest) {
   const perLayerInputsSession = resolvePerLayerInputsSession(inf, merged.modelId);
   const sessionSettings = resolveSessionSettings(inf, merged.modelId);
   const largeWeightsConfig = resolveLargeWeightsConfig(inf, merged.modelId);
+  const diffusionGemma = inf.diffusionGemma ?? null;
 
   return {
+    modelType: manifest.modelType,
     numLayers: arch.numLayers,
     hiddenSize: arch.hiddenSize,
     intermediateSize: resolvedIntermediateSize,
@@ -1533,6 +1678,7 @@ function toParsedConfigFromMerged(merged, manifest) {
     numExperts,
     moeTopK,
     expertFormat,
+    moeExpertIntermediateSize,
     slidingWindow: inf.attention.slidingWindow,
     ropeTheta: inf.rope.ropeTheta,
     ropeLocalTheta: inf.rope.ropeLocalTheta,
@@ -1564,6 +1710,7 @@ function toParsedConfigFromMerged(merged, manifest) {
     embeddingVocabSize: inf.output.embeddingVocabSize,
     embeddingPostprocessor,
     hiddenActivation,
+    ffnBranchMode: inf.ffn.branchMode ?? 'auto',
     useDoubleWideMlp: inf.ffn.useDoubleWideMlp,
     swigluLimit: inf.ffn.swigluLimit,
     stopTokenIds,
@@ -1579,6 +1726,8 @@ function toParsedConfigFromMerged(merged, manifest) {
     finalLogitSoftcapping: inf.output.finalLogitSoftcapping,
     attnLogitSoftcapping: inf.attention.attnLogitSoftcapping,
     queryKeyNorm: inf.attention.queryKeyNorm,
+    queryKeyNormLayers: inf.attention.queryKeyNormLayers ?? null,
+    queryKeyNormWeightLayers: inf.attention.queryKeyNormWeightLayers ?? null,
     valueNorm: inf.attention.valueNorm,
     attentionOutputGate: inf.attention.attentionOutputGate === true,
     outputGateType: inf.attention.outputGateType ?? null,
@@ -1588,6 +1737,7 @@ function toParsedConfigFromMerged(merged, manifest) {
     chatTemplateEnabled,
     chatTemplateThinking,
     decodeStrategy,
+    diffusionGemma,
     perLayerInputsSession,
     sessionSettings,
     largeWeightsConfig,
@@ -1647,6 +1797,8 @@ export function parseModelConfig(manifest, runtimeOverrides) {
       `Legacy family-registry resolution has been removed.`
     );
   }
+
+  assertSupportedManifestInference(manifest);
 
   log.info('Config', 'Using manifest-first config (source of truth)');
   return parseModelConfigFromManifest(manifest, runtimeOverrides);

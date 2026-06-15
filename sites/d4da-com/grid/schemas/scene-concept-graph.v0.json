@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "grid://schemas/scene-concept-graph.v0.json",
-  "title": "Grid Scene Concept Graph",
+  "title": "GRID Scene Concept Graph",
   "type": "object",
   "required": ["schemaVersion", "nodes", "edges"],
   "additionalProperties": true,
