@@ -110,67 +110,91 @@ export function compose({ intentText, profile = SCENE_PROFILE, components = SCEN
   const colorHit = worldPlan.color;
   const rng = mulberry32(seed);
 
+  const baseBiomeProps = BIOME_PROPS[biome] || BIOME_PROPS.forest;
+  
+  // Dynamic seed-based variation to solve render uniformity!
+  const treeCountVar = Math.round(baseBiomeProps.treeCount * (0.75 + rng() * 0.5));
+  const treeRangeVar = baseBiomeProps.treeRange ? [
+    baseBiomeProps.treeRange[0] * (0.85 + rng() * 0.3),
+    baseBiomeProps.treeRange[1] * (0.85 + rng() * 0.3)
+  ] : null;
+  const groundColorVar = baseBiomeProps.groundMaterial?.baseColor ? [
+    Math.max(0, Math.min(1, baseBiomeProps.groundMaterial.baseColor[0] + (rng() - 0.5) * 0.08)),
+    Math.max(0, Math.min(1, baseBiomeProps.groundMaterial.baseColor[1] + (rng() - 0.5) * 0.08)),
+    Math.max(0, Math.min(1, baseBiomeProps.groundMaterial.baseColor[2] + (rng() - 0.5) * 0.08))
+  ] : null;
+
+  const biomeProps = {
+    ...baseBiomeProps,
+    treeCount: treeCountVar,
+    treeRange: treeRangeVar,
+    groundMaterial: baseBiomeProps.groundMaterial ? {
+      ...baseBiomeProps.groundMaterial,
+      baseColor: groundColorVar || baseBiomeProps.groundMaterial.baseColor,
+      roughness: Math.max(0.2, Math.min(1.0, (baseBiomeProps.groundMaterial.roughness ?? 0.8) + (rng() - 0.5) * 0.15))
+    } : null
+  };
+
   const ranked = selectPriors({ intentText, components, profile });
   const selected = new Map();
 
   for (const r of ranked) {
-    if (isAlwaysTag(r.component)) selected.set(r.component.componentId, r.component);
+    if (isAlwaysTag(r.component)) selected.set(r.component.componentId, { component: r.component, reason: 'always', matchedBy: 'required' });
   }
 
   for (const planned of worldPlan.components || []) {
     const c = components.find((cc) => cc.componentId === planned.componentId);
-    if (c) selected.set(planned.componentId, c);
+    if (c) selected.set(planned.componentId, { component: c, reason: 'direct', matchedBy: 'user_prompt' });
   }
 
   for (const [feature, componentId] of Object.entries(FEATURE_TO_COMPONENT)) {
     if (features[feature]) {
       const c = components.find((cc) => cc.componentId === componentId);
-      if (c) selected.set(componentId, c);
+      if (c) selected.set(componentId, { component: c, reason: 'inferred', matchedBy: `feature:${feature}` });
     }
   }
 
   if (features.hasMoon || features.hasSunBody || features.hasTwoMoons || features.hasStars) {
     const c = components.find((cc) => cc.componentId === 'scene/celestial');
-    if (c) selected.set('scene/celestial', c);
+    if (c) selected.set('scene/celestial', { component: c, reason: 'inferred', matchedBy: 'celestial_feature' });
   }
 
-  const biomeProps = BIOME_PROPS[biome];
   if (biomeProps?.includeLake) {
     const c = components.find((cc) => cc.componentId === 'scene/lake');
-    if (c) selected.set('scene/lake', c);
+    if (c) selected.set('scene/lake', { component: c, reason: 'inferred', matchedBy: 'biome_lake' });
   }
   if (biomeProps?.includeFire) {
     const c = components.find((cc) => cc.componentId === 'scene/scatter-fire');
-    if (c) selected.set('scene/scatter-fire', c);
+    if (c) selected.set('scene/scatter-fire', { component: c, reason: 'inferred', matchedBy: 'biome_fire' });
   }
   if (biomeProps?.includeCityLights) {
     const c = components.find((cc) => cc.componentId === 'scene/scatter-citylights');
-    if (c) selected.set('scene/scatter-citylights', c);
+    if (c) selected.set('scene/scatter-citylights', { component: c, reason: 'inferred', matchedBy: 'biome_citylights' });
   }
 
   if (biome === 'cave' && !selected.has('scene/scatter-crystals')) {
     const c = components.find((cc) => cc.componentId === 'scene/scatter-crystals');
-    if (c) selected.set('scene/scatter-crystals', c);
+    if (c) selected.set('scene/scatter-crystals', { component: c, reason: 'inferred', matchedBy: 'cave_crystals' });
   }
   if (biome === 'snow' && (moods.includes('magical') || moods.includes('eerie')) && features.hasAurora !== false) {
     const c = components.find((cc) => cc.componentId === 'scene/aurora');
-    if (c && features.hasAurora) selected.set('scene/aurora', c);
+    if (c && features.hasAurora) selected.set('scene/aurora', { component: c, reason: 'inferred', matchedBy: 'aurora_snow' });
   }
   if (moods.includes('eerie') && !selected.has('scene/scatter-deadtrees')) {
     const c = components.find((cc) => cc.componentId === 'scene/scatter-deadtrees');
-    if (c) selected.set('scene/scatter-deadtrees', c);
+    if (c) selected.set('scene/scatter-deadtrees', { component: c, reason: 'inferred', matchedBy: 'mood_deadtrees' });
   }
   if (moods.includes('cozy') && !selected.has('scene/scatter-lanterns') && (features.hasCabin || biome === 'forest')) {
     const c = components.find((cc) => cc.componentId === 'scene/scatter-lanterns');
-    if (c) selected.set('scene/scatter-lanterns', c);
+    if (c) selected.set('scene/scatter-lanterns', { component: c, reason: 'inferred', matchedBy: 'mood_lanterns' });
   }
   if (moods.includes('ancient') && !selected.has('scene/ruins') && !features.hasTemple && !features.hasRuins) {
     const c = components.find((cc) => cc.componentId === 'scene/ruins');
-    if (c) selected.set('scene/ruins', c);
+    if (c) selected.set('scene/ruins', { component: c, reason: 'inferred', matchedBy: 'mood_ruins' });
   }
   if (moods.includes('apocalyptic') && !selected.has('scene/scatter-deadtrees')) {
     const c = components.find((cc) => cc.componentId === 'scene/scatter-deadtrees');
-    if (c) selected.set('scene/scatter-deadtrees', c);
+    if (c) selected.set('scene/scatter-deadtrees', { component: c, reason: 'inferred', matchedBy: 'mood_deadtrees' });
   }
 
   for (const r of ranked) {
@@ -178,8 +202,8 @@ export function compose({ intentText, profile = SCENE_PROFILE, components = SCEN
     if (selected.has(r.component.componentId)) continue;
     if (r.component.componentId === 'scene/world-objects' && !worldPlan.objects?.length) continue;
     if (isFeatureGated(r.component.componentId, features, biomeProps, biome, moods)) continue;
-    if (r.score < 0.05) continue;
-    selected.set(r.component.componentId, r.component);
+    if (r.score < 0.22) continue;
+    selected.set(r.component.componentId, { component: r.component, reason: 'retrieved', matchedBy: r.evidence?.matchedBy || 'similarity' });
   }
 
   if ((worldPlan.objects || []).some((o) => o.kind === 'door' && o.count > 1)) {
@@ -190,31 +214,31 @@ export function compose({ intentText, profile = SCENE_PROFILE, components = SCEN
 
   const trees = components.find((c) => c.componentId === 'scene/scatter-trees');
   if (trees && !selected.has('scene/scatter-trees') && !TREELESS_BIOMES.has(biome) && worldPlan.directives?.defaultOutdoorScatter !== false) {
-    selected.set('scene/scatter-trees', trees);
+    selected.set('scene/scatter-trees', { component: trees, reason: 'inferred', matchedBy: 'outdoor_trees' });
   }
   if (biome === 'city') {
     const lights = components.find((c) => c.componentId === 'scene/scatter-citylights');
-    if (lights) selected.set('scene/scatter-citylights', lights);
+    if (lights) selected.set('scene/scatter-citylights', { component: lights, reason: 'inferred', matchedBy: 'city_lights' });
   }
 
   if (biome === 'underwater') {
     for (const id of ['scene/coral-reef', 'scene/fish']) {
       const c = components.find((cc) => cc.componentId === id);
-      if (c) selected.set(id, c);
+      if (c) selected.set(id, { component: c, reason: 'inferred', matchedBy: 'underwater_default' });
     }
   }
   if (biome === 'sky') {
     const c = components.find((cc) => cc.componentId === 'scene/flying-islands');
-    if (c) selected.set('scene/flying-islands', c);
+    if (c) selected.set('scene/flying-islands', { component: c, reason: 'inferred', matchedBy: 'sky_default' });
   }
   if (biome === 'void' && features.hasDoor) {
     const c = components.find((cc) => cc.componentId === 'scene/red-door');
-    if (c) selected.set('scene/red-door', c);
+    if (c) selected.set('scene/red-door', { component: c, reason: 'inferred', matchedBy: 'void_door' });
   }
 
   const nodes = [];
   let nid = 0;
-  for (const componentId of selected.keys()) {
+  for (const [componentId, info] of selected.entries()) {
     nodes.push({
       nodeId: `n${++nid}`,
       componentId,
@@ -230,7 +254,13 @@ export function compose({ intentText, profile = SCENE_PROFILE, components = SCEN
         cameraIntent,
         worldPlan,
         seed: (rng() * 999) | 0,
+        biomeProps,
       },
+      provenance: {
+        source: info.reason,
+        role: info.matchedBy === 'required' ? 'inferred:core' : 'direct:grounded',
+        groundingType: info.matchedBy,
+      }
     });
   }
 
