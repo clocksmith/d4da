@@ -35,6 +35,15 @@ D4DA has six layers. Know which layer you're working in:
 5. **Proof-of-Utility:** Rewards based on actual queries, not just transfers.
 6. **Hardened Economics:** 50/20/20/10 split (Contributor/Validator/Protocol/DataFund)
 
+## Intent-First Operations
+
+- Treat D4DA intent as historical data permanence and provenance, not a real-time trading terminal.
+- If the user asks what exists or what works, map the six layers first: network, catalog, storage, execution, transport, and presentation.
+- When the user questions trust in data, answer with hashes, catalog attestations, storage state, peer transfer evidence, and API fallback status before changing UI or docs.
+- Do not turn latency, live feeds, or trading workflows into the product direction unless the user explicitly changes the product intent.
+- If a benchmark or network status claim is questioned, inspect the current artifact/log/source path before summarizing.
+- Keep public copy inside the archive/provenance boundary; do not imply market-data freshness or settlement properties the implementation does not prove.
+
 ## Key Paths
 
 ```
