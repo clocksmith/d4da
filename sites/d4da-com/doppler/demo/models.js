@@ -321,7 +321,7 @@ export function buildLocalModelBaseUrl(modelId, origin = null) {
   if (!normalizedOrigin || typeof modelId !== 'string' || modelId.trim().length === 0) {
     return null;
   }
-  return new URL(`/models/local/${encodeURIComponent(modelId.trim())}`, normalizedOrigin).toString().replace(/\/$/, '');
+  return new URL(`/doppler/models/local/${encodeURIComponent(modelId.trim())}`, normalizedOrigin).toString().replace(/\/$/, '');
 }
 
 function buildHfModelBaseUrl(entry) {

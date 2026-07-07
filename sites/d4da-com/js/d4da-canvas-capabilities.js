@@ -12,6 +12,12 @@
       webgpuAdapter: false,
       webgpuDevice: false,
       webgpuContext: false,
+      webgpuShaderF16: false,
+      webgpuTimestampQuery: false,
+      webgpuSubgroups: false,
+      webgpuIndirectFirstInstance: false,
+      webgpuMultiDrawIndirect: false,
+      webgpuFeatures: '',
       drawElementImage: false,
       requestPaint: false,
       getElementTransform: false,
@@ -77,6 +83,18 @@
         const adapter = await global.navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
         caps.webgpuAdapter = Boolean(adapter);
         if (adapter) {
+          const adapterFeatures =
+            adapter.features && typeof adapter.features[Symbol.iterator] === 'function'
+              ? Array.from(adapter.features)
+              : [];
+          caps.webgpuFeatures = adapterFeatures.sort().join(',');
+          caps.webgpuShaderF16 = adapterFeatures.includes('shader-f16');
+          caps.webgpuTimestampQuery = adapterFeatures.includes('timestamp-query');
+          caps.webgpuSubgroups = adapterFeatures.includes('subgroups');
+          caps.webgpuIndirectFirstInstance = adapterFeatures.includes('indirect-first-instance');
+          caps.webgpuMultiDrawIndirect =
+            adapterFeatures.includes('multi-draw-indirect') ||
+            adapterFeatures.includes('chromium-experimental-multi-draw-indirect');
           device = await adapter.requestDevice();
           caps.webgpuDevice = Boolean(device);
           const webgpuCanvas = createProbeCanvas();

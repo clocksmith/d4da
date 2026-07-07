@@ -3,13 +3,13 @@
   "benchmarkPolicy": {
     "source": "/Users/xyz/deco/doppler/benchmarks/vendors/benchmark-policy.json",
     "schemaVersion": 1,
-    "sourceSha256": "798ec52be7d53b74f144f99e2db4e7085ad277caa16c26f64adce4a66ae0ced3",
+    "sourceSha256": "6e0e81bc2571a0a1eb6451f0f9a6a3165b015bff9ba4537a4f5a6f2b1a9b93c8",
     "updated": "2026-03-29"
   },
   "compareConfig": {
     "source": "benchmarks/vendors/compare-engines.config.json",
     "schemaVersion": 1,
-    "sourceSha256": "99aa4a0196a268933f9114de16e6e79f87dcfac4d3f08c553a8b051f3962ca6f",
+    "sourceSha256": "e0fd8e8b65d335fe804ff113471fc669befd3f3fefc7bdef47f77b56321721b6",
     "profileSource": "config",
     "updated": "2026-03-29",
     "defaults": {

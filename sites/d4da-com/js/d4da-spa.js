@@ -487,12 +487,19 @@
           leaf.addEventListener('click', function(event) {
             var sourceRow = resolveSourceRow(event.currentTarget);
             stashFlipSource(sourceRow);
-            triggerHeroTransition('node', { sourceRow: sourceRow });
+            var primaryDestination = routeNode.destinations && routeNode.destinations[0]
+              ? routeNode.destinations[0]
+              : null;
             if (
               global.SimulatteWorldRuntime &&
-              typeof global.SimulatteWorldRuntime.focusNode === 'function'
+              typeof global.SimulatteWorldRuntime.navigateToNodeDestination === 'function' &&
+              global.SimulatteWorldRuntime.navigateToNodeDestination(routeNode.id)
             ) {
-              global.SimulatteWorldRuntime.focusNode(routeNode.id);
+              return;
+            }
+            triggerHeroTransition('node', { sourceRow: sourceRow });
+            if (primaryDestination && primaryDestination.url) {
+              global.location.assign(primaryDestination.url);
               return;
             }
             applyRoute(routeData.id, { activeNodeId: routeNode.id });
@@ -573,7 +580,11 @@
 
       event.preventDefault();
       const sourceRow = resolveSourceRow(anchor);
-      if (sourceRow) {
+      const canRuntimeDropRoute =
+        global.SimulatteWorldRuntime &&
+        typeof global.SimulatteWorldRuntime.navigateToRoute === 'function' &&
+        target.routeId !== state.currentRouteId;
+      if (sourceRow && !canRuntimeDropRoute) {
         stashFlipSource(sourceRow);
         // Route clicks rebuild the tree, so detach the reciprocal row
         // class by passing the rect instead of the live element.
@@ -581,6 +592,10 @@
         triggerHeroTransition('route', {
           sourceRect: { left: r.left, top: r.top, width: r.width, height: r.height },
         });
+      }
+      if (canRuntimeDropRoute) {
+        global.SimulatteWorldRuntime.navigateToRoute(target.routeId);
+        return;
       }
       applyRoute(target.routeId);
     });

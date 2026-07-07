@@ -73,7 +73,6 @@ export function buildSceneIntentContract(text, {
   matches = [],
   objects = [],
   semanticHints = [],
-  dopplerHints = null,
 } = {}) {
   const raw = String(text || '');
   const lower = raw.toLowerCase();
@@ -102,19 +101,6 @@ export function buildSceneIntentContract(text, {
     semanticHints,
     actionFrames,
   });
-
-  if (dopplerHints) {
-    if (Array.isArray(dopplerHints.objects)) {
-      for (const obj of dopplerHints.objects) {
-        if (obj.confidence >= 0.72) {
-          modelSlots.push(slot('object_shape', obj.phrase || obj.kind, obj.kind, obj.confidence));
-        }
-      }
-    }
-  }
-
-  const negatedTerms = extractNegations(lower);
-
   const shapeFingerprint = {
     clauses: clauses.map((c) => c.connector || 'root'),
     styles: styles.map((s) => s.id).sort(),
@@ -136,7 +122,6 @@ export function buildSceneIntentContract(text, {
     actionFrames,
     modelSlots,
     shapeFingerprint,
-    negatedTerms,
     channels: {
       grammar: clauses.length ? 'parsed' : 'empty',
       actions: actionFrames.length ? 'event_frames' : 'none',
@@ -396,14 +381,4 @@ function dedupeSlots(slots) {
 
 function escapeRe(s) {
   return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-}
-
-function extractNegations(lower) {
-  const negated = [];
-  const re = /\b(no|not|without|avoid|forbidden|never)\s+([a-z0-9_-]+)/gi;
-  let m;
-  while ((m = re.exec(lower))) {
-    negated.push(m[2].toLowerCase());
-  }
-  return negated;
 }

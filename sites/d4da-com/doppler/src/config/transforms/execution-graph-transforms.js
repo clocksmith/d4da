@@ -49,6 +49,10 @@ const KERNEL_FILE_PRECISION_PATCHES = new Map([
   ['gather_f16_vec4_f16_out.wgsl', { inputDtype: 'f16', outputDtype: 'f16' }],
 ]);
 
+export function getKernelFilePrecisionPatch(kernel) {
+  return KERNEL_FILE_PRECISION_PATCHES.get(kernel) ?? null;
+}
+
 /*
  * Check whether a kernel entry requires subgroup support.
  */
@@ -509,9 +513,24 @@ function deriveQ4DecodeF32ActivationKernelEntry(base) {
   return null;
 }
 
-function deriveQ4PrefillF32ActivationKernelEntry(base) {
+function deriveQ4PrefillF32ActivationKernelEntry(base, options = {}) {
   if (typeof base?.kernel !== 'string') {
     return null;
+  }
+  const replacement = options.fullF32 === true
+    ? {
+      kernel: 'fused_matmul_q4_batched_multicol_shared.wgsl',
+      entry: 'main',
+    }
+    : {
+      kernel: 'fused_matmul_q4_widetile.wgsl',
+      entry: 'main',
+    };
+  if (base.kernel === 'fused_matmul_q4_widetile.wgsl' && options.fullF32 === true) {
+    return deriveKernelEntryWithPrecision(
+      deriveKernelEntry(base, replacement.kernel, replacement.entry, null),
+      { inputDtype: 'f32', outputDtype: 'f32' }
+    );
   }
   if (
     base.kernel !== 'fused_matmul_q4_batched_f16.wgsl'
@@ -522,7 +541,7 @@ function deriveQ4PrefillF32ActivationKernelEntry(base) {
   }
   if (base.kernel === 'fused_matmul_q4_widetile_f16a.wgsl') {
     return deriveKernelEntryWithPrecision(
-      deriveKernelEntry(base, 'fused_matmul_q4_widetile.wgsl', 'main', null),
+      deriveKernelEntry(base, replacement.kernel, replacement.entry, null),
       { inputDtype: 'f32', outputDtype: 'f32' }
     );
   }
@@ -671,6 +690,10 @@ const F16_TO_F32_ACTIVATION_MAP = new Map([
   ['attention_head512_f16.wgsl', 'attention_head512_f16kv.wgsl'],
 ]);
 
+export function resolveF16ToF32ActivationKernel(kernel) {
+  return F16_TO_F32_ACTIVATION_MAP.get(kernel) ?? null;
+}
+
 /*
  * Activation-only narrowing: f32-activation shaders that still consume f16
  * weights/KV are rewritten onto the matching f16-activation lane.
@@ -785,9 +808,12 @@ export function widenToF32Activations(graph, ctx) {
   const shaderMap = ctx.capabilities?.hasF16 === false
     ? FULL_F32_SHADER_MAP
     : F16_TO_F32_ACTIVATION_MAP;
+  const fullF32 = ctx.capabilities?.hasF16 === false;
 
   const hasTargetShader = Object.values(graph.kernels).some(
     (entry) => shaderMap.has(entry.kernel)
+      || deriveQ4DecodeF32ActivationKernelEntry(entry)
+      || deriveQ4PrefillF32ActivationKernelEntry(entry, { fullF32 })
   );
   if (!hasTargetShader) {
     return null;
@@ -797,7 +823,7 @@ export function widenToF32Activations(graph, ctx) {
 
   for (const [key, entry] of Object.entries(result.kernels)) {
     const q4FallbackEntry = deriveQ4DecodeF32ActivationKernelEntry(entry)
-      ?? deriveQ4PrefillF32ActivationKernelEntry(entry);
+      ?? deriveQ4PrefillF32ActivationKernelEntry(entry, { fullF32 });
     if (q4FallbackEntry) {
       result.kernels[key] = q4FallbackEntry;
       continue;
@@ -1814,7 +1840,13 @@ export function useQwen36F16Activations(graph, ctx) {
   const lmHeadPrefillStep = findPhaseStep(result.postLayer, 'lm_head_prefill');
   const lmHeadPrefillKey = lmHeadPrefillStep?.[1] ?? null;
   const lmHeadPrefillEntry = lmHeadPrefillKey ? result.kernels[lmHeadPrefillKey] : null;
-  if (
+  const lmHeadPrefillF16Entry =
+    deriveQ4WideTilePrefillF16KernelEntry(lmHeadPrefillEntry)
+    ?? deriveQ4PrefillF16AccumKernelEntry(lmHeadPrefillEntry)
+    ?? deriveQ4PrefillF16KernelEntry(lmHeadPrefillEntry);
+  if (lmHeadPrefillF16Entry) {
+    replaceKernelEntry(lmHeadPrefillKey, lmHeadPrefillF16Entry);
+  } else if (
     lmHeadPrefillEntry?.kernel === 'matmul_f16w_f32a.wgsl'
     || lmHeadPrefillEntry?.kernel === 'matmul_f16w_f32a_tiled.wgsl'
   ) {

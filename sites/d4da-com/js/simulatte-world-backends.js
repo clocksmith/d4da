@@ -1,6 +1,7 @@
 (() => {
   const PALETTE_SIZE = 64;
   const MESH_VERTEX_STRIDE = 8;
+  const WEBGPU_MESH_VERTEX_BYTES = 16;
 
   function createBlendState() {
     return {
@@ -14,6 +15,66 @@
         dstFactor: 'one-minus-src-alpha',
         operation: 'add',
       },
+    };
+  }
+
+  function adapterFeaturesList(adapter) {
+    if (!adapter?.features || typeof adapter.features[Symbol.iterator] !== 'function') {
+      return [];
+    }
+    return Array.from(adapter.features).sort();
+  }
+
+  function adapterHasFeature(adapter, feature) {
+    return Boolean(adapter?.features && typeof adapter.features.has === 'function' && adapter.features.has(feature));
+  }
+
+  function resolveWebGPUFeatureProfile(adapter, enabledFeatures = []) {
+    const adapterFeatures = adapterFeaturesList(adapter);
+    const enabled = new Set(enabledFeatures);
+    return {
+      adapterFeatures,
+      enabledFeatures: Array.from(enabled).sort(),
+      shaderF16Available: adapterFeatures.includes('shader-f16'),
+      shaderF16: enabled.has('shader-f16'),
+      timestampQueryAvailable: adapterFeatures.includes('timestamp-query'),
+      timestampQuery: enabled.has('timestamp-query'),
+      subgroupsAvailable: adapterFeatures.includes('subgroups'),
+      subgroups: enabled.has('subgroups'),
+      indirectFirstInstanceAvailable: adapterFeatures.includes('indirect-first-instance'),
+      indirectFirstInstance:
+        enabled.has('indirect-first-instance'),
+      multiDrawIndirect:
+        adapterFeatures.includes('multi-draw-indirect') ||
+        adapterFeatures.includes('chromium-experimental-multi-draw-indirect'),
+      compactTerrainVertices: true,
+      packedTerrainScalars: true,
+      gpuProjection: true,
+      gpuDrivenDrawLists: false,
+      indirectDraw: false,
+      offscreenCanvas: typeof OffscreenCanvas !== 'undefined',
+    };
+  }
+
+  async function requestProfiledDevice(adapter) {
+    const candidates = ['shader-f16', 'timestamp-query', 'subgroups'].filter((feature) =>
+      adapterHasFeature(adapter, feature)
+    );
+    if (candidates.length) {
+      try {
+        const device = await adapter.requestDevice({ requiredFeatures: candidates });
+        return { device, enabledFeatures: Array.from(device.features || candidates) };
+      } catch (error) {
+        console.warn('[d4da.com] WebGPU optional feature request failed; retrying core device.', error);
+      }
+    }
+    const device = await adapter.requestDevice();
+    return {
+      device,
+      enabledFeatures:
+        device.features && typeof device.features[Symbol.iterator] === 'function'
+          ? Array.from(device.features)
+          : [],
     };
   }
 
@@ -498,7 +559,7 @@
       this.context = null;
       this.format = null;
       this.uniformBuffer = null;
-      this.uniformData = new Float32Array(284);
+      this.uniformData = new Float32Array(296);
       this.vertexBuffer = null;
       this.triangleIndexBuffer = null;
       this.lineIndexBuffer = null;
@@ -514,6 +575,12 @@
       this.marbleSpriteBindGroup = null;
       this.depthTexture = null;
       this.depthView = null;
+      this.profile = resolveWebGPUFeatureProfile(null);
+      this.timestampQuerySet = null;
+      this.timestampResolveBuffer = null;
+      this.timestampReadBuffer = null;
+      this.timestampPending = false;
+      this.frameIndex = 0;
       this.pipelines = {
         opaqueTiles: null,
         alphaTiles: null,
@@ -534,20 +601,36 @@
         return false;
       }
 
-      const device = await adapter.requestDevice();
+      const requestedDevice = await requestProfiledDevice(adapter);
+      const device = requestedDevice.device;
       const context = this.canvas.getContext('webgpu');
       if (!context) {
+        try {
+          device?.destroy?.();
+        } catch {
+          // ignore
+        }
         return false;
       }
 
       this.adapter = adapter;
       this.device = device;
+      this.profile = resolveWebGPUFeatureProfile(adapter, requestedDevice.enabledFeatures);
       this.context = context;
       this.format = navigator.gpu.getPreferredCanvasFormat();
       this.configureContext();
       this.initBuffers();
+      this.initProfiling();
       this.initPipelines();
       return true;
+    }
+
+    getProfile() {
+      return {
+        capability: this.capability,
+        ...this.profile,
+        lastGpuPassMs: this.profile.lastGpuPassMs ?? null,
+      };
     }
 
     configureContext() {
@@ -582,7 +665,9 @@
 
     initBuffers() {
       this.vertexBuffer = this.device.createBuffer({
-        size: this.geometry.vertexCapacity * Float32Array.BYTES_PER_ELEMENT,
+        size:
+          this.geometry.webgpuVertexByteLength ||
+          this.geometry.vertexCapacity * Float32Array.BYTES_PER_ELEMENT,
         usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
       });
       this.triangleIndexBuffer = this.device.createBuffer({
@@ -628,6 +713,66 @@
       );
     }
 
+    initProfiling() {
+      if (!this.profile.timestampQuery || typeof GPUBufferUsage === 'undefined') {
+        return;
+      }
+      try {
+        this.timestampQuerySet = this.device.createQuerySet({ type: 'timestamp', count: 2 });
+        this.timestampResolveBuffer = this.device.createBuffer({
+          size: 16,
+          usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
+        });
+        this.timestampReadBuffer = this.device.createBuffer({
+          size: 16,
+          usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+        });
+      } catch (error) {
+        console.warn('[d4da.com] WebGPU timestamp profiling unavailable.', error);
+        this.profile.timestampQuery = false;
+        this.timestampQuerySet = null;
+        this.timestampResolveBuffer = null;
+        this.timestampReadBuffer = null;
+      }
+    }
+
+    shouldProfileFrame() {
+      const shouldProfile =
+        Boolean(this.timestampQuerySet && this.timestampResolveBuffer && this.timestampReadBuffer) &&
+        !this.timestampPending &&
+        this.frameIndex % 30 === 0;
+      this.frameIndex += 1;
+      return shouldProfile;
+    }
+
+    readTimestampProfile() {
+      if (!this.timestampReadBuffer || typeof GPUMapMode === 'undefined') {
+        this.timestampPending = false;
+        return;
+      }
+      this.timestampReadBuffer
+        .mapAsync(GPUMapMode.READ)
+        .then(() => {
+          const mapped = this.timestampReadBuffer.getMappedRange();
+          const values = new BigUint64Array(mapped);
+          const delta = values[1] > values[0] ? values[1] - values[0] : 0n;
+          this.profile.lastGpuPassMs = Number(delta) / 1000000;
+          this.timestampReadBuffer.unmap();
+          this.timestampPending = false;
+        })
+        .catch((error) => {
+          console.warn('[d4da.com] WebGPU timestamp read failed.', error);
+          try {
+            if (this.timestampReadBuffer.mapState === 'mapped') {
+              this.timestampReadBuffer.unmap();
+            }
+          } catch {
+            // ignore
+          }
+          this.timestampPending = false;
+        });
+    }
+
     initPipelines() {
       const shaderModule = this.device.createShaderModule({
         code: `
@@ -645,17 +790,18 @@
             tint: vec4<f32>,
             lineTint: vec4<f32>,
             glowCenter: vec4<f32>,
+            viewportAndOffset: vec4<f32>,
+            projectionA: vec4<f32>,
+            projectionB: vec4<f32>,
             palette: array<vec4<f32>, 64>,
           };
 
           @group(0) @binding(0) var<uniform> uniforms: SceneUniforms;
 
           struct VertexInput {
-            @location(0) clip: vec3<f32>,
-            @location(1) height: f32,
-            @location(2) slope: f32,
-            @location(3) fade: f32,
-            @location(4) fieldPos: vec2<f32>,
+            @location(0) fieldPos: vec2<f32>,
+            @location(1) heightSlope: vec2<f32>,
+            @location(2) fadePad: vec2<f32>,
           };
 
           struct VertexOutput {
@@ -669,10 +815,35 @@
           @vertex
           fn vertexMain(input: VertexInput) -> VertexOutput {
             var output: VertexOutput;
-            output.position = vec4<f32>(input.clip, 1.0);
-            output.height = input.height;
-            output.slope = input.slope;
-            output.fade = input.fade;
+            let rotation = uniforms.projectionA.x;
+            let pitch = uniforms.projectionA.y;
+            let cameraScale = uniforms.projectionA.z;
+            let slopeScale = uniforms.projectionA.w;
+            let xScale = uniforms.projectionB.x;
+            let yScale = uniforms.projectionB.y;
+            let x = input.fieldPos.x;
+            let z = input.fieldPos.y;
+            let h = input.heightSlope.x;
+            let cx = x * cos(rotation) - z * sin(rotation);
+            let cy = x * sin(rotation) + z * cos(rotation);
+            let cp = cos(pitch);
+            let sp = sin(pitch);
+            let cyTilted = cy * cp - h * sp;
+            let hTilted = h * cp + cy * sp;
+            let perspective = 1.0 / max(1.0 + 0.06 * cyTilted + 0.05, 0.28);
+            let xTerm = cx * xScale * cameraScale * perspective;
+            let yTerm =
+              -hTilted * yScale * cameraScale +
+              (-cyTilted * slopeScale * cameraScale) * perspective;
+            let viewport = max(uniforms.viewportAndOffset.xy, vec2<f32>(1.0, 1.0));
+            let sx = viewport.x * 0.5 + uniforms.viewportAndOffset.z + xTerm;
+            let sy = viewport.y * uniforms.viewportAndOffset.w + yTerm;
+            let clip = vec2<f32>((sx / viewport.x) * 2.0 - 1.0, 1.0 - (sy / viewport.y) * 2.0);
+            let depth = clamp(0.5 + cyTilted * 0.012, 0.0, 0.995);
+            output.position = vec4<f32>(clip, depth, 1.0);
+            output.height = input.heightSlope.x;
+            output.slope = input.heightSlope.y;
+            output.fade = input.fadePad.x;
             output.fieldPos = input.fieldPos;
             return output;
           }
@@ -745,13 +916,11 @@
 
       const vertexBuffers = [
         {
-          arrayStride: MESH_VERTEX_STRIDE * Float32Array.BYTES_PER_ELEMENT,
+          arrayStride: WEBGPU_MESH_VERTEX_BYTES,
           attributes: [
-            { shaderLocation: 0, offset: 0, format: 'float32x3' },
-            { shaderLocation: 1, offset: 3 * 4, format: 'float32' },
-            { shaderLocation: 2, offset: 4 * 4, format: 'float32' },
-            { shaderLocation: 3, offset: 5 * 4, format: 'float32' },
-            { shaderLocation: 4, offset: 6 * 4, format: 'float32x2' },
+            { shaderLocation: 0, offset: 0, format: 'float32x2' },
+            { shaderLocation: 1, offset: 8, format: 'float16x2' },
+            { shaderLocation: 2, offset: 12, format: 'float16x2' },
           ],
         },
       ];
@@ -1016,7 +1185,21 @@
       data[25] = frame.mesh.glowCenter[1];
       data[26] = 0;
       data[27] = 0;
-      data.set(frame.mesh.paletteColors, 28);
+      const viewport = frame.mesh.viewport || [this.canvas.width, this.canvas.height];
+      const projection = frame.mesh.projection || [];
+      data[28] = viewport[0] || this.canvas.width;
+      data[29] = viewport[1] || this.canvas.height;
+      data[30] = projection[6] || 0;
+      data[31] = projection[7] || 0.5;
+      data[32] = projection[0] || 0;
+      data[33] = projection[1] || 0;
+      data[34] = projection[2] || 1;
+      data[35] = projection[3] || 1;
+      data[36] = projection[4] || 210;
+      data[37] = projection[5] || 210;
+      data[38] = 0;
+      data[39] = 0;
+      data.set(frame.mesh.paletteColors, 40);
 
       this.device.queue.writeBuffer(this.uniformBuffer, 0, data.buffer, 0, data.byteLength);
     }
@@ -1039,8 +1222,13 @@
     }
 
     draw(frame) {
+      const shouldProfile = this.shouldProfileFrame();
       this.updateUniforms(frame);
-      this.device.queue.writeBuffer(this.vertexBuffer, 0, frame.mesh.vertexData);
+      this.device.queue.writeBuffer(
+        this.vertexBuffer,
+        0,
+        frame.mesh.webgpuVertexData || frame.mesh.vertexData
+      );
       if (frame.marble) {
         this.updateSpriteUniforms(
           this.shadowSpriteUniformBuffer,
@@ -1063,7 +1251,7 @@
       }
 
       const commandEncoder = this.device.createCommandEncoder();
-      const renderPass = commandEncoder.beginRenderPass({
+      const renderPassDescriptor = {
         colorAttachments: [
           {
             view: this.context.getCurrentTexture().createView(),
@@ -1083,7 +1271,15 @@
           depthLoadOp: 'clear',
           depthStoreOp: 'store',
         },
-      });
+      };
+      if (shouldProfile) {
+        renderPassDescriptor.timestampWrites = {
+          querySet: this.timestampQuerySet,
+          beginningOfPassWriteIndex: 0,
+          endOfPassWriteIndex: 1,
+        };
+      }
+      const renderPass = commandEncoder.beginRenderPass(renderPassDescriptor);
 
       renderPass.setBindGroup(0, this.bindGroup);
       renderPass.setVertexBuffer(0, this.vertexBuffer);
@@ -1108,7 +1304,16 @@
       }
       renderPass.end();
 
+      if (shouldProfile) {
+        commandEncoder.resolveQuerySet(this.timestampQuerySet, 0, 2, this.timestampResolveBuffer, 0);
+        commandEncoder.copyBufferToBuffer(this.timestampResolveBuffer, 0, this.timestampReadBuffer, 0, 16);
+        this.timestampPending = true;
+      }
+
       this.device.queue.submit([commandEncoder.finish()]);
+      if (shouldProfile) {
+        this.readTimestampProfile();
+      }
     }
   }
 
@@ -1224,5 +1429,6 @@
   window.SimulatteWorldRendererFactory = {
     createSceneRenderer,
     meshVertexStride: MESH_VERTEX_STRIDE,
+    webgpuMeshVertexBytes: WEBGPU_MESH_VERTEX_BYTES,
   };
 })();

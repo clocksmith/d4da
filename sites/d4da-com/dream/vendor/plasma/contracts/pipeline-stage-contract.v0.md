@@ -51,4 +51,3 @@ semantics.
 Dream owns Dream schemas and policy semantics. Grid owns scene, primitive,
 spatial, material, camera, and renderer semantics. Plasma only owns the shared
 boundary vocabulary and deterministic evidence requirements.
-

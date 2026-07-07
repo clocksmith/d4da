@@ -2,7 +2,13 @@ const meshVertexStride =
   window.SimulatteWorldRendererFactory && window.SimulatteWorldRendererFactory.meshVertexStride
     ? window.SimulatteWorldRendererFactory.meshVertexStride
     : 8;
+const webgpuMeshVertexBytes =
+  window.SimulatteWorldRendererFactory && window.SimulatteWorldRendererFactory.webgpuMeshVertexBytes
+    ? window.SimulatteWorldRendererFactory.webgpuMeshVertexBytes
+    : 16;
 const paletteSize = 64;
+const halfScratchF32 = new Float32Array(1);
+const halfScratchU32 = new Uint32Array(halfScratchF32.buffer);
 
 let sceneRenderer = null;
 let sceneRendererCapability = null;
@@ -12,6 +18,38 @@ const rendererPreferenceStorageKey = 'd4da-renderer-preference';
 let sceneRendererPreference = 'auto';
 const shellFallbackEl = document.getElementById('shell-fallback');
 let canvasCapabilitySnapshot = null;
+let nodeSurfaceLabelsPurged = false;
+
+function float32ToFloat16Bits(value) {
+  const finite = Number.isFinite(value) ? value : 0;
+  const clamped = Math.max(-65504, Math.min(65504, finite));
+  halfScratchF32[0] = clamped;
+  const bits = halfScratchU32[0];
+  const sign = (bits >>> 16) & 0x8000;
+  let exponent = ((bits >>> 23) & 0xff) - 127 + 15;
+  let mantissa = bits & 0x7fffff;
+
+  if (exponent <= 0) {
+    if (exponent < -10) return sign;
+    mantissa = (mantissa | 0x800000) >>> (1 - exponent);
+    return sign | ((mantissa + 0x1000) >>> 13);
+  }
+
+  if (exponent >= 31) return sign | 0x7bff;
+
+  let halfMantissa = (mantissa + 0x1000) >>> 13;
+  if (halfMantissa === 0x400) {
+    halfMantissa = 0;
+    exponent += 1;
+    if (exponent >= 31) return sign | 0x7bff;
+  }
+
+  return sign | (exponent << 10) | halfMantissa;
+}
+
+function packFloat16Pair(a, b) {
+  return (float32ToFloat16Bits(a) | (float32ToFloat16Bits(b) << 16)) >>> 0;
+}
 
 const htmlCanvasLabelLayer = {
   active: false,
@@ -102,6 +140,15 @@ const htmlCanvasLabelLayer = {
         this.disable(error);
       }
       return false;
+    }
+  },
+
+  removeByPrefix(prefix) {
+    for (const [key, element] of this.labels.entries()) {
+      if (!key.startsWith(prefix)) continue;
+      element.remove();
+      this.labels.delete(key);
+      this.requestSnapshot();
     }
   },
 
@@ -273,7 +320,13 @@ function initMeshFrameData() {
   meshRender.vertexStride = meshVertexStride;
   meshRender.worldPositions = new Float32Array(meshRender.count * meshRender.count * 2);
   meshRender.vertices = new Float32Array(meshRender.count * meshRender.count * meshVertexStride);
+  meshRender.webgpuVertexBuffer = new ArrayBuffer(meshRender.count * meshRender.count * webgpuMeshVertexBytes);
+  meshRender.webgpuVertexFloats = new Float32Array(meshRender.webgpuVertexBuffer);
+  meshRender.webgpuVertexWords = new Uint32Array(meshRender.webgpuVertexBuffer);
   meshRender.heights = new Float32Array(meshRender.count * meshRender.count);
+  meshRender.baseHeights = new Float32Array(meshRender.count * meshRender.count);
+  meshRender.centralMultipliers = new Float32Array(meshRender.count * meshRender.count);
+  meshRender.horizonFades = new Float32Array(meshRender.count * meshRender.count);
   meshRender.paletteColors = new Float32Array(paletteSize * 4);
   meshRender.glowCenter = new Float32Array(2);
 
@@ -282,8 +335,13 @@ function initMeshFrameData() {
     for (let iz = 0; iz < meshRender.count; iz += 1) {
       const vertexIndex = ix * meshRender.count + iz;
       const worldIndex = vertexIndex * 2;
+      const z = meshRender.min + iz * meshRender.step;
+      const centralMultiplier = terrainCentralMultiplierAt(x, z);
       meshRender.worldPositions[worldIndex] = x;
-      meshRender.worldPositions[worldIndex + 1] = meshRender.min + iz * meshRender.step;
+      meshRender.worldPositions[worldIndex + 1] = z;
+      meshRender.centralMultipliers[vertexIndex] = centralMultiplier;
+      meshRender.baseHeights[vertexIndex] = fieldBaseHeightStatic(x, z, centralMultiplier);
+      meshRender.horizonFades[vertexIndex] = clamp01(horizonFade(x, z));
     }
   }
 
@@ -318,6 +376,7 @@ function getMeshGeometry() {
   initMeshFrameData();
   return {
     vertexCapacity: meshRender.vertices.length,
+    webgpuVertexByteLength: meshRender.webgpuVertexBuffer.byteLength,
     triangleIndices: meshRender.triangleIndices,
     lineIndices: meshRender.lineIndices,
   };
@@ -355,6 +414,8 @@ function updateMeshFrame(nowMs) {
   const widthCss = Math.max(width(), 1);
   const heightCss = Math.max(height(), 1);
   const inv2s = 0.5 / meshRender.step;
+  const useWebGPUCompactVertices = sceneRendererCapability === 'webgpu';
+  const includePeaks = hasActivePeaks();
   let hMin = Infinity;
   let hMax = -Infinity;
 
@@ -364,28 +425,39 @@ function updateMeshFrame(nowMs) {
       const worldIndex = vertexIndex * 2;
       const x = meshRender.worldPositions[worldIndex];
       const z = meshRender.worldPositions[worldIndex + 1];
-      const h = fieldHeightStatic(x, z);
-      const terms = projectScreenTerms(
+      const h = energyField(
         x,
         z,
-        h,
-        state.rotation,
-        state.pitch,
-        worldProjection.cameraScale,
-        worldProjection.ySlopeScale
+        {
+          modeAware: true,
+          includePeaks,
+          baseHeight: meshRender.baseHeights[vertexIndex],
+          centralMultiplier: meshRender.centralMultipliers[vertexIndex],
+        }
       );
-      const sx = widthCss * 0.5 + worldProjection.xOffset + terms.x;
-      const sy = heightCss * worldProjection.yOffset + terms.y;
-      const vertexOffset = vertexIndex * meshVertexStride;
       meshRender.heights[vertexIndex] = h;
-      meshRender.vertices[vertexOffset] = (sx / widthCss) * 2 - 1;
-      meshRender.vertices[vertexOffset + 1] = 1 - (sy / heightCss) * 2;
-      meshRender.vertices[vertexOffset + 2] = toRendererDepth(terms.depth);
-      meshRender.vertices[vertexOffset + 3] = h;
-      meshRender.vertices[vertexOffset + 4] = 0;
-      meshRender.vertices[vertexOffset + 5] = clamp01(horizonFade(x, z));
-      meshRender.vertices[vertexOffset + 6] = x;
-      meshRender.vertices[vertexOffset + 7] = z;
+      if (!useWebGPUCompactVertices) {
+        const terms = projectScreenTerms(
+          x,
+          z,
+          h,
+          state.rotation,
+          state.pitch,
+          worldProjection.cameraScale,
+          worldProjection.ySlopeScale
+        );
+        const sx = widthCss * 0.5 + worldProjection.xOffset + terms.x;
+        const sy = heightCss * worldProjection.yOffset + terms.y;
+        const vertexOffset = vertexIndex * meshVertexStride;
+        meshRender.vertices[vertexOffset] = (sx / widthCss) * 2 - 1;
+        meshRender.vertices[vertexOffset + 1] = 1 - (sy / heightCss) * 2;
+        meshRender.vertices[vertexOffset + 2] = toRendererDepth(terms.depth);
+        meshRender.vertices[vertexOffset + 3] = h;
+        meshRender.vertices[vertexOffset + 4] = 0;
+        meshRender.vertices[vertexOffset + 5] = meshRender.horizonFades[vertexIndex];
+        meshRender.vertices[vertexOffset + 6] = x;
+        meshRender.vertices[vertexOffset + 7] = z;
+      }
       if (h < hMin) hMin = h;
       if (h > hMax) hMax = h;
     }
@@ -398,10 +470,21 @@ function updateMeshFrame(nowMs) {
       const hRight = meshRender.heights[(ix < meshRender.count - 1 ? ix + 1 : ix) * meshRender.count + iz];
       const hDown = meshRender.heights[ix * meshRender.count + (iz > 0 ? iz - 1 : iz)];
       const hUp = meshRender.heights[ix * meshRender.count + (iz < meshRender.count - 1 ? iz + 1 : iz)];
-      meshRender.vertices[vertexIndex * meshVertexStride + 4] = Math.hypot(
+      const slope = Math.hypot(
         (hRight - hLeft) * inv2s,
         (hUp - hDown) * inv2s
       );
+      if (!useWebGPUCompactVertices) {
+        meshRender.vertices[vertexIndex * meshVertexStride + 4] = slope;
+      }
+      if (useWebGPUCompactVertices) {
+        const worldIndex = vertexIndex * 2;
+        const wordOffset = vertexIndex * 4;
+        meshRender.webgpuVertexFloats[wordOffset] = meshRender.worldPositions[worldIndex];
+        meshRender.webgpuVertexFloats[wordOffset + 1] = meshRender.worldPositions[worldIndex + 1];
+        meshRender.webgpuVertexWords[wordOffset + 2] = packFloat16Pair(meshRender.heights[vertexIndex], slope);
+        meshRender.webgpuVertexWords[wordOffset + 3] = packFloat16Pair(meshRender.horizonFades[vertexIndex], 0);
+      }
     }
   }
 
@@ -424,6 +507,7 @@ function updateMeshFrame(nowMs) {
     clearColor: theme.baseDark,
     mesh: {
       vertexData: meshRender.vertices,
+      webgpuVertexData: meshRender.webgpuVertexWords,
       heightMin: meshRender.heightMin,
       heightMax: meshRender.heightMax,
       tint: atmosphereVisual ? atmosphereVisual.tint : theme.accent,
@@ -434,6 +518,17 @@ function updateMeshFrame(nowMs) {
       paletteColors: meshRender.paletteColors,
       glowCenter: meshRender.glowCenter,
       glowStrength: hoverPoint ? 1.0 : 0.0,
+      viewport: [widthCss, heightCss],
+      projection: [
+        state.rotation,
+        state.pitch,
+        worldProjection.cameraScale,
+        worldProjection.ySlopeScale,
+        worldProjection.xScale,
+        worldProjection.yScale,
+        worldProjection.xOffset,
+        worldProjection.yOffset,
+      ],
       tileAlpha: renderSettings.tileAlpha,
       lineAlpha: renderSettings.lineAlpha * renderSettings.tileAlpha,
       timeSec: nowMs * 0.001,
@@ -443,14 +538,20 @@ function updateMeshFrame(nowMs) {
 
 function getMarbleOverlayState() {
   const isPortal = state.phase === 'portal';
+  const dropSample = state.phase === 'drop' ? getNavigationDropSample(state.navigationDrop) : null;
+  if (state.phase === 'drop' && !dropSample) return null;
   const portalPoint = isPortal ? state.portalSettlePoint || state.portalTarget : null;
   const metrics = isPortal ? state.portalTargetMetrics : null;
-  const marblePoint = portalPoint
+  const marblePoint = dropSample
+    ? { x: dropSample.x, z: dropSample.z }
+    : portalPoint
     ? { x: portalPoint.x, z: portalPoint.z }
     : { x: state.x, z: state.z };
 
   const h =
-    metrics && Number.isFinite(metrics.h) ? metrics.h : fieldHeightStatic(marblePoint.x, marblePoint.z);
+    dropSample && Number.isFinite(dropSample.h)
+      ? dropSample.h
+      : metrics && Number.isFinite(metrics.h) ? metrics.h : fieldHeightStatic(marblePoint.x, marblePoint.z);
   const rawSlope =
     metrics && Number.isFinite(metrics.slopeX) && Number.isFinite(metrics.slopeZ)
       ? { x: metrics.slopeX, z: metrics.slopeZ }
@@ -477,8 +578,9 @@ function getMarbleOverlayState() {
   );
 
   const targetScreenX = (width() * 0.5 + worldProjection.xOffset + marbleTerms.xTerm) * dpr;
-  const targetScreenY = (height() * worldProjection.yOffset + marbleTerms.yTerm) * dpr;
-  const renderBlend = isPortal ? 1 : clamp01(state.frameDt * dynamics.renderSmoothing);
+  const targetScreenY =
+    (height() * worldProjection.yOffset + marbleTerms.yTerm + (dropSample?.screenSink || 0)) * dpr;
+  const renderBlend = isPortal || dropSample ? 1 : clamp01(state.frameDt * dynamics.renderSmoothing);
 
   if (!Number.isFinite(state.marbleRenderX)) {
     state.marbleRenderX = targetScreenX;
@@ -495,13 +597,13 @@ function getMarbleOverlayState() {
     screenYDevice: state.marbleRenderY,
     screenX: state.marbleRenderX / Math.max(dpr, 1e-6),
     screenY: state.marbleRenderY / Math.max(dpr, 1e-6),
-    radiusDevice: marbleTerms.radius,
-    radius: marbleTerms.radius / Math.max(dpr, 1e-6),
-    shadowRadiusDevice: marbleTerms.radius * 1.4,
-    shadowRadius: (marbleTerms.radius * 1.4) / Math.max(dpr, 1e-6),
+    radiusDevice: marbleTerms.radius * (dropSample?.radiusScale || 1),
+    radius: (marbleTerms.radius * (dropSample?.radiusScale || 1)) / Math.max(dpr, 1e-6),
+    shadowRadiusDevice: marbleTerms.radius * 1.4 * (dropSample?.radiusScale || 1),
+    shadowRadius: (marbleTerms.radius * 1.4 * (dropSample?.radiusScale || 1)) / Math.max(dpr, 1e-6),
     depth: state.marbleRenderDepth,
     slope,
-    opacity: 1,
+    opacity: dropSample?.opacity ?? 1,
   };
 }
 
@@ -721,12 +823,58 @@ function drawMarbleTrail() {
   }
 }
 
+function drawNavigationDropHoles() {
+  const drop = state.navigationDrop;
+  if (!drop) return;
+  const sample = getNavigationDropSample(drop);
+  const buildT = navigationDropBuildT(drop);
+  const raw = sample ? sample.raw : 0;
+  const holes = drop.holes && drop.holes.length ? drop.holes : [{ x: drop.targetX, z: drop.targetZ, selected: true }];
+
+  for (const hole of holes) {
+    const h = fieldHeightStatic(hole.x, hole.z);
+    const center = toScreen(hole.x, hole.z, h);
+    const selected = hole.selected || hole.id === drop.routeId;
+    const radius = (selected ? 14 : 10) + buildT * (selected ? 13 : 8) + raw * (selected ? 7 : 2);
+    const inner = Math.max(4, radius * 0.4);
+    const alpha = buildT * (selected ? 1 : 0.58);
+
+    ctx.save();
+    ctx.translate(center.x, center.y + buildT * 2 + raw * 2);
+    ctx.scale(1.25, 0.54);
+
+    const glow = ctx.createRadialGradient(0, 0, inner, 0, 0, radius * 1.55);
+    glow.addColorStop(0, `rgba(0, 0, 0, ${alpha * (selected ? 0.7 : 0.42)})`);
+    glow.addColorStop(0.48, `rgba(255, 255, 255, ${alpha * (selected ? 0.2 : 0.1)})`);
+    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 1.55, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = `rgba(0, 0, 0, ${alpha * (selected ? 0.72 : 0.46)})`;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * (selected ? 0.46 : 0.24)})`;
+    ctx.lineWidth = selected ? 1.5 : 1.0;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.88, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function drawAnchors() {
   const routeVisual = getRouteVisual();
   const routeMesh = routeVisual.mesh;
-  const nowMs = performance.now();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  if (!nodeSurfaceLabelsPurged) {
+    htmlCanvasLabelLayer.removeByPrefix('node:');
+    nodeSurfaceLabelsPurged = true;
+  }
 
   for (const anchor of Object.values(anchors)) {
     const marker = holeCenters[anchor.id] || anchor.point;
@@ -767,73 +915,6 @@ function drawAnchors() {
     }
   }
 
-  ctx.font = '11px "SF Mono", "Menlo", "Consolas", monospace';
-  for (const routeNode of Object.values(worldNodes)) {
-    const center = toScreen(
-      routeNode.point.x,
-      routeNode.point.z,
-      fieldHeightStatic(routeNode.point.x, routeNode.point.z)
-    );
-    const isSelectedNode = state.selectedNodeId === routeNode.id;
-    const isRouteFocused = state.selectedAnchor === routeNode.routeId;
-
-    if (state.pulseRingAnchor === routeNode.id) {
-      const elapsed = (nowMs - state.pulseRingStartMs) / 1000;
-      if (elapsed < 1.2) {
-        const pulseT = elapsed / 1.2;
-        const pulseRadius = routeNode.spread * 0.5 + routeNode.spread * 1.5 * pulseT;
-        const pulseAlpha = 0.6 * (1 - pulseT);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 1)';
-        drawContourRing(routeNode.point.x, routeNode.point.z, pulseRadius, 32, pulseAlpha, 1.8);
-      } else {
-        state.pulseRingAnchor = null;
-      }
-    }
-
-    if (
-      !htmlCanvasLabelLayer.draw(
-        `node:${routeNode.id}`,
-        routeNode.label,
-        'node',
-        isSelectedNode ? 'selected' : isRouteFocused ? 'focused' : 'idle',
-        center.x,
-        center.y
-      )
-    ) {
-      const metrics = ctx.measureText(routeNode.label);
-      const padX = 6;
-      const padY = 4;
-      ctx.fillStyle = isSelectedNode
-        ? 'rgba(0, 0, 0, 0.88)'
-        : isRouteFocused
-          ? 'rgba(0, 0, 0, 0.74)'
-          : 'rgba(0, 0, 0, 0.56)';
-      ctx.fillRect(
-        center.x - metrics.width * 0.5 - padX,
-        center.y - 6 - padY,
-        metrics.width + padX * 2,
-        12 + padY * 2
-      );
-
-      if (isSelectedNode) {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(
-          center.x - metrics.width * 0.5 - padX,
-          center.y - 6 - padY,
-          metrics.width + padX * 2,
-          12 + padY * 2
-        );
-      }
-
-      ctx.fillStyle = isSelectedNode
-        ? '#fff'
-        : isRouteFocused
-          ? 'rgba(255, 255, 255, 0.96)'
-          : 'rgba(255, 255, 255, 0.84)';
-      ctx.fillText(routeNode.label, center.x, center.y);
-    }
-  }
 }
 
 function render(nowMs) {
@@ -845,7 +926,12 @@ function render(nowMs) {
 
   ctx.clearRect(0, 0, width(), height());
   drawMarbleTrail();
+  drawNavigationDropHoles();
   drawAnchors();
+  if (state.phase === 'drop' && marbleVisual) {
+    drawMarbleShadowOverlay(marbleVisual);
+    drawMarbleOverlay(marbleVisual);
+  }
 
   if (state.phase === 'portal' || !detailEl.hidden) {
     syncArrivalDetailPosition();
@@ -978,8 +1064,9 @@ function tick(now) {
 
   const hasPortalTravel = Boolean(state.portalFlight);
   const isPortalPhase = state.phase === 'portal';
+  const isDropPhase = state.phase === 'drop';
 
-  if (!isPortalPhase || hasPortalTravel) {
+  if ((!isPortalPhase && !isDropPhase) || hasPortalTravel) {
     updatePeaks(dt);
     updateModeDynamics(dt);
     updateAnchorSpreads(dt);
@@ -987,16 +1074,18 @@ function tick(now) {
 
   if (state.phase === 'field') {
     stepPhysics(dt);
-    maybeArrive();
   } else if (state.phase === 'portal') {
     if (state.portalFlight) {
       updatePortalFlight(dt);
     } else {
       recenterPortalCameraToMarble();
     }
+  } else if (state.phase === 'drop') {
+    updateNavigationDrop(dt);
+    applyNavigationDropCamera(dt);
   }
 
-  if (!isPortalPhase) {
+  if (!isPortalPhase && !isDropPhase) {
     applyRouteCamera(dt);
   }
 
@@ -1031,12 +1120,6 @@ async function startSimulatteWorld() {
     sceneRendererPreference = loadRendererPreference();
     await loadCanvasCapabilities();
     syncRendererModeButtons(sceneRendererPreference);
-
-    modeButtons.forEach((button) => {
-      button.addEventListener('click', () => {
-        setMode(button.dataset.mode, Number(button.dataset.step || '1'));
-      });
-    });
 
     alphaModeButtons.forEach((button) => {
       button.addEventListener('click', () => {
@@ -1088,6 +1171,17 @@ window.SimulatteWorldRuntime = {
   setRoute,
   getRouteId: () => routeRuntime.currentId,
   getRendererCapability: () => sceneRendererCapability,
+  getRendererProfile: () =>
+    sceneRenderer && typeof sceneRenderer.getProfile === 'function'
+      ? sceneRenderer.getProfile()
+      : {
+          capability: sceneRendererCapability || 'unknown',
+          compactTerrainVertices: sceneRendererCapability === 'webgpu',
+          packedTerrainScalars: sceneRendererCapability === 'webgpu',
+          gpuProjection: sceneRendererCapability === 'webgpu',
+          gpuDrivenDrawLists: false,
+          indirectDraw: false,
+        },
   getRendererPreference: () => sceneRendererPreference,
   getCanvasCapabilities: () => canvasCapabilitySnapshot,
   setRendererPreference: setSceneRendererPreference,
@@ -1097,5 +1191,8 @@ window.SimulatteWorldRuntime = {
   flyToAnchor,
   focusNode,
   focusProduct,
+  navigateToRoute,
+  navigateToNodeDestination,
+  startNavigationDrop,
   setAtmosphere,
 };

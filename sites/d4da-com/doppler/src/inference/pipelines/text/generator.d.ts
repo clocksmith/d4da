@@ -45,6 +45,11 @@ export interface DiffusionGemmaCanvasStepResult {
   selfConditioningLogits: DiffusionGemmaGpuLogitsState;
 }
 
+export declare function resolvePrefillChunkSubmitMode(
+  runtimeConfig: unknown,
+  modelConfig: unknown
+): 'sync' | 'async';
+
 export declare class PipelineGenerator {
   constructor(state: PipelineState);
 
@@ -57,6 +62,7 @@ export declare class PipelineGenerator {
     prompt: PromptInput,
     options?: GenerateOptions
   ): Promise<{ tokenIds: number[]; stats: import('./types.js').PipelineStats }>;
+  resetGenerationState(): void;
   resetToSeqLen(seqLen: number): void;
   prefillKVOnly(prompt: PromptInput, options?: GenerateOptions): Promise<KVCacheSnapshot>;
   computeDiffusionGemmaCanvasLogits(

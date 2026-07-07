@@ -572,28 +572,11 @@ a {
   gap: 14px;
 }
 
-.mode-controls {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.mode-group {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-
-.mode-row,
 .secondary-controls,
 .alpha-modes,
 .renderer-modes {
   display: grid;
   gap: 8px;
-}
-
-.mode-row {
-  grid-template-columns: 1fr 1fr;
 }
 
 .secondary-controls {
@@ -605,7 +588,6 @@ a {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.mode-control,
 .alpha-mode,
 .renderer-mode,
 .secondary-controls button {
@@ -626,8 +608,6 @@ a {
     background-color 180ms ease;
 }
 
-.mode-control:hover,
-.mode-control:focus-visible,
 .alpha-mode:hover,
 .alpha-mode:focus-visible,
 .renderer-mode:hover,
@@ -647,15 +627,6 @@ a {
 .renderer-mode:disabled {
   cursor: not-allowed;
   opacity: 0.42;
-}
-
-.mode-label {
-  color: var(--fg-muted);
-  font-family: var(--font-ui);
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-align: center;
-  text-transform: uppercase;
 }
 
 .arrival-detail {
@@ -1007,7 +978,6 @@ body.is-hero-transition .arrival-detail {
     grid-template-columns: 1fr;
   }
 
-  .mode-controls,
   .alpha-modes,
   .secondary-controls {
     grid-template-columns: 1fr;

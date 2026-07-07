@@ -178,7 +178,7 @@ const COMPILERS = {
     spec.light = t.light;
   },
   'scene/ground': (node, spec) => {
-    const b = node.params.biomeProps || BIOME_PROPS[node.params.biome] || BIOME_PROPS.forest;
+    const b = BIOME_PROPS[node.params.biome] || BIOME_PROPS.forest;
     ensureMaterial(spec, b.groundMaterial);
     const height = { ...(node.params.features?.hasMountains ? { kind: 'ridge', amp: 16, width: 20 } : b.height) };
     const f = node.params.features || {};
@@ -194,7 +194,7 @@ const COMPILERS = {
     };
   },
   'scene/scatter-trees': (node, spec) => {
-    const b = node.params.biomeProps || BIOME_PROPS[node.params.biome] || BIOME_PROPS.forest;
+    const b = BIOME_PROPS[node.params.biome] || BIOME_PROPS.forest;
     if (b.treeCount <= 0) return;
     ensureMaterial(spec, b.treeMat);
     addHeroVegetation(spec, node.params.biome, node.params.seed, node.params.features);
@@ -220,7 +220,7 @@ const COMPILERS = {
     });
   },
   'scene/scatter-rocks': (node, spec) => {
-    const b = node.params.biomeProps || BIOME_PROPS[node.params.biome] || BIOME_PROPS.forest;
+    const b = BIOME_PROPS[node.params.biome] || BIOME_PROPS.forest;
     const rockMat = { id: 'rock_scatter', baseColor: [0.45, 0.45, 0.5], roughness: 0.95, texture: 'rock', uvScale: [3, 3] };
     ensureMaterial(spec, rockMat);
     addRockRing(spec, [0, 0, 0], node.params.biome === 'mountain' ? 14 : 22, node.params.seed, node.params.biome === 'mountain' ? 18 : 10);
@@ -330,7 +330,7 @@ const COMPILERS = {
     addRockRing(spec, [-12, 0, -8], 17.2, node.params.seed, 20);
   },
   'scene/tower-ring': (node, spec) => {
-    const b = node.params.biomeProps || BIOME_PROPS[node.params.biome] || BIOME_PROPS.forest;
+    const b = BIOME_PROPS[node.params.biome] || BIOME_PROPS.forest;
     const rng = mulberry32(node.params.seed + 6);
     const mat = node.params.biome === 'volcanic' ? OBSIDIAN : b.treeMat;
     ensureMaterial(spec, mat);
@@ -348,7 +348,7 @@ const COMPILERS = {
     }
   },
   'scene/stone-circle': (node, spec) => {
-    const b = node.params.biomeProps || BIOME_PROPS[node.params.biome] || BIOME_PROPS.mountain;
+    const b = BIOME_PROPS[node.params.biome] || BIOME_PROPS.mountain;
     ensureMaterial(spec, b.groundMaterial);
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -356,7 +356,7 @@ const COMPILERS = {
     }
   },
   'scene/arch': (node, spec) => {
-    const b = node.params.biomeProps || BIOME_PROPS[node.params.biome] || BIOME_PROPS.forest;
+    const b = BIOME_PROPS[node.params.biome] || BIOME_PROPS.forest;
     ensureMaterial(spec, b.treeMat);
     spec.meshes.push({ kind: 'torus', majorRadius: 3, minorRadius: 0.4, rotation: [Math.PI / 2, 0, 0], position: [0, 3, 0], materialId: b.treeMat.id });
   },
@@ -1067,16 +1067,6 @@ function drawPrimitiveProgram(spec, obj, [x, y, z]) {
   for (const part of program.parts || []) {
     const mesh = primitivePartToMesh(part, [x, y, z], scale, materialIds[part.materialRole] || materialIds.body);
     if (mesh) spec.meshes.push(mesh);
-  }
-
-  if (spec.solver) {
-    spec.solver.constraints.push({
-      targetId: obj.id,
-      position: [x, y, z],
-      force: program.force || null,
-      mass: program.mass || 1.0,
-      boundary: program.boundary || 'grid_aligned',
-    });
   }
 }
 
@@ -2105,58 +2095,13 @@ function drawGenericObject(spec, obj, [x, y, z]) {
     drawPrimitiveProgram(spec, obj, [x, y, z]);
     return;
   }
-  if (!obj || obj.kind === 'object' || obj.kind === 'prop' || (obj.confidence || 0) < 0.65) {
-    return;
-  }
   const mat = semanticMaterial(spec, `semantic_${obj.kind || 'object'}_${obj.color || 'mat'}`, obj.color || [0.58, 0.58, 0.56], { roughness: 0.74 });
   spec.meshes.push({ kind: 'box', size: [1.5, 1.5, 1.5], position: [x, y + 0.75, z], materialId: mat });
 }
 
 export function compileNode(node, spec) {
   const compiler = COMPILERS[node.componentId];
-  if (compiler) {
-    const originalMeshesPush = spec.meshes.push;
-    const originalScattersPush = spec.scatters.push;
-    const sourceNodeId = node.nodeId;
-    const status = node.provenance?.groundingType === 'default' ? 'default' : 'accepted';
-    
-    spec.meshes.push = function(...args) {
-      for (const arg of args) {
-        if (arg && typeof arg === 'object') {
-          arg.sourceNodeId = sourceNodeId;
-          arg.status = status;
-          arg.renderInstance = {
-            transform: {
-              position: arg.position || [0, 0, 0],
-              rotation: arg.rotation || [0, 0, 0],
-              scale: arg.scale ?? 1
-            },
-            geometry: {
-              kind: arg.kind || 'asset',
-              size: arg.size || null,
-              radius: arg.radius || null
-            }
-          };
-        }
-      }
-      return originalMeshesPush.apply(this, args);
-    };
-
-    spec.scatters.push = function(...args) {
-      for (const arg of args) {
-        if (arg && typeof arg === 'object') {
-          arg.sourceNodeId = sourceNodeId;
-          arg.status = status;
-        }
-      }
-      return originalScattersPush.apply(this, args);
-    };
-
-    compiler(node, spec);
-
-    spec.meshes.push = originalMeshesPush;
-    spec.scatters.push = originalScattersPush;
-  }
+  if (compiler) compiler(node, spec);
 }
 
 export function getCompilerIds() {

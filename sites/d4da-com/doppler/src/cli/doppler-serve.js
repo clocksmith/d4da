@@ -4,12 +4,21 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DOPPLER_VERSION, doppler } from '../index.js';
-import { listQuickstartModels } from '../client/doppler-registry.js';
+import { listQuickstartModels, resolveQuickstartModel } from '../client/doppler-registry.js';
 
 const DEFAULT_PORT = 8080;
 const DEFAULT_HOST = '127.0.0.1';
+
+export class ServeRequestError extends Error {
+  constructor(message, statusCode = 400, type = 'invalid_request_error') {
+    super(message);
+    this.name = 'ServeRequestError';
+    this.statusCode = statusCode;
+    this.type = type;
+  }
+}
 
 function usage() {
   return [
@@ -18,6 +27,7 @@ function usage() {
     '',
     'Options:',
     '  --model <id>     Pre-load a model at startup (optional, lazy-loads on request otherwise)',
+    '  --model-url <url> Explicit local or remote RDRR artifact URL for --model',
     '  --port <n>       Port to listen on (default: 8080)',
     '  --host <addr>    Host to bind to (default: 127.0.0.1)',
     '  --help           Show this help',
@@ -28,13 +38,13 @@ function usage() {
     '  GET  /health                Health check',
     '',
     'Examples:',
-    '  node src/cli/doppler-serve.js --model gemma3-270m',
+    '  node src/cli/doppler-serve.js --model qwen3-0.8b',
     '  node src/cli/doppler-serve.js --model gemma4-e2b --port 3000',
     '',
     'Then use with any OpenAI-compatible client:',
     '  curl http://localhost:8080/v1/chat/completions \\',
     '    -H "Content-Type: application/json" \\',
-    '    -d \'{"model":"gemma3-270m","messages":[{"role":"user","content":"Hello"}]}\'',
+    '    -d \'{"model":"qwen3-0.8b","messages":[{"role":"user","content":"Hello"}]}\'',
   ].join('\n');
 }
 
@@ -43,6 +53,7 @@ export function parseServeArgs(argv) {
     port: DEFAULT_PORT,
     host: DEFAULT_HOST,
     model: null,
+    modelUrl: null,
     help: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -54,7 +65,7 @@ export function parseServeArgs(argv) {
     if (!token.startsWith('--')) {
       throw new Error(`Unexpected positional argument: ${token}`);
     }
-    if (token !== '--port' && token !== '--host' && token !== '--model') {
+    if (token !== '--port' && token !== '--host' && token !== '--model' && token !== '--model-url') {
       throw new Error(`Unknown flag ${token}.`);
     }
     const nextValue = argv[i + 1];
@@ -80,24 +91,81 @@ export function parseServeArgs(argv) {
       i += 1;
       continue;
     }
+    if (token === '--model-url') {
+      flags.modelUrl = normalizeModelUrl(nextValue.trim());
+      i += 1;
+      continue;
+    }
     throw new Error(`Unknown flag ${token}.`);
   }
+  if (flags.modelUrl && !flags.model) {
+    throw new Error('--model-url requires --model so the served model identity remains explicit.');
+  }
   return flags;
+}
+
+function normalizeModelUrl(value) {
+  if (!value) {
+    throw new Error('--model-url must be non-empty.');
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value)) {
+    return value;
+  }
+  return pathToFileURL(path.resolve(value)).href;
 }
 
 function generateCompletionId() {
   return `chatcmpl-${crypto.randomBytes(12).toString('base64url')}`;
 }
 
-function jsonError(res, statusCode, message, type) {
-  const body = JSON.stringify({
+function sha256Hex(value) {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+function utf8ByteLength(value) {
+  return Buffer.byteLength(String(value ?? ''), 'utf8');
+}
+
+function stableJson(value) {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((entry) => stableJson(entry)).join(',')}]`;
+  }
+  const keys = Object.keys(value).sort();
+  const entries = keys
+    .filter((key) => value[key] !== undefined)
+    .map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`);
+  return `{${entries.join(',')}}`;
+}
+
+function buildSha256Evidence(value) {
+  const text = String(value ?? '');
+  return {
+    algorithm: 'sha256',
+    value: sha256Hex(text),
+    bytes: utf8ByteLength(text),
+  };
+}
+
+function buildJsonSha256Evidence(value) {
+  return buildSha256Evidence(stableJson(value));
+}
+
+function jsonError(res, statusCode, message, type, extra = null) {
+  const payload = {
     error: {
       message,
       type: type ?? 'invalid_request_error',
       param: null,
       code: null,
     },
-  });
+  };
+  if (extra && typeof extra === 'object' && !Array.isArray(extra)) {
+    Object.assign(payload, extra);
+  }
+  const body = JSON.stringify(payload);
   res.writeHead(statusCode, {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': '*',
@@ -114,6 +182,10 @@ function jsonResponse(res, statusCode, data) {
   res.end(body);
 }
 
+function requestError(message, statusCode = 400, type = 'invalid_request_error') {
+  return new ServeRequestError(message, statusCode, type);
+}
+
 async function readRequestBody(req) {
   const chunks = [];
   for await (const chunk of req) {
@@ -121,29 +193,29 @@ async function readRequestBody(req) {
   }
   const raw = Buffer.concat(chunks).toString('utf8');
   if (!raw || raw.trim().length === 0) {
-    throw new Error('Request body is empty.');
+    throw requestError('Request body is empty.');
   }
   try {
     return JSON.parse(raw);
   } catch {
-    throw new Error('Request body is not valid JSON.');
+    throw requestError('Request body is not valid JSON.');
   }
 }
 
 function validateMessages(messages) {
   if (!Array.isArray(messages) || messages.length === 0) {
-    throw new Error('"messages" must be a non-empty array.');
+    throw requestError('"messages" must be a non-empty array.');
   }
   for (let i = 0; i < messages.length; i += 1) {
     const msg = messages[i];
     if (!msg || typeof msg !== 'object') {
-      throw new Error(`messages[${i}] must be an object.`);
+      throw requestError(`messages[${i}] must be an object.`);
     }
     if (typeof msg.role !== 'string' || msg.role.trim().length === 0) {
-      throw new Error(`messages[${i}].role must be a non-empty string.`);
+      throw requestError(`messages[${i}].role must be a non-empty string.`);
     }
     if (typeof msg.content !== 'string') {
-      throw new Error(`messages[${i}].content must be a string.`);
+      throw requestError(`messages[${i}].content must be a string.`);
     }
   }
   return messages.map((msg) => ({ role: msg.role.trim(), content: msg.content }));
@@ -153,36 +225,279 @@ function extractGenerationOptions(body) {
   const options = {};
   if (body.max_tokens != null) {
     const n = Number(body.max_tokens);
-    if (!Number.isFinite(n) || n < 1) {
-      throw new Error('"max_tokens" must be a positive integer.');
+    if (!Number.isFinite(n) || n < 1 || Math.floor(n) !== n) {
+      throw requestError('"max_tokens" must be a positive integer.');
     }
-    options.maxTokens = Math.floor(n);
+    options.maxTokens = n;
   }
   if (body.temperature != null) {
     const t = Number(body.temperature);
     if (!Number.isFinite(t) || t < 0) {
-      throw new Error('"temperature" must be a non-negative number.');
+      throw requestError('"temperature" must be a non-negative number.');
     }
     options.temperature = t;
   }
   if (body.top_p != null) {
     const p = Number(body.top_p);
     if (!Number.isFinite(p) || p <= 0 || p > 1) {
-      throw new Error('"top_p" must be a number between 0 (exclusive) and 1 (inclusive).');
+      throw requestError('"top_p" must be a number between 0 (exclusive) and 1 (inclusive).');
     }
     options.topP = p;
   }
   if (body.top_k != null) {
     const k = Number(body.top_k);
-    if (!Number.isFinite(k) || k < 1) {
-      throw new Error('"top_k" must be a positive integer.');
+    if (!Number.isFinite(k) || k < 1 || Math.floor(k) !== k) {
+      throw requestError('"top_k" must be a positive integer.');
     }
-    options.topK = Math.floor(k);
+    options.topK = k;
   }
   return options;
 }
 
-async function handleChatCompletions(req, res) {
+function resolveIncludeReceipt(body) {
+  const includeReceipt = body.include_receipt;
+  const dopplerReceipt = body.doppler_receipt;
+  if (includeReceipt == null && dopplerReceipt == null) {
+    return false;
+  }
+  if (includeReceipt != null && typeof includeReceipt !== 'boolean') {
+    throw requestError('"include_receipt" must be a boolean when provided.');
+  }
+  if (dopplerReceipt != null && typeof dopplerReceipt !== 'boolean') {
+    throw requestError('"doppler_receipt" must be a boolean when provided.');
+  }
+  if (includeReceipt != null && dopplerReceipt != null && includeReceipt !== dopplerReceipt) {
+    throw requestError('"include_receipt" and "doppler_receipt" must agree when both are provided.');
+  }
+  return includeReceipt ?? dopplerReceipt;
+}
+
+async function resolveTextModelEntry(modelId, resolveModel) {
+  let entry;
+  try {
+    entry = await resolveModel(modelId);
+  } catch {
+    throw requestError(`Unknown model "${modelId}". Use GET /v1/models for supported chat models.`);
+  }
+  if (!entry.modes.includes('text')) {
+    throw requestError(`Model "${modelId}" is not text-generative. Use GET /v1/models for supported chat models.`);
+  }
+  return entry;
+}
+
+function buildGenerationOptionsReceipt(generationOptions) {
+  return {
+    maxTokens: generationOptions.maxTokens ?? null,
+    temperature: generationOptions.temperature ?? null,
+    topP: generationOptions.topP ?? null,
+    topK: generationOptions.topK ?? null,
+  };
+}
+
+function normalizeRuntimeModelSource(runtimeModel, registryEntry) {
+  if (typeof runtimeModel === 'string') {
+    return {
+      kind: 'quickstart-registry',
+      modelId: runtimeModel,
+    };
+  }
+  if (runtimeModel && typeof runtimeModel === 'object' && typeof runtimeModel.url === 'string') {
+    return {
+      kind: 'url',
+      url: runtimeModel.url,
+    };
+  }
+  if (runtimeModel && typeof runtimeModel === 'object' && runtimeModel.manifest && typeof runtimeModel.manifest === 'object') {
+    return {
+      kind: 'inline-manifest',
+      modelId: typeof runtimeModel.manifest.modelId === 'string'
+        ? runtimeModel.manifest.modelId
+        : registryEntry.modelId,
+      baseUrl: typeof runtimeModel.baseUrl === 'string' ? runtimeModel.baseUrl : null,
+    };
+  }
+  return {
+    kind: 'quickstart-registry',
+    modelId: registryEntry.modelId,
+  };
+}
+
+function buildServeReceiptBase({ requestedModel, registryEntry, messages, generationOptions, runtimeModel = null }) {
+  const generation = buildGenerationOptionsReceipt(generationOptions);
+  return {
+    receiptVersion: 'doppler_serve_receipt_v1',
+    schemaVersion: 1,
+    surface: 'serve',
+    endpoint: '/v1/chat/completions',
+    runtime: 'doppler-gpu',
+    runtimeVersion: DOPPLER_VERSION,
+    runtimePath: 'doppler-gpu.chatText',
+    runtimeModelSource: normalizeRuntimeModelSource(runtimeModel ?? registryEntry.modelId, registryEntry),
+    modelId: registryEntry.modelId,
+    requestedModel,
+    resolvedModel: registryEntry.modelId,
+    artifact: {
+      format: 'rdrr',
+      source: 'quickstart-registry',
+      sourceCheckpointId: registryEntry.sourceCheckpointId,
+      weightPackId: registryEntry.weightPackId,
+      manifestVariantId: registryEntry.manifestVariantId,
+      artifactCompleteness: registryEntry.artifactCompleteness,
+      runtimePromotionState: registryEntry.runtimePromotionState,
+      weightsRefAllowed: registryEntry.weightsRefAllowed,
+      hf: registryEntry.hf,
+    },
+    request: {
+      messages: {
+        count: messages.length,
+        digest: buildJsonSha256Evidence(messages),
+      },
+      generationDigest: buildJsonSha256Evidence(generation),
+    },
+    generation,
+  };
+}
+
+export function buildServeReceipt({
+  requestedModel,
+  registryEntry,
+  messages,
+  generationOptions,
+  outputContent,
+  usage,
+  runtimeModel = null,
+}) {
+  const baseReceipt = buildServeReceiptBase({
+    requestedModel,
+    registryEntry,
+    messages,
+    generationOptions,
+    runtimeModel,
+  });
+  const outputText = String(outputContent ?? '');
+  return {
+    ...baseReceipt,
+    status: 'pass',
+    output: {
+      role: 'assistant',
+      digest: buildSha256Evidence(outputText),
+      textLength: outputText.length,
+      empty: outputText.length === 0,
+    },
+    transcript: {
+      digest: buildJsonSha256Evidence({
+        messages,
+        generation: baseReceipt.generation,
+        output: outputText,
+        usage,
+      }),
+    },
+    usage,
+  };
+}
+
+function normalizeWeightLoadFailure(error) {
+  const failure = error?.details?.weightLoadFailure ?? error?.cause?.details?.weightLoadFailure;
+  if (!failure || typeof failure !== 'object') {
+    return null;
+  }
+  const deviceLimitFailure = failure.deviceLimitFailure && typeof failure.deviceLimitFailure === 'object'
+    ? {
+        kind: typeof failure.deviceLimitFailure.kind === 'string' ? failure.deviceLimitFailure.kind : null,
+        maxGpuResidentBytes: Number.isFinite(failure.deviceLimitFailure.maxGpuResidentBytes)
+          ? failure.deviceLimitFailure.maxGpuResidentBytes
+          : null,
+        maxStorageBufferBindingSize: Number.isFinite(failure.deviceLimitFailure.maxStorageBufferBindingSize)
+          ? failure.deviceLimitFailure.maxStorageBufferBindingSize
+          : null,
+        maxBufferSize: Number.isFinite(failure.deviceLimitFailure.maxBufferSize)
+          ? failure.deviceLimitFailure.maxBufferSize
+          : null,
+        maxStorageBuffersPerShaderStage: Number.isFinite(failure.deviceLimitFailure.maxStorageBuffersPerShaderStage)
+          ? failure.deviceLimitFailure.maxStorageBuffersPerShaderStage
+          : null,
+        largeWeightMaxBytes: Number.isFinite(failure.deviceLimitFailure.largeWeightMaxBytes)
+          ? failure.deviceLimitFailure.largeWeightMaxBytes
+          : null,
+        embeddingKernel: failure.deviceLimitFailure.embeddingKernel
+          && typeof failure.deviceLimitFailure.embeddingKernel === 'object'
+          ? {
+              kernel: typeof failure.deviceLimitFailure.embeddingKernel.kernel === 'string'
+                ? failure.deviceLimitFailure.embeddingKernel.kernel
+                : null,
+              entry: typeof failure.deviceLimitFailure.embeddingKernel.entry === 'string'
+                ? failure.deviceLimitFailure.embeddingKernel.entry
+                : null,
+            }
+          : null,
+        splitKernelExpected: typeof failure.deviceLimitFailure.splitKernelExpected === 'boolean'
+          ? failure.deviceLimitFailure.splitKernelExpected
+          : null,
+        activeSplitKernelMaxSections: Number.isFinite(failure.deviceLimitFailure.activeSplitKernelMaxSections)
+          ? failure.deviceLimitFailure.activeSplitKernelMaxSections
+          : null,
+        maxSplitEmbeddingSections: Number.isFinite(failure.deviceLimitFailure.maxSplitEmbeddingSections)
+          ? failure.deviceLimitFailure.maxSplitEmbeddingSections
+          : null,
+        requiredSplitSections: Number.isFinite(failure.deviceLimitFailure.requiredSplitSections)
+          ? failure.deviceLimitFailure.requiredSplitSections
+          : null,
+      }
+    : null;
+  return {
+    tensorName: typeof failure.tensorName === 'string' ? failure.tensorName : null,
+    tensorRole: typeof failure.tensorRole === 'string' ? failure.tensorRole : null,
+    tensorDtype: typeof failure.tensorDtype === 'string' ? failure.tensorDtype : null,
+    tensorShape: Array.isArray(failure.tensorShape) ? [...failure.tensorShape] : null,
+    tensorSizeBytes: Number.isFinite(failure.tensorSizeBytes) ? failure.tensorSizeBytes : null,
+    tensorLoadStage: typeof failure.tensorLoadStage === 'string' ? failure.tensorLoadStage : null,
+    toGPU: typeof failure.toGPU === 'boolean' ? failure.toGPU : null,
+    streamedUpload: typeof failure.streamedUpload === 'boolean' ? failure.streamedUpload : null,
+    deviceLimitFailure,
+  };
+}
+
+function normalizeServeFailure(error, registryEntry) {
+  const message = error?.message || String(error);
+  const pipelineLoadPhase = typeof error?.details?.pipelineLoadPhase === 'string'
+    ? error.details.pipelineLoadPhase
+    : null;
+  return {
+    code: pipelineLoadPhase ? 'pipeline-load-failed' : 'runtime-error',
+    stage: pipelineLoadPhase ?? 'runtime',
+    message,
+    modelId: typeof error?.details?.modelId === 'string' ? error.details.modelId : registryEntry.modelId,
+    weightLoadFailure: normalizeWeightLoadFailure(error),
+  };
+}
+
+export function buildServeFailureReceipt({
+  requestedModel,
+  registryEntry,
+  messages,
+  generationOptions,
+  error,
+  runtimeModel = null,
+}) {
+  return {
+    ...buildServeReceiptBase({ requestedModel, registryEntry, messages, generationOptions, runtimeModel }),
+    status: 'diagnostic',
+    failure: normalizeServeFailure(error, registryEntry),
+  };
+}
+
+function resolveServeDependencies(dependencies = {}) {
+  return {
+    dopplerClient: dependencies.dopplerClient ?? doppler,
+    listModels: dependencies.listModels ?? listQuickstartModels,
+    resolveModel: dependencies.resolveModel ?? resolveQuickstartModel,
+    resolveRuntimeModel: typeof dependencies.resolveRuntimeModel === 'function'
+      ? dependencies.resolveRuntimeModel
+      : (registryEntry) => registryEntry.modelId,
+  };
+}
+
+async function handleChatCompletions(req, res, dependencies) {
   const body = await readRequestBody(req);
   if (typeof body.model !== 'string' || body.model.trim().length === 0) {
     return jsonError(res, 400, '"model" is required and must be a non-empty string.');
@@ -190,23 +505,81 @@ async function handleChatCompletions(req, res) {
   const modelId = body.model.trim();
   const messages = validateMessages(body.messages);
   const generationOptions = extractGenerationOptions(body);
+  const includeReceipt = resolveIncludeReceipt(body);
   const stream = body.stream === true;
+  if (includeReceipt && stream) {
+    throw requestError('"include_receipt" is not supported with streaming responses.');
+  }
+  const registryEntry = await resolveTextModelEntry(modelId, dependencies.resolveModel);
   const completionId = generateCompletionId();
   const created = Math.floor(Date.now() / 1000);
 
   if (stream) {
-    return handleStreamingCompletion(res, modelId, messages, generationOptions, completionId, created);
+    return handleStreamingCompletion(
+      res,
+      modelId,
+      registryEntry,
+      messages,
+      generationOptions,
+      completionId,
+      created,
+      dependencies
+    );
   }
-  return handleNonStreamingCompletion(res, modelId, messages, generationOptions, completionId, created);
+  return handleNonStreamingCompletion(
+    res,
+    modelId,
+    registryEntry,
+    messages,
+    generationOptions,
+    completionId,
+    created,
+    includeReceipt,
+    dependencies
+  );
 }
 
-async function handleNonStreamingCompletion(res, modelId, messages, generationOptions, completionId, created) {
-  const result = await doppler.chatText(messages, { model: modelId, ...generationOptions });
-  jsonResponse(res, 200, {
+async function handleNonStreamingCompletion(
+  res,
+  requestedModel,
+  registryEntry,
+  messages,
+  generationOptions,
+  completionId,
+  created,
+  includeReceipt,
+  dependencies
+) {
+  let result;
+  const runtimeModel = dependencies.resolveRuntimeModel(registryEntry, requestedModel);
+  try {
+    result = await dependencies.dopplerClient.chatText(messages, { model: runtimeModel, ...generationOptions });
+  } catch (error) {
+    if (includeReceipt) {
+      return jsonError(
+        res,
+        500,
+        error?.message || String(error),
+        'server_error',
+        {
+          doppler_receipt: buildServeFailureReceipt({
+            requestedModel,
+            registryEntry,
+            messages,
+            generationOptions,
+            error,
+            runtimeModel,
+          }),
+        }
+      );
+    }
+    throw error;
+  }
+  const body = {
     id: completionId,
     object: 'chat.completion',
     created,
-    model: modelId,
+    model: registryEntry.modelId,
     choices: [
       {
         index: 0,
@@ -222,10 +595,32 @@ async function handleNonStreamingCompletion(res, modelId, messages, generationOp
       completion_tokens: result.usage.completionTokens,
       total_tokens: result.usage.totalTokens,
     },
-  });
+  };
+  if (includeReceipt) {
+    body.doppler_receipt = buildServeReceipt({
+      requestedModel,
+      registryEntry,
+      messages,
+      generationOptions,
+      outputContent: result.content,
+      usage: result.usage,
+      runtimeModel,
+    });
+  }
+  jsonResponse(res, 200, body);
 }
 
-async function handleStreamingCompletion(res, modelId, messages, generationOptions, completionId, created) {
+async function handleStreamingCompletion(
+  res,
+  requestedModel,
+  registryEntry,
+  messages,
+  generationOptions,
+  completionId,
+  created,
+  dependencies
+) {
+  const runtimeModel = dependencies.resolveRuntimeModel(registryEntry, requestedModel);
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache',
@@ -241,7 +636,7 @@ async function handleStreamingCompletion(res, modelId, messages, generationOptio
     id: completionId,
     object: 'chat.completion.chunk',
     created,
-    model: modelId,
+    model: registryEntry.modelId,
     choices: [
       {
         index: 0,
@@ -251,7 +646,7 @@ async function handleStreamingCompletion(res, modelId, messages, generationOptio
     ],
   });
 
-  const stream = doppler.chat(messages, { model: modelId, ...generationOptions });
+  const stream = dependencies.dopplerClient.chat(messages, { model: runtimeModel, ...generationOptions });
   for await (const token of stream) {
     if (res.destroyed) {
       break;
@@ -260,7 +655,7 @@ async function handleStreamingCompletion(res, modelId, messages, generationOptio
       id: completionId,
       object: 'chat.completion.chunk',
       created,
-      model: modelId,
+      model: registryEntry.modelId,
       choices: [
         {
           index: 0,
@@ -275,7 +670,7 @@ async function handleStreamingCompletion(res, modelId, messages, generationOptio
     id: completionId,
     object: 'chat.completion.chunk',
     created,
-    model: modelId,
+    model: registryEntry.modelId,
     choices: [
       {
         index: 0,
@@ -288,8 +683,8 @@ async function handleStreamingCompletion(res, modelId, messages, generationOptio
   res.end();
 }
 
-async function handleListModels(res) {
-  const models = await listQuickstartModels();
+async function handleListModels(res, dependencies) {
+  const models = await dependencies.listModels();
   const textModels = models.filter((entry) => entry.modes.includes('text'));
   jsonResponse(res, 200, {
     object: 'list',
@@ -298,6 +693,15 @@ async function handleListModels(res) {
       object: 'model',
       created: 0,
       owned_by: 'doppler',
+      doppler: {
+        sourceCheckpointId: entry.sourceCheckpointId,
+        weightPackId: entry.weightPackId,
+        manifestVariantId: entry.manifestVariantId,
+        artifactCompleteness: entry.artifactCompleteness,
+        runtimePromotionState: entry.runtimePromotionState,
+        weightsRefAllowed: entry.weightsRefAllowed,
+        modes: entry.modes,
+      },
     })),
   });
 }
@@ -319,7 +723,8 @@ function handleCors(req, res) {
   res.end();
 }
 
-export function createServeHandler() {
+export function createServeHandler(dependencies = {}) {
+  const resolvedDependencies = resolveServeDependencies(dependencies);
   return async (req, res) => {
     if (req.method === 'OPTIONS') {
       return handleCors(req, res);
@@ -330,10 +735,10 @@ export function createServeHandler() {
 
     try {
       if (pathname === '/v1/chat/completions' && req.method === 'POST') {
-        return await handleChatCompletions(req, res);
+        return await handleChatCompletions(req, res, resolvedDependencies);
       }
       if (pathname === '/v1/models' && req.method === 'GET') {
-        return await handleListModels(res);
+        return await handleListModels(res, resolvedDependencies);
       }
       if ((pathname === '/health' || pathname === '/') && req.method === 'GET') {
         return handleHealth(res);
@@ -343,20 +748,41 @@ export function createServeHandler() {
       const message = error?.message || String(error);
       console.error(`[doppler-serve] ${req.method} ${pathname}: ${message}`);
       if (!res.headersSent) {
-        jsonError(res, 500, message, 'server_error');
+        if (error instanceof ServeRequestError) {
+          jsonError(res, error.statusCode, message, error.type);
+        } else {
+          jsonError(res, 500, message, 'server_error');
+        }
       }
     }
   };
 }
 
+function createRuntimeModelResolver(localModelSourceByModelId = new Map()) {
+  return (registryEntry) => localModelSourceByModelId.get(registryEntry.modelId) ?? registryEntry.modelId;
+}
+
+async function resolveLocalModelSourceMap(settings) {
+  const localModelSourceByModelId = new Map();
+  if (!settings.modelUrl) {
+    return localModelSourceByModelId;
+  }
+  const registryEntry = await resolveQuickstartModel(settings.model);
+  localModelSourceByModelId.set(registryEntry.modelId, { url: settings.modelUrl });
+  return localModelSourceByModelId;
+}
+
 async function startServer(settings) {
+  const localModelSourceByModelId = await resolveLocalModelSourceMap(settings);
+  const resolveRuntimeModel = createRuntimeModelResolver(localModelSourceByModelId);
   if (settings.model) {
     console.error(`[doppler-serve] pre-loading model: ${settings.model}`);
-    await doppler.load(settings.model);
+    const registryEntry = await resolveQuickstartModel(settings.model);
+    await doppler.load(resolveRuntimeModel(registryEntry));
     console.error(`[doppler-serve] model ready: ${settings.model}`);
   }
 
-  const handler = createServeHandler();
+  const handler = createServeHandler({ resolveRuntimeModel });
   const server = http.createServer(handler);
 
   return new Promise((resolve, reject) => {

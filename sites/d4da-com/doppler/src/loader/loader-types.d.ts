@@ -9,13 +9,14 @@
 import type { CpuWeightBuffer, WeightBuffer } from '../gpu/weight-buffer.js';
 import type { TensorRole } from '../config/schema/index.js';
 import type { TensorSourceTransform } from '../formats/rdrr/index.js';
+import type { FunctionalDescriptorManifest } from '../formats/rdrr/functional-descriptor.js';
 
 /**
  * Tensor location in loaded model
  */
 export interface TensorLocation {
-  shardIndex: number;
-  offset: number;
+  shardIndex?: number;
+  offset?: number;
   size: number;
   shape: number[];
   dtype: string;
@@ -28,6 +29,8 @@ export interface TensorLocation {
   originalShape?: number[];
   /** Optional direct-source transform applied before dtype-specific loading */
   sourceTransform?: TensorSourceTransform;
+  /** Parsed manifoldgguf descriptor for FUNCTIONAL_DESCRIPTOR tensors */
+  descriptorManifest?: FunctionalDescriptorManifest;
 }
 
 /**
@@ -133,6 +136,41 @@ export interface LoadOptions {
   verifyHashes: boolean;
 }
 
+export type LoaderLoadTimingPhase =
+  | 'preflight'
+  | 'tensorLocations'
+  | 'embeddings'
+  | 'layers'
+  | 'finalWeights'
+  | 'cleanup';
+
+export interface LoaderLayerLoadTiming {
+  count: number | null;
+  totalMs: number | null;
+  meanMs: number | null;
+  maxMs: number | null;
+  maxLayer: number | null;
+}
+
+export interface LoaderLoadTiming {
+  schemaVersion: 1;
+  source: 'doppler-loader';
+  modelId: string | null;
+  status: 'running' | 'complete' | 'failed';
+  customShardLoader: boolean;
+  byteAccountingMode: 'full-shard-progress' | 'custom-loader-progress-unavailable';
+  totalBytes: number | null;
+  totalShards: number | null;
+  bytesLoaded: number;
+  shardsLoaded: number;
+  bytesPerSecond: number | null;
+  phasesMs: Record<LoaderLoadTimingPhase, number | null>;
+  layers: LoaderLayerLoadTiming;
+  totalMs: number | null;
+  failedPhase: LoaderLoadTimingPhase | null;
+  error: string | null;
+}
+
 /**
  * Shard load priority.
  */
@@ -152,6 +190,7 @@ export interface CustomShardLoaderOptions {
   verify?: boolean;
   loadShardRange?: CustomShardRangeLoader;
   streamShardRange?: CustomShardStreamLoader;
+  loadAuxiliaryFile?: CustomAuxiliaryFileLoader | null;
 }
 
 /**
@@ -187,6 +226,10 @@ export type CustomShardStreamLoader = (
   options?: CustomShardStreamOptions
 ) => AsyncIterable<Uint8Array>;
 
+export type CustomAuxiliaryFileLoader = (
+  path: string
+) => Promise<ArrayBuffer | Uint8Array | null | undefined>;
+
 /**
  * Loader statistics
  */
@@ -198,6 +241,7 @@ export interface LoaderStats {
   layersLoaded: number;
   expertsLoaded: number;
   gpuBuffers: number;
+  loadTiming?: LoaderLoadTiming | null;
 }
 
 /**

@@ -26,31 +26,10 @@ export class WorkerRuntime {
 
     const id = this.nextId++;
     return new Promise((resolve) => {
-      const timeoutId = setTimeout(() => {
-        clearInterval(watch);
-        this.pending.delete(id);
-        this.worker?.postMessage({ type: 'cancel', id });
-        resolve({ error: 'Intent worker execution timed out after 15 seconds.' });
-      }, 15000);
-
       const watch = setInterval(() => {
-        if (ctx.isAborted?.()) {
-          clearInterval(watch);
-          clearTimeout(timeoutId);
-          this.worker?.postMessage({ type: 'cancel', id });
-          resolve({ aborted: true });
-        }
+        if (ctx.isAborted?.()) this.worker?.postMessage({ type: 'cancel', id });
       }, 50);
-
-      this.pending.set(id, {
-        resolve: (res) => {
-          clearTimeout(timeoutId);
-          resolve(res);
-        },
-        packet,
-        ctx,
-        watch,
-      });
+      this.pending.set(id, { resolve, packet, ctx, watch });
       this.worker.postMessage({ type: 'run', id, kind: this.kind, options: this.options, packet });
     });
   }

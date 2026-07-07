@@ -33,80 +33,67 @@ export class DreamRuntime {
   }
 
   async runIntent(packet, ctx) {
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(() => reject(new Error('Intent runtime execution timed out after 15 seconds.')), 15000)
-    );
-    const runPromise = (async () => {
-      const onStatus = ctx?.onStatus || (() => {});
-      const isAborted = ctx?.isAborted || (() => false);
+    const onStatus = ctx?.onStatus || (() => {});
+    const isAborted = ctx?.isAborted || (() => false);
 
-      const intentText = enrichIntent(packet);
-      if (!intentText) return { error: 'empty intent. add text or attach a text/image file with a meaningful filename.' };
+    const intentText = enrichIntent(packet);
+    if (!intentText) return { error: 'empty intent. add text or attach a text/image file with a meaningful filename.' };
 
-      const attachmentTags = (packet.attachments || []).map((a) => a.type).filter(Boolean);
-      onStatus(`encoding intent${attachmentTags.length ? ` (+${attachmentTags.length} attachments)` : ''}…`, 'info');
-      await sleep(30);
-      if (isAborted()) return { aborted: true };
+    const attachmentTags = (packet.attachments || []).map((a) => a.type).filter(Boolean);
+    onStatus(`encoding intent${attachmentTags.length ? ` (+${attachmentTags.length} attachments)` : ''}…`, 'info');
+    await sleep(30);
+    if (isAborted()) return { aborted: true };
 
-      onStatus(this.device ? 'reducing semantic graph on WebGPU…' : 'reducing semantic graph…', 'info');
-      const semanticHints = await this.rankSemanticHints(intentText);
-      if (isAborted()) return { aborted: true };
+    onStatus(this.device ? 'reducing semantic graph on WebGPU…' : 'reducing semantic graph…', 'info');
+    const semanticHints = await this.rankSemanticHints(intentText);
+    if (isAborted()) return { aborted: true };
 
-      const dopplerHints = await this.runDopplerIntent(intentText, { onStatus, isAborted });
-      if (dopplerHints?.aborted) return { aborted: true };
+    const dopplerHints = await this.runDopplerIntent(intentText, { onStatus, isAborted });
+    if (dopplerHints?.aborted) return { aborted: true };
 
-      onStatus('selecting priors…', 'info');
-      await sleep(50);
-      if (isAborted()) return { aborted: true };
+    onStatus('selecting priors…', 'info');
+    await sleep(50);
+    if (isAborted()) return { aborted: true };
 
-      onStatus('composing scene graph…', 'info');
-      const cg = compose({ intentText, seed: packet.seed || 1, semanticHints, dopplerHints });
-      const cgHash = await sha256Hex(cg);
-      await sleep(40);
-      if (isAborted()) return { aborted: true };
+    onStatus('composing scene graph…', 'info');
+    const cg = compose({ intentText, seed: packet.seed || 1, semanticHints, dopplerHints });
+    const cgHash = await sha256Hex(cg);
+    await sleep(40);
+    if (isAborted()) return { aborted: true };
 
-      onStatus(`compiling effects (${cg.nodes.length} nodes)…`, 'info');
-      const compiled = compileToSpec(cg);
-      synthesizeV3(compiled, cg.provenance);
-      await sleep(30);
-      if (isAborted()) return { aborted: true };
+    onStatus(`compiling effects (${cg.nodes.length} nodes)…`, 'info');
+    const compiled = compileToSpec(cg);
+    synthesizeV3(compiled, cg.provenance);
+    await sleep(30);
+    if (isAborted()) return { aborted: true };
 
-      onStatus('checking policy…', 'info');
-      const decision = validateSpec(compiled);
-      if (decision.kind === 'reject') {
-        return { error: decision.summary };
-      }
-      const plasma = await buildGridPlasmaRun({
-        packet,
-        intentText,
-        semanticHints,
-        dopplerHints,
-        cg,
-        compiled,
-        decision,
-      });
+    onStatus('checking policy…', 'info');
+    const decision = validateSpec(compiled);
+    if (decision.kind === 'reject') {
+      return { error: decision.summary };
+    }
+    const plasma = await buildGridPlasmaRun({
+      packet,
+      intentText,
+      semanticHints,
+      dopplerHints,
+      cg,
+      compiled,
+      decision,
+    });
 
-      return {
-        spec: decision.spec,
-        summary: `composed via dream pipeline (${cg.nodes.length} nodes, ${decision.spec.meshes.length} meshes, ${decision.spec.scatters.length} scatters)`,
-        receipt: {
-          cgHash: cgHash.slice(0, 16),
-          doppler: dopplerHints ? summarizeDopplerHints(dopplerHints) : null,
-          provenance: cg.provenance,
-          properties: decision.properties,
-          validation: decision.receipt,
-          modelHealth: {
-            webGpuActive: !!this.device,
-            dopplerActive: this.dopplerIntent.active,
-            dopplerStatus: this.dopplerIntent.active ? (dopplerHints && !dopplerHints.unavailable ? 'ok' : 'unavailable') : 'disabled',
-            semanticRankerStatus: this.device ? 'ok' : 'failed'
-          }
-        },
-        plasma,
-      };
-    })();
-
-    return Promise.race([runPromise, timeoutPromise]);
+    return {
+      spec: decision.spec,
+      summary: `composed via dream pipeline (${cg.nodes.length} nodes, ${decision.spec.meshes.length} meshes, ${decision.spec.scatters.length} scatters)`,
+      receipt: {
+        cgHash: cgHash.slice(0, 16),
+        doppler: dopplerHints ? summarizeDopplerHints(dopplerHints) : null,
+        provenance: cg.provenance,
+        properties: decision.properties,
+        validation: decision.receipt,
+      },
+      plasma,
+    };
   }
 
   async runDopplerIntent(intentText, ctx) {
@@ -125,13 +112,12 @@ export class DreamRuntime {
   }
 
   async rankSemanticHints(intentText) {
-    if (!this.device) {
-      throw new Error('production path requires a model-backed embedding but WebGPU device is unavailable.');
-    }
+    if (!this.device) return [];
     try {
       return await rankSemanticConceptsGpu(this.device, intentText, { topK: 10, minScore: 0.62 });
     } catch (e) {
-      throw new Error(`semantic WebGPU ranker failed: ${e.message}`);
+      console.warn('semantic WebGPU ranker failed; falling back to CPU planner', e);
+      return [];
     }
   }
 }

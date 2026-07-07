@@ -187,9 +187,9 @@
       path: '/systems/',
       title: 'Systems',
       titleLong: 'Systems',
-      eyebrow: 'Games, Agents, and Memory',
+      eyebrow: 'Games, Products, and Memory',
       deck:
-        'User-facing systems for model behavior, agents, and durable data memory.',
+        'User-facing products for model behavior, legal workflows, simulations, and durable data memory.',
       status: 'Systems',
       colorwayLabel: 'Monochrome field',
       defaultNodeId: 'systems-gamma',
@@ -210,35 +210,11 @@
             }),
           ]),
         }),
-        node('systems-harbor', 'Harbor', {
-          deck: 'SUD disclosure-control workbench for local packet review, policy findings, and evidence receipts.',
-          destinations: Object.freeze([
-            destination('Demo', 'Harbor', '/harbor/', {
-              note: 'SUD disclosure-control review flow built from the Columbo review engine.',
-            }),
-          ]),
-        }),
-        node('systems-dream', 'Dream', {
-          deck: 'Local-first intent-to-experience runtime with receipt-bound execution.',
-          destinations: Object.freeze([
-            destination('Runtime', 'Dream', '/dream/', {
-              note: 'Browser super-app runtime for verified intent-to-experience flows.',
-            }),
-          ]),
-        }),
         node('systems-simulatte', 'Simulatte', {
           deck: 'Playable world-model surface for turning scenarios into runnable simulations.',
           destinations: Object.freeze([
             destination('World', 'simulatte.world', 'https://simulatte.world', {
               note: 'External Simulatte product surface. The legacy Grid copy remains hosted only for compatibility.',
-            }),
-          ]),
-        }),
-        node('systems-reploid', 'Reploid', {
-          deck: 'Self-modifying agent with explicit browser state and tool use.',
-          destinations: Object.freeze([
-            destination('Agent', 'Reploid', 'https://replo.id', {
-              note: 'Self-modifying browser agent with explicit state.',
             }),
           ]),
         }),
@@ -288,9 +264,9 @@
       path: '/infra/',
       title: 'Infrastructure',
       titleLong: 'Infrastructure',
-      eyebrow: 'Inference, Runtime, and Compute',
+      eyebrow: 'Inference, Agents, and Compute',
       deck:
-        'Browser-native inference, runtime, and verified WebGPU compute substrate.',
+        'Browser-native inference, agent runtimes, and verified WebGPU compute substrate.',
       status: 'Infrastructure',
       colorwayLabel: 'Signal field',
       defaultNodeId: 'infra-doppler',
@@ -308,6 +284,22 @@
           destinations: Object.freeze([
             destination('Runtime', 'Doe', '/doe/', {
               note: 'Lite-weight Zig WebGPU runtime replacing Dawn.',
+            }),
+          ]),
+        }),
+        node('infra-dream', 'Dream', {
+          deck: 'Local-first intent-to-experience runtime with receipt-bound execution.',
+          destinations: Object.freeze([
+            destination('Runtime', 'Dream', '/dream/', {
+              note: 'Browser super-app runtime for verified intent-to-experience flows.',
+            }),
+          ]),
+        }),
+        node('infra-reploid', 'Reploid', {
+          deck: 'Self-modifying agent runtime with explicit browser state and tool use.',
+          destinations: Object.freeze([
+            destination('Agent Runtime', 'Reploid', 'https://replo.id', {
+              note: 'Self-modifying browser agent runtime with explicit state.',
             }),
           ]),
         }),

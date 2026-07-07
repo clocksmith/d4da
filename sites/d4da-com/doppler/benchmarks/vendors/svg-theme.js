@@ -2,45 +2,47 @@ export const SVG_THEME = Object.freeze({
   palette: Object.freeze({
     bg: '#ffffff',
     panel: '#ffffff',
-    panelAlt: '#f7f7f7',
+    panelAlt: '#fafafa',
     border: '#111111',
     text: '#111111',
-    muted: '#5a5a5a',
-    grid: '#d8d8d8',
-    accent: '#111111',
-    good: '#b8a8d8',
-    warn: '#9bb7d6',
-    bad: '#d98b8b',
-    doppler: '#111111',
-    transformersjs: '#9bb7d6',
-    fail: '#d8d8d8',
-    failFill: '#d98b8b',
+    muted: '#4b5563',
+    grid: '#e5e7eb',
+    accent: '#8b5cf6',
+    good: '#3b82f6',
+    warn: '#8b5cf6',
+    bad: '#f87171',
+    doppler: '#3b82f6',          // Blue
+    transformersjs: '#f87171',   // Light Red
+    fail: '#ef4444',
+    failFill: '#fee2e2',
+    leaderDoppler: '#eff6ff',
+    leaderTjs: '#fef2f2',
     metric: Object.freeze([
-      '#111111',
-      '#9bb7d6',
-      '#b8a8d8',
-      '#d98b8b',
-      '#5a5a5a',
+      '#3b82f6', // Blue
+      '#8b5cf6', // Purple
+      '#f87171', // Light Red
+      '#111111', // Black
+      '#4b5563', // Gray
     ]),
     phase: Object.freeze({
-      warmLoad: '#111111',
-      prefill: '#9bb7d6',
+      warmLoad: '#3b82f6', // Blue
+      prefill: '#8b5cf6',  // Purple
       ttftMarker: '#111111',
-      decode: '#b8a8d8',
+      decode: '#f87171',   // Light Red
     }),
     architecture: Object.freeze({
       loadBorder: '#111111',
       inferBorder: '#111111',
-      edge: '#111111',
-      arrow: '#111111',
-      arrowMuted: '#5a5a5a',
-      nodeLoad: '#111111',
-      nodeInfer: '#111111',
+      edge: '#4b5563',
+      arrow: '#3b82f6',
+      arrowMuted: '#8b5cf6',
+      nodeLoad: '#ffffff',
+      nodeInfer: '#ffffff',
     }),
   }),
   fonts: Object.freeze({
-    ui: 'Inter, Segoe UI, Helvetica Neue, Arial, sans-serif',
-    mono: 'SFMono-Regular, Menlo, Consolas, Liberation Mono, monospace',
+    ui: 'Outfit, Inter, system-ui, -apple-system, sans-serif',
+    mono: 'JetBrains Mono, Fira Code, SFMono-Regular, Consolas, monospace',
   }),
   stroke: Object.freeze({
     thin: 1.25,
@@ -48,8 +50,8 @@ export const SVG_THEME = Object.freeze({
     heavy: 2.5,
   }),
   radius: Object.freeze({
-    panel: 4,
-    badge: 3,
+    panel: 6,
+    badge: 4,
   }),
 });
 
@@ -71,7 +73,7 @@ const FONT_STACKS = Object.freeze({
 export function makeSvgTextStyle(selector = 'text') {
   const palette = SVG_THEME.palette;
   return `<defs><style>
-  ${selector} { fill: ${palette.text}; font-family: ${SVG_FONTS.uiCss}; letter-spacing: 0; }
+  ${selector} { fill: ${palette.text}; font-family: ${SVG_FONTS.uiCss}; letter-spacing: -0.01em; }
 </style></defs>`;
 }
 

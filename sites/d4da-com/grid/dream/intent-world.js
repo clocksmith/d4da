@@ -179,29 +179,10 @@ function stageObjectResolution(ctx) {
     matches: ctx.matches,
     objects: ctx.objects,
     semanticHints: ctx.matched.modelRanks,
-    dopplerHints: ctx.dopplerHints,
   });
   applySceneIntentContract(ctx.intentContract, ctx);
   reconcileFeatures(ctx.features, ctx.lower);
   inferWorldDefaults(ctx);
-
-  const negated = ctx.intentContract?.negatedTerms || [];
-  if (negated.length) {
-    ctx.objects = ctx.objects.filter((obj) => {
-      const kind = String(obj.kind || '').toLowerCase();
-      const phrase = String(obj.phrase || '').toLowerCase();
-      const isNegated = negated.some(term => kind.includes(term) || phrase.includes(term));
-      if (isNegated) {
-        ctx.stageRecorder.record('object_negation', {
-          rejectedKind: obj.kind,
-          reason: `negated term matched: ${negated.join(', ')}`
-        });
-        return false;
-      }
-      return true;
-    });
-  }
-
   ctx.compositionFramePlan = buildCompositionFrames({
     intentText: ctx.text,
     intentState: ctx.intentState,
@@ -223,8 +204,6 @@ function stageObjectResolution(ctx) {
 }
 
 function stageRelationAndSpatialSolve(ctx) {
-  resolveBiomeContradictions(ctx.biomeVotes);
-  resolveTimeContradictions(ctx.timeVotes);
   const biome = topVote(ctx.biomeVotes, 'forest');
   const time = topVote(ctx.timeVotes, 'noon');
   const secondaryBiome = detectSecondaryBiome(ctx.text, biome);
@@ -763,12 +742,7 @@ function inferModifiers(context) {
 function compactObjects(objects) {
   const out = [];
   const seen = new Map();
-  const hasSpecific = objects.some(o => o.kind !== 'object' && o.kind !== 'building' && o.kind !== 'structure' && o.kind !== 'prop');
-
   for (const obj of objects) {
-    if (hasSpecific && (obj.kind === 'object' || obj.kind === 'building' || obj.kind === 'structure' || obj.kind === 'prop')) {
-      continue;
-    }
     const key = `${obj.kind}:${normalizedAssemblyKey(obj)}:${obj.color || ''}:${obj.modifiers.join(',')}`;
     if (seen.has(key)) {
       const existing = seen.get(key);
@@ -1428,55 +1402,4 @@ function allowOutdoorScatter(biome, matches, lower) {
   if (/\bfloating\s+above\b/.test(lower) && matches.length <= 3) return false;
   if (/\bgiant\b/.test(lower) && matches.length <= 3) return false;
   return true;
-}
-
-const BIOME_CONTRADICTIONS = [
-  ['desert', 'underwater'],
-  ['desert', 'snow'],
-  ['room', 'forest'],
-  ['room', 'desert'],
-  ['room', 'mountain'],
-  ['void', 'city'],
-  ['void', 'forest'],
-  ['underwater', 'desert'],
-  ['underwater', 'snow']
-];
-
-function resolveBiomeContradictions(votes) {
-  for (const [b1, b2] of BIOME_CONTRADICTIONS) {
-    if (votes.has(b1) && votes.has(b2)) {
-      const v1 = votes.get(b1);
-      const v2 = votes.get(b2);
-      if (v1.score >= v2.score) {
-        v2.score = 0;
-        v2.reasons.push(`contradiction with ${b1}`);
-      } else {
-        v1.score = 0;
-        v1.reasons.push(`contradiction with ${b2}`);
-      }
-    }
-  }
-}
-
-const TIME_CONTRADICTIONS = [
-  ['noon', 'midnight'],
-  ['noon', 'night'],
-  ['dawn', 'dusk'],
-  ['dawn', 'midnight']
-];
-
-function resolveTimeContradictions(votes) {
-  for (const [t1, t2] of TIME_CONTRADICTIONS) {
-    if (votes.has(t1) && votes.has(t2)) {
-      const v1 = votes.get(t1);
-      const v2 = votes.get(t2);
-      if (v1.score >= v2.score) {
-        v2.score = 0;
-        v2.reasons.push(`contradiction with ${t1}`);
-      } else {
-        v1.score = 0;
-        v1.reasons.push(`contradiction with ${t2}`);
-      }
-    }
-  }
 }
