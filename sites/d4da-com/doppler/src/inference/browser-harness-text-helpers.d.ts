@@ -6,6 +6,11 @@ export declare function getDefaultEmbeddingSemanticFixtures(): {
   minPairAcc: number;
   pairMargin: number;
 };
+export declare function getDefaultRerankSemanticFixtures(): {
+  cases: Array<Record<string, unknown>>;
+  minPairAcc: number;
+  minScoreMargin: number;
+};
 export declare function resolveBenchmarkRunSettings(
   runtimeConfig: Record<string, unknown>,
   source?: Record<string, unknown> | null
@@ -18,7 +23,64 @@ export declare function resolveBenchmarkRunSettings(
   sampling: Record<string, unknown>;
   seed?: number;
 };
+export declare function normalizeDecodeRecordOpLabels(
+  value: unknown
+): Record<string, number> | null;
+export declare function buildDecodeRecordTopOps(
+  labelCounts: unknown,
+  totalOps?: number | null,
+  limit?: number
+): Array<{
+  label: string;
+  count: number;
+  shareOfOps: number | null;
+}>;
+export declare function groupDecodeRecordOpLabels(
+  labelCounts: unknown
+): Record<string, number> | null;
+export declare function buildDecodeRecordTopOpGroups(
+  labelCounts: unknown,
+  totalOps?: number | null,
+  limit?: number
+): Array<{
+  label: string;
+  count: number;
+  shareOfOps: number | null;
+}>;
+export declare function normalizeUniformCacheStats(value: unknown): {
+  hits?: number;
+  misses?: number;
+  totalLookups?: number;
+  hitRateRatio?: number;
+  hitRate?: string;
+  evictions?: number;
+  currentSize?: number;
+  pendingDestruction?: number;
+} | null;
 export declare function runEmbeddingSemanticChecks(
+  pipeline: Record<string, unknown>,
+  options?: Record<string, unknown> | null
+): Promise<Record<string, unknown>>;
+export declare function resolveRerankScoringConfig(
+  pipeline: Record<string, unknown>
+): Record<string, unknown>;
+export declare function formatRerankPrompt(
+  query: string,
+  document: string,
+  scoringConfig: Record<string, unknown>
+): string;
+export declare function scoreRerankDocument(
+  pipeline: Record<string, unknown>,
+  query: string,
+  document: string,
+  scoringConfig?: Record<string, unknown> | null
+): Promise<Record<string, unknown>>;
+export declare function runRerank(
+  pipeline: Record<string, unknown>,
+  runtimeConfig: Record<string, unknown>,
+  runOverrides?: Record<string, unknown> | null
+): Promise<Record<string, unknown>>;
+export declare function runRerankSemanticChecks(
   pipeline: Record<string, unknown>,
   options?: Record<string, unknown> | null
 ): Promise<Record<string, unknown>>;

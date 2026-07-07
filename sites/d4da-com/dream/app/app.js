@@ -10,7 +10,12 @@ import { verifyAgainstLog } from "../core/audit/replay.js";
 import { sha256HexJSON } from "../core/util/hash.js";
 import { bytesToBase64 } from "../core/util/base64.js";
 import { MemoryBlobStore } from "../core/storage/memory-blob-store.js";
-import { DREAM_PIPELINE_STAGE_ORDER, encodeIntent } from "../core/runtime/engine.js";
+import {
+  DREAM_PIPELINE_STAGE_ORDER,
+  encodeIntent,
+  runDream,
+  runDreamPipeline
+} from "../core/runtime/engine.js";
 import {
   buildSituationFrame,
   detectOpportunities,
@@ -127,7 +132,6 @@ import {
   DREAM_DEFAULT_PIPELINE_CONFIG,
   pipelineConfigStage
 } from "../core/runtime/pipeline-config.js";
-import { runPlasma, DREAM_AS_PLASMA_PROFILE_ID } from "../adapters/plasma/runtime.js";
 import { runIntent } from "../core/runtime/session.js";
 import { composeFromPriors } from "../core/runtime/compose-from-priors.js";
 import { renderWithBackend } from "../core/runtime/renderer-backends.js";
@@ -334,7 +338,6 @@ const URL_PROMPT_PARAM = "prompt";
 const URL_AUTO_LOAD_MODEL_PARAM = "auto_load_model";
 const URL_STAGE_BACKEND_PARAM = "stage_backend";
 const URL_AUTO_STAGE_PROVIDERS_PARAM = "auto_stage_providers";
-const URL_RUNTIME_PROFILE_PARAM = "runtime_profile";
 const URL_REPLAY_ARTIFACT_PARAM = "replay_artifact";
 const URL_RENDER_BACKEND_PARAM = "render_backend";
 const URL_REVIEW_MODE_PARAM = "review_mode";
@@ -897,7 +900,7 @@ if (typeof document !== "undefined") {
 // commitCheck promotes the speculative receipt to scope=committed and the
 // dispatcher executes effects directly. Returns null when speculation hasn't
 // finished or commitCheck rejects, so the caller falls through to the
-// existing runPlasma path.
+// normal Dream runtime path.
 async function attemptSpeculationReuse({ revisionEntry, policy, envCaps, makeHandlers }) {
   if (!revisionEntry) return null;
   const draft = BEST_DRAFT_STORE.current(revisionEntry.sessionId);
@@ -1398,12 +1401,7 @@ async function assertIphRolloutGates() {
 }
 
 function parseUrlRuntimeConfig() {
-  const params = new URLSearchParams(location.search);
-  const runtimeProfile = String(params.get(URL_RUNTIME_PROFILE_PARAM) || "").trim();
-  return {
-    mode: "plasma",
-    profile: runtimeProfile || DREAM_AS_PLASMA_PROFILE_ID
-  };
+  return { mode: "dream" };
 }
 
 function getInjectedStageProviders() {
@@ -4888,14 +4886,14 @@ async function runOnce() {
     }
     LIVE_SELECTION_RUN_ID += 1;
 
-    const plasmaRuntime = parseUrlRuntimeConfig();
+    const runtimeConfig = parseUrlRuntimeConfig();
     state.abort = false;
     ui.run.disabled = true;
     ui.runOfflinePack.disabled = true;
     ui.importPack.disabled = true;
     if (ui.replayArtifact) ui.replayArtifact.disabled = true;
     ui.stop.disabled = false;
-    ui.status.textContent = `running… (${plasmaRuntime.mode})`;
+    ui.status.textContent = `running… (${runtimeConfig.mode})`;
     ui.boundaryText.textContent = "—";
     ui.outcomesText.textContent = "—";
     ui.auditText.textContent = "—";
@@ -4946,7 +4944,7 @@ async function runOnce() {
       intentText: typedIntentText,
       nowIso,
       composeEngine,
-      runtimeMode: plasmaRuntime.mode,
+      runtimeMode: runtimeConfig.mode,
       pipelineRange
     };
     const authTokenResolver = configuredAuthTokenResolver();
@@ -5103,7 +5101,7 @@ async function runOnce() {
       await ensureDiffusionComposeProviderLoaded();
     }
 
-    ui.status.textContent = `running… (${plasmaRuntime.mode})`;
+    ui.status.textContent = `running… (${runtimeConfig.mode})`;
     const assetsReadyAt = monotonicNowMs();
 
     const runArgs = {
@@ -5185,7 +5183,7 @@ async function runOnce() {
     // Phase 1.5: append the final IntentRevision for the commit clock and
     // build a binding so runIntent promotes the receipt to scope: "committed".
     // Pipeline-range runs (which bypass runIntent) are exempt — binding only
-    // applies to full-plasma runs. Phase 4: include the personal-prior hash
+    // applies to full Dream runs. Phase 4: include the personal-prior hash
     // so user-conditioned revisions are bound by commitCheck.
     const commitUserPriorHash = await ensureUserPriorHash();
     const commitRevisionEntry = pipelineRange ? null : appendIntentRevisionFromInput({
@@ -5200,7 +5198,7 @@ async function runOnce() {
       ? { revisionEntry: commitRevisionEntry, envCaps: runArgs.envCaps }
       : null;
     // T0 reuse: if the typing-clock controller already finished speculation
-    // for this revision, commitCheck + dispatch directly and skip runPlasma.
+    // for this revision, commitCheck + dispatch directly and skip the engine run.
     if (commitRevisionEntry && !pipelineRange) {
       const t0StartedAt = monotonicNowMs();
       const t0LaneCompletion = summarizeLaneCompletion(BEST_DRAFT_STORE.current(DREAM_SESSION_ID));
@@ -5260,7 +5258,7 @@ async function runOnce() {
           return;
         }
       } catch (err) {
-        console?.warn?.("speculation_reuse path failed; falling through to runPlasma:", err?.message || err);
+        console?.warn?.("speculation_reuse path failed; falling through to runDream:", err?.message || err);
       }
     }
 
@@ -5271,19 +5269,16 @@ async function runOnce() {
     const laneCompletion = summarizeLaneCompletion(BEST_DRAFT_STORE.current(DREAM_SESSION_ID));
     const commitStartedAt = monotonicNowMs();
 
-    const resultPromise = runPlasma({
-      ...runArgs,
-      profile: plasmaRuntime.profile,
-      pipeline: pipelineRange,
-      pipelineInput,
-      ...(intentRevisionBinding ? { intentRevisionBinding } : {}),
-      runtimeContext: {
-        meshId: `mesh://dream/${location.origin}`,
-        runId,
-        globalStep: 0,
-        maxSteps: Math.max(16, Math.min(64, Math.floor(maxSteps || 28)))
-      }
-    });
+    const resultPromise = pipelineRange
+      ? runDreamPipeline({
+        ...runArgs,
+        pipeline: pipelineRange,
+        pipelineInput
+      })
+      : runDream({
+        ...runArgs,
+        ...(intentRevisionBinding ? { intentRevisionBinding } : {})
+      });
 
     const result = await resultPromise.catch((e) => {
       if (String(e?.message || "").includes("aborted")) return { aborted: true };
@@ -5312,7 +5307,7 @@ async function runOnce() {
       ui.pipelineTimelineText.textContent = JSON.stringify(
         {
           summary: {
-            runtime: plasmaRuntime.mode,
+            runtime: runtimeConfig.mode,
             decision: "aborted"
           },
           stages: []
@@ -5335,7 +5330,7 @@ async function runOnce() {
         intentText,
         pipelineRange,
         composeEngine,
-        runtimeMode: plasmaRuntime.mode,
+        runtimeMode: runtimeConfig.mode,
         policy
       }),
       null,
@@ -5379,8 +5374,7 @@ async function runOnce() {
           commitInfo: result?.commitInfo || null,
           eg: result?.eg || null,
           outcomes: result?.outcomes || null,
-          uiGraphs: result?.uiGraphs || null,
-          plasma: result?.plasma || null
+          uiGraphs: result?.uiGraphs || null
         },
         null,
         2
@@ -5406,8 +5400,7 @@ async function runOnce() {
           policy,
           segment: pipelineSegment,
           provenance: summarizeAuditSegment(pipelineSegment),
-          replay: pipelineReplay,
-          plasma: result?.plasma || null
+          replay: pipelineReplay
         },
         null,
         2
@@ -5449,7 +5442,7 @@ async function runOnce() {
         ui.uiGraphDebugText.textContent = JSON.stringify(result?.composition || null, null, 2);
       }
 
-      ui.status.textContent = `pipeline complete (${pipelineRange.startStage}->${endStage}, engine=${composeEngine}, runtime=${plasmaRuntime.mode})`;
+      ui.status.textContent = `pipeline complete (${pipelineRange.startStage}->${endStage}, engine=${composeEngine}, runtime=${runtimeConfig.mode})`;
       captureReviewRunSnapshot({
         source: "pipeline_range",
         ...reviewContext,
@@ -5543,7 +5536,7 @@ async function runOnce() {
     }
 
     if (result.decision.kind === "reject") {
-      ui.status.textContent = `rejected (trace, runtime=${plasmaRuntime.mode})`;
+      ui.status.textContent = `rejected (trace, runtime=${runtimeConfig.mode})`;
       ui.uiGraphDebugText.textContent = JSON.stringify(result?.committedCG ?? null, null, 2);
       renderFridayPanelsFromCG(result?.committedCG || null);
       const traceSummary = summarizeTrace(result.trace);
@@ -5601,7 +5594,6 @@ async function runOnce() {
         repairs: result.repairs || [],
         outcomes: result.outcomes,
         hydratedCG: result.hydratedCG,
-        plasma: result?.plasma || null,
         // demo-only: show stored KV entries when using the memory store fallback
         memoryStore: kv?.map ? Object.fromEntries(kv.map.entries()) : null,
         fixtureResponseHashes: fixtureHashes
@@ -5630,7 +5622,6 @@ async function runOnce() {
         freezeReason: result.commitInfo?.freezeReason || null,
         repairs: result.repairs || [],
         provenance: summarizeAuditSegment(segment),
-        plasma: result?.plasma || null,
         replay: verify
       },
       null,
@@ -5638,7 +5629,7 @@ async function runOnce() {
     );
 
     const compositionMode = result?.composition?.mode ? String(result.composition.mode) : "compose";
-    ui.status.textContent = `accepted (engine=${composeEngine}, composition=${compositionMode}, runtime=${plasmaRuntime.mode}) + dispatched`;
+    ui.status.textContent = `accepted (engine=${composeEngine}, composition=${compositionMode}, runtime=${runtimeConfig.mode}) + dispatched`;
 
     await renderCommittedUI({
       cg: result.hydratedCG,

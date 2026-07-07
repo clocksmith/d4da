@@ -1,7 +1,7 @@
 {
   "version": 1,
   "lifecycleSchemaVersion": 1,
-  "updatedAt": "2026-06-15",
+  "updatedAt": "2026-07-05",
   "models": [
     {
       "modelId": "gemma-3-270m-it-q4k-ehf16-af32",
@@ -51,9 +51,9 @@
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-03-20",
-          "source": "manual-review",
-          "notes": "Browser/WebGPU on Apple M3 and Node/WebGPU on AMD RDNA-3 re-verified through 2026-03-20 with deterministic greedy decoding. Produces coherent sky-color answers on simple prompts. The lm_head_prefill phase-drop bug was the one confirmed runtime defect (now fixed and regression-covered). Remaining factual drift on harder prompts is a model-capacity limitation, not a runtime bug.",
+          "lastVerifiedAt": "2026-06-24",
+          "source": "runtime-verify",
+          "notes": "Browser/WebGPU quickstart smoke is package-visible at reports/release-claims/gemma-3-270m-it-q4k-ehf16-af32/2026-06-24T01-11-24.275Z.json. The report produced a coherent sky-color answer, stopReason=stop-token, executionContractOk=true, and decodeTokensPerSec > 0.",
           "contracts": {
             "executionContractOk": true
           }
@@ -65,9 +65,76 @@
           "dtype": "q4f16"
         }
       },
+      "benchmarkEvidence": {
+        "status": "benchmark-selected",
+        "localClaimLaneId": "gemma-3-270m-it-q4k-rdrr",
+        "runtimeReport": "reports/release-claims/gemma-3-270m-it-q4k-ehf16-af32/2026-06-24T01-11-24.275Z.json",
+        "compareResult": "benchmarks/vendors/results/compare_20260627T200811.json",
+        "summarySvg": "benchmarks/vendors/results/gemma-3-270m-it-q4k-rdrr-browser-p512-d128-t0-k1-strix-halo-20260627T200811.svg"
+      },
       "sourceCheckpointId": "google/gemma-3-270m-it",
       "weightPackId": "gemma-3-270m-it-q4k-ehf16-af32-wp-catalog-v1",
       "manifestVariantId": "gemma-3-270m-it-q4k-ehf16-af32-mv-exec-v1",
+      "artifactCompleteness": "complete",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": false
+    },
+    {
+      "modelId": "gemma-3-270m-it-f16-af32",
+      "family": "gemma3",
+      "label": "Gemma 3 270M Instruct (F16/F32a)",
+      "description": "Gemma 3 270M text model. F16 weights, F16 embeddings/head, F32 accumulation.",
+      "modes": [
+        "text",
+        "vision"
+      ],
+      "aliases": [
+        "gemma-3-270m-it-f16",
+        "gemma-3-270m-it-f16-hf16",
+        "gemma-3-270m-it-f16-hf16-f32"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": null,
+        "path": "models/gemma-3-270m-it-f16-af32"
+      },
+      "baseUrl": null,
+      "quickstart": false,
+      "sizeBytes": 540000000,
+      "recommended": false,
+      "sortOrder": 9,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": false
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-06-29",
+          "source": "runtime-verify",
+          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-3-270m-it-f16-af32/2026-06-29T22-02-14.821Z.json. The report produced the coherent answer \"The sky is blue.\", stopReason=stop-token, executionContractOk=true, and decodeTokensPerSec > 0.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
+      },
+      "sourceCheckpointId": "google/gemma-3-270m-it",
+      "weightPackId": "gemma-3-270m-it-f16-af32-wp-catalog-v1",
+      "manifestVariantId": "gemma-3-270m-it-f16-af32-mv-exec-v1",
       "artifactCompleteness": "complete",
       "runtimePromotionState": "manifest-owned",
       "weightsRefAllowed": false
@@ -116,18 +183,18 @@
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-04-04",
+          "lastVerifiedAt": "2026-06-24",
           "source": "runtime-verify",
           "contracts": {
             "executionContractOk": true
           },
-          "notes": "Sentence-transformers embedding postprocessor is included in the artifact. Node/WebGPU on AMD RDNA-3 re-verified on 2026-04-04 after refreshing the manifest-owned execution-v1 session baseline and embedding postprocessor stamp. Produced finite 768-dim unit-norm embeddings and matched the local 20 retrieval / 14 pair semantic suite thresholds (0.95 retrieval, 0.6429 pair). Republished to HF 2026-04-04."
+          "notes": "Node/WebGPU embedding verification is package-visible at reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-06-24T01-42-03.814Z.json. The report produced finite 768-dimensional unit-norm embeddings and passed the semantic retrieval/pair suite thresholds. Registry verification uses profiles/vector-stability so the manifest-owned f32 KV-cache contract is preserved."
         }
       },
       "vendorBenchmark": {
         "transformersjs": {
           "repoId": "onnx-community/embeddinggemma-300m-ONNX",
-          "dtype": "q4f16"
+          "dtype": "q4"
         }
       },
       "sourceCheckpointId": "google/embeddinggemma-300m",
@@ -182,9 +249,9 @@
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-04-13",
+          "lastVerifiedAt": "2026-06-24",
           "source": "runtime-verify",
-          "notes": "Node/WebGPU on Apple M3 re-verified on 2026-04-13 after syncing the refreshed manifest-owned session baseline and republishing the hosted artifact. Produces coherent sky-color output on the execution-inline Q4K path, and the hosted manifest now matches the refreshed local artifact. Earlier browser verification remains from the 2026-03-20 review cycle.",
+          "notes": "Node/WebGPU quickstart smoke is package-visible at reports/release-claims/gemma-3-1b-it-q4k-ehf16-af32/2026-06-24T01-23-10.494Z.json. The report produced coherent text, executionContractOk=true, and decodeTokensPerSec > 0.",
           "contracts": {
             "executionContractOk": true
           }
@@ -245,13 +312,12 @@
         "tested": {
           "suite": "inference",
           "surface": [
-            "browser",
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-04-21",
-          "source": "vendor-compare",
-          "notes": "Browser/WebGPU on AMD Strix Halo / Radeon 8060S re-verified 2026-04-21 with compare-owned Gemma 4 prompt rendering. Compare receipt benchmarks/vendors/results/compare_20260421T001902.json shows valid non-empty output and Doppler decode throughput ahead of the paired Transformers.js ONNX/q4f16 runner on warm OPFS (15.49 vs 10.58 tok/s), but exact generated text still mismatches TJS, so this is performance evidence rather than correctness-parity evidence. Apple M3 / Node WebGPU darwin execution contract pass remains from reports/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-18T19-17-45.997Z.json. Full artifact republished to HF 2026-04-21 at revision 2070777c77047d54e6eae105f6dcb1891cf6f21a.",
+          "lastVerifiedAt": "2026-04-18",
+          "source": "runtime-verify",
+          "notes": "Package-visible runtime evidence is staged at reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af32/2026-04-18T19-17-45.997Z.json. Browser and Electron remain unverified in the Gemma 4 target matrix until same-surface runtime receipts are promoted.",
           "contracts": {
             "executionContractOk": true
           }
@@ -310,15 +376,14 @@
           "tested": "verified"
         },
         "tested": {
-          "suite": "debug",
+          "suite": "inference",
           "surface": [
-            "browser",
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-04-20",
-          "source": "vendor-compare",
-          "notes": "Browser/WebGPU on AMD Strix Halo / Radeon 8060S re-verified 2026-04-20 with release decode cadence. Compare receipts benchmarks/vendors/results/compare_20260420T162233.json (t=0 greedy) and benchmarks/vendors/results/compare_20260420T163016.json (t=1 topK50) show Doppler decode throughput ahead of the paired Transformers.js ONNX/q4f16 runner on warm OPFS. Node/WebGPU on AMD RDNA-3 was previously verified from the repo-local INT4 PLE artifact with deterministic greedy text smokes. Direct LiteRT .task source still loads but remains numerically wrong.",
+          "lastVerifiedAt": "2026-04-22",
+          "source": "runtime-verify",
+          "notes": "Committed program-bundle reference reports/program-bundles/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/2026-04-22T18-09-10.471Z.reference.json decodes the sky prompt to blue with executionContractOk=true. Browser and Electron remain unverified in the Gemma 4 target matrix until same-surface runtime receipts are promoted.",
           "contracts": {
             "executionContractOk": true,
             "layerPatternContractOk": true
@@ -355,6 +420,11 @@
       "artifact": {
         "format": "rdrr"
       },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": null,
+        "path": "models/gemma-4-e2b-it-q4k-ehf16-af16-int4ple"
+      },
       "baseUrl": null,
       "quickstart": false,
       "demoVisible": false,
@@ -376,13 +446,12 @@
         "tested": {
           "suite": "inference",
           "surface": [
-            "browser",
             "node"
           ],
           "result": "pass",
           "lastVerifiedAt": "2026-05-07",
           "source": "manifest-variant-identity",
-          "notes": "Manifest-only f16 activation sibling over the verified Gemma 4 E2B INT4 PLE weight pack. The demo preflights execution-v1 capability rules and uses the AF32 primary when this lane is rejected, including the Apple Metal fused-q4k/f16 NaN guard.",
+          "notes": "F16 activation sibling over the verified Gemma 4 E2B INT4 PLE weight pack. Package-visible runtime evidence is staged at reports/release-claims/gemma-4-e2b-it-q4k-ehf16-af16-int4ple/2026-05-07T20-15-34.710Z.json; Apple Metal capability resolution still fails closed to the AF32 primary when this lane is incompatible.",
           "contracts": {
             "executionContractOk": true
           }
@@ -411,7 +480,11 @@
       "artifact": {
         "format": "rdrr"
       },
-      "hf": null,
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": null,
+        "path": "models/gemma-4-12b-it-text-q4k-ehf16-af32"
+      },
       "baseUrl": null,
       "quickstart": false,
       "demoVisible": false,
@@ -425,12 +498,24 @@
           "hf": false
         },
         "status": {
-          "runtime": "experimental",
+          "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "none"
+          "tested": "verified"
         },
-        "tested": null
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-06-29",
+          "source": "runtime-verify",
+          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af32/2026-06-29T22-13-57.102Z.json. The safe-single report produced a coherent sky-color answer, stopReason=max-tokens, executionContractOk=true, and decodeTokensPerSec > 0.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
       },
       "vendorBenchmark": null,
       "sourceCheckpointId": "google/gemma-4-12B-it",
@@ -455,7 +540,11 @@
       "artifact": {
         "format": "rdrr"
       },
-      "hf": null,
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": null,
+        "path": "models/gemma-4-12b-it-text-q4k-ehf16-af16"
+      },
       "baseUrl": null,
       "quickstart": false,
       "demoVisible": false,
@@ -469,12 +558,24 @@
           "hf": false
         },
         "status": {
-          "runtime": "experimental",
+          "runtime": "active",
           "conversion": "ready",
           "demo": "none",
-          "tested": "none"
+          "tested": "verified"
         },
-        "tested": null
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-06-29",
+          "source": "runtime-verify",
+          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-4-12b-it-text-q4k-ehf16-af16/2026-06-29T22-14-43.963Z.json. The f16 activation safe-single report produced a coherent sky-color answer, stopReason=max-tokens, executionContractOk=true, and decodeTokensPerSec > 0.",
+          "contracts": {
+            "executionContractOk": true
+          }
+        }
       },
       "vendorBenchmark": null,
       "sourceCheckpointId": "google/gemma-4-12B-it",
@@ -502,8 +603,8 @@
       },
       "hf": {
         "repoId": "Clocksmith/rdrr",
-        "path": "models/gemma-4-12b-it-text-w4a16-ct-ehf16-af16",
-        "revision": "21476587d77976ed3dd9859ba8baf97b66e9a327"
+        "revision": null,
+        "path": "models/gemma-4-12b-it-text-w4a16-ct-ehf16-af16"
       },
       "baseUrl": null,
       "quickstart": false,
@@ -515,7 +616,7 @@
         "availability": {
           "curated": false,
           "local": true,
-          "hf": true
+          "hf": false
         },
         "status": {
           "runtime": "active",
@@ -529,9 +630,9 @@
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-06-08",
+          "lastVerifiedAt": "2026-06-29",
           "source": "runtime-verify",
-          "notes": "Node/WebGPU verified from /home/x/models/rdrr/gemma-4-12b-it-text-w4a16-ct-ehf16-af16 with deterministic greedy output. Report reports/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-08T22-33-51.728Z.json produced coherent text, executionContractOk=true, manifest-owned decodeBatchSize=8/readbackInterval=8, and batched decode only with 2 batched forward calls and 0 unbatched calls.",
+          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-4-12b-it-text-w4a16-ct-ehf16-af16/2026-06-29T22-04-29.156Z.json. The report produced a coherent sky-color answer, stopReason=max-tokens, executionContractOk=true, and decodeTokensPerSec > 0.",
           "contracts": {
             "executionContractOk": true
           }
@@ -576,24 +677,12 @@
           "hf": false
         },
         "status": {
-          "runtime": "active",
+          "runtime": "experimental",
           "conversion": "ready",
           "demo": "none",
-          "tested": "verified"
+          "tested": "none"
         },
-        "tested": {
-          "suite": "inference",
-          "surface": [
-            "node"
-          ],
-          "result": "pass",
-          "lastVerifiedAt": "2026-06-12",
-          "source": "runtime-verify",
-          "notes": "Node/WebGPU on AMD RDNA-3 verified with DiffusionGemma compact denoising and throughput profile runs. Reports include reports/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/2026-06-12T07-45-58.680Z.json for deterministic topk-readback output and reports/diffusiongemma-26b-a4b-it-q4k-ehf16-af16/2026-06-12T07-56-00.089Z.json for the profile-driven 64-token canvas benchmark.",
-          "contracts": {
-            "executionContractOk": true
-          }
-        }
+        "tested": null
       },
       "vendorBenchmark": null,
       "sourceCheckpointId": "google/diffusiongemma-26B-A4B-it",
@@ -620,7 +709,7 @@
       },
       "hf": {
         "repoId": "Clocksmith/rdrr",
-        "revision": "6d0914e3d0fef18b1aa12607bc963d700feed02c",
+        "revision": null,
         "path": "models/gemma-4-31b-it-text-q4k-ehf16-af32"
       },
       "baseUrl": null,
@@ -638,7 +727,7 @@
         "availability": {
           "curated": false,
           "local": true,
-          "hf": true
+          "hf": false
         },
         "status": {
           "runtime": "active",
@@ -649,13 +738,12 @@
         "tested": {
           "suite": "inference",
           "surface": [
-            "browser",
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-04-29",
-          "source": "f16-lane-weight-pack-primary",
-          "notes": "Complete Q4K weight pack is the hosted primary for the Gemma 4 31B f16 demo lane. The visible demo card prefers the f16 sibling on f16/subgroup-capable GPUs and uses this complete primary lane otherwise.",
+          "lastVerifiedAt": "2026-06-29",
+          "source": "runtime-verify",
+          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af32/2026-06-29T22-07-45.149Z.json. The safe single-token report produced the coherent completion \"blue\", stopReason=stop-token, executionContractOk=true, and decodeTokensPerSec > 0.",
           "contracts": {
             "executionContractOk": true
           }
@@ -686,7 +774,7 @@
       },
       "hf": {
         "repoId": "Clocksmith/rdrr",
-        "revision": "e6f36589da5f860d9da9b10efdc945434f1f1be2",
+        "revision": null,
         "path": "models/gemma-4-31b-it-text-q4k-ehf16-af16"
       },
       "baseUrl": null,
@@ -699,7 +787,7 @@
         "availability": {
           "curated": false,
           "local": true,
-          "hf": true
+          "hf": false
         },
         "status": {
           "runtime": "active",
@@ -710,13 +798,12 @@
         "tested": {
           "suite": "inference",
           "surface": [
-            "browser",
             "node"
           ],
           "result": "pass",
-          "lastVerifiedAt": "2026-04-29",
-          "source": "browser-node-webgpu-smoke",
-          "notes": "Browser/WebGPU report reports/gemma-4-31b-it-text-q4k-ehf16-af16/2026-04-29T17-25-41.735Z.json and program-bundle references both decode the sky prompt to blue with f16 compute.",
+          "lastVerifiedAt": "2026-06-29",
+          "source": "runtime-verify",
+          "notes": "Node/WebGPU verification is package-visible at reports/release-claims/gemma-4-31b-it-text-q4k-ehf16-af16/2026-06-29T22-09-42.445Z.json. The f16 activation report produced the coherent completion \"blue\", stopReason=stop-token, executionContractOk=true, and decodeTokensPerSec > 0.",
           "contracts": {
             "executionContractOk": true
           }
@@ -797,6 +884,292 @@
       "weightsRefAllowed": false
     },
     {
+      "modelId": "qwen-3-embedding-0-6b-q4k-ehf16-af32",
+      "family": "qwen3",
+      "label": "Qwen3 Embedding 0.6B (Q4K/F32a)",
+      "description": "Qwen3 0.6B SentenceTransformers embedding target with manifest-owned last-token pooling, prompt inclusion, and L2 normalization. Node/WebGPU verification passes semantic retrieval and pair thresholds; the local compare lane cites the Transformers.js ONNX WebGPU baseline.",
+      "modes": [
+        "embedding"
+      ],
+      "aliases": [
+        "qwen3-embedding-0.6b",
+        "qwen3-embedding-0-6b",
+        "Qwen/Qwen3-Embedding-0.6B"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "049000f49325dca7db2ed2c9de2c8881bd0f4603",
+        "path": "models/qwen-3-embedding-0-6b-q4k-ehf16-af32"
+      },
+      "baseUrl": null,
+      "quickstart": false,
+      "demoVisible": false,
+      "sizeBytes": 1191586416,
+      "recommended": false,
+      "sortOrder": 19,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "embedding",
+          "surface": [
+            "browser",
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-07-05",
+          "source": "runtime-verify",
+          "contracts": {
+            "executionContractOk": true
+          },
+          "notes": "Fresh hosted registry verify receipts pass on node (reports/release-claims/qwen-3-embedding-0-6b-q4k-ehf16-af32/2026-07-05T16-24-38.048Z.node.json) and browser (reports/release-claims/qwen-3-embedding-0-6b-q4k-ehf16-af32/2026-07-05T16-26-35.664Z.browser.json). Semantic retrieval top-1 accuracy 0.90, semantic pair accuracy 0.7143, finite ratio 1.0, 1024-dimensional unit-norm embeddings. Fresh speed evidence: node embeddingMs 144.14, browser embeddingMs 184.70, and local comparable benchmark benchmarks/vendors/results/embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260705T152659.json (Doppler medianEmbeddingMs 67.60; Transformers.js q4f16 medianEmbeddingMs 155.68; correctnessOk true)."
+        }
+      },
+      "verify": {
+        "workload": "embedding",
+        "runtimeConfig": {
+          "inference": {
+            "prompt": "A small red cube rests on a wooden table beside a blue sphere."
+          }
+        }
+      },
+      "vendorBenchmark": {
+        "transformersjs": {
+          "repoId": "onnx-community/Qwen3-Embedding-0.6B-ONNX",
+          "dtype": "q4f16"
+        }
+      },
+      "sourceCheckpointId": "Qwen/Qwen3-Embedding-0.6B",
+      "weightPackId": "qwen-3-embedding-0-6b-q4k-ehf16-af32-wp-catalog-v1",
+      "manifestVariantId": "qwen-3-embedding-0-6b-q4k-ehf16-af32-mv-exec-v1",
+      "artifactCompleteness": "complete",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": false
+    },
+    {
+      "modelId": "qwen-3-reranker-0-6b-q4k-ehf16-af32",
+      "family": "qwen3",
+      "label": "Qwen3 Reranker 0.6B (Q4K/F32a)",
+      "description": "Qwen3 0.6B SentenceTransformers CrossEncoder reranker target with Q4K attention, F16 MLP projections, and manifest-owned true-logit scoring. The local lane passes semantic rerank verification and benchmark checks; HF publication remains disabled until explicit promotion.",
+      "modes": [
+        "rerank"
+      ],
+      "aliases": [
+        "qwen3-reranker-0.6b-q4k",
+        "qwen3-reranker-0-6b-q4k",
+        "Qwen/Qwen3-Reranker-0.6B:q4k"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "f86fe245b9bbc275cd69af46b1d45d47ea685a55",
+        "path": "models/qwen-3-reranker-0-6b-q4k-ehf16-af32"
+      },
+      "baseUrl": null,
+      "quickstart": false,
+      "demoVisible": false,
+      "sizeBytes": 938321920,
+      "recommended": false,
+      "sortOrder": 19.1,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "rerank",
+          "surface": [
+            "browser",
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-07-05",
+          "source": "runtime-verify",
+          "contracts": {
+            "executionContractOk": true
+          },
+          "notes": "Fresh hosted registry verify receipts pass on node (reports/release-claims/qwen-3-reranker-0-6b-q4k-ehf16-af32/2026-07-05T16-28-17.169Z.node.json) and browser (reports/release-claims/qwen-3-reranker-0-6b-q4k-ehf16-af32/2026-07-05T16-30-58.312Z.browser.json). Semantic pair accuracy 1.0 (5/5) on both receipts, WebGPU query topDocumentIndex 0, rerankMs 1665.34 on node and 1797.80 in browser for the three-document smoke request. Speed evidence: reports/release-claims/qwen-3-reranker-0-6b-q4k-ehf16-af32/2026-07-04T18-43-20.530Z.bench.json (medianRerankMs 1546.27 for the same request). No external reranker competitor compare is claimed yet."
+        }
+      },
+      "verify": {
+        "workload": "rerank",
+        "runtimeConfig": {
+          "inference": {
+            "rerank": {
+              "query": "What API exposes GPU hardware for browser compute workloads?",
+              "documents": [
+                "WebGPU provides low-level access to graphics processors for compute workloads.",
+                "WebSocket provides full-duplex communication over TCP.",
+                "CSS grid arranges page layout rows and columns."
+              ]
+            }
+          }
+        }
+      },
+      "vendorBenchmark": null,
+      "sourceCheckpointId": "Qwen/Qwen3-Reranker-0.6B",
+      "weightPackId": "qwen-3-reranker-0-6b-q4k-ehf16-af32-wp-catalog-v2",
+      "manifestVariantId": "qwen-3-reranker-0-6b-q4k-ehf16-af32-mv-exec-v2",
+      "artifactCompleteness": "complete",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": false
+    },
+    {
+      "modelId": "qwen-3-reranker-0-6b-f16-af32",
+      "family": "qwen3",
+      "label": "Qwen3 Reranker 0.6B (F16/F32a)",
+      "description": "Qwen3 0.6B SentenceTransformers CrossEncoder reranker target with manifest-owned true/false token scoring. The F16 lane passes the semantic rerank suite and is the supported reranker variant for publication.",
+      "modes": [
+        "rerank"
+      ],
+      "aliases": [
+        "qwen3-reranker-0.6b",
+        "qwen3-reranker-0-6b",
+        "qwen3-reranker-0.6b-f16",
+        "Qwen/Qwen3-Reranker-0.6B"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "cc1fafff8cda609372b608cd92e487f6a2c32bc8",
+        "path": "models/qwen-3-reranker-0-6b-f16-af32"
+      },
+      "baseUrl": null,
+      "quickstart": false,
+      "demoVisible": false,
+      "sizeBytes": 1191553024,
+      "recommended": false,
+      "sortOrder": 19.2,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": true
+        },
+        "status": {
+          "runtime": "active",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "verified"
+        },
+        "tested": {
+          "suite": "rerank",
+          "surface": [
+            "node"
+          ],
+          "result": "pass",
+          "lastVerifiedAt": "2026-07-04",
+          "source": "runtime-verify",
+          "contracts": {
+            "executionContractOk": true
+          },
+          "notes": "Release evidence: reports/release-claims/qwen-3-reranker-0-6b-f16-af32/2026-07-04T02-00-00.000Z.json. Semantic pair accuracy 1.0 (5/5), WebGPU query topDocumentIndex 0, rerankMs 4057.56 for the three-document smoke request. No separate benchmark receipt is promoted for this f16 reranker lane."
+        }
+      },
+      "verify": {
+        "workload": "rerank",
+        "runtimeConfig": {
+          "inference": {
+            "rerank": {
+              "query": "What API exposes GPU hardware for browser compute workloads?",
+              "documents": [
+                "WebGPU provides low-level access to graphics processors for compute workloads.",
+                "WebSocket provides full-duplex communication over TCP.",
+                "CSS grid arranges page layout rows and columns."
+              ]
+            }
+          }
+        }
+      },
+      "vendorBenchmark": null,
+      "sourceCheckpointId": "Qwen/Qwen3-Reranker-0.6B",
+      "weightPackId": "qwen-3-reranker-0-6b-f16-af32-wp-catalog-v1",
+      "manifestVariantId": "qwen-3-reranker-0-6b-f16-af32-mv-exec-v1",
+      "artifactCompleteness": "complete",
+      "runtimePromotionState": "manifest-owned",
+      "weightsRefAllowed": false
+    },
+    {
+      "modelId": "minicpm4-0-5b-f16-af32",
+      "family": "minicpm",
+      "label": "MiniCPM4 0.5B (F16/F32a)",
+      "description": "MiniCPM4 0.5B text onboarding artifact. The manifest and shards are complete, but the deterministic smoke prompt produced incoherent text, so this lane is not a supported generation model yet.",
+      "modes": [
+        "text"
+      ],
+      "aliases": [
+        "minicpm4-0.5b",
+        "minicpm4-0-5b",
+        "openbmb/MiniCPM4-0.5B"
+      ],
+      "artifact": {
+        "format": "rdrr"
+      },
+      "hf": null,
+      "baseUrl": null,
+      "quickstart": false,
+      "demoVisible": false,
+      "sizeBytes": 867747840,
+      "recommended": false,
+      "sortOrder": 19.3,
+      "lifecycle": {
+        "availability": {
+          "curated": false,
+          "local": true,
+          "hf": false
+        },
+        "status": {
+          "runtime": "experimental",
+          "conversion": "ready",
+          "demo": "none",
+          "tested": "failed"
+        },
+        "tested": {
+          "suite": "inference",
+          "surface": [
+            "node"
+          ],
+          "result": "fail",
+          "lastVerifiedAt": "2026-07-04",
+          "source": "runtime-verify",
+          "contracts": {
+            "executionContractOk": true
+          },
+          "notes": "Failure evidence: reports/release-claims/minicpm4-0-5b-f16-af32/2026-07-04T01-07-00.000Z.failed.json. The prompt \"Q: What color is the sky on a clear day? A:\" produced \"This problem question: When是我国 an an\", so the artifact remains local-only until tokenizer/template/config correctness is fixed."
+        }
+      },
+      "vendorBenchmark": null,
+      "sourceCheckpointId": "openbmb/MiniCPM4-0.5B",
+      "weightPackId": "minicpm4-0-5b-f16-af32-wp-catalog-v1",
+      "manifestVariantId": "minicpm4-0-5b-f16-af32-mv-exec-v1",
+      "artifactCompleteness": "complete",
+      "runtimePromotionState": "unpromoted",
+      "weightsRefAllowed": false
+    },
+    {
       "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
       "family": "qwen3",
       "label": "Qwen 3.5 0.8B (Q4K)",
@@ -813,8 +1186,13 @@
       "artifact": {
         "format": "rdrr"
       },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "f58f1d0b58641c84e7ea50d13fea0dd4dc91389a",
+        "path": "models/qwen-3-5-0-8b-q4k-ehaf16"
+      },
       "baseUrl": null,
-      "quickstart": false,
+      "quickstart": true,
       "sizeBytes": 1155348912,
       "recommended": false,
       "sortOrder": 20,
@@ -822,7 +1200,7 @@
         "availability": {
           "curated": false,
           "local": true,
-          "hf": false
+          "hf": true
         },
         "status": {
           "runtime": "active",
@@ -839,7 +1217,7 @@
           "result": "pass",
           "lastVerifiedAt": "2026-06-15",
           "source": "local-node-webgpu-verify",
-          "notes": "Node/WebGPU on AMD Strix Halo / Radeon 8060S re-verified 2026-06-15 after making Qwen ChatML stop tokens explicit in the manifest and preserving batch-path stopTokenId receipts. Local receipt reports/qwen-3-5-0-8b-q4k-ehaf16/2026-06-15T00-06-08.527Z.json produced \"The sky is blue.\", stopReason=stop-token, stopTokenId=248046, executionContractOk=true. Existing comparable claim still rests on the 2026-04-21 vendor compare receipt benchmarks/vendors/results/compare_20260421T002103.json: exact output match against Transformers.js, 64/64 prompt tokens, Doppler decode 61.76 vs TJS 36.14 tok/s, TTFT 541.0 ms vs 7019.3 ms. Hosted Clocksmith/rdrr revision 95a01447eecbf13fc5964986f507b08ded0cd40f still exposes scalar eos_token_id=248044 rather than [248046, 248044], so HF/quickstart availability is disabled until republished. The local artifact includes qwen3vl vision weights, but release-facing modes stay text-only until Qwen vision has an end-to-end receipt.",
+          "notes": "Browser/Node release evidence is package-visible at reports/release-claims/qwen-3-5-0-8b-q4k-ehaf16/2026-05-10T02-22-04.891Z.json. The hosted Clocksmith/rdrr artifact is approved for quickstart resolution with explicit stop-token metadata.",
           "contracts": {
             "executionContractOk": true
           }
@@ -849,6 +1227,24 @@
         "transformersjs": {
           "repoId": "onnx-community/Qwen3.5-0.8B-ONNX",
           "dtype": "q4f16"
+        }
+      },
+      "verify": {
+        "workload": "inference",
+        "runtimeConfig": {
+          "inference": {
+            "prompt": "The color of the sky is",
+            "generation": {
+              "maxTokens": 8
+            },
+            "sampling": {
+              "temperature": 0,
+              "topK": 1,
+              "topP": 1,
+              "repetitionPenalty": 1,
+              "greedyThreshold": 0
+            }
+          }
         }
       },
       "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",
@@ -875,8 +1271,13 @@
       "artifact": {
         "format": "rdrr"
       },
+      "hf": {
+        "repoId": "Clocksmith/rdrr",
+        "revision": "a8c45dd885a789042d3b82c95b471d66ca8d5152",
+        "path": "models/qwen-3-5-2b-q4k-ehaf16"
+      },
       "baseUrl": null,
-      "quickstart": false,
+      "quickstart": true,
       "sizeBytes": 2496068973,
       "recommended": false,
       "sortOrder": 21,
@@ -884,7 +1285,7 @@
         "availability": {
           "curated": false,
           "local": true,
-          "hf": false
+          "hf": true
         },
         "status": {
           "runtime": "active",
@@ -901,7 +1302,7 @@
           "result": "pass",
           "lastVerifiedAt": "2026-06-15",
           "source": "local-node-webgpu-verify",
-          "notes": "Node/WebGPU on AMD Strix Halo / Radeon 8060S re-verified 2026-06-15 after making Qwen ChatML stop tokens explicit in the manifest. Local receipt reports/qwen-3-5-2b-q4k-ehaf16/2026-06-15T00-07-18.449Z.json produced a coherent sky-color answer, executionContractOk=true, required inference fields pass, and decode 34.48 tok/s on a 24-token capped run. Current execution-v1 uses the fixed fused-Q4 main_gemv transformer decode path, keeps stable fused-Q4 main_multicol declared as fallback, upgrades the tied LM head to Q4 via optimized lm_head_q4 GEMV 64x4, upgrades prefill projections to q4_widetile, and upgrades prefill attention to attn_head256. The 2026-04-21 compare receipt benchmarks/vendors/results/compare_20260421T002238.json showed exact output match against Transformers.js with --allow-non-comparable-lane; the release lane remains capability_only until a correctness-clean comparable fixture is committed. Hosted Clocksmith/rdrr revision a8c45dd885a789042d3b82c95b471d66ca8d5152 still exposes scalar eos_token_id=248044 rather than [248046, 248044], so HF/quickstart availability is disabled until republished.",
+          "notes": "Browser/Node release evidence is package-visible at reports/release-claims/qwen-3-5-2b-q4k-ehaf16/2026-05-03T02-33-21.397Z.json. The execution-v1 lane keeps the fixed fused-Q4 decode path and q4 LM-head/prefill kernels; the hosted Clocksmith/rdrr artifact is approved for quickstart resolution with explicit stop-token metadata.",
           "contracts": {
             "executionContractOk": true
           }
@@ -972,7 +1373,7 @@
           "result": "pass",
           "lastVerifiedAt": "2026-04-28",
           "source": "browser-webgpu-smoke",
-          "notes": "Local browser/WebGPU smoke report reports/qwen-3-6-27b-q4k-ehaf16/2026-04-28T01-19-10.624Z.json captured a 4-token deterministic reference transcript and executionContractOk=true. Hosted artifact is enabled for web demo download; quickstart remains disabled.",
+          "notes": "Committed program-bundle reference reports/program-bundles/qwen-3-6-27b-q4k-ehaf16/2026-04-28T01-19-10.497Z.reference.json captured a deterministic reference transcript and executionContractOk=true. Hosted artifact is enabled for web demo download; quickstart remains disabled.",
           "contracts": {
             "executionContractOk": true
           }
@@ -1033,7 +1434,7 @@
           "result": "pass",
           "lastVerifiedAt": "2026-04-29",
           "source": "browser-node-webgpu-smoke",
-          "notes": "Browser/WebGPU report reports/qwen-3-6-27b-q4k-eaf16/2026-04-29T17-28-17.095Z.json and the Node program-bundle reference produce coherent sky prompt output with f16 compute.",
+          "notes": "Committed program-bundle reference reports/program-bundles/qwen-3-6-27b-q4k-eaf16/capture.node.reference.json produces coherent sky prompt output with f16 compute.",
           "contracts": {
             "executionContractOk": true
           }

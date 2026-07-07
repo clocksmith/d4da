@@ -290,7 +290,7 @@ export function buildPipelineTimeline({
   intentText = "",
   pipelineRange = null,
   composeEngine = "energy_diffusion",
-  runtimeMode = "dream_as_plasma",
+  runtimeMode = "dream",
   policy = null
 } = {}) {
   const range = resolvePipelineRange({ result, pipelineRange });
@@ -323,7 +323,7 @@ export function buildPipelineTimeline({
   const blockedCount = stages.filter((s) => s.status === "blocked").length;
   const summary = {
     range: { startStage: range.startStage, endStage: range.endStage },
-    runtime: String(runtimeMode || "dream_as_plasma"),
+    runtime: String(runtimeMode || "dream"),
     decision: String(result?.decision?.kind || ""),
     repairs,
     doneStages: doneCount,

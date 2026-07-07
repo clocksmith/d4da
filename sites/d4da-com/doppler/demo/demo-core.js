@@ -2852,7 +2852,7 @@ function isQuickModelLocalUrl(resolvedUrl) {
     const catalogUrl = new URL(QUICK_MODEL_CATALOG_LOCAL_BASE_URL);
     if (resolved.origin !== catalogUrl.origin) return false;
     const normalizedPath = normalizeUrlPathname(resolved.pathname);
-    return normalizedPath.startsWith('/models/local/');
+    return normalizedPath.startsWith('/doppler/models/local/');
   } catch {
     return false;
   }

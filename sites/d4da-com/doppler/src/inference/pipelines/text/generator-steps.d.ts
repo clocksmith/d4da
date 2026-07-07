@@ -43,8 +43,25 @@ export interface FusedDecodeSamplingConfig {
 
 export declare function shouldUseFusedDecodeSampling(config: FusedDecodeSamplingConfig): boolean;
 
+export interface StopTokenLookup {
+  firstTokenId: number | null;
+  secondTokenId: number | null;
+  tokenSet: Set<number> | null;
+}
+
+export declare function createStopTokenLookup(
+  stopTokenIds: number[],
+  eosTokenId?: number | null
+): StopTokenLookup;
+
+export declare function resolveBatchStop(
+  tokens: ArrayLike<number>,
+  stopFlags: ArrayLike<number> | null,
+  stopTokenLookup: StopTokenLookup
+): number;
+
 export declare function findInvalidGeneratedToken(
-  tokens: number[],
+  tokens: ArrayLike<number>,
   vocabSize: number,
   padTokenId?: number | null
 ): { index: number; tokenId: number } | null;
@@ -74,6 +91,11 @@ export declare function readSampledTokenFromStagingBuffer(
     triggered: boolean;
     metadata: string;
   };
+  timing: {
+    mapWaitMs: number;
+    cleanupMs: number;
+    copyMs: number;
+  };
 }>;
 
 export declare function readMappedBufferCopy(
@@ -87,6 +109,7 @@ export declare function readBatchTokensFromStagingBuffers(options: {
   tokensStagingBuffer: SampledTokenStagingBuffer;
   stopStagingBuffer?: SampledTokenStagingBuffer | null;
   finitenessStagingBuffer?: SampledTokenStagingBuffer | null;
+  finitenessOffsetBytes?: number | null;
   tokenCount: number;
   ownsTokensStaging?: boolean;
   ownsStopStaging?: boolean;
@@ -99,6 +122,11 @@ export declare function readBatchTokensFromStagingBuffers(options: {
   finitenessStatus: {
     triggered: boolean;
     metadata: string;
+  };
+  timing: {
+    mapWaitMs: number;
+    cleanupMs: number;
+    copyMs: number;
   };
 }>;
 

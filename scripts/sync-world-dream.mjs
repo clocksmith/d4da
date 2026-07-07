@@ -18,8 +18,6 @@ const worldRoot = path.resolve(repoRoot, 'sites/d4da-com');
 const dreamTargetRoot = path.resolve(worldRoot, 'dream');
 const plasmaTargetRoot = path.resolve(dreamTargetRoot, 'vendor/plasma');
 
-const DREAM_PLASMA_IMPORT = 'from "@deco/plasma"';
-const D4DA_DREAM_PLASMA_IMPORT = 'from "/dream/vendor/plasma/src/index.js"';
 const DREAM_EMBED_LOCAL_RUNTIME_TEMPLATE = 'runtimeBaseUrlTemplate: "{origin}/doppler/models/local/{modelId}",';
 const D4DA_EMBED_HF_RUNTIME_TEMPLATE =
   'runtimeBaseUrlTemplate: "https://huggingface.co/Clocksmith/rdrr/resolve/95f0b29ec73dea70394c6bcfa8407bc6796df6c9/models/{modelId}",';
@@ -62,7 +60,6 @@ const ASSET_DIRS = Object.freeze([
   'lora',
   'model-families',
   'model-lineage',
-  'plasma',
   'policy',
   'policy-templates',
   'runtime',
@@ -245,11 +242,6 @@ function main() {
   }
 
   syncPlasmaRuntime();
-  rewriteRequiredText(
-    path.resolve(dreamTargetRoot, 'adapters/plasma/runtime.js'),
-    DREAM_PLASMA_IMPORT,
-    D4DA_DREAM_PLASMA_IMPORT,
-  );
   rewriteRequiredText(
     path.resolve(dreamTargetRoot, 'core/runtime/pipeline-config.js'),
     DREAM_EMBED_LOCAL_RUNTIME_TEMPLATE,

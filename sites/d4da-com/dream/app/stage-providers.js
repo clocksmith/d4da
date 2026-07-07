@@ -12,7 +12,6 @@ import {
 } from "../adapters/doppler/dream-stage-providers.js";
 import { createEnergyComposeRegistry } from "../core/runtime/energy-compose-registry.js";
 import { composeFromPriors } from "../core/runtime/compose-from-priors.js";
-import { DREAM_AS_PLASMA_PROFILE_ID } from "../adapters/plasma/runtime.js";
 
 function isObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
 function cloneJSON(v) { return JSON.parse(JSON.stringify(v)); }
@@ -38,8 +37,6 @@ let _setIPHP = () => {};
 export function bindIntentPosteriorHeadProviderAccessors(getFn, setFn) { _getIPHP = getFn; _setIPHP = setFn; }
 
 export function getDopplerIntentPosteriorPipeline() { return DOPPLER_INTENT_POSTERIOR_PIPELINE; }
-
-export { DREAM_AS_PLASMA_PROFILE_ID };
 
 // ---- URL param helpers ----
 
@@ -71,10 +68,8 @@ export function allowAutoStageProviderInjection(URL_AUTO_STAGE_PROVIDERS_PARAM) 
   return true;
 }
 
-export function parseUrlRuntimeConfig(URL_RUNTIME_PROFILE_PARAM) {
-  const params = new URLSearchParams(location.search);
-  const runtimeProfile = String(params.get(URL_RUNTIME_PROFILE_PARAM) || "").trim();
-  return { mode: "plasma", profile: runtimeProfile || DREAM_AS_PLASMA_PROFILE_ID };
+export function parseUrlRuntimeConfig() {
+  return { mode: "dream" };
 }
 
 // ---- IPH rollout gates ----

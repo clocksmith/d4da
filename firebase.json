@@ -90,18 +90,6 @@
           "destination": "/systems/index.html"
         },
         {
-          "source": "/harbor",
-          "destination": "/harbor/index.html"
-        },
-        {
-          "source": "/harbor/demo",
-          "destination": "/harbor/demo/index.html"
-        },
-        {
-          "source": "/harbor/demo/**",
-          "destination": "/harbor/demo/index.html"
-        },
-        {
           "source": "/dream",
           "destination": "/dream/index.html"
         },

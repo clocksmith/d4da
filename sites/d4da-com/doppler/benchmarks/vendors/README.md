@@ -7,12 +7,24 @@ Claim methodology and fairness policy are canonical in [docs/benchmark-methodolo
 ## Quick Links
 
 - Shared workloads: [workloads.json](./workloads.json)
+- Embedding compare profiles: [embedding-compare.config.json](./embedding-compare.config.json)
 - Example compare artifact: [fixtures/g3-p064-d064-t0-k1.compare.json](./fixtures/g3-p064-d064-t0-k1.compare.json)
 - Target registry: [registry.json](./registry.json)
 - Capability matrix: [capabilities.json](./capabilities.json)
+- Local inference claim matrix: [local-inference-claim-matrix.json](./local-inference-claim-matrix.json)
+- Support rollout policy: [support-rollout-policy.json](./support-rollout-policy.json)
+- Smallest-first support inventory: [model-support-inventory.json](./model-support-inventory.json) and [docs/model-support-inventory.md](../../docs/model-support-inventory.md)
+- Competition scoreboard: [model-competition-scoreboard.json](./model-competition-scoreboard.json) and [docs/model-competition-scoreboard.md](../../docs/model-competition-scoreboard.md)
 - Harness definitions: [harnesses/](./harnesses)
 - Latest generated matrix: [release-matrix.json](./release-matrix.json)
 - Published matrix doc: [docs/release-matrix.md](../../docs/release-matrix.md)
+
+Embedding compare runs use the embedding-specific workload contract:
+
+```bash
+node tools/compare-embeddings.js --model-id google-embeddinggemma-300m-q4k-ehf16-af32 --save --json
+node tools/compare-embeddings.js --model-id qwen-3-embedding-0-6b-q4k-ehf16-af32 --save --json
+```
 
 ## Purpose
 
@@ -20,6 +32,11 @@ Claim methodology and fairness policy are canonical in [docs/benchmark-methodolo
 - Keep one harness definition per vendor.
 - Normalize external benchmark outputs into a shared comparison record.
 - Gate benchmark claims through reproducible CI checks and normalized result artifacts.
+
+This registry enforces Doppler's third main goal: correctness and performance
+claims must be evidence-backed. README copy, release notes, charts, and support
+matrices should point at compare artifacts, receipts, and generated matrices
+rather than restating unsupported speed claims in prose.
 
 ## How to interpret results
 
@@ -39,6 +56,8 @@ Claim format to keep reports auditable:
 - Include the exact command plus artifact paths:
   - generated outputs under [results/](./results/)
   - committed fixture evidence under [fixtures/](./fixtures/) when publishing stable claims
+- State whether the row is `claimable`, `candidate`, `diagnostic`, or
+  `capability_only` when that status exists in the source artifact or matrix.
 
 ## Claimable Evidence Rules
 
@@ -74,9 +93,20 @@ Use these before turning a compare result into README copy, a chart, or a releas
   - `prefillTokens` is an enforced model-input token target, not a raw word-count hint.
 - [capabilities.json](./capabilities.json): capability matrix for bench/profiling coverage by target.
   Feature values are tri-state: `supported`, `unsupported`, `unknown`.
+- [local-inference-claim-matrix.json](./local-inference-claim-matrix.json): versioned model-lane selection for local medium inference claims.
+  It pins local manifests, tokenizer hashes, shard-set identity, memory budgets, shared workloads, sampling, decode profiles, timing scope, and promotion gates.
+  `sharedRunContract.requiredRuntimeBackends` declares the Doppler Chromium/browser, Node, and Bun WebGPU surfaces required before a lane can be promoted.
+  Lanes stay `candidate` until competitor artifact hashes, compare JSON, and the summary SVG are present.
+- [support-rollout-policy.json](./support-rollout-policy.json): support-inventory gate order and artifact-size tiers.
+  It is separate from [benchmark-policy.json](./benchmark-policy.json) so support queue edits do not invalidate saved compare artifact policy hashes.
+- [model-support-inventory.json](./model-support-inventory.json): generated smallest-first support queue from catalog lifecycle, conversion configs, HF publication fields, compare profiles, local claim lanes, release matrix rows, and release-claim receipts.
+  The rendered doc is [docs/model-support-inventory.md](../../docs/model-support-inventory.md).
+- [model-competition-scoreboard.json](./model-competition-scoreboard.json): generated model/platform/competitor evidence ledger from the support inventory, release matrix, embedding compare config, and saved embedding compare receipts.
+  The rendered doc is [docs/model-competition-scoreboard.md](../../docs/model-competition-scoreboard.md).
 - [harnesses/](./harnesses): one harness definition per vendor.
 - [schema/](./schema): schemas for registry, workloads, harness, capabilities, metric contract, and normalized result records.
 - [schema/compare-engines-config.schema.json](./schema/compare-engines-config.schema.json): schema for `compare-engines.config.json`.
+- [schema/local-inference-claim-matrix.schema.json](./schema/local-inference-claim-matrix.schema.json): schema for local medium inference claim-lane selection.
 - [schema/release-matrix.schema.json](./schema/release-matrix.schema.json): schema for generated release/support matrix payload.
 - [results/](./results/): generated normalized outputs and committed chart snapshots. Some JSON compare artifacts may also be committed here when they are part of published evidence.
 - [fixtures/](./fixtures/): committed sample compare payloads for clean-checkout chart and matrix smoke checks.
@@ -193,6 +223,8 @@ the root `defaults` block defines:
 each model profile has:
 - `defaultDopplerSource` (`quickstart-registry|local`) so compare runs resolve the same artifact source on every machine
 - `compareLane` (`performance_comparable|capability_only`) so support-only rows do not turn into accidental speed claims
+- `releaseClaimable` (`true|false`) so local passing comparisons do not become
+  release claims until the model artifact is promoted
 - `dopplerRuntimeProfileByDecodeProfile` so model-scoped Doppler tuning is explicit for parity/throughput lanes
 - `defaultLoadMode` and `defaultLoadModeReason` when a model needs a
   shared load-mode override to keep both engines runnable under the same
@@ -203,6 +235,12 @@ each model profile has:
 Canonical Transformers.js compare metadata comes from [models/catalog.json](../../models/catalog.json):
 - `vendorBenchmark.transformersjs.repoId` is the canonical repo mapping fallback when a compare profile omits `defaultTjsModelId`
 - `vendorBenchmark.transformersjs.dtype` is the canonical default `--tjs-dtype` for claim lanes unless the caller overrides it explicitly
+
+Embedding compare metadata lives in [embedding-compare.config.json](./embedding-compare.config.json).
+It uses the same split: shared prompt/run/cache policy at the root, model-specific
+Doppler engine overlays and embedding call semantics in each profile, catalog-owned
+`vendorBenchmark.transformersjs` repo/dtype resolution, and explicit
+`releaseClaimable` state for every row.
 
 `tools/compare-engines.js` resolves the Doppler model from that declared source
 and preflights the selected manifest before timing. Hosted quickstart models
@@ -307,8 +345,9 @@ When `--compare-result` is provided, matrix generation also captures host/browse
 - Harness mappings allow ordered fallback path arrays (`normalization.metricPaths` / `metadataPaths`).
 - Path order is canonicalized in harness files and validated before comparison.
 - Metric paths are canonicalized through [harnesses/](./harnesses) and validated as required before any comparison.
-- [tools/compare-engines.js](../../tools/compare-engines.js) defaults to `--decode-profile parity` with the release decode cadence from [benchmark-policy.json](./benchmark-policy.json) (currently Doppler `batchSize=4`, `readbackInterval=4`, `disableMultiTokenDecode=false`, `session.speculation.mode=none`); use `--decode-profile throughput` for the same cadence with throughput-lane labeling.
+- [tools/compare-engines.js](../../tools/compare-engines.js) defaults to `--decode-profile parity` with the release decode cadence from [benchmark-policy.json](./benchmark-policy.json) (currently Doppler `batchSize=4`, `readbackInterval=4`, `disableMultiTokenDecode=false`, `session.speculation.mode=none`); use `--decode-profile throughput` for the policy-defined throughput cadence, currently Doppler `batchSize=8`, `readbackInterval=8`, with throughput-lane labeling.
 - When a compare model profile declares `dopplerRuntimeProfileByDecodeProfile`, [tools/compare-engines.js](../../tools/compare-engines.js) loads that runtime profile first and then reapplies compare-managed prompt/sampling/cadence fields on top, so model-specific tuning stays explicit without silently changing the lane contract.
+- Doppler compare cadence receipts include both the request-level `runtimeMirror` and the resolved execution-plan cadence. A promoted lane should use the resolved `readbackMode`/batch/readback fields, while the mirror proves which fields were explicit in the runtime overlay.
 - [tools/compare-engines.js](../../tools/compare-engines.js) records the exact installed Transformers.js / ONNX Runtime stack in each compare artifact and validates that the v4 runner is pinned to the same nested ORT modules before timing starts.
 - [tools/compare-engines.js](../../tools/compare-engines.js) applies the explicit Doppler compare-lane `runtime.inference.kernelPathPolicy` from [benchmark-policy.json](./benchmark-policy.json); capability-aware remaps used for known platform/runtime constraints are therefore part of the recorded engine overlay, not a hidden runtime fallback.
 - [tools/compare-engines.js](../../tools/compare-engines.js) also applies the explicit Doppler browser channel from [benchmark-policy.json](./benchmark-policy.json) unless `--doppler-browser-channel` overrides it, so compare runs do not silently drift across locally installed browser channels.
@@ -318,8 +357,13 @@ When `--compare-result` is provided, matrix generation also captures host/browse
 - The Transformers.js warm `opfs` lane now performs an untimed one-token generation prime, not just a bare model load, before the offline timed pass. This is required for models that lazily fetch generation assets on first decode.
 - For large browser-side Transformers.js compare lanes, prefer a staged local snapshot over live HF/Xet fetches. Use [tools/stage-tjs-model.js](../../tools/stage-tjs-model.js) and pass the snapshot root with `--tjs-local-model-path`. The staging helper now validates the required decoder/embed shards for the selected dtype and fails closed when the local snapshot is incomplete.
 - [tools/compare-engines.js](../../tools/compare-engines.js) does not mutate compare-lane semantics on retry. If an engine fails, the section is recorded with `pairedComparable: false` and an `invalidReason`.
+- [tools/compare-engines.js](../../tools/compare-engines.js) writes a top-level
+  `fairness` verdict. Release matrix import treats new compare artifacts as
+  release evidence only when that verdict has `releaseClaimable: true`; local,
+  cross-surface, overridden-comparator, failed, or throughput-gate-only lanes
+  remain diagnostic.
 - Compare artifacts pin harness + metric-contract hashes; stale compare JSON is dropped from `vendor-bench matrix` unless you refresh it.
-- Doppler surface is now explicit in compare runs: `--doppler-surface auto|node|browser` (default from `compare-engines.config.json` per model profile via `defaultDopplerSurface`, fallback `auto`).
+- Doppler surface is now explicit in compare runs: `--doppler-surface auto|node|browser|bun` (default from `compare-engines.config.json` per model profile via `defaultDopplerSurface`, fallback `auto`). The `bun` surface executes the Doppler CLI through Bun while preserving the same compare-managed runtime payload; it remains a cross-surface diagnostic against browser-based Transformers.js unless a matching TJS Bun lane is added.
 
 ## Visualization
 
@@ -329,9 +373,11 @@ Use [benchmarks/vendors/compare-chart.js](./compare-chart.js) to turn a saved co
 node benchmarks/vendors/compare-chart.js --input benchmarks/vendors/fixtures/g3-p064-d064-t0-k1.compare.json
 node benchmarks/vendors/compare-chart.js --input benchmarks/vendors/fixtures/g3-p064-d064-t0-k1.compare.json --chart stacked
 node benchmarks/vendors/compare-chart.js --input benchmarks/vendors/fixtures/g3-p064-d064-t0-k1.compare.json --chart radar --section compute/parity
+node benchmarks/vendors/generate-local-claim-summary-svg.js --lane gemma-3-270m-it-q4k-rdrr --output benchmarks/vendors/results/doppler-vulkan-decode-grid-20260627.svg
 ```
 
-Use `--section` to choose the section, `--chart` (`bar|stacked|radar`) to pick the renderer, and `--metrics` to limit metric IDs.
+Use `--section` to choose the section, `--chart` (`bar|stacked|radar|phases`) to pick the renderer, and `--metrics` to limit metric IDs.
+Use `generate-local-claim-summary-svg.js` for the compact README throughput grid; it reads `local-inference-claim-matrix.json` workload evidence so Doppler-leading and TJS-leading cells remain visible.
 
 ## Change Checklist
 
