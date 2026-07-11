@@ -52,6 +52,14 @@ if (!pwaSource.includes("const DEMO_SCOPE = '/doppler/';")) {
   fail('service worker scope does not cover /doppler/src/');
 }
 
+const modelsSource = read('sites/d4da-com/doppler/demo/models.js');
+if (!modelsSource.includes('const localBaseUrls = new Map();')) {
+  fail('hosted model catalog still probes omitted /models/local artifacts');
+}
+if (modelsSource.includes('resolveLocalCatalogSourceMap(models, fetch, origin)')) {
+  fail('hosted model catalog retained the local artifact probe call');
+}
+
 const serviceWorkerSource = read('sites/d4da-com/doppler/demo/sw.js');
 for (const requiredSource of [
   "url.pathname.startsWith('/doppler/src/')",

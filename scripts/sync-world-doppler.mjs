@@ -189,6 +189,10 @@ const WORLD_DEMO_SW_REPLACEMENTS = [
 const WORLD_DEMO_MODELS_REPLACEMENTS = [
   ["new URL('/models/catalog.json', window.location.origin)", "new URL('/doppler/models/catalog.json', window.location.origin)"],
   ["new URL(`/models/local/${encodeURIComponent(modelId.trim())}`, normalizedOrigin)", "new URL(`/doppler/models/local/${encodeURIComponent(modelId.trim())}`, normalizedOrigin)"],
+  [
+    'const localBaseUrls = await resolveLocalCatalogSourceMap(models, fetch, origin);',
+    'const localBaseUrls = new Map();',
+  ],
 ];
 
 const WORLD_DEMO_CORE_REPLACEMENTS = [
