@@ -1,4 +1,4 @@
-const CACHE_NAME = 'doppler-demo-shell-v3';
+const CACHE_NAME = 'doppler-world-shell-v4';
 const APP_SHELL = [
   '/doppler/demo/index.html',
   '/doppler/demo/pwa-manifest.json',
@@ -31,7 +31,7 @@ const APP_SHELL = [
 
 function isDemoAsset(url) {
   return url.origin === self.location.origin
-    && (url.pathname.startsWith('/doppler/demo/') || url.pathname.startsWith('/src/'));
+    && (url.pathname.startsWith('/doppler/demo/') || url.pathname.startsWith('/doppler/src/'));
 }
 
 async function cacheShell() {
@@ -39,10 +39,38 @@ async function cacheShell() {
   await cache.addAll(APP_SHELL);
 }
 
+const RETRYABLE_STATUS_CODES = new Set([502, 503, 504]);
+const NETWORK_RETRY_DELAYS_MS = [150, 500];
+
+function waitForRetry(delayMs) {
+  return new Promise((resolve) => setTimeout(resolve, delayMs));
+}
+
+async function fetchWithRetry(request) {
+  let lastError = null;
+  for (let attempt = 0; attempt <= NETWORK_RETRY_DELAYS_MS.length; attempt++) {
+    if (attempt > 0) {
+      await waitForRetry(NETWORK_RETRY_DELAYS_MS[attempt - 1]);
+    }
+    try {
+      const response = await fetch(request, attempt > 0 ? { cache: 'reload' } : undefined);
+      if (!RETRYABLE_STATUS_CODES.has(response.status) || attempt === NETWORK_RETRY_DELAYS_MS.length) {
+        return response;
+      }
+    } catch (error) {
+      lastError = error;
+      if (attempt === NETWORK_RETRY_DELAYS_MS.length) {
+        throw error;
+      }
+    }
+  }
+  throw lastError ?? new Error('Doppler module fetch failed');
+}
+
 async function networkFirstNavigation(request) {
   const cache = await caches.open(CACHE_NAME);
   try {
-    const response = await fetch(request);
+    const response = await fetchWithRetry(request);
     if (response.ok) {
       cache.put('/doppler/demo/index.html', response.clone());
     }
@@ -55,7 +83,7 @@ async function networkFirstNavigation(request) {
 async function staleWhileRevalidate(request) {
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(request);
-  const networkFetch = fetch(request)
+  const networkFetch = fetchWithRetry(request)
     .then((response) => {
       if (response.ok) {
         cache.put(request, response.clone());
