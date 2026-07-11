@@ -48,6 +48,18 @@
         "**/.*",
         "**/node_modules/**"
       ],
+      "redirects": [
+        {
+          "source": "/doe",
+          "destination": "/doe/fawn-start.html",
+          "type": 301
+        },
+        {
+          "source": "/doe/",
+          "destination": "/doe/fawn-start.html",
+          "type": 301
+        }
+      ],
       "headers": [
         {
           "source": "/dream/assets/provider-config.v0.json",
@@ -112,10 +124,6 @@
         {
           "source": "/doppler",
           "destination": "/doppler/index.html"
-        },
-        {
-          "source": "/doe",
-          "destination": "/doe/index.html"
         },
         {
           "source": "/reploid",
