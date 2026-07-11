@@ -104,10 +104,86 @@ function syncTextFileWithReplacements(sourceRoot, targetBase, sourceRelative, ta
 const WORLD_DEMO_HTML_REPLACEMENTS = [
   ['/demo/', '/doppler/demo/'],
   ['/src/', '/doppler/src/'],
+  [
+    '<script type="module" src="/doppler/demo/demo.js"></script>',
+    `<script data-world-doppler-bootstrap>
+(() => {
+  const retryKey = 'doppler-world-module-retry';
+  const maxRetries = 2;
+  const script = document.createElement('script');
+  script.type = 'module';
+  script.src = '/doppler/demo/demo.js';
+  script.addEventListener('load', () => {
+    sessionStorage.removeItem(retryKey);
+  });
+  script.addEventListener('error', () => {
+    const retryCount = Number.parseInt(sessionStorage.getItem(retryKey) ?? '0', 10);
+    if (retryCount < maxRetries) {
+      sessionStorage.setItem(retryKey, String(retryCount + 1));
+      const retryUrl = new URL(window.location.href);
+      retryUrl.searchParams.set('module-retry', String(retryCount + 1));
+      window.location.replace(retryUrl);
+      return;
+    }
+    sessionStorage.removeItem(retryKey);
+    const status = document.getElementById('boot-status');
+    const error = document.getElementById('boot-error');
+    if (status) status.textContent = 'Initialization failed';
+    if (error) {
+      error.textContent = 'Unable to load Doppler runtime modules. Reload to retry.';
+      error.hidden = false;
+    }
+  });
+  document.body.append(script);
+})();
+</script>`,
+  ],
 ];
 
 const WORLD_DEMO_PWA_REPLACEMENTS = [
+  ["const DEMO_SCOPE = '/demo/';", "const DEMO_SCOPE = '/doppler/';"],
   ['/demo/', '/doppler/demo/'],
+];
+
+const WORLD_DEMO_SW_RETRY_HELPER = `const RETRYABLE_STATUS_CODES = new Set([502, 503, 504]);
+const NETWORK_RETRY_DELAYS_MS = [150, 500];
+
+function waitForRetry(delayMs) {
+  return new Promise((resolve) => setTimeout(resolve, delayMs));
+}
+
+async function fetchWithRetry(request) {
+  let lastError = null;
+  for (let attempt = 0; attempt <= NETWORK_RETRY_DELAYS_MS.length; attempt++) {
+    if (attempt > 0) {
+      await waitForRetry(NETWORK_RETRY_DELAYS_MS[attempt - 1]);
+    }
+    try {
+      const response = await fetch(request, attempt > 0 ? { cache: 'reload' } : undefined);
+      if (!RETRYABLE_STATUS_CODES.has(response.status) || attempt === NETWORK_RETRY_DELAYS_MS.length) {
+        return response;
+      }
+    } catch (error) {
+      lastError = error;
+      if (attempt === NETWORK_RETRY_DELAYS_MS.length) {
+        throw error;
+      }
+    }
+  }
+  throw lastError ?? new Error('Doppler module fetch failed');
+}
+`;
+
+const WORLD_DEMO_SW_REPLACEMENTS = [
+  ["const CACHE_NAME = 'doppler-demo-shell-v3';", "const CACHE_NAME = 'doppler-world-shell-v4';"],
+  ['/demo/', '/doppler/demo/'],
+  ['/src/', '/doppler/src/'],
+  [
+    'async function networkFirstNavigation(request) {',
+    `${WORLD_DEMO_SW_RETRY_HELPER}\nasync function networkFirstNavigation(request) {`,
+  ],
+  ['const response = await fetch(request);', 'const response = await fetchWithRetry(request);'],
+  ['const networkFetch = fetch(request)', 'const networkFetch = fetchWithRetry(request)'],
 ];
 
 const WORLD_DEMO_MODELS_REPLACEMENTS = [
@@ -134,7 +210,7 @@ function main() {
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'index.html', WORLD_DEMO_HTML_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'demo/index.html', WORLD_DEMO_HTML_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa.js', 'demo/pwa.js', WORLD_DEMO_PWA_REPLACEMENTS);
-  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/sw.js', 'demo/sw.js', WORLD_DEMO_PWA_REPLACEMENTS);
+  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/sw.js', 'demo/sw.js', WORLD_DEMO_SW_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa-manifest.json', 'demo/pwa-manifest.json', WORLD_DEMO_PWA_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/models.js', 'demo/models.js', WORLD_DEMO_MODELS_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/demo-core.js', 'demo/demo-core.js', WORLD_DEMO_CORE_REPLACEMENTS);

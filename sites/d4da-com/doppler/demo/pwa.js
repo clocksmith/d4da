@@ -1,6 +1,6 @@
 import { log } from '../src/debug/index.js';
 
-const DEMO_SCOPE = '/doppler/demo/';
+const DEMO_SCOPE = '/doppler/';
 const DEMO_SW_URL = '/doppler/demo/sw.js';
 const MAX_LAUNCH_FILE_BYTES = 256 * 1024;
 
