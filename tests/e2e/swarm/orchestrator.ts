@@ -143,13 +143,26 @@ export class SwarmOrchestrator {
 
     this.isRunning = true;
     const assignments = generatePeerAssignments(this.config.composition);
+    const initialOnlineSlots = new Map<ProfileType, number>();
+    const startedByProfile = new Map<ProfileType, number>();
+    for (const { profile, count } of this.config.composition.peers) {
+      // Stable profiles begin available and then follow their failure model.
+      // Flaky cohorts begin at their declared availability so a short browser
+      // test measures churn instead of an unrealistically all-online snapshot.
+      const slots = profile === 'flaky'
+        ? Math.round(count * PROFILES[profile].uptimeProbability)
+        : count;
+      initialOnlineSlots.set(profile, slots);
+    }
 
     // Create peers with staggered joins
     for (let i = 0; i < assignments.length; i++) {
       if (!this.isRunning) break;
 
       const profile = assignments[i];
-      await this.addPeer(profile, i);
+      const started = startedByProfile.get(profile) ?? 0;
+      await this.addPeer(profile, i, started < (initialOnlineSlots.get(profile) ?? 0));
+      startedByProfile.set(profile, started + 1);
 
       // Stagger joins to simulate realistic network growth
       if (i < assignments.length - 1) {
@@ -180,6 +193,7 @@ export class SwarmOrchestrator {
     }
 
     this.peers.clear();
+    this.metrics.activePeers = 0;
     this.calculateFinalMetrics();
 
     console.log(`Swarm stopped. Final metrics:`, this.metrics);
@@ -189,7 +203,11 @@ export class SwarmOrchestrator {
   /**
    * Add a peer to the swarm
    */
-  private async addPeer(profile: ProfileType, index: number): Promise<SwarmPeer> {
+  private async addPeer(
+    profile: ProfileType,
+    index: number,
+    initiallyOnline: boolean
+  ): Promise<SwarmPeer> {
     const peerId = `peer-${profile}-${index}-${Date.now()}`;
     const context = await this.browser.newContext();
     const page = await context.newPage();
@@ -217,7 +235,6 @@ export class SwarmOrchestrator {
     // Set up behavior simulator
     const profileConfig = PROFILES[profile];
     const simulator = new ProfileSimulator(page, profileConfig);
-    simulator.start();
 
     const peer: SwarmPeer = {
       id: peerId,
@@ -241,7 +258,8 @@ export class SwarmOrchestrator {
 
     this.peers.set(peerId, peer);
     this.metrics.totalPeers++;
-    this.metrics.activePeers++;
+    await simulator.start(initiallyOnline);
+    if (simulator.isCurrentlyOnline()) this.metrics.activePeers++;
 
     this.trace({
       timestamp: Date.now(),
@@ -259,7 +277,7 @@ export class SwarmOrchestrator {
    */
   private async distributeFeeds(): Promise<void> {
     const providers = Array.from(this.peers.values()).filter(
-      (p) => PROFILES[p.profile].feedCount > 0
+      (p) => PROFILES[p.profile].feedCount > 0 && p.simulator.isCurrentlyOnline()
     );
 
     if (providers.length === 0) {
@@ -408,13 +426,15 @@ export class SwarmOrchestrator {
    * Simulate peer churn (disconnect/reconnect)
    */
   async simulateChurn(count: number): Promise<void> {
-    const peers = Array.from(this.peers.values());
+    const peers = Array.from(this.peers.values()).filter((peer) =>
+      peer.simulator.isCurrentlyOnline()
+    );
     const shuffled = peers.sort(() => Math.random() - 0.5);
     const toChurn = shuffled.slice(0, count);
 
     for (const peer of toChurn) {
       // Disconnect
-      await peer.page.evaluate(() => (window as any).d4da.simulateOffline());
+      await peer.simulator.forceOffline();
       peer.metrics.disconnectCount++;
       this.metrics.activePeers--;
 
@@ -428,7 +448,7 @@ export class SwarmOrchestrator {
       // Reconnect after delay
       setTimeout(async () => {
         if (this.isRunning && this.peers.has(peer.id)) {
-          await peer.page.evaluate(() => (window as any).d4da.simulateOnline());
+          await peer.simulator.forceOnline();
           this.metrics.activePeers++;
 
           this.trace({
@@ -465,7 +485,7 @@ export class SwarmOrchestrator {
       peerCount: this.peers.size,
       onlinePeers,
       feedsAvailable,
-      metrics: { ...this.metrics },
+      metrics: { ...this.metrics, activePeers: onlinePeers },
     };
   }
 

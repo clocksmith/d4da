@@ -8,7 +8,7 @@
  * import { createSwarmOrchestrator, SWARM_COMPOSITIONS, generateMediumFeeds } from './swarm';
  *
  * const orchestrator = createSwarmOrchestrator(browser, {
- *   baseUrl: 'http://localhost:5173',
+ *   baseUrl: 'http://127.0.0.1:5173',
  *   composition: SWARM_COMPOSITIONS.healthy,
  *   feeds: generateMediumFeeds(),
  * });

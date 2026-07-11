@@ -18,6 +18,16 @@ import { createDefaultWebRTCConfig } from './types';
 import type { Result } from '../lib/result';
 import { ok, err } from '../lib/result';
 
+const CHUNK_MAGIC = new Uint8Array([0x44, 0x34, 0x44, 0x41]); // D4DA
+const CHUNK_VERSION = 1;
+const CHUNK_HEADER_BYTES = 17;
+
+interface IncomingChunkAssembly {
+  chunks: Array<Uint8Array | undefined>;
+  received: number;
+  timeout: ReturnType<typeof setTimeout>;
+}
+
 // =============================================================================
 // Types
 // =============================================================================
@@ -80,6 +90,11 @@ export class WebRTCConnection {
   private dataChannel?: RTCDataChannel;
   private state: PeerConnectionState = 'disconnected';
   private connectionTimeout?: number;
+  private pendingIceCandidates: RTCIceCandidateInit[] = [];
+  private localDescriptionSignaled = false;
+  private pendingLocalIceCandidates: RTCIceCandidateInit[] = [];
+  private nextMessageId = 1;
+  private incomingChunkAssemblies = new Map<number, IncomingChunkAssembly>();
 
   constructor(
     peerId: PeerId,
@@ -101,6 +116,8 @@ export class WebRTCConnection {
       this.setState('connecting');
 
       // Create peer connection with ICE configuration
+      this.localDescriptionSignaled = false;
+      this.pendingLocalIceCandidates = [];
       this.peerConnection = new RTCPeerConnection({
         iceServers: this.config.iceServers,
         iceTransportPolicy: this.config.iceTransportPolicy,
@@ -110,10 +127,13 @@ export class WebRTCConnection {
       this.setupPeerConnectionHandlers();
 
       // Create data channel (initiator creates it)
-      this.dataChannel = this.peerConnection.createDataChannel('data', {
+      const dataChannelOptions: RTCDataChannelInit = {
         ordered: this.config.ordered,
-        maxRetransmits: this.config.maxRetransmits,
-      });
+      };
+      if (this.config.maxRetransmits !== undefined) {
+        dataChannelOptions.maxRetransmits = this.config.maxRetransmits;
+      }
+      this.dataChannel = this.peerConnection.createDataChannel('data', dataChannelOptions);
 
       this.setupDataChannelHandlers();
 
@@ -122,13 +142,15 @@ export class WebRTCConnection {
       await this.peerConnection.setLocalDescription(offer);
 
       // Send offer through signaling
-      if (this.handlers.onSignal && offer.sdp) {
+      const localSdp = this.peerConnection.localDescription?.sdp ?? offer.sdp;
+      if (this.handlers.onSignal && localSdp) {
         this.handlers.onSignal({
           type: 'offer',
-          sdp: offer.sdp,
+          sdp: localSdp,
           from: this.peerId,
         });
       }
+      this.flushPendingLocalIceCandidates();
 
       // Set connection timeout
       this.startConnectionTimeout();
@@ -148,6 +170,8 @@ export class WebRTCConnection {
       this.setState('connecting');
 
       // Create peer connection with ICE configuration
+      this.localDescriptionSignaled = false;
+      this.pendingLocalIceCandidates = [];
       this.peerConnection = new RTCPeerConnection({
         iceServers: this.config.iceServers,
         iceTransportPolicy: this.config.iceTransportPolicy,
@@ -161,19 +185,22 @@ export class WebRTCConnection {
         type: 'offer',
         sdp: offerSdp,
       });
+      await this.flushPendingIceCandidates();
 
       // Create answer
       const answer = await this.peerConnection.createAnswer();
       await this.peerConnection.setLocalDescription(answer);
 
       // Send answer through signaling
-      if (this.handlers.onSignal && answer.sdp) {
+      const localSdp = this.peerConnection.localDescription?.sdp ?? answer.sdp;
+      if (this.handlers.onSignal && localSdp) {
         this.handlers.onSignal({
           type: 'answer',
-          sdp: answer.sdp,
+          sdp: localSdp,
           from: this.peerId,
         });
       }
+      this.flushPendingLocalIceCandidates();
 
       // Set connection timeout
       this.startConnectionTimeout();
@@ -198,6 +225,7 @@ export class WebRTCConnection {
         type: 'answer',
         sdp: answerSdp,
       });
+      await this.flushPendingIceCandidates();
 
       return ok(undefined);
     } catch (error) {
@@ -213,8 +241,13 @@ export class WebRTCConnection {
     candidate: RTCIceCandidateInit
   ): Promise<Result<void, Error>> {
     try {
-      if (!this.peerConnection) {
-        return err(new Error('No peer connection'));
+      // Signaling and RTCPeerConnection callbacks are independent. A remote
+      // candidate can arrive before the offer/answer has installed a remote
+      // description; adding it immediately is rejected by browsers. Preserve
+      // it and flush in arrival order once negotiation reaches that boundary.
+      if (!this.peerConnection || !this.peerConnection.remoteDescription) {
+        this.pendingIceCandidates.push(candidate);
+        return ok(undefined);
       }
 
       await this.peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
@@ -233,16 +266,34 @@ export class WebRTCConnection {
         return err(new Error('Data channel not open'));
       }
 
-      if (data.byteLength > this.config.maxMessageSize) {
-        return err(
-          new Error(
-            `Message size ${data.byteLength} exceeds maximum ${this.config.maxMessageSize}`
-          )
-        );
+      if (data.byteLength <= this.config.maxMessageSize) {
+        await this.sendFrame(data);
+        return ok(undefined);
       }
 
-      // Send the underlying buffer - TypeScript's strict ArrayBuffer vs ArrayBufferLike requires cast
-      this.dataChannel.send((data.buffer as ArrayBuffer).slice(data.byteOffset, data.byteOffset + data.byteLength));
+      const payloadSize = this.config.maxMessageSize - CHUNK_HEADER_BYTES;
+      if (payloadSize <= 0) {
+        return err(new Error(`Maximum message size must exceed ${CHUNK_HEADER_BYTES} bytes`));
+      }
+
+      const messageId = this.nextMessageId;
+      this.nextMessageId = this.nextMessageId === 0xffffffff ? 1 : this.nextMessageId + 1;
+      const totalChunks = Math.ceil(data.byteLength / payloadSize);
+
+      for (let index = 0; index < totalChunks; index++) {
+        const start = index * payloadSize;
+        const payload = data.subarray(start, Math.min(start + payloadSize, data.byteLength));
+        const frame = new Uint8Array(CHUNK_HEADER_BYTES + payload.byteLength);
+        frame.set(CHUNK_MAGIC, 0);
+        const view = new DataView(frame.buffer);
+        view.setUint8(4, CHUNK_VERSION);
+        view.setUint32(5, messageId);
+        view.setUint32(9, index);
+        view.setUint32(13, totalChunks);
+        frame.set(payload, CHUNK_HEADER_BYTES);
+        await this.sendFrame(frame);
+      }
+
       return ok(undefined);
     } catch (error) {
       return err(error instanceof Error ? error : new Error(String(error)));
@@ -295,6 +346,14 @@ export class WebRTCConnection {
       this.peerConnection = undefined;
     }
 
+    this.pendingIceCandidates = [];
+    this.localDescriptionSignaled = false;
+    this.pendingLocalIceCandidates = [];
+    for (const assembly of this.incomingChunkAssemblies.values()) {
+      clearTimeout(assembly.timeout);
+    }
+    this.incomingChunkAssemblies.clear();
+
     this.setState('closed');
   }
 
@@ -310,13 +369,19 @@ export class WebRTCConnection {
 
     // Handle ICE candidates
     this.peerConnection.onicecandidate = (event) => {
-      if (event.candidate && this.handlers.onSignal) {
-        this.handlers.onSignal({
-          type: 'ice-candidate',
-          candidate: event.candidate.toJSON(),
-          from: this.peerId,
-        });
+      if (!event.candidate) return;
+
+      const candidate = event.candidate.toJSON();
+      // Firefox can emit a candidate while setLocalDescription() is still
+      // resolving. WebSocket ordering only helps after the initial offer or
+      // answer has been sent, so hold candidates until that signaling message
+      // is on the wire. Otherwise a responder can receive and discard a
+      // candidate before it knows which peer connection to create.
+      if (!this.localDescriptionSignaled) {
+        this.pendingLocalIceCandidates.push(candidate);
+        return;
       }
+      this.signalLocalIceCandidate(candidate);
     };
 
     // Handle connection state changes
@@ -325,8 +390,8 @@ export class WebRTCConnection {
 
       switch (this.peerConnection.connectionState) {
         case 'connected':
-          this.clearConnectionTimeout();
-          this.setState('connected');
+          // The peer connection can become connected before its data channel
+          // is open. Transport readiness is reported by dataChannel.onopen.
           break;
         case 'disconnected':
           this.setState('disconnected');
@@ -359,7 +424,12 @@ export class WebRTCConnection {
   private setupDataChannelHandlers(): void {
     if (!this.dataChannel) return;
 
+    // RTCDataChannel defaults to Blob delivery in browsers. The transport API
+    // promises Uint8Array payloads, so request ArrayBuffer delivery explicitly.
+    this.dataChannel.binaryType = 'arraybuffer';
+
     this.dataChannel.onopen = () => {
+      this.clearConnectionTimeout();
       this.setState('connected');
     };
 
@@ -373,8 +443,8 @@ export class WebRTCConnection {
     };
 
     this.dataChannel.onmessage = (event) => {
-      if (this.handlers.onData && event.data instanceof ArrayBuffer) {
-        this.handlers.onData(new Uint8Array(event.data));
+      if (event.data instanceof ArrayBuffer) {
+        this.handleIncomingFrame(new Uint8Array(event.data));
       }
     };
   }
@@ -422,6 +492,104 @@ export class WebRTCConnection {
       clearTimeout(this.connectionTimeout);
       this.connectionTimeout = undefined;
     }
+  }
+
+  /** Add ICE candidates that arrived before the remote description. */
+  private async flushPendingIceCandidates(): Promise<void> {
+    if (!this.peerConnection?.remoteDescription) return;
+
+    const candidates = this.pendingIceCandidates;
+    this.pendingIceCandidates = [];
+    for (const candidate of candidates) {
+      await this.peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
+    }
+  }
+
+  /** Signal locally gathered candidates after the initial SDP message. */
+  private flushPendingLocalIceCandidates(): void {
+    this.localDescriptionSignaled = true;
+    const candidates = this.pendingLocalIceCandidates;
+    this.pendingLocalIceCandidates = [];
+    for (const candidate of candidates) {
+      this.signalLocalIceCandidate(candidate);
+    }
+  }
+
+  private signalLocalIceCandidate(candidate: RTCIceCandidateInit): void {
+    this.handlers.onSignal?.({
+      type: 'ice-candidate',
+      candidate,
+      from: this.peerId,
+    });
+  }
+
+  private async sendFrame(data: Uint8Array): Promise<void> {
+    const channel = this.dataChannel;
+    if (!channel || channel.readyState !== 'open') {
+      throw new Error('Data channel not open');
+    }
+
+    const highWaterMark = this.config.maxMessageSize * 16;
+    while (channel.readyState === 'open' && channel.bufferedAmount > highWaterMark) {
+      await new Promise((resolve) => setTimeout(resolve, 1));
+    }
+    if (channel.readyState !== 'open') throw new Error('Data channel closed while sending');
+
+    channel.send(
+      (data.buffer as ArrayBuffer).slice(data.byteOffset, data.byteOffset + data.byteLength)
+    );
+  }
+
+  private handleIncomingFrame(data: Uint8Array): void {
+    if (!this.isChunkFrame(data)) {
+      this.handlers.onData?.(data);
+      return;
+    }
+
+    const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    const messageId = view.getUint32(5);
+    const index = view.getUint32(9);
+    const totalChunks = view.getUint32(13);
+    if (totalChunks < 2 || index >= totalChunks) {
+      this.handlers.onData?.(data);
+      return;
+    }
+
+    let assembly = this.incomingChunkAssemblies.get(messageId);
+    if (!assembly || assembly.chunks.length !== totalChunks) {
+      if (assembly) clearTimeout(assembly.timeout);
+      assembly = {
+        chunks: new Array(totalChunks),
+        received: 0,
+        timeout: setTimeout(() => {
+          this.incomingChunkAssemblies.delete(messageId);
+        }, this.config.connectionTimeout),
+      };
+      this.incomingChunkAssemblies.set(messageId, assembly);
+    }
+
+    if (!assembly.chunks[index]) {
+      assembly.chunks[index] = data.slice(CHUNK_HEADER_BYTES);
+      assembly.received++;
+    }
+    if (assembly.received !== totalChunks) return;
+
+    clearTimeout(assembly.timeout);
+    this.incomingChunkAssemblies.delete(messageId);
+    const totalBytes = assembly.chunks.reduce((sum, chunk) => sum + (chunk?.byteLength ?? 0), 0);
+    const message = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of assembly.chunks) {
+      if (!chunk) return;
+      message.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    this.handlers.onData?.(message);
+  }
+
+  private isChunkFrame(data: Uint8Array): boolean {
+    if (data.byteLength < CHUNK_HEADER_BYTES || data[4] !== CHUNK_VERSION) return false;
+    return CHUNK_MAGIC.every((byte, index) => data[index] === byte);
   }
 }
 

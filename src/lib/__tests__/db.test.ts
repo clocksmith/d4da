@@ -46,6 +46,9 @@ class MockWorker {
       leftVals: new Float64Array([10, 20]),
       rightVals: new Float64Array([15, 25]),
     }));
+    this.messageHandlers.set('execute_query', () => ({
+      rows: [{ value: 1 }],
+    }));
     this.messageHandlers.set('flush', () => ({}));
     this.messageHandlers.set('storage_info', () => ({
       info: { used: 1000, quota: 10000, percentUsed: 10 },
@@ -192,6 +195,7 @@ describe('Instantiation', () => {
       'querySeries',
       'clearSeries',
       'runAsofJoin',
+      'executeQuery',
       'flush',
       'getStorageInfo',
       'isStorageNearLimit',
@@ -256,6 +260,11 @@ describe('API Methods', () => {
   it('runAsofJoin method exists', () => {
     const proto = DatabaseService.prototype;
     expect(typeof proto.runAsofJoin === 'function').toBe(true);
+  });
+
+  it('executeQuery method exists', () => {
+    const proto = DatabaseService.prototype;
+    expect(typeof proto.executeQuery === 'function').toBe(true);
   });
 
   it('flush method exists', () => {

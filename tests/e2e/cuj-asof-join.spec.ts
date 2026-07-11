@@ -207,7 +207,7 @@ test.describe('CUJ: Cross-Source ASOF JOIN', () => {
             SELECT MIN(value) as base FROM cpi
           )
           SELECT
-            timestamp,
+            CAST(timestamp AS VARCHAR) AS timestamp,
             asset,
             price as nominal_price,
             cpi_value,

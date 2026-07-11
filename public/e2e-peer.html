@@ -31,7 +31,6 @@
   <div id="log"></div>
 
   <script type="module">
-    import { bootstrapNetwork, getNetworkManagerInstance } from '/src/network/index.ts';
     import { SignalingClient } from '/src/network/signaling.ts';
     import { WebRTCConnection } from '/src/network/webrtc.ts';
     import { sha256 } from '/src/catalog/attestation.ts';
@@ -64,13 +63,23 @@
     let announcedContent = new Set();
     let localFeeds = new Map(); // feedId -> { timestamps, values }
     let isOffline = false;
+    // These peers share one local test host. Keep the browser proof independent
+    // of public STUN DNS/network availability; production connections continue
+    // to use the default ICE server configuration.
+    const localWebRTCConfig = { iceServers: [] };
+
+    async function sendJson(conn, message) {
+      const serialized = JSON.stringify(message);
+      const result = await conn.send(new TextEncoder().encode(serialized));
+      if (!result.ok) throw result.error;
+    }
 
     // Initialize signaling
     async function init() {
       try {
         statusEl.textContent = 'Connecting to signaling server...';
 
-        signaling = new SignalingClient('ws://localhost:8080', {
+        signaling = new SignalingClient('ws://127.0.0.1:8080', {
           onRegistered: (id) => {
             log(`Registered with ID: ${id}`, 'success');
           },
@@ -142,17 +151,19 @@
           }
         },
         onError: (err) => log(`Connection error: ${err.message}`, 'error'),
-      });
+      }, localWebRTCConfig);
 
       connections.set(from, conn);
-      await conn.handleOffer(sdp);
+      const result = await conn.handleOffer(sdp);
+      if (!result.ok) log(`Failed to handle offer from ${from.slice(0, 8)}: ${result.error.message}`, 'error');
     }
 
     // Handle incoming answer
     async function handleAnswer(from, sdp) {
       const conn = connections.get(from);
       if (conn) {
-        await conn.handleAnswer(sdp);
+        const result = await conn.handleAnswer(sdp);
+        if (!result.ok) log(`Failed to handle answer from ${from.slice(0, 8)}: ${result.error.message}`, 'error');
       }
     }
 
@@ -178,9 +189,12 @@
                 values: Array.from(feed.values),
                 pointCount: feed.timestamps.length,
               };
-              conn.send(new TextEncoder().encode(JSON.stringify(response)));
-              log(`Served feed ${parsed.feedId} to ${from.slice(0, 8)}`, 'success');
-              console.log(`[d4da] CONTENT_SERVE: {"feedId":"${parsed.feedId}","to":"${from}","points":${feed.timestamps.length}}`);
+              void sendJson(conn, response).then(() => {
+                log(`Served feed ${parsed.feedId} to ${from.slice(0, 8)}`, 'success');
+                console.log(`[d4da] CONTENT_SERVE: {"feedId":"${parsed.feedId}","to":"${from}","points":${feed.timestamps.length}}`);
+              }).catch((error) => {
+                log(`Failed to serve ${parsed.feedId}: ${error.message}`, 'error');
+              });
             }
           } else {
             log(`Feed ${parsed.feedId} not found locally`, 'error');
@@ -231,10 +245,12 @@
             }
           },
           onError: (err) => reject(err),
-        });
+        }, localWebRTCConfig);
 
         connections.set(targetPeerId, conn);
-        conn.createOffer();
+        void conn.createOffer().then((result) => {
+          if (!result.ok) reject(result.error);
+        });
 
         // Timeout
         setTimeout(() => reject(new Error('Connection timeout')), 15000);
@@ -357,15 +373,21 @@
         try {
           // Request the feed via WebRTC
           const response = await new Promise((resolve, reject) => {
+            let timeout;
             const conn = new WebRTCConnection(providerId, {
-              onStateChange: (state) => {
+              onStateChange: async (state) => {
                 if (state === 'connected') {
                   // Request the feed
-                  conn.send(new TextEncoder().encode(JSON.stringify({
+                  const result = await conn.send(new TextEncoder().encode(JSON.stringify({
                     type: 'feed_request',
                     feedId,
                   })));
+                  if (!result.ok) {
+                    clearTimeout(timeout);
+                    reject(result.error);
+                  }
                 } else if (state === 'failed') {
+                  clearTimeout(timeout);
                   reject(new Error('Connection failed'));
                 }
               },
@@ -374,6 +396,7 @@
                 try {
                   const parsed = JSON.parse(text);
                   if (parsed.type === 'feed_response' && parsed.feedId === feedId) {
+                    clearTimeout(timeout);
                     resolve(parsed);
                   }
                 } catch {}
@@ -382,11 +405,19 @@
                 if (msg.type === 'offer') signaling.sendOffer(providerId, msg.sdp);
                 else if (msg.type === 'ice-candidate') signaling.sendIceCandidate(providerId, msg.candidate);
               },
-              onError: reject,
-            });
+              onError: (error) => {
+                clearTimeout(timeout);
+                reject(error);
+              },
+            }, localWebRTCConfig);
             connections.set(providerId, conn);
-            conn.createOffer();
-            setTimeout(() => reject(new Error('Fetch timeout')), 10000);
+            void conn.createOffer().then((result) => {
+              if (!result.ok) {
+                clearTimeout(timeout);
+                reject(result.error);
+              }
+            });
+            timeout = setTimeout(() => reject(new Error('Fetch timeout')), 10000);
           });
 
           console.log(`[d4da] CONTENT_RECEIVE: {"feedId":"${feedId}","providerId":"${providerId}","points":${response.pointCount}}`);

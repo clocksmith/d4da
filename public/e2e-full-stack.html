@@ -133,7 +133,7 @@
       try {
         statusEl.textContent = 'Connecting to signaling...';
 
-        signaling = new SignalingClient('ws://localhost:8080', {
+        signaling = new SignalingClient('ws://127.0.0.1:8080', {
           onOffer: async (from, sdp) => {
             log(`Offer from ${from.slice(0, 8)}`);
             await handleOffer(from, sdp);

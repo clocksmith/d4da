@@ -82,7 +82,13 @@
         "throughput": "profiles/throughput"
       },
       "compareLane": "performance_comparable",
-      "compareLaneReason": "Doppler and the paired Transformers.js ONNX q4f16 runner both produce coherent Gemma 4 output, but current greedy text is not exact-match; this lane is claimable for compute-throughput comparisons, not correctness-parity claims."
+      "compareLaneReason": "Doppler and the paired Transformers.js ONNX q4f16 runner both produce coherent Gemma 4 output, but current greedy text is not exact-match; this lane is claimable for compute-throughput comparisons, not correctness-parity claims.",
+      "outputParityPolicy": {
+        "schemaVersion": 1,
+        "requireMatch": false,
+        "matchMode": "decode-valid",
+        "reason": "Gemma 4 product-format throughput compares optimized Doppler RDRR Q4K against Transformers.js ONNX q4f16. Exact greedy token parity is not required, but shared prompt rendering and non-empty decode remain required."
+      }
     },
     {
       "dopplerModelId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
@@ -98,7 +104,37 @@
         "throughput": "profiles/throughput"
       },
       "compareLane": "performance_comparable",
-      "compareLaneReason": "Doppler uses INT4 per-row PLE quantization (closer to TFLite shape); TJS uses standard ONNX q4f16. Both produce coherent Gemma 4 output on matching prompts — lane remains performance_comparable as compute-throughput comparison is meaningful."
+      "compareLaneReason": "Doppler uses INT4 per-row PLE quantization (closer to TFLite shape); TJS uses standard ONNX q4f16. Both produce coherent Gemma 4 output on matching prompts — lane remains performance_comparable as compute-throughput comparison is meaningful.",
+      "outputParityPolicy": {
+        "schemaVersion": 1,
+        "requireMatch": false,
+        "matchMode": "decode-valid",
+        "reason": "Gemma 4 INT4-PLE product-format throughput compares optimized Doppler RDRR INT4 per-row PLE against Transformers.js ONNX q4f16. Exact greedy token parity is not required, but shared prompt rendering and non-empty decode remain required."
+      }
+    },
+    {
+      "dopplerModelId": "gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
+      "defaultTjsModelId": "onnx-community/gemma-4-E2B-it-ONNX",
+      "defaultDopplerSource": "local",
+      "modelBaseDir": "local",
+      "defaultDopplerSurface": "browser",
+      "defaultLoadMode": "http",
+      "defaultLoadModeReason": "The local AF16 INT4-PLE weights-ref sibling must run through HTTP load mode in browser compares; OPFS cache priming treats the sibling shard paths as remote cache entries and returns 404 for the unpublished shard URLs.",
+      "defaultUseChatTemplate": true,
+      "defaultDopplerFormat": "rdrr",
+      "defaultTjsFormat": "onnx",
+      "safetensorsSourceId": "google/gemma-4-e2b-it",
+      "dopplerRuntimeProfileByDecodeProfile": {
+        "throughput": "profiles/throughput"
+      },
+      "compareLane": "performance_comparable",
+      "compareLaneReason": "Doppler uses the local AF16 INT4-PLE weights-ref sibling over the Gemma 4 E2B INT4 PLE weight pack; TJS uses standard ONNX q4f16. This lane is local compute-throughput evidence, not hosted-release evidence.",
+      "outputParityPolicy": {
+        "schemaVersion": 1,
+        "requireMatch": false,
+        "matchMode": "decode-valid",
+        "reason": "Gemma 4 AF16 INT4-PLE product-format throughput compares an experimental Doppler RDRR weights-ref sibling against Transformers.js ONNX q4f16. Exact greedy token parity is not required, but shared prompt rendering and non-empty decode remain required."
+      }
     },
     {
       "dopplerModelId": "translategemma-4b-it-q4k-ehf16-af32",
@@ -137,6 +173,13 @@
       "compareLaneReason": null,
       "dopplerRuntimeProfileByDecodeProfile": {
         "throughput": "profiles/throughput"
+      },
+      "dopplerRuntimeProfileByDecodeProfileByPlatform": {
+        "darwin": {
+          "parity": "profiles/qwen-3-5-0-8b-metal-parity",
+          "throughput": "profiles/qwen-3-5-0-8b-metal-throughput",
+          "custom": "profiles/qwen-3-5-0-8b-metal-throughput"
+        }
       }
     },
     {
@@ -153,8 +196,14 @@
       "dopplerRuntimeProfileByDecodeProfile": {
         "throughput": "profiles/throughput"
       },
-      "compareLane": "capability_only",
-      "compareLaneReason": "Qwen 3.5 2B has no committed correctness-clean fixture for the claimable compare lane yet."
+      "dopplerRuntimeProfileByDecodeProfileByPlatform": {
+        "darwin": {
+          "parity": "profiles/qwen-3-5-2b-metal-parity",
+          "throughput": "profiles/qwen-3-5-2b-metal-throughput"
+        }
+      },
+      "compareLane": "performance_comparable",
+      "compareLaneReason": null
     },
     {
       "dopplerModelId": "lfm2-5-1-2b-instruct-q4k-ehf16-af32",

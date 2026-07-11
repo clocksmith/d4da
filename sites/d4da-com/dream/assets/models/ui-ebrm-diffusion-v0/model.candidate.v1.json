@@ -92,7 +92,7 @@
     ]
   },
   "training": {
-    "corpus": "/Users/xyz/deco/dream/assets/training/ui-ebrm/corpus.merged.v1.json",
+    "corpus": "/workspace/deco/dream/assets/training/ui-ebrm/corpus.merged.v1.json",
     "params": {
       "epochs": 200,
       "learningRate": 0.01,

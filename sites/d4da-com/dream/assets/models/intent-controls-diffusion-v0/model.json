@@ -14827,7 +14827,7 @@
         }
       ],
       "provenance": {
-        "tupleFile": "/Users/xyz/deco/dream/assets/training/energy/exports/diffusion-bundle-v0/intent-posterior.diffusion.tuples.jsonl",
+        "tupleFile": "/workspace/deco/dream/assets/training/energy/exports/diffusion-bundle-v0/intent-posterior.diffusion.tuples.jsonl",
         "deterministicReplayHash": "758adba59303ec5e5e074d45b45c4bbcfc23d9498f8b697cf3bf6984a195247f"
       },
       "training": {

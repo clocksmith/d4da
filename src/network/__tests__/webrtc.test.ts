@@ -39,6 +39,7 @@ class MockRTCPeerConnection {
   onicecandidateerror: ((event: unknown) => void) | null = null;
 
   dataChannels: MockRTCDataChannel[] = [];
+  iceCandidates: RTCIceCandidateInit[] = [];
 
   constructor(_config?: RTCConfiguration) {
     // Configuration is received but not used in mock
@@ -72,8 +73,8 @@ class MockRTCPeerConnection {
     this.remoteDescription = desc as RTCSessionDescription;
   }
 
-  async addIceCandidate(_candidate: RTCIceCandidateInit): Promise<void> {
-    // Simulate adding ICE candidate
+  async addIceCandidate(candidate: RTCIceCandidateInit): Promise<void> {
+    this.iceCandidates.push(candidate);
   }
 
   async getStats(): Promise<RTCStatsReport> {
@@ -121,6 +122,8 @@ class MockRTCPeerConnection {
 class MockRTCDataChannel {
   label: string;
   readyState: RTCDataChannelState = 'connecting';
+  binaryType: BinaryType = 'blob';
+  bufferedAmount = 0;
 
   onopen: (() => void) | null = null;
   onclose: (() => void) | null = null;
@@ -523,6 +526,62 @@ describe('Event Handler Tests', () => {
     }
   });
 
+  it('signals an offer before candidates gathered during setLocalDescription()', async () => {
+    setupMocks();
+    const originalSetLocalDescription = MockRTCPeerConnection.prototype.setLocalDescription;
+    try {
+      MockRTCPeerConnection.prototype.setLocalDescription = async function (desc) {
+        await originalSetLocalDescription.call(this, desc);
+        this.simulateIceCandidate({
+          candidate: 'candidate:during-local-description',
+          sdpMid: '0',
+          sdpMLineIndex: 0,
+        });
+      };
+
+      const handlers = createTestHandlers();
+      const conn = new WebRTCConnection(createTestPeerId(), handlers);
+      const result = await conn.createOffer();
+
+      expect(result.ok).toBe(true);
+      expect(handlers.signals.map((signal) => signal.type)).toEqual([
+        'offer',
+        'ice-candidate',
+      ]);
+    } finally {
+      MockRTCPeerConnection.prototype.setLocalDescription = originalSetLocalDescription;
+      teardownMocks();
+    }
+  });
+
+  it('signals an answer before candidates gathered during setLocalDescription()', async () => {
+    setupMocks();
+    const originalSetLocalDescription = MockRTCPeerConnection.prototype.setLocalDescription;
+    try {
+      MockRTCPeerConnection.prototype.setLocalDescription = async function (desc) {
+        await originalSetLocalDescription.call(this, desc);
+        this.simulateIceCandidate({
+          candidate: 'candidate:during-local-description',
+          sdpMid: '0',
+          sdpMLineIndex: 0,
+        });
+      };
+
+      const handlers = createTestHandlers();
+      const conn = new WebRTCConnection(createTestPeerId(), handlers);
+      const result = await conn.handleOffer('remote-offer-sdp');
+
+      expect(result.ok).toBe(true);
+      expect(handlers.signals.map((signal) => signal.type)).toEqual([
+        'answer',
+        'ice-candidate',
+      ]);
+    } finally {
+      MockRTCPeerConnection.prototype.setLocalDescription = originalSetLocalDescription;
+      teardownMocks();
+    }
+  });
+
   it('onError is called on connection failure', async () => {
     setupMocks();
     try {
@@ -618,7 +677,7 @@ describe('Offer/Answer/ICE Tests', () => {
     }
   });
 
-  it('handleIceCandidate() requires existing peer connection', async () => {
+  it('handleIceCandidate() queues candidates received before an offer', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
@@ -629,13 +688,18 @@ describe('Offer/Answer/ICE Tests', () => {
         sdpMLineIndex: 0,
       });
 
-      expect(!result.ok).toBe(true);
+      expect(result.ok).toBe(true);
+
+      const offerResult = await conn.handleOffer('remote-sdp');
+      expect(offerResult.ok).toBe(true);
+      expect(mockPeerConnections[0].iceCandidates).toHaveLength(1);
+      expect(mockPeerConnections[0].iceCandidates[0].candidate).toBe('candidate:123');
     } finally {
       teardownMocks();
     }
   });
 
-  it('handleIceCandidate() succeeds after createOffer()', async () => {
+  it('handleIceCandidate() waits for the answer before adding candidates', async () => {
     setupMocks();
     try {
       const conn = new WebRTCConnection(createTestPeerId());
@@ -648,6 +712,11 @@ describe('Offer/Answer/ICE Tests', () => {
       });
 
       expect(result.ok).toBe(true);
+      expect(mockPeerConnections[0].iceCandidates).toHaveLength(0);
+
+      const answerResult = await conn.handleAnswer('answer-sdp');
+      expect(answerResult.ok).toBe(true);
+      expect(mockPeerConnections[0].iceCandidates).toHaveLength(1);
     } finally {
       teardownMocks();
     }
@@ -693,6 +762,19 @@ describe('Offer/Answer/ICE Tests', () => {
 // =============================================================================
 
 describe('Send Tests', () => {
+  it('configures binary data channels to deliver ArrayBuffer payloads', async () => {
+    setupMocks();
+    try {
+      const conn = new WebRTCConnection(createTestPeerId());
+      await conn.createOffer();
+
+      const mockPc = getLatestMockPeerConnection();
+      expect(mockPc?.dataChannels[0].binaryType).toBe('arraybuffer');
+    } finally {
+      teardownMocks();
+    }
+  });
+
   it('send() fails when data channel not open', async () => {
     setupMocks();
     try {
@@ -710,7 +792,7 @@ describe('Send Tests', () => {
     }
   });
 
-  it('send() fails for oversized messages', async () => {
+  it('send() fragments oversized messages within the frame limit', async () => {
     setupMocks();
     try {
       const handlers = createTestHandlers();
@@ -733,29 +815,41 @@ describe('Send Tests', () => {
       const largeData = new Uint8Array(200);
       const result = await conn.send(largeData);
 
-      expect(!result.ok).toBe(true);
-      if (!result.ok) {
-        expect(result.error.message.includes('exceeds maximum')).toBe(true);
-      }
+      expect(result.ok).toBe(true);
+      const frames = mockPc!.dataChannels[0].getSentData();
+      expect(frames.length).toBeGreaterThan(1);
+      expect(frames.every((frame) => frame.byteLength <= config.maxMessageSize)).toBe(true);
     } finally {
       teardownMocks();
     }
   });
 
-  it('send() validates message size against default config', async () => {
+  it('send() reassembles fragmented messages for the receiver', async () => {
     setupMocks();
     try {
-      const conn = new WebRTCConnection(createTestPeerId());
+      const sender = new WebRTCConnection(createTestPeerId(), {}, { maxMessageSize: 100 });
 
-      await conn.createOffer();
+      await sender.createOffer();
+      const senderPc = getLatestMockPeerConnection();
+      senderPc!.dataChannels[0].simulateOpen();
 
-      // Default maxMessageSize is 65536 (64KB)
-      const defaultConfig = createDefaultWebRTCConfig();
-      const oversizedData = new Uint8Array(defaultConfig.maxMessageSize + 1);
+      const original = new Uint8Array(250).map((_, index) => index % 251);
+      const sendResult = await sender.send(original);
+      expect(sendResult.ok).toBe(true);
 
-      const result = await conn.send(oversizedData);
+      const handlers = createTestHandlers();
+      const receiver = new WebRTCConnection(createTestPeerId(), handlers, { maxMessageSize: 100 });
+      await receiver.handleOffer('offer-sdp');
+      const receiverPc = getLatestMockPeerConnection();
+      const receiverChannel = new MockRTCDataChannel('data');
+      receiverPc!.simulateDataChannel(receiverChannel);
 
-      expect(!result.ok).toBe(true);
+      for (const frame of senderPc!.dataChannels[0].getSentData()) {
+        receiverChannel.simulateMessage(new Uint8Array(frame));
+      }
+
+      expect(handlers.receivedData).toHaveLength(1);
+      expect(handlers.receivedData[0]).toEqual(original);
     } finally {
       teardownMocks();
     }
@@ -824,6 +918,7 @@ describe('Timeout Tests', () => {
       const mockPc = getLatestMockPeerConnection();
       expect(mockPc).toBeDefined();
       mockPc!.simulateConnected();
+      mockPc!.dataChannels[0].simulateOpen();
 
       // Wait past the timeout
       await new Promise((resolve) => setTimeout(resolve, 150));
@@ -1010,11 +1105,12 @@ describe('Config Tests', () => {
 
     expect(Array.isArray(config.iceServers)).toBe(true);
     expect(config.iceServers.length > 0).toBe(true);
+    expect(config.iceServers.length).toBeLessThan(5);
     expect(config.iceTransportPolicy).toBe('all');
     expect(config.maxMessageSize).toBe(65536);
     expect(config.connectionTimeout).toBe(30000);
-    expect(config.ordered).toBe(false);
-    expect(config.maxRetransmits).toBe(0);
+    expect(config.ordered).toBe(true);
+    expect(config.maxRetransmits).toBeUndefined();
   });
 
   it('createDefaultWebRTCConfig() accepts overrides', () => {
@@ -1066,8 +1162,11 @@ describe('Edge Case Tests', () => {
       const mockPc = getLatestMockPeerConnection();
       expect(mockPc).toBeDefined();
 
-      // Simulate state transitions
+      // The peer connection alone is not send-ready.
       mockPc!.simulateConnected();
+      expect(handlers.stateChanges.includes('connected')).toBe(false);
+
+      mockPc!.dataChannels[0].simulateOpen();
       expect(handlers.stateChanges.includes('connected')).toBe(true);
 
       mockPc!.simulateDisconnected();
@@ -1090,6 +1189,7 @@ describe('Edge Case Tests', () => {
 
       // Rapid state changes
       mockPc!.simulateConnected();
+      mockPc!.dataChannels[0].simulateOpen();
       mockPc!.simulateDisconnected();
       mockPc!.simulateConnected();
       mockPc!.simulateFailed();
@@ -1113,8 +1213,9 @@ describe('Edge Case Tests', () => {
       expect(mockPc).toBeDefined();
 
       mockPc!.simulateConnected();
-      mockPc!.simulateConnected();
-      mockPc!.simulateConnected();
+      mockPc!.dataChannels[0].simulateOpen();
+      mockPc!.dataChannels[0].simulateOpen();
+      mockPc!.dataChannels[0].simulateOpen();
 
       const connectedCount = handlers.stateChanges.filter((s) => s === 'connected').length;
       expect(connectedCount).toBe(1);

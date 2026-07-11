@@ -17,7 +17,7 @@
       "bench/runners/csl-runners/doppler-csl-splice-cells/final_norm_f16_{layout,pe_program}.csl",
       "bench/runners/csl-runners/gemma-4-31b-af16-cells/lm_head_prefill_{layout,pe_program}.csl"
     ],
-    "scrubbingApplied": "Absolute /home/x/... paths in command-line arrays replaced with <cerebras-sdk-root>/ or stripped to repo-relative; everything else preserved verbatim from the source receipt.",
+    "scrubbingApplied": "Absolute /workspace/... paths in command-line arrays replaced with <cerebras-sdk-root>/ or stripped to repo-relative; everything else preserved verbatim from the source receipt.",
     "extractedAt": "2026-05-06"
   }
 }
