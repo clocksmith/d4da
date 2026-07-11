@@ -125,7 +125,8 @@ function main() {
   ensureExists(dopplerRoot);
   ensureExists(doeRoot);
   ensureExists(dopplerTargetRoot);
-  ensureExists(doeTargetRoot);
+  resetTarget(doeTargetRoot);
+  mkdirSync(doeTargetRoot, { recursive: true });
 
   syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'demo', 'demo', { excludeTopLevel: ['archive'] });
   syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'src', 'src');
@@ -141,7 +142,6 @@ function main() {
   syncFile(dopplerRoot, dopplerTargetRoot, 'LICENSE', 'LICENSE');
   syncFile(dopplerRoot, dopplerTargetRoot, 'NOTICE', 'NOTICE');
 
-  syncFile(doeRoot, doeTargetRoot, 'fawn-prismatic-fluids.html', 'index.html');
   syncFile(doeRoot, doeTargetRoot, 'fawn-start.html', 'fawn-start.html');
   syncFile(doeRoot, doeTargetRoot, 'fawn-heavy-particles.html', 'fawn-heavy-particles.html');
   syncFile(doeRoot, doeTargetRoot, 'fawn-magnetic-fluids.html', 'fawn-magnetic-fluids.html');

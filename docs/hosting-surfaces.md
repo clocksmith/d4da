@@ -51,7 +51,7 @@ Primary URL map:
 - `/research` -> `research/index.html`
 - `/infra` -> `infra/index.html`
 - `/c` -> `c/index.html`
-- `/doe` -> `doe/index.html`
+- `/doe` and `/doe/` -> 301 redirect to `doe/fawn-start.html`
 - `/doppler` -> `doppler/index.html`
 - `/dream` -> `dream/index.html`
 - `/grid` -> `grid/index.html` (legacy Grid compatibility surface)
@@ -94,7 +94,7 @@ Owned by `sites/d4da-com/`:
 - shared JS and CSS for the world renderer
 - the hosted Cerebras deck under `c/`
 - the hosted `doe/` static surface, including:
-  - `doe/index.html`
+  - `doe/fawn-start.html`
   - `doe/fawn-heavy-particles.html`
   - `doe/fawn-magnetic-fluids.html`
   - `doe/fawn-prismatic-fluids.html`
@@ -143,9 +143,9 @@ deploy surface.
 ## Doe world sync
 
 The `d4da.com/doe` surface is a direct copy of the current Fawn HTML demos from
-`../doe/browser/chromium/resources/`.
+`../doe/browser/chromium/resources/`. Both `/doe` and `/doe/` redirect to the
+demo index at `/doe/fawn-start.html`.
 
-- `fawn-prismatic-fluids.html` -> `sites/d4da-com/doe/index.html`
 - `fawn-start.html` -> `sites/d4da-com/doe/fawn-start.html`
 - `fawn-heavy-particles.html`
 - `fawn-magnetic-fluids.html`
