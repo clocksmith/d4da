@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -101,6 +102,25 @@ function syncTextFileWithReplacements(sourceRoot, targetBase, sourceRelative, ta
   console.log(`synced ${sourceRelative} -> ${path.relative(repoRoot, targetPath)} (rewritten)`);
 }
 
+function buildTrackedContentDigest(sourceRoot, sourceRelatives) {
+  const trackedFiles = execFileSync(
+    'git',
+    ['-C', sourceRoot, 'ls-files', '-z', '--', ...sourceRelatives],
+    { encoding: 'utf8' },
+  ).split('\0').filter(Boolean).sort();
+  const hash = createHash('sha256');
+  for (const repoRelative of trackedFiles) {
+    const sourceFile = path.resolve(sourceRoot, repoRelative);
+    hash.update(repoRelative);
+    hash.update('\0');
+    hash.update(lstatSync(sourceFile).isSymbolicLink()
+      ? readlinkSync(sourceFile)
+      : readFileSync(sourceFile));
+    hash.update('\0');
+  }
+  return hash.digest('hex').slice(0, 12);
+}
+
 const WORLD_DEMO_HTML_REPLACEMENTS = [
   ['/demo/', '/doppler/demo/'],
   ['/src/', '/doppler/src/'],
@@ -174,17 +194,23 @@ async function fetchWithRetry(request) {
 }
 `;
 
-const WORLD_DEMO_SW_REPLACEMENTS = [
-  ["const CACHE_NAME = 'doppler-demo-shell-v3';", "const CACHE_NAME = 'doppler-world-shell-v4';"],
-  ['/demo/', '/doppler/demo/'],
-  ['/src/', '/doppler/src/'],
-  [
-    'async function networkFirstNavigation(request) {',
-    `${WORLD_DEMO_SW_RETRY_HELPER}\nasync function networkFirstNavigation(request) {`,
-  ],
-  ['const response = await fetch(request);', 'const response = await fetchWithRetry(request);'],
-  ['const networkFetch = fetch(request)', 'const networkFetch = fetchWithRetry(request)'],
-];
+function buildWorldDemoServiceWorkerReplacements() {
+  const shellDigest = buildTrackedContentDigest(dopplerRoot, ['demo', 'src']);
+  return [
+    [
+      "const CACHE_NAME = 'doppler-demo-shell-v3';",
+      `const CACHE_NAME = 'doppler-world-shell-${shellDigest}';`,
+    ],
+    ['/demo/', '/doppler/demo/'],
+    ['/src/', '/doppler/src/'],
+    [
+      'async function networkFirstNavigation(request) {',
+      `${WORLD_DEMO_SW_RETRY_HELPER}\nasync function networkFirstNavigation(request) {`,
+    ],
+    ['const response = await fetch(request);', 'const response = await fetchWithRetry(request);'],
+    ['const networkFetch = fetch(request)', 'const networkFetch = fetchWithRetry(request)'],
+  ];
+}
 
 const WORLD_DEMO_MODELS_REPLACEMENTS = [
   ["new URL('/models/catalog.json', window.location.origin)", "new URL('/doppler/models/catalog.json', window.location.origin)"],
@@ -214,7 +240,13 @@ function main() {
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'index.html', WORLD_DEMO_HTML_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'demo/index.html', WORLD_DEMO_HTML_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa.js', 'demo/pwa.js', WORLD_DEMO_PWA_REPLACEMENTS);
-  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/sw.js', 'demo/sw.js', WORLD_DEMO_SW_REPLACEMENTS);
+  syncTextFileWithReplacements(
+    dopplerRoot,
+    dopplerTargetRoot,
+    'demo/sw.js',
+    'demo/sw.js',
+    buildWorldDemoServiceWorkerReplacements(),
+  );
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa-manifest.json', 'demo/pwa-manifest.json', WORLD_DEMO_PWA_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/models.js', 'demo/models.js', WORLD_DEMO_MODELS_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/demo-core.js', 'demo/demo-core.js', WORLD_DEMO_CORE_REPLACEMENTS);

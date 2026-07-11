@@ -61,6 +61,9 @@ if (modelsSource.includes('resolveLocalCatalogSourceMap(models, fetch, origin)')
 }
 
 const serviceWorkerSource = read('sites/d4da-com/doppler/demo/sw.js');
+if (!/const CACHE_NAME = 'doppler-world-shell-[0-9a-f]{12}';/.test(serviceWorkerSource)) {
+  fail('service worker cache name is not content-addressed');
+}
 for (const requiredSource of [
   "url.pathname.startsWith('/doppler/src/')",
   'RETRYABLE_STATUS_CODES = new Set([502, 503, 504])',
