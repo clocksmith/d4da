@@ -1,4 +1,15 @@
-import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,36 +35,46 @@ function ensureParent(targetPath) {
   mkdirSync(path.dirname(targetPath), { recursive: true });
 }
 
-function createFilter(sourceRoot, options = {}) {
-  const excludeTopLevel = new Set(options.excludeTopLevel ?? []);
-  return (sourcePath) => {
-    const relativePath = path.relative(sourceRoot, sourcePath);
-    if (!relativePath) {
-      return true;
-    }
-
-    const segments = relativePath.split(path.sep);
-    if (segments.some((segment) => segment.startsWith('.'))) {
-      return false;
-    }
-    if (excludeTopLevel.has(segments[0])) {
-      return false;
-    }
-    return true;
-  };
-}
-
-function syncDirectory(sourceRoot, targetBase, sourceRelative, targetRelative, options = {}) {
+function syncTrackedDirectory(sourceRoot, targetBase, sourceRelative, targetRelative, options = {}) {
   const sourcePath = path.resolve(sourceRoot, sourceRelative);
   const targetPath = path.resolve(targetBase, targetRelative);
   ensureExists(sourcePath);
   resetTarget(targetPath);
-  ensureParent(targetPath);
-  cpSync(sourcePath, targetPath, {
-    recursive: true,
-    filter: createFilter(sourcePath, options),
-  });
-  console.log(`synced ${sourceRelative} -> ${path.relative(repoRoot, targetPath)}`);
+  mkdirSync(targetPath, { recursive: true });
+
+  const excludeTopLevel = new Set(options.excludeTopLevel ?? []);
+  const trackedFiles = execFileSync(
+    'git',
+    ['-C', sourceRoot, 'ls-files', '-z', '--', sourceRelative],
+    { encoding: 'utf8' },
+  ).split('\0').filter(Boolean);
+
+  for (const repoRelative of trackedFiles) {
+    const relativePath = path.relative(sourceRelative, repoRelative);
+    const segments = relativePath.split(path.sep);
+    if (
+      relativePath.startsWith(`..${path.sep}`)
+      || segments.some((segment) => segment.startsWith('.'))
+      || excludeTopLevel.has(segments[0])
+    ) {
+      continue;
+    }
+
+    const sourceFile = path.resolve(sourceRoot, repoRelative);
+    const targetFile = path.resolve(targetPath, relativePath);
+    ensureParent(targetFile);
+    if (lstatSync(sourceFile).isSymbolicLink()) {
+      // Preserve the repository-relative target. Node's recursive copy turns
+      // relative links into private absolute workstation paths by default.
+      symlinkSync(readlinkSync(sourceFile), targetFile);
+    } else {
+      copyFileSync(sourceFile, targetFile);
+    }
+  }
+
+  console.log(
+    `synced ${sourceRelative} -> ${path.relative(repoRoot, targetPath)} (${trackedFiles.length} versioned files)`,
+  );
 }
 
 function syncFile(sourceRoot, targetBase, sourceRelative, targetRelative) {
@@ -106,9 +127,9 @@ function main() {
   ensureExists(dopplerTargetRoot);
   ensureExists(doeTargetRoot);
 
-  syncDirectory(dopplerRoot, dopplerTargetRoot, 'demo', 'demo', { excludeTopLevel: ['archive'] });
-  syncDirectory(dopplerRoot, dopplerTargetRoot, 'src', 'src');
-  syncDirectory(dopplerRoot, dopplerTargetRoot, 'benchmarks/vendors', 'benchmarks/vendors');
+  syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'demo', 'demo', { excludeTopLevel: ['archive'] });
+  syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'src', 'src');
+  syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'benchmarks/vendors', 'benchmarks/vendors');
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'index.html', WORLD_DEMO_HTML_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'demo/index.html', WORLD_DEMO_HTML_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa.js', 'demo/pwa.js', WORLD_DEMO_PWA_REPLACEMENTS);

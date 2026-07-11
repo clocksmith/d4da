@@ -96,9 +96,9 @@
       "manual-curation-v0"
     ],
     "caseFiles": [
-      "/Users/xyz/deco/dream/assets/training/energy/exports/diffusion-bundle-v0/synthesis-mixer.cases.reroll.v1.jsonl",
-      "/Users/xyz/deco/dream/assets/training/energy/generalized/cases.v0.shards.json",
-      "/Users/xyz/deco/dream/assets/training/energy/manual-curation/v0/synthesis.extra.cases.v0.jsonl"
+      "/workspace/deco/dream/assets/training/energy/exports/diffusion-bundle-v0/synthesis-mixer.cases.reroll.v1.jsonl",
+      "/workspace/deco/dream/assets/training/energy/generalized/cases.v0.shards.json",
+      "/workspace/deco/dream/assets/training/energy/manual-curation/v0/synthesis.extra.cases.v0.jsonl"
     ],
     "rowCount": 220000,
     "params": {
@@ -107,7 +107,7 @@
       "l2": 0.0001,
       "seed": 42,
       "datasetGroup": null,
-      "sourceCatalogPath": "/Users/xyz/deco/dream/assets/training/energy/catalog.v0.json",
+      "sourceCatalogPath": "/workspace/deco/dream/assets/training/energy/catalog.v0.json",
       "topSeeds": 8,
       "mergeSeeds": 4
     },
@@ -15443,7 +15443,7 @@
       "provenance": {
         "deterministicReplayHash": "a2c406c611f0eb18029ea6f40790b4feacb89c74415f014481f83b39a056e42d",
         "outputVectorConfig": {
-          "path": "/Users/xyz/deco/dream/assets/training/energy/diffusion/synthesis-output-vector-config.v0.json",
+          "path": "/workspace/deco/dream/assets/training/energy/diffusion/synthesis-output-vector-config.v0.json",
           "hash": {
             "alg": "sha256",
             "hex": "ade3457ff47f6cea52387c04f0253b86a83d770054ca255bf759ff9bc519e2c7"
@@ -15471,7 +15471,7 @@
             0.15
           ],
           "outputVectorConfig": {
-            "path": "/Users/xyz/deco/dream/assets/training/energy/diffusion/synthesis-output-vector-config.v0.json",
+            "path": "/workspace/deco/dream/assets/training/energy/diffusion/synthesis-output-vector-config.v0.json",
             "hash": {
               "alg": "sha256",
               "hex": "ade3457ff47f6cea52387c04f0253b86a83d770054ca255bf759ff9bc519e2c7"

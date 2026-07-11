@@ -45,6 +45,8 @@ export interface LayerWeights {
   qkvProj?: GPUBuffer | WeightBuffer | Float32Array | null;
   qkvSizes?: [number, number, number] | null;
   qkvDtype?: 'f16' | 'f32' | null;
+  linearABProj?: WeightBuffer | null;
+  linearQKVZProj?: WeightBuffer | null;
   linearInProjZ?: GPUBuffer | WeightBuffer | Float32Array | null;
   linearInProjA?: GPUBuffer | WeightBuffer | Float32Array | null;
   linearInProjB?: GPUBuffer | WeightBuffer | Float32Array | null;
@@ -158,7 +160,7 @@ export interface LoaderLoadTiming {
   modelId: string | null;
   status: 'running' | 'complete' | 'failed';
   customShardLoader: boolean;
-  byteAccountingMode: 'full-shard-progress' | 'custom-loader-progress-unavailable';
+  byteAccountingMode: 'full-shard-progress' | 'custom-loader-read-progress';
   totalBytes: number | null;
   totalShards: number | null;
   bytesLoaded: number;

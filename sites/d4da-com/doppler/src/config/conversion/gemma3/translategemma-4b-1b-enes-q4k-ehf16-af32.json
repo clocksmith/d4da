@@ -1,7 +1,8 @@
 {
   "output": {
     "baseDir": "models/local",
-    "modelBaseId": "translategemma-4b-1b-enes-q4k-ehf16-af32"
+    "modelBaseId": "translategemma-4b-1b-enes-q4k-ehf16-af32",
+    "textOnly": true
   },
   "quantization": {
     "weights": "q4k",
@@ -18,7 +19,8 @@
       "queryKeyNorm": true,
       "causal": true,
       "attentionBias": false,
-      "attentionOutputGate": false
+      "attentionOutputGate": false,
+      "valueNorm": false
     },
     "normalization": {
       "rmsNormEps": 0.000001,
@@ -31,7 +33,8 @@
       "activation": "gelu",
       "gatedActivation": true,
       "branchMode": "auto",
-      "swigluLimit": null
+      "swigluLimit": null,
+      "useDoubleWideMlp": false
     },
     "rope": {
       "ropeTheta": 1000000,
@@ -49,6 +52,9 @@
       "ropeLocalYarnBetaFast": null,
       "ropeLocalYarnBetaSlow": null,
       "ropeLocalYarnOriginalMaxPos": null,
+      "ropeLocalPartialRotaryFactor": null,
+      "ropeFrequencyBaseDim": null,
+      "ropeLocalFrequencyBaseDim": null,
       "longropeShortFactor": null,
       "longropeLongFactor": null,
       "longropeOriginalMaxPos": null
@@ -72,7 +78,7 @@
       "residualBranchScale": 1
     },
     "chatTemplate": {
-      "type": "translategemma",
+      "type": "gemma",
       "enabled": true
     }
   },
@@ -393,5 +399,15 @@
   },
   "largeWeights": {
     "gpuResidentOverrides": null
-  }
+  },
+  "manifest": {
+    "artifactIdentity": {
+      "sourceCheckpointId": "clocksmith/gamma-translategemma-4b-1b-enes-nativekd2@sha256:c567331d8eb9d3da65205b83f4e0af06568c47ba81a7927005c1c2e72444bc87",
+      "sourceFormat": "safetensors",
+      "weightPackId": "translategemma-4b-1b-enes-q4k-ehf16-af32-wp-16acf07340bd",
+      "manifestVariantId": "translategemma-4b-1b-enes-q4k-ehf16-af32-mv-b3c719ee90e7",
+      "artifactCompleteness": "complete"
+    }
+  },
+  "modelType": "transformer"
 }

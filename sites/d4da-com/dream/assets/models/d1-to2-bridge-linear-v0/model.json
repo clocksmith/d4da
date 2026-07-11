@@ -50,7 +50,7 @@
       "d-1to2-intent-to-synth"
     ],
     "caseFiles": [
-      "/Users/xyz/deco/ouroboros/dream/assets/training/energy/diffusion/d_1to2.intent_to_synth.shards.json"
+      "/workspace/deco/ouroboros/dream/assets/training/energy/diffusion/d_1to2.intent_to_synth.shards.json"
     ],
     "rowCount": 30329,
     "recordCount": 7168,
@@ -60,7 +60,7 @@
       "l2": 0.0001,
       "seed": 42,
       "datasetGroup": null,
-      "sourceCatalogPath": "/Users/xyz/deco/ouroboros/dream/assets/training/energy/catalog.v0.json"
+      "sourceCatalogPath": "/workspace/deco/ouroboros/dream/assets/training/energy/catalog.v0.json"
     },
     "labelRate": 0.980547,
     "avgGoldSeedSize": 4.149,

@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-07-06T00:31:00.744Z",
+  "generatedAt": "2026-07-11T19:35:41.171Z",
   "release": {
     "channel": "main-snapshot",
-    "version": "0.4.6",
-    "commitSha": "ccc83ba5dad8627ab7ee1069f90208b725dc2db5",
+    "version": "0.4.8",
+    "commitSha": "cf1a9a38b26f25363ffc297a07877dd46fdd01cb",
     "dirty": true
   },
   "sources": {
     "registry": {
       "path": "benchmarks/vendors/registry.json",
-      "sha256": "d6e327b35c54cecd54434dab833aa683d28d2ca45ee21970a763050e8dcc9536",
-      "bytes": 3389,
-      "updated": "2026-03-19"
+      "sha256": "ea72106cee697f394129c8dbf06cdedd7bc17457975d866c38dcf635577e9915",
+      "bytes": 3607,
+      "updated": "2026-07-07"
     },
     "workloads": {
       "path": "benchmarks/vendors/workloads.json",
@@ -22,14 +22,14 @@
     },
     "capabilities": {
       "path": "benchmarks/vendors/capabilities.json",
-      "sha256": "6e741b4fceea5f3fa9848efdf111f584a62f7ce7eb646bc35ef0697fe9cd99d5",
-      "bytes": 21784,
-      "updated": "2026-03-19"
+      "sha256": "1635c255d3494cd8ed0ddbaddf01826598f2baf215977ba47b89f8da47da7ece",
+      "bytes": 23164,
+      "updated": "2026-07-07"
     },
     "compareConfig": {
       "path": "benchmarks/vendors/compare-engines.config.json",
-      "sha256": "b82253e37213914ed40662520e34a5c4ea59bcb8c894f476b82571ea5a54f34f",
-      "bytes": 6099,
+      "sha256": "49fdbad3645c3914cf1cc46b0eb839c750110876dbf2a1b2fb24b590f7ec6956",
+      "bytes": 8357,
       "updated": "2026-06-15"
     },
     "compareMetricContract": {
@@ -46,15 +46,15 @@
     },
     "localInferenceClaimMatrix": {
       "path": "benchmarks/vendors/local-inference-claim-matrix.json",
-      "sha256": "7c56cc6953c9751c27993714a70d8f1fc7c376142f26dea98e6b021e3b4dcb23",
-      "bytes": 24169,
+      "sha256": "9a9ae3b3800922badf2820ae3df37ab1292ab1105f781a4a0cfa98c698c73088",
+      "bytes": 25000,
       "updated": "2026-06-27"
     },
     "modelCatalog": {
       "path": "models/catalog.json",
-      "sha256": "85d9a88dccf3d9c78062d902efc314a62c9fc044867d069b695804883f57843a",
-      "bytes": 37406,
-      "updated": "2026-07-05"
+      "sha256": "908b35e3e844f9b3cb618b166736ffde21411b5d193fd38ffaa1cd161f726883",
+      "bytes": 40224,
+      "updated": "2026-07-11"
     },
     "harness:doppler": {
       "path": "benchmarks/vendors/harnesses/doppler.json",
@@ -146,6 +146,12 @@
       "bytes": 719,
       "updated": null
     },
+    "harness:llamacpp-vulkan-gguf": {
+      "path": "benchmarks/vendors/harnesses/llamacpp-vulkan-gguf.json",
+      "sha256": "f73551ae8f3a2c620ed7ed0d9f0f4b5a7f3b046a937a7bea512bd256f9540758",
+      "bytes": 1240,
+      "updated": null
+    },
     "harness:wllama": {
       "path": "benchmarks/vendors/harnesses/wllama.json",
       "sha256": "7b579214a6414136df29f1e5ddab50353841c6e6c8b5e3c68d45bbb2546548db",
@@ -154,10 +160,10 @@
     }
   },
   "summary": {
-    "targetCount": 16,
-    "modelCoverageCount": 20,
-    "compareProfileCount": 12,
-    "catalogModelCount": 23,
+    "targetCount": 17,
+    "modelCoverageCount": 21,
+    "compareProfileCount": 13,
+    "catalogModelCount": 24,
     "workloadCount": 5,
     "committedChartCount": 14,
     "hasLatestCompareResult": true
@@ -1027,6 +1033,64 @@
       ]
     },
     {
+      "id": "llamacpp-vulkan-gguf",
+      "name": "llama.cpp Vulkan GGUF",
+      "status": "experimental",
+      "category": "native-vulkan-runtime",
+      "website": "https://github.com/ggml-org/llama.cpp",
+      "platformSupport": {
+        "browserWebgpu": "unsupported",
+        "nodeWebgpu": "unsupported",
+        "headlessBrowserHarness": "unsupported",
+        "cacheModeControl": "unsupported"
+      },
+      "bench": {
+        "enabledFeatures": 9,
+        "totalFeatures": 21,
+        "features": {
+          "browser_webgpu": "unsupported",
+          "node_webgpu": "unsupported",
+          "bun_webgpu": "unsupported",
+          "deno_webgpu": "unsupported",
+          "headless_browser_harness": "unsupported",
+          "standardized_workloads": "supported",
+          "cache_mode_control": "unsupported",
+          "decodeTokensPerSec": "supported",
+          "prefillTokensPerSec": "supported",
+          "promptTokensPerSecToFirstToken": "unsupported",
+          "firstTokenMs": "unsupported",
+          "modelLoadMs": "unsupported",
+          "decodeMsPerTokenP50": "supported",
+          "decodeMsPerTokenP95": "supported",
+          "decodeMsPerTokenP99": "supported",
+          "js_heap_memory_metrics": "unsupported",
+          "gpu_memory_metrics": "unsupported",
+          "firstResponseMs": "unsupported",
+          "prefillMs": "supported",
+          "decodeMs": "supported",
+          "totalRunMs": "supported"
+        }
+      },
+      "profile": {
+        "enabledFeatures": 0,
+        "totalFeatures": 8,
+        "features": {
+          "kernel_level_gpu_timing": "unsupported",
+          "operator_level_timing": "unsupported",
+          "top_ops_summary": "unsupported",
+          "per_decode_step_breakdown": "unsupported",
+          "kernel_selection_trace": "unsupported",
+          "phase_memory_breakdown": "unsupported",
+          "cache_events": "unsupported",
+          "replayable_trace_artifact": "unsupported"
+        }
+      },
+      "evidence": [
+        "benchmarks/runners/llamacpp-bench.js",
+        "benchmarks/vendors/harnesses/llamacpp-vulkan-gguf.json"
+      ]
+    },
+    {
       "id": "wllama",
       "name": "Wllama",
       "status": "active",
@@ -1223,12 +1287,12 @@
     },
     {
       "dopplerModelId": "gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
-      "dopplerModelBaseDir": null,
-      "dopplerSource": null,
-      "defaultTjsModelId": null,
-      "defaultDopplerSurface": "auto",
-      "compareLane": null,
-      "compareLaneReason": null,
+      "dopplerModelBaseDir": "local",
+      "dopplerSource": "local",
+      "defaultTjsModelId": "onnx-community/gemma-4-E2B-it-ONNX",
+      "defaultDopplerSurface": "browser",
+      "compareLane": "performance_comparable",
+      "compareLaneReason": "Doppler uses the local AF16 INT4-PLE weights-ref sibling over the Gemma 4 E2B INT4 PLE weight pack; TJS uses standard ONNX q4f16. This lane is local compute-throughput evidence, not hosted-release evidence.",
       "inCatalog": true,
       "catalogLabel": "Gemma 4 E2B Instruct (Q4K/F16a/INT4 PLE)",
       "catalogModes": [
@@ -1290,8 +1354,8 @@
     },
     {
       "dopplerModelId": "qwen-3-5-0-8b-q4k-ehaf16",
-      "dopplerModelBaseDir": "local",
-      "dopplerSource": "local",
+      "dopplerModelBaseDir": null,
+      "dopplerSource": "quickstart-registry",
       "defaultTjsModelId": "onnx-community/Qwen3.5-0.8B-ONNX",
       "defaultDopplerSurface": "browser",
       "compareLane": "performance_comparable",
@@ -1311,8 +1375,8 @@
       "dopplerSource": "local",
       "defaultTjsModelId": "onnx-community/Qwen3.5-2B-ONNX",
       "defaultDopplerSurface": "browser",
-      "compareLane": "capability_only",
-      "compareLaneReason": "Qwen 3.5 2B has no committed correctness-clean fixture for the claimable compare lane yet.",
+      "compareLane": "performance_comparable",
+      "compareLaneReason": null,
       "inCatalog": true,
       "catalogLabel": "Qwen 3.5 2B (Q4K)",
       "catalogModes": [
@@ -1405,6 +1469,23 @@
       ],
       "catalogBaseUrl": null,
       "catalogSizeBytes": 938321920
+    },
+    {
+      "dopplerModelId": "translategemma-4b-1b-enes-q4k-ehf16-af32",
+      "dopplerModelBaseDir": "local",
+      "dopplerSource": "local",
+      "defaultTjsModelId": null,
+      "defaultDopplerSurface": "auto",
+      "compareLane": "capability_only",
+      "compareLaneReason": "No canonical Transformers.js mapping is configured for this bilingual TranslateGemma artifact.",
+      "inCatalog": true,
+      "catalogLabel": "TranslateGemma 1B EN/ES Student (NativeKD2 Q4K)",
+      "catalogModes": [
+        "run",
+        "translate"
+      ],
+      "catalogBaseUrl": null,
+      "catalogSizeBytes": 1025493248
     },
     {
       "dopplerModelId": "translategemma-4b-it-q4k-ehf16-af32",
@@ -1715,19 +1796,15 @@
       "laneId": "gemma-4-e2b-it-int4ple-rdrr",
       "status": "candidate",
       "claimReady": false,
-      "statusReason": "Local reference execution is verified; promote only after fresh cross-engine compare receipts pin the competitor artifact hash and summary SVG.",
+      "statusReason": "Local reference execution is verified and p064 parity compare evidence is local-comparable under the explicit Gemma 4 product-format output policy; promotion still requires pinned competitor artifact hash, summary SVG, and broader workload/backend coverage.",
       "missingBackendIds": [
         "chromium-webgpu"
       ],
       "missingWorkloadIds": [
-        "p064-d064-t0-k1",
         "p256-d128-t0-k1",
         "p512-d128-t0-k1"
       ],
-      "missingDecodeProfileIds": [
-        "parity",
-        "throughput"
-      ],
+      "missingDecodeProfileIds": [],
       "missingSurfaceWorkloads": [
         "chromium-webgpu:p064-d064-t0-k1",
         "chromium-webgpu:p256-d128-t0-k1",
@@ -1735,7 +1812,29 @@
       ],
       "dopplerModelId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
       "modelLabel": "Gemma 4 E2B Instruct (Q4K/F32a/INT4 PLE)",
-      "surfaces": []
+      "surfaces": [
+        {
+          "backendId": null,
+          "surface": "browser",
+          "compareResult": "benchmarks/vendors/results/compare_20260707T170557.json",
+          "summarySvg": null,
+          "workloadId": "p064-d064-t0-k1",
+          "decodeProfile": "parity",
+          "correctness": "mismatch",
+          "dopplerDecodeTokensPerSec": 16.32,
+          "transformersjsDecodeTokensPerSec": 9.236575077962405,
+          "decodeLeader": "doppler",
+          "dopplerPromptTokensPerSecToFirstToken": 125.1,
+          "transformersjsPromptTokensPerSecToFirstToken": 299.54833727364615,
+          "promptLeader": "transformersjs",
+          "bottleneck": "decode orchestration",
+          "bottleneckClass": "orchestration",
+          "computeSectionIds": [
+            "parity",
+            "throughput"
+          ]
+        }
+      ]
     },
     {
       "laneId": "gemma-4-e2b-it-q4k-rdrr",
@@ -1767,7 +1866,7 @@
       "laneId": "qwen-3-5-0-8b-q4k-rdrr",
       "status": "candidate",
       "claimReady": false,
-      "statusReason": "Local browser execution is verified and fresh local cross-engine compare receipts cover p064 and p256 with exact output match against Transformers.js q4f16. The p512 contract run is not claimable because the Transformers.js side failed, so the lane remains candidate and missing the p512 competitor receipt.",
+      "statusReason": "Local browser execution is verified and fresh local cross-engine compare receipts cover p064 and p256 with exact output match against Transformers.js q4f16. The p512 local claim-lane receipt remains pending; the separate hosted quickstart p512 receipt is tracked outside this local artifact lane.",
       "missingBackendIds": [],
       "missingWorkloadIds": [
         "p512-d128-t0-k1"
@@ -1828,26 +1927,77 @@
       "status": "candidate",
       "claimReady": false,
       "statusReason": "Local execution is verified; promote only after fresh cross-engine compare receipts pin the competitor artifact hash and summary SVG.",
-      "missingBackendIds": [
-        "chromium-webgpu"
-      ],
-      "missingWorkloadIds": [
-        "p064-d064-t0-k1",
-        "p256-d128-t0-k1",
-        "p512-d128-t0-k1"
-      ],
-      "missingDecodeProfileIds": [
-        "parity",
-        "throughput"
-      ],
-      "missingSurfaceWorkloads": [
-        "chromium-webgpu:p064-d064-t0-k1",
-        "chromium-webgpu:p256-d128-t0-k1",
-        "chromium-webgpu:p512-d128-t0-k1"
-      ],
+      "missingBackendIds": [],
+      "missingWorkloadIds": [],
+      "missingDecodeProfileIds": [],
+      "missingSurfaceWorkloads": [],
       "dopplerModelId": "qwen-3-5-2b-q4k-ehaf16",
       "modelLabel": "Qwen 3.5 2B (Q4K)",
-      "surfaces": []
+      "surfaces": [
+        {
+          "backendId": "chromium-webgpu",
+          "surface": "browser",
+          "compareResult": "benchmarks/vendors/results/compare_20260707T154847.json",
+          "summarySvg": null,
+          "workloadId": "p064-d064-t0-k1",
+          "decodeProfile": "throughput",
+          "correctness": "exact",
+          "dopplerDecodeTokensPerSec": 60.95,
+          "transformersjsDecodeTokensPerSec": 40.103249954637526,
+          "decodeLeader": "doppler",
+          "dopplerPromptTokensPerSecToFirstToken": 168.47,
+          "transformersjsPromptTokensPerSecToFirstToken": 9.901756014543205,
+          "promptLeader": "doppler",
+          "bottleneck": "readback map wait",
+          "bottleneckClass": "submit-readback-wait",
+          "computeSectionIds": [
+            "parity",
+            "throughput"
+          ]
+        },
+        {
+          "backendId": "chromium-webgpu",
+          "surface": "browser",
+          "compareResult": "benchmarks/vendors/results/compare_20260707T155858.json",
+          "summarySvg": null,
+          "workloadId": "p256-d128-t0-k1",
+          "decodeProfile": "throughput",
+          "correctness": "exact",
+          "dopplerDecodeTokensPerSec": 58.98,
+          "transformersjsDecodeTokensPerSec": 40.63746422222866,
+          "decodeLeader": "doppler",
+          "dopplerPromptTokensPerSecToFirstToken": 372.61,
+          "transformersjsPromptTokensPerSecToFirstToken": 9.592087127624806,
+          "promptLeader": "doppler",
+          "bottleneck": "readback map wait",
+          "bottleneckClass": "submit-readback-wait",
+          "computeSectionIds": [
+            "parity",
+            "throughput"
+          ]
+        },
+        {
+          "backendId": "chromium-webgpu",
+          "surface": "browser",
+          "compareResult": "benchmarks/vendors/results/compare_20260707T161623.json",
+          "summarySvg": null,
+          "workloadId": "p512-d128-t0-k1",
+          "decodeProfile": "throughput",
+          "correctness": "exact",
+          "dopplerDecodeTokensPerSec": 56.5,
+          "transformersjsDecodeTokensPerSec": 41.496080744193925,
+          "decodeLeader": "doppler",
+          "dopplerPromptTokensPerSecToFirstToken": 446.83,
+          "transformersjsPromptTokensPerSecToFirstToken": 9.607950579104008,
+          "promptLeader": "doppler",
+          "bottleneck": "readback map wait",
+          "bottleneckClass": "submit-readback-wait",
+          "computeSectionIds": [
+            "parity",
+            "throughput"
+          ]
+        }
+      ]
     },
     {
       "laneId": "translategemma-4b-it-q4k-rdrr",

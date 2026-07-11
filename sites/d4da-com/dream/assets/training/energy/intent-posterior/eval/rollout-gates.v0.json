@@ -11,9 +11,9 @@
     }
   },
   "datasets": {
-    "holdoutManifest": "/Users/xyz/deco/dream/assets/training/energy/intent-posterior/eval/holdout.v0.shards.json",
+    "holdoutManifest": "/workspace/deco/dream/assets/training/energy/intent-posterior/eval/holdout.v0.shards.json",
     "holdoutCount": 1024,
-    "calibrationManifest": "/Users/xyz/deco/dream/assets/training/energy/intent-posterior/eval/calibration.v0.shards.json",
+    "calibrationManifest": "/workspace/deco/dream/assets/training/energy/intent-posterior/eval/calibration.v0.shards.json",
     "calibrationCount": 1024
   },
   "metrics": {

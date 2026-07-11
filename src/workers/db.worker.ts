@@ -63,6 +63,13 @@ self.onmessage = async (e: MessageEvent) => {
         break;
       }
 
+      case 'execute_query': {
+        const table = await db.executeQuery(payload.sql, payload.params);
+        const rows = table.toArray().map((row) => row.toJSON());
+        reply(id, 'execute_query_result', { rows });
+        break;
+      }
+
       case 'flush':
         await db.flush();
         reply(id, 'flush_complete');

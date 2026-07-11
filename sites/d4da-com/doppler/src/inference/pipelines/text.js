@@ -299,6 +299,8 @@ export class InferencePipeline extends PipelineState {
       assignStorageContext: true,
     });
     this.runtimeConfig = runtimeConfig;
+    this.dopplerLoader = contexts.loader || null;
+    this.ownsDopplerLoader = contexts.ownsLoader === true;
     this.runtimeOverrides = contexts.runtimeConfig == null
       ? null
       : (typeof structuredClone === 'function'
@@ -400,6 +402,7 @@ export class InferencePipeline extends PipelineState {
         numLayers: Number(manifest.architecture?.numLayers ?? 0),
         capabilities,
         platform,
+        useGPU: this.useGPU === true,
       });
       if (executionV1Runtime.executionV1State) {
         this.runtimeConfig = executionV1Runtime.runtimeConfig;
@@ -648,6 +651,7 @@ export class InferencePipeline extends PipelineState {
           this.modelConfig.perLayerInputsSession ?? null,
           this.runtimeConfig?.inference?.session?.perLayerInputs ?? null
         ),
+        loader: this.dopplerLoader ?? undefined,
         onProgress: (info) => {
           if (info.stage !== 'layers' && info.stage !== 'shards') {
             log.verbose('Loader', `${info.stage}: ${Math.round(info.progress * 100)}%${info.message ? ` - ${info.message}` : ''}`);
@@ -675,7 +679,7 @@ export class InferencePipeline extends PipelineState {
 
     this.layerRouterWeights = result.layerRouterWeights;
 
-    this.dopplerLoader = getDopplerLoader(this.runtimeConfig.loading);
+    this.dopplerLoader = result.loader ?? getDopplerLoader(this.runtimeConfig.loading);
     this.stats.loadTiming = result.loadTiming ?? this.dopplerLoader?.getLoadTiming?.() ?? null;
 
     if ((this.modelConfig).useMoE && this.moeRouter) {
@@ -687,7 +691,11 @@ export class InferencePipeline extends PipelineState {
     }
 
     if (this.useGPU && this.modelConfig) {
-      fuseQKVWeights(result.layerWeights, this.modelConfig, this.resolvedKernelPath);
+      const session = this.runtimeConfig?.inference?.session ?? null;
+      fuseQKVWeights(result.layerWeights, this.modelConfig, this.resolvedKernelPath, {
+        allowQ4K: session?.useFusedQKVSplitQKNorm === true
+          || session?.useFusedQKVSplitQKNormRoPE === true,
+      });
     }
 
     if (this.useGPU && this.modelConfig) {
@@ -1577,17 +1585,23 @@ export class InferencePipeline extends PipelineState {
 
   async embed(prompt, options = {}) {
     assertNotAborted(options?.signal);
-    const result = await this.prefillWithEmbedding(prompt, {
-      ...options,
-      __skipStateSnapshot: true,
-    });
-    assertNotAborted(options?.signal);
-    return {
-      embedding: result.embedding,
-      tokens: result.tokens,
-      seqLen: result.seqLen,
-      embeddingMode: result.embeddingMode,
-    };
+    this.resetForBatch();
+    try {
+      const result = await this.prefillWithEmbedding(prompt, {
+        ...options,
+        __skipStateSnapshot: true,
+      });
+      assertNotAborted(options?.signal);
+      return {
+        embedding: result.embedding,
+        tokens: result.tokens,
+        seqLen: result.seqLen,
+        embeddingMode: result.embeddingMode,
+        phase: result.phase ?? null,
+      };
+    } finally {
+      this.resetForBatch();
+    }
   }
 
   async embedBatch(prompts, options = {}) {
@@ -1601,7 +1615,6 @@ export class InferencePipeline extends PipelineState {
       // Check between every prompt so a superseded revision drops the rest.
       assertNotAborted(options?.signal);
       outputs.push(await this.embed(prompt, batchOptions));
-      this.resetForBatch();
     }
     return outputs;
   }
@@ -1744,6 +1757,14 @@ export class InferencePipeline extends PipelineState {
 
   prefillWithLogits(prompt, options = {}) {
     return this.generator.prefillWithLogits(prompt, options);
+  }
+
+  prefillWithTokenLogits(prompt, tokenIds, options = {}) {
+    return this.generator.prefillWithTokenLogits(prompt, tokenIds, options);
+  }
+
+  prefillWithTokenLogitsFromKV(prefix, prompt, tokenIds, options = {}) {
+    return this.generator.prefillWithTokenLogitsFromKV(prefix, prompt, tokenIds, options);
   }
 
 
@@ -1903,6 +1924,11 @@ export class InferencePipeline extends PipelineState {
     this.plePrefetchPending = null;
     this.weights.clear();
     this.expertWeights.clear();
+    if (this.ownsDopplerLoader && this.dopplerLoader) {
+      await this.dopplerLoader.unload();
+    }
+    this.dopplerLoader = null;
+    this.ownsDopplerLoader = false;
     this.linearAttentionRuntime = resetLinearAttentionRuntime(this.linearAttentionRuntime);
     this.lora = null;
     destroyMoERouter(this.moeRouter);
