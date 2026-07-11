@@ -246,6 +246,27 @@ describe('createRenderer Factory', () => {
     renderer.destroy();
   });
 
+  it('falls back cleanly when navigator is absent', async () => {
+    const navigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: undefined,
+    });
+
+    try {
+      const mockCanvas = createMockCanvas();
+      const renderer = await createRenderer(mockCanvas as unknown as HTMLCanvasElement);
+      expect(renderer.render(createTestViewport()).isWebGPU).toBe(false);
+      renderer.destroy();
+    } finally {
+      if (navigatorDescriptor) {
+        Object.defineProperty(globalThis, 'navigator', navigatorDescriptor);
+      } else {
+        delete (globalThis as unknown as { navigator?: Navigator }).navigator;
+      }
+    }
+  });
+
   it('accepts empty config', async () => {
     const mockCanvas = createMockCanvas();
     const renderer = await createRenderer(mockCanvas as unknown as HTMLCanvasElement);

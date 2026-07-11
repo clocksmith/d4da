@@ -143,13 +143,14 @@ class WebGPURenderer implements TimeSeriesRenderer {
   }
 
   async initialize(): Promise<boolean> {
-    if (!navigator.gpu) {
+    const gpu = globalThis.navigator?.gpu;
+    if (!gpu) {
       console.warn('WebGPU not supported');
       return false;
     }
 
     try {
-      const adapter = await navigator.gpu.requestAdapter();
+      const adapter = await gpu.requestAdapter();
       if (!adapter) {
         console.warn('No WebGPU adapter found');
         return false;
@@ -163,7 +164,7 @@ class WebGPURenderer implements TimeSeriesRenderer {
         return false;
       }
 
-      const format = navigator.gpu.getPreferredCanvasFormat();
+      const format = gpu.getPreferredCanvasFormat();
       this.context.configure({
         device: this.device,
         format,
@@ -494,9 +495,5 @@ export async function createRenderer(
 export function isWebGPUSupported(): boolean {
   const secureContext =
     typeof window === 'undefined' || typeof window.isSecureContext === 'undefined' || window.isSecureContext;
-  return (
-    secureContext &&
-    typeof navigator !== 'undefined' &&
-    typeof navigator.gpu?.requestAdapter === 'function'
-  );
+  return secureContext && typeof globalThis.navigator?.gpu?.requestAdapter === 'function';
 }
