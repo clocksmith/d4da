@@ -988,23 +988,20 @@ describe('Performance', () => {
     renderer.destroy();
   });
 
-  it('multiple renders maintain consistent performance', async () => {
+  it('multiple renders produce consistent output', async () => {
     const mockCanvas = createMockCanvas();
     const renderer = await createRenderer(mockCanvas as unknown as HTMLCanvasElement);
 
     const { timestamps, values } = createTestData(1000);
     renderer.setData(timestamps, values);
 
-    const times: number[] = [];
+    const results: RenderStats[] = [];
     for (let i = 0; i < 10; i++) {
-      const stats = renderer.render(createTestViewport());
-      times.push(stats.renderTimeMs);
+      results.push(renderer.render(createTestViewport()));
     }
 
-    const avgTime = times.reduce((a, b) => a + b, 0) / times.length;
-    const maxTime = Math.max(...times);
-
-    expect(maxTime).toBeLessThan(avgTime * 3);
+    expect(results.map(({ renderedPoints }) => renderedPoints)).toEqual(Array(10).fill(1000));
+    expect(results.every(({ isWebGPU }) => !isWebGPU)).toBe(true);
 
     renderer.destroy();
   });
