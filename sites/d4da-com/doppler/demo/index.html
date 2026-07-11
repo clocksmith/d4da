@@ -399,7 +399,37 @@
     </form>
   </dialog>
 
-  <script type="module" src="/doppler/demo/demo.js"></script>
+  <script data-world-doppler-bootstrap>
+(() => {
+  const retryKey = 'doppler-world-module-retry';
+  const maxRetries = 2;
+  const script = document.createElement('script');
+  script.type = 'module';
+  script.src = '/doppler/demo/demo.js';
+  script.addEventListener('load', () => {
+    sessionStorage.removeItem(retryKey);
+  });
+  script.addEventListener('error', () => {
+    const retryCount = Number.parseInt(sessionStorage.getItem(retryKey) ?? '0', 10);
+    if (retryCount < maxRetries) {
+      sessionStorage.setItem(retryKey, String(retryCount + 1));
+      const retryUrl = new URL(window.location.href);
+      retryUrl.searchParams.set('module-retry', String(retryCount + 1));
+      window.location.replace(retryUrl);
+      return;
+    }
+    sessionStorage.removeItem(retryKey);
+    const status = document.getElementById('boot-status');
+    const error = document.getElementById('boot-error');
+    if (status) status.textContent = 'Initialization failed';
+    if (error) {
+      error.textContent = 'Unable to load Doppler runtime modules. Reload to retry.';
+      error.hidden = false;
+    }
+  });
+  document.body.append(script);
+})();
+</script>
 </body>
 
 </html>
