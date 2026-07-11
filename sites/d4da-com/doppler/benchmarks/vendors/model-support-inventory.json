@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-07-05",
+  "updated": "2026-07-11",
   "sources": [
     "models/catalog.json",
     "src/config/conversion/**",
@@ -9,6 +9,9 @@
     "benchmarks/vendors/workloads.json",
     "benchmarks/vendors/compare-engines.config.json",
     "benchmarks/vendors/embedding-compare.config.json",
+    "benchmarks/vendors/rerank-compare.config.json",
+    "benchmarks/vendors/results/embedding_compare_*.json",
+    "benchmarks/vendors/results/rerank_compare_*.json",
     "benchmarks/vendors/local-inference-claim-matrix.json",
     "benchmarks/vendors/release-matrix.json",
     "tools/policies/release-claim-policy.json"
@@ -104,15 +107,15 @@
     }
   },
   "summary": {
-    "catalogModelCount": 23,
-    "sourceCheckpointCount": 16,
-    "conversionOnlyConfigCount": 7,
-    "hfPublishedModelCount": 13,
-    "verifiedModelCount": 20,
+    "catalogModelCount": 24,
+    "sourceCheckpointCount": 17,
+    "conversionOnlyConfigCount": 6,
+    "hfPublishedModelCount": 15,
+    "verifiedModelCount": 21,
     "benchmarkSelectedSourceCount": 1,
-    "benchmarkPendingSourceCount": 15,
+    "benchmarkPendingSourceCount": 16,
     "tierCounts": {
-      "small": 8,
+      "small": 9,
       "medium": 4,
       "large": 4,
       "unknown": 0
@@ -366,7 +369,7 @@
       "tier": "small",
       "minSizeBytes": 480563695,
       "minSizeLabel": "0.45 GiB",
-      "status": "benchmark-comparison-needed",
+      "status": "benchmark-receipts-incomplete",
       "preferredArchitecture": {
         "status": "pending-benchmark-comparison",
         "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
@@ -437,8 +440,8 @@
           "evidence": {
             "runtimeReport": "reports/release-claims/google-embeddinggemma-300m-q4k-ehf16-af32/2026-06-24T01-42-03.814Z.json",
             "runtimeReportExists": true,
-            "compareResult": null,
-            "compareResultExists": false,
+            "compareResult": "benchmarks/vendors/results/embedding_compare_google-embeddinggemma-300m-q4k-ehf16-af32_20260704T154500.json",
+            "compareResultExists": true,
             "summarySvg": null,
             "summarySvgExists": false,
             "localClaimLaneId": null
@@ -453,18 +456,17 @@
                 "command": "node tools/compare-embeddings.js --model-id google-embeddinggemma-300m-q4k-ehf16-af32 --warmup 1 --runs 3 --doppler-source quickstart-registry --doppler-surface auto --cache-mode warm --load-mode http --save --json"
               }
             ],
-            "primaryNextCommand": "node tools/compare-embeddings.js --model-id google-embeddinggemma-300m-q4k-ehf16-af32 --warmup 1 --runs 3 --doppler-source quickstart-registry --doppler-surface auto --cache-mode warm --load-mode http --save --json"
+            "primaryNextCommand": null
           },
           "missing": [
-            "compare-result",
             "summary-svg"
           ],
-          "nextGate": "compare-result"
+          "nextGate": "summary-svg"
         }
       ],
-      "nextAction": "Run compare/bench receipts for google-embeddinggemma-300m-q4k-ehf16-af32.",
-      "nextGate": "compare-result",
-      "nextCommand": "node tools/compare-embeddings.js --model-id google-embeddinggemma-300m-q4k-ehf16-af32 --warmup 1 --runs 3 --doppler-source quickstart-registry --doppler-surface auto --cache-mode warm --load-mode http --save --json"
+      "nextAction": "Add summary SVG evidence for google-embeddinggemma-300m-q4k-ehf16-af32.",
+      "nextGate": "summary-svg",
+      "nextCommand": null
     },
     {
       "sourceCheckpointId": "LiquidAI/LFM2.5-1.2B-Instruct",
@@ -697,7 +699,7 @@
       "tier": "small",
       "minSizeBytes": 938321920,
       "minSizeLabel": "0.87 GiB",
-      "status": "benchmark-comparison-needed",
+      "status": "benchmark-receipts-incomplete",
       "preferredArchitecture": {
         "status": "pending-benchmark-comparison",
         "modelId": "qwen-3-reranker-0-6b-q4k-ehf16-af32",
@@ -753,15 +755,24 @@
           },
           "quickstart": false,
           "compare": {
-            "profile": null,
-            "benchmarkComparable": false,
+            "profile": {
+              "kind": "rerank",
+              "dopplerSource": "quickstart-registry",
+              "dopplerFormat": null,
+              "tjsModelId": "onnx-community/Qwen3-Reranker-0.6B-ONNX",
+              "tjsDtype": "q4",
+              "tjsFormat": "onnx",
+              "lane": "performance_comparable",
+              "laneReason": "Hosted Clocksmith/rdrr Doppler reranker artifact compared against the browser WebGPU Transformers.js ONNX Qwen3 reranker baseline with identical Qwen yes/no-logit scoring prompts."
+            },
+            "benchmarkComparable": true,
             "benchmarkEvidenceOk": false
           },
           "evidence": {
             "runtimeReport": "reports/release-claims/qwen-3-reranker-0-6b-q4k-ehf16-af32/2026-07-05T16-28-17.169Z.node.json",
             "runtimeReportExists": true,
-            "compareResult": null,
-            "compareResultExists": false,
+            "compareResult": "benchmarks/vendors/results/rerank_compare_qwen-3-reranker-0-6b-q4k-ehf16-af32_20260710T014450.json",
+            "compareResultExists": true,
             "summarySvg": null,
             "summarySvgExists": false,
             "localClaimLaneId": null
@@ -769,13 +780,19 @@
           "actions": {
             "verifyCommand": "node tools/run-registry-verify.js qwen-3-reranker-0-6b-q4k-ehf16-af32 --surface auto",
             "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-reranker-0-6b-q4k-ehf16-af32 --dry-run",
-            "compareCommands": [],
+            "compareCommands": [
+              {
+                "workloadId": "rerank",
+                "decodeProfile": null,
+                "command": "node tools/compare-rerankers.js --model-id qwen-3-reranker-0-6b-q4k-ehf16-af32 --warmup 1 --runs 3 --doppler-source quickstart-registry --doppler-surface browser --cache-mode warm --load-mode http --save --json"
+              }
+            ],
             "primaryNextCommand": null
           },
           "missing": [
-            "compare-profile"
+            "summary-svg"
           ],
-          "nextGate": "compare-profile"
+          "nextGate": "summary-svg"
         },
         {
           "modelId": "qwen-3-reranker-0-6b-f16-af32",
@@ -845,8 +862,108 @@
           "nextGate": "compare-profile"
         }
       ],
-      "nextAction": "Add a compare profile for qwen-3-reranker-0-6b-q4k-ehf16-af32.",
-      "nextGate": "compare-profile",
+      "nextAction": "Add summary SVG evidence for qwen-3-reranker-0-6b-q4k-ehf16-af32.",
+      "nextGate": "summary-svg",
+      "nextCommand": null
+    },
+    {
+      "sourceCheckpointId": "clocksmith/gamma-translategemma-4b-1b-enes-nativekd2@sha256:c567331d8eb9d3da65205b83f4e0af06568c47ba81a7927005c1c2e72444bc87",
+      "family": "translategemma",
+      "tier": "small",
+      "minSizeBytes": 1025493248,
+      "minSizeLabel": "0.96 GiB",
+      "status": "benchmark-comparison-needed",
+      "preferredArchitecture": {
+        "status": "pending-benchmark-comparison",
+        "modelId": "translategemma-4b-1b-enes-q4k-ehf16-af32",
+        "architecture": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout",
+        "evidence": {
+          "runtimeReport": "benchmarks/vendors/results/translategemma-nativekd2/hosted-browser/translategemma-4b-1b-enes-q4k-ehf16-af32_20260711T115839.json",
+          "compareResult": null,
+          "summarySvg": null
+        }
+      },
+      "variants": [
+        {
+          "modelId": "translategemma-4b-1b-enes-q4k-ehf16-af32",
+          "label": "TranslateGemma 1B EN/ES Student (NativeKD2 Q4K)",
+          "family": "translategemma",
+          "modes": [
+            "translate"
+          ],
+          "sizeBytes": 1025493248,
+          "sizeLabel": "0.96 GiB",
+          "tier": "small",
+          "sourceCheckpointId": "clocksmith/gamma-translategemma-4b-1b-enes-nativekd2@sha256:c567331d8eb9d3da65205b83f4e0af06568c47ba81a7927005c1c2e72444bc87",
+          "weightPackId": "translategemma-4b-1b-enes-q4k-ehf16-af32-wp-16acf07340bd",
+          "manifestVariantId": "translategemma-4b-1b-enes-q4k-ehf16-af32-mv-b3c719ee90e7",
+          "artifactCompleteness": "complete",
+          "runtimePromotionState": "manifest-owned",
+          "conversionConfig": "src/config/conversion/gemma3/translategemma-4b-1b-enes-q4k-ehf16-af32.json",
+          "architecture": {
+            "artifactFormat": "rdrr",
+            "weights": "q4k",
+            "embeddings": "f16",
+            "lmHead": "f16",
+            "computePrecision": "f32",
+            "q4kLayout": "row",
+            "label": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout"
+          },
+          "lifecycle": {
+            "runtime": "active",
+            "conversion": "ready",
+            "tested": "verified",
+            "result": "pass",
+            "lastVerifiedAt": "2026-07-11",
+            "surfaces": [
+              "browser",
+              "node"
+            ]
+          },
+          "hf": {
+            "published": true,
+            "repoId": "Clocksmith/rdrr",
+            "revision": "1e2c047357f07dfe45a8effc2fa915acd73999ee",
+            "path": "models/translategemma-4b-1b-enes-q4k-ehf16-af32"
+          },
+          "quickstart": false,
+          "compare": {
+            "profile": {
+              "kind": "generation",
+              "dopplerSource": "local",
+              "dopplerFormat": "rdrr",
+              "tjsModelId": null,
+              "tjsDtype": null,
+              "tjsFormat": null,
+              "lane": "capability_only",
+              "laneReason": "No canonical Transformers.js mapping is configured for this bilingual TranslateGemma artifact."
+            },
+            "benchmarkComparable": false,
+            "benchmarkEvidenceOk": false
+          },
+          "evidence": {
+            "runtimeReport": "benchmarks/vendors/results/translategemma-nativekd2/hosted-browser/translategemma-4b-1b-enes-q4k-ehf16-af32_20260711T115839.json",
+            "runtimeReportExists": true,
+            "compareResult": null,
+            "compareResultExists": false,
+            "summarySvg": null,
+            "summarySvgExists": false,
+            "localClaimLaneId": null
+          },
+          "actions": {
+            "verifyCommand": "node tools/run-registry-verify.js translategemma-4b-1b-enes-q4k-ehf16-af32 --surface auto",
+            "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id translategemma-4b-1b-enes-q4k-ehf16-af32 --dry-run",
+            "compareCommands": [],
+            "primaryNextCommand": null
+          },
+          "missing": [
+            "benchmark-lane-capability-only"
+          ],
+          "nextGate": "benchmark-lane-capability-only"
+        }
+      ],
+      "nextAction": "Decide whether translategemma-4b-1b-enes-q4k-ehf16-af32 needs a claimable generation compare lane or stays capability-only.",
+      "nextGate": "benchmark-lane-capability-only",
       "nextCommand": null
     },
     {
@@ -1038,7 +1155,7 @@
           "hf": {
             "published": true,
             "repoId": "Clocksmith/rdrr",
-            "revision": "95a01447eecbf13fc5964986f507b08ded0cd40f",
+            "revision": "f58f1d0b58641c84e7ea50d13fea0dd4dc91389a",
             "path": "models/qwen-3-5-0-8b-q4k-ehaf16"
           },
           "quickstart": true,
@@ -1118,7 +1235,7 @@
       "tier": "small",
       "minSizeBytes": 1191586416,
       "minSizeLabel": "1.11 GiB",
-      "status": "benchmark-comparison-needed",
+      "status": "benchmark-receipts-incomplete",
       "preferredArchitecture": {
         "status": "pending-benchmark-comparison",
         "modelId": "qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -1190,8 +1307,8 @@
           "evidence": {
             "runtimeReport": "reports/release-claims/qwen-3-embedding-0-6b-q4k-ehf16-af32/2026-07-05T16-24-38.048Z.node.json",
             "runtimeReportExists": true,
-            "compareResult": null,
-            "compareResultExists": false,
+            "compareResult": "benchmarks/vendors/results/embedding_compare_qwen-3-embedding-0-6b-q4k-ehf16-af32_20260710T011455.json",
+            "compareResultExists": true,
             "summarySvg": null,
             "summarySvgExists": false,
             "localClaimLaneId": null
@@ -1206,18 +1323,17 @@
                 "command": "node tools/compare-embeddings.js --model-id qwen-3-embedding-0-6b-q4k-ehf16-af32 --warmup 1 --runs 3 --doppler-source quickstart-registry --doppler-surface auto --cache-mode warm --load-mode http --save --json"
               }
             ],
-            "primaryNextCommand": "node tools/compare-embeddings.js --model-id qwen-3-embedding-0-6b-q4k-ehf16-af32 --warmup 1 --runs 3 --doppler-source quickstart-registry --doppler-surface auto --cache-mode warm --load-mode http --save --json"
+            "primaryNextCommand": null
           },
           "missing": [
-            "compare-result",
             "summary-svg"
           ],
-          "nextGate": "compare-result"
+          "nextGate": "summary-svg"
         }
       ],
-      "nextAction": "Run compare/bench receipts for qwen-3-embedding-0-6b-q4k-ehf16-af32.",
-      "nextGate": "compare-result",
-      "nextCommand": "node tools/compare-embeddings.js --model-id qwen-3-embedding-0-6b-q4k-ehf16-af32 --warmup 1 --runs 3 --doppler-source quickstart-registry --doppler-surface auto --cache-mode warm --load-mode http --save --json"
+      "nextAction": "Add summary SVG evidence for qwen-3-embedding-0-6b-q4k-ehf16-af32.",
+      "nextGate": "summary-svg",
+      "nextCommand": null
     },
     {
       "sourceCheckpointId": "Qwen/Qwen3.5-2B",
@@ -1225,7 +1341,7 @@
       "tier": "medium",
       "minSizeBytes": 2496068973,
       "minSizeLabel": "2.32 GiB",
-      "status": "benchmark-comparison-needed",
+      "status": "benchmark-receipts-incomplete",
       "preferredArchitecture": {
         "status": "pending-benchmark-comparison",
         "modelId": "qwen-3-5-2b-q4k-ehaf16",
@@ -1276,7 +1392,7 @@
           "hf": {
             "published": true,
             "repoId": "Clocksmith/rdrr",
-            "revision": "a8c45dd885a789042d3b82c95b471d66ca8d5152",
+            "revision": "977d145bf2478a7fb542e6aca65030585620ca60",
             "path": "models/qwen-3-5-2b-q4k-ehaf16"
           },
           "quickstart": true,
@@ -1288,17 +1404,17 @@
               "tjsModelId": "onnx-community/Qwen3.5-2B-ONNX",
               "tjsDtype": null,
               "tjsFormat": "onnx",
-              "lane": "capability_only",
-              "laneReason": "Qwen 3.5 2B has no committed correctness-clean fixture for the claimable compare lane yet."
+              "lane": "performance_comparable",
+              "laneReason": null
             },
-            "benchmarkComparable": false,
+            "benchmarkComparable": true,
             "benchmarkEvidenceOk": false
           },
           "evidence": {
             "runtimeReport": "reports/release-claims/qwen-3-5-2b-q4k-ehaf16/2026-05-03T02-33-21.397Z.json",
             "runtimeReportExists": true,
-            "compareResult": null,
-            "compareResultExists": false,
+            "compareResult": "benchmarks/vendors/results/compare_20260707T161623.json",
+            "compareResultExists": true,
             "summarySvg": null,
             "summarySvgExists": false,
             "localClaimLaneId": "qwen-3-5-2b-q4k-rdrr"
@@ -1306,18 +1422,49 @@
           "actions": {
             "verifyCommand": "node tools/run-registry-verify.js qwen-3-5-2b-q4k-ehaf16 --surface auto",
             "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id qwen-3-5-2b-q4k-ehaf16 --dry-run",
-            "compareCommands": [],
-            "primaryNextCommand": null
+            "compareCommands": [
+              {
+                "workloadId": "p064-d064-t0-k1",
+                "decodeProfile": "parity",
+                "command": "node tools/compare-engines.js --model-id qwen-3-5-2b-q4k-ehaf16 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+              },
+              {
+                "workloadId": "p064-d064-t0-k1",
+                "decodeProfile": "throughput",
+                "command": "node tools/compare-engines.js --model-id qwen-3-5-2b-q4k-ehaf16 --workload p064-d064-t0-k1 --mode compute --decode-profile throughput --warmup 1 --runs 3 --save --json"
+              },
+              {
+                "workloadId": "p256-d128-t0-k1",
+                "decodeProfile": "parity",
+                "command": "node tools/compare-engines.js --model-id qwen-3-5-2b-q4k-ehaf16 --workload p256-d128-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+              },
+              {
+                "workloadId": "p256-d128-t0-k1",
+                "decodeProfile": "throughput",
+                "command": "node tools/compare-engines.js --model-id qwen-3-5-2b-q4k-ehaf16 --workload p256-d128-t0-k1 --mode compute --decode-profile throughput --warmup 1 --runs 3 --save --json"
+              },
+              {
+                "workloadId": "p512-d128-t0-k1",
+                "decodeProfile": "parity",
+                "command": "node tools/compare-engines.js --model-id qwen-3-5-2b-q4k-ehaf16 --workload p512-d128-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+              },
+              {
+                "workloadId": "p512-d128-t0-k1",
+                "decodeProfile": "throughput",
+                "command": "node tools/compare-engines.js --model-id qwen-3-5-2b-q4k-ehaf16 --workload p512-d128-t0-k1 --mode compute --decode-profile throughput --warmup 1 --runs 3 --save --json"
+              }
+            ],
+            "primaryNextCommand": "node tools/compare-engines.js --model-id qwen-3-5-2b-q4k-ehaf16 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
           },
           "missing": [
-            "benchmark-lane-capability-only"
+            "summary-svg"
           ],
-          "nextGate": "benchmark-lane-capability-only"
+          "nextGate": "summary-svg"
         }
       ],
-      "nextAction": "Decide whether qwen-3-5-2b-q4k-ehaf16 needs a claimable generation compare lane or stays capability-only.",
-      "nextGate": "benchmark-lane-capability-only",
-      "nextCommand": null
+      "nextAction": "Run compare/bench receipts for qwen-3-5-2b-q4k-ehaf16.",
+      "nextGate": "summary-svg",
+      "nextCommand": "node tools/compare-engines.js --model-id qwen-3-5-2b-q4k-ehaf16 --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
     },
     {
       "sourceCheckpointId": "google/translategemma-4b-it",
@@ -1457,7 +1604,7 @@
       "tier": "medium",
       "minSizeBytes": 4009916310,
       "minSizeLabel": "3.73 GiB",
-      "status": "benchmark-comparison-needed",
+      "status": "benchmark-receipts-incomplete",
       "preferredArchitecture": {
         "status": "pending-benchmark-comparison",
         "modelId": "gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
@@ -1506,15 +1653,24 @@
             ]
           },
           "hf": {
-            "published": false,
+            "published": true,
             "repoId": "Clocksmith/rdrr",
-            "revision": null,
+            "revision": "2d326649ae3d04b83323de0e6247e1e42fb1d9af",
             "path": "models/gemma-4-e2b-it-q4k-ehf16-af16-int4ple"
           },
           "quickstart": false,
           "compare": {
-            "profile": null,
-            "benchmarkComparable": false,
+            "profile": {
+              "kind": "generation",
+              "dopplerSource": "local",
+              "dopplerFormat": "rdrr",
+              "tjsModelId": "onnx-community/gemma-4-E2B-it-ONNX",
+              "tjsDtype": null,
+              "tjsFormat": "onnx",
+              "lane": "performance_comparable",
+              "laneReason": "Doppler uses the local AF16 INT4-PLE weights-ref sibling over the Gemma 4 E2B INT4 PLE weight pack; TJS uses standard ONNX q4f16. This lane is local compute-throughput evidence, not hosted-release evidence."
+            },
+            "benchmarkComparable": true,
             "benchmarkEvidenceOk": false
           },
           "evidence": {
@@ -1528,15 +1684,47 @@
           },
           "actions": {
             "verifyCommand": "node tools/run-registry-verify.js gemma-4-e2b-it-q4k-ehf16-af16-int4ple --surface auto",
-            "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --dry-run --bootstrap",
-            "compareCommands": [],
-            "primaryNextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --dry-run --bootstrap"
+            "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --dry-run",
+            "compareCommands": [
+              {
+                "workloadId": "p064-d064-t0-k1",
+                "decodeProfile": "parity",
+                "command": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+              },
+              {
+                "workloadId": "p064-d064-t0-k1",
+                "decodeProfile": "throughput",
+                "command": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --workload p064-d064-t0-k1 --mode compute --decode-profile throughput --warmup 1 --runs 3 --save --json"
+              },
+              {
+                "workloadId": "p256-d128-t0-k1",
+                "decodeProfile": "parity",
+                "command": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --workload p256-d128-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+              },
+              {
+                "workloadId": "p256-d128-t0-k1",
+                "decodeProfile": "throughput",
+                "command": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --workload p256-d128-t0-k1 --mode compute --decode-profile throughput --warmup 1 --runs 3 --save --json"
+              },
+              {
+                "workloadId": "p512-d128-t0-k1",
+                "decodeProfile": "parity",
+                "command": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --workload p512-d128-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
+              },
+              {
+                "workloadId": "p512-d128-t0-k1",
+                "decodeProfile": "throughput",
+                "command": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --workload p512-d128-t0-k1 --mode compute --decode-profile throughput --warmup 1 --runs 3 --save --json"
+              }
+            ],
+            "primaryNextCommand": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
           },
           "missing": [
-            "hf-publish",
-            "compare-profile"
+            "claim-lane",
+            "compare-result",
+            "summary-svg"
           ],
-          "nextGate": "hf-publish"
+          "nextGate": "claim-lane"
         },
         {
           "modelId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
@@ -1577,7 +1765,7 @@
           "hf": {
             "published": true,
             "repoId": "Clocksmith/rdrr",
-            "revision": "dbb354acb00108965c5324ca7b6fecc198d12501",
+            "revision": "16256bf16dc8f92b8fe5105b07628cef91587f0a",
             "path": "models/gemma-4-e2b-it-q4k-ehf16-af32-int4ple"
           },
           "quickstart": true,
@@ -1598,8 +1786,8 @@
           "evidence": {
             "runtimeReport": "reports/program-bundles/gemma-4-e2b-it-q4k-ehf16-af32-int4ple/2026-04-22T18-09-10.471Z.reference.json",
             "runtimeReportExists": true,
-            "compareResult": null,
-            "compareResultExists": false,
+            "compareResult": "benchmarks/vendors/results/compare_20260707T170557.json",
+            "compareResultExists": true,
             "summarySvg": null,
             "summarySvgExists": false,
             "localClaimLaneId": "gemma-4-e2b-it-int4ple-rdrr"
@@ -1642,10 +1830,9 @@
             "primaryNextCommand": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af32-int4ple --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
           },
           "missing": [
-            "compare-result",
             "summary-svg"
           ],
-          "nextGate": "compare-result"
+          "nextGate": "summary-svg"
         },
         {
           "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
@@ -1757,9 +1944,9 @@
           "nextGate": "compare-result"
         }
       ],
-      "nextAction": "Publish or refresh the Hugging Face manifest/weights for gemma-4-e2b-it-q4k-ehf16-af16-int4ple.",
-      "nextGate": "hf-publish",
-      "nextCommand": "node tools/publish-hf-registry-model.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --dry-run --bootstrap"
+      "nextAction": "Add a local inference claim lane for gemma-4-e2b-it-q4k-ehf16-af16-int4ple.",
+      "nextGate": "claim-lane",
+      "nextCommand": "node tools/compare-engines.js --model-id gemma-4-e2b-it-q4k-ehf16-af16-int4ple --workload p064-d064-t0-k1 --mode compute --decode-profile parity --warmup 1 --runs 3 --save --json"
     },
     {
       "sourceCheckpointId": "google/gemma-4-12B-it",
@@ -2527,24 +2714,6 @@
       },
       "status": "conversion-ready",
       "nextAction": "Catalog, verify, and publish janus-pro-1b-text-q4k-ehaf16 before claiming runtime support.",
-      "nextCommand": null
-    },
-    {
-      "modelBaseId": "translategemma-4b-1b-enes-q4k-ehf16-af32",
-      "family": "gemma3",
-      "conversionConfig": "src/config/conversion/gemma3/translategemma-4b-1b-enes-q4k-ehf16-af32.json",
-      "sourceCheckpointId": null,
-      "architecture": {
-        "artifactFormat": "rdrr",
-        "weights": "q4k",
-        "embeddings": "f16",
-        "lmHead": "f16",
-        "computePrecision": "f32",
-        "q4kLayout": "row",
-        "label": "RDRR, q4k weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout"
-      },
-      "status": "conversion-ready",
-      "nextAction": "Catalog, verify, and publish translategemma-4b-1b-enes-q4k-ehf16-af32 before claiming runtime support.",
       "nextCommand": null
     }
   ]

@@ -39,7 +39,7 @@
     import { SignalingClient } from '/src/network/signaling.ts';
     import { WebRTCConnection } from '/src/network/webrtc.ts';
     import { sha256 } from '/src/catalog/attestation.ts';
-    import { initDatabase, getDatabase } from '/src/lib/db.ts';
+    import { getDatabaseService } from '/src/lib/db-singleton.ts';
 
     const logEl = document.getElementById('log');
     const statusEl = document.getElementById('status');
@@ -64,17 +64,22 @@
     let peerId = null;
     let signaling = null;
     let connections = new Map();
+    let connectionReady = new Map(); // peerId -> Promise<WebRTCConnection>
+    let pendingFetches = new Map(); // peerId:hash -> pending request
     let announcedData = new Map(); // hash -> { feedId, data }
     let receivedData = new Map(); // hash -> data
     let db = null;
     let catalogReady = false;
+    // This fixture proves browser-to-browser transfer on one local host. Avoid
+    // making that proof depend on public STUN availability.
+    const localWebRTCConfig = { iceServers: [] };
 
     // Initialize signaling
     async function initSignaling() {
       try {
         statusEl.textContent = 'Connecting to signaling...';
 
-        signaling = new SignalingClient('ws://localhost:8080', {
+        signaling = new SignalingClient('ws://127.0.0.1:8080', {
           onOffer: async (from, sdp) => {
             log(`Offer from ${from.slice(0, 8)}`);
             await handleOffer(from, sdp);
@@ -120,8 +125,8 @@
         catalogStatusEl.textContent = 'Catalog: Initializing DuckDB...';
         log('Initializing DuckDB...');
 
-        await initDatabase();
-        db = await getDatabase();
+        db = getDatabaseService();
+        await db.init();
 
         catalogStatusEl.textContent = 'Catalog: Ready';
         catalogReady = true;
@@ -142,7 +147,7 @@
           if (msg.type === 'answer') signaling.sendAnswer(from, msg.sdp);
           else if (msg.type === 'ice-candidate') signaling.sendIceCandidate(from, msg.candidate);
         },
-      });
+      }, localWebRTCConfig);
       connections.set(from, conn);
       await conn.handleOffer(sdp);
     }
@@ -170,6 +175,13 @@
           log(`Received data: ${msg.hash.slice(0, 12)} (${msg.data.length} rows)`, 'success');
           receivedData.set(msg.hash, msg.data);
           window.__lastReceivedHash = msg.hash;
+          const key = `${from}:${msg.hash}`;
+          const pending = pendingFetches.get(key);
+          if (pending) {
+            clearTimeout(pending.timeout);
+            pendingFetches.delete(key);
+            pending.resolve(msg.data);
+          }
         }
       } catch (err) {
         log(`Parse error: ${err.message}`, 'error');
@@ -191,50 +203,82 @@
       }
     }
 
-    // Connect to peer and request data
-    async function fetchFromPeer(hash, targetPeerId) {
-      return new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('Fetch timeout')), 15000);
+    async function ensureConnection(targetPeerId) {
+      const existing = connections.get(targetPeerId);
+      if (existing?.getState() === 'connected') return existing;
 
-        // Check if already received
-        if (receivedData.has(hash)) {
-          clearTimeout(timeout);
-          resolve(receivedData.get(hash));
-          return;
-        }
+      const inFlight = connectionReady.get(targetPeerId);
+      if (inFlight) return inFlight;
 
+      if (existing) existing.close();
+      const ready = new Promise((resolve, reject) => {
         const conn = new WebRTCConnection(targetPeerId, {
-          onStateChange: async (state) => {
-            if (state === 'connected') {
-              // Request the data
-              const request = JSON.stringify({ type: 'request', hash });
-              await conn.send(new TextEncoder().encode(request));
-              log(`Requested ${hash.slice(0, 12)} from ${targetPeerId.slice(0, 8)}`);
+          onStateChange: (state) => {
+            if (state === 'connected') resolve(conn);
+            else if (state === 'failed' || state === 'closed') {
+              reject(new Error(`Connection ${state}`));
             }
           },
-          onData: (rawData) => {
-            try {
-              const msg = JSON.parse(new TextDecoder().decode(rawData));
-              if (msg.type === 'data' && msg.hash === hash) {
-                clearTimeout(timeout);
-                receivedData.set(hash, msg.data);
-                resolve(msg.data);
-              }
-            } catch {}
-          },
+          onData: (rawData) => handleIncomingData(targetPeerId, rawData),
           onSignal: (msg) => {
             if (msg.type === 'offer') signaling.sendOffer(targetPeerId, msg.sdp);
             else if (msg.type === 'ice-candidate') signaling.sendIceCandidate(targetPeerId, msg.candidate);
           },
-          onError: (err) => {
-            clearTimeout(timeout);
-            reject(err);
-          },
-        });
+          onError: reject,
+        }, localWebRTCConfig);
 
         connections.set(targetPeerId, conn);
-        conn.createOffer();
+        void conn.createOffer().then((result) => {
+          if (!result.ok) reject(result.error);
+        });
       });
+
+      connectionReady.set(targetPeerId, ready);
+      try {
+        return await ready;
+      } finally {
+        connectionReady.delete(targetPeerId);
+      }
+    }
+
+    // Connect once per peer and multiplex requests over its data channel.
+    async function fetchFromPeer(hash, targetPeerId) {
+      if (receivedData.has(hash)) return receivedData.get(hash);
+
+      const key = `${targetPeerId}:${hash}`;
+      const existing = pendingFetches.get(key);
+      if (existing) return existing.promise;
+
+      let resolveFetch;
+      let rejectFetch;
+      const promise = new Promise((resolve, reject) => {
+        resolveFetch = resolve;
+        rejectFetch = reject;
+      });
+      const timeout = setTimeout(() => {
+        pendingFetches.delete(key);
+        rejectFetch(new Error('Fetch timeout'));
+      }, 15000);
+      pendingFetches.set(key, {
+        promise,
+        resolve: resolveFetch,
+        reject: rejectFetch,
+        timeout,
+      });
+
+      try {
+        const conn = await ensureConnection(targetPeerId);
+        const request = JSON.stringify({ type: 'request', hash });
+        const result = await conn.send(new TextEncoder().encode(request));
+        if (!result.ok) throw result.error;
+        log(`Requested ${hash.slice(0, 12)} from ${targetPeerId.slice(0, 8)}`);
+      } catch (error) {
+        clearTimeout(timeout);
+        pendingFetches.delete(key);
+        rejectFetch(error);
+      }
+
+      return promise;
     }
 
     // Compute hash for data
@@ -274,6 +318,15 @@
     };
 
     // Catalog API
+    const SQL_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+    function requireSqlIdentifier(value) {
+      if (!SQL_IDENTIFIER.test(value)) {
+        throw new Error(`Invalid SQL identifier: ${value}`);
+      }
+      return value;
+    }
+
     window.catalog = {
       isReady: () => catalogReady,
 
@@ -283,30 +336,33 @@
 
         log(`Loading ${data.length} rows into ${tableName}`, 'query');
 
-        // Create table and insert data
-        const conn = await db.connect();
+        if (data.length === 0) throw new Error('Cannot load an empty feed');
+
+        // Create table and insert data with validated identifiers and bound values.
+        requireSqlIdentifier(tableName);
 
         // Determine schema from first row
         const sample = data[0];
         const columns = Object.keys(sample).map(key => {
+          requireSqlIdentifier(key);
           const val = sample[key];
           if (typeof val === 'number') return `${key} DOUBLE`;
           if (typeof val === 'string' && val.match(/^\d{4}-\d{2}-\d{2}/)) return `${key} TIMESTAMP`;
           return `${key} VARCHAR`;
         });
 
-        await conn.query(`DROP TABLE IF EXISTS ${tableName}`);
-        await conn.query(`CREATE TABLE ${tableName} (${columns.join(', ')})`);
+        await db.executeQuery(`DROP TABLE IF EXISTS ${tableName}`);
+        await db.executeQuery(`CREATE TABLE ${tableName} (${columns.join(', ')})`);
 
         // Insert rows
+        const placeholders = Object.keys(sample).map(() => '?').join(', ');
         for (const row of data) {
-          const values = Object.values(row).map(v =>
-            typeof v === 'string' ? `'${v}'` : v
+          await db.executeQuery(
+            `INSERT INTO ${tableName} VALUES (${placeholders})`,
+            Object.values(row)
           );
-          await conn.query(`INSERT INTO ${tableName} VALUES (${values.join(', ')})`);
         }
 
-        await conn.close();
         log(`Loaded ${tableName}`, 'success');
       },
 
@@ -315,10 +371,7 @@
         if (!db) throw new Error('Database not ready');
 
         log(`Query: ${sql.slice(0, 60)}...`, 'query');
-        const conn = await db.connect();
-        const result = await conn.query(sql);
-        const rows = result.toArray().map(row => row.toJSON());
-        await conn.close();
+        const rows = await db.executeQuery(sql);
         log(`Result: ${rows.length} rows`, 'success');
         return rows;
       },

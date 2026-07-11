@@ -241,10 +241,16 @@ export class ProfileSimulator {
   /**
    * Start simulating behavior patterns
    */
-  start(): void {
-    if (this.profile.meanTimeBetweenFailures > 0) {
-      this.scheduleNextFailure();
+  async start(initiallyOnline = true): Promise<void> {
+    if (!initiallyOnline) {
+      await this.setOnline(false);
+      // The orchestrator selects this cohort to represent point-in-time
+      // availability. Keep it offline until an explicit churn/recovery action
+      // so a short test cannot randomly erase its starting condition.
+      return;
     }
+
+    if (this.profile.meanTimeBetweenFailures > 0) this.scheduleNextFailure();
   }
 
   /**
@@ -253,6 +259,21 @@ export class ProfileSimulator {
   stop(): void {
     if (this.failureTimer) clearTimeout(this.failureTimer);
     if (this.recoveryTimer) clearTimeout(this.recoveryTimer);
+    this.failureTimer = undefined;
+    this.recoveryTimer = undefined;
+  }
+
+  /** Force an offline interval controlled by the orchestrator. */
+  async forceOffline(): Promise<void> {
+    this.stop();
+    await this.setOnline(false);
+  }
+
+  /** Restore an orchestrator-controlled peer and resume profile failures. */
+  async forceOnline(): Promise<void> {
+    this.stop();
+    await this.setOnline(true);
+    if (this.profile.meanTimeBetweenFailures > 0) this.scheduleNextFailure();
   }
 
   /**
@@ -287,32 +308,33 @@ export class ProfileSimulator {
   }
 
   private async simulateDisconnect(): Promise<void> {
-    this.isOnline = false;
-    console.log(`[${this.profile.type}] Simulated disconnect`);
-
-    // Inject offline state
-    await this.page.evaluate(() => {
-      (window as any).d4da?.simulateOffline?.();
-    });
-
-    // Schedule recovery
-    const ttr = -this.profile.meanTimeToRecover * Math.log(Math.random());
-    this.recoveryTimer = setTimeout(() => {
-      this.simulateReconnect();
-    }, Math.max(ttr, 1000)); // At least 1 second offline
+    await this.setOnline(false);
+    this.scheduleRecovery();
   }
 
   private async simulateReconnect(): Promise<void> {
-    this.isOnline = true;
-    console.log(`[${this.profile.type}] Simulated reconnect`);
-
-    // Inject online state
-    await this.page.evaluate(() => {
-      (window as any).d4da?.simulateOnline?.();
-    });
+    await this.setOnline(true);
 
     // Schedule next failure
     this.scheduleNextFailure();
+  }
+
+  private scheduleRecovery(): void {
+    const ttr = -this.profile.meanTimeToRecover * Math.log(Math.random());
+    this.recoveryTimer = setTimeout(() => {
+      void this.simulateReconnect();
+    }, Math.max(ttr, 1000)); // At least 1 second offline
+  }
+
+  private async setOnline(online: boolean): Promise<void> {
+    if (this.isOnline === online) return;
+
+    this.isOnline = online;
+    console.log(`[${this.profile.type}] Simulated ${online ? 'reconnect' : 'disconnect'}`);
+    await this.page.evaluate((nextOnline) => {
+      if (nextOnline) return (window as any).d4da?.simulateOnline?.();
+      return (window as any).d4da?.simulateOffline?.();
+    }, online);
   }
 }
 

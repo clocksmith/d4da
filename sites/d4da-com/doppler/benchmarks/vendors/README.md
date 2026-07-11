@@ -12,6 +12,7 @@ Claim methodology and fairness policy are canonical in [docs/benchmark-methodolo
 - Target registry: [registry.json](./registry.json)
 - Capability matrix: [capabilities.json](./capabilities.json)
 - Local inference claim matrix: [local-inference-claim-matrix.json](./local-inference-claim-matrix.json)
+- Local GPU challenger matrix: [local-gpu-challenger-matrix.json](./local-gpu-challenger-matrix.json) and [docs/local-gpu-challenger-framework.md](../../docs/local-gpu-challenger-framework.md)
 - Support rollout policy: [support-rollout-policy.json](./support-rollout-policy.json)
 - Smallest-first support inventory: [model-support-inventory.json](./model-support-inventory.json) and [docs/model-support-inventory.md](../../docs/model-support-inventory.md)
 - Competition scoreboard: [model-competition-scoreboard.json](./model-competition-scoreboard.json) and [docs/model-competition-scoreboard.md](../../docs/model-competition-scoreboard.md)
@@ -63,8 +64,12 @@ Claim format to keep reports auditable:
 
 Use these before turning a compare result into README copy, a chart, or a release-facing statement:
 
-- Correctness must be clean on the promoted lane.
-  A mismatch compare artifact is diagnostic evidence, not claimable speed evidence.
+- Output-policy status must be clean on the promoted lane.
+  By default, deterministic greedy text or token mismatch is diagnostic evidence,
+  not claimable speed evidence. A product-format throughput lane may relax exact
+  match only when `compare-engines.config.json` declares
+  `outputParityPolicy.requireMatch=false` with `matchMode="decode-valid"`; the
+  claim must then say exact correctness parity is not being claimed.
 - Prompt rendering must be explicit and shared.
   `tools/compare-engines.js` records `promptContract` with raw/rendered prompt
   text and passes the same rendered model-input prompt to both engines whenever
@@ -97,6 +102,9 @@ Use these before turning a compare result into README copy, a chart, or a releas
   It pins local manifests, tokenizer hashes, shard-set identity, memory budgets, shared workloads, sampling, decode profiles, timing scope, and promotion gates.
   `sharedRunContract.requiredRuntimeBackends` declares the Doppler Chromium/browser, Node, and Bun WebGPU surfaces required before a lane can be promoted.
   Lanes stay `candidate` until competitor artifact hashes, compare JSON, and the summary SVG are present.
+- [local-gpu-challenger-matrix.json](./local-gpu-challenger-matrix.json): model-level, multi-platform plan for fair local GPU challengers beyond the Transformers.js anchor lanes.
+  It keeps shared benchmark contracts separate from engine overlays, records the allowed platform target set, and records which runner, artifact, or environment gate blocks each challenger.
+  The human overview is [docs/local-gpu-challenger-framework.md](../../docs/local-gpu-challenger-framework.md).
 - [support-rollout-policy.json](./support-rollout-policy.json): support-inventory gate order and artifact-size tiers.
   It is separate from [benchmark-policy.json](./benchmark-policy.json) so support queue edits do not invalidate saved compare artifact policy hashes.
 - [model-support-inventory.json](./model-support-inventory.json): generated smallest-first support queue from catalog lifecycle, conversion configs, HF publication fields, compare profiles, local claim lanes, release matrix rows, and release-claim receipts.
@@ -107,6 +115,7 @@ Use these before turning a compare result into README copy, a chart, or a releas
 - [schema/](./schema): schemas for registry, workloads, harness, capabilities, metric contract, and normalized result records.
 - [schema/compare-engines-config.schema.json](./schema/compare-engines-config.schema.json): schema for `compare-engines.config.json`.
 - [schema/local-inference-claim-matrix.schema.json](./schema/local-inference-claim-matrix.schema.json): schema for local medium inference claim-lane selection.
+- [schema/local-gpu-challenger-matrix.schema.json](./schema/local-gpu-challenger-matrix.schema.json): schema for local GPU challenger selection and fair harness planning.
 - [schema/release-matrix.schema.json](./schema/release-matrix.schema.json): schema for generated release/support matrix payload.
 - [results/](./results/): generated normalized outputs and committed chart snapshots. Some JSON compare artifacts may also be committed here when they are part of published evidence.
 - [fixtures/](./fixtures/): committed sample compare payloads for clean-checkout chart and matrix smoke checks.
@@ -273,6 +282,8 @@ That claim is valid only if the artifact shows:
   `safetensors` in this harness), not an unavailable LiteRT surrogate.
 - The `promptContract` is shared and both engines produce non-empty text with
   non-zero decode tokens.
+- Exact output parity is either matched or explicitly not required by a
+  checked-in `outputParityPolicy` for a product-format throughput lane.
 - The compare section explicitly records the differing formats and does not
   imply a format-identical kernel benchmark.
 
@@ -280,8 +291,8 @@ That claim is valid only if the artifact shows:
 
 - Gemma 3 Q4K `f32a` now auto-selects `gemma3-q4k-dequant-f32a-online` on subgroup-capable devices ([src/rules/inference/kernel-path.rules.json](../../src/rules/inference/kernel-path.rules.json)).
 - Kernel path registry marks `gemma3-q4k-dequant-f32a-online` as canonical/default ([src/config/kernel-paths/registry.json](../../src/config/kernel-paths/registry.json)).
-- Structural CI sweep for Gemma 3 1b kernel-path invariants is enforced by [tests/inference/gemma3-1b-kernel-sweep.test.js](../../tests/inference/gemma3-1b-kernel-sweep.test.js).
-- Inference guard workflow now triggers on inference rule changes and executes the sweep gate ([.github/workflows/inference-guard.yml](../../.github/workflows/inference-guard.yml)).
+- Claimed text-model execution paths are checked by [tests/config/claimed-text-models-failfast-contract.test.js](../../tests/config/claimed-text-models-failfast-contract.test.js).
+- The deterministic CI contract runs those checks on every pull request and main-branch push ([.github/workflows/check-green.yml](../../.github/workflows/check-green.yml)).
 - Historical local performance numbers are stale after kernel-path routing updates; re-run apples-to-apples benchmark suites before publishing comparative claims.
 
 Execution tracking now lives in:
@@ -289,7 +300,7 @@ Execution tracking now lives in:
 - generated normalized artifacts under [results/](./results/)
 - committed compare fixtures under [fixtures/](./fixtures/)
 - harness + workload contracts in this folder
-- CI gates in [.github/workflows/inference-guard.yml](../../.github/workflows/inference-guard.yml)
+- deterministic CI gates in [.github/workflows/check-green.yml](../../.github/workflows/check-green.yml)
 
 ## CLI
 
@@ -341,6 +352,8 @@ When `--compare-result` is provided, matrix generation also captures host/browse
 - Compare sections are invalid when prompt-token counts are missing, differ between engines, or miss the shared `prefillTokens` target.
 - `cacheMode` and `loadMode` are required under each run's `timing` object (`cacheMode`: `cold|warm`, `loadMode`: `opfs|http|memory`).
 - Normalized result records now require a canonical `environment` block (`host`, `browser`, `gpu`, `runtime`) so platform/hardware context is always captured in benchmark JSON.
+- Resource telemetry is explicit opt-in evidence, not a required fairness gate. Use `--resource-telemetry on` on `tools/vendor-bench.js run` or `tools/compare-engines.js` to sample process-tree RSS/CPU via Linux procfs, system RAM via `/proc/meminfo`, and optional AMD GPU utilization/memory/power via `rocm-smi`. Main receipts store compact summaries by default; add `--resource-telemetry-samples` only when a raw time series is needed.
+- Compare artifacts with resource telemetry add per-engine `resourceTelemetry` payloads and section-level `efficiencyMetrics` such as decode tok/s per peak RSS GiB. ROCm GPU memory/utilization fields are device-global run-context evidence, not strict per-process GPU residency.
 - For `vendor-bench run`, missing core environment capture fields fail normalization (`host`, browser identity, GPU identity, backend, runtime device/library).
 - Harness mappings allow ordered fallback path arrays (`normalization.metricPaths` / `metadataPaths`).
 - Path order is canonicalized in harness files and validated before comparison.

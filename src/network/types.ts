@@ -163,14 +163,14 @@ export interface WebRTCConfig {
   iceServers: RTCIceServer[];
   /** ICE transport policy (default: 'all'). */
   iceTransportPolicy: IceTransportPolicy;
-  /** Maximum message size in bytes (default: 65536 = 64KB). */
+  /** Maximum data-channel frame size in bytes (default: 65536 = 64KB). */
   maxMessageSize: number;
   /** Connection timeout in milliseconds (default: 30000). */
   connectionTimeout: number;
-  /** Enable ordered delivery (default: false for performance). */
+  /** Enable ordered delivery (default: true for complete data transfer). */
   ordered: boolean;
-  /** Maximum retransmits (default: 0 for unreliable). */
-  maxRetransmits: number;
+  /** Maximum retransmits; undefined uses WebRTC's reliable mode (default). */
+  maxRetransmits?: number;
 }
 
 // =============================================================================
@@ -235,24 +235,13 @@ export function createDefaultDHTConfig(bootstrapNodes: BootstrapNode[] = []): DH
 
 /**
  * Default public STUN servers.
- * Multiple servers for redundancy and geographic distribution.
+ * A small cross-provider set avoids redundant discovery work.
  */
 export const DEFAULT_STUN_SERVERS: RTCIceServer[] = [
-  // Google STUN (most reliable)
+  // Keep the default fan-out small. Browsers query every configured server,
+  // and Firefox warns that five or more materially slows ICE discovery.
   { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
-  { urls: 'stun:stun2.l.google.com:19302' },
-  { urls: 'stun:stun3.l.google.com:19302' },
-  { urls: 'stun:stun4.l.google.com:19302' },
-
-  // Cloudflare STUN
   { urls: 'stun:stun.cloudflare.com:3478' },
-
-  // Twilio STUN (free tier)
-  { urls: 'stun:global.stun.twilio.com:3478' },
-
-  // Open Relay Project (community)
-  { urls: 'stun:stun.relay.metered.ca:80' },
 ];
 
 /**
@@ -326,8 +315,8 @@ export function createDefaultWebRTCConfig(
     iceTransportPolicy: 'all',
     maxMessageSize: 65536, // 64KB
     connectionTimeout: 30000, // 30 seconds
-    ordered: false, // Unordered for performance
-    maxRetransmits: 0, // Unreliable for performance
+    ordered: true,
+    maxRetransmits: undefined, // Omit to use WebRTC's reliable mode
     ...overrides,
   };
 }

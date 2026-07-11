@@ -106,6 +106,11 @@ export class SignalingClient {
       return ok(undefined);
     }
 
+    // An explicit connection request resumes a client that was intentionally
+    // disconnected. Automatic reconnects still remain suppressed until this
+    // method is called.
+    this.reconnectStopped = false;
+
     return new Promise((resolve) => {
       try {
         this.state = 'connecting';
@@ -297,11 +302,13 @@ export class SignalingClient {
   }
 
   /**
-   * Close the connection.
+   * Disconnect without discarding peer identity.
+   *
+   * Automatic reconnection is suppressed until connect() is called explicitly.
+   * This supports intentional offline/online transitions in swarm clients.
    */
-  close(): void {
+  disconnect(): void {
     this.reconnectStopped = true;
-    this.reconnectAttempts = this.maxReconnectAttempts; // Prevent reconnection
     if (this.reconnectTimer !== undefined) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = undefined;
@@ -316,6 +323,14 @@ export class SignalingClient {
       this.ws = null;
     }
     this.state = 'disconnected';
+  }
+
+  /**
+   * Permanently close this client and discard peer identity.
+   */
+  close(): void {
+    this.disconnect();
+    this.reconnectAttempts = this.maxReconnectAttempts;
     this.peerId = null;
   }
 

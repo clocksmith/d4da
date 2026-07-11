@@ -23,6 +23,10 @@ interface StorageInfoMessage {
   info: { used: number; quota: number; percentUsed: number } | null;
 }
 
+interface ExecuteQueryMessage<T> {
+  rows: T[];
+}
+
 /**
  * Content index record (Phase 7).
  * Tracks cached content hashes for DHT announcements and cleanup.
@@ -150,6 +154,15 @@ export class DatabaseService {
   ): Promise<{ timestamps: Float64Array; leftVals: Float64Array; rightVals: Float64Array }> {
     const res = await this.send<AsofResultMessage>('asof_join', { leftId, rightId });
     return { timestamps: res.timestamps, leftVals: res.leftVals, rightVals: res.rightVals };
+  }
+
+  async executeQuery<T extends Record<string, unknown> = Record<string, unknown>>(
+    sql: string,
+    params: unknown[] = []
+  ): Promise<T[]> {
+    await this.ready();
+    const res = await this.send<ExecuteQueryMessage<T>>('execute_query', { sql, params });
+    return res.rows;
   }
 
   async flush(): Promise<void> {

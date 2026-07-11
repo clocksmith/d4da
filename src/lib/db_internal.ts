@@ -306,6 +306,17 @@ export class DatabaseInternal {
     return this.stmts.asofJoin.query(rightId, leftId);
   }
 
+  async executeQuery(sql: string, params: unknown[] = []): Promise<arrow.Table> {
+    if (!this.conn) throw new Error('DB not connected');
+
+    const stmt = await this.conn.prepare(sql);
+    try {
+      return await stmt.query(...params);
+    } finally {
+      await stmt.close();
+    }
+  }
+
   async flush(): Promise<void> {
     if (!this.conn) return;
     await this.conn.query('CHECKPOINT');

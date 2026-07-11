@@ -321,6 +321,23 @@ describe('State Management Tests', () => {
     }
   });
 
+  it('disconnect() suppresses automatic reconnect until connect() is called explicitly', async () => {
+    installMockWebSocket();
+
+    try {
+      const client = new SignalingClient(createTestUrl());
+      await client.connect();
+
+      client.disconnect();
+      expect(client.getState()).toBe('disconnected');
+
+      await client.connect();
+      expect(client.getState()).toBe('connected');
+    } finally {
+      restoreMockWebSocket();
+    }
+  });
+
   it('isReady() returns true only when registered', async () => {
     installMockWebSocket();
 
@@ -404,6 +421,11 @@ describe('API Methods Tests', () => {
   it('SignalingClient has close method', () => {
     const client = new SignalingClient('ws://localhost:8080');
     expect(typeof client.close === 'function').toBe(true);
+  });
+
+  it('SignalingClient has disconnect method', () => {
+    const client = new SignalingClient('ws://localhost:8080');
+    expect(typeof client.disconnect === 'function').toBe(true);
   });
 
   it('SignalingClient has stopReconnecting method', () => {

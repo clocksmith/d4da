@@ -59,7 +59,7 @@ test.describe('Swarm Lifecycle', () => {
     const expected = calculateExpectedHealth(composition);
 
     const orchestrator = createSwarmOrchestrator(browser, {
-      baseUrl: 'http://localhost:5173',
+      baseUrl: 'http://127.0.0.1:5173',
       composition,
       feeds: generateTinyFeeds(),
       tracing: true,
@@ -90,7 +90,7 @@ test.describe('Swarm Lifecycle', () => {
     const composition = SWARM_COMPOSITIONS.bootstrap;
 
     const orchestrator = createSwarmOrchestrator(browser, {
-      baseUrl: 'http://localhost:5173',
+      baseUrl: 'http://127.0.0.1:5173',
       composition,
       feeds: generateTinyFeeds(),
       joinDelayMs: 100,
@@ -113,7 +113,7 @@ test.describe('Swarm Lifecycle', () => {
     const composition = SWARM_COMPOSITIONS.stressed;
 
     const orchestrator = createSwarmOrchestrator(browser, {
-      baseUrl: 'http://localhost:5173',
+      baseUrl: 'http://127.0.0.1:5173',
       composition,
       feeds: generateTinyFeeds(),
       joinDelayMs: 100,
@@ -130,7 +130,9 @@ test.describe('Swarm Lifecycle', () => {
 
       // With flaky peers, expect lower online count
       expect(status.peerCount).toBe(31);
-      expect(status.onlinePeers).toBeLessThan(25); // Many should be offline
+      // One power peer, five casual peers, ten leeches, and 40% of the fifteen
+      // flaky peers start online. Active flaky peers may fail from there.
+      expect(status.onlinePeers).toBeLessThanOrEqual(22);
     } finally {
       await orchestrator.stop();
     }
@@ -148,7 +150,7 @@ test.describe('Data Sharing', () => {
 
   test.beforeEach(async ({ browser }) => {
     orchestrator = createSwarmOrchestrator(browser, {
-      baseUrl: 'http://localhost:5173',
+      baseUrl: 'http://127.0.0.1:5173',
       composition: SWARM_COMPOSITIONS.healthy,
       feeds: generateMediumFeeds(),
       tracing: true,
@@ -221,7 +223,7 @@ test.describe('Churn Resilience', () => {
 
   test('network survives peer churn', async ({ browser }) => {
     const orchestrator = createSwarmOrchestrator(browser, {
-      baseUrl: 'http://localhost:5173',
+      baseUrl: 'http://127.0.0.1:5173',
       composition: SWARM_COMPOSITIONS.healthy,
       feeds: generateTinyFeeds(),
       tracing: true,
@@ -262,7 +264,7 @@ test.describe('Churn Resilience', () => {
 
   test('queries succeed during churn', async ({ browser }) => {
     const orchestrator = createSwarmOrchestrator(browser, {
-      baseUrl: 'http://localhost:5173',
+      baseUrl: 'http://127.0.0.1:5173',
       composition: SWARM_COMPOSITIONS.healthy,
       feeds: generateTinyFeeds(),
     });
@@ -293,7 +295,7 @@ test.describe('Churn Resilience', () => {
       console.log(`Success rate during churn: ${(successRate * 100).toFixed(1)}%`);
 
       // Should maintain at least 50% success during heavy churn
-      expect(successRate).toBeGreaterThan(0.5);
+      expect(successRate).toBeGreaterThanOrEqual(0.5);
     } finally {
       await orchestrator.stop();
     }
@@ -310,7 +312,7 @@ test.describe('Cross-Feed Alignment', () => {
     const cryptoScenario = scenarios.find((s) => s.name === 'Crypto Correlation')!;
 
     const orchestrator = createSwarmOrchestrator(browser, {
-      baseUrl: 'http://localhost:5173',
+      baseUrl: 'http://127.0.0.1:5173',
       composition: SWARM_COMPOSITIONS.healthy,
       feeds: cryptoScenario.feeds,
     });
@@ -351,7 +353,7 @@ test.describe('Stress Tests', () => {
     console.log(`Testing with ${sizeEstimate.totalMB}MB across ${sizeEstimate.feedCount} feeds`);
 
     const orchestrator = createSwarmOrchestrator(browser, {
-      baseUrl: 'http://localhost:5173',
+      baseUrl: 'http://127.0.0.1:5173',
       composition: SWARM_COMPOSITIONS.healthy,
       feeds: largeFeeds,
       joinDelayMs: 300,
@@ -380,7 +382,7 @@ test.describe('Stress Tests', () => {
     test.slow();
 
     const orchestrator = createSwarmOrchestrator(browser, {
-      baseUrl: 'http://localhost:5173',
+      baseUrl: 'http://127.0.0.1:5173',
       composition: SWARM_COMPOSITIONS.adversarial,
       feeds: generateMediumFeeds(),
       joinDelayMs: 100,
@@ -416,7 +418,7 @@ test.describe('Stress Tests', () => {
 test.describe('Tracing', () => {
   test('trace events are captured', async ({ browser }) => {
     const orchestrator = createSwarmOrchestrator(browser, {
-      baseUrl: 'http://localhost:5173',
+      baseUrl: 'http://127.0.0.1:5173',
       composition: SWARM_COMPOSITIONS.bootstrap,
       feeds: generateTinyFeeds(),
       tracing: true,

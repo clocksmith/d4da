@@ -29,6 +29,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Publication hygiene
+        run: npm run privacy:check
+
       - name: Build
         run: npm run build
 

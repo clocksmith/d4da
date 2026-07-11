@@ -14,7 +14,7 @@ export default defineConfig({
   reporter: 'html',
 
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: 'http://127.0.0.1:5173',
     trace: 'on-first-retry',
     video: 'on-first-retry',
   },
@@ -27,7 +27,18 @@ export default defineConfig({
     // Firefox has different WebRTC behavior - good for compatibility testing
     {
       name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
+      use: {
+        ...devices['Desktop Firefox'],
+        launchOptions: {
+          firefoxUserPrefs: {
+            // Playwright models peers as isolated browser contexts. Firefox's
+            // per-context mDNS hostnames cannot resolve across that artificial
+            // boundary, so expose host candidates in this local test process.
+            // Production Firefox keeps its normal host-address privacy policy.
+            'media.peerconnection.ice.obfuscate_host_addresses': false,
+          },
+        },
+      },
     },
   ],
 
@@ -40,7 +51,7 @@ export default defineConfig({
       timeout: 10000,
     },
     {
-      command: 'npm run dev',
+      command: 'npm run dev -- --host 127.0.0.1',
       port: 5173,
       reuseExistingServer: !process.env.CI,
       timeout: 30000,

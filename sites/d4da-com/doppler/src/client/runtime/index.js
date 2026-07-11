@@ -7,6 +7,7 @@ import {
   resolveManifestArtifactSource,
   resolveLoadProgressHandlers,
   resolveModelSource,
+  sha256ManifestText,
 } from './model-source.js';
 import { assertSupportedGenerationOptions, createModelHandle } from './model-session.js';
 import {
@@ -15,6 +16,7 @@ import {
 } from '../../storage/artifact-storage-context.js';
 import { isNodeRuntime } from '../../utils/runtime-env.js';
 import { resolveManifestGpuResidentEmbeddingLimitError } from '../../loader/embedding-limit-preflight.js';
+import { createDopplerLoader } from '../../loader/doppler-loader.js';
 import { initDevice } from '../../gpu/device.js';
 
 function emitLoadProgress(callback, phase, percent, message) {
@@ -58,6 +60,10 @@ async function resolveNodeArtifactStorageContext(loadSource) {
 }
 
 function resolveArtifactStorageContext(loadSource) {
+  const providedStorageContext = loadSource?.storageContext ?? loadSource?.storage;
+  if (providedStorageContext && typeof providedStorageContext === 'object') {
+    return providedStorageContext;
+  }
   const baseUrl = loadSource?.storageBaseUrl ?? loadSource?.baseUrl;
   const manifest = loadSource?.storageManifest ?? loadSource?.manifest;
   if (!baseUrl || !manifest) {
@@ -93,7 +99,16 @@ export function createDopplerRuntimeService({
 
     emitLoadProgress(userProgress, 'manifest', 15, 'Fetching manifest');
     const manifestPayload = resolved.manifest
-      ? { text: JSON.stringify(resolved.manifest), manifest: resolved.manifest }
+      ? await (async () => {
+        const text = resolved.manifestText ?? JSON.stringify(resolved.manifest);
+        const manifestHash = await sha256ManifestText(text);
+        if (resolved.manifestHash && resolved.manifestHash !== manifestHash) {
+          throw new Error(
+            `Resolved manifest hash mismatch: expected ${resolved.manifestHash}, got ${manifestHash}.`
+          );
+        }
+        return { text, manifest: resolved.manifest, manifestHash };
+      })()
       : await fetchManifestPayloadFromBaseUrl(resolved.baseUrl);
     const resolvedArtifactSource = await resolveManifestArtifactSource(resolved, manifestPayload);
     await initDevice();
@@ -120,11 +135,16 @@ export function createDopplerRuntimeService({
     await storageContext?.preflight?.();
 
     const effectiveBaseUrl = loadSource.storageBaseUrl ?? loadSource.baseUrl;
+    const isolatedLoader = options.isolatedLoader === true
+      ? createDopplerLoader(options.runtimeConfig?.loading)
+      : null;
     emitLoadProgress(userProgress, 'load', 25, 'Loading weights');
     const pipeline = await createPipeline(loadSource.manifest, {
       baseUrl: effectiveBaseUrl ?? undefined,
       storage: storageContext ?? undefined,
       runtimeConfig: options.runtimeConfig,
+      loader: isolatedLoader ?? undefined,
+      ownsLoader: Boolean(isolatedLoader),
       onProgress: pipelineProgress
         ? (progress) => emitLoadProgress(
           pipelineProgress,
@@ -136,7 +156,10 @@ export function createDopplerRuntimeService({
     });
 
     emitLoadProgress(userProgress, 'ready', 100, 'Model ready');
-    return createModelHandle(pipeline, resolved);
+    return createModelHandle(pipeline, {
+      ...resolved,
+      manifestHash: manifestPayload.manifestHash,
+    });
   }
 
   async function getCachedModel(model, options = {}) {

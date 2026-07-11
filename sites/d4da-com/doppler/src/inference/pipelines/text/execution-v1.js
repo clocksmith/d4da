@@ -9,6 +9,7 @@ import {
 } from './execution-runtime-builders.js';
 import { mergeKernelPathPolicy } from '../../../config/merge-helpers.js';
 import { mergeRuntimeValues } from '../../../config/runtime-merge.js';
+import { selectRuleValue } from '../../../rules/rule-registry.js';
 import { buildOpIdFromExecutionStep } from './operator-identity.js';
 import {
   resolveCapabilityTransforms,
@@ -30,6 +31,56 @@ export function hasExecutionV1(manifestInference) {
 
 function isSessionCapabilityTransform(name) {
   return SESSION_CAPABILITY_TRANSFORMS.has(name);
+}
+
+function resolveExecutionCapabilities(capabilities) {
+  if (capabilities && typeof capabilities === 'object') {
+    return capabilities;
+  }
+  return {
+    hasSubgroups: false,
+    hasSubgroupsF16: false,
+    hasF16: false,
+    hasTimestampQuery: false,
+    maxBufferSize: 0,
+    maxWorkgroupSize: 0,
+    maxWorkgroupStorageSize: 0,
+    adapterInfo: {
+      vendor: 'unknown',
+      architecture: 'unknown',
+      device: 'unknown',
+      description: 'execution-v1-no-f16-proof',
+    },
+  };
+}
+
+function resolveExecutionSessionKVDtype(session, manifestInference, capabilities, useGPU) {
+  const runtimeKV = session?.kvcache ?? null;
+  if (!runtimeKV) {
+    return session;
+  }
+  if (useGPU == null && !capabilities) {
+    return session;
+  }
+  const attnSoftcap = manifestInference?.attention?.attnLogitSoftcapping;
+  const forceF32Softcap = runtimeKV.forceF32Softcap === true;
+  const forceF32KV = attnSoftcap != null && attnSoftcap > 0 && forceF32Softcap;
+  const kvDtype = selectRuleValue('inference', 'dtype', 'kvCacheDtype', {
+    requested: runtimeKV.kvDtype,
+    useGPU: useGPU === true,
+    hasF16: capabilities?.hasF16 === true,
+    forceF32: forceF32KV,
+  });
+  if (kvDtype === runtimeKV.kvDtype) {
+    return session;
+  }
+  return {
+    ...session,
+    kvcache: {
+      ...runtimeKV,
+      kvDtype,
+    },
+  };
 }
 
 function mergeExecutionV1Session(manifestSession, runtimeSession) {
@@ -294,6 +345,34 @@ function preserveRuntimeDecodeLoop(updatedInference, runtimeConfig) {
       ...updatedSession,
       decodeLoop: runtimeSession.decodeLoop,
     },
+  };
+}
+
+function preserveConfiguredKernelPath(updatedInference, runtimeConfig) {
+  const configuredInference = runtimeConfig?.inference;
+  const configuredKernelPath = configuredInference?.kernelPath;
+  if (configuredKernelPath == null) {
+    return updatedInference;
+  }
+  const configuredSession = configuredInference?.session;
+  const hasConfiguredSessionCompute = hasOwnProperty(configuredSession, 'compute');
+  const hasConfiguredSessionKVCache = hasOwnProperty(configuredSession, 'kvcache');
+  return {
+    ...updatedInference,
+    kernelPath: configuredKernelPath,
+    kernelPathSource: 'config',
+    ...(hasOwnProperty(configuredInference, 'compute')
+      ? { compute: configuredInference.compute }
+      : {}),
+    ...(hasConfiguredSessionCompute || hasConfiguredSessionKVCache
+      ? {
+          session: {
+            ...updatedInference.session,
+            ...(hasConfiguredSessionCompute ? { compute: configuredSession.compute } : {}),
+            ...(hasConfiguredSessionKVCache ? { kvcache: configuredSession.kvcache } : {}),
+          },
+        }
+      : {}),
   };
 }
 
@@ -651,7 +730,16 @@ export function compileExecutionV1(options = {}) {
   const modelId = options.modelId ?? 'model';
   const numLayers = options.numLayers ?? 0;
   const headDim = Number.isFinite(options.headDim) ? Math.floor(options.headDim) : null;
-  const capabilities = options.capabilities ?? null;
+  const hasCapabilityProof = options.capabilities && typeof options.capabilities === 'object';
+  const hasUseGPUOption = hasOwnProperty(options, 'useGPU');
+  const useGPU = hasUseGPUOption
+    ? options.useGPU === true
+    : hasCapabilityProof
+      ? true
+      : null;
+  const capabilities = hasCapabilityProof || hasUseGPUOption
+    ? resolveExecutionCapabilities(options.capabilities ?? null)
+    : null;
   const platform = options.platform ?? null;
   const runtimeSession = options.runtimeSession ?? null;
   const runtimeCompute = options.runtimeCompute ?? null;
@@ -669,7 +757,13 @@ export function compileExecutionV1(options = {}) {
     manifestInference.session ?? {},
     runtimeSession ?? {}
   );
-  const session = mergedSession;
+  const declaredSession = mergedSession;
+  const session = resolveExecutionSessionKVDtype(
+    mergedSession,
+    manifestInference,
+    capabilities,
+    useGPU
+  );
 
   if (!session?.compute?.defaults?.activationDtype) {
     throw new Error('[ExecutionV1] session.compute.defaults.activationDtype is required.');
@@ -678,7 +772,12 @@ export function compileExecutionV1(options = {}) {
   const activationDtype = session.compute.defaults.activationDtype;
   const mathDtype = session.compute.defaults.mathDtype ?? null;
   const accumDtype = session.compute.defaults.accumDtype ?? null;
+  const requestedActivationDtype = runtimeCompute?.activationDtype ?? activationDtype;
   const kvDtype = requireSessionKVDtype(session);
+  const declaredActivationDtype = declaredSession.compute?.defaults?.activationDtype ?? activationDtype;
+  const declaredMathDtype = declaredSession.compute?.defaults?.mathDtype ?? mathDtype;
+  const declaredAccumDtype = declaredSession.compute?.defaults?.accumDtype ?? accumDtype;
+  const declaredKvDtype = declaredSession.kvcache?.kvDtype ?? kvDtype;
   const layerTypes = manifestInference?.layerPattern?.layerTypes ?? null;
 
   if (execution !== manifestExecution) {
@@ -690,7 +789,9 @@ export function compileExecutionV1(options = {}) {
   // -------------------------------------------------------------------------
   let appliedTransformNames = [];
   let graphWasTransformed = false;
+  let capabilityTransformPolicy = null;
   const graphContext = {
+    requestedActivationDtype,
     activationDtype,
     mathDtype,
     accumDtype,
@@ -704,6 +805,12 @@ export function compileExecutionV1(options = {}) {
 
   if (capabilities) {
     const resolved = resolveCapabilityTransforms(capabilities, platform, graphContext);
+    capabilityTransformPolicy = {
+      kind: resolved.kind ?? null,
+      dtypeEffect: resolved.dtypeEffect ?? null,
+      reason: resolved.reason ?? null,
+      evidence: Array.isArray(resolved.evidence) ? [...resolved.evidence] : [],
+    };
     const sourceScope = kernelPathPolicy.sourceScope ?? kernelPathPolicy.allowSources ?? [];
     const remapAllowed = kernelPathPolicy.mode === 'capability-aware'
       && kernelPathPolicy.onIncompatible === 'remap'
@@ -845,10 +952,10 @@ export function compileExecutionV1(options = {}) {
   // any drift here is owned by capability transforms (e.g., widenToF32Activations
   // on hasF16=false GPUs).
   const declaredLane = {
-    activationDtype,
-    mathDtype,
-    accumDtype,
-    kvDtype,
+    activationDtype: declaredActivationDtype,
+    mathDtype: declaredMathDtype,
+    accumDtype: declaredAccumDtype,
+    kvDtype: declaredKvDtype,
   };
   const executedLane = {
     activationDtype: effectiveSession.compute?.defaults?.activationDtype ?? null,
@@ -867,6 +974,7 @@ export function compileExecutionV1(options = {}) {
     executed: executedLane,
     status: laneFieldDelta ? 'transformed' : 'matches',
     transforms: [...appliedTransformNames],
+    policy: capabilityTransformPolicy,
   };
 
   const layerPipelineResult = buildLayerPipelineFromExecution(resolvedSteps, {
@@ -914,6 +1022,9 @@ export function compileExecutionV1(options = {}) {
 //      until applyModelBatchingRuntimeDefaults in phase 2. If runtime batching was
 //      already explicitly configured, manifest decodeLoop is skipped and runtime
 //      values take precedence.
+//   3. preserveConfiguredKernelPath — restores a non-null runtime kernelPath and
+//      its dtype-bearing config after compilation so explicit runtime config
+//      remains the highest-precedence path contract.
 //
 // This function must be called exactly once per model load. Calling it again with
 // an already-patched runtimeConfig would double-apply the execution-v1 merge and
@@ -954,8 +1065,11 @@ export function applyExecutionV1RuntimeConfig(options = {}) {
   });
 
   const runtimeInferencePatch = executionV1State.runtimeInferencePatch;
-  const updatedInference = preserveRuntimeDecodeLoop(
-    mergeRuntimeValues(runtimeConfig.inference ?? {}, runtimeInferencePatch),
+  const updatedInference = preserveConfiguredKernelPath(
+    preserveRuntimeDecodeLoop(
+      mergeRuntimeValues(runtimeConfig.inference ?? {}, runtimeInferencePatch),
+      runtimeConfig
+    ),
     runtimeConfig
   );
 

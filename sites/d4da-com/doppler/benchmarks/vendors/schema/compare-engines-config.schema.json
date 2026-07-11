@@ -98,6 +98,28 @@
             "type": ["string", "null"],
             "minLength": 1
           },
+          "outputParityPolicy": {
+            "type": ["object", "null"],
+            "required": ["requireMatch", "matchMode", "reason"],
+            "properties": {
+              "schemaVersion": {
+                "type": "integer",
+                "const": 1
+              },
+              "requireMatch": {
+                "type": "boolean"
+              },
+              "matchMode": {
+                "type": "string",
+                "enum": ["exact-or-normalized", "decode-valid"]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
           "dopplerRuntimeProfileByDecodeProfile": {
             "type": ["object", "null"],
             "properties": {
@@ -115,6 +137,27 @@
               }
             },
             "additionalProperties": false
+          },
+          "dopplerRuntimeProfileByDecodeProfileByPlatform": {
+            "type": ["object", "null"],
+            "additionalProperties": {
+              "type": ["object", "null"],
+              "properties": {
+                "parity": {
+                  "type": ["string", "null"],
+                  "minLength": 1
+                },
+                "throughput": {
+                  "type": ["string", "null"],
+                  "minLength": 1
+                },
+                "custom": {
+                  "type": ["string", "null"],
+                  "minLength": 1
+                }
+              },
+              "additionalProperties": false
+            }
           }
         },
         "additionalProperties": false
