@@ -29,6 +29,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Unit and integration tests
+        run: npm test
+
       - name: Publication hygiene
         run: npm run privacy:check
 
