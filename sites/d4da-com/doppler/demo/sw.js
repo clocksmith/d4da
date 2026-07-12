@@ -1,4 +1,4 @@
-const CACHE_NAME = 'doppler-world-shell-3fd93bdab21f';
+const CACHE_NAME = 'doppler-world-shell-ad95f4533353';
 const APP_SHELL = [
   '/doppler/demo/index.html',
   '/doppler/demo/pwa-manifest.json',
