@@ -198,7 +198,7 @@ function buildWorldDemoServiceWorkerReplacements() {
   const shellDigest = buildTrackedContentDigest(dopplerRoot, ['demo', 'src']);
   return [
     [
-      "const CACHE_NAME = 'doppler-demo-shell-v3';",
+      /const CACHE_NAME = 'doppler-demo-shell-v\d+';/g,
       `const CACHE_NAME = 'doppler-world-shell-${shellDigest}';`,
     ],
     ['/demo/', '/doppler/demo/'],
