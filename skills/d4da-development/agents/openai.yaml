@@ -1,0 +1,4 @@
+interface:
+  display_name: "D4DA Development"
+  short_description: "Build and validate D4DA project changes"
+  default_prompt: "Use $d4da-development to implement and validate this change in D4DA."
