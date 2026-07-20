@@ -1,8 +1,9 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-07-11",
+  "updated": "2026-07-19",
   "sources": [
     "models/catalog.json",
+    "models/model-type-taxonomy.json",
     "src/config/conversion/**",
     "benchmarks/vendors/support-rollout-policy.json",
     "benchmarks/vendors/benchmark-policy.json",
@@ -107,24 +108,376 @@
     }
   },
   "summary": {
-    "catalogModelCount": 24,
-    "sourceCheckpointCount": 17,
-    "conversionOnlyConfigCount": 7,
-    "hfPublishedModelCount": 15,
-    "verifiedModelCount": 21,
+    "catalogModelCount": 28,
+    "sourceCheckpointCount": 21,
+    "conversionOnlyConfigCount": 8,
+    "hfPublishedModelCount": 19,
+    "verifiedModelCount": 25,
     "benchmarkSelectedSourceCount": 1,
-    "benchmarkPendingSourceCount": 16,
+    "benchmarkPendingSourceCount": 20,
     "tierCounts": {
-      "small": 9,
+      "small": 13,
       "medium": 4,
       "large": 4,
       "unknown": 0
+    },
+    "typeClusterCounts": {
+      "text-generators": 14,
+      "multimodal-generators": 3,
+      "diffusion-language-models": 1,
+      "translation-specialists": 2,
+      "language-embedders": 2,
+      "rerankers": 2,
+      "protein-encoders": 3,
+      "nucleotide-encoders": 1
     }
   },
   "sourceModels": [
     {
+      "sourceCheckpointId": "facebook/esm2_t12_35M_UR50D@6fbf070e65b0b7291e7bbcd451118c216cff79d8",
+      "family": "esm",
+      "typeCluster": {
+        "id": "protein-encoders",
+        "label": "Protein encoders"
+      },
+      "tier": "small",
+      "minSizeBytes": 133159807,
+      "minSizeLabel": "0.12 GiB",
+      "status": "benchmark-comparison-needed",
+      "preferredArchitecture": {
+        "status": "pending-benchmark-comparison",
+        "modelId": "esm2-t12-35m-ur50d-f32-af32",
+        "architecture": "RDRR, f32 weights, f32 embeddings, f32 LM head, f32 compute, row Q4K layout",
+        "evidence": {
+          "runtimeReport": "docs/status/esm2-t12-35m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json",
+          "compareResult": null,
+          "summarySvg": null
+        }
+      },
+      "variants": [
+        {
+          "modelId": "esm2-t12-35m-ur50d-f32-af32",
+          "label": "ESM-2 35M Protein Encoder (F32)",
+          "family": "esm",
+          "classification": {
+            "domain": "protein",
+            "tasks": [
+              "embedding"
+            ],
+            "architectureRole": "bidirectional-encoder",
+            "inputs": [
+              "protein-sequence"
+            ],
+            "outputs": [
+              "token-embedding",
+              "pooled-embedding"
+            ]
+          },
+          "typeCluster": {
+            "id": "protein-encoders",
+            "label": "Protein encoders"
+          },
+          "modes": [
+            "embedding"
+          ],
+          "sizeBytes": 133159807,
+          "sizeLabel": "0.12 GiB",
+          "tier": "small",
+          "sourceCheckpointId": "facebook/esm2_t12_35M_UR50D@6fbf070e65b0b7291e7bbcd451118c216cff79d8",
+          "weightPackId": "esm2-t12-35m-ur50d-f32-af32-wp-v1",
+          "manifestVariantId": "esm2-t12-35m-ur50d-f32-af32-mv-exec-v1",
+          "artifactCompleteness": "complete",
+          "runtimePromotionState": "manifest-owned",
+          "conversionConfig": "src/config/conversion/esm/esm2-t12-35m-ur50d-f32-af32.json",
+          "architecture": {
+            "artifactFormat": "rdrr",
+            "weights": "f32",
+            "embeddings": "f32",
+            "lmHead": "f32",
+            "computePrecision": "f32",
+            "q4kLayout": "row",
+            "label": "RDRR, f32 weights, f32 embeddings, f32 LM head, f32 compute, row Q4K layout"
+          },
+          "lifecycle": {
+            "runtime": "active",
+            "conversion": "ready",
+            "tested": "verified",
+            "result": "pass",
+            "lastVerifiedAt": "2026-07-19",
+            "surfaces": [
+              "node"
+            ]
+          },
+          "hf": {
+            "published": true,
+            "repoId": "clocksmith/rdrr",
+            "revision": "feea324bae6c06c9d129ce39e188a75478ccdbbc",
+            "path": "models/esm2-t12-35m-ur50d-f32-af32"
+          },
+          "quickstart": false,
+          "compare": {
+            "profile": null,
+            "benchmarkComparable": false,
+            "benchmarkEvidenceOk": false
+          },
+          "evidence": {
+            "runtimeReport": "docs/status/esm2-t12-35m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json",
+            "runtimeReportExists": true,
+            "compareResult": null,
+            "compareResultExists": false,
+            "summarySvg": null,
+            "summarySvgExists": false,
+            "localClaimLaneId": null
+          },
+          "actions": {
+            "verifyCommand": "node tools/run-registry-verify.js esm2-t12-35m-ur50d-f32-af32 --surface auto",
+            "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id esm2-t12-35m-ur50d-f32-af32 --dry-run",
+            "compareCommands": [],
+            "primaryNextCommand": null
+          },
+          "missing": [
+            "compare-profile"
+          ],
+          "nextGate": "compare-profile"
+        }
+      ],
+      "nextAction": "Add a compare profile for esm2-t12-35m-ur50d-f32-af32.",
+      "nextGate": "compare-profile",
+      "nextCommand": null
+    },
+    {
+      "sourceCheckpointId": "InstaDeepAI/nucleotide-transformer-v2-50m-multi-species@81b29e5786726d891dbf929404ef20adca5b36f1",
+      "family": "nucleotide-transformer",
+      "typeCluster": {
+        "id": "nucleotide-encoders",
+        "label": "Nucleotide encoders"
+      },
+      "tier": "small",
+      "minSizeBytes": 210074179,
+      "minSizeLabel": "0.20 GiB",
+      "status": "benchmark-comparison-needed",
+      "preferredArchitecture": {
+        "status": "pending-benchmark-comparison",
+        "modelId": "nucleotide-transformer-v2-50m-f32-af32",
+        "architecture": "RDRR, f32 weights, f32 embeddings, f32 LM head, f32 compute, row Q4K layout",
+        "evidence": {
+          "runtimeReport": "docs/status/nucleotide-transformer-v2-50m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json",
+          "compareResult": null,
+          "summarySvg": null
+        }
+      },
+      "variants": [
+        {
+          "modelId": "nucleotide-transformer-v2-50m-f32-af32",
+          "label": "Nucleotide Transformer v2 50M DNA Encoder (F32)",
+          "family": "nucleotide-transformer",
+          "classification": {
+            "domain": "nucleotide",
+            "tasks": [
+              "embedding"
+            ],
+            "architectureRole": "bidirectional-encoder",
+            "inputs": [
+              "dna-sequence"
+            ],
+            "outputs": [
+              "token-embedding",
+              "pooled-embedding"
+            ]
+          },
+          "typeCluster": {
+            "id": "nucleotide-encoders",
+            "label": "Nucleotide encoders"
+          },
+          "modes": [
+            "embedding"
+          ],
+          "sizeBytes": 210074179,
+          "sizeLabel": "0.20 GiB",
+          "tier": "small",
+          "sourceCheckpointId": "InstaDeepAI/nucleotide-transformer-v2-50m-multi-species@81b29e5786726d891dbf929404ef20adca5b36f1",
+          "weightPackId": "nucleotide-transformer-v2-50m-f32-af32-wp-v1",
+          "manifestVariantId": "nucleotide-transformer-v2-50m-f32-af32-mv-exec-v1",
+          "artifactCompleteness": "complete",
+          "runtimePromotionState": "manifest-owned",
+          "conversionConfig": "src/config/conversion/nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32.json",
+          "architecture": {
+            "artifactFormat": "rdrr",
+            "weights": "f32",
+            "embeddings": "f32",
+            "lmHead": "f32",
+            "computePrecision": "f32",
+            "q4kLayout": "row",
+            "label": "RDRR, f32 weights, f32 embeddings, f32 LM head, f32 compute, row Q4K layout"
+          },
+          "lifecycle": {
+            "runtime": "active",
+            "conversion": "ready",
+            "tested": "verified",
+            "result": "pass",
+            "lastVerifiedAt": "2026-07-19",
+            "surfaces": [
+              "node"
+            ]
+          },
+          "hf": {
+            "published": true,
+            "repoId": "clocksmith/rdrr",
+            "revision": "a5703ef6971cc883438a393d73f2f54dccf94976",
+            "path": "models/nucleotide-transformer-v2-50m-f32-af32"
+          },
+          "quickstart": false,
+          "compare": {
+            "profile": null,
+            "benchmarkComparable": false,
+            "benchmarkEvidenceOk": false
+          },
+          "evidence": {
+            "runtimeReport": "docs/status/nucleotide-transformer-v2-50m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json",
+            "runtimeReportExists": true,
+            "compareResult": null,
+            "compareResultExists": false,
+            "summarySvg": null,
+            "summarySvgExists": false,
+            "localClaimLaneId": null
+          },
+          "actions": {
+            "verifyCommand": "node tools/run-registry-verify.js nucleotide-transformer-v2-50m-f32-af32 --surface auto",
+            "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id nucleotide-transformer-v2-50m-f32-af32 --dry-run",
+            "compareCommands": [],
+            "primaryNextCommand": null
+          },
+          "missing": [
+            "compare-profile"
+          ],
+          "nextGate": "compare-profile"
+        }
+      ],
+      "nextAction": "Add a compare profile for nucleotide-transformer-v2-50m-f32-af32.",
+      "nextGate": "compare-profile",
+      "nextCommand": null
+    },
+    {
+      "sourceCheckpointId": "chandar-lab/AMPLIFY_120M@d918a9e8c64dc43f6ec4996022c3deba14d66470",
+      "family": "amplify",
+      "typeCluster": {
+        "id": "protein-encoders",
+        "label": "Protein encoders"
+      },
+      "tier": "small",
+      "minSizeBytes": 236647491,
+      "minSizeLabel": "0.22 GiB",
+      "status": "benchmark-comparison-needed",
+      "preferredArchitecture": {
+        "status": "pending-benchmark-comparison",
+        "modelId": "amplify-120m-f16-af32",
+        "architecture": "RDRR, f16 weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout",
+        "evidence": {
+          "runtimeReport": "docs/status/amplify-120m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json",
+          "compareResult": null,
+          "summarySvg": null
+        }
+      },
+      "variants": [
+        {
+          "modelId": "amplify-120m-f16-af32",
+          "label": "AMPLIFY 120M Protein Encoder (F16/F32a)",
+          "family": "amplify",
+          "classification": {
+            "domain": "protein",
+            "tasks": [
+              "embedding",
+              "masked-token-prediction"
+            ],
+            "architectureRole": "bidirectional-encoder",
+            "inputs": [
+              "protein-sequence"
+            ],
+            "outputs": [
+              "token-embedding",
+              "pooled-embedding",
+              "token-logits"
+            ]
+          },
+          "typeCluster": {
+            "id": "protein-encoders",
+            "label": "Protein encoders"
+          },
+          "modes": [
+            "embedding"
+          ],
+          "sizeBytes": 236647491,
+          "sizeLabel": "0.22 GiB",
+          "tier": "small",
+          "sourceCheckpointId": "chandar-lab/AMPLIFY_120M@d918a9e8c64dc43f6ec4996022c3deba14d66470",
+          "weightPackId": "amplify-120m-f16-af32-wp-v1",
+          "manifestVariantId": "amplify-120m-f16-af32-mv-exec-v1",
+          "artifactCompleteness": "complete",
+          "runtimePromotionState": "manifest-owned",
+          "conversionConfig": "src/config/conversion/amplify/amplify-120m-f16-af32.json",
+          "architecture": {
+            "artifactFormat": "rdrr",
+            "weights": "f16",
+            "embeddings": "f16",
+            "lmHead": "f16",
+            "computePrecision": "f32",
+            "q4kLayout": "row",
+            "label": "RDRR, f16 weights, f16 embeddings, f16 LM head, f32 compute, row Q4K layout"
+          },
+          "lifecycle": {
+            "runtime": "active",
+            "conversion": "ready",
+            "tested": "verified",
+            "result": "pass",
+            "lastVerifiedAt": "2026-07-19",
+            "surfaces": [
+              "node"
+            ]
+          },
+          "hf": {
+            "published": true,
+            "repoId": "clocksmith/rdrr",
+            "revision": "990de206946a0972cc92e9dbcc9726399d257cac",
+            "path": "models/amplify-120m-f16-af32"
+          },
+          "quickstart": false,
+          "compare": {
+            "profile": null,
+            "benchmarkComparable": false,
+            "benchmarkEvidenceOk": false
+          },
+          "evidence": {
+            "runtimeReport": "docs/status/amplify-120m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json",
+            "runtimeReportExists": true,
+            "compareResult": null,
+            "compareResultExists": false,
+            "summarySvg": null,
+            "summarySvgExists": false,
+            "localClaimLaneId": null
+          },
+          "actions": {
+            "verifyCommand": "node tools/run-registry-verify.js amplify-120m-f16-af32 --surface auto",
+            "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id amplify-120m-f16-af32 --dry-run",
+            "compareCommands": [],
+            "primaryNextCommand": null
+          },
+          "missing": [
+            "compare-profile"
+          ],
+          "nextGate": "compare-profile"
+        }
+      ],
+      "nextAction": "Add a compare profile for amplify-120m-f16-af32.",
+      "nextGate": "compare-profile",
+      "nextCommand": null
+    },
+    {
       "sourceCheckpointId": "google/gemma-3-270m-it",
       "family": "gemma3",
+      "typeCluster": {
+        "id": "text-generators",
+        "label": "Text generators"
+      },
       "tier": "small",
       "minSizeBytes": 418518521,
       "minSizeLabel": "0.39 GiB",
@@ -144,9 +497,25 @@
           "modelId": "gemma-3-270m-it-q4k-ehf16-af32",
           "label": "Gemma 3 270M Instruct (Q4K/F32a)",
           "family": "gemma3",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
-            "text",
-            "vision"
+            "text"
           ],
           "sizeBytes": 418518521,
           "sizeLabel": "0.39 GiB",
@@ -179,8 +548,8 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
-            "revision": "7e194b4a6824a8b71cbd0eaa511d9f2c7e1c0129",
+            "repoId": "clocksmith/rdrr",
+            "revision": "a8591b20bce7c22d75becde1315482e76ff85fc9",
             "path": "models/gemma-3-270m-it-q4k-ehf16-af32"
           },
           "quickstart": true,
@@ -251,9 +620,25 @@
           "modelId": "gemma-3-270m-it-f16-af32",
           "label": "Gemma 3 270M Instruct (F16/F32a)",
           "family": "gemma3",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
-            "text",
-            "vision"
+            "text"
           ],
           "sizeBytes": 540000000,
           "sizeLabel": "0.50 GiB",
@@ -285,7 +670,7 @@
           },
           "hf": {
             "published": false,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": null,
             "path": "models/gemma-3-270m-it-f16-af32"
           },
@@ -366,6 +751,10 @@
     {
       "sourceCheckpointId": "google/embeddinggemma-300m",
       "family": "embeddinggemma",
+      "typeCluster": {
+        "id": "language-embedders",
+        "label": "Language embedders"
+      },
       "tier": "small",
       "minSizeBytes": 480563695,
       "minSizeLabel": "0.45 GiB",
@@ -385,6 +774,23 @@
           "modelId": "google-embeddinggemma-300m-q4k-ehf16-af32",
           "label": "EmbeddingGemma 300M (Q4K)",
           "family": "embeddinggemma",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "embedding"
+            ],
+            "architectureRole": "decoder-embedding-encoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "pooled-embedding"
+            ]
+          },
+          "typeCluster": {
+            "id": "language-embedders",
+            "label": "Language embedders"
+          },
           "modes": [
             "embedding"
           ],
@@ -418,7 +824,7 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": "95f0b29ec73dea70394c6bcfa8407bc6796df6c9",
             "path": "models/google-embeddinggemma-300m-q4k-ehf16-af32"
           },
@@ -471,6 +877,10 @@
     {
       "sourceCheckpointId": "LiquidAI/LFM2.5-1.2B-Instruct",
       "family": "lfm2",
+      "typeCluster": {
+        "id": "text-generators",
+        "label": "Text generators"
+      },
       "tier": "small",
       "minSizeBytes": 853551378,
       "minSizeLabel": "0.79 GiB",
@@ -490,6 +900,23 @@
           "modelId": "lfm2-5-1-2b-instruct-q4k-ehf16-af32",
           "label": "LFM2.5 1.2B Instruct (Q4K/F32a)",
           "family": "lfm2",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
             "text"
           ],
@@ -604,6 +1031,10 @@
     {
       "sourceCheckpointId": "openbmb/MiniCPM4-0.5B",
       "family": "minicpm",
+      "typeCluster": {
+        "id": "text-generators",
+        "label": "Text generators"
+      },
       "tier": "small",
       "minSizeBytes": 867747840,
       "minSizeLabel": "0.81 GiB",
@@ -623,6 +1054,23 @@
           "modelId": "minicpm4-0-5b-f16-af32",
           "label": "MiniCPM4 0.5B (F16/F32a)",
           "family": "minicpm",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
             "text"
           ],
@@ -696,6 +1144,10 @@
     {
       "sourceCheckpointId": "Qwen/Qwen3-Reranker-0.6B",
       "family": "qwen3",
+      "typeCluster": {
+        "id": "rerankers",
+        "label": "Rerankers"
+      },
       "tier": "small",
       "minSizeBytes": 938321920,
       "minSizeLabel": "0.87 GiB",
@@ -715,6 +1167,23 @@
           "modelId": "qwen-3-reranker-0-6b-q4k-ehf16-af32",
           "label": "Qwen3 Reranker 0.6B (Q4K/F32a)",
           "family": "qwen3",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "reranking"
+            ],
+            "architectureRole": "decoder-cross-encoder",
+            "inputs": [
+              "text-pair"
+            ],
+            "outputs": [
+              "relevance-score"
+            ]
+          },
+          "typeCluster": {
+            "id": "rerankers",
+            "label": "Rerankers"
+          },
           "modes": [
             "rerank"
           ],
@@ -749,7 +1218,7 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": "f86fe245b9bbc275cd69af46b1d45d47ea685a55",
             "path": "models/qwen-3-reranker-0-6b-q4k-ehf16-af32"
           },
@@ -763,7 +1232,7 @@
               "tjsDtype": "q4",
               "tjsFormat": "onnx",
               "lane": "performance_comparable",
-              "laneReason": "Hosted Clocksmith/rdrr Doppler reranker artifact compared against the browser WebGPU Transformers.js ONNX Qwen3 reranker baseline with identical Qwen yes/no-logit scoring prompts."
+              "laneReason": "Hosted clocksmith/rdrr Doppler reranker artifact compared against the browser WebGPU Transformers.js ONNX Qwen3 reranker baseline with identical Qwen yes/no-logit scoring prompts."
             },
             "benchmarkComparable": true,
             "benchmarkEvidenceOk": false
@@ -798,6 +1267,23 @@
           "modelId": "qwen-3-reranker-0-6b-f16-af32",
           "label": "Qwen3 Reranker 0.6B (F16/F32a)",
           "family": "qwen3",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "reranking"
+            ],
+            "architectureRole": "decoder-cross-encoder",
+            "inputs": [
+              "text-pair"
+            ],
+            "outputs": [
+              "relevance-score"
+            ]
+          },
+          "typeCluster": {
+            "id": "rerankers",
+            "label": "Rerankers"
+          },
           "modes": [
             "rerank"
           ],
@@ -831,7 +1317,7 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": "cc1fafff8cda609372b608cd92e487f6a2c32bc8",
             "path": "models/qwen-3-reranker-0-6b-f16-af32"
           },
@@ -869,6 +1355,10 @@
     {
       "sourceCheckpointId": "clocksmith/gamma-translategemma-4b-1b-enes-nativekd2@sha256:c567331d8eb9d3da65205b83f4e0af06568c47ba81a7927005c1c2e72444bc87",
       "family": "translategemma",
+      "typeCluster": {
+        "id": "translation-specialists",
+        "label": "Translation specialists"
+      },
       "tier": "small",
       "minSizeBytes": 1025493248,
       "minSizeLabel": "0.96 GiB",
@@ -888,6 +1378,23 @@
           "modelId": "translategemma-4b-1b-enes-q4k-ehf16-af32",
           "label": "TranslateGemma 1B EN/ES Student (NativeKD2 Q4K)",
           "family": "translategemma",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "translation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "translation-specialists",
+            "label": "Translation specialists"
+          },
           "modes": [
             "translate"
           ],
@@ -922,7 +1429,7 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": "1e2c047357f07dfe45a8effc2fa915acd73999ee",
             "path": "models/translategemma-4b-1b-enes-q4k-ehf16-af32"
           },
@@ -969,6 +1476,10 @@
     {
       "sourceCheckpointId": "google/gemma-3-1b-it",
       "family": "gemma3",
+      "typeCluster": {
+        "id": "text-generators",
+        "label": "Text generators"
+      },
       "tier": "small",
       "minSizeBytes": 1044786820,
       "minSizeLabel": "0.97 GiB",
@@ -988,9 +1499,25 @@
           "modelId": "gemma-3-1b-it-q4k-ehf16-af32",
           "label": "Gemma 3 1B Instruct (Q4K/F32a)",
           "family": "gemma3",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
-            "text",
-            "vision"
+            "text"
           ],
           "sizeBytes": 1044786820,
           "sizeLabel": "0.97 GiB",
@@ -1022,7 +1549,7 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": "7c3d30e300bcb02cbd68fb0db3eee64fbf738f99",
             "path": "models/gemma-3-1b-it-q4k-ehf16-af32"
           },
@@ -1101,6 +1628,10 @@
     {
       "sourceCheckpointId": "Qwen/Qwen3.5-0.8B",
       "family": "qwen3",
+      "typeCluster": {
+        "id": "text-generators",
+        "label": "Text generators"
+      },
       "tier": "small",
       "minSizeBytes": 1155348912,
       "minSizeLabel": "1.08 GiB",
@@ -1120,6 +1651,23 @@
           "modelId": "qwen-3-5-0-8b-q4k-ehaf16",
           "label": "Qwen 3.5 0.8B (Q4K)",
           "family": "qwen3",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
             "text"
           ],
@@ -1154,8 +1702,8 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
-            "revision": "f58f1d0b58641c84e7ea50d13fea0dd4dc91389a",
+            "repoId": "clocksmith/rdrr",
+            "revision": "80d7716270b6371d541de979eff3370edaf34e13",
             "path": "models/qwen-3-5-0-8b-q4k-ehaf16"
           },
           "quickstart": true,
@@ -1232,6 +1780,10 @@
     {
       "sourceCheckpointId": "Qwen/Qwen3-Embedding-0.6B",
       "family": "qwen3",
+      "typeCluster": {
+        "id": "language-embedders",
+        "label": "Language embedders"
+      },
       "tier": "small",
       "minSizeBytes": 1191586416,
       "minSizeLabel": "1.11 GiB",
@@ -1251,6 +1803,23 @@
           "modelId": "qwen-3-embedding-0-6b-q4k-ehf16-af32",
           "label": "Qwen3 Embedding 0.6B (Q4K/F32a)",
           "family": "qwen3",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "embedding"
+            ],
+            "architectureRole": "decoder-embedding-encoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "pooled-embedding"
+            ]
+          },
+          "typeCluster": {
+            "id": "language-embedders",
+            "label": "Language embedders"
+          },
           "modes": [
             "embedding"
           ],
@@ -1285,7 +1854,7 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": "049000f49325dca7db2ed2c9de2c8881bd0f4603",
             "path": "models/qwen-3-embedding-0-6b-q4k-ehf16-af32"
           },
@@ -1299,7 +1868,7 @@
               "tjsDtype": "q4f16",
               "tjsFormat": "onnx",
               "lane": "performance_comparable",
-              "laneReason": "Hosted Clocksmith/rdrr Doppler artifact compared against the browser WebGPU Transformers.js ONNX embedding baseline with the shared semantic fixture."
+              "laneReason": "Hosted clocksmith/rdrr Doppler artifact compared against the browser WebGPU Transformers.js ONNX embedding baseline with the shared semantic fixture."
             },
             "benchmarkComparable": true,
             "benchmarkEvidenceOk": false
@@ -1336,8 +1905,124 @@
       "nextCommand": null
     },
     {
+      "sourceCheckpointId": "biohub/ESMC-300M@a59b831785f907e96e6a246b1d142bfb76df31ee",
+      "family": "esmc",
+      "typeCluster": {
+        "id": "protein-encoders",
+        "label": "Protein encoders"
+      },
+      "tier": "small",
+      "minSizeBytes": 1328207519,
+      "minSizeLabel": "1.24 GiB",
+      "status": "benchmark-comparison-needed",
+      "preferredArchitecture": {
+        "status": "pending-benchmark-comparison",
+        "modelId": "esmc-300m-f32-af32",
+        "architecture": "RDRR, f32 weights, f32 embeddings, f32 LM head, f32 compute, row Q4K layout",
+        "evidence": {
+          "runtimeReport": "docs/status/esmc-300m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json",
+          "compareResult": null,
+          "summarySvg": null
+        }
+      },
+      "variants": [
+        {
+          "modelId": "esmc-300m-f32-af32",
+          "label": "ESMC 300M Protein Encoder (F32)",
+          "family": "esmc",
+          "classification": {
+            "domain": "protein",
+            "tasks": [
+              "embedding"
+            ],
+            "architectureRole": "bidirectional-encoder",
+            "inputs": [
+              "protein-sequence"
+            ],
+            "outputs": [
+              "token-embedding",
+              "pooled-embedding"
+            ]
+          },
+          "typeCluster": {
+            "id": "protein-encoders",
+            "label": "Protein encoders"
+          },
+          "modes": [
+            "embedding"
+          ],
+          "sizeBytes": 1328207519,
+          "sizeLabel": "1.24 GiB",
+          "tier": "small",
+          "sourceCheckpointId": "biohub/ESMC-300M@a59b831785f907e96e6a246b1d142bfb76df31ee",
+          "weightPackId": "esmc-300m-f32-af32-wp-v1",
+          "manifestVariantId": "esmc-300m-f32-af32-mv-exec-v1",
+          "artifactCompleteness": "complete",
+          "runtimePromotionState": "manifest-owned",
+          "conversionConfig": "src/config/conversion/esmc/esmc-300m-f32-af32.json",
+          "architecture": {
+            "artifactFormat": "rdrr",
+            "weights": "f32",
+            "embeddings": "f32",
+            "lmHead": "f32",
+            "computePrecision": "f32",
+            "q4kLayout": "row",
+            "label": "RDRR, f32 weights, f32 embeddings, f32 LM head, f32 compute, row Q4K layout"
+          },
+          "lifecycle": {
+            "runtime": "active",
+            "conversion": "ready",
+            "tested": "verified",
+            "result": "pass",
+            "lastVerifiedAt": "2026-07-19",
+            "surfaces": [
+              "node"
+            ]
+          },
+          "hf": {
+            "published": true,
+            "repoId": "clocksmith/rdrr",
+            "revision": "8354795dc544798ca7a4419bf00f844648f4b6f0",
+            "path": "models/esmc-300m-f32-af32"
+          },
+          "quickstart": false,
+          "compare": {
+            "profile": null,
+            "benchmarkComparable": false,
+            "benchmarkEvidenceOk": false
+          },
+          "evidence": {
+            "runtimeReport": "docs/status/esmc-300m-sequence-hosted-webgpu-lora-qualification-2026-07-19.json",
+            "runtimeReportExists": true,
+            "compareResult": null,
+            "compareResultExists": false,
+            "summarySvg": null,
+            "summarySvgExists": false,
+            "localClaimLaneId": null
+          },
+          "actions": {
+            "verifyCommand": "node tools/run-registry-verify.js esmc-300m-f32-af32 --surface auto",
+            "hfDryRunCommand": "node tools/publish-hf-registry-model.js --model-id esmc-300m-f32-af32 --dry-run",
+            "compareCommands": [],
+            "primaryNextCommand": null
+          },
+          "missing": [
+            "compare-profile"
+          ],
+          "nextGate": "compare-profile"
+        }
+      ],
+      "nextAction": "Add a compare profile for esmc-300m-f32-af32.",
+      "nextGate": "compare-profile",
+      "nextCommand": null
+    },
+    {
       "sourceCheckpointId": "Qwen/Qwen3.5-2B",
       "family": "qwen3",
+      "typeCluster": {
+        "id": "text-generators",
+        "label": "Text generators"
+      },
       "tier": "medium",
       "minSizeBytes": 2496068973,
       "minSizeLabel": "2.32 GiB",
@@ -1357,6 +2042,23 @@
           "modelId": "qwen-3-5-2b-q4k-ehaf16",
           "label": "Qwen 3.5 2B (Q4K)",
           "family": "qwen3",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
             "text"
           ],
@@ -1391,7 +2093,7 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": "977d145bf2478a7fb542e6aca65030585620ca60",
             "path": "models/qwen-3-5-2b-q4k-ehaf16"
           },
@@ -1469,6 +2171,10 @@
     {
       "sourceCheckpointId": "google/translategemma-4b-it",
       "family": "translategemma",
+      "typeCluster": {
+        "id": "translation-specialists",
+        "label": "Translation specialists"
+      },
       "tier": "medium",
       "minSizeBytes": 3167500395,
       "minSizeLabel": "2.95 GiB",
@@ -1488,6 +2194,23 @@
           "modelId": "translategemma-4b-it-q4k-ehf16-af32",
           "label": "TranslateGemma 4B Instruct (Q4K)",
           "family": "translategemma",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "translation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "translation-specialists",
+            "label": "Translation specialists"
+          },
           "modes": [
             "translate"
           ],
@@ -1522,7 +2245,7 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": "6fc46049882e961a57d1690ba1ffde21677d001a",
             "path": "models/translategemma-4b-it-q4k-ehf16-af32"
           },
@@ -1601,6 +2324,10 @@
     {
       "sourceCheckpointId": "google/gemma-4-E2B-it",
       "family": "gemma4",
+      "typeCluster": {
+        "id": "multimodal-generators",
+        "label": "Multimodal generators"
+      },
       "tier": "medium",
       "minSizeBytes": 4009916310,
       "minSizeLabel": "3.73 GiB",
@@ -1620,6 +2347,25 @@
           "modelId": "gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
           "label": "Gemma 4 E2B Instruct (Q4K/F16a/INT4 PLE)",
           "family": "gemma4",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text",
+              "image",
+              "audio"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "multimodal-generators",
+            "label": "Multimodal generators"
+          },
           "modes": [
             "text",
             "vision"
@@ -1654,7 +2400,7 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": "2d326649ae3d04b83323de0e6247e1e42fb1d9af",
             "path": "models/gemma-4-e2b-it-q4k-ehf16-af16-int4ple"
           },
@@ -1730,6 +2476,25 @@
           "modelId": "gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
           "label": "Gemma 4 E2B Instruct (Q4K/F32a/INT4 PLE)",
           "family": "gemma4",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text",
+              "image",
+              "audio"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "multimodal-generators",
+            "label": "Multimodal generators"
+          },
           "modes": [
             "text",
             "vision"
@@ -1764,7 +2529,7 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": "16256bf16dc8f92b8fe5105b07628cef91587f0a",
             "path": "models/gemma-4-e2b-it-q4k-ehf16-af32-int4ple"
           },
@@ -1838,6 +2603,25 @@
           "modelId": "gemma-4-e2b-it-q4k-ehf16-af32",
           "label": "Gemma 4 E2B Instruct (Q4K/F32a)",
           "family": "gemma4",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text",
+              "image",
+              "audio"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "multimodal-generators",
+            "label": "Multimodal generators"
+          },
           "modes": [
             "text",
             "vision"
@@ -1872,7 +2656,7 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": "2070777c77047d54e6eae105f6dcb1891cf6f21a",
             "path": "models/gemma-4-e2b-it-q4k-ehf16-af32"
           },
@@ -1951,6 +2735,10 @@
     {
       "sourceCheckpointId": "google/gemma-4-12B-it",
       "family": "gemma4",
+      "typeCluster": {
+        "id": "text-generators",
+        "label": "Text generators"
+      },
       "tier": "medium",
       "minSizeBytes": 8159955902,
       "minSizeLabel": "7.60 GiB",
@@ -1970,6 +2758,23 @@
           "modelId": "gemma-4-12b-it-text-q4k-ehf16-af16",
           "label": "Gemma 4 12B Instruct Text (Q4K/F16a)",
           "family": "gemma4",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
             "text"
           ],
@@ -2003,7 +2808,7 @@
           },
           "hf": {
             "published": false,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": null,
             "path": "models/gemma-4-12b-it-text-q4k-ehf16-af16"
           },
@@ -2038,6 +2843,23 @@
           "modelId": "gemma-4-12b-it-text-q4k-ehf16-af32",
           "label": "Gemma 4 12B Instruct Text (Q4K/F32a)",
           "family": "gemma4",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
             "text"
           ],
@@ -2071,7 +2893,7 @@
           },
           "hf": {
             "published": false,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": null,
             "path": "models/gemma-4-12b-it-text-q4k-ehf16-af32"
           },
@@ -2110,6 +2932,10 @@
     {
       "sourceCheckpointId": "google/gemma-4-12B-it-qat-w4a16-ct",
       "family": "gemma4",
+      "typeCluster": {
+        "id": "text-generators",
+        "label": "Text generators"
+      },
       "tier": "large",
       "minSizeBytes": 10173636932,
       "minSizeLabel": "9.47 GiB",
@@ -2129,6 +2955,23 @@
           "modelId": "gemma-4-12b-it-text-w4a16-ct-ehf16-af16",
           "label": "Gemma 4 12B Instruct Text (W4A16 QAT/F16a)",
           "family": "gemma4",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
             "text"
           ],
@@ -2162,7 +3005,7 @@
           },
           "hf": {
             "published": false,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": null,
             "path": "models/gemma-4-12b-it-text-w4a16-ct-ehf16-af16"
           },
@@ -2201,6 +3044,10 @@
     {
       "sourceCheckpointId": "google/diffusiongemma-26B-A4B-it",
       "family": "diffusiongemma",
+      "typeCluster": {
+        "id": "diffusion-language-models",
+        "label": "Diffusion language models"
+      },
       "tier": "large",
       "minSizeBytes": 15694066921,
       "minSizeLabel": "14.6 GiB",
@@ -2220,6 +3067,23 @@
           "modelId": "diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
           "label": "DiffusionGemma 26B A4B Instruct (Q4K/F16a)",
           "family": "diffusiongemma",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "block-diffusion-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "diffusion-language-models",
+            "label": "Diffusion language models"
+          },
           "modes": [
             "diffusion",
             "text"
@@ -2292,6 +3156,10 @@
     {
       "sourceCheckpointId": "Qwen/Qwen3.6-27B",
       "family": "qwen3",
+      "typeCluster": {
+        "id": "text-generators",
+        "label": "Text generators"
+      },
       "tier": "large",
       "minSizeBytes": 16994352128,
       "minSizeLabel": "15.8 GiB",
@@ -2311,6 +3179,23 @@
           "modelId": "qwen-3-6-27b-q4k-eaf16",
           "label": "Qwen 3.6 27B (Q4K/F16a)",
           "family": "qwen3",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
             "text"
           ],
@@ -2345,7 +3230,7 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": "3dee21b3b12d65ac7fef9b24cbf759cacc953a67",
             "path": "models/qwen-3-6-27b-q4k-eaf16"
           },
@@ -2379,6 +3264,23 @@
           "modelId": "qwen-3-6-27b-q4k-ehaf16",
           "label": "Qwen 3.6 27B (Q4K)",
           "family": "qwen3",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
             "text"
           ],
@@ -2412,7 +3314,7 @@
           },
           "hf": {
             "published": true,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": "b402f6f27837857d51636da5f78c12bcd47e2a03",
             "path": "models/qwen-3-6-27b-q4k-ehaf16"
           },
@@ -2450,6 +3352,10 @@
     {
       "sourceCheckpointId": "google/gemma-4-31B-it",
       "family": "gemma4",
+      "typeCluster": {
+        "id": "text-generators",
+        "label": "Text generators"
+      },
       "tier": "large",
       "minSizeBytes": 19295019640,
       "minSizeLabel": "18.0 GiB",
@@ -2469,6 +3375,23 @@
           "modelId": "gemma-4-31b-it-text-q4k-ehf16-af16",
           "label": "Gemma 4 31B Instruct Text (Q4K/F16a)",
           "family": "gemma4",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
             "text"
           ],
@@ -2502,7 +3425,7 @@
           },
           "hf": {
             "published": false,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": null,
             "path": "models/gemma-4-31b-it-text-q4k-ehf16-af16"
           },
@@ -2537,6 +3460,23 @@
           "modelId": "gemma-4-31b-it-text-q4k-ehf16-af32",
           "label": "Gemma 4 31B Instruct Text (Q4K/F32a)",
           "family": "gemma4",
+          "classification": {
+            "domain": "language",
+            "tasks": [
+              "generation"
+            ],
+            "architectureRole": "autoregressive-decoder",
+            "inputs": [
+              "text"
+            ],
+            "outputs": [
+              "text"
+            ]
+          },
+          "typeCluster": {
+            "id": "text-generators",
+            "label": "Text generators"
+          },
           "modes": [
             "text"
           ],
@@ -2570,7 +3510,7 @@
           },
           "hf": {
             "published": false,
-            "repoId": "Clocksmith/rdrr",
+            "repoId": "clocksmith/rdrr",
             "revision": null,
             "path": "models/gemma-4-31b-it-text-q4k-ehf16-af32"
           },
@@ -2732,6 +3672,24 @@
       },
       "status": "conversion-ready",
       "nextAction": "Catalog, verify, and publish qwen-3-5-9b-f16-af32 before claiming runtime support.",
+      "nextCommand": null
+    },
+    {
+      "modelBaseId": "qwen-3-5-9b-q4k-ehaf16",
+      "family": "qwen3",
+      "conversionConfig": "src/config/conversion/qwen3/qwen-3-5-9b-q4k-ehaf16.json",
+      "sourceCheckpointId": "Qwen/Qwen3.5-9B",
+      "architecture": {
+        "artifactFormat": "rdrr",
+        "weights": "q4k",
+        "embeddings": "f16",
+        "lmHead": "q4k",
+        "computePrecision": "f32",
+        "q4kLayout": "row",
+        "label": "RDRR, q4k weights, f16 embeddings, q4k LM head, f32 compute, row Q4K layout"
+      },
+      "status": "conversion-ready",
+      "nextAction": "Catalog, verify, and publish qwen-3-5-9b-q4k-ehaf16 before claiming runtime support.",
       "nextCommand": null
     }
   ]

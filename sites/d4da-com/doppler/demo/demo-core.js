@@ -132,7 +132,6 @@ const controller = new DiagnosticsController({ log });
 
 let tokenPress = null;
 let tokenPressSession = null;
-let modelSelectionApplyToken = 0;
 
 const PRIMARY_MODES = new Set(['run']);
 let modelListRefreshVersion = 0;
@@ -148,7 +147,7 @@ const QUICK_MODEL_CATALOG_LOCAL_BASE_URL = typeof window === 'object' && window.
   : new URL('../models/catalog.json', import.meta.url).toString();
 const QUICK_MODEL_CATALOG_CACHE_BUST = 'catalog-v2';
 const QUICK_MODEL_CATALOG_LOCAL_URL = `${QUICK_MODEL_CATALOG_LOCAL_BASE_URL}?cacheBust=${QUICK_MODEL_CATALOG_CACHE_BUST}`;
-const QUICK_MODEL_CATALOG_DEFAULT_HF_REPO_ID = 'Clocksmith/rdrr';
+const QUICK_MODEL_CATALOG_DEFAULT_HF_REPO_ID = 'clocksmith/rdrr';
 const QUICK_MODEL_CATALOG_DEFAULT_HF_REVISION = 'main';
 const QUICK_MODEL_CATALOG_DEFAULT_HF_PATH = 'registry/catalog.json';
 const QUICK_MODEL_CATALOG_OVERRIDE_URL = readGlobalString('__DOPPLER_QUICK_MODEL_CATALOG_URL');
@@ -4797,6 +4796,7 @@ async function refreshGpuInfo() {
 }
 
 function getSelectedModelId() {
+  if (state.activeModelId) return state.activeModelId;
   const modelSelect = getModelSelectForMode(state.uiMode);
   const selected = modelSelect?.value || '';
   if (selected) {
@@ -4809,64 +4809,6 @@ function getSelectedModelId() {
     return fallback || null;
   }
   return null;
-}
-
-function getModeModelSelectionKey(mode) {
-  const normalizedMode = normalizeDeepLinkMode(mode, 'run');
-  if (normalizedMode === 'translate') return 'translate';
-  if (normalizedMode === 'diffusion') return 'diffusion';
-  if (normalizedMode === 'embedding') return 'embedding';
-  return 'run';
-}
-
-function syncModelSelectValueById(selectEl, value) {
-  if (!selectEl) return;
-  if (!value) {
-    selectEl.value = '';
-    return;
-  }
-  let matched = false;
-  for (const option of selectEl.options || []) {
-    if (option.value === value) {
-      selectEl.value = value;
-      matched = true;
-      break;
-    }
-  }
-  if (!matched && selectEl.options?.length) {
-    selectEl.value = '';
-  }
-}
-
-async function applyModelSelectionFromDropdown(modelId, mode) {
-  const selectionToken = ++modelSelectionApplyToken;
-  const modeKey = getModeModelSelectionKey(mode);
-  const normalizedModelId = typeof modelId === 'string' ? modelId : '';
-
-  state.activeModelId = normalizedModelId || null;
-  if (isModeModelSelectable(modeKey)) {
-    state.modeModelId[modeKey] = normalizedModelId || null;
-  }
-
-  const diagnosticsSelect = $('diagnostics-model');
-  syncModelSelectValueById(diagnosticsSelect, normalizedModelId);
-  syncModelSelectValueById(getModelSelectForMode('run'), normalizedModelId);
-  syncModelSelectValueById(getModelSelectForMode('translate'), normalizedModelId);
-  syncModelSelectValueById(getModelSelectForMode('diffusion'), normalizedModelId);
-
-  updateDiagnosticsGuidance();
-  syncDeepLinkFromUI();
-
-  if (!normalizedModelId || state.activePipelineModelId === normalizedModelId) return;
-  try {
-    await ensurePipeline(normalizedModelId, 'Preparing Local Model', modeKey);
-  } catch (error) {
-    log.warn('DopplerDemo', `Failed to load selected model ${normalizedModelId}: ${error.message}`);
-  }
-
-  if (modelSelectionApplyToken !== selectionToken) {
-    return;
-  }
 }
 
 function pickRandomStarter(pool) {
@@ -5147,8 +5089,6 @@ async function ensurePipeline(modelId, overlayTitle, modeKey) {
   try {
     const pipeline = await loadPipelineFromStorage(modelId);
     state.activePipeline = pipeline;
-    state.pipeline = pipeline;
-    state.modelId = modelId;
     state.activeModelId = modelId;
     state.activePipelineModelId = modelId;
     if (pipeline?.manifest?.modelType) {
@@ -5691,18 +5631,13 @@ function cosineSimilarity(a, b) {
 
 async function unloadActivePipeline() {
   if (!state.activePipeline) return;
-  const activePipeline = state.activePipeline;
   try {
-    await activePipeline.unload?.();
+    await state.activePipeline.unload?.();
   } catch (error) {
     log.warn('DopplerDemo', `Unload failed: ${error.message}`);
   }
   state.activePipeline = null;
   state.activePipelineModelId = null;
-  if (state.pipeline === activePipeline) {
-    state.pipeline = null;
-    state.modelId = null;
-  }
   state.lastMemoryStats = null;
   state.lastInferenceStats = null;
   updateMemoryControls();
@@ -6682,42 +6617,30 @@ function bindUI() {
   const runModelSelect = $('run-model-select');
   runModelSelect?.addEventListener('change', () => {
     const modelId = runModelSelect.value || null;
-    if (modelId === '') {
-      state.activeModelId = null;
-      if (isModeModelSelectable(state.uiMode)) {
-        state.modeModelId[state.uiMode] = null;
-      }
-      syncDeepLinkFromUI();
-      updateDiagnosticsGuidance();
-      return;
+    state.activeModelId = modelId;
+    if (isModeModelSelectable(state.uiMode)) {
+      state.modeModelId[state.uiMode] = modelId;
     }
-    void applyModelSelectionFromDropdown(modelId, state.uiMode);
+    updateDiagnosticsGuidance();
+    syncDeepLinkFromUI();
   });
 
   const translateModelSelect = $('translate-model-select');
   translateModelSelect?.addEventListener('change', () => {
     const modelId = translateModelSelect.value || null;
-    if (modelId === '') {
-      state.activeModelId = null;
-      state.modeModelId.translate = null;
-      syncDeepLinkFromUI();
-      updateDiagnosticsGuidance();
-      return;
-    }
-    void applyModelSelectionFromDropdown(modelId, 'translate');
+    state.activeModelId = modelId;
+    state.modeModelId.translate = modelId;
+    updateDiagnosticsGuidance();
+    syncDeepLinkFromUI();
   });
 
   const diffusionModelSelect = $('diffusion-model-select');
   diffusionModelSelect?.addEventListener('change', () => {
     const modelId = diffusionModelSelect.value || null;
-    if (modelId === '') {
-      state.activeModelId = null;
-      state.modeModelId.diffusion = null;
-      syncDeepLinkFromUI();
-      updateDiagnosticsGuidance();
-      return;
-    }
-    void applyModelSelectionFromDropdown(modelId, 'diffusion');
+    state.activeModelId = modelId;
+    state.modeModelId.diffusion = modelId;
+    updateDiagnosticsGuidance();
+    syncDeepLinkFromUI();
   });
 
   diagnosticsProfile?.addEventListener('change', () => {

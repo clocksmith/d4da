@@ -21,6 +21,7 @@ export const OpType = {
   ROPE: 'rope',
   SILU: 'silu',
   SILU_ROWSPLIT: 'silu_rowsplit',
+  SILU_GATED: 'silu_gated',
   GELU: 'gelu',
   SCALE: 'scale',
   CROSS_ENTROPY: 'cross_entropy',
@@ -30,6 +31,38 @@ export const OpType = {
   GROUPNORM: 'groupnorm',
   CONV2D: 'conv2d',
 };
+
+export function resolveMatmulBackwardOptions(options = {}) {
+  const stopped = new Set(
+    (Array.isArray(options.stopGradInputs) ? options.stopGradInputs : [])
+      .map((value) => Math.floor(Number(value)))
+      .filter((value) => Number.isInteger(value))
+  );
+  return {
+    ...options,
+    computeGradInput: options.computeGradInput !== false && !stopped.has(0),
+    computeGradWeight: options.computeGradWeight !== false && !stopped.has(1),
+  };
+}
+
+export function computeSiluGatedBackwardValues(gate, up, gradOutput, swigluLimit = 0) {
+  if (gate.length !== up.length || gate.length !== gradOutput.length) {
+    throw new Error('gated SiLU backward requires equal-length gate, up, and gradient arrays.');
+  }
+  const gradGate = new Float32Array(gate.length);
+  const gradUp = new Float32Array(gate.length);
+  for (let index = 0; index < gate.length; index += 1) {
+    const clamped = Math.max(-15, Math.min(15, gate[index]));
+    const sigmoid = 1 / (1 + Math.exp(-clamped));
+    const activated = gate[index] * sigmoid;
+    const product = activated * up[index];
+    if (swigluLimit > 0 && Math.abs(product) > swigluLimit) continue;
+    const derivative = sigmoid * (1 + (gate[index] * (1 - sigmoid)));
+    gradGate[index] = gradOutput[index] * derivative * up[index];
+    gradUp[index] = gradOutput[index] * activated;
+  }
+  return { gradGate, gradUp };
+}
 
 const MAX_RESIDUAL_ELEMENTS_PER_DISPATCH = 65535 * 256;
 
@@ -189,6 +222,29 @@ export class AutogradTape {
       return this.filterStoppedGradients(record, [{ input: record.inputs[0], grad: gradInput }]);
     }
 
+    if (backwardName === 'silu_gated_backward') {
+      const [gate, up] = record.inputs;
+      const gateValues = await this.readTensorAsF32(gate);
+      const upValues = await this.readTensorAsF32(up);
+      const gradValues = await this.readTensorAsF32(gradOut);
+      const count = Math.max(1, Math.floor(Number(record.options?.count) || 0));
+      if (gateValues.length < count || upValues.length < count || gradValues.length < count) {
+        throw new Error('gated SiLU backward tensor is shorter than the declared count.');
+      }
+      const values = computeSiluGatedBackwardValues(
+        gateValues.subarray(0, count),
+        upValues.subarray(0, count),
+        gradValues.subarray(0, count),
+        Number.isFinite(record.options?.swigluLimit) ? record.options.swigluLimit : 0
+      );
+      const gradGate = createUploadedTensor(values.gradGate, 'f32', [...gate.shape], 'silu_gated_grad_gate');
+      const gradUp = createUploadedTensor(values.gradUp, 'f32', [...up.shape], 'silu_gated_grad_up');
+      return this.filterStoppedGradients(record, [
+        { input: gate, grad: gradGate },
+        { input: up, grad: gradUp },
+      ]);
+    }
+
     if (backwardName === 'rope_backward') {
       const [input, freqsCos, freqsSin] = record.inputs;
       const gradInput = await backwardKernels.runRoPEBackward(
@@ -214,6 +270,10 @@ export class AutogradTape {
 
     if (backwardName === 'embed_backward') {
       const [indices, embeddings] = record.inputs;
+      if (Array.isArray(record.options?.stopGradInputs)
+        && record.options.stopGradInputs.some((value) => Math.floor(Number(value)) === 1)) {
+        return [];
+      }
       const gradWeight = await backwardKernels.runEmbedBackward(indices, gradOut, {
         numTokens: Math.max(1, Math.floor(Number(record.options?.numTokens) || 0)),
         hiddenSize: Math.max(1, Math.floor(Number(record.options?.hiddenSize) || 0)),
@@ -256,12 +316,18 @@ export class AutogradTape {
     }
 
     // Prepare options from registry metadata
-    const options = { ...record.options };
+    let options = { ...record.options };
     if (entry.params) {
       for (const param of entry.params) {
         if (options[param] === undefined && record.options[param] !== undefined) {
           options[param] = record.options[param];
         }
+      }
+    }
+    if (backwardName === 'matmul_backward') {
+      options = resolveMatmulBackwardOptions(options);
+      if (!options.computeGradInput && !options.computeGradWeight) {
+        return [];
       }
     }
 

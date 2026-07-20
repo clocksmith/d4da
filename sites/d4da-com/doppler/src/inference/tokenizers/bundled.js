@@ -25,7 +25,7 @@ function resolveTokenId(value, vocab, label) {
   return null;
 }
 
-function resolveSpecialTokens(specialTokensRaw, fallbackTokens, vocab) {
+function resolveSpecialTokens(specialTokensRaw, fallbackTokens, vocab, options = {}) {
   const padCandidate = pickCandidate(
     specialTokensRaw?.pad,
     specialTokensRaw?.pad_token,
@@ -58,7 +58,7 @@ function resolveSpecialTokens(specialTokensRaw, fallbackTokens, vocab) {
     unk: resolveTokenId(unkCandidate, vocab, 'unk'),
   };
 
-  if (resolved.eos == null) {
+  if (resolved.eos == null && options.allowMissingEos !== true) {
     throw new Error('[Tokenizer] Missing EOS token in tokenizer.json and runtime config.');
   }
 
@@ -93,6 +93,78 @@ function resolveByteLevelPretokenizerConfig(preTokenizer) {
     useByteLevel: false,
     addPrefixSpace: null,
   };
+}
+
+function normalizeInlineCaseInsensitiveGroups(pattern) {
+  let source = String(pattern || '');
+  let caseInsensitive = false;
+  let start = source.indexOf('(?i:');
+  while (start !== -1) {
+    let depth = 1;
+    let escaped = false;
+    let end = start + 4;
+    for (; end < source.length; end++) {
+      const char = source[end];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (char === '\\') {
+        escaped = true;
+        continue;
+      }
+      if (char === '(') depth += 1;
+      else if (char === ')') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    if (depth !== 0) {
+      throw new Error('[Tokenizer] Unterminated inline case-insensitive regex group.');
+    }
+    source = `${source.slice(0, start)}(?:${source.slice(start + 4, end)})${source.slice(end + 1)}`;
+    caseInsensitive = true;
+    start = source.indexOf('(?i:', start + 3);
+  }
+  return { source, caseInsensitive };
+}
+
+function resolveIsolatedSplitPretokenizer(preTokenizer) {
+  if (!preTokenizer || typeof preTokenizer !== 'object') return null;
+  if (preTokenizer.type === 'Sequence' && Array.isArray(preTokenizer.pretokenizers)) {
+    for (const entry of preTokenizer.pretokenizers) {
+      const resolved = resolveIsolatedSplitPretokenizer(entry);
+      if (resolved) return resolved;
+    }
+    return null;
+  }
+  if (
+    preTokenizer.type !== 'Split'
+    || preTokenizer.behavior !== 'Isolated'
+    || preTokenizer.invert === true
+    || typeof preTokenizer.pattern?.Regex !== 'string'
+  ) {
+    return null;
+  }
+  const normalized = normalizeInlineCaseInsensitiveGroups(preTokenizer.pattern.Regex);
+  const flags = `gu${normalized.caseInsensitive ? 'i' : ''}`;
+  try {
+    new RegExp(normalized.source, flags);
+  } catch (error) {
+    throw new Error(`[Tokenizer] Unsupported split pre-tokenizer regex: ${error.message}`);
+  }
+  return { source: normalized.source, flags };
+}
+
+function resolvesCharacterSplitPretokenizer(preTokenizer) {
+  if (!preTokenizer || typeof preTokenizer !== 'object') return false;
+  if (preTokenizer.type === 'Sequence' && Array.isArray(preTokenizer.pretokenizers)) {
+    return preTokenizer.pretokenizers.some(resolvesCharacterSplitPretokenizer);
+  }
+  return preTokenizer.type === 'Split'
+    && preTokenizer.behavior === 'Removed'
+    && preTokenizer.invert !== true
+    && preTokenizer.pattern?.String === '';
 }
 
 function hexNibble(code) {
@@ -272,7 +344,10 @@ function registerAddedTokens(addedTokens, vocab, reverseVocab, patterns, special
     if (token.special) {
       specialTokenIds.add(id);
       if (derivedSpecialTokens) {
-        if (derivedSpecialTokens.bos == null && (content === '<bos>' || content === '<s>' || content.includes('bos'))) {
+        if (
+          derivedSpecialTokens.bos == null
+          && (content === '<bos>' || content === '<s>' || content === '<cls>' || content.includes('bos'))
+        ) {
           derivedSpecialTokens.bos = id;
         } else if (derivedSpecialTokens.eos == null && (content === '<eos>' || content === '</s>' || content.includes('eos'))) {
           derivedSpecialTokens.eos = id;
@@ -388,6 +463,14 @@ export class BundledTokenizer extends BaseTokenizer {
 
   #useByteLevelEncoding = false;
 
+  #splitPretokenizer = null;
+
+  #splitEveryCharacter = false;
+
+  #wordPiecePrefix = '##';
+
+  #wordPieceMaxChars = 100;
+
   
   constructor(config = {}) {
     // BundledTokenizer gets vocabSize from load(), so defer validation
@@ -412,6 +495,10 @@ export class BundledTokenizer extends BaseTokenizer {
     this.#byteDecoder = null;
     this.#byteEncoder = null;
     this.#useByteLevelEncoding = false;
+    this.#splitPretokenizer = null;
+    this.#splitEveryCharacter = false;
+    this.#wordPiecePrefix = '##';
+    this.#wordPieceMaxChars = 100;
     this.vocabSize = 0;
   }
 
@@ -486,7 +573,7 @@ export class BundledTokenizer extends BaseTokenizer {
       throw new Error('[Tokenizer] Missing model.type in HuggingFace tokenizer JSON.');
     }
     this.#type = model.type.toLowerCase();
-    if (this.#type !== 'bpe' && this.#type !== 'unigram') {
+    if (this.#type !== 'bpe' && this.#type !== 'unigram' && this.#type !== 'wordpiece') {
       throw new Error(`[Tokenizer] Unsupported tokenizer type: ${model.type}`);
     }
     log.info('Tokenizer', `HuggingFace model.type="${model.type}", using type="${this.#type}"`);
@@ -502,8 +589,12 @@ export class BundledTokenizer extends BaseTokenizer {
         this.#scores.push(score);
         if (i > maxId) maxId = i;
       }
-    } else if (this.#type === 'bpe' && model.vocab && typeof model.vocab === 'object') {
-      // BPE format: { token: id }
+    } else if (
+      (this.#type === 'bpe' || this.#type === 'wordpiece')
+      && model.vocab
+      && typeof model.vocab === 'object'
+    ) {
+      // BPE and WordPiece format: { token: id }
       maxId = loadObjectVocab(model.vocab, this.#vocab, this.#reverseVocab, this.#byteTokens);
     } else {
       throw new Error(`[Tokenizer] Missing vocab for tokenizer type: ${model.type}`);
@@ -546,7 +637,9 @@ export class BundledTokenizer extends BaseTokenizer {
       eos: model.eos_id ?? this.specialTokens.eos ?? derivedSpecialTokens.eos,
       unk: model.unk_id ?? this.specialTokens.unk ?? derivedSpecialTokens.unk,
     };
-    this.specialTokens = resolveSpecialTokens(specialTokensRaw, fallbackTokens, this.#vocab);
+    this.specialTokens = resolveSpecialTokens(specialTokensRaw, fallbackTokens, this.#vocab, {
+      allowMissingEos: hf.add_eos_token === false || hf.addEosToken === false,
+    });
     this.#specialTokenIds = specialTokenIds;
     this.#specialTokenPatterns = specialTokenPatterns;
     const builtinSpecials = [
@@ -574,6 +667,17 @@ export class BundledTokenizer extends BaseTokenizer {
     // Handle behavior flags (use HF config if present, else runtime defaults)
     const runtimeDefaults = getRuntimeConfig().inference.tokenizer;
     const byteLevelPretokenizer = resolveByteLevelPretokenizerConfig(hf.pre_tokenizer);
+    this.#splitPretokenizer = resolveIsolatedSplitPretokenizer(hf.pre_tokenizer);
+    this.#splitEveryCharacter = resolvesCharacterSplitPretokenizer(hf.pre_tokenizer);
+    if (this.#type === 'wordpiece') {
+      this.#wordPiecePrefix = typeof model.continuing_subword_prefix === 'string'
+        ? model.continuing_subword_prefix
+        : '##';
+      this.#wordPieceMaxChars = Number.isInteger(model.max_input_chars_per_word)
+        && model.max_input_chars_per_word > 0
+        ? model.max_input_chars_per_word
+        : 100;
+    }
     const configuredAddBosToken = this.addBosToken;
     const configuredAddEosToken = this.addEosToken;
     const inferredFlags = inferBundledTokenizerBehaviorFlags(hf, this.specialTokens);
@@ -718,7 +822,10 @@ export class BundledTokenizer extends BaseTokenizer {
         ...derivedSpecialTokens,
         ...this.specialTokens,
       },
-      this.#vocab
+      this.#vocab,
+      {
+        allowMissingEos: tokenizerJson.add_eos_token === false || tokenizerJson.addEosToken === false,
+      }
     );
     log.debug('Tokenizer', `Special tokens: BOS=${this.specialTokens.bos}, EOS=${this.specialTokens.eos}`);
     this.#specialTokenIds = specialTokenIds;
@@ -741,6 +848,7 @@ export class BundledTokenizer extends BaseTokenizer {
 
     const runtimeDefaults = getRuntimeConfig().inference.tokenizer;
     const byteLevelPretokenizer = resolveByteLevelPretokenizerConfig(tokenizerJson.pre_tokenizer);
+    this.#splitPretokenizer = resolveIsolatedSplitPretokenizer(tokenizerJson.pre_tokenizer);
     const configuredAddBosToken = this.addBosToken;
     const configuredAddEosToken = this.addEosToken;
     const inferredFlags = inferBundledTokenizerBehaviorFlags(tokenizerJson, this.specialTokens);
@@ -819,6 +927,8 @@ export class BundledTokenizer extends BaseTokenizer {
       } else if (seg.text && seg.text.length > 0) {
         if (this.#type === 'unigram') {
           ids.push(...this.#encodeUnigram(seg.text));
+        } else if (this.#type === 'wordpiece') {
+          ids.push(...this.#encodeWordPiece(seg.text));
         } else {
           ids.push(...this.#encodeBPE(seg.text));
         }
@@ -953,46 +1063,89 @@ export class BundledTokenizer extends BaseTokenizer {
     if (text.length === 0) return [];
 
     let normalized = text;
-    let prefixed;
-    if (this.#useByteLevelEncoding) {
-      if (this.#addSpacePrefix && !normalized.startsWith(' ')) {
-        normalized = ` ${normalized}`;
-      }
-      prefixed = this.#encodeByteLevelText(normalized);
-    } else {
-      if (this.#addSpacePrefix && !normalized.startsWith(' ')) {
-        normalized = ` ${normalized}`;
-      }
-      const sp = this.#spacePrefixChar;
-      prefixed = normalized.replace(/ /g, sp);
-    }
-
-    if (this.#mergeRanks.size === 0) {
-      return this.#encodeBPEGreedy(prefixed);
-    }
-
-    const tokens = this.#bpeTokenize(prefixed);
-    
     const ids = [];
-    for (const token of tokens) {
-      const id = this.#vocab.get(token);
-      if (id !== undefined) {
-        ids.push(id);
+    if (this.#addSpacePrefix && !normalized.startsWith(' ')) {
+      normalized = ` ${normalized}`;
+    }
+    const pretokens = this.#splitBpePretokens(normalized);
+    for (const pretoken of pretokens) {
+      const encoded = this.#useByteLevelEncoding
+        ? this.#encodeByteLevelText(pretoken)
+        : pretoken.replace(/ /g, this.#spacePrefixChar);
+      if (this.#mergeRanks.size === 0) {
+        ids.push(...this.#encodeBPEGreedy(encoded));
         continue;
       }
-      const bytes = new TextEncoder().encode(token);
-      for (const b of bytes) {
-        const byteId = this.#byteTokens.get(b);
-        if (byteId !== undefined) {
-          ids.push(byteId);
+      for (const token of this.#bpeTokenize(encoded)) {
+        const id = this.#vocab.get(token);
+        if (id !== undefined) {
+          ids.push(id);
           continue;
         }
-        const byteToken = `<0x${b.toString(16).padStart(2, '0').toUpperCase()}>`;
-        ids.push(this.#vocab.get(byteToken) ?? this.#getUnkTokenId());
+        const bytes = new TextEncoder().encode(token);
+        for (const b of bytes) {
+          const byteId = this.#byteTokens.get(b);
+          if (byteId !== undefined) {
+            ids.push(byteId);
+            continue;
+          }
+          const byteToken = `<0x${b.toString(16).padStart(2, '0').toUpperCase()}>`;
+          ids.push(this.#vocab.get(byteToken) ?? this.#getUnkTokenId());
+        }
       }
     }
-
     return ids;
+  }
+
+  #encodeWordPiece(text) {
+    if (text.length === 0) return [];
+    const words = this.#splitEveryCharacter
+      ? Array.from(text)
+      : text.match(/[\p{L}\p{M}\p{N}]+|[^\s\p{L}\p{M}\p{N}]/gu) ?? [];
+    const ids = [];
+    for (const word of words) {
+      if (/^\s+$/u.test(word)) continue;
+      if (word.length > this.#wordPieceMaxChars) {
+        ids.push(this.#getUnkTokenId());
+        continue;
+      }
+      let start = 0;
+      const wordIds = [];
+      let failed = false;
+      while (start < word.length) {
+        let end = word.length;
+        let tokenId;
+        while (start < end) {
+          const piece = `${start > 0 ? this.#wordPiecePrefix : ''}${word.slice(start, end)}`;
+          tokenId = this.#vocab.get(piece);
+          if (tokenId !== undefined) break;
+          end -= 1;
+        }
+        if (tokenId === undefined) {
+          failed = true;
+          break;
+        }
+        wordIds.push(tokenId);
+        start = end;
+      }
+      ids.push(...(failed ? [this.#getUnkTokenId()] : wordIds));
+    }
+    return ids;
+  }
+
+  #splitBpePretokens(text) {
+    if (!this.#useByteLevelEncoding || !this.#splitPretokenizer) return [text];
+    const regex = new RegExp(this.#splitPretokenizer.source, this.#splitPretokenizer.flags);
+    const pretokens = [];
+    let cursor = 0;
+    for (const match of text.matchAll(regex)) {
+      const index = match.index ?? cursor;
+      if (index > cursor) pretokens.push(text.slice(cursor, index));
+      if (match[0]) pretokens.push(match[0]);
+      cursor = index + match[0].length;
+    }
+    if (cursor < text.length) pretokens.push(text.slice(cursor));
+    return pretokens.length > 0 ? pretokens : [text];
   }
 
   
@@ -1123,6 +1276,17 @@ export class BundledTokenizer extends BaseTokenizer {
       result = new TextDecoder('utf-8', { fatal: false }).decode(Uint8Array.from(bytes));
       // SentencePiece-style markers can still appear in some mixed vocabularies.
       result = result.replace(/▁/g, ' ');
+    } else if (this.#type === 'wordpiece') {
+      if (this.#splitEveryCharacter) {
+        result = tokens.join('');
+      } else {
+        result = tokens.reduce((text, token) => {
+          if (token.startsWith(this.#wordPiecePrefix)) {
+            return `${text}${token.slice(this.#wordPiecePrefix.length)}`;
+          }
+          return text ? `${text} ${token}` : token;
+        }, '');
+      }
     } else {
       // Join and convert ▁ back to spaces, handle GPT-style markers
       result = decodeByteFallbackTokens(tokens)

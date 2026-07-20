@@ -63,6 +63,7 @@ import {
   resolveAdvanceEmbeddingMode,
   getFinalNormWeights,
   extractEmbeddingFromHidden,
+  extractTokenEmbeddingsFromHidden,
 } from './generator-runtime.js';
 
 import { resolveSamplingConfig } from './sampling-config.js';
@@ -642,7 +643,20 @@ export class PipelineGenerator {
       embeddingMode,
       finalNormWeights,
       config,
-      this.#state.embeddingPostprocessor
+      this.#state.embeddingPostprocessor,
+      null,
+      this.#state.weights.get('final_norm_bias') ?? null
+    );
+  }
+
+  _extractTokenEmbeddingsFromHidden(hiddenStates, numTokens, hiddenSize, finalNormWeights, config) {
+    return extractTokenEmbeddingsFromHidden(
+      hiddenStates,
+      numTokens,
+      hiddenSize,
+      finalNormWeights,
+      config,
+      this.#state.weights.get('final_norm_bias') ?? null
     );
   }
 
@@ -2101,6 +2115,111 @@ export class PipelineGenerator {
     }
   }
 
+  async prefillForLoRATraining(inputIds, options = {}) {
+    if (!this.#state.isLoaded) throw new Error('Model not loaded');
+    if (this.#state.isGenerating) throw new Error('Generation already in progress');
+    if (!Array.isArray(inputIds) && !(inputIds instanceof Int32Array) && !(inputIds instanceof Uint32Array)) {
+      throw new Error('prefillForLoRATraining requires token IDs.');
+    }
+    const tokens = Array.from(inputIds, (value) => Number(value));
+    if (tokens.length === 0) throw new Error('prefillForLoRATraining requires at least one token.');
+    this._assertTokenIdsInRange(tokens, 'prefillForLoRATraining.inputIds');
+
+    const config = this.#state.modelConfig;
+    const layerIdx = Number(options.layerIdx);
+    if (!Number.isInteger(layerIdx) || layerIdx !== config.numLayers - 1) {
+      throw new Error(`native_lora_target_not_supported: layerIdx must be the final layer (${config.numLayers - 1}).`);
+    }
+    if (options.module !== 'down_proj') {
+      throw new Error('native_lora_target_not_supported: module must be down_proj.');
+    }
+    if (config.layerTypes?.[layerIdx] !== 'full_attention') {
+      throw new Error('native_lora_target_not_supported: final layer must be full_attention.');
+    }
+    if (config.postFeedforwardNorm === true) {
+      throw new Error('native_lora_target_not_supported: final-layer post-feedforward normalization is not supported.');
+    }
+    if (this.#state.lora) {
+      throw new Error('native_lora_base_capture_requires_inactive_adapter.');
+    }
+
+    this.resetToSeqLen(0);
+    this._resetDecodeRuntimeState();
+    const opts = resolvePrefillOptions(this.#state, {
+      ...options,
+      inputIds: tokens,
+      useChatTemplate: false,
+    });
+    let activationTensor = null;
+    let hiddenTensor = null;
+    let disposed = false;
+    const releaseOwned = () => {
+      if (disposed) return;
+      disposed = true;
+      if (activationTensor?.buffer) releaseBuffer(activationTensor.buffer);
+      if (hiddenTensor?.buffer) releaseBuffer(hiddenTensor.buffer);
+    };
+    const capture = async ({ tensor, numTokens, hiddenSize, recorder }) => {
+      if (activationTensor) {
+        throw new Error('native_lora_training_capture_duplicated.');
+      }
+      const bytesPerElement = tensor.dtype === 'f16' ? 2 : 4;
+      const byteLength = Math.ceil((numTokens * hiddenSize * bytesPerElement) / 4) * 4;
+      const buffer = acquireBuffer(byteLength, undefined, `L${layerIdx}.native_lora_ffn_act`);
+      if (recorder) {
+        recorder.getEncoder().copyBufferToBuffer(tensor.buffer, 0, buffer, 0, byteLength);
+      } else {
+        const device = getDevice();
+        const encoder = device.createCommandEncoder({ label: `L${layerIdx}.native_lora_capture` });
+        encoder.copyBufferToBuffer(tensor.buffer, 0, buffer, 0, byteLength);
+        device.queue.submit([encoder.finish()]);
+      }
+      activationTensor = createTensor(
+        buffer,
+        tensor.dtype,
+        [numTokens, hiddenSize],
+        `L${layerIdx}.native_lora_ffn_act`
+      );
+    };
+
+    try {
+      const prefill = await this._prefillToHidden(tokens, {
+        ...opts,
+        _trainingCapture: { layerIdx, stage: 'ffn_act', capture },
+      });
+      if (prefill.currentRecorder) {
+        recordPrefillRecorderStats(this.#state, prefill.currentRecorder);
+        await prefill.currentRecorder.submitAndWait();
+        await prefill.recordProfile(prefill.currentRecorder);
+      } else {
+        await getDevice().queue.onSubmittedWorkDone();
+      }
+      if (!activationTensor) {
+        releaseBuffer(prefill.currentHiddenBuffer);
+        throw new Error('native_lora_training_activation_not_captured.');
+      }
+      hiddenTensor = createTensor(
+        prefill.currentHiddenBuffer,
+        prefill.activationDtype,
+        [prefill.numTokens, config.hiddenSize],
+        `L${layerIdx}.native_lora_base_hidden`
+      );
+      this.resetToSeqLen(0);
+      return {
+        inputIds: tokens,
+        layerIdx,
+        module: 'down_proj',
+        activation: activationTensor,
+        baseHidden: hiddenTensor,
+        dispose: releaseOwned,
+      };
+    } catch (error) {
+      releaseOwned();
+      this.resetToSeqLen(0);
+      throw error;
+    }
+  }
+
   async prefillWithEmbedding(prompt, options = {}) {
     if (!this.#state.isLoaded) throw new Error('Model not loaded');
     if (this.#state.isGenerating && options.__internalGenerate !== true) {
@@ -2112,6 +2231,34 @@ export class PipelineGenerator {
     this.#state.stats.gpuTimePrefillMs = undefined;
     this.#state.stats.prefillProfileSteps = [];
     const opts = resolvePrefillEmbeddingOptions(this.#state, options);
+    const diagnosticsEnabled = options?.diagnostics?.enabled === true
+      || this.#state.runtimeConfig?.shared?.harness?.mode === 'diagnose';
+    const tsirFixtureCfg = this.#state.runtimeConfig?.shared?.harness?.tsirFixture ?? null;
+    if (diagnosticsEnabled || tsirFixtureCfg) {
+      const captureConfig = {
+        ...createDefaultCaptureConfig(),
+        enabled: true,
+        defaultLevel: CAPTURE_LEVELS.SLICE,
+        ...(options?.diagnostics?.captureConfig ?? {}),
+      };
+      validateCaptureConfig(captureConfig);
+      this.#state.operatorDiagnostics = {
+        enabled: diagnosticsEnabled === true,
+        captureConfig,
+        emitter: diagnosticsEnabled ? new OperatorEventEmitter({
+          modelHash: this.#state.manifest?.modelId ?? null,
+          runtimeConfigHash: this.#state.resolvedKernelPath?.id ?? null,
+          executionPlanHash: opts.executionPlan?.id ?? null,
+        }) : null,
+        tsirFixture: tsirFixtureCfg ? {
+          dir: tsirFixtureCfg.dir,
+          layerFilter: Array.isArray(tsirFixtureCfg.layerFilter)
+            ? tsirFixtureCfg.layerFilter
+            : null,
+          records: [],
+        } : null,
+      };
+    }
     const prefillStartSeqLen = this.#state.currentSeqLen;
     const inputStart = performance.now();
     const inputIds = this._resolvePromptOrInputIds(prompt, opts.useChatTemplate, 'prefillWithEmbedding', opts.inputIds);
@@ -2178,12 +2325,32 @@ export class PipelineGenerator {
       }
 
       let embedding;
+      let tokenEmbeddings = null;
+      let logits = null;
       let hiddenBytes = 0;
       let readbackMs = 0;
       let decodeHiddenMs = 0;
       let finalNormMs = 0;
       let extractMs = 0;
+      let logitsMs = 0;
       try {
+        if (options.__returnSequenceLogits === true) {
+          const logitsStart = performance.now();
+          logits = await computeLogits(
+            currentHiddenBuffer,
+            numTokens,
+            getLogitsWeights(this.#state),
+            getLogitsConfig(this.#state),
+            this.#state.useGPU,
+            this.#state.debugFlags,
+            undefined,
+            undefined,
+            this.#state.runtimeConfig.shared.debug.probes,
+            { lastPositionOnly: false },
+            this.#state.operatorDiagnostics
+          );
+          logitsMs = performance.now() - logitsStart;
+        }
         const hiddenSize = config.hiddenSize;
         hiddenBytes = numTokens * hiddenSize * activationBytes;
         const readbackStart = performance.now();
@@ -2199,13 +2366,25 @@ export class PipelineGenerator {
         const finalNormWeights = await this._getFinalNormWeights();
         finalNormMs = performance.now() - finalNormStart;
         const extractStart = performance.now();
-        embedding = this._extractEmbeddingFromHidden(
+        if (options.__returnTokenEmbeddings === true) {
+          tokenEmbeddings = this._extractTokenEmbeddingsFromHidden(
+            hiddenStates,
+            numTokens,
+            hiddenSize,
+            finalNormWeights,
+            config
+          );
+        }
+        embedding = extractEmbeddingFromHidden(
           hiddenStates,
           numTokens,
           hiddenSize,
           opts.embeddingMode,
           finalNormWeights,
-          config
+          config,
+          this.#state.embeddingPostprocessor,
+          tokenEmbeddings,
+          this.#state.weights.get('final_norm_bias') ?? null
         );
         extractMs = performance.now() - extractStart;
       } finally {
@@ -2222,6 +2401,7 @@ export class PipelineGenerator {
         decodeHiddenMs,
         finalNormMs,
         extractMs,
+        logitsMs,
         hiddenBytes,
         tokens: numTokens,
         activationDtype,
@@ -2241,6 +2421,8 @@ export class PipelineGenerator {
           seqLen: this.#state.currentSeqLen,
           tokens: inputIds,
           embedding,
+          tokenEmbeddings,
+          logits,
           embeddingMode: opts.embeddingMode,
           phase,
           linearAttention: null,
@@ -2257,12 +2439,22 @@ export class PipelineGenerator {
         seqLen: this.#state.currentSeqLen,
         tokens: inputIds,
         embedding,
+        tokenEmbeddings,
+        logits,
         embeddingMode: opts.embeddingMode,
         phase,
         linearAttention: await cloneLinearAttentionRuntime(this.#state.linearAttentionRuntime),
       };
     } finally {
       this._closeFinitenessFallbackWindow(opts);
+      this.#state.stats.operatorDiagnostics = this.#state.operatorDiagnostics?.emitter
+        ? {
+          enabled: true,
+          timeline: this.#state.operatorDiagnostics.emitter.getTimeline(),
+          recordCount: this.#state.operatorDiagnostics.emitter.length,
+        }
+        : null;
+      this.#state.operatorDiagnostics = null;
     }
   }
 
@@ -3092,6 +3284,7 @@ export class PipelineGenerator {
       debugCheckBuffer,
       opts.executionPlan
     );
+    context.trainingCapture = opts?._trainingCapture ?? null;
     context.currentTokenIds = inputIds;
     context.diffusionGemmaDecoder = opts?._diffusionGemmaDecoder === true;
     context.skipKVCacheWrites = returnHidden

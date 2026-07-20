@@ -112,6 +112,7 @@
           "reachability": {
             "status": "pinned",
             "inlineConfigs": [
+              "amplify/amplify-120m-f16-af32",
               "diffusiongemma/diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
               "embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32",
               "gemma3/translategemma-4b-1b-enes-q4k-ehf16-af32",
@@ -132,6 +133,7 @@
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
               "qwen3/qwen-3-5-9b-f16-af32",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-reranker-0-6b-f16-af32",
@@ -366,6 +368,7 @@
               "minicpm/minicpm4-0-5b-f16-af32",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
               "qwen3/qwen-3-5-9b-f16-af32",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-reranker-0-6b-f16-af32",
@@ -633,6 +636,7 @@
               "gemma4/gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32"
@@ -657,6 +661,7 @@
             "inlineConfigs": [
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16"
             ],
@@ -687,6 +692,7 @@
               "gemma4/gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -904,6 +910,7 @@
               "gemma4/gemma-4-e2b-it-q4k-ehf16-af16-int4ple",
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -960,7 +967,12 @@
           "weightDtype": "f32",
           "reachability": {
             "status": "pinned",
-            "inlineConfigs": ["gemma3/translategemma-4b-it-q4k-ehf16-af32"],
+            "inlineConfigs": [
+              "esm/esm2-t12-35m-ur50d-f32-af32",
+              "esmc/esmc-300m-f32-af32",
+              "gemma3/translategemma-4b-it-q4k-ehf16-af32",
+              "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32"
+            ],
             "ruleChains": ["matmul.rules.json#gemvVariant","matmul.rules.json#matmulKernel"],
             "wgslOnDisk": true
           }
@@ -1613,7 +1625,12 @@
           },
           "reachability": {
             "status": "pinned",
-            "inlineConfigs": ["embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32"],
+            "inlineConfigs": [
+              "embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32",
+              "esm/esm2-t12-35m-ur50d-f32-af32",
+              "esmc/esmc-300m-f32-af32",
+              "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32"
+            ],
             "ruleChains": [],
             "wgslOnDisk": true
           }
@@ -1629,7 +1646,12 @@
           },
           "reachability": {
             "status": "pinned",
-            "inlineConfigs": ["embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32"],
+            "inlineConfigs": [
+              "embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32",
+              "esm/esm2-t12-35m-ur50d-f32-af32",
+              "esmc/esmc-300m-f32-af32",
+              "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32"
+            ],
             "ruleChains": [],
             "wgslOnDisk": true
           }
@@ -1806,6 +1828,7 @@
           "reachability": {
             "status": "pinned",
             "inlineConfigs": [
+              "amplify/amplify-120m-f16-af32",
               "diffusiongemma/diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
               "gemma3/gemma-3-1b-it-f16-af32",
               "gemma3/gemma-3-1b-it-q4k-ehf16-af32",
@@ -1839,6 +1862,7 @@
           "reachability": {
             "status": "pinned",
             "inlineConfigs": [
+              "amplify/amplify-120m-f16-af32",
               "diffusiongemma/diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
               "gemma3/gemma-3-1b-it-f16-af32",
               "gemma3/gemma-3-1b-it-q4k-ehf16-af32",
@@ -1916,6 +1940,7 @@
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
               "qwen3/qwen-3-5-9b-f16-af32",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16"
             ],
@@ -2042,6 +2067,7 @@
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
               "qwen3/qwen-3-5-9b-f16-af32",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -2082,6 +2108,7 @@
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
               "qwen3/qwen-3-5-9b-f16-af32",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -2146,6 +2173,7 @@
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
               "qwen3/qwen-3-5-9b-f16-af32",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -3134,13 +3162,18 @@
             "offset": 16
           },
           {
+            "name": "num_blocks_per_row",
+            "type": "u32",
+            "offset": 20
+          },
+          {
             "name": "logit_softcap",
             "type": "f32",
             "offset": 20
           },
           {
-            "name": "_pad0",
-            "type": "u32",
+            "name": "weightDecay",
+            "type": "f32",
             "offset": 24
           },
           {
@@ -3250,6 +3283,7 @@
           "reachability": {
             "status": "pinned",
             "inlineConfigs": [
+              "amplify/amplify-120m-f16-af32",
               "diffusiongemma/diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
               "embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32",
               "gemma3/gemma-3-1b-it-f16-af32",
@@ -3276,6 +3310,7 @@
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
               "qwen3/qwen-3-5-9b-f16-af32",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -3737,8 +3772,12 @@
           "workgroup": [256,1,1],
           "requires": [],
           "reachability": {
-            "status": "selectable",
-            "inlineConfigs": [],
+            "status": "pinned",
+            "inlineConfigs": [
+              "esm/esm2-t12-35m-ur50d-f32-af32",
+              "esmc/esmc-300m-f32-af32",
+              "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32"
+            ],
             "ruleChains": ["layernorm.rules.json#variant"],
             "wgslOnDisk": true
           }
@@ -3749,7 +3788,7 @@
           "workgroup": [256,1,1],
           "requires": ["shader-f16"],
           "reachability": {
-            "status": "selectable",
+            "status": "model-selectable",
             "inlineConfigs": [],
             "ruleChains": ["layernorm.rules.json#variant"],
             "wgslOnDisk": true
@@ -4377,8 +4416,11 @@
           "reachability": {
             "status": "pinned",
             "inlineConfigs": [
+              "amplify/amplify-120m-f16-af32",
               "diffusiongemma/diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
               "embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32",
+              "esm/esm2-t12-35m-ur50d-f32-af32",
+              "esmc/esmc-300m-f32-af32",
               "gemma3/gemma-3-1b-it-f16-af32",
               "gemma3/gemma-3-1b-it-q4k-ehf16-af32",
               "gemma3/gemma-3-270m-it-f16-af32",
@@ -4400,9 +4442,11 @@
               "janus/janus-pro-1b-text-q4k-ehaf16",
               "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
               "minicpm/minicpm4-0-5b-f16-af32",
+              "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
               "qwen3/qwen-3-5-9b-f16-af32",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -4672,10 +4716,14 @@
           "reachability": {
             "status": "pinned",
             "inlineConfigs": [
+              "amplify/amplify-120m-f16-af32",
+              "esmc/esmc-300m-f32-af32",
               "minicpm/minicpm4-0-5b-f16-af32",
+              "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
               "qwen3/qwen-3-5-9b-f16-af32",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -4750,6 +4798,7 @@
             "inlineConfigs": [
               "diffusiongemma/diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
               "embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32",
+              "esm/esm2-t12-35m-ur50d-f32-af32",
               "gemma3/gemma-3-1b-it-f16-af32",
               "gemma3/gemma-3-1b-it-q4k-ehf16-af32",
               "gemma3/gemma-3-270m-it-f16-af32",
@@ -5588,6 +5637,8 @@
             "inlineConfigs": [
               "diffusiongemma/diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
               "embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32",
+              "esm/esm2-t12-35m-ur50d-f32-af32",
+              "esmc/esmc-300m-f32-af32",
               "gemma3/gemma-3-1b-it-f16-af32",
               "gemma3/gemma-3-270m-it-f16-af32",
               "gemma3/gemma-3-270m-it-q4k-ehf16-af16",
@@ -5596,7 +5647,8 @@
               "gemma4/gemma-4-12b-it-text-q4k-ehf16-af32",
               "gemma4/gemma-4-12b-it-text-w4a16-ct-ehf16-af16",
               "gemma4/gemma-4-31b-it-text-q4k-ehf16-af16",
-              "gemma4/gemma-4-31b-it-text-q4k-ehf16-af32"
+              "gemma4/gemma-4-31b-it-text-q4k-ehf16-af32",
+              "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32"
             ],
             "ruleChains": ["gather.rules.json#variant"],
             "wgslOnDisk": true
@@ -5625,6 +5677,7 @@
           "reachability": {
             "status": "pinned",
             "inlineConfigs": [
+              "amplify/amplify-120m-f16-af32",
               "gemma3/gemma-3-1b-it-q4k-ehf16-af32",
               "gemma3/translategemma-4b-1b-enes-q4k-ehf16-af32",
               "gemma3/translategemma-4b-it-q4k-ehf16-af32",
@@ -5636,6 +5689,7 @@
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
               "qwen3/qwen-3-5-9b-f16-af32",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -6108,8 +6162,11 @@
           "reachability": {
             "status": "pinned",
             "inlineConfigs": [
+              "amplify/amplify-120m-f16-af32",
               "diffusiongemma/diffusiongemma-26b-a4b-it-q4k-ehf16-af16",
               "embeddinggemma/google-embeddinggemma-300m-q4k-ehf16-af32",
+              "esm/esm2-t12-35m-ur50d-f32-af32",
+              "esmc/esmc-300m-f32-af32",
               "gemma3/gemma-3-1b-it-f16-af32",
               "gemma3/gemma-3-1b-it-q4k-ehf16-af32",
               "gemma3/gemma-3-270m-it-f16-af32",
@@ -6130,9 +6187,11 @@
               "janus/janus-pro-1b-text-q4k-ehaf16",
               "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
               "minicpm/minicpm4-0-5b-f16-af32",
+              "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32",
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
               "qwen3/qwen-3-5-9b-f16-af32",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-embedding-0-6b-q4k-ehf16-af32",
@@ -7138,8 +7197,12 @@
           "workgroup": [256,1,1],
           "requires": [],
           "reachability": {
-            "status": "unused",
-            "inlineConfigs": [],
+            "status": "pinned",
+            "inlineConfigs": [
+              "esm/esm2-t12-35m-ur50d-f32-af32",
+              "esmc/esmc-300m-f32-af32",
+              "nucleotide-transformer/nucleotide-transformer-v2-50m-f32-af32"
+            ],
             "ruleChains": [],
             "wgslOnDisk": true
           }
@@ -8141,6 +8204,7 @@
               "qwen3/qwen-3-5-0-8b-q4k-ehaf16",
               "qwen3/qwen-3-5-2b-q4k-ehaf16",
               "qwen3/qwen-3-5-9b-f16-af32",
+              "qwen3/qwen-3-5-9b-q4k-ehaf16",
               "qwen3/qwen-3-6-27b-q4k-eaf16",
               "qwen3/qwen-3-6-27b-q4k-ehaf16",
               "qwen3/qwen-3-reranker-0-6b-f16-af32",
@@ -8371,6 +8435,33 @@
           "entryPoint": "main",
           "workgroup": [16,16,1],
           "requires": [],
+          "reachability": {
+            "status": "unused",
+            "inlineConfigs": [],
+            "ruleChains": [],
+            "wgslOnDisk": true
+          }
+        },
+        "f16_weight": {
+          "wgsl": "backward/matmul_backward_f16w.wgsl",
+          "entryPoint": "main",
+          "workgroup": [16,16,1],
+          "requires": [],
+          "weightDtype": "f16",
+          "reachability": {
+            "status": "unused",
+            "inlineConfigs": [],
+            "ruleChains": [],
+            "wgslOnDisk": true
+          }
+        },
+        "q4k_weight": {
+          "wgsl": "backward/matmul_backward_q4k.wgsl",
+          "entryPoint": "main",
+          "workgroup": [16,16,1],
+          "requires": [],
+          "weightDtype": "q4k",
+          "description": "Input gradient through a frozen row-wise Q4_K weight stored as [N,K]",
           "reachability": {
             "status": "unused",
             "inlineConfigs": [],
@@ -8902,6 +8993,268 @@
           "wgsl": "backward/rmsnorm_backward.wgsl",
           "entryPoint": "main",
           "workgroup": [256,1,1],
+          "requires": [],
+          "reachability": {
+            "status": "unused",
+            "inlineConfigs": [],
+            "ruleChains": [],
+            "wgslOnDisk": true
+          }
+        }
+      }
+    },
+    "gated_rmsnorm_backward": {
+      "description": "Gated RMSNorm backward for frozen norm weights",
+      "baseBindings": [
+        {
+          "index": 0,
+          "name": "uniforms",
+          "type": "uniform"
+        },
+        {
+          "index": 1,
+          "name": "input",
+          "type": "read-only-storage"
+        },
+        {
+          "index": 2,
+          "name": "gate",
+          "type": "read-only-storage"
+        },
+        {
+          "index": 3,
+          "name": "weight",
+          "type": "read-only-storage"
+        },
+        {
+          "index": 4,
+          "name": "grad_output",
+          "type": "read-only-storage"
+        },
+        {
+          "index": 5,
+          "name": "grad_input",
+          "type": "storage"
+        },
+        {
+          "index": 6,
+          "name": "grad_gate",
+          "type": "storage"
+        }
+      ],
+      "baseUniforms": {
+        "size": 16,
+        "fields": [
+          {
+            "name": "rows",
+            "type": "u32",
+            "offset": 0
+          },
+          {
+            "name": "width",
+            "type": "u32",
+            "offset": 4
+          },
+          {
+            "name": "eps",
+            "type": "f32",
+            "offset": 8
+          },
+          {
+            "name": "_pad0",
+            "type": "u32",
+            "offset": 12
+          }
+        ]
+      },
+      "variants": {
+        "default": {
+          "wgsl": "backward/gated_rmsnorm_backward.wgsl",
+          "entryPoint": "main",
+          "workgroup": [256,1,1],
+          "requires": [],
+          "reachability": {
+            "status": "unused",
+            "inlineConfigs": [],
+            "ruleChains": [],
+            "wgslOnDisk": true
+          }
+        }
+      }
+    },
+    "causal_conv1d_silu_backward": {
+      "description": "Causal depthwise Conv1D plus SiLU input backward for frozen weights",
+      "baseBindings": [
+        {
+          "index": 0,
+          "name": "uniforms",
+          "type": "uniform"
+        },
+        {
+          "index": 1,
+          "name": "input",
+          "type": "read-only-storage"
+        },
+        {
+          "index": 2,
+          "name": "weight",
+          "type": "read-only-storage"
+        },
+        {
+          "index": 3,
+          "name": "grad_output",
+          "type": "read-only-storage"
+        },
+        {
+          "index": 4,
+          "name": "grad_input",
+          "type": "storage"
+        }
+      ],
+      "baseUniforms": {
+        "size": 16,
+        "fields": [
+          {
+            "name": "num_tokens",
+            "type": "u32",
+            "offset": 0
+          },
+          {
+            "name": "channels",
+            "type": "u32",
+            "offset": 4
+          },
+          {
+            "name": "kernel_size",
+            "type": "u32",
+            "offset": 8
+          },
+          {
+            "name": "_pad0",
+            "type": "u32",
+            "offset": 12
+          }
+        ]
+      },
+      "variants": {
+        "default": {
+          "wgsl": "backward/causal_conv1d_silu_backward.wgsl",
+          "entryPoint": "main",
+          "workgroup": [256,1,1],
+          "requires": [],
+          "reachability": {
+            "status": "unused",
+            "inlineConfigs": [],
+            "ruleChains": [],
+            "wgslOnDisk": true
+          }
+        }
+      }
+    },
+    "gated_delta_recurrent_backward": {
+      "description": "Full-history gated-delta recurrent backward oracle",
+      "baseBindings": [
+        {
+          "index": 0,
+          "name": "uniforms",
+          "type": "uniform"
+        },
+        {
+          "index": 1,
+          "name": "query_key",
+          "type": "read-only-storage"
+        },
+        {
+          "index": 2,
+          "name": "value",
+          "type": "read-only-storage"
+        },
+        {
+          "index": 3,
+          "name": "decay_beta",
+          "type": "read-only-storage"
+        },
+        {
+          "index": 4,
+          "name": "state_history",
+          "type": "read-only-storage"
+        },
+        {
+          "index": 5,
+          "name": "grad_output",
+          "type": "read-only-storage"
+        },
+        {
+          "index": 6,
+          "name": "grad_query_key",
+          "type": "storage"
+        },
+        {
+          "index": 7,
+          "name": "grad_value",
+          "type": "storage"
+        },
+        {
+          "index": 8,
+          "name": "grad_decay_beta",
+          "type": "storage"
+        },
+        {
+          "index": 9,
+          "name": "grad_state",
+          "type": "storage"
+        }
+      ],
+      "baseUniforms": {
+        "size": 32,
+        "fields": [
+          {
+            "name": "num_tokens",
+            "type": "u32",
+            "offset": 0
+          },
+          {
+            "name": "num_heads",
+            "type": "u32",
+            "offset": 4
+          },
+          {
+            "name": "key_dim",
+            "type": "u32",
+            "offset": 8
+          },
+          {
+            "name": "value_dim",
+            "type": "u32",
+            "offset": 12
+          },
+          {
+            "name": "query_scale",
+            "type": "f32",
+            "offset": 16
+          },
+          {
+            "name": "_pad0",
+            "type": "u32",
+            "offset": 20
+          },
+          {
+            "name": "_pad1",
+            "type": "u32",
+            "offset": 24
+          },
+          {
+            "name": "_pad2",
+            "type": "u32",
+            "offset": 28
+          }
+        ]
+      },
+      "variants": {
+        "default": {
+          "wgsl": "backward/gated_delta_recurrent_backward.wgsl",
+          "entryPoint": "main",
+          "workgroup": [128,1,1],
           "requires": [],
           "reachability": {
             "status": "unused",

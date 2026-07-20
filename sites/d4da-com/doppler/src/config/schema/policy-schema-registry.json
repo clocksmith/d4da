@@ -38,6 +38,16 @@
       "schemaPath": "src/config/schema/subsystem-support-contract.schema.json"
     },
     {
+      "id": "nativekd2-bf16-baseline-handoff",
+      "policyPath": "tools/policies/nativekd2-bf16-baseline-handoff.json",
+      "schemaPath": "src/config/schema/trainer-artifact-handoff.schema.json"
+    },
+    {
+      "id": "translation-artifact-competition",
+      "policyPath": "tools/policies/translation-artifact-competition.json",
+      "schemaPath": "src/config/schema/translation-artifact-competition.schema.json"
+    },
+    {
       "id": "wgsl-repair-v9-policy",
       "policyPath": "tools/policies/wgsl-repair-v9-policy.json",
       "schemaPath": "src/config/schema/wgsl-repair-experiment-policy.schema.json"
@@ -51,6 +61,86 @@
       "id": "wgsl-repair-v11-policy",
       "policyPath": "tools/policies/wgsl-repair-v11-policy.json",
       "schemaPath": "src/config/schema/wgsl-repair-experiment-policy.schema.json"
+    },
+    {
+      "id": "wgsl-repair-v13-semantic-policy",
+      "policyPath": "tools/policies/wgsl-repair-v13-semantic-policy.json",
+      "schemaPath": "src/config/schema/wgsl-repair-semantic-evaluation.schema.json"
+    },
+    {
+      "id": "wgsl-repair-v13-seed-selection-policy",
+      "policyPath": "tools/policies/wgsl-repair-v13-seed-selection-policy.json",
+      "schemaPath": "src/config/schema/wgsl-repair-seed-selection.schema.json"
+    },
+    {
+      "id": "wgsl-repair-v13-confirmation-materialization-policy",
+      "policyPath": "tools/policies/wgsl-repair-v13-confirmation-materialization-policy.json",
+      "schemaPath": "src/config/schema/wgsl-repair-confirmation-materialization.schema.json"
+    },
+    {
+      "id": "wgsl-repair-v13-seed-confirmation-policy",
+      "policyPath": "tools/policies/wgsl-repair-v13-seed-confirmation-policy.json",
+      "schemaPath": "src/config/schema/wgsl-repair-seed-confirmation.schema.json"
+    },
+    {
+      "id": "wgsl-writer-v1-policy",
+      "policyPath": "tools/policies/wgsl-writer-v1-policy.json",
+      "schemaPath": "src/config/schema/wgsl-writer-experiment.schema.json"
+    },
+    {
+      "id": "wgsl-writer-v1-diagnostic-policy",
+      "policyPath": "tools/policies/wgsl-writer-v1-diagnostic-policy.json",
+      "schemaPath": "src/config/schema/wgsl-writer-diagnostic.schema.json"
+    },
+    {
+      "id": "wgsl-writer-v3-campaign-policy",
+      "policyPath": "tools/policies/wgsl-writer-v3-campaign-policy.json",
+      "schemaPath": "src/config/schema/wgsl-writer-v3-campaign.schema.json"
+    },
+    {
+      "id": "wgsl-writer-v3-corpus-policy",
+      "policyPath": "tools/policies/wgsl-writer-v3-corpus-policy.json",
+      "schemaPath": "src/config/schema/wgsl-writer-v3-corpus-policy.schema.json"
+    },
+    {
+      "id": "wgsl-writer-v3-corpus-diversity-policy",
+      "policyPath": "tools/policies/wgsl-writer-v3-corpus-diversity-policy.json",
+      "schemaPath": "src/config/schema/wgsl-writer-v3-corpus-policy.schema.json"
+    },
+    {
+      "id": "wgsl-writer-v3-explicit-semantic-corpus-policy",
+      "policyPath": "tools/policies/wgsl-writer-v3-explicit-semantic-corpus-policy.json",
+      "schemaPath": "src/config/schema/wgsl-writer-v3-corpus-policy.schema.json"
+    },
+    {
+      "id": "wgsl-writer-v3-explicit-output-budget-corpus-policy",
+      "policyPath": "tools/policies/wgsl-writer-v3-explicit-output-budget-corpus-policy.json",
+      "schemaPath": "src/config/schema/wgsl-writer-v3-corpus-policy.schema.json"
+    },
+    {
+      "id": "wgsl-writer-v3-training-policy",
+      "policyPath": "tools/policies/wgsl-writer-v3-training-policy.json",
+      "schemaPath": "src/config/schema/wgsl-writer-v3-training-policy.schema.json"
+    },
+    {
+      "id": "wgsl-writer-v3-diversity-training-policy",
+      "policyPath": "tools/policies/wgsl-writer-v3-diversity-training-policy.json",
+      "schemaPath": "src/config/schema/wgsl-writer-v3-training-policy.schema.json"
+    },
+    {
+      "id": "wgsl-writer-v3-explicit-semantic-training-policy",
+      "policyPath": "tools/policies/wgsl-writer-v3-explicit-semantic-training-policy.json",
+      "schemaPath": "src/config/schema/wgsl-writer-v3-training-policy.schema.json"
+    },
+    {
+      "id": "wgsl-writer-v3-explicit-budget-training-policy",
+      "policyPath": "tools/policies/wgsl-writer-v3-explicit-budget-training-policy.json",
+      "schemaPath": "src/config/schema/wgsl-writer-v3-training-policy.schema.json"
+    },
+    {
+      "id": "wgsl-writer-family-distillation-policy",
+      "policyPath": "tools/policies/wgsl-writer-family-distillation-policy.json",
+      "schemaPath": "src/config/schema/wgsl-writer-family-distillation-policy.schema.json"
     }
   ]
 }
