@@ -7,49 +7,17 @@ import { generateTransitionDelays, type TransitionState } from '../../lib/render
 import { bootstrapNetwork, exposeNetworkForDashboard, getNetworkManagerInstance, getNetworkMesh, getNetworkPeerId, getNetworkSignaling, type PeerId } from '../../network';
 import { getWallet, type WalletInfo, type WalletState } from '../../identity/wallet';
 import { getBootstrapFeeds } from '../../data/bootstrap';
-import { seedIfNeeded } from '../../data/seedLoader';
+import { getBundledSnapshot, hasBundledSnapshots } from '../../data/seedLoader';
 import type { FeedMetadata } from '../../catalog/types';
-import {
-  BLSFetcher,
-  CDCFetcher,
-  CoinbaseFetcher,
-  CoinGeckoFetcher,
-  EPAFetcher,
-  FREDFetcher,
-  GitHubFetcher,
-  ManifoldFetcher,
-  NOAAFetcher,
-  OpenMeteoFetcher,
-  USGSFetcher,
-  WikipediaFetcher,
-  WorldBankFetcher,
-  FrankfurterFetcher,
-  FearGreedFetcher,
-  DefiLlamaFetcher,
-  NPMFetcher,
-  BlockchainFetcher,
-  PyPIFetcher,
-  ArXivFetcher,
-  CO2Fetcher,
-  ECBFetcher,
-  SolarFetcher,
-  HackerNewsFetcher,
-  IMFFetcher,
-  CratesFetcher,
-  YahooFinanceFetcher,
-  EIAFetcher,
-  MethaneFetcher,
-  MTAFetcher,
-  KpIndexFetcher,
-  FAOFetcher,
-  FAO_COMMODITIES,
-  type MTASeries,
-} from '../../data/fetchers';
+import type { MTASeries } from '../../data/fetchers/mta';
+import type { FAO_COMMODITIES } from '../../data/fetchers/fao';
 import { createVerifiedData, serializeForTransfer, verifyDataPacket, verifiedDataRegistry, type VerifiedDataPacket } from '../../network/verified-data';
 import { getApiKey } from '../../lib/api-keys';
 import { buildSearchIndex, type IntentSearchIndex, type SearchResult } from '../../lib/intent-search';
+import { trackProductEvent } from '../../lib/product-analytics';
+import { shouldPersistFetchedSeries, type SeriesRoute } from './data-policy';
 
-export type DataSource = 'api' | 'p2p' | 'cache' | 'demo';
+export type DataSource = SeriesRoute;
 
 export interface LicenseInfo {
   type: 'cc0' | 'cc_by' | 'cc_by_sa' | 'api_tos' | 'public_domain' | 'unknown';
@@ -79,6 +47,7 @@ export type SeriesData = {
   provider: string;
   license: LicenseInfo;
   pointCount: number;
+  loadedAt?: number;
   note?: string;
 };
 
@@ -103,6 +72,15 @@ export type PeerStatus = {
   signalingConnected: boolean;
   networkPeers: number;
   networkPeerList: string[];
+};
+
+export type SourceMetadata = {
+  sourceUrl?: string;
+  provider?: string;
+  method?: string;
+  frequency: string;
+  coverageStart: number;
+  coverageEnd: number;
 };
 
 type TabInventoryRecord = {
@@ -170,7 +148,6 @@ const PROVIDER_LICENSES: Record<string, LicenseInfo> = {
 // Example QUESTIONS: 8 correlation queries — free first, FRED-required last.
 // Free questions (Q1-Q4) each use 3 sources for richer cross-category exploration.
 // FRED key-required (Q5-Q8) unlocked when API key is configured.
-const FREE_DEMO_COUNT = 4;
 const EXAMPLE_QUESTIONS: Array<{
   question: string;
   description: string;
@@ -179,8 +156,8 @@ const EXAMPLE_QUESTIONS: Array<{
   // --- Free sources (no API key needed), 3 sources each ---
   // First 4 = autoplay demo rotation
   {
-    question: 'Does AI attention reprice semis before fundamentals?',
-    description: 'Wikipedia AI interest + OpenAI SDK adoption + S&P 500 — does attention lead equity repricing?',
+    question: 'Compare AI attention with broad equity prices',
+    description: 'Explore aligned Wikipedia interest, OpenAI SDK adoption, and S&P 500 history without implying a causal relationship.',
     datasets: [
       { id: 'ai_interest_wikipedia', label: 'AI Wikipedia Views', provider: 'wikipedia', params: { article: 'Artificial intelligence', days: 90 } },
       { id: 'npm_downloads_openai_sdk', label: 'OpenAI SDK Downloads', provider: 'npm', params: { packageName: 'openai' } },
@@ -188,8 +165,8 @@ const EXAMPLE_QUESTIONS: Array<{
     ],
   },
   {
-    question: 'Does geomagnetic stress trigger safe-haven rotation?',
-    description: 'Kp geomagnetic index + gold futures + JPY/USD — does space weather move risk-off assets?',
+    question: 'Compare geomagnetic activity with safe-haven assets',
+    description: 'Explore aligned Kp index, gold futures, and JPY/USD history for shifted associations.',
     datasets: [
       { id: 'kp_geomagnetic_index_gfz_potsd', label: 'Kp Index (GFZ)', provider: 'kpindex', params: { years: 5 } },
       { id: 'gold_futures_yahoo_finance', label: 'Gold Futures (Yahoo)', provider: 'yahoo', params: { symbol: 'GC=F', days: 365 } },
@@ -197,8 +174,8 @@ const EXAMPLE_QUESTIONS: Array<{
     ],
   },
   {
-    question: 'Do commuter flows act as a live pulse for market risk?',
-    description: 'NYC subway ridership + VIX volatility + EUR/USD — does mobility predict risk appetite?',
+    question: 'Compare commuter flows with market-risk measures',
+    description: 'Explore aligned NYC subway ridership, VIX volatility, and EUR/USD history.',
     datasets: [
       { id: 'nyc_subway_daily_ridership_mta', label: 'NYC Subway (MTA)', provider: 'mta', params: { series: 'subway' } },
       { id: 'cboe_vix_volatility_index_yaho', label: 'VIX (Yahoo)', provider: 'yahoo', params: { symbol: '^VIX', days: 365 } },
@@ -206,8 +183,8 @@ const EXAMPLE_QUESTIONS: Array<{
     ],
   },
   {
-    question: 'Do weather anomalies hit traded assets before narratives?',
-    description: 'NYC temperature + crude oil futures + GBP/USD — do physical shocks outrun macro stories?',
+    question: 'Compare weather anomalies with traded assets',
+    description: 'Explore aligned NYC temperature, crude oil futures, and GBP/USD history.',
     datasets: [
       { id: 'nyc_daily_temperature_open_met', label: 'NYC Temp (Open-Meteo)', provider: 'openmeteo', params: { location: { lat: 40.7128, lon: -74.006, name: 'New York City' }, days: 365 } },
       { id: 'wti_crude_oil_futures_yahoo_fi', label: 'WTI Oil (Yahoo)', provider: 'yahoo', params: { symbol: 'CL=F', days: 365 } },
@@ -216,8 +193,8 @@ const EXAMPLE_QUESTIONS: Array<{
   },
   // --- Free but not autoplay ---
   {
-    question: 'Do research and builder signals precede software repricing?',
-    description: 'arXiv CS.AI papers + PyTorch downloads + S&P 500 — does research output lead equity moves?',
+    question: 'Compare research and builder signals with equity prices',
+    description: 'Explore aligned arXiv CS.AI papers, PyTorch downloads, and S&P 500 history.',
     datasets: [
       { id: 'arxiv_monthly_papers_cs_ai', label: 'arXiv CS.AI Papers', provider: 'arxiv', params: { category: 'cs.AI' } },
       { id: 'pypi_downloads_pytorch', label: 'PyTorch Downloads (PyPI)', provider: 'pypi', params: { packageName: 'torch' } },
@@ -225,8 +202,8 @@ const EXAMPLE_QUESTIONS: Array<{
     ],
   },
   {
-    question: 'Does food stress transmit into currencies and risk assets?',
-    description: 'FAO wheat prices + EUR/USD + crude oil — does agricultural stress ripple into FX and commodities?',
+    question: 'Compare food-price stress with currencies and commodities',
+    description: 'Explore aligned FAO wheat prices, EUR/USD, and crude oil history.',
     datasets: [
       { id: 'wheat_producer_prices_fao_faos', label: 'Wheat Price (FAO)', provider: 'fao', params: { commodity: 'wheat' } },
       { id: 'eur_usd_exchange_rate_ecb', label: 'EUR/USD (ECB)', provider: 'frankfurter', params: { currency: 'EUR', days: 365 } },
@@ -235,8 +212,8 @@ const EXAMPLE_QUESTIONS: Array<{
   },
   // --- Key-required ---
   {
-    question: 'Do heat shocks show up in power and inflation?',
-    description: 'NOAA temperature + EIA energy generation + FRED CPI — the strongest cross-domain macro card',
+    question: 'Compare heat, power generation, and inflation history',
+    description: 'Explore aligned NOAA temperature, EIA energy generation, and FRED CPI observations.',
     datasets: [
       { id: 'nyc_daily_temperature_noaa', label: 'NYC Temp (NOAA)', provider: 'noaa', params: { queryType: 'temperature', stationId: 'USW00094728' } },
       { id: 'us_solar_electricity_generatio', label: 'US Solar Gen (EIA)', provider: 'eia', params: { fuelType: 'solar' } },
@@ -244,8 +221,8 @@ const EXAMPLE_QUESTIONS: Array<{
     ],
   },
   {
-    question: 'Do labor shocks reach markets through policy or before?',
-    description: 'BLS unemployment + Fed Funds Rate + S&P 500 — labor, policy, and equity pricing',
+    question: 'Compare labor, policy, and equity histories',
+    description: 'Explore aligned BLS unemployment, Fed Funds Rate, and S&P 500 observations.',
     datasets: [
       { id: 'unemployment_rate_bls', label: 'Unemployment (BLS)', provider: 'bls', params: { seriesId: 'LNS14000000' } },
       { id: 'federal_funds_effective_rate_f', label: 'Fed Funds Rate (FRED)', provider: 'fred', params: { seriesId: 'DFF' } },
@@ -496,7 +473,7 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
         category: feed.category,
         tags: feed.tags,
         supported: true,
-        limitations: ['May fall back to demo mode without a NOAA token'],
+        limitations: ['Origin request requires a NOAA token'],
       };
     }
     if (provider.includes('wikipedia') || provider.includes('wikimedia')) {
@@ -515,7 +492,7 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
         category: feed.category,
         tags: feed.tags,
         supported: true,
-        limitations: ['May fall back to demo mode due to browser restrictions'],
+        limitations: ['Origin request may be unavailable under browser network restrictions'],
       };
     }
     if (provider.includes('polymarket')) {
@@ -527,13 +504,13 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
         category: feed.category,
         tags: feed.tags,
         supported: true,
-        limitations: ['Browser demo mode (CORS blocks Polymarket API)'],
+        limitations: ['Origin request is blocked by the provider browser policy; bundled snapshot only'],
       };
     }
     if (provider.includes('fred') || provider.includes('federal reserve economic data')) {
       const urlMatch = feed.source.url?.match(/\/series\/([A-Z0-9]+)/);
       const seriesId = (meta.seriesId as string | undefined) ?? urlMatch?.[1] ?? 'DFF';
-      return { id, label: feed.name, provider: 'fred', params: { seriesId }, category: feed.category, tags: feed.tags, supported: true, limitations: ['May fall back to demo mode (rate limits, browser network limits)'] };
+      return { id, label: feed.name, provider: 'fred', params: { seriesId }, category: feed.category, tags: feed.tags, supported: true, limitations: ['Origin request requires a FRED key and remains subject to provider limits'] };
     }
     if (provider === 'cdc') {
       return {
@@ -577,7 +554,7 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
         category: feed.category,
         tags: feed.tags,
         supported: true,
-        limitations: ['May fall back to demo mode without an AirNow API key'],
+        limitations: ['Origin request requires an AirNow API key'],
       };
     }
     if (provider === 'bls') {
@@ -591,7 +568,7 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
         category: feed.category,
         tags: feed.tags,
         supported: true,
-        limitations: ['May fall back to demo mode when BLS rate limits apply'],
+        limitations: ['Origin request remains subject to BLS rate limits'],
       };
     }
     if (provider.includes('world bank')) {
@@ -789,6 +766,19 @@ export function useMainController() {
 
   const bootstrapFeeds = useMemo(() => getBootstrapFeeds(), []);
   const dataSources = useMemo(() => buildDataSources(bootstrapFeeds), [bootstrapFeeds]);
+  const sourceMetadataById = useMemo(() => new Map(
+    dataSources.map((source, index) => {
+      const feed = bootstrapFeeds[index]!;
+      return [source.id, {
+        sourceUrl: feed.source.url,
+        provider: feed.source.provider,
+        method: feed.source.method,
+        frequency: feed.coverage.frequency,
+        coverageStart: Number(feed.coverage.start),
+        coverageEnd: Number(feed.coverage.end),
+      } satisfies SourceMetadata] as const;
+    }),
+  ), [bootstrapFeeds, dataSources]);
   const searchIndex = useMemo(() => buildSearchIndex(bootstrapFeeds), [bootstrapFeeds]);
   const tabId = useMemo(() => getOrCreateTabId(), []);
 
@@ -811,10 +801,7 @@ export function useMainController() {
   const taglineHistoryRef = useRef<number[]>([0]);
   const [searchPlaceholder, setSearchPlaceholder] = useState(SEARCH_PLACEHOLDERS[0]!);
 
-  // Demo question cycling — monotonic tick counter (never wraps to 0 after first tick).
-  // The question index is derived as (demoCycleTick - 1) % FREE_DEMO_COUNT after first tick.
-  const [demoCycleTick, setDemoCycleTick] = useState(0);
-  const [isDemo, setIsDemo] = useState(true);
+  const [isDemo, setIsDemo] = useState(false);
   const [seedReady, setSeedReady] = useState(false);
 
   // Transition animation state
@@ -951,6 +938,11 @@ export function useMainController() {
       },
       ...prev,
     ]);
+    trackProductEvent('series_loaded', {
+      series_id: entry.seriesId,
+      route: entry.source,
+      points: entry.points,
+    });
   }, []);
 
   const addNotice = useCallback((message: string) => {
@@ -981,13 +973,11 @@ export function useMainController() {
     };
   }, []);
 
-  const onDrop = useCallback(async (e: DragEvent) => {
-    setDragOver(false);
-    if (!e.dataTransfer?.files?.length) return;
+  const ingestFiles = useCallback(async (files: FileList) => {
+    if (!files.length) return;
+    await handleFileDrop(db, files, setStatus);
 
-    await handleFileDrop(db, e.dataTransfer.files, setStatus);
-
-    const lastFile = e.dataTransfer.files[0]!;
+    const lastFile = files[0]!;
     const seriesId = lastFile.name
       .replace(/\.[^/.]+$/, '')
       .toLowerCase()
@@ -1008,6 +998,7 @@ export function useMainController() {
           provider: 'file_upload',
           license: { type: 'unknown', shareable: false },
           pointCount: res.timestamps.length,
+          loadedAt: Date.now(),
           note: '☛ Local file ingest',
         };
         replaceSeriesAnimated([...filtered, newSeries]);
@@ -1019,6 +1010,12 @@ export function useMainController() {
       setStatus(`☒ Could not visualize ${seriesId}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }, [db, replaceSeriesAnimated, stopDemo]);
+
+  const onDrop = useCallback(async (e: DragEvent) => {
+    setDragOver(false);
+    if (!e.dataTransfer?.files?.length) return;
+    await ingestFiles(e.dataTransfer.files);
+  }, [ingestFiles]);
 
   // Peer status polling
   useEffect(() => {
@@ -1055,10 +1052,6 @@ export function useMainController() {
   useEffect(() => {
     seriesRef.current = series;
   }, [series]);
-
-  // Stable ref for runQuestion so the demo cycling effect can call it without
-  // creating a circular dependency (runQuestion is defined after the effect).
-  const runQuestionRef = useRef<(q: typeof EXAMPLE_QUESTIONS[0], sel?: Set<string>, opts?: { autoplay?: boolean }) => Promise<void>>();
 
   // Track peer->content map (for replication heuristics)
   const peerDataMapRef = useRef<Map<string, Set<string>>>(new Map());
@@ -1337,12 +1330,17 @@ export function useMainController() {
     };
   }, [db, recordNetworkStats]);
 
-  // Tagline cycling + demo chart animation (synchronized on the same 4444ms clock)
+  // Tagline and search-hint cycling.
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setDisplayedText(D4DA_TAGLINES[0]!.text);
+      setSearchPlaceholder(SEARCH_PLACEHOLDERS[0]!);
+      setTaglineVisible(true);
+      return;
+    }
+
     let typewriterInterval: ReturnType<typeof setInterval> | null = null;
-    let demoBusy = false;
     let localTickCount = 0; // local counter for placeholder cycling
-    let demoQuestionIdx = 0; // which question to show next (0..FREE_DEMO_COUNT-1)
 
     const tick = async () => {
       if (document.hidden) return;
@@ -1372,24 +1370,9 @@ export function useMainController() {
         }
       }, 30);
 
-      // --- Demo chart cycling (only after seed data is loaded, guarded against overlapping async) ---
-      if (!isDemo || !seedReady || demoBusy) return;
-      demoBusy = true;
-
-      try {
-        const question = EXAMPLE_QUESTIONS[demoQuestionIdx]!;
-        demoQuestionIdx = (demoQuestionIdx + 1) % FREE_DEMO_COUNT;
-        // Monotonically increasing tick so MainApp carousel sync never has a 0-ambiguity
-        setDemoCycleTick((prev) => prev + 1);
-
-        await runQuestionRef.current?.(question, undefined, { autoplay: true });
-      } finally {
-        demoBusy = false;
-      }
     };
 
-    // Fire immediately on mount (shows first chart without waiting 4444ms)
-    if (seedReady && isDemo) tick();
+    tick();
 
     const cycleInterval = setInterval(tick, 4444);
 
@@ -1403,15 +1386,14 @@ export function useMainController() {
       if (typewriterInterval) clearInterval(typewriterInterval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [isDemo, seedReady]);
+  }, []);
 
   // DB init + seed
   useEffect(() => {
     db.init()
       .then(async () => {
         setStatus('Ready');
-        await seedIfNeeded(db).catch(() => {});
-        setSeedReady(true);
+        setSeedReady(await hasBundledSnapshots());
       })
       .catch((err) => {
         console.error('Initialization failed:', err);
@@ -1439,7 +1421,15 @@ export function useMainController() {
     setWalletInfo(null);
   }, []);
 
-  const fetchSeries = useCallback(async (query: DataSourceDef, colorIndex?: number, onResult?: (entry: SeriesData) => void) => {
+  const fetchSeries = useCallback(async (
+    query: DataSourceDef,
+    colorIndex?: number,
+    onResult?: (entry: SeriesData) => void,
+    {
+      allowDemoFallback = false,
+      bypassLocalCache = false,
+    }: { allowDemoFallback?: boolean; bypassLocalCache?: boolean } = {},
+  ) => {
     if (!query.supported) {
       addNotice(`☡ ${query.label}: not supported in this client yet`);
       return;
@@ -1458,6 +1448,7 @@ export function useMainController() {
 
     // 1) Cache
     try {
+      if (bypassLocalCache) throw new Error('Explicit network fetch');
       const cached = await db.querySeries(query.id);
       if (cached.timestamps.length > 0) {
         const latencyMs = Math.round(performance.now() - startTime);
@@ -1477,7 +1468,8 @@ export function useMainController() {
             provider: query.provider,
             license,
             pointCount: cached.timestamps.length,
-            note: query.limitations?.[0],
+            loadedAt: Date.now(),
+            note: 'Local cache hit; the content digest is recomputed, but this cache schema does not retain the original retrieval time.',
           };
           if (onResult) {
             onResult(entry);
@@ -1522,6 +1514,7 @@ export function useMainController() {
             provider: query.provider,
             license,
             pointCount: p2pResult.timestamps.length,
+            loadedAt: Date.now(),
             note: query.limitations?.[0],
           };
           if (onResult) {
@@ -1548,6 +1541,7 @@ export function useMainController() {
       switch (query.provider) {
         case 'coinbase': {
           try {
+            const { CoinbaseFetcher } = await import('../../data/fetchers/coinbase');
             const fetcher = new CoinbaseFetcher();
             const result = await fetcher.fetchSeries(query.params.productId as string, query.params.days as number);
             if (!result.ok) throw new Error(result.error.message);
@@ -1563,6 +1557,7 @@ export function useMainController() {
           break;
         }
         case 'coingecko': {
+          const { CoinGeckoFetcher } = await import('../../data/fetchers/coingecko');
           const fetcher = new CoinGeckoFetcher();
           const result = await fetcher.fetchSeries(query.params.coinId as string, query.params.days as number);
           if (!result.ok) throw new Error(result.error.message);
@@ -1570,6 +1565,7 @@ export function useMainController() {
           break;
         }
         case 'openmeteo': {
+          const { OpenMeteoFetcher } = await import('../../data/fetchers/openmeteo');
           const fetcher = new OpenMeteoFetcher();
           const loc = query.params.location as { lat: number; lon: number; name: string };
           const result = await fetcher.fetchSeries(loc, query.params.days as number);
@@ -1578,6 +1574,7 @@ export function useMainController() {
           break;
         }
         case 'wikipedia': {
+          const { WikipediaFetcher } = await import('../../data/fetchers/wikipedia');
           const fetcher = new WikipediaFetcher();
           const result = await fetcher.fetchSeries(query.params.article as string, query.params.days as number);
           if (!result.ok) throw new Error(result.error.message);
@@ -1585,6 +1582,7 @@ export function useMainController() {
           break;
         }
         case 'github': {
+          const { GitHubFetcher } = await import('../../data/fetchers/github');
           const fetcher = new GitHubFetcher();
           const result = await fetcher.fetchSeries(query.params.repoPath as string);
           if (!result.ok) throw new Error(result.error.message);
@@ -1593,6 +1591,7 @@ export function useMainController() {
         }
         case 'manifold': {
           try {
+            const { ManifoldFetcher } = await import('../../data/fetchers/manifold');
             const fetcher = new ManifoldFetcher();
             const topicSlug = (query.params.topicSlug as string) ?? 'us-politics';
             const marketsResult = await fetcher.fetchMarketsByTopic(topicSlug, { limit: 10 });
@@ -1621,6 +1620,7 @@ export function useMainController() {
         }
         case 'fred': {
           try {
+            const { FREDFetcher } = await import('../../data/fetchers/fred');
             const fetcher = new FREDFetcher(getApiKey('fred') ?? undefined);
             const seriesId = query.params.seriesId as string;
             const result = await fetcher.fetchSeries(seriesId);
@@ -1639,6 +1639,7 @@ export function useMainController() {
         }
         case 'cdc': {
           try {
+            const { CDCFetcher } = await import('../../data/fetchers/cdc');
             const fetcher = new CDCFetcher();
             const datasetType = query.params.datasetType as 'ili' | 'covid' | 'mortality';
             const result = await fetcher.fetchSeries(datasetType, {
@@ -1661,6 +1662,7 @@ export function useMainController() {
         }
         case 'usgs': {
           try {
+            const { USGSFetcher } = await import('../../data/fetchers/usgs');
             const fetcher = new USGSFetcher();
             const result = await fetcher.fetchSeries(
               (query.params.queryType as 'global' | 'daily_count' | 'regional') ?? 'global',
@@ -1681,6 +1683,7 @@ export function useMainController() {
         }
         case 'epa': {
           try {
+            const { EPAFetcher } = await import('../../data/fetchers/epa');
             const fetcher = new EPAFetcher(getApiKey('epa') ?? undefined);
             const result = await fetcher.fetchSeries(
               (query.params.queryType as 'current' | 'historical' | 'forecast') ?? 'current',
@@ -1701,6 +1704,7 @@ export function useMainController() {
         }
         case 'bls': {
           try {
+            const { BLSFetcher } = await import('../../data/fetchers/bls');
             const fetcher = new BLSFetcher(getApiKey('bls') ?? undefined);
             const result = await fetcher.fetchSeries(query.params.seriesId as string);
             if (!result.ok) throw new Error(result.error.message);
@@ -1717,6 +1721,7 @@ export function useMainController() {
         }
         case 'noaa': {
           try {
+            const { NOAAFetcher } = await import('../../data/fetchers/noaa');
             const fetcher = new NOAAFetcher(getApiKey('noaa') ?? undefined);
             const queryType = (query.params.queryType as 'hdd' | 'cdd' | 'temperature') ?? 'temperature';
             const result = await fetcher.fetchSeries(queryType, {
@@ -1737,6 +1742,7 @@ export function useMainController() {
         }
         case 'worldbank': {
           try {
+            const { WorldBankFetcher } = await import('../../data/fetchers/worldbank');
             const fetcher = new WorldBankFetcher();
             const result = await fetcher.fetchSeries(
               (query.params.indicatorType as 'gdp' | 'gdp_per_capita' | 'gdp_growth' | 'inflation' | 'population' | 'trade_balance') ?? 'gdp',
@@ -1757,6 +1763,7 @@ export function useMainController() {
         }
         case 'frankfurter': {
           try {
+            const { FrankfurterFetcher } = await import('../../data/fetchers/frankfurter');
             const fetcher = new FrankfurterFetcher();
             const result = await fetcher.fetchSeries(query.params.currency as string, query.params.days as number);
             if (!result.ok) throw new Error(result.error.message);
@@ -1773,6 +1780,7 @@ export function useMainController() {
         }
         case 'feargreed': {
           try {
+            const { FearGreedFetcher } = await import('../../data/fetchers/feargreed');
             const fetcher = new FearGreedFetcher();
             const result = await fetcher.fetchSeries(query.params.days as number);
             if (!result.ok) throw new Error(result.error.message);
@@ -1789,6 +1797,7 @@ export function useMainController() {
         }
         case 'defillama': {
           try {
+            const { DefiLlamaFetcher } = await import('../../data/fetchers/defillama');
             const fetcher = new DefiLlamaFetcher();
             const result = await fetcher.fetchSeries(query.params.target as string | undefined);
             if (!result.ok) throw new Error(result.error.message);
@@ -1805,6 +1814,7 @@ export function useMainController() {
         }
         case 'npm': {
           try {
+            const { NPMFetcher } = await import('../../data/fetchers/npm');
             const fetcher = new NPMFetcher();
             const result = await fetcher.fetchSeries(query.params.packageName as string, query.params.days as number);
             if (!result.ok) throw new Error(result.error.message);
@@ -1821,6 +1831,7 @@ export function useMainController() {
         }
         case 'blockchain': {
           try {
+            const { BlockchainFetcher } = await import('../../data/fetchers/blockchain');
             const fetcher = new BlockchainFetcher();
             const result = await fetcher.fetchSeries(query.params.metric as string);
             if (!result.ok) throw new Error(result.error.message);
@@ -1837,6 +1848,7 @@ export function useMainController() {
         }
         case 'pypi': {
           try {
+            const { PyPIFetcher } = await import('../../data/fetchers/pypi');
             const fetcher = new PyPIFetcher();
             const result = await fetcher.fetchSeries(query.params.packageName as string);
             if (!result.ok) throw new Error(result.error.message);
@@ -1853,6 +1865,7 @@ export function useMainController() {
         }
         case 'arxiv': {
           try {
+            const { ArXivFetcher } = await import('../../data/fetchers/arxiv');
             const fetcher = new ArXivFetcher();
             const result = await fetcher.fetchMonthlyCounts(query.params.category as string);
             if (!result.ok) throw new Error(result.error.message);
@@ -1869,6 +1882,7 @@ export function useMainController() {
         }
         case 'co2': {
           try {
+            const { CO2Fetcher } = await import('../../data/fetchers/co2');
             const fetcher = new CO2Fetcher();
             const result = await fetcher.fetchSeries(query.params.days as number);
             if (!result.ok) throw new Error(result.error.message);
@@ -1885,6 +1899,7 @@ export function useMainController() {
         }
         case 'ecb_sdw': {
           try {
+            const { ECBFetcher } = await import('../../data/fetchers/ecb');
             const fetcher = new ECBFetcher();
             const result = await fetcher.fetchSeries(query.params.seriesKey as string);
             if (!result.ok) throw new Error(result.error.message);
@@ -1901,6 +1916,7 @@ export function useMainController() {
         }
         case 'solar': {
           try {
+            const { SolarFetcher } = await import('../../data/fetchers/solar');
             const fetcher = new SolarFetcher();
             const result = await fetcher.fetchSeries();
             if (!result.ok) throw new Error(result.error.message);
@@ -1917,6 +1933,7 @@ export function useMainController() {
         }
         case 'hackernews': {
           try {
+            const { HackerNewsFetcher } = await import('../../data/fetchers/hackernews');
             const fetcher = new HackerNewsFetcher();
             const result = await fetcher.fetchWeeklyCounts(query.params.keyword as string, query.params.weeks as number);
             if (!result.ok) throw new Error(result.error.message);
@@ -1933,6 +1950,7 @@ export function useMainController() {
         }
         case 'imf': {
           try {
+            const { IMFFetcher } = await import('../../data/fetchers/imf');
             const fetcher = new IMFFetcher();
             const result = await fetcher.fetchSeries(query.params.indicator as string, query.params.countryCode as string);
             if (!result.ok) throw new Error(result.error.message);
@@ -1949,6 +1967,7 @@ export function useMainController() {
         }
         case 'crates': {
           try {
+            const { CratesFetcher } = await import('../../data/fetchers/crates');
             const fetcher = new CratesFetcher();
             const result = await fetcher.fetchSeries(query.params.crateName as string);
             if (!result.ok) throw new Error(result.error.message);
@@ -1965,6 +1984,7 @@ export function useMainController() {
         }
         case 'yahoo': {
           try {
+            const { YahooFinanceFetcher } = await import('../../data/fetchers/yahoo');
             const fetcher = new YahooFinanceFetcher();
             const result = await fetcher.fetchSeries(query.params.symbol as string, query.params.days as number);
             if (!result.ok) throw new Error(result.error.message);
@@ -1983,6 +2003,7 @@ export function useMainController() {
           try {
             const apiKey = getApiKey('eia');
             if (!apiKey) throw new Error('No EIA API key');
+            const { EIAFetcher } = await import('../../data/fetchers/eia');
             const fetcher = new EIAFetcher();
             const result = await fetcher.fetchSeries(query.params.fuelType as string, apiKey);
             if (!result.ok) throw new Error(result.error.message);
@@ -1999,6 +2020,7 @@ export function useMainController() {
         }
         case 'methane': {
           try {
+            const { MethaneFetcher } = await import('../../data/fetchers/methane');
             const fetcher = new MethaneFetcher();
             const result = await fetcher.fetchSeries(query.params.months as number);
             if (!result.ok) throw new Error(result.error.message);
@@ -2015,6 +2037,7 @@ export function useMainController() {
         }
         case 'mta': {
           try {
+            const { MTAFetcher } = await import('../../data/fetchers/mta');
             const fetcher = new MTAFetcher();
             const result = await fetcher.fetchSeries(query.params.series as MTASeries);
             if (!result.ok) throw new Error(result.error.message);
@@ -2031,6 +2054,7 @@ export function useMainController() {
         }
         case 'kpindex': {
           try {
+            const { KpIndexFetcher } = await import('../../data/fetchers/kpindex');
             const fetcher = new KpIndexFetcher();
             const result = await fetcher.fetchSeries(query.params.years as number);
             if (!result.ok) throw new Error(result.error.message);
@@ -2047,6 +2071,7 @@ export function useMainController() {
         }
         case 'fao': {
           try {
+            const { FAOFetcher } = await import('../../data/fetchers/fao');
             const fetcher = new FAOFetcher();
             const result = await fetcher.fetchSeries(query.params.commodity as keyof typeof FAO_COMMODITIES);
             if (!result.ok) throw new Error(result.error.message);
@@ -2065,10 +2090,23 @@ export function useMainController() {
           throw new Error(`Unknown provider: ${query.provider}`);
       }
 
+      if (source === 'demo' && !allowDemoFallback) {
+        throw new Error(
+          'Origin data is unavailable. Choose “Use bundled snapshot” explicitly to continue with example data.',
+        );
+      }
       if (points.length === 0) throw new Error('No data returned');
 
-      await db.insertPoints(points.map((p) => ({ seriesId: query.id, eventTime: p.timestamp, ingestTime: Date.now(), value: p.value })), query.id);
-      const res = await db.querySeries(query.id);
+      let res: { timestamps: Float64Array; values: Float64Array };
+      if (!shouldPersistFetchedSeries(source)) {
+        res = {
+          timestamps: new Float64Array(points.map((point) => point.timestamp)),
+          values: new Float64Array(points.map((point) => point.value)),
+        };
+      } else {
+        await db.insertPoints(points.map((p) => ({ seriesId: query.id, eventTime: p.timestamp, ingestTime: Date.now(), value: p.value })), query.id);
+        res = await db.querySeries(query.id);
+      }
 
       const latencyMs = Math.round(performance.now() - startTime);
       const sizeBytes = points.length * 16;
@@ -2103,6 +2141,7 @@ export function useMainController() {
           provider: query.provider,
           license,
           pointCount: res.timestamps.length,
+          loadedAt: Date.now(),
           note: note ?? query.limitations?.[0],
         };
         if (onResult) {
@@ -2268,7 +2307,14 @@ export function useMainController() {
     return available.slice(0, 3);
   }, [searchIndex, dataSources]);
 
-  const runQuestion = useCallback(async (question: (typeof EXAMPLE_QUESTIONS)[0], selectedIds?: Set<string>, { autoplay = false }: { autoplay?: boolean } = {}) => {
+  const runQuestion = useCallback(async (
+    question: (typeof EXAMPLE_QUESTIONS)[0],
+    selectedIds?: Set<string>,
+    {
+      autoplay = false,
+      allowDemoFallback = false,
+    }: { autoplay?: boolean; allowDemoFallback?: boolean } = {},
+  ) => {
     if (!autoplay) {
       setSeries([]);
       stopDemo();
@@ -2283,27 +2329,29 @@ export function useMainController() {
     const newHighlightIds = new Set(matchedSources.map((s) => s.id));
     setHighlightedSourceIds(newHighlightIds);
 
-    // Autoplay: read directly from cache (seed data), skip loading UI and fetch pipeline
+    // Bundled snapshots stay outside the origin/cache namespace.
     if (autoplay) {
+      setIsDemo(true);
       setNotices([]);
       const collected: SeriesData[] = [];
       for (let i = 0; i < matchedSources.length; i++) {
         const src = matchedSources[i]!;
         try {
-          const cached = await db.querySeries(src.id);
-          if (cached.timestamps.length > 0) {
+          const snapshot = await getBundledSnapshot(src.id);
+          if (snapshot?.t.length) {
             const license = PROVIDER_LICENSES[src.provider] || { type: 'unknown' as const, shareable: false };
             collected.push({
               id: src.id,
               label: src.label,
-              timestamps: cached.timestamps,
-              values: cached.values,
+              timestamps: new Float64Array(snapshot.t),
+              values: new Float64Array(snapshot.v),
               color: SERIES_COLORS[i % SERIES_COLORS.length]!,
-              source: 'cache',
+              source: 'demo',
               provider: src.provider,
               license,
-              pointCount: cached.timestamps.length,
-              note: question.question,
+              pointCount: snapshot.t.length,
+              loadedAt: Date.now(),
+              note: 'Bundled example snapshot; not retrieved from the origin for this run.',
             });
           }
         } catch { /* skip missing */ }
@@ -2319,15 +2367,23 @@ export function useMainController() {
     setLoadingIds((prev) => new Set([...prev, ...ids]));
 
     const collected: SeriesData[] = [];
-    const t0 = performance.now();
     await Promise.allSettled(
-      matchedSources.map((source, i) => fetchSeries(source, i, (entry) => {
-        collected.push(entry);
-      }))
+      matchedSources.map((source, i) => fetchSeries(
+        source,
+        i,
+        (entry) => {
+          collected.push(entry);
+        },
+        { allowDemoFallback, bypassLocalCache: true },
+      ))
     );
 
     if (collected.length > 0) {
       replaceSeriesAnimated(collected);
+      setStatus(`★ ${question.question}`);
+    } else {
+      setStatus('☒ No origin series loaded');
+      addNotice('Origin data was unavailable. Choose “Use bundled snapshot” if you want to continue with explicitly labeled example data.');
     }
 
     setLoadingIds((prev) => {
@@ -2335,11 +2391,7 @@ export function useMainController() {
       ids.forEach((id) => next.delete(id));
       return next;
     });
-    setStatus(`★ ${question.question}`);
-  }, [db, fetchSeries, getQuestionSources, replaceSeriesAnimated, stopDemo]);
-
-  // Keep ref in sync so the demo cycling effect always has the latest runQuestion
-  runQuestionRef.current = runQuestion;
+  }, [addNotice, db, fetchSeries, getQuestionSources, replaceSeriesAnimated, stopDemo]);
 
   /**
    * Run a free-text query as if it were a question card.
@@ -2367,6 +2419,7 @@ export function useMainController() {
 
   return {
     dataSources,
+    sourceMetadataById,
     exampleQuestions: EXAMPLE_QUESTIONS,
     getQuestionSources,
 
@@ -2382,6 +2435,7 @@ export function useMainController() {
     isDragOver,
     setDragOver,
     onDrop,
+    ingestFiles,
 
     loadingIds,
     currentQuery,
@@ -2398,8 +2452,8 @@ export function useMainController() {
     fourAnimKey,
     handleLogoClick,
     searchPlaceholder,
-    demoCycleTick,
     isDemo,
+    snapshotAvailable: seedReady,
 
     peerStatus,
 

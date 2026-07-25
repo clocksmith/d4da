@@ -11,7 +11,7 @@
 import type { DatabaseService } from '../lib/db';
 import type { BiTemporalPoint } from '../lib/types';
 
-interface SeedEntry {
+export interface SeedEntry {
   /** Series ID — must match the ID produced by buildDataSources(). */
   id: string;
   /** Parallel timestamp array (Unix ms). */
@@ -26,6 +26,31 @@ interface SeedFile {
   series: SeedEntry[];
 }
 
+let seedFilePromise: Promise<SeedFile | null> | null = null;
+
+async function readSeedFile(): Promise<SeedFile | null> {
+  if (!seedFilePromise) {
+    seedFilePromise = fetch('/data/seed.json')
+      .then(async (response) => response.ok ? await response.json() as SeedFile : null)
+      .catch(() => null);
+  }
+  return seedFilePromise;
+}
+
+/**
+ * Read a bundled example without writing it into the origin/cache namespace.
+ * The caller must preserve the snapshot label throughout the result lifecycle.
+ */
+export async function getBundledSnapshot(seriesId: string): Promise<SeedEntry | null> {
+  const seed = await readSeedFile();
+  return seed?.series.find((entry) => entry.id === seriesId) ?? null;
+}
+
+export async function hasBundledSnapshots(): Promise<boolean> {
+  const seed = await readSeedFile();
+  return Boolean(seed?.series.length);
+}
+
 /**
  * Seeds the database from the bundled seed file if not already done.
  * Safe to call multiple times — idempotent via per-series existence check.
@@ -37,10 +62,8 @@ interface SeedFile {
  */
 export async function seedIfNeeded(db: DatabaseService): Promise<void> {
   try {
-    const resp = await fetch('/data/seed.json');
-    if (!resp.ok) return;
-
-    const seed: SeedFile = await resp.json();
+    const seed = await readSeedFile();
+    if (!seed) return;
     if (!Array.isArray(seed.series) || seed.series.length === 0) return;
 
     const now = Date.now();

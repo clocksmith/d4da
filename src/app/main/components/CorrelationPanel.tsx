@@ -12,7 +12,7 @@
 import type { FunctionComponent } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { CanvasSeries } from './MultiSeriesCanvas';
-import { batchCorrelation, batchLagSearch, type PairCorrelation, type LagResult } from '../../../lib/gpu-stats';
+import { computeExactLagResults, correlationPValue } from '../analysis';
 
 // =============================================================================
 // Types
@@ -34,6 +34,9 @@ export interface CorrelationResult {
   n: number;             // overlapping observations used
   overlapStart: number;  // ms timestamp
   overlapEnd: number;    // ms timestamp
+  observationPeriodMs: number;
+  locfFillCount: number;
+  droppedCount: number;
   trendWarning: boolean; // both series have |Spearman(time)| > 0.5 — correlation may be spurious
 }
 
@@ -70,26 +73,6 @@ function pearsonCorrelation(x: Float64Array, y: Float64Array): number {
 
   if (denominator === 0) return 0;
   return numerator / denominator;
-}
-
-/**
- * Two-tailed p-value for Pearson r using a t-distribution.
- * Uses the A&S 26.2.17 rational approximation for the normal CDF tail,
- * which is accurate to ~7 significant figures and reasonable for df >= 5.
- */
-function correlationPValue(r: number, n: number): number {
-  if (n < 4) return 1;
-  if (Math.abs(r) >= 1) return 0;
-  const df = n - 2;
-  const t = Math.abs(r) * Math.sqrt(df / (1 - r * r));
-  // For df >= 30 the normal approximation is very accurate.
-  // For df < 30 inflate by (1 + 2.5/df) to approximate the heavier t-tails.
-  const z = t;
-  const k = 1 / (1 + 0.2316419 * z);
-  const poly = k * (0.319381530 + k * (-0.356563782 + k * (1.781477937 + k * (-1.821255978 + k * 1.330274429))));
-  const pNormal = 2 * poly * Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
-  const tailCorrection = df < 30 ? Math.max(1, 1 + 2.5 / df) : 1;
-  return Math.min(1, pNormal * tailCorrection);
 }
 
 /** OLS slope β (units of y per unit of x). */
@@ -138,42 +121,6 @@ function trendScore(values: Float64Array): number {
  * Returns the lag (in data points) that maximizes correlation.
  * Positive lag means x leads y.
  */
-function findOptimalLag(
-  x: Float64Array,
-  y: Float64Array,
-  maxLag: number = 30
-): { lag: number; correlation: number } {
-  const n = Math.min(x.length, y.length);
-  if (n < maxLag + 10) maxLag = Math.max(1, Math.floor(n / 4));
-
-  let bestLag = 0;
-  let bestCorr = pearsonCorrelation(x, y);
-
-  for (let lag = 1; lag <= maxLag; lag++) {
-    // x leads y (x shifted forward)
-    const xSlice = x.slice(0, n - lag);
-    const ySlice = y.slice(lag);
-    const corr = pearsonCorrelation(xSlice, ySlice);
-
-    if (Math.abs(corr) > Math.abs(bestCorr)) {
-      bestCorr = corr;
-      bestLag = lag;
-    }
-
-    // y leads x (y shifted forward)
-    const xSlice2 = x.slice(lag);
-    const ySlice2 = y.slice(0, n - lag);
-    const corr2 = pearsonCorrelation(xSlice2, ySlice2);
-
-    if (Math.abs(corr2) > Math.abs(bestCorr)) {
-      bestCorr = corr2;
-      bestLag = -lag;
-    }
-  }
-
-  return { lag: bestLag, correlation: bestCorr };
-}
-
 /**
  * Calculate surprise score for a correlation.
  * High surprise = strong correlation between unrelated categories.
@@ -235,8 +182,24 @@ function calculateSurpriseScore(
 function locfAlign(
   seriesA: CanvasSeries,
   seriesB: CanvasSeries,
-): { valuesA: Float64Array; valuesB: Float64Array; overlapStart: number; overlapEnd: number } {
-  const empty = { valuesA: new Float64Array(0), valuesB: new Float64Array(0), overlapStart: 0, overlapEnd: 0 };
+): {
+  valuesA: Float64Array;
+  valuesB: Float64Array;
+  overlapStart: number;
+  overlapEnd: number;
+  observationPeriodMs: number;
+  locfFillCount: number;
+  droppedCount: number;
+} {
+  const empty = {
+    valuesA: new Float64Array(0),
+    valuesB: new Float64Array(0),
+    overlapStart: 0,
+    overlapEnd: 0,
+    observationPeriodMs: 0,
+    locfFillCount: 0,
+    droppedCount: 0,
+  };
 
   const startA = seriesA.timestamps[0] ?? 0;
   const endA   = seriesA.timestamps[seriesA.timestamps.length - 1] ?? 0;
@@ -267,6 +230,7 @@ function locfAlign(
   const n = spine.ts.length;
   const spineVals = spine.vs;
   const otherVals = new Float64Array(n);
+  let locfFillCount = 0;
 
   // LOCF scan: advance j while the next other timestamp is still <= spine[i].
   let j = 0;
@@ -274,6 +238,7 @@ function locfAlign(
     const t = spine.ts[i]!;
     while (j + 1 < other.ts.length && other.ts[j + 1]! <= t) j++;
     otherVals[i] = other.ts[j]! <= t ? other.vs[j]! : NaN;
+    if (other.ts[j] !== t && !isNaN(otherVals[i]!)) locfFillCount++;
   }
 
   // Drop any spine points where LOCF had no prior observation.
@@ -294,7 +259,19 @@ function locfAlign(
 
   const valuesA = aIsSparse ? outSpine : outOther;
   const valuesB = aIsSparse ? outOther : outSpine;
-  return { valuesA, valuesB, overlapStart: start, overlapEnd: end };
+  const steps = Array.from({ length: Math.max(0, spine.ts.length - 1) }, (_, index) =>
+    spine.ts[index + 1]! - spine.ts[index]!,
+  ).filter((step) => step > 0).sort((left, right) => left - right);
+  const observationPeriodMs = steps.length > 0 ? steps[Math.floor(steps.length / 2)]! : 0;
+  return {
+    valuesA,
+    valuesB,
+    overlapStart: start,
+    overlapEnd: end,
+    observationPeriodMs,
+    locfFillCount,
+    droppedCount: n - validN,
+  };
 }
 
 // =============================================================================
@@ -304,7 +281,7 @@ function locfAlign(
 export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
   series,
   onSelectPair,
-  onAddSuggested,
+  onAddSuggested: _onAddSuggested,
   onHoverPair,
 }) => {
   const [sortBy, setSortBy] = useState<'correlation' | 'surprise' | 'lag'>('correlation');
@@ -331,6 +308,7 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
         i: number; j: number;
         valuesA: Float64Array; valuesB: Float64Array;
         overlapStart: number; overlapEnd: number;
+        observationPeriodMs: number; locfFillCount: number; droppedCount: number;
         labelA: string; labelB: string;
         idA: string; idB: string;
       }> = [];
@@ -339,10 +317,14 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
         for (let j = i + 1; j < series.length; j++) {
           const sA = series[i]!;
           const sB = series[j]!;
-          const { valuesA, valuesB, overlapStart, overlapEnd } = locfAlign(sA, sB);
+          const alignment = locfAlign(sA, sB);
+          const { valuesA, valuesB, overlapStart, overlapEnd } = alignment;
           if (valuesA.length < 10) continue;
           pairMeta.push({
             i, j, valuesA, valuesB, overlapStart, overlapEnd,
+            observationPeriodMs: alignment.observationPeriodMs,
+            locfFillCount: alignment.locfFillCount,
+            droppedCount: alignment.droppedCount,
             labelA: sA.label, labelB: sB.label,
             idA: sA.id, idB: sB.id,
           });
@@ -351,48 +333,9 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
 
       if (cancelled || pairMeta.length === 0) { setCorrelations([]); return; }
 
-      // Step 2: Find max overlap length and pad shorter pairs for batch GPU dispatch.
-      // For GPU: all series must be same length N. We use the maximum overlap length
-      // and zero-pad shorter pairs. Zero-padded tails don't affect correlation
-      // significantly because the batch GPU path produces per-pair results.
-      // However, for correctness we use per-pair lengths on CPU for stats that
-      // the GPU doesn't compute (slope, spearman, p-value, trend).
-
-      // Step 3: GPU batch — Pearson correlation + lag search.
-      // Interleave A and B per pair into flat series array for batch dispatch.
-      // All series zero-padded to maxN (GPU needs uniform length).
-      const maxN = Math.max(...pairMeta.map(p => p.valuesA.length));
-      const alignedSeries: Float64Array[] = [];
-      const pairIndicesForCorr: Array<{ si: number; sj: number }> = [];
-
-      for (let p = 0; p < pairMeta.length; p++) {
-        const pm = pairMeta[p]!;
-        const padA = new Float64Array(maxN);
-        const padB = new Float64Array(maxN);
-        padA.set(pm.valuesA);
-        padB.set(pm.valuesB);
-        alignedSeries.push(padA, padB);
-        pairIndicesForCorr.push({ si: p * 2, sj: p * 2 + 1 });
-      }
-
-      // Run GPU batch correlation
-      let gpuCorrs: PairCorrelation[] | null = null;
-      let gpuLags: LagResult[] | null = null;
-      try {
-        const [corrResults, lagResults] = await Promise.all([
-          batchCorrelation({ alignedSeries, n: maxN }),
-          batchLagSearch({ alignedSeries, n: maxN }, 30),
-        ]);
-        // Filter to our actual pairs (indices 0,1  2,3  4,5 ...)
-        gpuCorrs = corrResults.filter(c =>
-          pairIndicesForCorr.some(pi => pi.si === c.i && pi.sj === c.j)
-        );
-        gpuLags = lagResults.filter(l =>
-          pairIndicesForCorr.some(pi => pi.si === l.i && pi.sj === l.j)
-        );
-      } catch {
-        // GPU failed, fall through to CPU
-      }
+      // Step 2: GPU/CPU lag search. Each pair keeps its exact aligned length;
+      // synthetic padding would change the winning lag and its correlation.
+      const exactLags = await computeExactLagResults(pairMeta);
 
       if (cancelled) return;
 
@@ -407,10 +350,9 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
         // GPU batch zero-pads shorter pairs to maxN, which distorts r.
         const correlation = pearsonCorrelation(pm.valuesA, pm.valuesB);
 
-        // Lag: prefer GPU result
-        const gpuLag = gpuLags?.find(l => l.i === p * 2 && l.j === p * 2 + 1);
-        const lag = gpuLag ? gpuLag.bestLag : findOptimalLag(pm.valuesA, pm.valuesB).lag;
-        const lagCorrelation = gpuLag ? gpuLag.bestCorrelation : findOptimalLag(pm.valuesA, pm.valuesB).correlation;
+        const exactLag = exactLags[p] ?? { lag: 0, correlation };
+        const lag = exactLag.lag;
+        const lagCorrelation = exactLag.correlation;
 
         // These stay CPU (not worth GPU dispatch for O(1) or sort-dependent ops)
         const r2 = correlation * correlation;
@@ -428,6 +370,9 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
           correlation, r2, slope, spearman, pValue,
           lag, lagCorrelation, surpriseScore,
           n, overlapStart: pm.overlapStart, overlapEnd: pm.overlapEnd,
+          observationPeriodMs: pm.observationPeriodMs,
+          locfFillCount: pm.locfFillCount,
+          droppedCount: pm.droppedCount,
           trendWarning,
         });
       }
@@ -467,9 +412,9 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
     const strength = abs >= 0.7 ? 'Strongly' : abs >= 0.4 ? 'Moderately' : 'Weakly';
     const sig = c.pValue < 0.05 ? ` (statistically significant, p=${c.pValue < 0.001 ? '<0.001' : c.pValue.toFixed(3)})` : ' (not statistically significant)';
     const lagPart = c.lag !== 0
-      ? ` ${c.lag > 0 ? c.labelA : c.labelB} leads by ${Math.abs(c.lag)} observation periods.`
+      ? ` The strongest shifted association places ${c.lag > 0 ? c.labelA : c.labelB} ${Math.abs(c.lag)} observation periods earlier.`
       : '';
-    return `${strength} ${dir} — ${(c.r2 * 100).toFixed(0)}% of variance shared.${lagPart}${sig}`;
+    return `${strength} ${dir}; the zero-lag linear fit has R² ${(c.r2).toFixed(2)}.${lagPart}${sig}`;
   }, []);
 
   // Shortened label for display
@@ -496,13 +441,13 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
   }
 
   return (
-    <div className="d4-card" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <section className="d4-card" aria-labelledby="correlation-title" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
 
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
         <div>
-          <span className="d4-section-title" style={{ display: 'inline' }}>Correlation Analysis</span>
-          <span className="d4-text-muted" style={{ fontSize: '11px', marginLeft: '8px' }}>
+          <span id="correlation-title" className="d4-section-title" style={{ display: 'inline' }}>Correlation Analysis</span>
+          <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)', marginLeft: '8px' }}>
             {correlations.length} pair{correlations.length !== 1 ? 's' : ''} · aligned by LOCF · {correlations.filter(c => c.pValue < 0.05).length} significant
           </span>
         </div>
@@ -511,7 +456,9 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
           <select
             value={sortBy}
-            onChange={(e) => setSortBy((e.target as HTMLSelectElement).value as any)}
+            onChange={(e) => setSortBy(
+              (e.target as HTMLSelectElement).value as 'correlation' | 'surprise' | 'lag',
+            )}
             className="d4-mono"
             style={{
               padding: '3px 6px', fontSize: '11px',
@@ -540,6 +487,12 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
         </div>
       </div>
 
+      <div className="d4-analysis-disclosure" role="note">
+        <strong>Association, not causation.</strong> Values are aligned to the sparser series using
+        last-observation-carried-forward. Open a pair to inspect its overlap, observation count,
+        trend warning, and exact-length lag result.
+      </div>
+
       {/* Bar axis legend */}
       <div style={{ position: 'relative', height: '14px', fontSize: '9px', color: 'var(--d4-text-dim)', userSelect: 'none' }}>
         <span style={{ position: 'absolute', left: 0 }}>−1 inverse</span>
@@ -557,7 +510,8 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
           const col = rColor(c.correlation);
 
           return (
-            <div
+            <button
+              type="button"
               key={pairKey}
               onClick={() => {
                 const nowSelected = !isSelected;
@@ -573,12 +527,17 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
                 onHoverPair?.(sel ? sel.seriesA : null, sel ? sel.seriesB : null);
               }}
               style={{
+                width: '100%',
+                textAlign: 'left',
                 padding: '8px 10px',
+                color: 'inherit',
+                font: 'inherit',
                 backgroundColor: isSelected ? 'rgba(218,249,2,0.07)' : 'var(--d4-bg-elevated)',
                 border: `1px solid ${isSelected ? 'var(--d4-color-lime)' : 'transparent'}`,
                 borderRadius: 'var(--d4-radius-sm)',
                 cursor: 'pointer',
               }}
+              aria-expanded={isSelected}
             >
               {/* Row 1: names + r value */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '5px' }}>
@@ -607,7 +566,7 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
 
               {/* Row 2: compact stats with tooltips */}
               <div style={{ display: 'flex', gap: '12px', fontSize: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <span title="R² — share of variance explained (0–1). 0.50 means 50% of the movement is shared." style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
+                <span title="R² for the zero-lag linear fit (0–1). It does not establish causation." style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
                   R² <span style={{ color: 'var(--d4-text-primary)', fontFamily: 'monospace' }}>{c.r2.toFixed(2)}</span>
                 </span>
                 <span title="Spearman rank correlation — measures monotonic association (robust to outliers and non-linear monotonic relationships, but not arbitrary non-linear ones)." style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
@@ -640,10 +599,10 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
                       β <span style={{ color: 'var(--d4-text-primary)', fontFamily: 'monospace' }}>{c.slope.toFixed(3)}</span>
                     </span>
                     {c.lag !== 0 && (
-                      <span title={`Optimal lead/lag: ${c.lag > 0 ? c.labelA + ' leads ' + c.labelB : c.labelB + ' leads ' + c.labelA} by ${Math.abs(c.lag)} observation periods (1 period ≈ the sparser series' sampling frequency, typically 1 day). r at this lag = ${c.lagCorrelation.toFixed(3)}.`} style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
+                      <span title={`Strongest shifted association: ${c.lag > 0 ? c.labelA : c.labelB} is placed ${Math.abs(c.lag)} observation periods earlier. A period is one step on the sparser series; it is not necessarily one day. r at this lag = ${c.lagCorrelation.toFixed(3)}.`} style={{ color: 'var(--d4-text-muted)', cursor: 'help' }}>
                         lag <span style={{ color: '#ff9f1c', fontFamily: 'monospace' }}>{c.lag > 0 ? `+${c.lag}` : c.lag}</span>
                         <span style={{ color: 'var(--d4-text-dim)', marginLeft: '3px' }}>
-                          ({c.lag > 0 ? short(c.labelA, 10) : short(c.labelB, 10)} leads)
+                          ({c.lag > 0 ? short(c.labelA, 10) : short(c.labelB, 10)} earlier)
                         </span>
                       </span>
                     )}
@@ -658,9 +617,15 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
                       Period: {new Date(c.overlapStart).toISOString().slice(0, 10)} — {new Date(c.overlapEnd).toISOString().slice(0, 10)}
                     </span>
                   )}
+                  <span className="d4-text-dim" style={{ display: 'block', marginTop: '3px', fontSize: '10px' }}>
+                    Cadence: {c.observationPeriodMs > 0 ? `${(c.observationPeriodMs / 86_400_000).toFixed(2)} days/period` : 'irregular'}
+                    {' · '}LOCF-filled: {c.locfFillCount}/{c.n}
+                    {' · '}Dropped before alignment: {c.droppedCount}
+                    {' · '}Detrending: not applied
+                  </span>
                 </div>
               )}
-            </div>
+            </button>
           );
         })}
       </div>
@@ -670,6 +635,6 @@ export const CorrelationPanel: FunctionComponent<CorrelationPanelProps> = ({
         <span>{sortedCorrelations.length} pairs · LOCF alignment · sparser series as spine</span>
         <span>{correlations.filter(c => Math.abs(c.correlation) > 0.7).length} strong (|r| &gt; 0.7)</span>
       </div>
-    </div>
+    </section>
   );
 };

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'preact/compat';
 import { useState, useCallback, useMemo, useEffect, useRef } from 'preact/hooks';
 import { RotatingFour, LoadingFour } from '../../components/RotatingFour';
 import { useMainController } from './controller';
@@ -5,9 +6,15 @@ import { MultiSeriesCanvas } from './components/MultiSeriesCanvas';
 import { SeriesTable } from './components/SeriesTable';
 import { CorrelationPanel } from './components/CorrelationPanel';
 import { ApiKeyManager } from './components/ApiKeyManager';
-import { NetworkPanel } from '../../dash/NetworkPanel';
+import { ProvenancePanel } from './components/ProvenancePanel';
 import { getApiKey, type ApiKeyProvider } from '../../lib/api-keys';
 import { formatDate, formatValue } from './format';
+import { trackProductEvent } from '../../lib/product-analytics';
+
+const LazyNetworkPanel = lazy(async () => {
+  const module = await import('../../dash/NetworkPanel');
+  return { default: module.NetworkPanel };
+});
 
 const KEY_REQUIRED_PROVIDERS = new Set<string>(['noaa', 'epa', 'fred', 'bls', 'eia']);
 
@@ -27,47 +34,49 @@ function getSourceBadgeClass(source: string) {
 }
 
 type ExampleQuestion = { question: string; description: string; datasets: { id: string; label: string; provider: string; params: Record<string, unknown> }[] };
-const FREE_DEMO_COUNT = 4;
-
 function QuestionCard({
   question,
   getQuestionSources,
   runQuestion,
+  runSnapshot,
   previewQuestionSources,
   clearPreviewQuestionSources,
   isAnyLoading,
   loadingIds,
   loadedSeriesIds,
   missingKeyProviders,
-  isDemoActive,
+  snapshotAvailable,
 }: {
   question: ExampleQuestion;
   getQuestionSources: (q: ExampleQuestion) => { id: string; label: string; provider: string }[];
   runQuestion: (q: ExampleQuestion) => void;
+  runSnapshot: (q: ExampleQuestion) => void;
   previewQuestionSources: (q: ExampleQuestion) => void;
   clearPreviewQuestionSources: () => void;
   isAnyLoading: boolean;
   loadingIds: Set<string>;
   loadedSeriesIds: Set<string>;
   missingKeyProviders: Set<string>;
-  isDemoActive?: boolean;
+  snapshotAvailable: boolean;
 }) {
   const allSources = useMemo(() => getQuestionSources(question), [question, getQuestionSources]);
   const isCardLoading = allSources.some((s) => loadingIds.has(s.id));
-  const isCardDone = isDemoActive || (allSources.length > 0 && allSources.every((s) => loadedSeriesIds.has(s.id)));
+  const isCardDone = allSources.length > 0 && allSources.every((s) => loadedSeriesIds.has(s.id));
   const isDisabled = isAnyLoading && !isCardLoading;
 
+  const hasMissingKey = allSources.some(
+    (source) => KEY_REQUIRED_PROVIDERS.has(source.provider) && missingKeyProviders.has(source.provider),
+  );
+
   return (
-    <div
-      className="d4-card d4-card--interactive"
-      onClick={() => !isDisabled && !isCardLoading && runQuestion(question)}
+    <article
+      className="d4-card d4-question-card"
       onMouseEnter={() => previewQuestionSources(question)}
       onMouseLeave={() => clearPreviewQuestionSources()}
       style={{
         textAlign: 'left',
         display: 'flex',
         flexDirection: 'column',
-        cursor: isCardLoading ? 'wait' : isDisabled ? 'not-allowed' : 'pointer',
         opacity: isDisabled ? 0.45 : 1,
         borderColor: isCardDone ? 'var(--d4-color-lime)' : undefined,
         transition: 'opacity 0.2s, border-color 0.2s',
@@ -85,20 +94,45 @@ function QuestionCard({
               key={s.id}
               className={`d4-badge ${isDone ? 'd4-badge--success' : isLoading ? 'd4-badge--warning' : 'd4-badge--neutral'}`}
               style={{ opacity: needsKey && !isDone && !isLoading ? 0.5 : 1 }}
-              title={needsKey ? `Requires ${s.provider.toUpperCase()} API key — will use demo data` : undefined}
+              title={needsKey ? `Requires ${s.provider.toUpperCase()} API key for origin data` : undefined}
             >
               {isLoading ? '↻' : isDone ? '✓' : '○'} {s.label}
             </span>
           );
         })}
       </div>
-    </div>
+      <div className="d4-question-card__actions">
+        <button
+          type="button"
+          className="d4-btn d4-btn--sm d4-btn--primary"
+          disabled={isDisabled || isCardLoading || hasMissingKey}
+          onClick={() => {
+            trackProductEvent('comparison_started', { mode: 'archive' });
+            runQuestion(question);
+          }}
+        >
+          {isCardLoading ? 'Loading archive…' : hasMissingKey ? 'Origin key required' : 'Load archive data'}
+        </button>
+        <button
+          type="button"
+          className="d4-btn d4-btn--sm d4-btn--ghost"
+          disabled={isDisabled || isCardLoading || !snapshotAvailable}
+          onClick={() => {
+            trackProductEvent('comparison_started', { mode: 'snapshot' });
+            runSnapshot(question);
+          }}
+        >
+          {snapshotAvailable ? 'Use bundled snapshot' : 'Snapshot unavailable'}
+        </button>
+      </div>
+    </article>
   );
 }
 
 export function MainApp() {
   const {
     dataSources,
+    sourceMetadataById,
     exampleQuestions,
     getQuestionSources,
 
@@ -114,6 +148,7 @@ export function MainApp() {
     isDragOver,
     setDragOver,
     onDrop,
+    ingestFiles,
 
     loadingIds,
     currentQuery,
@@ -129,8 +164,8 @@ export function MainApp() {
     fourAnimKey,
     handleLogoClick,
     searchPlaceholder,
-    demoCycleTick,
     isDemo,
+    snapshotAvailable,
 
     peerStatus,
 
@@ -150,10 +185,25 @@ export function MainApp() {
   const isLoadingAny = loadingIds.size > 0;
 
   // Slide-out panel: null = closed, 'network' = monitor, 'log' = fetch log
-  const [panelView, setPanelView] = useState<'network' | 'log' | null>(null);
+  const [panelView, setPanelView] = useState<'network' | 'log' | 'settings' | null>(null);
+  const systemButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!panelView) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setPanelView(null);
+      systemButtonRef.current?.focus();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [panelView]);
 
   // Sources list: hide key-required sources by default
   const [showAllSources, setShowAllSources] = useState(false);
+  const querySectionRef = useRef<HTMLElement>(null);
+  const catalogSectionRef = useRef<HTMLElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Track API key config — incremented by ApiKeyManager when keys change
   const [keyVersion, setKeyVersion] = useState(0);
@@ -178,18 +228,20 @@ export function MainApp() {
     let collapsed = 0;
     for (const src of dataSources) {
       const isActive = series.some((s) => s.id === src.id);
+      const needsKey = KEY_REQUIRED_PROVIDERS.has(src.provider) && missingKeyProviders.has(src.provider);
+      const isFeatured = priority.length < 8 && src.supported && !needsKey;
       const isPriority =
         isActive ||
         loadingIds.has(src.id) ||
         (!isDemo && highlightedSourceIds.has(src.id)) ||
-        searchMatchIds.has(src.id);
+        searchMatchIds.has(src.id) ||
+        (!showAllSources && isFeatured);
       if (isPriority) {
         priority.push(src);
       } else if (!showAllSources) {
         collapsed++;
       } else {
         // showAllSources: include everything except unsupported/key-gated
-        const needsKey = KEY_REQUIRED_PROVIDERS.has(src.provider) && missingKeyProviders.has(src.provider);
         if (needsKey || !src.supported) collapsed++;
         else priority.push(src);
       }
@@ -225,6 +277,69 @@ export function MainApp() {
   const loadedSeriesIds = useMemo(() => new Set(series.map((s) => s.id)), [series]);
 
   const [emphasizedIds, setEmphasizedIds] = useState<Set<string> | null>(null);
+  const restoredUrlRef = useRef(false);
+
+  useEffect(() => {
+    if (restoredUrlRef.current || status.startsWith('Initializing')) return;
+    restoredUrlRef.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const ids = (params.get('series') ?? '').split(',').filter(Boolean).slice(0, 4);
+    const requestedView = params.get('view');
+    if (requestedView === 'chart' || requestedView === 'table') setViewMode(requestedView);
+    if (params.get('mode') === 'snapshot') {
+      const requestedIds = new Set(ids);
+      const question = exampleQuestions.find((candidate) => {
+        const candidateIds = getQuestionSources(candidate).map((source) => source.id);
+        return ids.length > 0 && ids.every((id) => candidateIds.includes(id));
+      });
+      if (question) {
+        void runQuestion(question, requestedIds, { autoplay: true });
+        return;
+      }
+    }
+    const sources = ids
+      .map((id) => dataSources.find((source) => source.id === id))
+      .filter((source): source is (typeof dataSources)[number] => Boolean(source?.supported));
+    if (sources.length > 0) {
+      const restored: typeof series = [];
+      void Promise.all(sources.map((source, index) => fetchSeries(
+        source,
+        index,
+        (entry) => restored.push(entry),
+      ))).then(() => {
+        if (restored.length > 0) setSeries(restored);
+      });
+    }
+  }, [
+    dataSources,
+    exampleQuestions,
+    fetchSeries,
+    getQuestionSources,
+    runQuestion,
+    series,
+    setSeries,
+    setViewMode,
+    status,
+  ]);
+
+  useEffect(() => {
+    if (!restoredUrlRef.current) return;
+    const url = new URL(window.location.href);
+    if (series.length > 0) {
+      url.searchParams.set('series', series.map((entry) => entry.id).join(','));
+      url.searchParams.set('view', viewMode);
+      if (series.every((entry) => entry.source === 'demo')) {
+        url.searchParams.set('mode', 'snapshot');
+      } else {
+        url.searchParams.delete('mode');
+      }
+    } else {
+      url.searchParams.delete('series');
+      url.searchParams.delete('view');
+      url.searchParams.delete('mode');
+    }
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [series, viewMode]);
 
   // Free-text search — live debounced handlers
   const handleSearchInput = useCallback((value: string) => {
@@ -269,15 +384,6 @@ export function MainApp() {
     setCarouselIndex(index);
   }, []);
 
-  // Sync carousel to demo cycle.
-  // demoCycleTick is monotonically increasing (1, 2, 3, ...). 0 = no tick yet.
-  // The question shown is (tick - 1) % 4 (same formula the controller uses).
-  useEffect(() => {
-    if (!isDemo || demoCycleTick === 0) return;
-    const showing = (demoCycleTick - 1) % FREE_DEMO_COUNT;
-    scrollToCard(showing);
-  }, [demoCycleTick, isDemo, scrollToCard]);
-
   // Stop demo on direct user interaction with the carousel track
   // (pointer/touch/wheel events only fire from real user input, never from scrollToCard)
   useEffect(() => {
@@ -310,54 +416,87 @@ export function MainApp() {
       className="d4-page"
       onDragEnter={() => setDragOver(true)}
       onDragLeave={() => setDragOver(false)}
-      onDrop={onDrop as any}
+      onDrop={(event) => void onDrop(event as unknown as DragEvent)}
       style={{
         border: isDragOver ? '3px dashed var(--d4-text-primary)' : 'none',
         transition: 'border 0.2s',
       }}
     >
       <div className="d4-container" style={{ paddingBottom: '80px' }}>
-        <header className="d4-flex d4-items-center d4-justify-between d4-gap-8" style={{ flexWrap: 'wrap' }}>
-          <div className="d4-flex d4-items-center d4-gap-6" style={{ flexWrap: 'wrap' }}>
-            <h1
-              className="d4-title"
+        <header className="d4-main-header">
+          <div>
+            <button
+              type="button"
+              className="d4-brand-button"
               onClick={handleLogoClick}
-              style={{ cursor: 'pointer', userSelect: 'none', display: 'flex', alignItems: 'center', gap: '2px' }}
-              title="Click 4 times within 4 seconds"
+              title="Open the D4DA project after four activations"
+              aria-label="D4DA historical data archive"
             >
               D<RotatingFour size={1} animKey={fourAnimKey} />DA
-            </h1>
-
-            <div className="d4-text-dim d4-mono" style={{ display: 'flex', alignItems: 'center', minWidth: '300px' }}>
+            </button>
+            <div className="d4-main-tagline" aria-label={`D4DA principle: ${displayedText}`}>
               <span className="d4-text-lime" style={{ marginRight: '6px' }}>$</span>
               <span className={taglineVisible ? '' : 'd4-main-glitch-out'}>{displayedText}</span>
-              <span className="d4-main-cursor" />
+              <span className="d4-main-cursor" aria-hidden="true" />
             </div>
           </div>
 
-          <div className="d4-flex d4-items-center d4-gap-6" style={{ flexWrap: 'wrap' }}>
-            <div className="d4-flex d4-items-center d4-gap-4">
-              <button
-                className="d4-btn d4-btn--sm d4-btn--ghost"
-                onClick={() => setPanelView(v => v === 'network' ? null : 'network')}
-                style={{ borderColor: panelView === 'network' ? 'var(--d4-color-lime)' : undefined }}
-              >
-                ☍ Network{(peerStatus.meshPeers || peerStatus.networkPeers) > 0
-                  ? ` · ${peerStatus.meshPeers || peerStatus.networkPeers} peer${(peerStatus.meshPeers || peerStatus.networkPeers) === 1 ? '' : 's'}`
-                  : ''}
-              </button>
-
-              <button
-                className="d4-btn d4-btn--sm d4-btn--ghost"
-                onClick={() => setPanelView(v => v === 'log' ? null : 'log')}
-                style={{ borderColor: panelView === 'log' ? 'var(--d4-color-lime)' : undefined }}
-              >
-                ☷ Log{fetchLog.length > 0 ? ` (${fetchLog.length})` : ''}
-              </button>
-            </div>
-
-          </div>
+          <button
+            ref={systemButtonRef}
+            className="d4-btn d4-btn--ghost"
+            onClick={() => setPanelView((view) => view ? null : 'network')}
+            aria-expanded={panelView !== null}
+            aria-controls="d4-system-panel"
+          >
+            System
+            {(peerStatus.meshPeers || peerStatus.networkPeers) > 0
+              ? ` · ${peerStatus.meshPeers || peerStatus.networkPeers} peers`
+              : ' · local'}
+          </button>
         </header>
+
+        <section className="d4-main-hero" aria-labelledby="d4-main-heading">
+          <p className="d4-main-eyebrow">Decentralized historical archive</p>
+          <h1 id="d4-main-heading">Verified historical data, aligned in your browser.</h1>
+          <p>
+            Explore durable time-series snapshots, compare observations across categories,
+            and export a content-addressed receipt. D4DA is an archive, not a real-time trading feed.
+          </p>
+          <div className="d4-main-hero__actions">
+            <button
+              type="button"
+              className="d4-btn d4-btn--primary"
+              onClick={() => catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              Explore archive
+            </button>
+            <button
+              type="button"
+              className="d4-btn"
+              onClick={() => querySectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              Compare series
+            </button>
+            <button
+              type="button"
+              className="d4-btn d4-btn--ghost"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Import local file
+            </button>
+            <input
+              ref={fileInputRef}
+              className="d4-visually-hidden"
+              type="file"
+              accept=".csv,.parquet"
+              onChange={(event) => {
+                const files = (event.currentTarget as HTMLInputElement).files;
+                if (files?.length) void ingestFiles(files);
+                (event.currentTarget as HTMLInputElement).value = '';
+              }}
+            />
+          </div>
+        </section>
 
         {notices.length > 0 && (
           <div className="d4-card" style={{ marginTop: 'var(--d4-space-8)' }}>
@@ -381,12 +520,13 @@ export function MainApp() {
           </div>
         ) : null}
 
-        <div className="d4-card" style={{ marginTop: 'var(--d4-space-10)' }}>
+        <section ref={querySectionRef} className="d4-card" style={{ marginTop: 'var(--d4-space-10)' }} aria-labelledby="query-heading">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--d4-space-6)' }}>
-            <div className="d4-section-title" style={{ margin: 0 }}>
-              <span className="d4-text-lime">$</span> query --correlate
+            <div id="query-heading">
+              <div className="d4-section-title" style={{ margin: 0 }}>Compare historical series</div>
+              <div className="d4-text-muted">Use the P2P/API archive path or an explicitly labeled bundled snapshot.</div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--d4-space-3)' }}>
+            <div className="d4-carousel__controls" style={{ display: 'flex', alignItems: 'center', gap: 'var(--d4-space-3)' }}>
               <span className="d4-text-muted d4-mono" style={{ fontSize: '11px', minWidth: '36px', textAlign: 'right' }}>
                 {carouselIndex + 1} / {sortedQuestions.length}
               </span>
@@ -405,8 +545,10 @@ export function MainApp() {
             </div>
           </div>
 
-          <form onSubmit={handleSearchSubmit} style={{ marginBottom: 'var(--d4-space-6)' }}>
+          <form onSubmit={handleSearchSubmit} style={{ marginBottom: 'var(--d4-space-6)' }} role="search">
+            <label className="d4-visually-hidden" for="dataset-search">Search the historical data catalog</label>
             <input
+              id="dataset-search"
               className="d4-input"
               type="text"
               placeholder={searchPlaceholder}
@@ -454,30 +596,30 @@ export function MainApp() {
             className="d4-carousel__track"
             onScroll={handleCarouselScroll}
           >
-            {sortedQuestions.map((q, i) => (
+            {sortedQuestions.map((q) => (
               <div key={q.question} className="d4-carousel__item">
                 <QuestionCard
                   question={q}
                   getQuestionSources={getQuestionSources}
                   runQuestion={(question) => runQuestion(question)}
+                  runSnapshot={(question) => runQuestion(question, undefined, { autoplay: true })}
                   previewQuestionSources={previewQuestionSources}
                   clearPreviewQuestionSources={clearPreviewQuestionSources}
                   isAnyLoading={isLoadingAny}
                   loadingIds={loadingIds}
                   loadedSeriesIds={loadedSeriesIds}
                   missingKeyProviders={missingKeyProviders}
-                  isDemoActive={isDemo && demoCycleTick > 0 && i === (demoCycleTick - 1) % FREE_DEMO_COUNT}
+                  snapshotAvailable={snapshotAvailable}
                 />
               </div>
             ))}
           </div>
 
-          <div className="d4-carousel__dots" role="tablist" aria-label="Query cards">
+          <div className="d4-carousel__dots" aria-label="Query cards">
             {sortedQuestions.map((_, i) => (
               <button
                 key={i}
-                role="tab"
-                aria-selected={i === carouselIndex}
+                aria-current={i === carouselIndex ? 'true' : undefined}
                 aria-label={`Card ${i + 1}`}
                 className={`d4-carousel__dot${i === carouselIndex ? ' d4-carousel__dot--active' : ''}`}
                 onClick={() => { stopDemo(); scrollToCard(i); }}
@@ -485,22 +627,25 @@ export function MainApp() {
             ))}
           </div>
 
-          <div
-            className="d4-section-title"
-            style={{ marginTop: 'var(--d4-space-10)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: collapsedCount > 0 ? 'pointer' : 'default', userSelect: 'none' }}
-            onClick={() => collapsedCount > 0 && setShowAllSources((v) => !v)}
-          >
-            <span>
-              <span className="d4-text-lime">$</span> sources --add
-            </span>
+          <section ref={catalogSectionRef} className="d4-catalog" aria-labelledby="catalog-heading">
+            <div className="d4-catalog__header">
+              <div>
+                <h2 id="catalog-heading">Historical data catalog</h2>
+                <p>Origin availability, category, route, and licensing remain visible with every result.</p>
+              </div>
             {collapsedCount > 0 && (
-              <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>
+              <button
+                type="button"
+                className="d4-btn d4-btn--sm d4-btn--ghost"
+                onClick={() => setShowAllSources((value) => !value)}
+                aria-expanded={showAllSources}
+              >
                 {showAllSources ? '▲ collapse' : '▼ show all'}
-              </span>
+              </button>
             )}
-          </div>
+            </div>
 
-          <div className="d4-flex" style={{ flexWrap: 'wrap', gap: 'var(--d4-space-4)', minHeight: '2rem' }}>
+          <div className="d4-catalog__grid">
             {prioritySources.map((src) => {
               const isActive = series.some((s) => s.id === src.id);
               const isLoading = loadingIds.has(src.id);
@@ -523,7 +668,13 @@ export function MainApp() {
                   onClick={() => {
                     if (disabled) return;
                     if (isActive) setSeries((prev) => prev.filter((s) => s.id !== src.id));
-                    else fetchSeries(src);
+                    else {
+                      trackProductEvent('catalog_source_selected', {
+                        series_id: src.id,
+                        provider: src.provider,
+                      });
+                      fetchSeries(src);
+                    }
                   }}
                   disabled={disabled}
                   title={titleParts.join(' | ')}
@@ -542,6 +693,9 @@ export function MainApp() {
                   <span>
                     {src.supported ? '' : '☡ '}
                     {src.label}
+                  </span>
+                  <span className="d4-catalog__meta">
+                    {src.category ?? 'other'} · {src.provider}
                   </span>
                   {activeSeries && (
                     <span className={getSourceBadgeClass(activeSeries.source)}>
@@ -562,9 +716,8 @@ export function MainApp() {
               );
             })}
           </div>
-
-          <ApiKeyManager onKeysChange={() => setKeyVersion((v) => v + 1)} />
-        </div>
+          </section>
+        </section>
 
         <div className="d4-card" style={{ marginTop: 'var(--d4-space-10)' }}>
           {/* Always-mounted width probe — ResizeObserver must attach at mount, not after series load */}
@@ -574,7 +727,7 @@ export function MainApp() {
               <div className="d4-flex d4-justify-between" style={{ flexWrap: 'wrap', gap: 'var(--d4-space-6)' }}>
                 <div className="d4-flex" style={{ flexWrap: 'wrap', gap: 'var(--d4-space-4)' }}>
                   {series.map((s) => (
-                    <div key={s.id} className="d4-card d4-card--elevated" style={{ padding: 'var(--d4-space-6)', minWidth: '220px', borderLeft: `3px solid ${s.color}`, opacity: emphasizedIds && emphasizedIds.size > 0 && !emphasizedIds.has(s.id) ? 0.3 : 1, transition: 'opacity 0.15s' }}>
+                    <div key={s.id} className="d4-card d4-card--elevated d4-series-card" style={{ borderLeft: `3px solid ${s.color}`, opacity: emphasizedIds && emphasizedIds.size > 0 && !emphasizedIds.has(s.id) ? 0.3 : 1 }}>
                       <div className="d4-flex d4-justify-between d4-items-center">
                         <span style={{ color: s.color, fontWeight: 700 }}>{s.label}</span>
                         <button className="d4-btn d4-btn--sm d4-btn--ghost" onClick={() => setSeries((prev) => prev.filter((x) => x.id !== s.id))} title="Remove">
@@ -607,6 +760,12 @@ export function MainApp() {
                           {s.note}
                         </div>
                       )}
+                      {s.source === 'demo' && (
+                        <div className="d4-demo-disclosure" role="note">
+                          Example snapshot. It was not retrieved from the origin during this run.
+                        </div>
+                      )}
+                      <ProvenancePanel series={s} metadata={sourceMetadataById.get(s.id)} />
                     </div>
                   ))}
                 </div>
@@ -615,12 +774,14 @@ export function MainApp() {
                   <button
                     className={`d4-btn d4-btn--sm ${viewMode === 'chart' ? 'd4-btn--primary' : ''}`}
                     onClick={() => setViewMode('chart')}
+                    aria-pressed={viewMode === 'chart'}
                   >
                     Chart
                   </button>
                   <button
                     className={`d4-btn d4-btn--sm ${viewMode === 'table' ? 'd4-btn--primary' : ''}`}
                     onClick={() => setViewMode('table')}
+                    aria-pressed={viewMode === 'table'}
                   >
                     Table
                   </button>
@@ -663,9 +824,6 @@ export function MainApp() {
                 <div style={{ marginTop: 'var(--d4-space-10)' }}>
                   <CorrelationPanel
                     series={series}
-                    onSelectPair={(a, b) => {
-                      console.log('[Correlation] Selected pair:', a, b);
-                    }}
                     onHoverPair={(a, b) => setEmphasizedIds(a && b ? new Set([a, b]) : null)}
                   />
                 </div>
@@ -676,25 +834,55 @@ export function MainApp() {
               <LoadingFour label={`Fetching ${currentQuery}...`} size={2} />
             </div>
           ) : (
-            <LoadingFour label="Click a query above to fetch data" size={2} />
+            <div className="d4-empty-state">
+              <RotatingFour size={2} animKey={fourAnimKey} />
+              <h2>Start with evidence you can inspect.</h2>
+              <p>
+                Fetch historical observations from their origins, or load a bundled example
+                snapshot with an explicit demo label. Every loaded series can export a receipt.
+              </p>
+              <div className="d4-main-hero__actions">
+                <button
+                  type="button"
+                  className="d4-btn d4-btn--primary"
+                  disabled={!snapshotAvailable}
+                  onClick={() => runQuestion(sortedQuestions[0]!, undefined, { autoplay: true })}
+                >
+                  {snapshotAvailable ? 'Load bundled example snapshot' : 'Bundled snapshot unavailable'}
+                </button>
+                <button
+                  type="button"
+                  className="d4-btn"
+                  onClick={() => catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
+                >
+                  Browse origin sources
+                </button>
+              </div>
+            </div>
           )}
         </div>
       </div>
 
-      <div className="d4-main-sticky-bottom">
-        Drag-and-drop a <code className="d4-text-cyan">.csv</code> / <code className="d4-text-cyan">.parquet</code> file to ingest locally.
-        <span style={{ margin: '0 12px', color: 'var(--d4-border-default)' }}>|</span>
-        Check <a href="/bench/" className="d4-text-success">benchmarks</a>
-      </div>
+      <footer className="d4-main-footer">
+        <span>Drop a <code className="d4-text-cyan">.csv</code> or <code className="d4-text-cyan">.parquet</code> file anywhere to ingest locally.</span>
+        <span>Historical archive · local-first analysis · content-addressed receipts</span>
+      </footer>
 
       {/* Slide-out panel (Network / Log) */}
       {panelView && (
         <div
+          aria-hidden="true"
           style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(0,0,0,0.5)' }}
           onClick={() => setPanelView(null)}
         />
       )}
       <div
+        id="d4-system-panel"
+        role="dialog"
+        aria-modal={panelView ? 'true' : undefined}
+        aria-label="System tools"
+        aria-hidden={panelView === null}
+        inert={panelView === null}
         style={{
           position: 'fixed',
           top: 0,
@@ -729,6 +917,13 @@ export function MainApp() {
             >
               ☷ Log{fetchLog.length > 0 ? ` (${fetchLog.length})` : ''}
             </button>
+            <button
+              className={`d4-tab ${panelView === 'settings' ? 'd4-tab--active' : ''}`}
+              onClick={() => setPanelView('settings')}
+              style={{ fontSize: 'var(--d4-text-sm)', padding: 'var(--d4-space-4) var(--d4-space-8)' }}
+            >
+              Settings
+            </button>
             <div style={{ flex: 1 }} />
             <button
               className="d4-btn d4-btn--sm d4-btn--ghost"
@@ -744,7 +939,24 @@ export function MainApp() {
         {/* Network Monitor */}
         {panelView === 'network' && (
           <div style={{ flex: 1, overflow: 'hidden' }}>
-            <NetworkPanel />
+            <Suspense fallback={<LoadingFour label="Loading network monitor…" size={1} />}>
+              <LazyNetworkPanel />
+            </Suspense>
+          </div>
+        )}
+
+        {panelView === 'settings' && (
+          <div style={{ flex: 1, overflow: 'auto', padding: 'var(--d4-space-8)' }}>
+            <h2 style={{ color: 'var(--d4-text-primary)', fontSize: 'var(--d4-text-xl)', marginBottom: 'var(--d4-space-4)' }}>
+              Origin access
+            </h2>
+            <p className="d4-text-muted" style={{ marginBottom: 'var(--d4-space-8)' }}>
+              Keys stay in this browser and are used only when you request an origin that requires one.
+            </p>
+            <ApiKeyManager onKeysChange={() => setKeyVersion((value) => value + 1)} />
+            <div style={{ marginTop: 'var(--d4-space-12)' }}>
+              <a href="/bench/">Open local benchmarks</a>
+            </div>
           </div>
         )}
 

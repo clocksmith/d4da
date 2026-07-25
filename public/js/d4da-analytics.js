@@ -185,6 +185,15 @@ window.addEventListener("d4da:nodechange", function (event) {
   });
 });
 
+window.addEventListener("d4da:productevent", function (event) {
+  const detail = event.detail || {};
+  if (!detail.action) return;
+  track("product_action", {
+    ...detail,
+    page_path: window.location.pathname,
+  });
+});
+
 document.addEventListener("click", function (event) {
   const el = event.target instanceof Element ? event.target : null;
   if (!el) return;

@@ -310,6 +310,8 @@ export const MultiSeriesCanvas: FunctionComponent<{
   return (
     <canvas
       ref={canvasRef}
+      role="img"
+      aria-label={`Historical time-series chart for ${series.map((entry) => entry.label).join(', ')}. Use the Table view for accessible values.`}
       width={width}
       height={height}
       style={{
@@ -320,6 +322,8 @@ export const MultiSeriesCanvas: FunctionComponent<{
       }}
       onMouseMove={handleMouseMove as any}
       onMouseLeave={handleMouseLeave}
-    />
+    >
+      Historical time-series chart. Use the Table view for accessible values.
+    </canvas>
   );
 };

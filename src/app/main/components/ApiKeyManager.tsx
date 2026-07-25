@@ -3,7 +3,8 @@
  *
  * Lets users enter free-tier API keys for sources that require registration.
  * Keys are persisted in localStorage and passed to fetchers at fetch time.
- * Without keys these sources fall back to demo data.
+ * Without keys, origin requests stay unavailable until the user explicitly
+ * chooses a bundled example snapshot.
  */
 
 import type { FunctionComponent } from 'preact';

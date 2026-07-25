@@ -67,17 +67,17 @@
   /* ==========================================================================
      Typography - Font Sizes
      ========================================================================== */
-  --d4-text-xs: 10px;
-  --d4-text-sm: 11px;
-  --d4-text-base: 12px;
-  --d4-text-md: 13px;
-  --d4-text-lg: 14px;
-  --d4-text-xl: 16px;
-  --d4-text-2xl: 18px;
-  --d4-text-3xl: 20px;
-  --d4-text-4xl: 24px;
-  --d4-text-5xl: 28px;
-  --d4-text-6xl: 32px;
+  --d4-text-xs: 11px;
+  --d4-text-sm: 12px;
+  --d4-text-base: 13px;
+  --d4-text-md: 15px;
+  --d4-text-lg: 16px;
+  --d4-text-xl: 18px;
+  --d4-text-2xl: 20px;
+  --d4-text-3xl: 24px;
+  --d4-text-4xl: 28px;
+  --d4-text-5xl: 32px;
+  --d4-text-6xl: 38px;
 
   /* ==========================================================================
      Typography - Font Weights
