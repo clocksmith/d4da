@@ -7,14 +7,14 @@
     {
       "artifactId": "runtime.embed.default_manifest",
       "path": "assets/models/google-embeddinggemma-300m-q4k-ehf16-af32/manifest.json",
-      "sha256": "0f3282e68f4ddbed00ae4fbf1e70d09e77c7445e1fcfe8d7fab27d4b6e05bfd0",
+      "sha256": "e4774b095acbc9bc3425c1491b69afe2071c722554b84b5e76f8e29d8159c52d",
       "class": "runtime-model",
       "role": "default query embedding Doppler manifest"
     },
     {
       "artifactId": "runtime.embed.alias_manifest",
       "path": "assets/models/embeddinggemma-300m/manifest.json",
-      "sha256": "0f3282e68f4ddbed00ae4fbf1e70d09e77c7445e1fcfe8d7fab27d4b6e05bfd0",
+      "sha256": "e4774b095acbc9bc3425c1491b69afe2071c722554b84b5e76f8e29d8159c52d",
       "class": "runtime-model",
       "role": "embed model compatibility alias manifest"
     },

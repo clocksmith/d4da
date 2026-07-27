@@ -158,7 +158,7 @@ export const DREAM_DEFAULT_PIPELINE_CONFIG = deepFreeze({
           runtimeKind: "doppler_embedding_prefill",
           modelBasePath: "assets/models/google-embeddinggemma-300m-q4k-ehf16-af32",
           manifestPath: "assets/models/google-embeddinggemma-300m-q4k-ehf16-af32/manifest.json",
-          runtimeBaseUrlTemplate: "https://huggingface.co/Clocksmith/rdrr/resolve/95f0b29ec73dea70394c6bcfa8407bc6796df6c9/models/{modelId}",
+          runtimeBaseUrlTemplate: "https://huggingface.co/clocksmith/rdrr/resolve/a387fc42915f894df4548bf2dc2e4c3dbf564c25/models/{modelId}",
           availability: "download-on-demand",
           requiredForDefaultRun: true
         },

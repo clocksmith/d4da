@@ -16,16 +16,16 @@
       },
       {
         "kind": "doppler_curated_repo",
-        "absolutePathHint": "../../models/google-embeddinggemma-300m-q4k-ehf16-af32",
-        "rationale": "Sibling repo checkout: when the doppler models repo is cloned next to dream/, this path materializes the artifact locally and the symlink resolves."
+        "absolutePathHint": "../../doppler/models/local/google-embeddinggemma-300m-q4k-ehf16-af32",
+        "rationale": "Sibling repo checkout: scripts/serve-dream.js serves the curated artifact from doppler/models/local, or from DREAM_DOPPLER_MODELS_DIR when explicitly configured."
       }
     ]
   },
   "expectedFiles": [
     {
       "filename": "manifest.json",
-      "expectedSha256": "0f3282e68f4ddbed00ae4fbf1e70d09e77c7445e1fcfe8d7fab27d4b6e05bfd0",
-      "expectedSizeBytes": 95027,
+      "expectedSha256": "e4774b095acbc9bc3425c1491b69afe2071c722554b84b5e76f8e29d8159c52d",
+      "expectedSizeBytes": 130156,
       "kind": "manifest"
     }
   ],

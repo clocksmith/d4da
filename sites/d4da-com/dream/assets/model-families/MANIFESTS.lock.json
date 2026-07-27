@@ -42,7 +42,7 @@
       "familyId": "query-embedding",
       "version": "v0",
       "path": "assets/model-families/query-embedding/v0/manifest.lock.json",
-      "sha256": "55dcee431e9b5c7e9756daff3fd3dd2032c0f1d2d7cab65cd9a2b023175967ce"
+      "sha256": "8c74434b5f4a0b5051fc24c8e3c73e681c1ad9100cf40b1e4fb53c49b3cee625"
     },
     {
       "familyId": "synthesis-mixer",

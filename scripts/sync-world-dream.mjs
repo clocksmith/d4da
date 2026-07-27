@@ -20,7 +20,7 @@ const plasmaTargetRoot = path.resolve(dreamTargetRoot, 'vendor/plasma');
 
 const DREAM_EMBED_LOCAL_RUNTIME_TEMPLATE = 'runtimeBaseUrlTemplate: "{origin}/doppler/models/local/{modelId}",';
 const D4DA_EMBED_HF_RUNTIME_TEMPLATE =
-  'runtimeBaseUrlTemplate: "https://huggingface.co/Clocksmith/rdrr/resolve/95f0b29ec73dea70394c6bcfa8407bc6796df6c9/models/{modelId}",';
+  'runtimeBaseUrlTemplate: "https://huggingface.co/clocksmith/rdrr/resolve/a387fc42915f894df4548bf2dc2e4c3dbf564c25/models/{modelId}",';
 const DREAM_MODEL_URL_PATH_DEFAULT = 'ui.modelUrl.value = new URL(DEFAULT_EMBED_MODEL_URL).pathname;';
 const D4DA_MODEL_URL_HREF_DEFAULT = 'ui.modelUrl.value = new URL(DEFAULT_EMBED_MODEL_URL).href;';
 const DREAM_TRAINING_MODE_SERVER_AVAILABLE = `function serverAvailable() {
