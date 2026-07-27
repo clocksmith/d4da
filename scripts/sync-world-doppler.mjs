@@ -102,7 +102,22 @@ function syncTextFileWithReplacements(sourceRoot, targetBase, sourceRelative, ta
   console.log(`synced ${sourceRelative} -> ${path.relative(repoRoot, targetPath)} (rewritten)`);
 }
 
-function buildTrackedContentDigest(sourceRoot, sourceRelatives) {
+function sanitizePublishedPaths(targetPath) {
+  execFileSync(
+    process.execPath,
+    [
+      path.resolve(repoRoot, 'scripts/check-publication-hygiene.mjs'),
+      targetPath,
+      '--write',
+    ],
+    {
+      cwd: repoRoot,
+      stdio: 'inherit',
+    },
+  );
+}
+
+function buildTrackedContentHash(sourceRoot, sourceRelatives) {
   const trackedFiles = execFileSync(
     'git',
     ['-C', sourceRoot, 'ls-files', '-z', '--', ...sourceRelatives],
@@ -118,7 +133,7 @@ function buildTrackedContentDigest(sourceRoot, sourceRelatives) {
       : readFileSync(sourceFile));
     hash.update('\0');
   }
-  return hash.digest('hex').slice(0, 12);
+  return hash.digest('hex');
 }
 
 const WORLD_DEMO_HTML_REPLACEMENTS = [
@@ -195,14 +210,10 @@ async function fetchWithRetry(request) {
 `;
 
 function buildWorldDemoServiceWorkerReplacements() {
-  const shellDigest = buildTrackedContentDigest(dopplerRoot, ['demo', 'src']);
   return [
-    [
-      /const CACHE_NAME = 'doppler-demo-shell-v\d+';/g,
-      `const CACHE_NAME = 'doppler-world-shell-${shellDigest}';`,
-    ],
     ['/demo/', '/doppler/demo/'],
     ['/src/', '/doppler/src/'],
+    ['doppler-demo-shell-', 'doppler-world-shell-'],
     [
       'async function networkFirstNavigation(request) {',
       `${WORLD_DEMO_SW_RETRY_HELPER}\nasync function networkFirstNavigation(request) {`,
@@ -212,20 +223,21 @@ function buildWorldDemoServiceWorkerReplacements() {
   ];
 }
 
-const WORLD_DEMO_MODELS_REPLACEMENTS = [
-  ["new URL('/models/catalog.json', window.location.origin)", "new URL('/doppler/models/catalog.json', window.location.origin)"],
-  ["new URL(`/models/local/${encodeURIComponent(modelId.trim())}`, normalizedOrigin)", "new URL(`/doppler/models/local/${encodeURIComponent(modelId.trim())}`, normalizedOrigin)"],
-  [
-    'const localBaseUrls = await resolveLocalCatalogSourceMap(models, fetch, origin);',
-    'const localBaseUrls = new Map();',
-  ],
-];
-
-const WORLD_DEMO_CORE_REPLACEMENTS = [
-  ["new URL('/models/catalog.json', window.location.origin)", "new URL('/doppler/models/catalog.json', window.location.origin)"],
-  ["new URL('/src/experimental/training/workload-packs/registry.json', window.location.origin)", "new URL('/doppler/src/experimental/training/workload-packs/registry.json', window.location.origin)"],
-  ["normalizedPath.startsWith('/models/local/')", "normalizedPath.startsWith('/doppler/models/local/')"],
-];
+function buildWorldDemoShellManifestReplacements() {
+  const shellHash = buildTrackedContentHash(dopplerRoot, ['demo', 'src']);
+  return [
+    [
+      /export const SHELL_MANIFEST_DIGEST = 'sha256:[0-9a-f]+';/g,
+      `export const SHELL_MANIFEST_DIGEST = 'sha256:${shellHash}';`,
+    ],
+    [
+      /export const CACHE_NAME = 'doppler-demo-shell-[0-9a-f]+';/g,
+      `export const CACHE_NAME = 'doppler-world-shell-${shellHash.slice(0, 16)}';`,
+    ],
+    ['/demo/', '/doppler/demo/'],
+    ['/src/', '/doppler/src/'],
+  ];
+}
 
 function main() {
   ensureExists(dopplerRoot);
@@ -247,9 +259,15 @@ function main() {
     'demo/sw.js',
     buildWorldDemoServiceWorkerReplacements(),
   );
+  syncTextFileWithReplacements(
+    dopplerRoot,
+    dopplerTargetRoot,
+    'demo/generated-shell-manifest.js',
+    'demo/generated-shell-manifest.js',
+    buildWorldDemoShellManifestReplacements(),
+  );
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa-manifest.json', 'demo/pwa-manifest.json', WORLD_DEMO_PWA_REPLACEMENTS);
-  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/models.js', 'demo/models.js', WORLD_DEMO_MODELS_REPLACEMENTS);
-  syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/demo-core.js', 'demo/demo-core.js', WORLD_DEMO_CORE_REPLACEMENTS);
+  syncFile(dopplerRoot, dopplerTargetRoot, 'demo/models.js', 'demo/models.js');
   syncFile(dopplerRoot, dopplerTargetRoot, 'models/catalog.json', 'models/catalog.json');
   syncFile(dopplerRoot, dopplerTargetRoot, 'LICENSE', 'LICENSE');
   syncFile(dopplerRoot, dopplerTargetRoot, 'NOTICE', 'NOTICE');
@@ -258,6 +276,8 @@ function main() {
   syncFile(doeRoot, doeTargetRoot, 'fawn-heavy-particles.html', 'fawn-heavy-particles.html');
   syncFile(doeRoot, doeTargetRoot, 'fawn-magnetic-fluids.html', 'fawn-magnetic-fluids.html');
   syncFile(doeRoot, doeTargetRoot, 'fawn-prismatic-fluids.html', 'fawn-prismatic-fluids.html');
+
+  sanitizePublishedPaths(dopplerTargetRoot);
 }
 
 main();

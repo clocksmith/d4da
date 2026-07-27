@@ -14,10 +14,21 @@ import {
   createHttpArtifactStorageContext,
   createNodeFileArtifactStorageContext,
 } from '../../storage/artifact-storage-context.js';
+import {
+  ensureModelCachedSource,
+  loadPersistentModelSource,
+} from '../../storage/model-cache.js';
+import { deleteModel } from '../../storage/shard-manager.js';
+import {
+  listRegisteredModels,
+  registerModel,
+  removeRegisteredModel,
+} from '../../storage/registry.js';
 import { isNodeRuntime } from '../../utils/runtime-env.js';
 import { resolveManifestGpuResidentEmbeddingLimitError } from '../../loader/embedding-limit-preflight.js';
 import { createDopplerLoader } from '../../loader/doppler-loader.js';
 import { initDevice } from '../../gpu/device.js';
+import { createScopedModelSession } from './scoped-session.js';
 
 function emitLoadProgress(callback, phase, percent, message) {
   if (typeof callback !== 'function') return;
@@ -32,11 +43,78 @@ function assertDopplerOptions(options, apiName) {
     options.runtimeConfig !== undefined
     || options.runtimeProfile !== undefined
     || options.runtimeConfigUrl !== undefined
+    || options.cache !== undefined
   ) {
     throw new Error(
       `${apiName} does not accept load-affecting options. Use doppler.load(model, options) instead.`
     );
   }
+}
+
+function assertPersistentCacheMode(cache) {
+  if (cache === undefined || cache === false || cache === 'opfs') {
+    if (cache === 'opfs' && isNodeRuntime()) {
+      throw new Error('doppler.load options.cache="opfs" is browser-only.');
+    }
+    return;
+  }
+  throw new Error('doppler.load options.cache must be false or "opfs".');
+}
+
+function emitPersistentCacheProgress(callback, event) {
+  const percent = Number.isFinite(event?.percent)
+    ? Math.max(0, Math.min(100, Number(event.percent)))
+    : 0;
+  emitLoadProgress(
+    callback,
+    'cache',
+    15 + Math.round(percent * 0.1),
+    event?.message || 'Preparing persistent model cache'
+  );
+}
+
+export async function resolvePersistentBrowserLoadSource(
+  loadSource,
+  cache,
+  onProgress = null,
+  cacheSource = ensureModelCachedSource
+) {
+  assertPersistentCacheMode(cache);
+  if (cache !== 'opfs') {
+    return loadSource;
+  }
+  if (isNodeRuntime()) {
+    throw new Error('doppler.load options.cache="opfs" is browser-only.');
+  }
+  const storageBaseUrl = loadSource?.storageBaseUrl ?? loadSource?.baseUrl;
+  const storageManifest = loadSource?.storageManifest ?? loadSource?.manifest;
+  const storageManifestText = loadSource?.storageManifestText
+    ?? (storageManifest ? JSON.stringify(storageManifest) : null);
+  const storageModelId = storageManifest?.modelId;
+  if (!storageBaseUrl || !storageManifest || !storageManifestText || !storageModelId) {
+    throw new Error(
+      'doppler.load options.cache="opfs" requires a URL-backed artifact with a manifest modelId.'
+    );
+  }
+  const expectedManifestHash = await sha256ManifestText(storageManifestText);
+  const cached = await cacheSource(
+    storageModelId,
+    storageBaseUrl,
+    (event) => emitPersistentCacheProgress(onProgress, event),
+    { expectedManifestHash }
+  );
+  return {
+    ...loadSource,
+    storageContext: cached.storageContext,
+    storage: cached.storageContext,
+    persistentCache: {
+      backend: cached.storageBackend,
+      state: cached.cacheState,
+      fromCache: cached.fromCache,
+      manifestHash: cached.manifestHash,
+      totalBytes: cached.totalBytes,
+    },
+  };
 }
 
 async function resolveCachedNodeQuickstartSource(resolved, manifestPayload, onProgress) {
@@ -91,6 +169,7 @@ export function createDopplerRuntimeService({
   }
 
   async function load(model, options = {}) {
+    assertPersistentCacheMode(options.cache);
     const { userProgress, pipelineProgress } = resolveLoadProgressHandlers(options, defaultLoadProgressLogger);
 
     emitLoadProgress(userProgress, 'resolve', 5, 'Resolving model');
@@ -98,7 +177,16 @@ export function createDopplerRuntimeService({
     await ensureWebGPUAvailable();
 
     emitLoadProgress(userProgress, 'manifest', 15, 'Fetching manifest');
-    const manifestPayload = resolved.manifest
+    const persistentSource = options.cache === 'opfs' && !isNodeRuntime()
+      ? await loadPersistentModelSource(resolved.modelId)
+      : null;
+    const manifestPayload = persistentSource
+      ? {
+        text: persistentSource.manifestText,
+        manifest: persistentSource.manifest,
+        manifestHash: persistentSource.manifestHash,
+      }
+      : resolved.manifest
       ? await (async () => {
         const text = resolved.manifestText ?? JSON.stringify(resolved.manifest);
         const manifestHash = await sha256ManifestText(text);
@@ -110,7 +198,21 @@ export function createDopplerRuntimeService({
         return { text, manifest: resolved.manifest, manifestHash };
       })()
       : await fetchManifestPayloadFromBaseUrl(resolved.baseUrl);
-    const resolvedArtifactSource = await resolveManifestArtifactSource(resolved, manifestPayload);
+    const resolvedArtifactSource = persistentSource
+      ? {
+        ...resolved,
+        manifest: persistentSource.manifest,
+        manifestText: persistentSource.manifestText,
+        storageContext: persistentSource.storageContext,
+        persistentCache: {
+          backend: 'opfs',
+          state: 'verified-hit',
+          fromCache: true,
+          manifestHash: persistentSource.manifestHash,
+          totalBytes: persistentSource.totalBytes,
+        },
+      }
+      : await resolveManifestArtifactSource(resolved, manifestPayload);
     await initDevice();
     const embeddingLimitError = resolveManifestGpuResidentEmbeddingLimitError(
       resolvedArtifactSource.manifest,
@@ -129,7 +231,18 @@ export function createDopplerRuntimeService({
         userProgress
       )
       : null;
-    const loadSource = cachedResolved ?? resolvedArtifactSource;
+    const loadSource = await resolvePersistentBrowserLoadSource(
+      cachedResolved ?? resolvedArtifactSource,
+      persistentSource ? false : options.cache,
+      userProgress
+    );
+    if (options.cache === 'opfs' && !isNodeRuntime()) {
+      await registerModel({
+        modelId: resolved.modelId,
+        manifestHash: manifestPayload.manifestHash,
+        backend: 'opfs',
+      });
+    }
     const nodeStorageContext = await resolveNodeArtifactStorageContext(loadSource);
     const storageContext = nodeStorageContext ?? resolveArtifactStorageContext(loadSource);
     await storageContext?.preflight?.();
@@ -139,26 +252,37 @@ export function createDopplerRuntimeService({
       ? createDopplerLoader(options.runtimeConfig?.loading)
       : null;
     emitLoadProgress(userProgress, 'load', 25, 'Loading weights');
-    const pipeline = await createPipeline(loadSource.manifest, {
-      baseUrl: effectiveBaseUrl ?? undefined,
-      storage: storageContext ?? undefined,
-      runtimeConfig: options.runtimeConfig,
-      loader: isolatedLoader ?? undefined,
-      ownsLoader: Boolean(isolatedLoader),
-      onProgress: pipelineProgress
-        ? (progress) => emitLoadProgress(
-          pipelineProgress,
-          'load',
-          Math.max(25, Math.min(99, Math.round(progress.percent))),
-          progress.message || 'Loading weights'
-        )
-        : undefined,
-    });
+    let pipeline;
+    try {
+      pipeline = await createPipeline(loadSource.manifest, {
+        baseUrl: effectiveBaseUrl ?? undefined,
+        storage: storageContext ?? undefined,
+        runtimeConfig: options.runtimeConfig,
+        loader: isolatedLoader ?? undefined,
+        ownsLoader: Boolean(isolatedLoader),
+        onProgress: pipelineProgress
+          ? (progress) => emitLoadProgress(
+            pipelineProgress,
+            'load',
+            Math.max(25, Math.min(99, Math.round(progress.percent))),
+            progress.message || 'Loading weights'
+          )
+          : undefined,
+      });
+    } catch (error) {
+      try {
+        await storageContext?.close?.();
+      } catch {
+        // Preserve the original pipeline construction error.
+      }
+      throw error;
+    }
 
     emitLoadProgress(userProgress, 'ready', 100, 'Model ready');
     return createModelHandle(pipeline, {
       ...resolved,
       manifestHash: manifestPayload.manifestHash,
+      persistentCache: loadSource.persistentCache ?? null,
     });
   }
 
@@ -185,6 +309,31 @@ export function createDopplerRuntimeService({
     return inFlightLoadCache.get(cacheKey);
   }
 
+  async function open(model, options = {}) {
+    return createScopedModelSession(await load(model, options));
+  }
+
+  async function generate(model, input, options = {}) {
+    const {
+      cache,
+      isolatedLoader,
+      onProgress,
+      runtimeConfig,
+      ...generationOptions
+    } = options;
+    const session = await open(model, {
+      cache,
+      isolatedLoader,
+      onProgress,
+      runtimeConfig,
+    });
+    try {
+      return await session.generate(input, generationOptions);
+    } finally {
+      await session.close();
+    }
+  }
+
   async function* dopplerGenerate(prompt, options = {}) {
     if (!options || typeof options !== 'object' || options.model == null) {
       throw new Error('doppler() requires options.model.');
@@ -200,6 +349,8 @@ export function createDopplerRuntimeService({
   }
 
   doppler.load = load;
+  doppler.open = open;
+  doppler.generate = generate;
   doppler.text = async function text(prompt, options = {}) {
     if (!options || typeof options !== 'object' || options.model == null) {
       throw new Error('doppler.text() requires options.model.');
@@ -248,10 +399,31 @@ export function createDopplerRuntimeService({
     const models = await listQuickstartModels();
     return models.map((entry) => entry.modelId);
   };
+  doppler.listModelDetails = async function listModelDetails() {
+    return listQuickstartModels();
+  };
+  doppler.listPersistentModels = async function listPersistentModels() {
+    if (isNodeRuntime()) {
+      return [];
+    }
+    return listRegisteredModels();
+  };
+  doppler.removePersistentModel = async function removePersistentModel(model) {
+    if (isNodeRuntime()) {
+      throw new Error('doppler.removePersistentModel() is browser-only.');
+    }
+    const resolved = await resolveModelSource(model);
+    await doppler.evict(resolved.modelId);
+    const removed = await deleteModel(resolved.modelId);
+    await removeRegisteredModel(resolved.modelId);
+    return removed;
+  };
 
   return {
     doppler,
     load,
+    open,
+    generate,
     clearModelCache,
     resolveLoadProgressHandlers(options = {}) {
       return resolveLoadProgressHandlers(options, defaultLoadProgressLogger);

@@ -1,33 +1,7 @@
-const CACHE_NAME = 'doppler-world-shell-e4a2714dfc93';
-const APP_SHELL = [
-  '/doppler/demo/index.html',
-  '/doppler/demo/pwa-manifest.json',
-  '/doppler/demo/favicon.svg',
-  '/doppler/demo/styles/rd.css',
-  '/doppler/demo/styles/rd-tokens.css',
-  '/doppler/demo/styles/rd-primitives.css',
-  '/doppler/demo/styles/rd-components.css',
-  '/doppler/demo/ui/styles/app.css',
-  '/doppler/demo/ui/token-press/styles.css',
-  '/doppler/demo/ui/xray/styles.css',
-  '/doppler/demo/demo.js',
-  '/doppler/demo/boot.js',
-  '/doppler/demo/core.js',
-  '/doppler/demo/input.js',
-  '/doppler/demo/models.js',
-  '/doppler/demo/output.js',
-  '/doppler/demo/pwa.js',
-  '/doppler/demo/report.js',
-  '/doppler/demo/settings.js',
-  '/doppler/demo/ui/token-press/metrics.js',
-  '/doppler/demo/examples.json',
-  '/doppler/demo/assets/pwa/icon-192.png',
-  '/doppler/demo/assets/pwa/icon-512.png',
-  '/doppler/demo/assets/pwa/icon-maskable-512.png',
-  '/doppler/demo/assets/pwa/shortcut-new-96.png',
-  '/doppler/demo/assets/pwa/shortcut-xray-96.png',
-  '/doppler/demo/assets/pwa/screenshot-desktop.png',
-];
+import {
+  APP_SHELL,
+  CACHE_NAME,
+} from './generated-shell-manifest.js';
 
 function isDemoAsset(url) {
   return url.origin === self.location.origin
@@ -106,7 +80,7 @@ self.addEventListener('activate', (event) => {
     const keys = await caches.keys();
     await Promise.all(
       keys
-        .filter((key) => key !== CACHE_NAME)
+        .filter((key) => key.startsWith('doppler-world-shell-') && key !== CACHE_NAME)
         .map((key) => caches.delete(key))
     );
     await self.clients.claim();
@@ -115,13 +89,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET') {
-    return;
-  }
+  if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (!isDemoAsset(url)) {
-    return;
-  }
+  if (!isDemoAsset(url)) return;
   if (request.mode === 'navigate') {
     event.respondWith(networkFirstNavigation(request));
     return;

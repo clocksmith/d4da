@@ -53,19 +53,35 @@ if (!pwaSource.includes("const DEMO_SCOPE = '/doppler/';")) {
 }
 
 const modelsSource = read('sites/d4da-com/doppler/demo/models.js');
-if (!modelsSource.includes('const localBaseUrls = new Map();')) {
-  fail('hosted model catalog still probes omitted /models/local artifacts');
+if (!modelsSource.includes('await dr.listModelDetails()')) {
+  fail('hosted model catalog does not use the public Doppler registry API');
 }
-if (modelsSource.includes('resolveLocalCatalogSourceMap(models, fetch, origin)')) {
-  fail('hosted model catalog retained the local artifact probe call');
+if (modelsSource.includes('/models/local/')) {
+  fail('hosted model catalog probes omitted local artifacts');
+}
+
+const versionSource = read('sites/d4da-com/doppler/src/version.js');
+if (!versionSource.includes("export const DOPPLER_VERSION = '0.5.1';")) {
+  fail('hosted runtime is not Doppler 0.5.1');
+}
+if (existsSync(path.resolve(dopplerRoot, 'demo/demo-core.js'))) {
+  fail('hosted runtime retained the retired demo-core.js entrypoint');
 }
 
 const serviceWorkerSource = read('sites/d4da-com/doppler/demo/sw.js');
-if (!/const CACHE_NAME = 'doppler-world-shell-[0-9a-f]{12}';/.test(serviceWorkerSource)) {
-  fail('service worker cache name is not content-addressed');
+const shellManifestSource = read('sites/d4da-com/doppler/demo/generated-shell-manifest.js');
+if (!/export const CACHE_NAME = 'doppler-world-shell-[0-9a-f]{16}';/.test(shellManifestSource)) {
+  fail('shell manifest cache name is not content-addressed');
+}
+if (!/export const SHELL_MANIFEST_DIGEST = 'sha256:[0-9a-f]{64}';/.test(shellManifestSource)) {
+  fail('shell manifest digest is not a SHA-256 identity');
+}
+if (shellManifestSource.includes('"/demo/') || shellManifestSource.includes('"/src/')) {
+  fail('shell manifest contains paths outside the /doppler world scope');
 }
 for (const requiredSource of [
   "url.pathname.startsWith('/doppler/src/')",
+  "key.startsWith('doppler-world-shell-')",
   'RETRYABLE_STATUS_CODES = new Set([502, 503, 504])',
   'fetchWithRetry(request)',
 ]) {
