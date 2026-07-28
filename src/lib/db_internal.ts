@@ -9,6 +9,63 @@ import { BiTemporalPoint } from './types';
 import type { Hash } from '../catalog/types';
 import type { ContentIndex, ContentStats } from './db';
 
+const EMPTY_BYTES = new Uint8Array(0);
+
+/**
+ * Build an Arrow `Utf8` vector directly from string data, without a Builder.
+ *
+ * apache-arrow's `tableFromArrays`/`vectorFromArray` route plain-array columns
+ * through a Builder that compiles its null check with `new Function`
+ * (apache-arrow `builder/valid.ts`). That violates the app's Content-Security
+ * -Policy (`script-src` has `wasm-unsafe-eval` but not `unsafe-eval`) and throws
+ * inside the DB worker. Typed-array columns already bypass the Builder via
+ * `makeVector`; this constructs the Arrow buffers directly so string columns do
+ * the same — no eval, CSP-safe, and null-preserving.
+ */
+function utf8Vector(values: readonly (string | null)[]): arrow.Vector<arrow.Utf8> {
+  const length = values.length;
+  const valueOffsets = new Int32Array(length + 1);
+  const encoder = new TextEncoder();
+  const encoded: Uint8Array[] = new Array(length);
+  const nullBitmap = new Uint8Array(((length + 63) >> 6) << 3); // 64-bit aligned, zero-filled
+  let nullCount = 0;
+  let byteLength = 0;
+
+  for (let i = 0; i < length; i++) {
+    const value = values[i];
+    if (value == null) {
+      nullCount++;
+      encoded[i] = EMPTY_BYTES;
+    } else {
+      nullBitmap[i >> 3] |= 1 << (i & 7); // mark valid (Arrow validity bitmap is LSB-first)
+      const bytes = encoder.encode(value);
+      encoded[i] = bytes;
+      byteLength += bytes.length;
+    }
+    valueOffsets[i + 1] = byteLength;
+  }
+
+  const data = new Uint8Array(byteLength);
+  for (let i = 0, p = 0; i < length; i++) {
+    const bytes = encoded[i];
+    if (bytes.length > 0) {
+      data.set(bytes, p);
+      p += bytes.length;
+    }
+  }
+
+  return arrow.makeVector(
+    arrow.makeData({
+      type: new arrow.Utf8(),
+      length,
+      nullCount,
+      nullBitmap: nullCount > 0 ? nullBitmap : undefined,
+      valueOffsets,
+      data,
+    })
+  );
+}
+
 export class DatabaseInternal {
   private db: duckdb.AsyncDuckDB | null = null;
   private conn: duckdb.AsyncDuckDBConnection | null = null;
@@ -209,13 +266,15 @@ export class DatabaseInternal {
       metadataArr[i] = points[i].metadata ? JSON.stringify(points[i].metadata) : null;
     }
 
-    // 2. Build Arrow Table
+    // 2. Build Arrow Table. String columns are pre-built as Utf8 vectors so
+    // apache-arrow does not compile a null check with `new Function` (blocked by
+    // the app CSP inside the worker); typed-array columns already skip that path.
     const table = arrow.tableFromArrays({
-      series_id: seriesIds,
+      series_id: utf8Vector(seriesIds),
       t_event: tEvents,
       t_ingest: tIngests,
       value: values,
-      metadata: metadataArr,
+      metadata: utf8Vector(metadataArr),
     });
 
     // 3. Insert via Arrow IPC Stream (create: false to insert into existing table)
