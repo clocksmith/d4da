@@ -8,10 +8,10 @@
 
 Read these documents in order:
 1. `README.md` - Project overview and quick start
-2. `VISION.md` - Strategic direction, personas, monetization
-3. `ARCHITECTURE.md` - Six-layer architecture and API surfaces
+2. `docs/VISION.md` - Strategic direction, personas, monetization
+3. `docs/ARCHITECTURE.md` - Six-layer architecture and API surfaces
 4. `EMOJI.md` - Approved Unicode symbols (no emoji)
-5. `TODO.md` - Current roadmap and priorities
+5. `docs/TODO.md` - Current roadmap and priorities
 
 ## Architecture Overview
 
