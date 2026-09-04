@@ -1,4 +1,4 @@
 interface:
   display_name: "D4DA Debug"
-  short_description: "Trace and fix D4DA project failures"
-  default_prompt: "Use $d4da-debug to reproduce, trace, and fix this failure in D4DA."
+  short_description: "Diagnose a named D4DA failure"
+  default_prompt: "Use $d4da-debug to reproduce and diagnose this failure in D4DA; repair it only if requested."
