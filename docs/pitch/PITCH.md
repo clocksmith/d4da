@@ -1,3 +1,8 @@
+> Historical archive positioning, superseded for current product direction on
+> 2026-09-05. See [VISION](../VISION.md), [SPEC](../SPEC.md), and
+> [STATUS](../STATUS.md). This document is retained as history, not current
+> implementation or market evidence.
+
 # PITCH
 
 ## Core Elevator (≤30s)

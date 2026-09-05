@@ -41,6 +41,8 @@
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.29.0",
+    "@reploid/poolday-forecast": "file:vendor/reploid-poolday-forecast-0.1.0.tgz",
+    "doppler-gpu": "file:vendor/doppler-gpu-0.5.1.tgz",
     "preact": "^10.27.2",
     "viem": "^2.40.3"
   },

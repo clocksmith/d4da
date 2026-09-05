@@ -1,328 +1,83 @@
-# Security Policy
-
-This document describes the security model, practices, and known limitations of D4DA.
-
----
-
-## Reporting Vulnerabilities
-
-If you discover a security vulnerability in D4DA, please report it responsibly:
-
-1. **Do NOT** open a public GitHub issue for security vulnerabilities
-2. Email security concerns to the project maintainers directly
-3. Include a detailed description of the vulnerability and steps to reproduce
-4. Allow reasonable time (90 days) for the issue to be addressed before public disclosure
-
-We will acknowledge receipt within 48 hours and provide an initial assessment within 7 days.
-
----
-
-## Security Model
-
-### Threat Model
-
-D4DA is designed as a **decentralized historical archive** for time-series data. The security model focuses on:
-
-**What D4DA protects against:**
-- Data tampering after publication (content-addressed storage)
-- False attribution of data sources (cryptographic attestations)
-- Unauthorized reward claims (signed transfer receipts)
-- Malicious plugin execution (iframe sandbox isolation)
-- SQL injection attacks (parameterized queries only)
-- Cross-site scripting (CSP headers, sandbox attributes)
-
-**What D4DA does NOT protect against:**
-- Compromised contributor wallets (user responsibility)
-- Malicious data published by contributors with valid signatures
-- Network-level surveillance (no traffic encryption beyond TLS)
-- Data stored on disk (no encryption at rest)
-- Side-channel attacks on client devices
-
-### Trust Assumptions
-
-1. **Browser security model is intact** - We rely on browser sandboxing, CORS, and CSP
-2. **Cryptographic primitives are sound** - SHA-256, secp256k1, ECDSA
-3. **User controls their private keys** - Wallet security is user responsibility
-4. **Base L2 operates correctly** - Settlement depends on Optimism/Base chain security
-
----
-
-## Data Integrity
-
-### Content-Addressed Storage
-
-All data in D4DA is stored by its SHA-256 hash. The hash serves as the address:
-
-```
-Data -> SHA-256 -> Hash (address)
-```
-
-**Guarantees:**
-- Hash = address ensures data cannot be modified after storage
-- Any tampering produces a different hash, breaking the address
-- Historical data is immutable once published
-
-**Implementation:**
-- `src/lib/content-store.ts` - ContentStore facade
-- `src/catalog/attestation.ts` - Hash calculation and verification
-
-### Attestation Chain
-
-Data provenance is tracked through cryptographic attestations:
-
-1. **Source Attestation:** Hash of original data + source URL + timestamp
-2. **Contributor Signature:** Wallet signature (secp256k1) binding identity to attestation
-3. **L2 Anchoring:** Optional on-chain timestamp proof (Base L2)
-
-```typescript
-interface Attestation {
-  subject: { type: 'feed' | 'claim'; id: FeedId; cid: CID };
-  attester: Address;
-  timestamp: Timestamp;
-  proof: {
-    dataHash: Hash;      // SHA-256 of content
-    signature: Signature; // secp256k1 signature
-    anchorTx?: TxHash;   // Base L2 transaction (optional)
-  };
-}
-```
-
----
-
-## Cryptographic Signatures
-
-### Transfer Receipts
-
-Every data transfer generates a signed receipt for reward tracking:
-
-```typescript
-interface TransferReceipt {
-  id: string;
-  dataHash: Hash;
-  feedId: FeedId;
-  from: Address;        // Server address
-  to: Address;          // Receiver address
-  sizeBytes: number;
-  timestamp: Timestamp;
-  signature: Signature; // Signed by receiver (secp256k1)
-}
-```
-
-**Security properties:**
-- Receipts are signed by the data receiver using secp256k1
-- Signature verification uses viem/wagmi libraries
-- Invalid signatures are rejected before storage
-- Receipts batch for weekly settlement (reduces gas, prevents spam)
-
-**Implementation:** `src/network/receipts.ts`
-
-### Wallet Integration
-
-Identity and signing uses WalletConnect with Base L2:
-
-- Message signing for attestations and receipts
-- Transaction signing for settlement
-- Address-based identity (no username/password)
-
-**Implementation:** `src/identity/wallet.ts`
-
----
-
-## Browser Sandbox
-
-### Client-Side Processing
-
-All data processing occurs client-side:
-
-- **No server uploads:** Data is not sent to D4DA servers
-- **P2P only:** Published data goes directly to the P2P network
-- **Worker isolation:** DuckDB runs in a Web Worker, isolated from main thread
-- **OPFS storage:** Browser-managed Origin Private File System
-
-### Content Security Policy
-
-The application enforces CSP headers to prevent XSS:
-
-- Scripts only from same origin and trusted CDNs
-- No inline script execution
-- No eval() or similar dynamic code execution
-- Frame-ancestors restricted
-
-### Cross-Origin Isolation
-
-For optimal security and performance:
-
-- `Cross-Origin-Opener-Policy: same-origin`
-- `Cross-Origin-Embedder-Policy: require-corp`
-- Enables SharedArrayBuffer for zero-copy transfers
-
----
-
-## Plugin Isolation
-
-### Sandbox Architecture
-
-Plugins run in sandboxed iframes with strict isolation:
-
-```html
-<iframe
-  sandbox="allow-scripts"
-  src="plugin-origin/index.html"
-  csp="default-src 'self'; script-src 'self'"
-></iframe>
-```
-
-**Restrictions:**
-- No access to parent window APIs
-- No access to cookies or localStorage of host
-- No navigation of parent frame
-- No form submission
-- No popups or new windows
-
-### Permission Model
-
-Plugins declare required permissions in their manifest:
-
-```json
-{
-  "permissions": ["data:read", "render:canvas"]
-}
-```
-
-Available permissions:
-- `data:read` - Query feed data (read-only)
-- `render:canvas` - Access canvas for visualization
-- `ui:toast` - Show notifications
-- `ui:prompt` - Request user input
-
-**Enforcement:**
-- Host validates permissions before plugin load
-- SDK methods check permissions before execution
-- Undeclared permissions result in rejection
-
-### Communication
-
-Plugin-host communication uses postMessage only:
-
-```typescript
-// Plugin -> Host
-window.parent.postMessage({ type: 'query', feedId: '...' }, '*');
-
-// Host -> Plugin
-iframe.contentWindow.postMessage({ type: 'result', data: [...] }, pluginOrigin);
-```
-
-**Implementation:** `src/plugins/host.ts`, `src/plugins/sdk.ts`
-
----
-
-## SQL Injection Prevention
-
-### Parameterized Queries Only
-
-All SQL queries MUST use prepared statements with parameter binding:
-
-```typescript
-// CORRECT: Parameterized query
-await db.executeQuery({
-  sql: 'SELECT * FROM points WHERE series_id = ? AND t_event > ?',
-  params: [seriesId, startTime]
-});
-
-// WRONG: String concatenation (NEVER DO THIS)
-await db.executeQuery({
-  sql: `SELECT * FROM points WHERE series_id = '${seriesId}'`  // SQL INJECTION RISK
-});
-```
-
-**Enforcement:**
-- Code review requirement for all database changes
-- Prepared statement pattern documented in CLAUDE.md
-- DuckDB parameterization handles escaping automatically
-
-**Implementation:** `src/lib/db.ts`, `src/workers/db.worker.ts`
-
----
-
-## Known Limitations
-
-### No Encryption at Rest
-
-Data stored in OPFS (browser) or local files (desktop) is **not encrypted**:
-
-- Users with device access can read stored data
-- Suitable for public/historical data (the primary use case)
-- NOT suitable for sensitive or private data
-- Users should enable device-level encryption if needed
-
-### No Traffic Encryption Beyond TLS
-
-P2P transfers rely on WebRTC's built-in DTLS encryption:
-
-- Data in transit is encrypted between peers
-- Signaling server traffic uses TLS
-- No additional application-layer encryption
-- Metadata (who is transferring what) may be observable
-
-### Reputation System Limitations
-
-The reputation system provides soft protection:
-
-- New contributors start with low reputation
-- Reputation is advisory, not enforced at protocol level
-- Determined attackers can build reputation over time
-- Staking and slashing provide economic deterrence (when deployed)
-
-### Settlement Contract Not Deployed
-
-As of December 2025:
-
-- Settlement contract code is complete
-- Contract is NOT yet deployed to Base Sepolia or mainnet
-- Batch settlement is wired but non-functional until deployment
-- See TODO.md for deployment status
-
-### WebRTC Signaling Centralization
-
-Current signaling infrastructure:
-
-- Signaling server is implemented but not deployed to production
-- Decentralized signaling via DHT is available as fallback
-- Initial connection establishment requires signaling
-- Post-connection, all data transfer is direct P2P
-
----
-
-## Security Best Practices for Users
-
-1. **Protect your wallet:** Use hardware wallets for significant holdings
-2. **Verify attestations:** Check data provenance before trusting results
-3. **Review plugin permissions:** Only install plugins with minimal required permissions
-4. **Keep browser updated:** Security patches for WebRTC, Wasm, etc.
-5. **Use device encryption:** Enable full-disk encryption for local data protection
-6. **Verify Portable Truth:** When receiving shared charts, drag back into D4DA to verify
-
----
-
-## Security Best Practices for Contributors
-
-1. **Use prepared statements:** Never concatenate user input into SQL
-2. **Validate all inputs:** Check types, ranges, and formats
-3. **Follow CSP guidelines:** No inline scripts or eval()
-4. **Test plugin isolation:** Verify plugins cannot escape sandbox
-5. **Sign commits:** Use GPG signing for code contributions
-6. **Run type-check:** `npm run type-check` catches many issues
-
----
-
-## Audit Status
-
-| Component | Audit Status | Notes |
-|-----------|--------------|-------|
-| Core database layer | Internal review | No external audit |
-| P2P network layer | Internal review | No external audit |
-| Settlement contracts | Not audited | Contract not deployed |
-| Plugin sandbox | Internal review | Browser security model |
-| Cryptographic code | Uses vetted libraries | viem, noble-secp256k1 |
-
-External security audits are planned before mainnet settlement deployment.
+# D4DA security and trust boundaries
+
+This is a threat model and implementation requirement document, not a claim of
+a completed security audit. [STATUS](STATUS.md) records known source-level gaps
+and executed check failures. [SPEC](SPEC.md) owns the proposed room contracts.
+
+## Protected assets and threats
+
+Protect private observations, API credentials, source/model rights, exact input
+snapshots, room membership, signing keys, retained evidence, and host resources.
+
+Assume peers can send malformed, corrupt, replayed, stale, unauthorized, or
+misattributed data and results. Peers may collude or operate many keys. A relay
+or signaling operator may observe metadata. A browser can be suspended, storage
+can be exhausted or deleted, a publisher can revise history, and a previously
+authorized recipient can retain downloaded plaintext.
+
+A content hash proves identity of the hashed representation. A signature proves
+a statement by a key. Neither proves source truth, independent operation, model
+correctness, legal permission, or deletion by a recipient.
+
+## Required controls
+
+| Boundary | Required behavior |
+| --- | --- |
+| Acquisition | Retain source/version and rights evidence; distinguish exact bytes from normalized values and publisher claims. |
+| Shared acceptance | Verify request, room/stream/version, digest, sender authority, policy, signature, and the exact accepted payload before storage/application effects. |
+| Serving | Recheck current audience/use permissions; do not assume discovery or an earlier shareable flag authorizes every request. |
+| Canonical records | Validate schemas, bounds, timestamps, domains, and canonicalization. Reject unknown/ambiguous encodings. |
+| Keys | Wallet-free signing, explicit rotation/recovery, protected private keys, and protocol conformance. Required signing failure is a failure. |
+| Replay | Bind ephemeral messages to recipient/request/nonce/expiry; retain durable record identity separately. |
+| Privacy | Local by default; explicit byte/output/job consent; no credentials or local paths in shared artifacts. |
+| Private rooms | Qualified authenticated encryption, key distribution/rotation/recovery, scoped inventories, and policy freshness before enabling shared private payloads. |
+| Revocation | Block future authorized actions and invalidate affected derived decisions; do not promise recall of previous plaintext. |
+| Bulk transfer | Bound manifests, frames, allocations, decompression, parallelism, retries, and storage. Verify before marking chunks or views accepted. |
+| Imported rooms | Validate paths and completeness; never auto-execute imported code or fetch arbitrary URLs. |
+| Execution | Only qualified installed runners; enforce cancellation, memory/resource budgets, output invariants, and accepted recipient/model scopes. |
+| Data selection | Parameterized SQL; cutoff-safe revision selection; explicit forecast/scenario types; no future-label leakage. |
+| Plugins/UI | Preserve sandbox permissions and worker isolation; UI cannot bypass acceptance by inserting peer data directly. |
+| Reviewed history | Authority, scope, expiry, correction/revocation, and reproducible derivation; no advertised reputation accepted as proof. |
+
+WebRTC's encrypted transport is useful but does not encrypt every stored export,
+conceal all metadata, or supply the private-room key lifecycle. Public-data
+sharing and local private work can be qualified independently.
+
+Optional settlement remains Base-only. A paid transfer or stake does not
+override rights, replace output validation, or establish scientific truth.
+
+## Known unclosed boundaries at the audited baseline
+
+At commit `13697f72f14c7e9bf9eb9ac1ab1e4f67bde29613`:
+
+- The mesh response path can resolve application data after missing or failed
+  packet verification, and does not establish a binding to the separate arrays.
+- The visible serving handler lacks an equivalent authorization check to its
+  announcement path.
+- Receipt signing can return an empty signature, and absent packet signatures
+  can be treated as valid by the helper's default path.
+- Current query semantics do not establish historical knowledge cutoffs.
+
+These source findings are detailed with code references in [STATUS](STATUS.md).
+A hostile browser/network reproduction was not run during the audit. Gate 1
+requires real composition regressions and fixes; this document does not close
+any finding.
+
+## Security validation
+
+Retain positive and hostile cases at the actual application boundary: wrong
+request/series/hash, signed-other-payload, unsigned/replayed/expired messages,
+revoked grants, corrupt chunks, conflicting versions, malformed results,
+resource exhaustion, unsafe imports, and source-revision leakage.
+
+A mocked WebRTC test does not establish NAT traversal or adversarial behavior on
+physical browsers. A successful redundant computation establishes bounded
+agreement, not independent honest hardware. Record the environment and limits.
+
+## Reporting
+
+Report a suspected vulnerability privately to the project maintainers through
+an available private repository/security contact. Include the affected commit,
+boundary, minimal reproduction, expected and observed behavior, and impact.
+Do not publish private data, credentials, or live signing keys in a report.
+Do not invent a contact address or claim a response SLA not maintained here.

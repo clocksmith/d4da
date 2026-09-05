@@ -22,6 +22,7 @@ import type { Result } from '../lib/result';
 import { ok, err, apiError, ApiErrorCode } from '../lib/result';
 import type { WalletManager } from '../identity/wallet';
 import { logTransfer } from './transfer-logger';
+import { walletReceiptMessage, signCustodyReceipt } from './receipt-contract';
 
 // =============================================================================
 // Receipt Signing
@@ -32,16 +33,7 @@ import { logTransfer } from './transfer-logger';
  * This format is used for both signing and verification.
  */
 export function createReceiptMessage(receipt: Omit<TransferReceipt, 'signature'>): string {
-  return [
-    'D4DA Transfer Receipt v1',
-    `id:${receipt.id}`,
-    `feed:${receipt.feedId}`,
-    `hash:${receipt.dataHash}`,
-    `from:${receipt.from}`,
-    `to:${receipt.to}`,
-    `size:${receipt.sizeBytes}`,
-    `time:${receipt.timestamp}`,
-  ].join('\n');
+  return walletReceiptMessage(receipt);
 }
 
 /**
@@ -53,28 +45,21 @@ export async function signTransferReceipt(
   wallet: WalletManager
 ): Promise<Result<TransferReceipt, Error>> {
   if (!wallet.isConnected()) {
-    // Return unsigned receipt if no wallet
-    return ok({
-      ...receipt,
-      signature: '' as Signature,
-    });
+    return err(new Error('Wallet receipt signing requires a connected wallet'));
   }
 
   const message = createReceiptMessage(receipt);
   const signResult = await wallet.signMessage(message);
 
   if (!signResult.ok) {
-    // Return unsigned receipt on sign failure (non-fatal)
-    console.warn('[Transfer] Receipt signing failed:', signResult.error);
-    return ok({
-      ...receipt,
-      signature: '' as Signature,
-    });
+    return err(signResult.error);
   }
+  if (!signResult.value) return err(new Error('Wallet returned an empty receipt signature'));
 
   return ok({
     ...receipt,
     signature: signResult.value,
+    signatureKind: 'wallet-v2',
   });
 }
 
@@ -200,7 +185,7 @@ export class DataTransfer {
 
   /**
    * Attach a wallet for signing transfer receipts.
-   * If not attached, receipts will be unsigned.
+   * Without a wallet, receipts use the local custody signing identity.
    */
   attachWallet(wallet: WalletManager): void {
     this.wallet = wallet;
@@ -443,10 +428,7 @@ export class DataTransfer {
         }
         receipt = signResult.value;
       } else {
-        receipt = {
-          ...unsignedReceipt,
-          signature: '' as Signature,
-        };
+        receipt = await signCustodyReceipt(unsignedReceipt);
       }
 
       return ok({

@@ -563,6 +563,11 @@ export interface ShardManifest {
  * Generated when data is served from one peer to another.
  */
 export interface TransferReceipt {
+  /** Wallet settlement authorization is distinct from wallet-free custody. */
+  signatureKind?: 'wallet-v2' | 'peer-p256' | 'local-cache';
+  custodyProof?: import('../lib/signed-record').SignedRecord<{
+    id: string; dataHash: Hash; feedId: FeedId; from: Address; to: Address; sizeBytes: number; timestamp: Timestamp;
+  }>;
   /** Unique receipt identifier. */
   id: string;
   /** SHA-256 hash of transferred data. */

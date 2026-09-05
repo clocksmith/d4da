@@ -1,0 +1,38 @@
+{
+  "schema": "d4da.doppler-trust-profile/v1",
+  "authorityKind": "local-qualification",
+  "identity": {
+    "schema": "doppler.pack/v3",
+    "packId": "chronos-bolt-tiny-f32-context512-pack-v3-cf4662edcb7600a1730e6b6f97860d8e40d043cb8a07c5376561d83d8e4b5e04",
+    "semanticRoot": "sha256:cf4662edcb7600a1730e6b6f97860d8e40d043cb8a07c5376561d83d8e4b5e04",
+    "envelopeDigest": "sha256:24d70d6ae32a80d0828f768faf62163d5f2b57a266b442ecb63642f38f2d7f93",
+    "artifactClosureDigest": "sha256:57d9b2039e78cc536d6778defa5ee71cb01fd297062ddc978c3c53c1cc22c221"
+  },
+  "trustedSigners": {
+    "d4da-local-qualification": {
+      "crv": "Ed25519",
+      "x": "LPGEP1FQY04c6axdMDH6sFF48FIAD-RumCvPWnVFGNA",
+      "kty": "OKP"
+    }
+  },
+  "application": {
+    "applicationId": "d4da-forecast-rooms",
+    "applicationRevision": "forecast-boundary-v1",
+    "applicationRevisionDigest": "sha256:19d422f837fcedf35784dc91706bdaa198474f690a60e77cccd7b79ce89d8ac5",
+    "workload": {
+      "id": "regular-univariate-quantile-forecast",
+      "digest": "sha256:db588798afee7993b26bbc79d2e1a9551515869e92d631a5f424598dfad767dc"
+    },
+    "oracle": {
+      "id": "chronos-bolt-source-reference",
+      "digest": "sha256:969de601ebb58afa36cc585a6bf2ec62f0e9e88da95bad5f310f17919d79f7a7"
+    }
+  },
+  "acceptedTargetPlanDigests": [
+    "sha256:069aa8aaa1aa463ecb64a768343bd7b68d166423488ea519dade06be549a781e"
+  ],
+  "minimumSequence": 1,
+  "qualificationScope": "five CPU-reference cases on the retained Node and browser adapters; no forecasting-skill claim",
+  "origin": "/forecast-models/chronos-bolt-tiny-direct/",
+  "inventoryHash": "sha256:1fc92ca4c6ce9d6ef700f096226fab9dd45970cf6a3897948c6c6e02bf208b15"
+}

@@ -1,0 +1,122 @@
+import { useEffect, useState } from 'preact/hooks';
+import { canonicalize } from '../../lib/signed-record';
+import { createRoomMesh, roomPeerId } from '../../rooms/mesh-transport';
+import { RoomPeers } from '../../rooms/peers';
+import { currentPolicy } from '../../rooms/policy';
+import type { RoomService } from '../../rooms/room';
+import { requireHash, type RoomState } from '../../rooms/types';
+import type { RoomJobs } from '../../rooms/jobs';
+import { RoomJobControls } from './RoomJobControls';
+
+export interface RoomPeerSession {
+  connection: ReturnType<typeof createRoomMesh>;
+  peers: RoomPeers;
+  jobs: RoomJobs;
+}
+type Invitation = { roomId: string; root: string };
+type ConnectionMessage = Invitation & { schema: 'd4da.room-connect/v1'; kind: 'invitation' | 'offer' | 'answer';
+  from: string; to: string | null; sdp: RTCSessionDescriptionInit | null };
+
+export function RoomSharing({ room, service, session, start, action, busy, visible }: {
+  room: RoomState | null; service: RoomService; session: RoomPeerSession | null;
+  start: () => RoomPeerSession; action: (label: string, work: (signal: AbortSignal) => Promise<void>) => Promise<void>;
+  busy: boolean; visible: boolean;
+}) {
+  const [message, setMessage] = useState('');
+  const [reply, setReply] = useState('');
+  const [invitation, setInvitation] = useState<Invitation | null>(null);
+  const [follow, setFollow] = useState(false);
+  const [status, setStatus] = useState('Peer contribution is off.');
+  const [, render] = useState(0);
+
+  useEffect(() => session?.peers.subscribe(() => render(n => n + 1)), [session]);
+  useEffect(() => {
+    if (!follow || !session || !room) return;
+    const abort = new AbortController(); let running = false;
+    const tick = async () => {
+      if (running || !session.connection.transport.peers().length) return;
+      running = true;
+      try {
+        await session.peers.sync(room.room.payload.id, room.room.recordHash, abort.signal);
+        setStatus('Connected history checked at ' + new Date().toLocaleTimeString());
+      } catch (error) { if (!abort.signal.aborted) setStatus('Update waiting: ' + String(error)); }
+      finally { running = false; }
+    };
+    const timer = setInterval(() => { void tick(); }, 10000);
+    return () => { clearInterval(timer); abort.abort(); };
+  }, [follow, session, room?.room.recordHash]);
+
+  async function synchronize(signal: AbortSignal) {
+    const target = invitation ?? (room ? { roomId: room.room.payload.id, root: room.room.recordHash } : null);
+    if (!target) throw new Error('Open an invitation before receiving a room');
+    const active = start();
+    await active.peers.sync(target.roomId, target.root, signal);
+    location.hash = 'rooms/' + encodeURIComponent(target.roomId);
+    setStatus('Room and model bytes accepted. You can fork this room to make your own forecasts.');
+  }
+
+  async function acceptMessage() {
+    if (message.length > 100000) throw new Error('Connection message exceeds its limit');
+    const incoming = JSON.parse(message) as ConnectionMessage;
+    requireHash(incoming.root); roomPeerId(incoming.from);
+    if (incoming.schema !== 'd4da.room-connect/v1' || typeof incoming.roomId !== 'string' ||
+        !incoming.roomId || incoming.roomId.length > 128) throw new Error('Invalid room invitation');
+    const active = start(); const mesh = active.connection.mesh; const localId = active.connection.transport.peerId;
+    if (incoming.kind !== 'invitation' && incoming.to !== localId) throw new Error('Connection message is for another peer');
+    const target = { roomId: incoming.roomId, root: incoming.root };
+    if (incoming.kind === 'invitation') {
+      setInvitation(target);
+      if (active.connection.transport.peers().includes(incoming.from)) {
+        setReply(''); setMessage(''); setStatus('Peer is already connected. Choose Receive / sync to check this room.'); return;
+      }
+      const sdp = await mesh.createDirectOffer(roomPeerId(incoming.from));
+      setReply(canonicalize({ ...target, schema: incoming.schema, kind: 'offer', from: localId, to: incoming.from, sdp }));
+      setStatus('Send the connection reply to the room host. Then paste their answer here.');
+    } else if (incoming.kind === 'offer') {
+      const owned = await service.get(target.roomId);
+      if (owned.room.recordHash !== target.root) throw new Error('Invitation root does not match the retained room');
+      await active.peers.enable(target.roomId);
+      if (incoming.sdp?.type !== 'offer' || typeof incoming.sdp.sdp !== 'string' || incoming.sdp.sdp.length > 64000) throw new Error('Invalid connection offer');
+      const sdp = await mesh.acceptDirectOffer(roomPeerId(incoming.from), incoming.sdp);
+      setReply(canonicalize({ ...target, schema: incoming.schema, kind: 'answer', from: localId, to: incoming.from, sdp }));
+      setStatus('Send this answer back. Keep this tab open while it serves the room.');
+    } else if (incoming.kind === 'answer') {
+      if (!invitation || canonicalize(invitation) !== canonicalize(target) || incoming.sdp?.type !== 'answer' ||
+          typeof incoming.sdp.sdp !== 'string' || incoming.sdp.sdp.length > 64000) throw new Error('Unexpected connection answer');
+      await mesh.acceptDirectAnswer(roomPeerId(incoming.from), incoming.sdp);
+      setStatus('Connection accepted. Choose Receive / sync once the peer is connected.');
+    } else throw new Error('Unknown connection message');
+    setMessage('');
+  }
+
+  return <section className="room-card" hidden={!visible}><h2>Share a room with peers</h2>
+    <p>Consenting peers can keep permitted data and model bytes available. A connected tab must remain open to serve them.</p>
+    {room && <>
+      <button disabled={busy || currentPolicy(room).payload.visibility !== 'public'} onClick={() => action('Preparing room invitation', async () => {
+        const active = start(); await active.peers.enable(room.room.payload.id);
+        setReply(canonicalize({ schema: 'd4da.room-connect/v1', kind: 'invitation', roomId: room.room.payload.id,
+          root: room.room.recordHash, from: active.connection.transport.peerId, to: null, sdp: null } satisfies ConnectionMessage));
+        setStatus('Serving permitted room bytes. Send the invitation to a consenting participant.');
+      })}>Seed room / create invitation</button>
+      <button disabled={!session || busy} onClick={() => { session?.peers.disable(room.room.payload.id); setStatus('Serving stopped on this device.'); }}>Stop seeding</button>
+    </>}
+    <label>Invitation or connection message<textarea rows={3} value={message} placeholder="Paste the message from the other participant"
+      onInput={event => setMessage(event.currentTarget.value)} /></label>
+    <button disabled={busy || !message} onClick={() => action('Connecting peer', acceptMessage)}>Accept connection message</button>
+    {reply && <label>Send this reply<textarea readOnly rows={3} value={reply} onFocus={event => event.currentTarget.select()} />
+      <button onClick={() => action('Copying connection reply', async () => navigator.clipboard.writeText(reply))}>Copy reply</button></label>}
+    <button disabled={busy || !session} onClick={() => action('Receiving room history', synchronize)}>Receive / sync</button>
+    <label><input type="checkbox" checked={follow} onChange={event => setFollow(event.currentTarget.checked)} /> Follow connected updates while this room is open</label>
+    <p role="status" className="room-muted">{status} {session ? session.connection.transport.peers().length + ' connected peers.' : ''}</p>
+    {session && <details><summary>Transfer records and connection options</summary>
+      <p>{session.peers.metrics.acceptedBytes.toLocaleString()} verified bytes received · {session.peers.metrics.rejectedContributions} corrupt contributions rejected · {session.peers.metrics.retries} retries</p>
+      <p>Connection code: <code>{session.connection.transport.peerId}</code></p>
+      <button disabled={busy} onClick={() => action('Starting peer discovery', async () => {
+        await session.connection.mesh.start(); setStatus('Discovery started. Public trackers and same-origin discovery may locate peers.');
+      })}>Enable automatic discovery</button>
+      <p>Direct connections use configured STUN servers. No TURN relay is configured; some networks cannot connect.</p>
+      {session.peers.failures.slice(-10).map((failure, i) => <p key={i}>{failure.at} · {failure.reason}</p>)}
+    </details>}
+    {session && room && <RoomJobControls key={room.room.recordHash} room={room} service={service} jobs={session.jobs} action={action} busy={busy} />}
+  </section>;
+}

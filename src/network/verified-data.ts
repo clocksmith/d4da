@@ -22,6 +22,7 @@
 import { sha256, hashJson, verifySignature, constantTimeCompare } from '../catalog/attestation';
 import type { Hash, Signature, Address, Timestamp, PeerId } from '../catalog/types';
 import { hash, timestamp } from '../catalog/types';
+import { canonicalize, digestRecord, getSigningIdentity, signRecord, verifyRecord, type SignedRecord } from '../lib/signed-record';
 
 // =============================================================================
 // Types
@@ -31,6 +32,8 @@ import { hash, timestamp } from '../catalog/types';
  * Verified series data with cryptographic proofs.
  */
 export interface VerifiedSeriesData {
+  hashVersion?: 'jcs-v2';
+  proof?: SignedRecord<SeriesStatement>;
   /** Content hash (SHA-256 of canonical JSON) */
   contentHash: Hash;
   /** Series identifier */
@@ -73,6 +76,8 @@ export interface DataAttestation {
  * Wire format for P2P data transfer.
  */
 export interface VerifiedDataPacket {
+  hashVersion?: 'jcs-v2';
+  proof?: SignedRecord<SeriesStatement>;
   /** Content hash */
   hash: Hash;
   /** Serialized data */
@@ -83,6 +88,24 @@ export interface VerifiedDataPacket {
   senderSignature?: Signature;
   /** Sender's peer ID */
   senderPeerId: PeerId;
+}
+
+interface SeriesStatement {
+  contentHash: Hash;
+  seriesId: string;
+  timestamps: number[];
+  values: number[];
+  attestation: DataAttestation;
+}
+
+function seriesStatement(data: SeriesStatement): SeriesStatement {
+  // Optional legacy wallet fields are omitted from the JSON wire representation.
+  return JSON.parse(JSON.stringify({ contentHash: data.contentHash, seriesId: data.seriesId,
+    timestamps: data.timestamps, values: data.values, attestation: data.attestation })) as SeriesStatement;
+}
+
+export async function computeExactSeriesHash(seriesId: string, timestamps: number[], values: number[]): Promise<Hash> {
+  return await digestRecord({ schema: 'd4da.series-content/v2', seriesId, timestamps, values }) as Hash;
 }
 
 /**
@@ -161,7 +184,7 @@ export async function createVerifiedData(params: {
   } = params;
 
   // Compute content hash
-  const contentHash = await computeSeriesHash(seriesId, timestamps, values);
+  const contentHash = await computeExactSeriesHash(seriesId, timestamps, values);
 
   // Create attestation
   const attestation: DataAttestation = {
@@ -181,7 +204,11 @@ export async function createVerifiedData(params: {
     attestation.signature = await signFn(message);
   }
 
+  const statement = seriesStatement({ contentHash, seriesId, timestamps, values, attestation });
+  const proof = await signRecord('d4da.series/v2', statement, await getSigningIdentity());
   return {
+    hashVersion: 'jcs-v2',
+    proof,
     contentHash,
     seriesId,
     timestamps,
@@ -225,6 +252,8 @@ export function serializeForTransfer(
   });
 
   return {
+    hashVersion: data.hashVersion,
+    proof: data.proof,
     hash: data.contentHash,
     data: serializedData,
     attestation: data.attestation,
@@ -241,7 +270,14 @@ export function deserializePacket(packet: VerifiedDataPacket): {
   values: number[];
 } | null {
   try {
-    return JSON.parse(packet.data);
+    if (typeof packet?.data !== 'string' || packet.data.length > 16 * 1024 * 1024) return null;
+    const data = JSON.parse(packet.data);
+    if (typeof data?.seriesId !== 'string' || !data.seriesId || data.seriesId.length > 1024 ||
+        !Array.isArray(data.timestamps) || !Array.isArray(data.values) ||
+        data.timestamps.length > 500_000 || data.values.length > 500_000 ||
+        !data.timestamps.every((v: unknown) => typeof v === 'number' && Number.isSafeInteger(v)) ||
+        !data.values.every((v: unknown) => typeof v === 'number' && Number.isFinite(v))) return null;
+    return data;
   } catch {
     return null;
   }
@@ -259,7 +295,7 @@ export async function verifyDataPacket(
 ): Promise<VerificationResult> {
   const errors: string[] = [];
   let hashMatches = false;
-  let signatureValid = true; // Default to true if no signature required
+  let signatureValid = false;
   let attestationValid = true;
 
   // 1. Deserialize and verify hash matches content
@@ -270,7 +306,7 @@ export async function verifyDataPacket(
   }
 
   // 2. Recompute hash and verify
-  const computedHash = await computeSeriesHash(
+  const computedHash = await (packet.hashVersion === 'jcs-v2' ? computeExactSeriesHash : computeSeriesHash)(
     parsed.seriesId,
     parsed.timestamps,
     parsed.values
@@ -281,31 +317,27 @@ export async function verifyDataPacket(
     errors.push(`Hash mismatch: expected ${packet.hash}, got ${computedHash}`);
   }
 
-  // 3. Verify signature if present
-  if (packet.attestation.signature && packet.attestation.attesterAddress) {
-    const message = createSigningMessage(
-      packet.hash,
-      parsed.seriesId,
-      packet.attestation.fetchedAt
-    );
-    signatureValid = await verifySignature(
-      message,
-      packet.attestation.signature,
-      packet.attestation.attesterAddress
-    );
-    if (!signatureValid) {
-      errors.push('Signature verification failed');
-    }
+  // Shared acceptance requires a statement covering the exact payload AND its
+  // rights/source metadata. Legacy wallet signatures cover too little for v2.
+  if (packet.hashVersion === 'jcs-v2' && packet.proof && packet.attestation) {
+    const expected = seriesStatement({ ...parsed, contentHash: packet.hash, attestation: packet.attestation });
+    signatureValid = await verifyRecord(packet.proof, 'd4da.series/v2') &&
+      canonicalize(packet.proof.payload) === canonicalize(expected);
   }
+  if (!signatureValid) errors.push('Missing or invalid required data signature');
 
   // 4. Verify attestation is reasonable
-  const fetchedAt = Number(packet.attestation.fetchedAt);
+  const fetchedAt = Number(packet.attestation?.fetchedAt);
   const now = Date.now();
   const oneWeekMs = 7 * 24 * 60 * 60 * 1000;
 
-  if (fetchedAt > now + 60000) { // Allow 1 min clock skew
+  if (!Number.isSafeInteger(fetchedAt) || fetchedAt > now + 60000) {
     attestationValid = false;
     errors.push('Attestation timestamp is in the future');
+  }
+  if (packet.attestation?.shareable !== true || typeof packet.attestation?.license !== 'string' || !packet.attestation.license.trim()) {
+    attestationValid = false;
+    errors.push('Redistribution is not authorized');
   }
   if (now - fetchedAt > oneWeekMs) {
     // Data is old, might be stale but still valid
@@ -427,6 +459,7 @@ export const verifiedDataRegistry = new VerifiedDataRegistry();
 export async function receiveAndVerify(
   packet: VerifiedDataPacket
 ): Promise<VerifiedSeriesData | null> {
+  packet = structuredClone(packet);
   const result = await verifyDataPacket(packet);
 
   if (!result.valid) {
@@ -437,6 +470,8 @@ export async function receiveAndVerify(
   const parsed = deserializePacket(packet)!;
 
   const verifiedData: VerifiedSeriesData = {
+    hashVersion: packet.hashVersion,
+    proof: packet.proof,
     contentHash: packet.hash,
     seriesId: parsed.seriesId,
     timestamps: parsed.timestamps,

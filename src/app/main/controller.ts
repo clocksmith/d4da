@@ -11,7 +11,8 @@ import { getBundledSnapshot, hasBundledSnapshots } from '../../data/seedLoader';
 import type { FeedMetadata } from '../../catalog/types';
 import type { MTASeries } from '../../data/fetchers/mta';
 import type { FAO_COMMODITIES } from '../../data/fetchers/fao';
-import { createVerifiedData, serializeForTransfer, verifyDataPacket, verifiedDataRegistry, type VerifiedDataPacket } from '../../network/verified-data';
+import { createVerifiedData, serializeForTransfer, verifiedDataRegistry, type VerifiedDataPacket } from '../../network/verified-data';
+import { acceptSeriesResponse } from '../../network/series-acceptance';
 import { getApiKey } from '../../lib/api-keys';
 import { buildSearchIndex, type IntentSearchIndex, type SearchResult } from '../../lib/intent-search';
 import { trackProductEvent } from '../../lib/product-analytics';
@@ -117,7 +118,7 @@ const PROVIDER_LICENSES: Record<string, LicenseInfo> = {
   github: { type: 'api_tos', shareable: true, url: 'https://docs.github.com/en/site-policy/github-terms/github-terms-of-service' },
   manifold: { type: 'cc0', shareable: true, url: 'https://docs.manifold.markets/api' },
   polymarket: { type: 'api_tos', shareable: true, url: 'https://docs.polymarket.com/' },
-  fred: { type: 'public_domain', shareable: true, url: 'https://fred.stlouisfed.org/legal/' },
+  fred: { type: 'api_tos', shareable: false, url: 'https://fred.stlouisfed.org/legal/terms/' },
   cdc: { type: 'public_domain', shareable: true, url: 'https://www.cdc.gov/other/agencymaterials.html' },
   usgs: { type: 'public_domain', shareable: true, url: 'https://earthquake.usgs.gov/data/' },
   epa: { type: 'public_domain', shareable: true, url: 'https://docs.airnowapi.org/' },
@@ -684,13 +685,14 @@ function buildDataSources(feeds: FeedMetadata[]): DataSourceDef[] {
 // P2P Data sharing: pending requests waiting for responses
 const pendingP2PRequests = new Map<string, {
   seriesId: string;
+  expiresAt: number;
   resolve: (data: { timestamps: number[]; values: number[]; peerId: string } | null) => void;
   timeout: ReturnType<typeof setTimeout>;
 }>();
 
 function handleP2PDataResponse(from: string, seriesId: string, data: { timestamps: number[]; values: number[] } | null, msgId: string) {
   const req = pendingP2PRequests.get(msgId);
-  if (req && data) {
+  if (req && data && req.seriesId === seriesId && req.expiresAt > Date.now()) {
     clearTimeout(req.timeout);
     pendingP2PRequests.delete(msgId);
     req.resolve({ ...data, peerId: from });
@@ -708,7 +710,7 @@ async function tryP2PFetch(seriesId: string, timeoutMs = 5000): Promise<{ timest
       pendingP2PRequests.delete(msgId);
       resolve(null);
     }, timeoutMs);
-    pendingP2PRequests.set(msgId, { seriesId, resolve, timeout });
+    pendingP2PRequests.set(msgId, { seriesId, expiresAt: Date.now() + timeoutMs, resolve, timeout });
   });
 }
 
@@ -1164,27 +1166,15 @@ export function useMainController() {
         const myPeerId = getNetworkPeerId();
 
         const verifiedData = verifiedDataRegistry.getBySeries(seriesId);
-        if (verifiedData && myPeerId) {
+        if (verifiedData && myPeerId && localDataRef.current.has(seriesId) &&
+            verifiedData.attestation.shareable && verifiedData.proof && verifiedData.hashVersion === 'jcs-v2') {
           const packet = serializeForTransfer(verifiedData, myPeerId);
           mesh.sendDataResponse(from as PeerId, seriesId, msgId, { timestamps: verifiedData.timestamps, values: verifiedData.values }, packet);
           return;
         }
 
-        const localSeries = seriesRef.current.find((s) => s.id === seriesId);
-        if (localSeries) {
-          mesh.sendDataResponse(from as PeerId, seriesId, msgId, { timestamps: Array.from(localSeries.timestamps), values: Array.from(localSeries.values) });
-          return;
-        }
-
-        try {
-          const cached = await db.querySeries(seriesId);
-          if (cached.timestamps.length > 0) {
-            mesh.sendDataResponse(from as PeerId, seriesId, msgId, { timestamps: Array.from(cached.timestamps), values: Array.from(cached.values) });
-            return;
-          }
-        } catch {
-          // Fall through
-        }
+        // Displayed arrays and legacy DB rows cannot bypass publication consent
+        // or acquire a signature merely because a peer asks for them.
         mesh.sendDataResponse(from as PeerId, seriesId, msgId, null);
       };
 
@@ -1195,20 +1185,15 @@ export function useMainController() {
         msgId: string,
         verified?: VerifiedDataPacket,
       ) => {
-        if (verified) {
-          const result = await verifyDataPacket(verified);
-          if (result.valid && data) {
-            verifiedDataRegistry.store({
-              contentHash: verified.hash as any,
-              seriesId,
-              timestamps: data.timestamps,
-              values: data.values,
-              attestation: verified.attestation,
-              createdAt: Date.now() as any,
-            });
-          }
-        }
-        handleP2PDataResponse(from, seriesId, data, msgId);
+        const request = pendingP2PRequests.get(msgId);
+        if (!request) return;
+        const accepted = await acceptSeriesResponse(request, { from, seriesId, data, packet: verified });
+        // Expiry or another valid response may have consumed this request while
+        // WebCrypto was running. Rejected packets leave it open for a good peer.
+        if (!accepted || pendingP2PRequests.get(msgId) !== request) return;
+        verifiedDataRegistry.store(accepted);
+        handleP2PDataResponse(from, seriesId,
+          { timestamps: accepted.timestamps, values: accepted.values }, msgId);
       };
 
       mesh['handlers'].onDataHave = (from: string, seriesIds: string[]) => {

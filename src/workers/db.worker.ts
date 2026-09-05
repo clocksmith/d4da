@@ -51,7 +51,7 @@ self.onmessage = async (e: MessageEvent) => {
         break;
 
       case 'asof_join': {
-        const table = await db.runAsofJoin(payload.leftId, payload.rightId);
+        const table = await db.runAsofJoin(payload.leftId, payload.rightId, payload.options);
         // Extract both left and right values
         const { t, v } = extractRenderFrame(table, 't_event', 'left_val');
         const rightVals = extractRenderFrame(table, 't_event', 'right_val').v;

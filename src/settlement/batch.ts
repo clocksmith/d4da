@@ -375,6 +375,7 @@ export class BatchManager {
     // Filter unsettled receipts within time window
     const validReceipts = receipts.filter(
       (r) =>
+        r.signatureKind !== 'peer-p256' && r.signatureKind !== 'local-cache' &&
         !r.settled &&
         r.timestamp >= window.start &&
         r.timestamp <= window.end

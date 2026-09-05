@@ -1,149 +1,219 @@
-# D4DA TODO / Roadmap (December 2025)
+# D4DA implementation gates
 
-**Status:** Code complete. P2P network functional using public infrastructure. No code blockers remain.
+Status: planned requirements, 2026-09-05. No gate is marked complete by writing
+this plan. [SPEC](SPEC.md) owns the contracts; [STATUS](STATUS.md) records current
+evidence, including passing selected tests and the failing type check.
 
----
+The user-approved outcome is a shared forecasting room that preserves every
+input and update. Keep the four-action product flow small. The plan has exactly
+six gates; there are no speculative delivery dates or valuation thresholds.
 
-## What Works Today
+## Gate 1. Trustworthy single-user replay
 
-The P2P network is operational using free public infrastructure:
-- **Signaling:** WebTorrent trackers (`wss://tracker.openwebtorrent.com`, `wss://tracker.webtorrent.dev`)
-- **NAT traversal:** Public STUN servers (Google, Cloudflare, Twilio)
-- **DHT:** Self-organizing, no bootstrap nodes required
+Prerequisite: preserve the inspected baseline and its adverse evidence.
 
-You can open two browser tabs and they will discover each other.
+Owned deltas:
 
-**Swarm Testing:** Multi-peer testing infrastructure available for validating P2P behavior before production:
-```bash
-npm run test:swarm          # Run all swarm tests (20+ peers, ~2 min)
-npm run test:swarm:stress   # Stress tests with large datasets (5 min timeout)
-npm run test:swarm:report   # Generate HTML test report
-```
+- [ ] Repair Arrow construction at the actual DuckDB string-column boundary in
+  `src/lib/db_internal.ts`; verify UTF-8/nulls/metadata through the real worker,
+  not just a type cast or shape fixture.
+- [ ] Make application response acceptance fail closed in
+  `src/app/main/controller.ts`: bind message/request ID, room/series/version,
+  expected digest, authorized sender, and the exact accepted bytes.
+- [ ] Enforce rights at announcement, serving, acceptance, execution, and export.
+  Do not let fallback data sources bypass the checks.
+- [ ] Implement required wallet-free peer signatures without promoting unsigned
+  legacy records or accepting signing failure as a valid receipt.
+- [ ] Separate exact artifact digests from semantic and legacy rounded hashes;
+  implement canonicalization/signature conformance vectors and explicit migration.
+- [ ] Add observation revisions, acquisition/release evidence, and both
+  room-observed and source-vintage cutoff selection modes.
+- [ ] Materialize immutable input snapshots with transformations, units,
+  calendars, and exclusions.
 
-See `tests/e2e/swarm/` for peer profiles (power/casual/flaky/leech), data generators, and orchestration.
+Acceptance:
 
----
+- The actual worker ingests and returns the qualified source fixture.
+  `npm run type-check` and `npm run build` pass after the repair.
+- The real mesh-handler-to-storage/application path rejects wrong-series,
+  wrong-request, wrong-digest, invalid/missing-signature, expired/unauthorized,
+  and valid-envelope/different-payload responses without accepted side effects.
+- A correction and retraction arriving later cannot change a frozen earlier
+  information set. Unknown release times cannot leak into strict vintage claims.
+- Retain the original failures, repair diff, executed commands, and regression
+  outputs. A documentation correction does not satisfy this gate.
 
-## 1. Actual Blockers
+## Gate 2. One useful forecasting room
 
-### 1a. Settlement Contract (Blocks Payments)
+Prerequisite: Gate 1's acceptance and temporal contracts.
 
-The reward system requires a deployed contract. Without it, contributors can't get paid.
+Owned deltas:
 
-- [ ] Deploy settlement contract to Base Sepolia (`contracts/README.md`)
-- [ ] Update contract address in `src/settlement/contract.ts`
-- [ ] Test end-to-end settlement cycle
-- [ ] Deploy to Base mainnet
-- [ ] Configure treasury/data-fund multisig
+- [ ] Qualify one direct EIA dataset and connector for the Lower 48 weekly storage
+  change template: request, license/permission snapshot, units, calendar,
+  release/revision evidence, first-published outcome rule, and exact fixtures.
+- [ ] Implement Room, policy, target, experiment, run/result, and outcome records
+  from SPEC with one validator authority.
+- [ ] Implement the four actions: open room, add streams, compare forecasts,
+  share/fork. Keep the solo path free of wallet and network setup.
+- [ ] Implement simple and competent domain baselines plus one pinned model
+  runner. Select the checkpoint/host through reference parity, license,
+  lifecycle, memory/startup, and output acceptance checks.
+- [ ] Distinguish observed, forecast, and scenario inputs; pin preprocessing and
+  model/runtime identities. Add cancellation and explicit unsupported states.
+- [ ] Implement permitted full/metadata-only export and independent import.
+  Importing an artifact must not execute its code or contact unapproved URLs.
 
-### 1b. Community (Blocks Network Effect)
+Acceptance:
 
-A P2P network with 1 user is just a local app.
+- Reproduce one issued forecast and its input cutoff from an export on a clean
+  supported installation. Preserve baseline comparisons and model failures.
+- Apply a new source release, issue a new run, and explain every changed input
+  while the old run still resolves to its original snapshot.
+- If the qualified model runs through a local reference host, say so. A browser
+  model claim additionally requires the actual supported browser execution path.
+- Record one external person's evaluation against their existing notebook/file
+  workflow when available. Repository tests can complete technical checks;
+  voluntary external retention remains separately unproved until observed.
 
-- [ ] Get 10+ contributors seeding real data feeds
-- [ ] Populate catalog with diverse data (not just crypto)
-- [ ] Get 3+ validators staking and verifying
-- [ ] Run testnet settlement cycles to prove economics
+## Gate 3. Peer-preserved room
 
----
+Prerequisite: Gates 1–2 artifact, rights, and export contracts.
 
-## 2. Nice to Have (Deferred)
+Owned deltas:
 
-### 2a. Private Signaling Server
+- [ ] Add signed, scoped, expiring inventories and serving grants.
+- [ ] Implement trusted manifests, bounded binary frames, multi-source chunk
+  retrieval, persisted resume, exact reconstruction, and atomic acceptance.
+- [ ] Add backpressure, cancellation, quota handling, corruption quarantine, and
+  retained unavailability/authorization failures.
+- [ ] Provide explicit seed retention and measurable signaling/TURN dependence.
+  Public-data sharing is qualified first; private sharing requires its own
+  reviewed encryption/key lifecycle before enablement.
+- [ ] Extend the artifact contract to permitted model bytes only when the model
+  package, rights, and execution interface are qualified.
 
-Public WebTorrent trackers work fine. Own server adds:
-- Independence from third-party infrastructure
-- Custom rate limiting / auth
-- Branding (wss://signal.d4da.io)
+Acceptance:
 
-Not a blocker. Defer until there's a reason.
+- With the data origin blocked and a fresh receiver, reconstruct the exact
+  permitted artifact using accepted chunks from at least two authorized peers.
+- Reject injected corruption, lose a serving peer, resume, and finish within the
+  declared budget without an undisclosed origin fallback.
+- Retain artifact/package hashes, policy, cache state, per-peer contribution
+  receipts, failure logs, timing/bytes, relays, and the actual operator topology.
+- Separate a multi-process fixture from independently controlled operators.
+  Recovery of the data origin does not prove application-host recovery.
+- Count peer and ordinary-origin costs. Retain cases where peers are worse.
 
-- [ ] Deploy `server/signaling.ts` to Fly.io/Railway
-- [ ] Add TURN server for symmetric NAT fallback
-- [ ] Configure as primary, public trackers as fallback
+## Gate 4. Continuous updates
 
----
+Prerequisite: Gates 1–3 accepted-version and custody boundaries.
 
-## 3. Product Features (After Contract Deployed)
+Owned deltas:
 
-### 3a. Paid Data Feeds
-- [ ] Enable pricing on contributor feeds (per-query or subscription)
-- [ ] Wire payment flow through Base L2 contract
-- [ ] Display earnings in ContributorPortal
+- [ ] Implement append/correct/retract announcements, sequence/ancestry checking,
+  deduplication, gap recovery, checkpoints, and publisher-conflict handling.
+- [ ] Commit room views with a recoverable outbox; ACK only durable acceptance.
+- [ ] Implement dependency-driven forecast updates and burst coalescing that
+  preserves every accepted version.
+- [ ] Keep running requests pinned; later data creates a new run or a declared
+  cancellation, never an in-place input mutation.
+- [ ] Add typed forecast subscriptions with issue/horizon lineage, cycle
+  rejection, and bounded cascade/resource limits.
+- [ ] Show current data, outdated forecasts, pending gaps, and rejected updates
+  as distinct user-visible states.
 
-### 3b. Plugin Marketplace
-- [ ] Plugin listing/discovery UI
-- [ ] Paid plugins with 70/30 revenue share (creator/platform)
-- [ ] Plugin purchase flow via Base L2
+Acceptance:
 
-### 3c. Enterprise API
-- [ ] Rate-limited API endpoints for bulk access
-- [ ] API key management
-- [ ] Usage metering and billing
+- Disconnect a collaborator; deliver duplicate, out-of-order, corrected, and
+  conflicting updates; restart during a commit; reconnect and repair gaps.
+- Participants with the same accepted records and policy derive the same data
+  view, experiment/input identities, and dependency decisions.
+- Numerical results obey their qualified tolerance profile; cross-device runs
+  are not presumed bit-identical. Prior run/results remain independently readable.
+- An external room owner returning for the next release is adoption evidence.
+  Gate 5 or 6 is not required before observing that behavior.
 
-### 3d. Community Features
-- [ ] Contributor leaderboards (data volume, quality scores)
-- [ ] Data bounties (community requests specific feeds)
-- [ ] Plugin showcase with reviews/ratings
-- [ ] Automated validation pipelines (re-fetch and verify sources)
+## Gate 5. Optional complete-job sharing
 
----
+Prerequisite: Qualified local runner from Gate 2 and accepted artifacts/consent.
+Gate 4 supplies the continuous room episode but does not establish remote value.
 
-## 3. Scale (After 2a, 2b Operational)
+Owned deltas:
 
-### 3a. Decentralization
-- [ ] Remove signaling server dependency (DHT-based signaling fully operational)
-- [ ] Supernode incentives for high-uptime peers
+- [ ] Build a narrow, pinned Reploid/Poolday protocol adapter with signature and
+  canonicalization compatibility checks; preserve original signed records.
+- [ ] Bind complete jobs to exact snapshots/model/config/runtime requirements,
+  permitted recipients, resource ceilings, and requester acceptance policy.
+- [ ] Extend existing assignment/result/acceptance records with d4da domain
+  references instead of inventing a parallel provider ledger.
+- [ ] Implement bounded result checks, optional redundancy, cancellation, retry
+  and provider-loss behavior, and explicit private-input execution consent.
+- [ ] Measure local versus shared execution with cold/warm model acquisition,
+  replicas, verification, retries, relay bytes, coordination, and review costs.
 
-### 3b. Platform Expansion
-- [ ] Mobile web optimization
-- [ ] Desktop app for heavy queries (DuckDB-rs native)
-- [ ] Institutional partnerships / enterprise contracts
+Acceptance:
 
----
+- An authorized provider returns a complete forecast accepted under the same
+  semantic/lifecycle oracle as the local reference.
+- Corrupt/wrong-shaped/unauthorized results are rejected; disappearing providers
+  produce bounded retries or an explicit failure.
+- Report accepted useful work and total measured cost under the same workload
+  and budget. Retain local victories and unmeasured costs.
+- Signed keys and matching outputs are not honest-hardware or independence proof.
+  Capacity evidence does not establish demand or improved decisions from history.
 
-## Completed (Archive)
+## Gate 6. History earns influence
 
-<details>
-<summary>Phase 1 (Substrate)</summary>
+Prerequisite: Real admitted outcomes with resolved authority and cutoff rules.
+Provider-routing experiments also require Gate 5; domain-selection experiments
+can use the local runner and scored room history.
 
-- Layer 2 Catalog + attestation
-- Layer 3 Storage (bi-temporal DuckDB + content-addressed ContentStore)
-- Layer 4 Execution (ASOF JOIN, prepared statements)
-- Layer 5 Transport (Arrow IPC, zero-copy worker bridge)
-- Layer 6 Presentation (renderer + core UI + plugin host)
-- Bench app at `/bench/`
-</details>
+Owned deltas:
 
-<details>
-<summary>Phase 2 Code (Network + Payments)</summary>
+- [ ] Add d4da domain outcomes/reviews that reference existing execution records
+  and specify target/model/provider scope, observation window, expiry,
+  supersession, correction, and revocation.
+- [ ] Derive routing/selection features from admitted records under a pinned
+  policy; never treat advertised reputation as admitted evidence.
+- [ ] Extend existing decision/routing records with candidate sets, history
+  snapshot, selector identity, reasons, costs, and later outcomes.
+- [ ] Recompute or invalidate derived features after correction/revocation.
+- [ ] Implement optional historical-analog experiments with cutoff-safe indexes,
+  completed eligible episodes, diversity controls, and no-retrieval ablation.
+- [ ] Freeze a held-out evaluation and stopping rule before comparing selectors.
 
-- P0: Build fixes, lint guard (`eslint.config.js`)
-- P1: ContentStore announce wiring, DHT integration
-- P2: Signaling server (`npm run signaling`), P2P fetch pipeline, DHT prefix queries
-- Settlement: Reward split (50/20/20/10), batch scheduler, staking hooks (`src/settlement/staking.ts`)
-- Plugins: Real DuckDB feeds, Portable Truth UI, contributor license UX
-- Dashboard: Real stats, prune/export actions
-</details>
+Acceptance:
 
-<details>
-<summary>Testing & CI</summary>
+- Hold capacity, data/model availability, workload, tuning opportunity,
+  eligibility, and total budget fixed.
+- Compare no-history scheduling, a competent recent reliability/load/locality
+  scheduler, and the proposed admitted-history selector.
+- For forecast/model selection, also compare a competent rolling
+  recent-performance selector. Isolate analog retrieval as a separate ablation.
+- Count replicas, verification, retries, transfers, relays, review, and resource
+  costs. Distinguish missing measurements from zero.
+- Retain losses, null effects, invalidated/leaky comparisons, and rejected
+  evidence. A growing history does not satisfy the gate.
 
-- Unit tests (`result.test.ts`, `dht.test.ts`, `receipts.test.ts`)
-- GitHub Actions CI (`.github/workflows/ci.yml`)
-- Benchmark regression detection (`npm run bench:ci`)
-- OPFS persistence check
-- Multi-peer swarm testing (`tests/e2e/swarm/`)
-  - Peer behavior profiles (power, casual, flaky, validator, leech)
-  - Synthetic data generators (various sizes/resolutions/patterns)
-  - Swarm orchestrator with tracing and metrics
-  - Churn resilience and stress tests
-</details>
+## Shared evidence and operational rules
 
-<details>
-<summary>Documentation</summary>
+Use a per-episode manifest under a documented artifact location, with immutable
+references and a status entry. Include code/package/model identities, command,
+environment/host, inputs, comparator, acceptance rules, all attempted cases,
+output hashes, costs, missing data, and adverse outcomes. Do not invent new npm
+commands in a report before the owning harness exists.
 
-- SECURITY.md
-- RISKS.md
-- contracts/README.md (deployment instructions)
-</details>
+Run the existing appropriate checks as the relevant implementation changes:
+`npm test`, `npm run type-check`, `npm run build`, and the scoped
+Playwright/swarm/performance scripts in [package.json](../package.json).
+Mocked tests, physical-host runs, and external episodes remain separate.
+
+Existing signaling/hosting and optional Base settlement work remains governed
+by [hosting surfaces](hosting-surfaces.md) and repository constraints. A room
+does not wait for a token, settlement deployment, or four-project integration.
+Recheck operational status before claiming any service is live.
+
+The next concrete implementation proof is Gate 1 followed by Gate 2's exported,
+replayable EIA room: an independently opened investigation whose next release
+produces a new forecast without rewriting the old one.

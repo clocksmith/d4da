@@ -1,13 +1,12 @@
-import { defineConfig, Plugin } from 'vite';
+import { defineConfig, Plugin, type ViteDevServer, type PreviewServer } from 'vite';
 import preact from '@preact/preset-vite';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { resolve } from 'path';
+import { roomSourceMiddleware } from './server/room-source';
 
 // Dev server rewrites for clean URLs (mirrors firebase.json in production)
 function devRewrites(): Plugin {
-  return {
-    name: 'dev-rewrites',
-    configureServer(server) {
+  const configure = (server: ViteDevServer | PreviewServer) => {
       server.middlewares.use((req, _res, next) => {
         const rewrites: Record<string, string> = {
           '/': '/apps/main/index.html',
@@ -23,12 +22,15 @@ function devRewrites(): Plugin {
         }
         next();
       });
-    },
   };
+  return { name: 'app-rewrites', configureServer: configure, configurePreviewServer: configure };
 }
 
 export default defineConfig({
+  worker: { format: 'es' },
   plugins: [
+    { name: 'room-public-source', configureServer: server => { server.middlewares.use(roomSourceMiddleware); },
+      configurePreviewServer: server => { server.middlewares.use(roomSourceMiddleware); } },
     devRewrites(),
     preact(),
     viteStaticCopy({
@@ -64,6 +66,7 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
+    include: ['doppler-gpu', 'doppler-gpu/pack'],
     exclude: ['@duckdb/duckdb-wasm'], // Don't try to optimize DuckDB wasm
   },
 });

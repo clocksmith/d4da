@@ -6,6 +6,16 @@
  */
 import { render } from 'preact';
 import { MainApp } from './app/main/MainApp';
+import { lazy, Suspense } from 'preact/compat';
+import { useEffect, useState } from 'preact/hooks';
 
-render(<MainApp />, document.getElementById('app')!);
-
+const Rooms = lazy(() => import('./app/rooms/RoomApp').then(module => ({ default: module.RoomApp })));
+function App() {
+  const [explorer, setExplorer] = useState(location.hash === '#explorer');
+  useEffect(() => {
+    const change = () => setExplorer(location.hash === '#explorer');
+    addEventListener('hashchange', change); return () => removeEventListener('hashchange', change);
+  }, []);
+  return explorer ? <MainApp /> : <Suspense fallback={<p>Opening rooms…</p>}><Rooms /></Suspense>;
+}
+render(<App />, document.getElementById('app')!);

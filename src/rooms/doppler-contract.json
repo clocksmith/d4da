@@ -1,0 +1,27 @@
+{
+  "schema": "d4da.doppler-forecast-contract/v1",
+  "applicationId": "d4da-forecast-rooms",
+  "applicationRevision": "forecast-boundary-v1",
+  "workload": {
+    "id": "regular-univariate-quantile-forecast",
+    "contextLength": 512,
+    "minimumContext": 8,
+    "maximumHorizon": 64,
+    "quantiles": [0.1, 0.5, 0.9],
+    "input": "finite regular univariate observations; latest 512 of frozen snapshot",
+    "output": "finite time-major quantiles; median point; reject crossed intervals",
+    "scenario": null,
+    "runtime": "doppler-pack-webgpu",
+    "fallback": null
+  },
+  "state": {
+    "format": "d4da.forecast-run/v1",
+    "persistentModelState": null,
+    "replay": "exact signed run, snapshot, Pack envelope and release checkpoint"
+  },
+  "revocation": {
+    "offlineExpirySeconds": 2592000,
+    "failClosedAfterExpiry": true,
+    "privateInputs": "local unless the current room policy explicitly authorizes a complete job"
+  }
+}

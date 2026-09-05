@@ -23,6 +23,8 @@ import { WebRTCConnection, createConnection } from './webrtc';
 import { WalletManager } from '../identity/wallet';
 import type { BootstrapNode, PeerInfo } from './types';
 import { contentStore } from '../lib/content-store';
+import { signTransferReceipt } from './transfer';
+import { verifyCustodyReceipt, signCustodyReceipt } from './receipt-contract';
 
 // =============================================================================
 // Types
@@ -459,31 +461,15 @@ export class NetworkManager {
    */
   private async signReceipt(receipt: TransferReceipt): Promise<TransferReceipt> {
     if (!this.wallet || !this.wallet.isConnected()) {
-      return receipt; // Return unsigned if no wallet
+      if (await verifyCustodyReceipt(receipt)) return receipt;
+      const { signature: _signature, ...unsigned } = receipt;
+      return signCustodyReceipt(unsigned);
     }
 
-    // Create message to sign
-    const message = [
-      `D4DA Transfer Receipt`,
-      `ID: ${receipt.id}`,
-      `Feed: ${receipt.feedId}`,
-      `Hash: ${receipt.dataHash}`,
-      `From: ${receipt.from}`,
-      `To: ${receipt.to}`,
-      `Size: ${receipt.sizeBytes}`,
-      `Time: ${receipt.timestamp}`,
-    ].join('\n');
-
-    const signResult = await this.wallet.signMessage(message);
-
-    if (signResult.ok) {
-      return {
-        ...receipt,
-        signature: signResult.value,
-      };
-    }
-
-    return receipt;
+    const { signature: _signature, ...unsigned } = receipt;
+    const signed = await signTransferReceipt(unsigned, this.wallet);
+    if (!signed.ok) throw signed.error;
+    return signed.value;
   }
 
   /**
@@ -504,6 +490,7 @@ export class NetworkManager {
       sizeBytes,
       timestamp: timestamp(Date.now()),
       signature: '' as Signature, // Local receipts are unsigned (no transfer)
+      signatureKind: 'local-cache',
       settled: false,
     };
   }

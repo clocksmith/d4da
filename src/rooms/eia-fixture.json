@@ -1,0 +1,8 @@
+{
+  "schema": "d4da.source-fixture/v1",
+  "path": "/room-data/eia-storage-history.json",
+  "hash": "sha256:2d00844f10cb6f60769d77d7a9b135d23963c9ac298ade7b78da3637a890d8b8",
+  "sourceArtifactHash": "sha256:83f7c4e653ca48cf1afe192fe3fbfa4184308caf06b7b3c4c2fdeff8adeb3c08",
+  "sourceUrl": "https://ir.eia.gov/ngs/ngshistory.xls",
+  "rows": 585
+}

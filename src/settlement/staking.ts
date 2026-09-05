@@ -750,6 +750,7 @@ export async function verifyReceiptForSlashing(
   }
 ): Promise<Result<SlashingConditions | null, ApiError>> {
   const { expectedHash, actualHash, signatureValid } = options;
+  if (receipt.signatureKind === 'peer-p256' || receipt.signatureKind === 'local-cache') return ok(null);
 
   // Check if sender is a validator
   const isValidatorResult = await registry.isActiveValidator(receipt.from);

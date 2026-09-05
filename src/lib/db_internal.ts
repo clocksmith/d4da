@@ -5,7 +5,7 @@
  */
 import * as duckdb from '@duckdb/duckdb-wasm';
 import * as arrow from 'apache-arrow';
-import { BiTemporalPoint } from './types';
+import { BiTemporalPoint, type SeriesQueryOptions } from './types';
 import type { Hash } from '../catalog/types';
 import type { ContentIndex, ContentStats } from './db';
 
@@ -116,9 +116,16 @@ export class DatabaseInternal {
         t_ingest BIGINT,
         value DOUBLE,
         metadata JSON,
+        source_release BIGINT,
+        retracted BOOLEAN DEFAULT FALSE,
         PRIMARY KEY (series_id, t_event, t_ingest)
       );
     `);
+
+    // Existing databases retain their original points; unknown release dates
+    // remain NULL and cannot qualify for source-vintage replay.
+    await this.conn.query('ALTER TABLE points ADD COLUMN IF NOT EXISTS source_release BIGINT');
+    await this.conn.query('ALTER TABLE points ADD COLUMN IF NOT EXISTS retracted BOOLEAN DEFAULT FALSE');
 
     await this.conn.query(`
       CREATE INDEX IF NOT EXISTS idx_series_time
@@ -257,6 +264,10 @@ export class DatabaseInternal {
     const values = new Float64Array(points.length);
     const seriesIds: string[] = new Array(points.length);
     const metadataArr: (string | null)[] = new Array(points.length);
+    const releases = new BigInt64Array(points.length);
+    const releaseValidity = new Uint8Array(Math.ceil(points.length / 8));
+    const retracted = new Uint8Array(Math.ceil(points.length / 8));
+    let unknownReleases = 0;
 
     for (let i = 0; i < points.length; i++) {
       tEvents[i] = BigInt(points[i].eventTime);
@@ -264,20 +275,37 @@ export class DatabaseInternal {
       values[i] = points[i].value;
       seriesIds[i] = seriesId;
       metadataArr[i] = points[i].metadata ? JSON.stringify(points[i].metadata) : null;
+      const release = points[i].sourceReleaseTime;
+      if (release == null) {
+        unknownReleases++;
+      } else {
+        if (!Number.isSafeInteger(release)) throw new Error('Invalid source release time');
+        releases[i] = BigInt(release);
+        releaseValidity[i >> 3] |= 1 << (i & 7);
+      }
+      if (points[i].retracted) retracted[i >> 3] |= 1 << (i & 7);
     }
 
     // 2. Build Arrow Table. String columns are pre-built as Utf8 vectors so
     // apache-arrow does not compile a null check with `new Function` (blocked by
     // the app CSP inside the worker); typed-array columns already skip that path.
-    const table = arrow.tableFromArrays({
+    const table = new arrow.Table({
       series_id: utf8Vector(seriesIds),
-      t_event: tEvents,
-      t_ingest: tIngests,
-      value: values,
+      t_event: arrow.makeVector(tEvents),
+      t_ingest: arrow.makeVector(tIngests),
+      value: arrow.makeVector(values),
       metadata: utf8Vector(metadataArr),
+      source_release: arrow.makeVector(arrow.makeData({
+        type: new arrow.Int64(), data: releases, length: points.length,
+        nullCount: unknownReleases, nullBitmap: releaseValidity,
+      })),
+      retracted: arrow.makeVector(arrow.makeData({
+        type: new arrow.Bool(), data: retracted, length: points.length, nullCount: 0,
+      })),
     });
 
-    // 3. Insert via Arrow IPC Stream (create: false to insert into existing table)
+    // All columns enter in one Arrow insertion, including validity bits. No
+    // shared staging table or per-row updates can interleave concurrent writes.
     await this.conn.insertArrowTable(table, { name: 'points', schema: 'main', create: false });
   }
 
@@ -300,21 +328,21 @@ export class DatabaseInternal {
           SELECT ?, t_event, t_ingest, value
           FROM read_parquet(?);
         `);
-        await stmt.query(seriesId, fileName);
+        try { await stmt.query(seriesId, fileName); } finally { await stmt.close(); }
       } else if (fileName.endsWith('.csv')) {
         const stmt = await this.conn.prepare(`
           INSERT INTO points (series_id, t_event, t_ingest, value)
           SELECT ?, t_event, t_ingest, value
           FROM read_csv_auto(?);
         `);
-        await stmt.query(seriesId, fileName);
+        try { await stmt.query(seriesId, fileName); } finally { await stmt.close(); }
       } else {
         // Fallback JSON
         const stmt = await this.conn.prepare(`
-          INSERT INTO points
-          SELECT * FROM read_json_auto(?);
+          INSERT INTO points (series_id, t_event, t_ingest, value)
+          SELECT ?, t_event, t_ingest, value FROM read_json_auto(?);
         `);
-        await stmt.query(fileName);
+        try { await stmt.query(seriesId, fileName); } finally { await stmt.close(); }
       }
 
       return 1; // Success
@@ -326,13 +354,23 @@ export class DatabaseInternal {
 
   async querySeries(
     seriesId: string,
-    options?: { start?: number; end?: number; limit?: number }
+    options?: SeriesQueryOptions
   ): Promise<arrow.Table> {
     if (!this.conn) throw new Error('DB not connected');
 
     // Build dynamic query with optional filters
-    let sql = `SELECT t_event, value FROM points WHERE series_id = ?`;
+    const clock = options?.cutoffMode === 'source-vintage' ? 'source_release' : 't_ingest';
+    let sql = `WITH eligible AS (SELECT *, ROW_NUMBER() OVER
+      (PARTITION BY t_event ORDER BY ${clock} DESC, t_ingest DESC) AS revision_rank
+      FROM points WHERE series_id = ?`;
     const params: (string | number)[] = [seriesId];
+
+    if (options?.cutoffMode === 'source-vintage') sql += ' AND source_release IS NOT NULL';
+    if (options?.knowledgeCutoff !== undefined) {
+      if (!Number.isSafeInteger(options.knowledgeCutoff)) throw new Error('Invalid knowledge cutoff');
+      sql += ` AND ${clock} <= ?`;
+      params.push(options.knowledgeCutoff);
+    }
 
     if (options?.start !== undefined) {
       sql += ` AND t_event >= ?`;
@@ -344,7 +382,8 @@ export class DatabaseInternal {
       params.push(options.end);
     }
 
-    sql += ` ORDER BY t_event ASC`;
+    sql += `) SELECT t_event, value FROM eligible
+      WHERE revision_rank = 1 AND NOT COALESCE(retracted, FALSE) ORDER BY t_event ASC`;
 
     if (options?.limit !== undefined) {
       sql += ` LIMIT ?`;
@@ -352,7 +391,11 @@ export class DatabaseInternal {
     }
 
     const stmt = await this.conn.prepare(sql);
-    return stmt.query(...params);
+    try {
+      return await stmt.query(...params);
+    } finally {
+      await stmt.close();
+    }
   }
 
   async clearSeries(seriesId: string): Promise<void> {
@@ -360,9 +403,26 @@ export class DatabaseInternal {
     await this.stmts.clearSeries.query(seriesId);
   }
 
-  async runAsofJoin(leftId: string, rightId: string): Promise<arrow.Table> {
-    if (!this.stmts.asofJoin) throw new Error('DB not initialized');
-    return this.stmts.asofJoin.query(rightId, leftId);
+  async runAsofJoin(leftId: string, rightId: string, options?: SeriesQueryOptions): Promise<arrow.Table> {
+    if (!this.conn) throw new Error('DB not initialized');
+    const clock = options?.cutoffMode === 'source-vintage' ? 'source_release' : 't_ingest';
+    const cutoff = options?.knowledgeCutoff;
+    if (cutoff !== undefined && !Number.isSafeInteger(cutoff)) throw new Error('Invalid knowledge cutoff');
+    const sql = `WITH ranked AS (
+      SELECT *, ROW_NUMBER() OVER (PARTITION BY series_id, t_event
+        ORDER BY ${clock} DESC, t_ingest DESC) AS revision_rank FROM points
+      WHERE series_id IN (?, ?)
+      ${options?.cutoffMode === 'source-vintage' ? 'AND source_release IS NOT NULL' : ''}
+      ${cutoff !== undefined ? `AND ${clock} <= ?` : ''}
+    ), selected AS (SELECT * FROM ranked WHERE revision_rank = 1 AND NOT COALESCE(retracted, FALSE))
+    SELECT l.t_event, l.value AS left_val, r.value AS right_val
+    FROM (SELECT * FROM selected WHERE series_id = ?) l
+    ASOF LEFT JOIN (SELECT * FROM selected WHERE series_id = ?) r
+    ON l.t_event >= r.t_event ORDER BY l.t_event`;
+    const params: (string | number)[] = [leftId, rightId];
+    if (cutoff !== undefined) params.push(cutoff);
+    params.push(leftId, rightId);
+    return this.executeQuery(sql, params);
   }
 
   async executeQuery(sql: string, params: unknown[] = []): Promise<arrow.Table> {

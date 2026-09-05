@@ -27,6 +27,7 @@ import type { Result } from '../lib/result';
 import { ok, err } from '../lib/result';
 import type { WalletClient, Account } from 'viem';
 import { hashMessage, recoverMessageAddress } from 'viem';
+import { walletReceiptMessage } from './receipt-contract';
 
 // =============================================================================
 // Types
@@ -146,7 +147,7 @@ export async function signReceipt(
     }
 
     // Create message to sign
-    const message = createReceiptMessage(receipt);
+    const message = walletReceiptMessage(receipt);
 
     // Sign with wallet
     const signature = await walletClient.signMessage({
@@ -154,10 +155,12 @@ export async function signReceipt(
       message,
     });
 
+    if (!signature) return err(new Error('Wallet returned an empty receipt signature'));
     // Return receipt with signature
     const signedReceipt: TransferReceipt = {
       ...receipt,
       signature: signature as Signature,
+      signatureKind: 'wallet-v2',
     };
 
     return ok(signedReceipt);
@@ -187,13 +190,14 @@ export async function verifyTransferReceipt(
   receipt: TransferReceipt
 ): Promise<Result<boolean, Error>> {
   try {
+    if (receipt.signatureKind === 'peer-p256' || receipt.signatureKind === 'local-cache') return ok(false);
     // Check if receipt has signature
     if (!receipt.signature) {
       return ok(false);
     }
 
     // Create message that was signed
-    const message = createReceiptMessage(receipt);
+    const message = receipt.signatureKind === 'wallet-v2' ? walletReceiptMessage(receipt) : createReceiptMessage(receipt);
 
     // Recover signer address from signature
     const recoveredAddress = await recoverMessageAddress({

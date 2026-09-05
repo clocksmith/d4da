@@ -206,26 +206,15 @@ describe('Receipt Message Tests', () => {
     const receipt = createTestReceipt();
     const message = createReceiptMessage(receipt);
 
-    // Should start with version header
-    expect(message.startsWith('D4DA Transfer Receipt v1')).toBe(true);
-
-    // Should be multi-line
-    const lines = message.split('\n');
-    expect(lines.length).toBe(8);
+    expect(JSON.parse(message).schema).toBe('d4da.wallet-transfer/v2');
   });
 
-  it('createReceiptMessage includes all fields', () => {
+  it('createReceiptMessage includes all fields without settlement metadata', () => {
     const receipt = createTestReceipt();
-    const message = createReceiptMessage(receipt);
-
-    // Check all required fields are present
-    expect(message).toContain(`id:${receipt.id}`);
-    expect(message).toContain(`feed:${receipt.feedId}`);
-    expect(message).toContain(`hash:${receipt.dataHash}`);
-    expect(message).toContain(`from:${receipt.from}`);
-    expect(message).toContain(`to:${receipt.to}`);
-    expect(message).toContain(`size:${receipt.sizeBytes}`);
-    expect(message).toContain(`time:${receipt.timestamp}`);
+    const message = JSON.parse(createReceiptMessage(receipt));
+    expect(message.payload).toEqual({ id: receipt.id, feedId: receipt.feedId, dataHash: receipt.dataHash,
+      from: receipt.from, to: receipt.to, sizeBytes: receipt.sizeBytes, timestamp: receipt.timestamp });
+    expect(message.payload).not.toHaveProperty('settled');
   });
 
   it('createReceiptMessage is deterministic', () => {
@@ -250,9 +239,7 @@ describe('Receipt Message Tests', () => {
     };
 
     const message = createReceiptMessage(receipt);
-    expect(message).toContain('id:');
-    expect(message).toContain('size:0');
-    expect(message).toContain('time:0');
+    expect(JSON.parse(message).payload).toMatchObject({ id: '', sizeBytes: 0, timestamp: 0 });
   });
 });
 
@@ -276,20 +263,17 @@ describe('Receipt Signing Tests', () => {
     }
   });
 
-  it('signTransferReceipt without wallet returns unsigned', async () => {
+  it('signTransferReceipt without wallet rejects instead of minting an unsigned receipt', async () => {
     const receipt = createTestReceipt();
     const wallet = createMockWallet({ connected: false });
 
     const result = await signTransferReceipt(receipt, wallet);
 
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.signature).toBe('' as Signature);
-      expect(result.value.id).toBe(receipt.id);
-    }
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.message).toContain('connected wallet');
   });
 
-  it('signTransferReceipt handles sign failure gracefully', async () => {
+  it('signTransferReceipt retains a rejected signing decision', async () => {
     const receipt = createTestReceipt();
     const wallet = createMockWallet({
       connected: true,
@@ -298,11 +282,8 @@ describe('Receipt Signing Tests', () => {
 
     const result = await signTransferReceipt(receipt, wallet);
 
-    // Should return unsigned receipt on sign failure (non-fatal)
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      expect(result.value.signature).toBe('' as Signature);
-    }
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.message).toBe('User rejected');
   });
 
   it('signTransferReceipt preserves all receipt fields', async () => {

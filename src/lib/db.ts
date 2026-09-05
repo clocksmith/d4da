@@ -3,7 +3,7 @@
  * Phase 1 Critical #3: Non-blocking queries via Worker
  * Phase 7: Content hash indexing for caching
  */
-import { BiTemporalPoint } from './types';
+import { BiTemporalPoint, type SeriesQueryOptions } from './types';
 import type { Hash } from '../catalog/types';
 import { contentStore } from './content-store';
 import type { NetworkStatsSnapshot, PeerHistoryRecord, TransferLogRecord } from './db_internal';
@@ -132,7 +132,7 @@ export class DatabaseService {
 
   async querySeries(
     seriesId: string,
-    options?: { start?: number; end?: number; limit?: number }
+    options?: SeriesQueryOptions
   ): Promise<{ timestamps: Float64Array; values: Float64Array }> {
     await this.ready(); // Ensure DB is initialized
     const res = await this.send<QueryResultMessage>('query_series', { seriesId, options });
@@ -150,9 +150,10 @@ export class DatabaseService {
 
   async runAsofJoin(
     leftId: string,
-    rightId: string
+    rightId: string,
+    options?: SeriesQueryOptions
   ): Promise<{ timestamps: Float64Array; leftVals: Float64Array; rightVals: Float64Array }> {
-    const res = await this.send<AsofResultMessage>('asof_join', { leftId, rightId });
+    const res = await this.send<AsofResultMessage>('asof_join', { leftId, rightId, options });
     return { timestamps: res.timestamps, leftVals: res.leftVals, rightVals: res.rightVals };
   }
 

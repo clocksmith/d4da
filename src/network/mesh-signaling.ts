@@ -93,6 +93,7 @@ const MESSAGE_TTL = 30000; // Don't relay messages older than 30s
 // =============================================================================
 
 export class MeshSignaling {
+  private applicationListeners = new Set<(from: PeerId, data: ArrayBuffer | string) => void>();
   private peerId: PeerId;
   private handlers: MeshSignalingHandlers;
 
@@ -172,7 +173,6 @@ export class MeshSignaling {
    * Stop the mesh network
    */
   stop(): void {
-    if (!this.running) return;
 
     if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer);
@@ -259,6 +259,55 @@ export class MeshSignaling {
     } catch (err) {
       return false;
     }
+  }
+
+  /** Application protocols share the established channels, not mesh handlers. */
+  subscribeMessages(listener: (from: PeerId, data: ArrayBuffer | string) => void): () => void {
+    this.applicationListeners.add(listener);
+    return () => this.applicationListeners.delete(listener);
+  }
+
+  /** Explicit SDP exchange uses the same connection and channel lifecycle as discovery. */
+  async createDirectOffer(to: PeerId): Promise<RTCSessionDescriptionInit> {
+    if (this.peers.has(to) || this.pendingConnections.has(to)) throw new Error('Peer already connected or pending');
+    const pc = this.createPeerConnection(to);
+    this.pendingConnections.set(to, pc);
+    const channel = pc.createDataChannel('d4da-mesh', { ordered: true });
+    this.setupDataChannel(channel, to);
+    try {
+      await pc.setLocalDescription(await pc.createOffer());
+      await this.waitForIceGathering(pc);
+      return pc.localDescription!.toJSON();
+    } catch (error) { pc.close(); this.pendingConnections.delete(to); throw error; }
+  }
+
+  async acceptDirectOffer(from: PeerId, offer: RTCSessionDescriptionInit): Promise<RTCSessionDescriptionInit> {
+    if (offer.type !== 'offer' || this.peers.has(from) || this.pendingConnections.has(from)) throw new Error('Invalid or duplicate peer offer');
+    const pc = this.createPeerConnection(from);
+    this.pendingConnections.set(from, pc);
+    pc.ondatachannel = event => this.setupDataChannel(event.channel, from);
+    try {
+      await pc.setRemoteDescription(offer);
+      await pc.setLocalDescription(await pc.createAnswer());
+      await this.waitForIceGathering(pc);
+      return pc.localDescription!.toJSON();
+    } catch (error) { pc.close(); this.pendingConnections.delete(from); throw error; }
+  }
+
+  async acceptDirectAnswer(from: PeerId, answer: RTCSessionDescriptionInit): Promise<void> {
+    const pc = this.pendingConnections.get(from);
+    if (!pc || pc.signalingState !== 'have-local-offer' || answer.type !== 'answer') throw new Error('No matching peer offer');
+    try { await pc.setRemoteDescription(answer); }
+    catch (error) { pc.close(); this.pendingConnections.delete(from); throw error; }
+  }
+
+  bufferedBytes(peerId: PeerId): number {
+    return this.peers.get(peerId)?.dataChannel.bufferedAmount ?? 0;
+  }
+
+  private deliverApplicationMessage(from: PeerId, data: ArrayBuffer | string): void {
+    this.handlers.onMessage?.(from, data);
+    for (const listener of this.applicationListeners) listener(from, data);
   }
 
   /**
@@ -424,11 +473,15 @@ export class MeshSignaling {
     try {
       const strData = typeof data === 'string' ? data : new TextDecoder().decode(data);
       const message: MeshMessage = JSON.parse(strData);
-
+      if (!message || typeof message !== 'object' || typeof message.type !== 'string' ||
+          !(message.type.startsWith('mesh-') || ['data-request', 'data-response', 'data-have'].includes(message.type))) {
+        this.deliverApplicationMessage(from, data);
+        return;
+      }
       this.routeMeshMessage(message, from);
     } catch (err) {
       // Not a mesh message - pass to handler
-      this.handlers.onMessage?.(from, data);
+      this.deliverApplicationMessage(from, data);
     }
   }
 
@@ -515,11 +568,13 @@ export class MeshSignaling {
         break;
 
       case 'data-request':
+        if (message.from !== receivedFrom) break;
         // Someone is asking for data - let the app handle it
         this.handlers.onDataRequest?.(message.from, message.seriesId, message.msgId);
         break;
 
       case 'data-response':
+        if (message.from !== receivedFrom) break;
         if (message.to === this.peerId) {
           // Data response for us - pass along verified packet if present
           this.handlers.onDataResponse?.(message.from, message.seriesId, message.data, message.msgId, message.verified);
@@ -527,6 +582,7 @@ export class MeshSignaling {
         break;
 
       case 'data-have':
+        if (message.from !== receivedFrom) break;
         // Peer is announcing what data they have
         console.log(`[MeshSignaling] Peer ${message.from.slice(0, 8)} has: [${message.seriesIds.join(', ')}]`);
         this.handlers.onDataHave?.(message.from, message.seriesIds);
@@ -770,6 +826,7 @@ export class MeshSignaling {
   }
 
   private setupDataChannel(dc: RTCDataChannel, peerId: PeerId): void {
+    dc.binaryType = 'arraybuffer';
     dc.onopen = () => {
       const pc = this.pendingConnections.get(peerId);
       if (pc) {

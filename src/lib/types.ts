@@ -18,8 +18,20 @@ export interface BiTemporalPoint {
   ingestTime: number;
   /** Numeric magnitude of the signal. */
   value: number;
+  /** Proven publisher release instant; absent means unknown, never event time. */
+  sourceReleaseTime?: number | null;
+  /** Retraction removes the observation from subsequent views, not old ones. */
+  retracted?: boolean;
   /** Optional metadata for provenance / annotations. */
   metadata?: Record<string, unknown>;
+}
+
+export interface SeriesQueryOptions {
+  start?: number;
+  end?: number;
+  limit?: number;
+  knowledgeCutoff?: number;
+  cutoffMode?: 'room-observed' | 'source-vintage';
 }
 
 /** Continuous quantitative time series (temperature, price, etc.). */

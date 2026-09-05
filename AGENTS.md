@@ -1,191 +1,130 @@
 # Code Agent Profile
 
-**Prime Directive:** Build the **Decentralized Historical Archive**—the "IPFS for Time-Series." A permanent, censorship-resistant cache for public time-series data with cross-category alignment and verified provenance.
+**Prime directive:** Build D4DA's shared forecasting rooms: financial research
+first, with a general time-series core. Preserve authorized historical data,
+source revisions, reproducible input cutoffs, and portable investigations.
+The user approved streaming, forecasting, and workrooms on 2026-09-05.
 
-**Strategic Positioning:** We are a logistics network for historical data, NOT a real-time trading feed. We solve the "API Apocalypse" by caching immutable data in a P2P swarm.
+## Before starting
 
-## Before Starting
+Read the nearest `CATSCAN.md` and these documents in order:
 
-Read these documents in order:
-1. `README.md` - Project overview and quick start
-2. `docs/VISION.md` - Strategic direction, personas, monetization
-3. `docs/ARCHITECTURE.md` - Six-layer architecture and API surfaces
-4. `EMOJI.md` - Approved Unicode symbols (no emoji)
-5. `docs/TODO.md` - Current roadmap and priorities
+1. `README.md`: current overview and setup.
+2. `docs/VISION.md`: approved product intent.
+3. `docs/SPEC.md`: proposed contracts and acceptance boundaries.
+4. `docs/ARCHITECTURE.md`: current implementation map and target ownership.
+5. `EMOJI.md`: approved Unicode symbols; no emoji.
+6. `docs/STATUS.md`: dated code/check/failure evidence.
+7. `docs/TODO.md`: exactly six implementation gates.
 
-## Architecture Overview
+Requirements are not evidence. Verify current source and checks before reporting
+behavior, readiness, model support, or network operation.
 
-D4DA has six layers. Know which layer you're working in:
+## Product boundaries
 
-| Layer | Purpose | Key Files |
-|-------|---------|-----------|
-| 1. Network | P2P/DHT, Base L2, receipts | `src/network/`, `src/settlement/` |
-| 2. Catalog | Data discovery, attestation | `src/catalog/` |
-| 3. Storage | Bi-temporal + content-addressed | `src/lib/db.ts`, `src/workers/` |
-| 4. Execution | Query processing, Governor | `src/platform/governor.ts` |
-| 5. Transport | Arrow IPC, zero-copy | `src/lib/bridge.ts` |
-| 6. Presentation | Renderer, plugins, UI | `src/lib/renderer.ts`, `src/plugins/` |
+- Keep the four-action flow: open room, add streams, compare forecasts, share/fork.
+- The room must work locally before optional contribution improves it.
+- Treat observations, forecasts, and scenarios as distinct typed data.
+- Preserve historical versions underneath continuous updates. A correction
+  creates new history; it does not rewrite an old run's information set.
+- Start with the qualified EIA storage-change template and competent baselines;
+  model selection and browser support require evidence.
+- Pretrained forecasting executes through Doppler's signed Pack runtime. Python
+  is a qualification reference only. Do not add ONNX or a hosted inference fallback.
+- Free voluntary adoption counts. Payment, wallets, settlement, and peer
+  participation are not prerequisites for opening a room.
+- Do not add order execution, HFT, automatic investment advice, or unsupported
+  claims of source truth, forecasting skill, hardware honesty, or permanence.
+- Data availability, complete-job capacity, and better decisions from reviewed
+  history are independent hypotheses. Keep their evidence separate.
 
-### Architecture Principles (MUST FOLLOW)
+## Architecture
 
-1. **Decentralized Historical Archive:** Optimize for completeness and permanence, NOT real-time latency
-2. **Base L2 Only:** All payments/settlements on Base. NO Lightning, NO multi-chain.
-3. **P2P-First:** Check local cache → query DHT peers → API fallback (last resort only)
-4. **Content-Addressed:** Data stored by SHA-256 hash. Hash = address. Immutable.
-5. **Proof-of-Utility:** Rewards based on actual queries, not just transfers.
-6. **Hardened Economics:** 50/20/20/10 split (Contributor/Validator/Protocol/DataFund)
+| Layer | Responsibility | Existing paths |
+| --- | --- | --- |
+| 1. Network | Discovery, WebRTC, receipts, optional Base settlement | `src/network/`, `src/settlement/` |
+| 2. Catalog | Source metadata, rights, attestation | `src/catalog/` |
+| 3. Storage | Versioned data, temporal selection, content addressing | `src/lib/db.ts`, `src/lib/db_internal.ts`, `src/workers/` |
+| 4. Execution | Queries, forecast interfaces, review; rendering Governor | `src/lib/`, `src/platform/governor.ts` |
+| 5. Transport | Arrow and transferable bulk buffers; bounded controls | `src/lib/bridge.ts` |
+| 6. Presentation | Observed state, rooms, plugins, charts | `src/app/`, `src/components/`, `src/plugins/` |
 
-## Intent-First Operations
+New responsibilities in SPEC are planned until implemented. Do not invent
+existing API names from design prose. D4DA owns time-series/room semantics.
+Reuse narrow external model or complete-job interfaces only after qualification;
+do not import another application or create duplicate provider/reputation records.
 
-- Treat D4DA intent as historical data permanence and provenance, not a real-time trading terminal.
-- If the user asks what exists or what works, map the six layers first: network, catalog, storage, execution, transport, and presentation.
-- When the user questions trust in data, answer with hashes, catalog attestations, storage state, peer transfer evidence, and API fallback status before changing UI or docs.
-- Do not turn latency, live feeds, or trading workflows into the product direction unless the user explicitly changes the product intent.
-- If a benchmark or network status claim is questioned, inspect the current artifact/log/source path before summarizing.
-- Keep public copy inside the archive/provenance boundary; do not imply market-data freshness or settlement properties the implementation does not prove.
+## Engineering invariants
 
-## Key Paths
+- TypeScript strict mode; repair errors rather than hiding them with casts.
+- Parameterize SQL. DuckDB stays in a worker; UI observes state and dispatches
+  actions through the owning service.
+- Use Arrow IPC and transferable buffers for bulk data. Small bounded control
+  records may use JSON. Do not claim the entire pipeline is zero-copy.
+- Preserve the 16 ms interactive rendering target and viewport culling.
+  Qualify workload/device budgets and benchmark performance-critical changes.
+- Design shared core behavior for supported browser and desktop hosts, but
+  report host support only after real qualification.
+- Retrieval order: exact local cache -> authorized peers -> exact permitted API
+  fallback. A fixed digest request must never silently receive the latest data.
+- Separate exact byte hashes, canonical record hashes, and legacy rounded
+  identities. Do not promote unverified legacy data during migration.
+- Make shared acceptance fail closed: request, stream/version, digest, sender,
+  permission, signature, and exact accepted bytes must agree.
+- Bind sharing permission at announce, serve, accept, execute, and export.
+  Local/private inputs never leave without an explicit applicable grant.
+- Required signatures cannot degrade to empty successful receipts. Wallet-free
+  signing identity is separate from optional settlement identity.
+- Private room sharing requires its qualified encryption/key lifecycle.
+  Transport encryption alone does not settle storage, metadata, or revocation.
+- Plugins remain sandboxed with declared permissions; imported room data never
+  automatically executes code.
+- Reuse existing routing/assignment records when adapting Poolday. Derived
+  history requires admitted outcomes, scope, expiry, correction, and revocation.
 
-```
-src/
-├── lib/           # Core substrate (database, renderer, types)
-├── workers/       # DuckDB Web Worker
-├── platform/      # Capability detection, Governor PID
-├── components/    # Preact UI (Observer pattern only)
-├── network/       # P2P layer (DHT, WebRTC, transfer receipts)
-├── settlement/    # Base L2 batch settlement and rewards
-├── identity/      # WalletConnect (Base L2)
-├── catalog/       # Data catalog, attestation
-├── plugins/       # Plugin SDK and host
-├── dashboard/     # Network monitoring dashboard
-└── benchmarks/    # Performance modules
+## Blockchain constraints
 
-apps/              # HTML entry points
-├── main/          # Main application
-├── dashboard/     # Network monitor (/dashboard/)
-└── benchmarks/    # Performance benchmarks (/benchmarks/)
+Existing optional settlement remains **Base L2 only**. Do not add Lightning,
+Solana, or another chain. Use `wei` or `usd`, not `sats`; use existing viem,
+not ethers.js. Preserve weekly batching and the 50/20/20/10
+Contributor/Validator/Protocol/DataFund split when working on settlement.
+Rewards require their actual utility/validation evidence; transfer volume alone
+is insufficient. These constraints do not force settlement into the room flow.
 
-public/            # Static assets, DuckDB bundles
-docs/              # Documentation
-```
+## Intent-first work and validation
 
-## Development Guardrails
+When asked what exists, map the current six layers before proposing direction.
+When a boundary fails, inspect upstream output and downstream input, demonstrate
+the mismatch, and fix the owning contract when implementation is requested.
 
-### Code Style
-- **Enforce `EMOJI.md`:** Use only approved Unicode symbols, never emoji
-- **TypeScript strict mode:** All code must pass `npm run type-check`
-- **Observer pattern:** UI components observe state; never drive physics engine directly
+Do not edit public claims, mark experimental, or add a TODO as a substitute for
+a requested correctness fix. Keep scope factual: documentation-only requests
+authorize documentation; implementation requests require the underlying repair.
 
-### Performance
-- **16ms frame budget:** Use Governor PID for LOD adjustment
-- **Zero-copy:** Use Arrow IPC and transferable buffers; avoid JSON serialization
-- **Viewport culling:** Binary search for visible range; don't render off-screen points
-- **Run benchmarks:** After performance-critical changes, verify with `/benchmarks/`
+Use the meaningful checks for the changed boundary, including the real composed
+application path. Keep helper tests, passing suites, physical-host evidence,
+rejected results, external adoption, paid use, and proposed architecture distinct.
+Preserve negative evidence after a repair.
 
-### Security
-- **Prepared statements:** All SQL must use parameterized queries (no string concatenation)
-- **Browser sandbox:** No data uploads except explicit P2P publishing
-- **Plugin isolation:** Plugins run in sandboxed iframes with declared permissions
-- **Receipt signing:** All transfer receipts must be cryptographically signed
+Commands are in `package.json`: `npm test`, `npm run type-check`,
+`npm run build`, `npm run test:e2e`, and scoped swarm/benchmark scripts.
+Run type checking before committing. For performance changes retain named
+workload/device comparisons and adverse outcomes. Do not claim a build passed
+unless it was executed successfully.
 
-### Architecture
-- **Worker isolation:** DuckDB runs in Web Worker; main thread handles UI only
-- **Isomorphic design:** Core logic must work in both browser (Wasm) and desktop (native)
-- **Layer boundaries:** Don't skip layers; Layer 6 shouldn't directly call Layer 3
-
-### Blockchain (CRITICAL)
-- **Base L2 ONLY:** Never add Lightning, Solana, or other chain support
-- **Currency:** Use `'wei'` or `'usd'` only. Remove any `'sats'` references
-- **viem/wagmi:** Use existing viem library. Do not add ethers.js
-- **Batching:** Never settle individual transactions. Always batch receipts (weekly)
-
-## Implementation Status
-
-Phase 1 (Substrate) and Phase 2 code are **complete**. The build passes `npm run type-check` and `npm run build`.
-
-**What's implemented:**
-- All six layers wired and functional
-- P2P network (DHT, WebRTC, transfer receipts)
-- Settlement (batch scheduler, 50/20/20/10 rewards, staking/slashing hooks)
-- Plugins with real DuckDB data
-- CI with Playwright E2E and benchmark regression detection
-
-**What requires deployment:**
-- Signaling server (`server/signaling.ts` ready, needs hosting)
-- Settlement contract (`contracts/` ready, needs Base Sepolia deployment)
-
-See `docs/TODO.md` for deployment checklist.
-
-## Common Tasks
-
-### Adding a New Data Source
-
-1. Define ingestion format in `src/lib/ingest.ts`
-2. Create attestation with `AttestationService.attest()`
-3. Publish to catalog with `DataCatalog.publish()`
-4. Test with benchmarks
-
-### Creating a Plugin
-
-1. Read Plugin SDK API in `ARCHITECTURE.md` §6.2
-2. Create manifest with permissions
-3. Use `PluginSDK.data.query()` for data access
-4. Use `PluginSDK.render.getCanvas()` for visualization
-5. Test in sandbox before publishing
-
-### Optimizing Render Performance
-
-1. Check Governor LOD with `governor.getLOD()`
-2. Use viewport culling in `renderer.drawSeries()`
-3. Profile with Debug Overlay (TTIP histogram)
-4. Run canvas FPS benchmark
-
-## Development Commands
-
-```bash
-npm install          # Install dependencies
-npm run dev          # Vite dev server (HMR)
-npm run type-check   # TypeScript validation
-npm run build        # Production build
-```
-
-## Testing
-
-```bash
-# Open benchmarks in browser
-open http://localhost:5173/benchmarks/
-
-# Benchmarks verify:
-# - OPFS throughput
-# - ASOF JOIN latency
-# - Canvas/WebGPU FPS
-```
-
-## Commit Guidelines
-
-- Reference layer being modified: `[L3] Add bi-temporal schema migration`
-- Include benchmark results for perf changes
-- Run `npm run type-check` before committing
-
-## Questions to Ask
-
-Before implementing, clarify:
-1. Which layer does this belong to?
-2. Does it affect performance budgets?
-3. Is it browser-only or isomorphic?
-4. Does it require new permissions?
-5. How will it be tested?
+Commit messages may name the affected layer, for example
+`[L3] Preserve source revisions in cutoff queries`. Hosting routes are governed
+by `docs/hosting-surfaces.md`; do not change or deploy them incidentally.
 
 ## No speculative engineering timelines
 
-- Do not predict how long a coding, software-engineering, product-implementation, refactor, migration, launch, or similar work item will take. Avoid speculative delivery statements such as "1-2 weeks", "four months", or "a quick fix".
-- Describe planned work through concrete deltas, dependencies, risks, and validation instead of calendar duration.
-- This restriction does not apply to factual status for an already-running command, script, benchmark, training run, skill, deployment, or algorithm. You may report elapsed time, measured runtime, progress, and a grounded ETA when the active process exposes enough evidence.
-- Do not invent an ETA for an active process. If it does not expose one, report its current phase, latest output, and whether it is still making progress.
+Describe concrete deltas, dependencies, risks, and acceptance rather than
+predicting implementation durations. Report elapsed time or a measured running
+process ETA only when actual process evidence supports it.
 
 ## Pick the real fix
 
-- when you find a correctness bug, the default is to fix it, not to relabel it
-- do not use effort or scope framing ("non-trivial", "real engineering effort", "worth its own thread", "we'll address later") as cover for choosing a lesser fix
-- do not propose "mark experimental", "add a TODO", or "rewrite the misleading comment" as a substitute for the actual engineering work when the underlying behavior is wrong
-- if scope genuinely must be split, describe the concrete deltas and ask the user which path to take, do not pre-decide a smaller version
+When a correctness bug is in the authorized implementation scope, fix it.
+Do not replace it with wording, casts, a TODO, or a claim that the work belongs
+elsewhere. If an actual scope choice is required, explain the concrete paths and
+obtain the missing direction; do not silently choose a lesser outcome.
