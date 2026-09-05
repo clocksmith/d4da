@@ -1,0 +1,71 @@
+{
+  "schema": "d4da.room-foundations-qualification/v1",
+  "startedAt": "2026-09-05T19:16:47.814Z",
+  "status": "passed",
+  "checks": [
+    "Built DatabaseService and real DuckDB worker preserve UTF-8, JSON metadata, nulls, corrections and retractions",
+    "Room-observed and strict source-vintage cutoffs match the declared oracle",
+    "JSON file ingestion crosses the actual worker boundary",
+    "Built application checks the live EIA release through the bounded source bridge; exact response retained in this report"
+  ],
+  "failures": [],
+  "commit": "13697f72f14c7e9bf9eb9ac1ab1e4f67bde29613",
+  "databaseModule": "/assets/db-BzxAWMGt.js",
+  "observed": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/152.0.0.0 Safari/537.36",
+    "metadata": [
+      {
+        "series_id": "storage:'東京\"",
+        "metadata": "{\"source\":\"日本語 · α\",\"original\":\"1.2500000000001\"}",
+        "source_release": "90",
+        "retracted": false
+      },
+      {
+        "series_id": "storage:'東京\"",
+        "metadata": null,
+        "source_release": null,
+        "retracted": false
+      },
+      {
+        "series_id": "storage:'東京\"",
+        "metadata": "{\"corrected\":true}",
+        "source_release": "190",
+        "retracted": false
+      },
+      {
+        "series_id": "storage:'東京\"",
+        "metadata": "{\"retracted\":true}",
+        "source_release": "290",
+        "retracted": true
+      }
+    ],
+    "before": [
+      1.25,
+      2.5
+    ],
+    "vintage": [
+      1.25
+    ],
+    "latest": [
+      9.5
+    ]
+  },
+  "source": {
+    "status": 200,
+    "bytes": 7194,
+    "headers": {
+      "cache-control": "no-store",
+      "connection": "keep-alive",
+      "content-length": "7197",
+      "content-type": "application/json",
+      "date": "Sat, 05 Sep 2026 19:16:49 GMT",
+      "keep-alive": "timeout=5",
+      "vary": "Origin",
+      "x-d4da-source-fetched-at": "2026-09-05T19:16:49.495Z",
+      "x-d4da-source-hash": "sha256:9d33dffca018c43d682012f617b7a2f91d0209e0b16e458e7ddebcef8c45ef88",
+      "x-d4da-source-url": "https://ir.eia.gov/ngs/wngsr.json"
+    },
+    "applicationResult": "No changed observations in this release."
+  },
+  "completedAt": "2026-09-05T19:16:49.591Z"
+}

@@ -1,7 +1,7 @@
 import { canonicalize, digestRecord, fromBase64, parseCanonical, signRecord, toBase64, verifyRecord,
   type SignedRecord, type SigningIdentity } from '../lib/signed-record';
 import { makeArtifact, reconstruct, validateManifest } from './artifacts';
-import { allowed, currentPolicy, requireAllowed, rightsAllow, validateDescriptor, validatePolicies, validateRoomRoot } from './policy';
+import { allowed, authorityAt, currentPolicy, requireAllowed, rightsAllow, validateDescriptor, validatePolicies, validateRoomRoot } from './policy';
 import type { RoomStore } from './store';
 import { ROOM_SCHEMA, POLICY_SCHEMA, STREAM_SCHEMA, requireHash, requireInstant, type Acquisition,
   type InputSnapshot, type ObservationRevision, type RoomBundle, type RoomDefinition, type RoomPolicy,
@@ -49,7 +49,7 @@ export async function validateVersion(state: RoomState, version: SignedRecord<St
   const policyIndex = state.policies.findIndex(p => p.recordHash === v.policyHash);
   if (v.roomId !== state.room.payload.id || policyIndex < 0) throw new Error('Wrong room or missing policy');
   requireInstant(v.publishedAt);
-  const policyState = { ...state, policies: state.policies.slice(0, policyIndex + 1) };
+  const policyState = authorityAt(state, Date.parse(v.publishedAt), v.policyHash);
   if (!allowed(policyState, version.issuer, 'contribute', Date.parse(v.publishedAt)) ||
       v.publishedAt < state.policies[policyIndex].payload.createdAt) throw new Error('Unauthorized stream publisher');
   validateDescriptor(v.descriptor);
@@ -78,12 +78,23 @@ export async function snapshot(state: RoomState, store: RoomStore, streamId: str
   if (!['room-observed', 'source-vintage'].includes(cutoffMode)) throw new Error('Unknown cutoff mode');
   const versions = state.versions.filter(v => v.payload.descriptor.id === streamId).sort((a, b) => a.payload.sequence - b.payload.sequence);
   if (!versions.length) throw new Error('Missing input stream');
+  const eligible = versions.filter(version => {
+    const acquisition = state.acquisitions.find(a => a.versionHash === version.recordHash);
+    return cutoffMode !== 'room-observed' || !!acquisition && acquisition.committedAt <= cutoff;
+  });
+  if (!eligible.length) throw new Error('No eligible observations at cutoff');
+  return snapshotVersions(eligible, store, streamId, cutoff, cutoffMode);
+}
+
+/** Recompute selection over the declared immutable version prefix, including exclusions. */
+export async function snapshotVersions(versions: SignedRecord<StreamVersion>[], store: RoomStore, streamId: string,
+  cutoff: string, cutoffMode: InputSnapshot['cutoffMode']): Promise<InputSnapshot> {
+  requireInstant(cutoff);
+  if (!versions.length) throw new Error('Missing input stream');
   const selected = new Map<string, ObservationRevision>();
   const excluded: InputSnapshot['excluded'] = [];
   const versionHashes: string[] = [];
   for (const version of versions) {
-    const acquisition = state.acquisitions.find(a => a.versionHash === version.recordHash);
-    if (cutoffMode === 'room-observed' && (!acquisition || acquisition.committedAt > cutoff)) continue;
     versionHashes.push(version.recordHash);
     for (const row of await readVersionRows(version, store)) {
       // A day-precision release carries a conservative end-of-day bound supplied
@@ -121,17 +132,20 @@ export class RoomService {
   }
 
   /** Serialize mutations across service calls and browser tabs sharing the store. */
-  mutate<T>(id: string, action: (state: RoomState) => Promise<T>): Promise<T> {
+  mutate<T>(id: string, action: (state: RoomState) => Promise<T>,
+    options: { signal?: AbortSignal; artifacts?: Map<string, Uint8Array> } = {}): Promise<T> {
     const run = async () => {
       const work = async () => {
         const state = await this.get(id);
+        options.signal?.throwIfAborted();
         const result = await action(state);
-        await this.store.commit(state);
+        options.signal?.throwIfAborted();
+        await this.store.commit(state, options.artifacts, { signal: options.signal });
         for (const listener of this.listeners) listener(structuredClone(state));
         return result;
       };
       return typeof navigator !== 'undefined' && navigator.locks
-        ? navigator.locks.request('d4da-room:' + id, work) : work();
+        ? navigator.locks.request('d4da-room:' + id, { signal: options.signal }, work) : work();
     };
     const result = this.queue.then(run, run);
     this.queue = result.catch(() => undefined);

@@ -15,6 +15,8 @@
 
 import { chromium } from 'playwright';
 import { spawn } from 'child_process';
+import { startRun, finishRun } from './run-evidence.mjs';
+import { sha256 } from './room-evidence.mjs';
 
 // Configuration
 const DEFAULT_PORT = 4173; // Vite preview port
@@ -68,7 +70,7 @@ Examples:
   }
 
   if (!config.url) {
-    config.url = `http://localhost:${DEFAULT_PORT}${BENCHMARK_PATH}`;
+    config.url = `http://127.0.0.1:${DEFAULT_PORT}${BENCHMARK_PATH}`;
   }
 
   return config;
@@ -83,9 +85,9 @@ async function startPreviewServer(verbose) {
       console.log('Starting Vite preview server...');
     }
 
-    const server = spawn('npm', ['run', 'preview'], {
+    const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(DEFAULT_PORT), '--strictPort'], {
       stdio: verbose ? 'inherit' : 'pipe',
-      shell: true,
+      shell: false,
     });
 
     let serverReady = false;
@@ -99,7 +101,7 @@ async function startPreviewServer(verbose) {
     // Check if server is ready by polling
     const checkServer = async () => {
       try {
-        const response = await fetch(`http://localhost:${DEFAULT_PORT}/`);
+        const response = await fetch(`http://127.0.0.1:${DEFAULT_PORT}/`);
         if (response.ok) {
           serverReady = true;
           clearTimeout(timeout);
@@ -140,6 +142,14 @@ async function runBenchmarks(url, verbose) {
   const page = await context.newPage();
 
   const consoleLogs = [];
+  const served = [];
+  const captures = [];
+  page.on('response', response => {
+    if (response.request().resourceType() === 'script' || response.url().includes('room-build.json')) {
+      captures.push(response.body().then(bytes => served.push({ url: response.url(), status: response.status(), sizeBytes: bytes.length, hash: sha256(bytes) }))
+        .catch(error => served.push({ url: response.url(), error: error.message })));
+    }
+  });
   let benchmarkResults = null;
 
   // Collect console logs
@@ -178,7 +188,12 @@ async function runBenchmarks(url, verbose) {
       console.log(`Navigating to ${url}...`);
     }
 
-    await page.goto(url, { waitUntil: 'networkidle' });
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(async () => {
+      try { const response = await fetch('/room-build.json');
+        window.__BENCHMARK_BUILD__ = response.ok && response.headers.get('content-type')?.includes('json') ? await response.json() : null;
+      } catch { window.__BENCHMARK_BUILD__ = null; }
+    });
 
     // Wait for benchmarks to complete
     if (verbose) {
@@ -187,7 +202,7 @@ async function runBenchmarks(url, verbose) {
 
     await page.waitForFunction(
       () => (window).__BENCHMARK_COMPLETE__ === true,
-      { timeout: BENCHMARK_TIMEOUT }
+      undefined, { timeout: BENCHMARK_TIMEOUT }
     );
 
     // Get results from window object if not captured from console
@@ -198,10 +213,14 @@ async function runBenchmarks(url, verbose) {
     // Get baseline pass status
     const baselinePassed = await page.evaluate(() => (window).__BENCHMARK_BASELINE_PASSED__);
 
+    const servedBuild = await page.evaluate(() => window.__BENCHMARK_BUILD__);
+    await Promise.allSettled(captures);
+    const browserVersion = browser.version();
     await browser.close();
 
     return {
-      success: true,
+      success: pageErrors.length === 0 && benchmarkResults?.allPassed === true,
+      browserVersion, servedBuild, served,
       baselinePassed,
       results: benchmarkResults,
       consoleLogs,
@@ -211,6 +230,7 @@ async function runBenchmarks(url, verbose) {
     await browser.close();
     return {
       success: false,
+      browserVersion: browser.version(), served,
       baselinePassed: false,
       results: benchmarkResults,
       consoleLogs,
@@ -225,7 +245,7 @@ async function runBenchmarks(url, verbose) {
  */
 function printResults(output, jsonOnly) {
   if (jsonOnly) {
-    console.log(JSON.stringify(output.results, null, 2));
+    console.log(JSON.stringify({ ...output.results, execution: { ...output, results: undefined } }, null, 2));
     return;
   }
 
@@ -322,6 +342,7 @@ function printResults(output, jsonOnly) {
 async function main() {
   const config = parseArgs();
   let server = null;
+  const run = await startRun(process.cwd(), 'benchmarks', process.argv, { url: config.url, timeoutMs: BENCHMARK_TIMEOUT });
 
   try {
     // Start preview server if needed
@@ -342,7 +363,9 @@ async function main() {
 
     const output = await runBenchmarks(config.url, config.verbose);
 
-    // Print results
+    // Retain all logs, errors and attempted cases before reporting success or failure.
+    await finishRun(run, { status: output.success && output.baselinePassed ? 'passed' : 'failed', ...output });
+    if (!config.jsonOutput) console.log('Retained:', run.directory);
     printResults(output, config.jsonOutput);
 
     // Clean up server
@@ -366,6 +389,7 @@ async function main() {
     }
     process.exit(0);
   } catch (err) {
+    await finishRun(run, { status: 'failed', error: err.message }).catch(() => {});
     console.error('Fatal error:', err.message);
     if (server) {
       server.kill();

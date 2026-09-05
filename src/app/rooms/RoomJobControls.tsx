@@ -43,6 +43,10 @@ export function RoomJobControls({ room, service, jobs, action, busy }: {
         {[1, 2, 3].map(n => <option value={n} key={n}>{n}</option>)}</select></label>
       <button disabled={busy || !publicRoom || !modelReady || selected.length < replicas} onClick={() => action('Comparing complete peer forecasts', run)}>
         Authorize selected providers and forecast</button>
+      <button disabled={busy || !room.poolday?.length} onClick={() => action('Reproducing the frozen peer forecast locally', async signal => {
+        const result = await jobs.reproduce(room.room.payload.id, signal);
+        setStatus('Local reproduction accepted on the same frozen input. ' + Math.round(result.payload.costs.preparationMs + result.payload.costs.durationMs) + ' ms including model preparation.');
+      })}>Reproduce peer forecast locally</button>
       <button disabled={busy || !currentPolicy(room).payload.allowJobs} onClick={() => action('Revoking peer execution', async () => {
         const policy = currentPolicy(await service.get(room.room.payload.id)).payload;
         await service.setPolicy(room.room.payload.id, { visibility: policy.visibility, publicRead: policy.publicRead,

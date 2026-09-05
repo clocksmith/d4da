@@ -36,6 +36,7 @@ export function RoomApp() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [useModel, setUseModel] = useState(true);
+  const [selection, setSelection] = useState<'all' | 'fixed' | 'rolling' | 'admitted' | 'analog'>('all');
   const [unit, setUnit] = useState('value');
   const [days, setDays] = useState('1');
   const [season, setSeason] = useState('7');
@@ -116,6 +117,7 @@ export function RoomApp() {
       setTab('forecasts');
       const compared = await issueComparison(service, room.room.payload.id, runner,
         MODELS.filter(m => useModel || m.id !== 'chronos-bolt-tiny').map(m => m.id), { signal,
+          ...(selection === 'all' ? {} : { selection: { mode: selection, window: 24, evaluation: 'prospective' as const } }),
           prepare: async model => {
             if (model === 'chronos-bolt-tiny') await prepareDopplerModel(service, room.room.payload.id, { signal,
               peers: peerRef.current ? (manifest, stop) => peerRef.current!.peers.fetchArtifact(room.room.payload.id, manifest, stop) : undefined,
@@ -213,7 +215,9 @@ export function RoomApp() {
                 <td>{result.payload.output.point[0].toFixed(2)}</td><td>{result.payload.output.quantiles[0][0].toFixed(2)} to {result.payload.output.quantiles[0].at(-1)!.toFixed(2)}</td>
                 <td>{result.payload.execution} · {Math.round(result.payload.costs.durationMs)} ms</td></tr>)}</tbody></table></div>
             <details><summary>Retained runs and failures ({room.runs.length} / {room.failures.length})</summary>
-              {room.runs.map(r => <p key={r.recordHash}>{r.payload.model} · cutoff {r.payload.snapshot.cutoff}<br /><code>{r.recordHash}</code></p>)}
+              {room.runs.map(r => <p key={r.recordHash}>{r.payload.model} · cutoff {r.payload.snapshot.cutoff}
+                {r.payload.selection && <> · {r.payload.selection.policy.mode} · {r.payload.selection.cases.length} paired outcomes · {r.payload.selection.reason}</>}
+                <br /><code>{r.recordHash}</code></p>)}
               {room.failures.map((failure, i) => <p key={i}>{failure.at} · {failure.reason}</p>)}</details>
             {service && <RoomReview room={room} service={service} action={action} busy={!!busy} />}
           </section>}

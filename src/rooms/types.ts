@@ -122,6 +122,25 @@ export interface ForecastRun {
   scenario: number[] | null;
   updatePolicy: 'manual' | 'release';
   dependencies: string[];
+  selection?: ModelSelection;
+}
+
+export interface SelectionPolicy {
+  mode: 'fixed' | 'rolling' | 'admitted' | 'analog';
+  window: number;
+  evaluation: 'prospective' | 'retrospective';
+}
+export interface ModelSelection {
+  schema: 'd4da.model-selection/v1';
+  policy: SelectionPolicy;
+  cutoff: string;
+  policyHash: string;
+  candidates: { model: ModelId; modelHash: string; score: number | null; samples: number }[];
+  chosen: ModelId;
+  cases: string[];
+  historyHashes: string[];
+  reason: string;
+  decisionHash: string;
 }
 
 export interface ForecastOutput {
@@ -149,6 +168,8 @@ export interface ExecutionCosts {
 
 export interface ForecastResult {
   roomId: string;
+  /** New results bind completion consent; older exports resolve it by time. */
+  policyHash?: string;
   runHash: string;
   attemptId: string;
   completedAt: string;
@@ -190,7 +211,7 @@ export interface RoomState {
   pooldayArtifacts?: ChunkManifest[];
   transfers?: SignedRecord<RoomTransfer>[];
   deliveries?: SignedRecord<RoomDelivery>[];
-  quarantine?: { at: string; provider: string; expectedHash: string; observedHash: string; sizeBytes: number; retained: boolean }[];
+  quarantine?: { roomId: string; at: string; provider: string; expectedHash: string; observedHash: string; sizeBytes: number; retained: boolean }[];
   models?: SignedRecord<RoomModel>[];
   parentBundle?: ChunkManifest;
   room: SignedRecord<RoomDefinition>;

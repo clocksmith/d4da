@@ -4,11 +4,57 @@ As of 2026-09-05. Inspected code baseline:
 `13697f72f14c7e9bf9eb9ac1ab1e4f67bde29613`.
 
 The approved direction is shared forecasting rooms, financial research first,
-with a general time-series core. [SPEC](SPEC.md) describes the implementation
-target. This documentation change does not implement that target or resolve
-the defects below.
+with a general time-series core. [SPEC](SPEC.md) owns the contracts. Current
+implementation evidence follows; the original audit remains below as historical
+adverse evidence.
 
-## Evidence classes
+## Implementation evidence: 2026-09-05
+
+| Class | Evidence | Boundary |
+| --- | --- | --- |
+| Implemented behavior | [Room service](../src/rooms/room.ts), [forecast worker](../src/rooms/forecast-worker.ts), [Doppler executor](../src/rooms/doppler-executor.ts), [peer custody](../src/rooms/peers.ts), [updates](../src/rooms/updates.ts), [review](../src/rooms/review.ts), [complete jobs](../src/rooms/jobs.ts), and [room UI](../src/app/rooms/RoomApp.tsx). | Public sharing is optional. Private rooms cannot delegate. Typed forecast dependency graphs and evidence-informed selection remain incomplete. |
+| Passing tests | [Final suite](status/2026-09-05-forecast-rooms/final-full-tests.txt): 80 files, 2,778 passing tests, seven skipped. [Security regressions](status/2026-09-05-forecast-rooms/final-security-tests.txt) cover ungranted result import, known revocations, delayed-signature/reordered/final-mutation cancellation, aggregate costs and atomic evidence failure. [Type checking](status/2026-09-05-forecast-rooms/final-type-check.txt) passed. | Job unit fixtures use a synthetic executor with real signing and room commits; they are not physical GPU proof. Later asset-tooling changes have separate clean-build and rejection checks below. |
+| Physical application | [Built application](status/2026-09-05-forecast-rooms/application.json): real EIA history, three baselines, actual signed Chronos-Bolt Doppler Pack, reload, origin-disabled execution and portable export. | Chrome on this Mac; local qualification authority; no forecast-skill claim. |
+| Worker/source composition | [Foundations](status/2026-09-05-forecast-rooms/foundations.json): actual DuckDB worker UTF-8/null/metadata handling, corrections, retractions, temporal selection and live bounded EIA source bridge. | The EIA fetch was unchanged. It is not a new source version or historical first-release proof. |
+| Physical custody | [Revalidated corruption/recovery](status/2026-09-05-forecast-rooms/peer-custody-revalidated.json): actual WebRTC, two signing providers, corrupt-chunk rejection, provider loss, origin-disabled reconstruction and Doppler execution. Rejected bytes and their room scope are retained in the original artifact directory. | Dev-module composition on three browser contexts, one machine/operator. No independent operators, public NAT coverage or application-host independence established. |
+| Connected room | [UI collaboration](status/2026-09-05-forecast-rooms/collaboration.json): invitations, reconstruction, new observation, automatic comparison, immutable earlier run, retrospective review and synchronization. | Synthetic inputs; no financial predictive-value claim. |
+| Complete peer execution | [Jobs/local control](status/2026-09-05-forecast-rooms/complete-jobs-and-local-control.json): two complete Doppler executions, all-quantile agreement, original Poolday records, requester acceptance, synchronization/export and fresh local reproduction on the identical frozen run. | Local preparation plus execution: 1,888 ms; peer wall time: 2,226.8 ms. Local latency wins. Replication/preparation are counted; energy, relay traffic and review costs are unmeasured. No capacity advantage established on one machine. |
+| Clean installation and distribution | [Clean browser episode](status/2026-09-05-forecast-rooms/clean-jobs-adverse.json) passes the complete UI job/fault journey after `npm ci` and build with no model cache/private key. A [later clean release](status/2026-09-05-forecast-rooms/clean-release-comparison.json) has identical source/public-file inventories and 108 byte-identical outputs, matching the browser-tested output hash. [Install](status/2026-09-05-forecast-rooms/clean-release-install.txt) and [build](status/2026-09-05-forecast-rooms/clean-release-build.txt) logs are retained. | Node/npm/tar on the same Mac. The timestamped build receipt is excluded from its own output inventory. Final asset-tooling changes are covered by paired builds; the browser episode ran the identical distribution outputs, not that later tooling source. |
+| Adverse evidence | Retained [base64](status/2026-09-05-forecast-rooms/rejected-large-base64.json), [component lifetime](status/2026-09-05-forecast-rooms/rejected-peer-panel-lifetime.json), [label](status/2026-09-05-forecast-rooms/rejected-form-label.json), [duplicate connection](status/2026-09-05-forecast-rooms/rejected-duplicate-connection.json), and [dev reload](status/2026-09-05-forecast-rooms/rejected-dev-reload.json) failures. | Subsequent passes do not erase rejected episodes. |
+| Actual job rejection | [Browser fault episode](status/2026-09-05-forecast-rooms/jobs-adverse.json) rejects a damaged provider receipt, rejects a fully signed disagreeing output, and cancels a missing result without accepting those attempts. Actual worker-returned adapters report Apple / Metal 3, with no unexpected page or worker errors. | The disagreeing output is deliberately injected after actual model execution. It does not establish a physical numerical divergence. Missing-result cancellation does not prove pre-execution or in-flight GPU cancellation; those races have separate unit coverage. |
+| Adverse release evidence | The [advert-refresh comparison](status/2026-09-05-forecast-rooms/rejected-advert-refresh.json) failed before the intended disagreement oracle. The [distribution comparison](status/2026-09-05-forecast-rooms/rejected-distribution-mismatch.json) found six extra public diagnostic files. Both are preserved after repair. The [extra-asset check](status/2026-09-05-forecast-rooms/extra-asset-check.json) now verifies build preparation rejects an unexpected public model file. | Diagnostic originals were retained outside the served model under their [retention manifest](status/2026-09-05-forecast-rooms/release-diagnostics-retention.json); required Pack evidence remains in the pinned model archive. |
+| External adoption / paid use | Neither established by these repository checks. | Free voluntary retention counts; implementer-operated browsers are not external customers. |
+
+The [evidence manifest](status/2026-09-05-forecast-rooms/manifest.json) contains
+report/log hashes and original artifact locations. Earlier reports have limited
+source identification; missing evidence is not backfilled. The new
+[build command](../scripts/build-rooms.mjs) records source/output inventories,
+verifies the prepared package assets, inventories public files, rejects input
+changes during compilation and supplies a build receipt to subsequent
+collaboration qualifications. [The final receipt](status/2026-09-05-forecast-rooms/final-build-receipt.json)
+retains those exact inventories. Earlier reports are not retroactively given
+stronger provenance.
+
+The [model distribution](../vendor/forecast-model.json) retains a pinned
+33,303,411-byte archive containing model bytes, source provenance, kernels and
+release artifacts, with no private signing key. This local qualification release
+expires on **2026-10-05**; execution fails closed afterwards. A maintained release
+update is necessary before that boundary.
+
+The [read-only background audit](status/2026-09-05-forecast-rooms/repository-audit.md)
+scored the initial inspected repository 5.7/10. Its follow-up findings drove
+permission, cancellation, atomic evidence, cost-binding and harness repairs.
+Those original scores were not recomputed after the fixes. The narrow Poolday
+SDK also passed its retained [actual Verification Worker](status/2026-09-05-forecast-rooms/poolday-verification-worker.json)
+static checks and [charter check](status/2026-09-05-forecast-rooms/poolday-charters.txt);
+those checks are not runtime or adoption evidence.
+
+Remaining gaps include causal admitted-history selection, typed forecast
+subscriptions/scenarios, broader complete-job cancellation/provider-loss qualification,
+complete network/resource accounting, production source-bridge hosting and
+broader host/device qualification. The six gates are not all closed.
+
+## Original audit: evidence classes
 
 | Class | Inspected evidence | Limit |
 | --- | --- | --- |

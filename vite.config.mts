@@ -1,6 +1,5 @@
 import { defineConfig, Plugin, type ViteDevServer, type PreviewServer } from 'vite';
 import preact from '@preact/preset-vite';
-import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { resolve } from 'path';
 import { roomSourceMiddleware } from './server/room-source';
 
@@ -33,22 +32,6 @@ export default defineConfig({
       configurePreviewServer: server => { server.middlewares.use(roomSourceMiddleware); } },
     devRewrites(),
     preact(),
-    viteStaticCopy({
-      targets: [
-        {
-          src: 'node_modules/@duckdb/duckdb-wasm/dist/duckdb-mvp.wasm',
-          dest: 'duckdb',
-        },
-        {
-          src: 'node_modules/@duckdb/duckdb-wasm/dist/duckdb-browser-mvp.worker.js',
-          dest: 'duckdb',
-        },
-        {
-          src: 'node_modules/@duckdb/duckdb-wasm/dist/duckdb-eh.wasm',
-          dest: 'duckdb',
-        },
-      ],
-    }),
   ],
   build: {
     rollupOptions: {

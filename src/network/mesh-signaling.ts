@@ -325,17 +325,26 @@ export class MeshSignaling {
    * Request data from all connected peers
    * Returns immediately - responses come via onDataResponse handler
    */
-  requestData(seriesId: string): string {
-    const msgId = this.generateMsgId();
+  requestData(seriesId: string, msgId = this.generateMsgId(), recipients?: PeerId[]): string {
     const request: MeshMessage = {
       type: 'data-request',
       from: this.peerId,
       seriesId,
       msgId,
     };
-    this.broadcast(JSON.stringify(request));
+    if (recipients) for (const peer of recipients) this.sendToPeer(peer, JSON.stringify(request));
+    else this.broadcast(JSON.stringify(request));
     console.log(`[MeshSignaling] Requested data for ${seriesId} from ${this.peers.size} peers`);
     return msgId;
+  }
+
+  setSeriesHandlers(handlers: Pick<MeshSignalingHandlers, 'onDataRequest' | 'onDataResponse'>): () => void {
+    const previous = { onDataRequest: this.handlers.onDataRequest, onDataResponse: this.handlers.onDataResponse };
+    Object.assign(this.handlers, handlers);
+    return () => {
+      if (this.handlers.onDataRequest === handlers.onDataRequest) this.handlers.onDataRequest = previous.onDataRequest;
+      if (this.handlers.onDataResponse === handlers.onDataResponse) this.handlers.onDataResponse = previous.onDataResponse;
+    };
   }
 
   /**
@@ -489,7 +498,9 @@ export class MeshSignaling {
     const now = Date.now();
 
     // Check for message loops
-    if ('msgId' in message) {
+    // Responses share the request ID. A rejected response must not suppress
+    // another provider's valid response; the acceptance owner consumes requests.
+    if ('msgId' in message && message.type !== 'data-response') {
       if (this.seenMessages.has(message.msgId)) return;
       this.seenMessages.set(message.msgId, now);
 

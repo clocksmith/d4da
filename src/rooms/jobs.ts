@@ -5,7 +5,7 @@ import { createForecastProviderAdvert, createForecastIntent, assignForecastJob, 
   type ForecastReceipt, type ForecastExecution, type RouteDecision, type ForecastEpisode } from '@reploid/poolday-forecast';
 import { canonicalize, digestRecord, parseCanonical, signRecord } from '../lib/signed-record';
 import { makeArtifact } from './artifacts';
-import { prepareForecastRuns, type ForecastExecutor, validateOutput } from './forecast';
+import { prepareForecastRuns, executeForecastRun, type ForecastExecutor, validateOutput } from './forecast';
 import { validateHistory } from './forecast-history';
 import { requireJobDomain } from './job-history';
 import { currentPolicy, requireAllowed } from './policy';
@@ -14,7 +14,7 @@ import type { RoomPeers } from './peers';
 import type { RoomTransport } from './peer-wire';
 import { RoomService, utcNow } from './room';
 import { WorkerForecastExecutor } from './worker-executor';
-import { RESULT_SCHEMA, type ExecutionCosts, type ForecastResult, type RoomState } from './types';
+import { RESULT_SCHEMA, requireHash, type ChunkManifest, type ExecutionCosts, type ForecastResult, type RoomState } from './types';
 
 type AssignmentBody = { assignment: ForecastAssignment; intent: ForecastIntent; advert: ProviderAdvert; route: RouteDecision };
 type ResultBody = { assignmentHash: string; receipt: ForecastReceipt | null; error: string | null };
@@ -26,15 +26,17 @@ type Pending = { provider: string; peer: string; resolve: (receipt: ForecastRece
 export class RoomJobs {
   readonly providers = new Map<string, { peer: string; advert: ProviderAdvert }>();
   readonly failures: string[] = [];
-  readonly metrics = { sentControlBytes: 0, receivedControlBytes: 0, rejectedMessages: 0 };
+  readonly metrics = { sentControlBytes: 0, receivedControlBytes: 0, rejectedMessages: 0, cancelledAssignments: 0 };
   private identities = new Map<string, string>();
   private providing = new Set<string>();
   private active = new Map<string, { roomId: string; requester: string; controller: AbortController }>();
   private pending = new Map<string, Pending>();
+  private cancelled = new Map<string, number>();
   private model: ForecastModel | null = null;
   private executor: OwnedExecutor | null = null;
   private closed = false;
   private requesting = false;
+  private requestController: AbortController | null = null;
   private seen = new Map<string, number>();
   private listeners = new Set<() => void>();
   private queued = 0;
@@ -42,7 +44,8 @@ export class RoomJobs {
   private unsubscribe: () => void;
   private timer: ReturnType<typeof setInterval>;
 
-  constructor(readonly service: RoomService, readonly transport: RoomTransport, readonly peers: RoomPeers,
+  constructor(readonly service: RoomService, readonly transport: RoomTransport,
+    readonly peers: Pick<RoomPeers, 'metrics' | 'sync' | 'enable'>,
     private makeExecutor: () => OwnedExecutor = () => new WorkerForecastExecutor()) {
     this.stopped = transport.subscribe((peer, text) => {
       if (typeof text !== 'string' || text.length > 65536 || this.queued >= 32 || this.closed) return;
@@ -62,6 +65,9 @@ export class RoomJobs {
     });
     this.timer = setInterval(() => {
       for (const [id, value] of this.providers) if (!transport.peers().includes(value.peer) || Date.parse(value.advert.expiresAt) <= Date.now()) this.providers.delete(id);
+      for (const [id, pending] of this.pending) if (!transport.peers().includes(pending.peer)) {
+        this.pending.delete(id); pending.cleanup(); pending.reject(new Error('Assigned forecast provider disconnected'));
+      }
       if (this.providing.size) void this.advertise().catch(error => this.failure(error));
       this.changed();
     }, 10000);
@@ -71,10 +77,12 @@ export class RoomJobs {
   private failure(error: unknown) { this.failures.push(String(error)); if (this.failures.length > 1000) this.failures.shift(); this.changed(); }
   isProviding(roomId: string) { return this.providing.has(roomId); }
   private identity() { return this.service.identity; }
-  private async send(peer: string, type: string, body: object, recipient: string | null, expiresAt = new Date(Date.now() + 60000).toISOString()) {
+  private async send(peer: string, type: string, body: object, recipient: string | null,
+    expiresAt = new Date(Date.now() + 60000).toISOString(), signal?: AbortSignal) {
     const identity = this.identity();
     const message = await createSignedPeerMessage({ type, fromPeerId: identity.keyId, publicKey: identity.publicKey,
       privateKey: identity.privateKey, toPeerId: recipient, body, expiresAt });
+    signal?.throwIfAborted();
     this.sendOriginal(peer, message); return message;
   }
   private sendOriginal(peer: string, message: unknown) {
@@ -118,6 +126,7 @@ export class RoomJobs {
     if (prior && prior !== message.fromPeerId) throw new Error('Signing identity changed on an established channel');
     this.identities.set(peer, message.fromPeerId);
     for (const [hash, expiry] of this.seen) if (expiry <= Date.now()) this.seen.delete(hash);
+    for (const [key, expiry] of this.cancelled) if (expiry <= Date.now()) this.cancelled.delete(key);
     if (this.seen.has(message.messageHash)) return;
     if (this.seen.size >= 1024) throw new Error('Peer job replay window is full');
     this.seen.set(message.messageHash, Date.parse(message.expiresAt));
@@ -129,7 +138,12 @@ export class RoomJobs {
     } else if (message.type === PEER_MESSAGE_TYPES.HEARTBEAT) {
       if (message.body.schema === 'reploid.pool.forecast-discovery/v1') await this.advertise(peer);
       else if (message.body.schema === 'reploid.pool.forecast-cancel/v1') {
-        const active = this.active.get(String(message.body.assignmentHash));
+        const hash = message.body.assignmentHash; requireHash(hash);
+        const key = message.fromPeerId + ':' + hash;
+        if (!this.cancelled.has(key) && this.cancelled.size >= 1024) throw new Error('Complete job cancellation window is full');
+        if (!this.cancelled.has(key)) this.metrics.cancelledAssignments++;
+        this.cancelled.set(key, Math.max(this.cancelled.get(key) ?? 0, Date.parse(message.expiresAt)));
+        const active = this.active.get(hash);
         if (active?.requester === message.fromPeerId) active.controller.abort(new Error('Requester cancelled this complete job'));
       }
     } else if (message.type === PEER_MESSAGE_TYPES.ASSIGNMENT_CLAIM) {
@@ -145,6 +159,7 @@ export class RoomJobs {
   }
   private async execute(peer: string, message: PeerMessage<AssignmentBody>) {
     const { assignment, intent, advert, route } = message.body;
+    if (this.cancelled.has(message.fromPeerId + ':' + assignment.assignmentHash)) throw new Error('Requester cancelled this complete job before admission');
     if (message.fromPeerId !== intent.fromPeerId || assignment.providerId !== this.identity().keyId ||
         !this.providing.has(intent.body.domain.roomId) || this.active.size >= 1 || !this.executor) throw new Error('Provider did not opt into this complete job or has no capacity');
     const controller = new AbortController(), executor = this.executor;
@@ -171,9 +186,11 @@ export class RoomJobs {
       receipt = await createForecastReceipt({ identity: this.identity(), assignment, request, output: executed.output,
         executionReceipt: executed.modelReceipt, costs: { ...executed.costs,
           preparationMs: executed.costs.preparationMs + preparationMs, relayBytes: null } });
+      controller.signal.throwIfAborted();
       await this.archive(state.room.payload.id, { assignment, intent, advert, route, receipt,
         receivedArtifactBytes: this.peers.metrics.acceptedBytes - beforeBytes });
     } catch (failure) {
+      receipt = null;
       error = String(failure).slice(0, 4096); this.failure(error);
       await this.service.recordFailure(intent.body.domain.roomId, 'peer-execute', failure, assignment.assignmentHash);
     } finally {
@@ -183,32 +200,38 @@ export class RoomJobs {
     if (!this.closed) await this.send(peer, PEER_MESSAGE_TYPES.EXECUTION_RESULT, { assignmentHash: assignment.assignmentHash, receipt, error } satisfies ResultBody, intent.fromPeerId);
     this.changed();
   }
-  private async archive(roomId: string, records: unknown) {
+  private async prepareArchive(records: unknown) {
     const bytes = new TextEncoder().encode(canonicalize(records));
     if (bytes.length > 1024 * 1024) throw new Error('Peer job evidence exceeds the archive budget');
-    const artifact = await makeArtifact(bytes);
-    for (const [hash, part] of artifact.artifacts) await this.service.store.putBytes(hash, part);
-    await this.service.mutate(roomId, async state => {
-      const manifests = new Map((state.pooldayArtifacts ?? []).map(m => [m.hash, m]));
-      if (manifests.size >= 4096) throw new Error('Peer job archive is full');
-      manifests.set(artifact.manifest.hash, artifact.manifest); state.pooldayArtifacts = [...manifests.values()];
-    });
+    return makeArtifact(bytes);
+  }
+  private attachArchive(state: RoomState, manifest: ChunkManifest) {
+    const manifests = new Map((state.pooldayArtifacts ?? []).map(m => [m.hash, m]));
+    if (manifests.size >= 4096 && !manifests.has(manifest.hash)) throw new Error('Peer job archive is full');
+    manifests.set(manifest.hash, manifest); state.pooldayArtifacts = [...manifests.values()];
+  }
+  private async archive(roomId: string, records: unknown) {
+    const artifact = await this.prepareArchive(records);
+    await this.service.mutate(roomId, async state => this.attachArchive(state, artifact.manifest), { artifacts: artifact.artifacts });
     return artifact.manifest.hash;
   }
   private request(peer: string, body: AssignmentBody, messages: PeerMessage[], signal: AbortSignal): Promise<ForecastReceipt> {
     const { assignment } = body;
     if (signal.aborted) return Promise.reject(signal.reason);
     return new Promise((resolve, reject) => {
+      const dispatch = new AbortController();
       const cancel = () => {
+        dispatch.abort(new Error('Complete job cancelled before dispatch'));
         const pending = this.pending.get(assignment.assignmentHash); if (!pending) return;
         this.pending.delete(assignment.assignmentHash); pending.cleanup(); reject(new Error('Complete job cancelled or expired'));
-        void this.send(peer, PEER_MESSAGE_TYPES.HEARTBEAT, { schema: 'reploid.pool.forecast-cancel/v1', assignmentHash: assignment.assignmentHash }, assignment.providerId).catch(e => this.failure(e));
+        void this.send(peer, PEER_MESSAGE_TYPES.HEARTBEAT, { schema: 'reploid.pool.forecast-cancel/v1', assignmentHash: assignment.assignmentHash },
+          assignment.providerId, assignment.expiresAt).catch(e => this.failure(e));
       };
       const timer = setTimeout(cancel, Math.min(assignment.providerLimits.maxJobMs, Date.parse(assignment.expiresAt) - Date.now()));
       signal.addEventListener('abort', cancel, { once: true });
       const cleanup = () => { clearTimeout(timer); signal.removeEventListener('abort', cancel); };
       this.pending.set(assignment.assignmentHash, { peer, provider: assignment.providerId, resolve, reject, cleanup, messages });
-      void this.send(peer, PEER_MESSAGE_TYPES.ASSIGNMENT_CLAIM, body, assignment.providerId, assignment.expiresAt).then(message => {
+      void this.send(peer, PEER_MESSAGE_TYPES.ASSIGNMENT_CLAIM, body, assignment.providerId, assignment.expiresAt, dispatch.signal).then(message => {
         messages.push(message as unknown as PeerMessage);
       }).catch(error => { this.pending.delete(assignment.assignmentHash); cleanup(); reject(error); });
     });
@@ -217,6 +240,7 @@ export class RoomJobs {
     if (this.closed || this.requesting) throw new Error('A complete forecast request is already active or closed');
     this.requesting = true;
     const controller = new AbortController(); const cancel = () => controller.abort(signal?.reason);
+    this.requestController = controller;
     signal?.addEventListener('abort', cancel, { once: true }); if (signal?.aborted) cancel();
     const messages: PeerMessage[] = [], executions: ForecastExecution[] = [];
     let intent: ForecastIntent | null = null;
@@ -224,10 +248,12 @@ export class RoomJobs {
     const started = performance.now(), before = this.metrics.sentControlBytes + this.metrics.receivedControlBytes;
     try {
       const state = await this.service.get(roomId); requireAllowed(state, this.identity().keyId, 'contribute');
+      controller.signal.throwIfAborted();
+      if ((state.pooldayArtifacts?.length ?? 0) > 4094) throw new Error('Peer job archive has no space for a complete attempt');
       const model = await pooldayModel(this.service.store);
       const local = new WorkerForecastExecutor();
       let record;
-      try { [record] = await prepareForecastRuns(this.service, roomId, local, ['chronos-bolt-tiny']); }
+      try { [record] = await prepareForecastRuns(this.service, roomId, local, ['chronos-bolt-tiny'], { signal: controller.signal }); }
       finally { local.close(); }
       const policy = currentPolicy(state);
       intent = await createForecastIntent({ identity: this.identity(), model,
@@ -237,14 +263,20 @@ export class RoomJobs {
           replicas, maxJobMs: policy.payload.maxJobMs, absoluteTolerance: 0.002, relativeTolerance: 0.0002 },
         expiresAt: new Date(Date.now() + Math.min(240000, policy.payload.maxJobMs + 30000)).toISOString() });
       await requireJobDomain(await this.service.get(roomId), intent);
-      const adverts = providerIds.map(id => this.providers.get(id)?.advert).filter((advert): advert is ProviderAdvert => !!advert);
+      // Freeze the signed advertisements and their channels once. A discovery
+      // refresh must not replace the advert hash sealed into this assignment.
+      const providers = new Map(providerIds.flatMap(id => {
+        const provider = this.providers.get(id);
+        return provider ? [[id, structuredClone(provider)] as const] : [];
+      }));
+      const adverts = [...providers.values()].map(provider => provider.advert);
       planned = await assignForecastJob({ intent, adverts, expectedModel: model, assignmentAttemptId: crypto.randomUUID() });
       await this.archive(roomId, { intent, adverts, ...planned });
       if (!planned.ok) throw new Error(planned.reason);
       await this.peers.enable(roomId);
       const frozenIntent = intent, route = planned.route;
       const outcomes = await Promise.allSettled(planned.assignments.map(async assignment => {
-        const provider = this.providers.get(assignment.providerId);
+        const provider = providers.get(assignment.providerId);
         if (!provider) throw new Error('Selected provider disappeared');
         const receipt = await this.request(provider.peer, { assignment, intent: frozenIntent, advert: provider.advert, route }, messages, controller.signal);
         const request = await pooldayRequest(record.payload, assignment);
@@ -259,6 +291,7 @@ export class RoomJobs {
       await requireJobDomain(await this.service.get(roomId), intent);
       const verificationStart = performance.now();
       const accepted = await acceptForecastAgreement({ identity: this.identity(), intent, executions, expectedModel: model });
+      controller.signal.throwIfAborted();
       const verificationMs = performance.now() - verificationStart;
       const episode: ForecastEpisode = { intent, executions, agreement: accepted.agreement, acceptance: accepted.acceptance };
       const costs: ExecutionCosts = { durationMs: performance.now() - started,
@@ -268,25 +301,40 @@ export class RoomJobs {
         modelBytes: accepted.verified.reduce((sum, entry) => sum + entry.costs.modelBytes, 0),
         retries: 0, replicas: executions.length, verificationMs, relayBytes: null, energyJoules: null,
         controlBytes: this.metrics.sentControlBytes + this.metrics.receivedControlBytes - before, reviewMs: null };
+      const evidence = await this.prepareArchive({ ...episode, messages, costs });
       const signed = await this.service.mutate(roomId, async current => {
+        this.attachArchive(current, evidence.manifest);
         await requireJobDomain(current, frozenIntent);
         validateOutput(record.payload, accepted.output);
-        const result = await signRecord(RESULT_SCHEMA, { roomId, runHash: record.recordHash, attemptId: crypto.randomUUID(),
+        const result = await signRecord(RESULT_SCHEMA, { roomId, policyHash: currentPolicy(current).recordHash,
+          runHash: record.recordHash, attemptId: crypto.randomUUID(),
           completedAt: utcNow(), executor: executions[0].assignment.providerId, execution: 'peer', backend: 'doppler-pack/browser-webgpu',
           output: accepted.output, costs, acceptance: 'accepted', comparison: null,
           poolday: { assignmentHash: await hashDopplerEvidence(executions[0].assignment), providerReceiptHash: accepted.agreement.receiptHashes[0],
             acceptanceHash: accepted.acceptanceHash }, modelReceipt: executions[0].receipt.forecast.executionReceipt } satisfies ForecastResult, this.identity());
         current.poolday = [...current.poolday ?? [], episode]; current.results.push(result);
         current.outbox.push({ id: crypto.randomUUID(), kind: 'result', hash: result.recordHash }); return result;
-      });
-      await this.archive(roomId, { ...episode, messages, costs }); return signed;
+      }, { signal: controller.signal, artifacts: evidence.artifacts });
+      return signed;
     } catch (error) {
-      const reference = await this.archive(roomId, { intent, planned, messages, executions, failure: String(error), elapsedMs: performance.now() - started });
+      let reference: string | null = null;
+      try { reference = await this.archive(roomId, { intent, planned, messages, executions, failure: String(error), elapsedMs: performance.now() - started }); }
+      catch (archiveError) { await this.service.recordFailure(roomId, 'peer-evidence-storage', archiveError, intent?.messageHash ?? null); }
       await this.service.recordFailure(roomId, 'peer-forecast', error, reference); throw error;
-    } finally { controller.abort(); signal?.removeEventListener('abort', cancel); this.requesting = false; this.changed(); }
+    } finally { controller.abort(); signal?.removeEventListener('abort', cancel); this.requestController = null; this.requesting = false; this.changed(); }
+  }
+  async reproduce(roomId: string, signal?: AbortSignal) {
+    const state = await this.service.get(roomId);
+    const reference = state.results.filter(result => result.payload.execution === 'peer').at(-1);
+    const run = state.runs.find(run => run.recordHash === reference?.payload.runHash);
+    if (!run || !reference) throw new Error('No accepted peer forecast to reproduce');
+    const executor = this.makeExecutor();
+    try { return await executeForecastRun(this.service, run, executor, { signal, compareWith: reference.recordHash }); }
+    finally { executor.close(); }
   }
   close() {
     this.closed = true; this.stopped(); this.unsubscribe(); clearInterval(this.timer);
+    this.requestController?.abort(new Error('Job service closed'));
     for (const job of this.active.values()) job.controller.abort(new Error('Job service closed'));
     for (const job of this.pending.values()) { job.cleanup(); job.reject(new Error('Job service closed')); }
     this.pending.clear(); this.executor?.close(); this.executor = null; this.providing.clear(); this.changed();

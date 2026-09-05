@@ -1,0 +1,249 @@
+{
+  "schema": "d4da.retained-evidence/v1",
+  "recordedAt": "2026-09-05T20:20:41.322Z",
+  "files": [
+    {
+      "source": "artifacts/forecast-rooms/room-browser-2026-09-05T19-14-58-034Z/report.json",
+      "retained": "application.json",
+      "sha256": "1cab815a4688ade7bbbcd5f6ca525485a11d8613de4e69b391aef1162a5ae2d3",
+      "sizeBytes": 2742
+    },
+    {
+      "source": "artifacts/forecast-rooms/room-foundations-2026-09-05T19-16-47-814Z/report.json",
+      "retained": "foundations.json",
+      "sha256": "a61270fe5ec41652c69392692db56ec099cdb4044260b5680d8ced90f1374457",
+      "sizeBytes": 2295
+    },
+    {
+      "source": "artifacts/forecast-rooms/room-peers-2026-09-05T19-06-01-555Z/report.json",
+      "retained": "peer-corruption-recovery.json",
+      "sha256": "552c8a5e96f9e194e841dc9124bf6395f251f495e4df9a395799f20d353d5df6",
+      "sizeBytes": 99621
+    },
+    {
+      "source": "artifacts/forecast-rooms/room-collaboration-2026-09-05T19-39-05-437Z/report.json",
+      "retained": "collaboration.json",
+      "sha256": "6357ca7a325b87692cff7678e008a1f05433069bc1aee069a5281d8ebffd14ae",
+      "sizeBytes": 1228
+    },
+    {
+      "source": "artifacts/forecast-rooms/room-collaboration-2026-09-05T20-15-13-937Z/report.json",
+      "retained": "complete-jobs-and-local-control.json",
+      "sha256": "b1dcf8edab4e60e54a9587d1aeee91f5e31e8e6d365ddbe140315a6e1f61ca1d",
+      "sizeBytes": 18048
+    },
+    {
+      "source": "artifacts/forecast-rooms/clean-install-2026-09-05T20-10-39-338Z/artifacts/forecast-rooms/room-browser-2026-09-05T20-13-19-429Z/report.json",
+      "retained": "clean-install-application.json",
+      "sha256": "379e88c3a9d0c2757aaee30f771f0832ea2d8dfb3984857d6c81e405a4351c0b",
+      "sizeBytes": 1911
+    },
+    {
+      "source": "artifacts/forecast-rooms/room-peers-2026-09-05T18-42-14-893Z/report.json",
+      "retained": "rejected-large-base64.json",
+      "sha256": "66ca22ba93787ffacb638b0291f912e0b51b478f8ad860f6575bbd7b67195a78",
+      "sizeBytes": 1028
+    },
+    {
+      "source": "artifacts/forecast-rooms/room-collaboration-2026-09-05T19-23-35-922Z/report.json",
+      "retained": "rejected-peer-panel-lifetime.json",
+      "sha256": "978b3c267e74e89b2497bbd231ac1e7b08f291fa0e70b151bef860d63a6ac86d",
+      "sizeBytes": 858
+    },
+    {
+      "source": "artifacts/forecast-rooms/room-collaboration-2026-09-05T19-33-48-775Z/report.json",
+      "retained": "rejected-form-label.json",
+      "sha256": "fdb94eb11951bb8848782e201a0fbec1762c1b3fe0ff7a39b7925ad5a6f2c1d6",
+      "sizeBytes": 965
+    },
+    {
+      "source": "artifacts/forecast-rooms/room-collaboration-2026-09-05T19-59-36-920Z/report.json",
+      "retained": "rejected-duplicate-connection.json",
+      "sha256": "fc43ecbac324074e37db31f3c9a653480df106a255e121b6e3098d94ae7b4dd9",
+      "sizeBytes": 1579
+    },
+    {
+      "source": "artifacts/forecast-rooms/room-foundations-2026-09-05T19-14-21-741Z/report.json",
+      "retained": "rejected-dev-reload.json",
+      "sha256": "ce9c256dff81e825606b56aabdc74a2e42ed59b61075120ebc2ecd85e0f22cc4",
+      "sizeBytes": 429
+    },
+    {
+      "source": "/private/tmp/d4da-jobs-tests.log",
+      "retained": "full-tests.txt",
+      "sha256": "856f80c8633ff0d27d9bf2c25ce04f398e4acc85fbea75b62f1d19c7723919f9",
+      "sizeBytes": 431
+    },
+    {
+      "source": "/private/tmp/d4da-snapshot-checks.log",
+      "retained": "snapshot-tests.txt",
+      "sha256": "20de683e598bb635bd40193236bf10326823f1332f45727c8024078bf0af9ea7",
+      "sizeBytes": 372
+    },
+    {
+      "source": "artifacts/forecast-rooms/clean-install-2026-09-05T20-10-39-338Z/npm-ci.log",
+      "retained": "clean-install.txt",
+      "sha256": "c958218566b0e88bd585cc29c49e344a8c655c5fc420c4834837e5ec0f87e7a5",
+      "sizeBytes": 618
+    },
+    {
+      "source": "artifacts/forecast-rooms/clean-install-2026-09-05T20-10-39-338Z/clean-build.log",
+      "retained": "clean-build.txt",
+      "sha256": "4db70a4464b78f88515b327b0ec5d47f48020bc070a60581691f009637c770d5",
+      "sizeBytes": 6731
+    },
+    {
+      "source": "artifacts/forecast-rooms/room-collaboration-2026-09-05T21-09-01-082Z/report.json",
+      "retained": "jobs-adverse.json",
+      "sha256": "40bdce47db96463de31b8a3cfe2bcf86e00b0d94beab9e64802a8e320759cee8",
+      "sizeBytes": 28521
+    },
+    {
+      "source": "artifacts/forecast-rooms/clean-install-final-2026-09-05-a3iqprs_/artifacts/forecast-rooms/room-collaboration-2026-09-05T21-21-29-149Z/report.json",
+      "retained": "clean-jobs-adverse.json",
+      "sha256": "457db07c831f61f3ba487e0e4933de3c68b778d2e8de8eb5e174da26653f6451",
+      "sizeBytes": 28531
+    },
+    {
+      "source": "artifacts/forecast-rooms/room-peers-2026-09-05T21-12-58-027Z/report.json",
+      "retained": "peer-custody-revalidated.json",
+      "sha256": "286c049ab27ae33ed0a939f6b5cc89fc1be76672c5e6654fccb0c68acef89d7c",
+      "sizeBytes": 154308
+    },
+    {
+      "source": "artifacts/forecast-rooms/room-collaboration-2026-09-05T20-38-44-908Z/report.json",
+      "retained": "rejected-advert-refresh.json",
+      "sha256": "e5baed22baf3cb5112ff3ff2b6998b3aed8b3adf20e7ff665d777baa94057fb5",
+      "sizeBytes": 18573
+    },
+    {
+      "source": "artifacts/forecast-rooms/clean-install-final-2026-09-05-a3iqprs_/distribution-comparison.json",
+      "retained": "rejected-distribution-mismatch.json",
+      "sha256": "b044f069fbb04a65416f9868db56395f13a80611973c4bb95f9fecb7262765bc",
+      "sizeBytes": 2095
+    },
+    {
+      "source": "artifacts/forecast-rooms/chronos-bolt-direct-release-diagnostics-2026-09-05/retention.json",
+      "retained": "release-diagnostics-retention.json",
+      "sha256": "afdb4521c6fac49d19f0f4105a09173e1c3c83425216bf109a4abdff2a3f66f6",
+      "sizeBytes": 2058
+    },
+    {
+      "source": "/private/tmp/d4da-final-tests.log",
+      "retained": "final-full-tests.txt",
+      "sha256": "8bbe8eb3196fd8b81230835e7ea904208e2652b320dea28f3d424a9c025ac1cd",
+      "sizeBytes": 431
+    },
+    {
+      "source": "/private/tmp/d4da-final-typecheck.log",
+      "retained": "final-type-check.txt",
+      "sha256": "b4cb092572f22f4312116dbe8974f58fa15fcc57472d57dd692da05d7016705d",
+      "sizeBytes": 45
+    },
+    {
+      "source": "/private/tmp/d4da-distribution-build.log",
+      "retained": "final-build.txt",
+      "sha256": "884745ce4536349047c6e050e7a04fdbd6d83d7db34d985097aae0f085100c83",
+      "sizeBytes": 6461
+    },
+    {
+      "source": "/private/tmp/d4da-final-security-tests.log",
+      "retained": "final-security-tests.txt",
+      "sha256": "cbccc7171329251b21d8d95491835cbd3645a069c846742559115bd8f2bd3c6b",
+      "sizeBytes": 374
+    },
+    {
+      "source": "artifacts/forecast-rooms/clean-install-final-2026-09-05-a3iqprs_/npm-ci.log",
+      "retained": "clean-jobs-install.txt",
+      "sha256": "157ad4166cd6390db686780b3d70221ba25061b68dc44da1e6afcf81b8972ea5",
+      "sizeBytes": 620
+    },
+    {
+      "source": "artifacts/forecast-rooms/clean-install-final-2026-09-05-a3iqprs_/clean-build.log",
+      "retained": "clean-jobs-build.txt",
+      "sha256": "f012435dfa7244c9bb139135bcdf1795b9533b6280cd2f3fdeeecd8e53870ef2",
+      "sizeBytes": 6977
+    },
+    {
+      "source": "artifacts/forecast-rooms/clean-release-2026-09-05-c9vyppvv/npm-ci.log",
+      "retained": "clean-release-install.txt",
+      "sha256": "54ff99b2852c6b1d3d66a4023bc593fe5ea5096d96c869ab70a6b0195c056b0c",
+      "sizeBytes": 608
+    },
+    {
+      "source": "artifacts/forecast-rooms/clean-release-2026-09-05-c9vyppvv/clean-build.log",
+      "retained": "clean-release-build.txt",
+      "sha256": "2a559cc0062bb1e90d330ced5c24cf1396570d79a6849c07dd05a0f33d0912c1",
+      "sizeBytes": 7405
+    },
+    {
+      "source": "artifacts/forecast-rooms/clean-release-2026-09-05-c9vyppvv/distribution-comparison.json",
+      "retained": "clean-release-comparison.json",
+      "sha256": "c8883abde529933653b7cf7883d2d545bc0e61b58d59f436a93abb1399debfee",
+      "sizeBytes": 1040
+    },
+    {
+      "source": "artifacts/forecast-rooms/clean-release-2026-09-05-c9vyppvv/extra-asset-check.json",
+      "retained": "extra-asset-check.json",
+      "sha256": "840decaa022a60898ee06196880b868547ccff1cedc8330a2f44f178828dd7a4",
+      "sizeBytes": 269
+    },
+    {
+      "source": "artifacts/forecast-rooms/clean-release-2026-09-05-c9vyppvv/rejected-extra-asset.log",
+      "retained": "rejected-extra-asset.txt",
+      "sha256": "9dc77407396bae64ad4f9d9b8ea59359e724eea3c6a3f1a6ed27f3c5d421f3fd",
+      "sizeBytes": 632
+    },
+    {
+      "source": "dist/room-build.json",
+      "retained": "final-build-receipt.json",
+      "sha256": "515bda3908aa67b52a83bb58d84270b875b5a4ef8ed29f017597c287481b6c15",
+      "sizeBytes": 89732
+    },
+    {
+      "source": "../reploid/artifacts/forecast-sdk/verification-2026-09-05T20-35-36-121Z.json",
+      "retained": "poolday-verification-worker.json",
+      "sha256": "4558d67d7ee0b7bf19f999291394b88fc236a793002f894c8d0a8151ceefc229",
+      "sizeBytes": 13553
+    },
+    {
+      "source": "/private/tmp/reploid-final-catscan.log",
+      "retained": "poolday-charters.txt",
+      "sha256": "fc29fb8220cae49fbcad4b2d1c895a00d79a55634f5a09d2b8d278ff09d3852e",
+      "sizeBytes": 125
+    }
+  ],
+  "limits": [
+    "Historical reports identify the evidence they collected; missing source fingerprints are not backfilled.",
+    "Large exports, screenshots and rejected bytes remain under the listed local artifact paths.",
+    "The later recorded-build wrapper binds future qualifications to exact source and output inventories."
+  ],
+  "updates": [
+    {
+      "recordedAt": "2026-09-05T21:31:38.744745+00:00",
+      "files": [
+        "jobs-adverse.json",
+        "clean-jobs-adverse.json",
+        "peer-custody-revalidated.json",
+        "rejected-advert-refresh.json",
+        "rejected-distribution-mismatch.json",
+        "release-diagnostics-retention.json",
+        "final-full-tests.txt",
+        "final-type-check.txt",
+        "final-build.txt",
+        "final-security-tests.txt",
+        "clean-jobs-install.txt",
+        "clean-jobs-build.txt",
+        "clean-release-install.txt",
+        "clean-release-build.txt",
+        "clean-release-comparison.json",
+        "extra-asset-check.json",
+        "rejected-extra-asset.txt",
+        "final-build-receipt.json",
+        "poolday-verification-worker.json",
+        "poolday-charters.txt"
+      ],
+      "note": "Security, actual adapter, clean-install and complete distribution checks. Earlier rejected comparisons remain retained."
+    }
+  ]
+}

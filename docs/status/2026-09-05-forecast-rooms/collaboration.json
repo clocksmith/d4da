@@ -1,0 +1,24 @@
+{
+  "schema": "d4da.room-collaboration-qualification/v1",
+  "startedAt": "2026-09-05T19:39:05.437Z",
+  "status": "passed",
+  "checks": [
+    "Shipped UI creates a permitted synthetic room and runs four models, including the real signed Doppler Pack",
+    "Origin-disabled recovery uses the invitation UI, two actual peer connections, and durable receipts from both provider keys",
+    "A later source observation triggers a new comparison while the original run remains byte-equivalent",
+    "An explicit retrospective outcome review is retained and synchronized to the other participant"
+  ],
+  "failures": [],
+  "topology": "Three isolated Chrome contexts on one machine, one operator, actual WebRTC channels, manual SDP exchange through the shipped UI",
+  "input": "Synthetic daily signal; this test establishes application composition, not financial forecasting skill or independent adoption",
+  "records": {
+    "roomRoot": "sha256:808f5a82f7536a23ee46e0749c6db8b6a6a1c85b04bf63aa6a4ac1ad6465f709",
+    "versions": 2,
+    "runs": 7,
+    "results": 7,
+    "reviews": 1,
+    "transfers": 69,
+    "seedHash": "4070e756a0a2fed7179f05b743c5657f3c07c0d1973fd6822007efbb8bcec7ca"
+  },
+  "completedAt": "2026-09-05T19:39:50.654Z"
+}

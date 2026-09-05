@@ -26,10 +26,16 @@ const inventory = { schema: 'd4da.doppler-custody/v1', modelId: 'chronos-bolt-ti
     licenseUrl: 'https://www.apache.org/licenses/LICENSE-2.0', attribution: 'Amazon Chronos-Bolt; Doppler WGSL lowering',
     share: true, execute: true, derivatives: true, expiresAt: null } };
 const profilePath = path.resolve('src/rooms/doppler-profile.json');
+const inventoryPath = path.resolve('src/rooms/doppler-inventory.json');
 const pin = { ...profile, origin: '/forecast-models/' + path.basename(root) + '/',
   inventoryHash: hash(Buffer.from(JSON.stringify(inventory))) };
-if (process.argv.includes('--pin')) await fs.writeFile(profilePath, JSON.stringify(pin, null, 2) + '\n');
-else if (JSON.stringify(JSON.parse(await fs.readFile(profilePath))) !== JSON.stringify(pin)) throw new Error('Application pin differs; inspect the release before explicit --pin');
+if (process.argv.includes('--pin')) {
+  await fs.writeFile(profilePath, JSON.stringify(pin, null, 2) + '\n');
+  await fs.writeFile(inventoryPath, JSON.stringify(inventory, null, 2) + '\n');
+} else {
+  if (JSON.stringify(JSON.parse(await fs.readFile(profilePath))) !== JSON.stringify(pin)) throw new Error('Application pin differs; inspect the release before explicit --pin');
+  if (JSON.stringify(JSON.parse(await fs.readFile(inventoryPath))) !== JSON.stringify(inventory)) throw new Error('Application inventory differs from the exact model files');
+}
 await fs.writeFile(path.join(root, 'inventory.json'), JSON.stringify(inventory));
 console.log(JSON.stringify({ inventory: path.join(root, 'inventory.json'), files: files.length,
   bytes: files.reduce((sum, file) => sum + file.manifest.sizeBytes, 0), profile: profilePath }));

@@ -6,16 +6,18 @@
 // Plasma is copied from its sibling repo and the Dream browser import is
 // rewritten to the vendored module path.
 
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hostedSync } from './hosted-sync.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
 const dreamRoot = path.resolve(repoRoot, '../dream');
 const plasmaRoot = path.resolve(process.env.DREAM_PLASMA_SOURCE || path.resolve(repoRoot, '../plasma'));
 const worldRoot = path.resolve(repoRoot, 'sites/d4da-com');
-const dreamTargetRoot = path.resolve(worldRoot, 'dream');
+const sync = hostedSync(repoRoot, 'dream', { dream: dreamRoot, plasma: plasmaRoot });
+const dreamTargetRoot = sync.staging;
 const plasmaTargetRoot = path.resolve(dreamTargetRoot, 'vendor/plasma');
 
 const DREAM_EMBED_LOCAL_RUNTIME_TEMPLATE = 'runtimeBaseUrlTemplate: "{origin}/doppler/models/local/{modelId}",';
@@ -125,26 +127,12 @@ function ensureParent(targetPath) {
   mkdirSync(path.dirname(targetPath), { recursive: true });
 }
 
-function createFilter(sourceRoot) {
-  return (sourcePath) => {
-    const relativePath = path.relative(sourceRoot, sourcePath);
-    if (!relativePath) return true;
-    const segments = relativePath.split(path.sep);
-    if (segments.some((segment) => segment.startsWith('.'))) return false;
-    if (segments.includes('node_modules')) return false;
-    return true;
-  };
-}
 
 function syncDirectoryFrom(sourcePath, targetPath) {
   ensureExists(sourcePath);
   resetTarget(targetPath);
   ensureParent(targetPath);
-  cpSync(sourcePath, targetPath, {
-    recursive: true,
-    dereference: true,
-    filter: createFilter(sourcePath),
-  });
+  sync.copy(sourcePath, targetPath);
   console.log(`synced ${path.relative(repoRoot, sourcePath)} -> ${path.relative(repoRoot, targetPath)}`);
 }
 
@@ -162,7 +150,7 @@ function syncFileFrom(sourcePath, targetPath) {
   ensureExists(sourcePath);
   resetTarget(targetPath);
   ensureParent(targetPath);
-  cpSync(sourcePath, targetPath, { dereference: true });
+  sync.copy(sourcePath, targetPath);
   console.log(`synced ${path.relative(repoRoot, sourcePath)} -> ${path.relative(repoRoot, targetPath)}`);
 }
 
@@ -265,3 +253,4 @@ function main() {
 }
 
 main();
+sync.finish();

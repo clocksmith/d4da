@@ -1,0 +1,2630 @@
+{
+  "schema": "d4da.hosted-copy/v1",
+  "name": "grid",
+  "revisions": [
+    {
+      "repo": "grid",
+      "revision": "31f48b08862ccda6a443a0ac1703de45b04cba9d"
+    },
+    {
+      "repo": "plasma",
+      "revision": "07b61839a2b1010e476380850d91b1288f65651f"
+    }
+  ],
+  "recipe": [
+    {
+      "path": "scripts/hosted-sync.mjs",
+      "hash": "sha256:5aacf78f3a2112526fd2893fc4eb23738adcc28eb73cfcfba26dce1fe5f5a646"
+    },
+    {
+      "path": "scripts/sync-world-grid.mjs",
+      "hash": "sha256:92498faeea7a7830330cbf287627d3ae6c7cbcb133580bd1dbbbb68f1bd3d79c"
+    },
+    {
+      "path": "scripts/check-publication-hygiene.mjs",
+      "hash": "sha256:7e7532ed9a9f4b6f5b34e8fff7c59cb15848276e4330013db15d2f3414002169"
+    }
+  ],
+  "inputs": [
+    {
+      "repo": "grid",
+      "path": "app/intent-app.js",
+      "sizeBytes": 13987,
+      "hash": "sha256:1b967a7d164bf60dc455c9b324490102e408f0f01702a5dd3662a4064b6f6f3f"
+    },
+    {
+      "repo": "grid",
+      "path": "app/intent-worker.js",
+      "sizeBytes": 1962,
+      "hash": "sha256:658b2390f75d939620da83b0c0610e0878994d227869f248eddc43c3c4f57eed"
+    },
+    {
+      "repo": "grid",
+      "path": "app/intent.css",
+      "sizeBytes": 8705,
+      "hash": "sha256:b857d994d86e75dceedce794fbf124418b7d9f3049dcf46c068fd910e2fd40ba"
+    },
+    {
+      "repo": "grid",
+      "path": "app/random-prompts.js",
+      "sizeBytes": 3295,
+      "hash": "sha256:364b927af451abbf146da5420ccb5155f31cde57214aacea91e9f21d1c43a4b7"
+    },
+    {
+      "repo": "grid",
+      "path": "app/runtime.js",
+      "sizeBytes": 16810,
+      "hash": "sha256:8c1eb79446c31dd167dcbe881206cce12cf5756adf30d20b4dbeed7ad0e95b4c"
+    },
+    {
+      "repo": "grid",
+      "path": "app/test-random-prompts.mjs",
+      "sizeBytes": 343,
+      "hash": "sha256:bca9628105c0c33026e2830a1b9be82cedd88f10861a4bc713d51c76a819f4c9"
+    },
+    {
+      "repo": "grid",
+      "path": "app/worker-runtime.js",
+      "sizeBytes": 2565,
+      "hash": "sha256:15e0a5704ebb9f5c6e014fff461d0c1fe29a51b2444acfd6bab90ac0c0a0421c"
+    },
+    {
+      "repo": "grid",
+      "path": "boot.js",
+      "sizeBytes": 12444,
+      "hash": "sha256:5cabf885c379de111020c354180d60fb9ebdd5c6702621f6f56e06e2f22790c4"
+    },
+    {
+      "repo": "grid",
+      "path": "check.mjs",
+      "sizeBytes": 1657,
+      "hash": "sha256:9e91ddb941baaa25b034221d4a4deb74fa8276ad6e85a9f9bbb0c1bc816078b7"
+    },
+    {
+      "repo": "grid",
+      "path": "docs/graphics-checklist.md",
+      "sizeBytes": 70182,
+      "hash": "sha256:4e70d3a80cf9be4ef33e6383a63b7fd50c551775d48b21607a289e9147afb91d"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/catalog.js",
+      "sizeBytes": 11830,
+      "hash": "sha256:f9e40389e92904c3edb7f8328b84554305a052e3af1379b29fbff26752f6c524"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/compile.js",
+      "sizeBytes": 375,
+      "hash": "sha256:62ac1dfdba99fb3f8348a68e56b8ec5f2ba1ce884b938ba4ee7521ee64aab829"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/compilers.js",
+      "sizeBytes": 132480,
+      "hash": "sha256:f1a4e5e33573dffe2e75847ed2aeb7e7f9e474f0325e0de73ba4b62b2c3e39dd"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/compilers/asset.js",
+      "sizeBytes": 544,
+      "hash": "sha256:8eb282d5775192908cb7fb34b72b4f49000f63c655f517d29542429c71448319"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/compilers/audio.js",
+      "sizeBytes": 610,
+      "hash": "sha256:c8dba9f2e0482a3ebdc1a2ec3c00bec727c3f0c74565979294892d2371f7fc05"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/compilers/decal.js",
+      "sizeBytes": 493,
+      "hash": "sha256:1d9c4b2a77690807ebd4219258f33bbf2499fa74588cf4132d1966c08777002b"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/compilers/environment.js",
+      "sizeBytes": 843,
+      "hash": "sha256:12834701abd5f498af25e5e87e889815bc288887b1290dc86b0c979eb557e97e"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/compilers/light.js",
+      "sizeBytes": 1333,
+      "hash": "sha256:bc6e8b969407092ca309c41061bebd3e5c249973ff7900fc7f9dc6fc94380446"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/compilers/particle.js",
+      "sizeBytes": 646,
+      "hash": "sha256:9cf3b081debf003205385a86c636a3c5c697c223da3f5541d8863611382dc6c5"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/compilers/post.js",
+      "sizeBytes": 1151,
+      "hash": "sha256:0494db462882bd502b4d55348354d182382a2fae81b7bf02726329572218c5f9"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/compilers/water.js",
+      "sizeBytes": 448,
+      "hash": "sha256:24aee3fb87415aaa333137f6531517b43c0b221bae5dd8c24349f9b884fe1149"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/compose.js",
+      "sizeBytes": 9808,
+      "hash": "sha256:bc1d69c7211114db6a12731e022ae1b19d8da024bba54896ca361a6ce2393391"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/concept-tree.js",
+      "sizeBytes": 15540,
+      "hash": "sha256:04f69275365af246fd156607e9c331a9e24de97f8b118206043583bf640dc940"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/doppler-graph-delta.js",
+      "sizeBytes": 4872,
+      "hash": "sha256:fe21fc46d08a5982321712653c224f9f57dd9945c81d2675a66ba0de360c0344"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/doppler-intent.js",
+      "sizeBytes": 10051,
+      "hash": "sha256:65ced18f0e26a9eac8abc3c2bcef976645992be42e360a33d53f572e38925693"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/embed.js",
+      "sizeBytes": 2037,
+      "hash": "sha256:817a63b476bc05e1866994a59008f1d4e367439936b68e8532abb9df0e923a66"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/event-graph.js",
+      "sizeBytes": 6801,
+      "hash": "sha256:5e1a1a3f5a10fa1d229702bd40992a3ebbb9b1b2d668e3a28167278f309c56de"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/examples.js",
+      "sizeBytes": 45100,
+      "hash": "sha256:5f04a584e2b96eb1d6513a5d883dd508d892f3ae44f40268a81e026ce1058ea0"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/export-semantic-training.mjs",
+      "sizeBytes": 881,
+      "hash": "sha256:fd5dee1eeaad8e518452a4e2740e9573daf33aa0cd731202f76aba9b94bf65f7"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/intent-classifiers.js",
+      "sizeBytes": 34862,
+      "hash": "sha256:9df9798a81c7d1e63b54f458cec98dc6092e74dd38a128bebdeb47ba0974df11"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/intent-coverage.js",
+      "sizeBytes": 12787,
+      "hash": "sha256:eb0c0b7914ab5d5cc8e920b1cbd42cc8e8258941c807d502cea74c66b56e161d"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/intent-fidelity.js",
+      "sizeBytes": 11307,
+      "hash": "sha256:8823dee3ea8af227d4e1761feaca6cef6baaf84365a59781046060e1f5e92b80"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/intent-frames.js",
+      "sizeBytes": 8332,
+      "hash": "sha256:ac97e4b0f00755a2c45572837076063815fa151d382ed3f5e237da5410920d0f"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/intent-shape-cache.js",
+      "sizeBytes": 5485,
+      "hash": "sha256:dac6293847479db9a814d8beb7fbb56376890a385beac3130a75eab6052cffb2"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/intent-world.js",
+      "sizeBytes": 57182,
+      "hash": "sha256:37f86aa8bde070942a81774ccb7f79127c1b89f622e5db23490457a9176b4ec4"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/models/semantic-ranker-v0.js",
+      "sizeBytes": 300086,
+      "hash": "sha256:a2153414e894e87e8d50377964b22eeab656c23acb7bb2832a8beb5b1b6962ca"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/open-object-lexicon.js",
+      "sizeBytes": 10729,
+      "hash": "sha256:e97b150fba5a09ff9607da85b4d10c75fbbce9acc99b981ec7373de7c9baccad"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/primitive-capabilities.js",
+      "sizeBytes": 4266,
+      "hash": "sha256:7c7390a17834c5f79aa5462454392bf90bc67ab1dcea7d8769dc14f2fdb62e95"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/primitive-program.js",
+      "sizeBytes": 14538,
+      "hash": "sha256:252997a456b616089fa9606686fb46defcd1a2c6ce4271780eefe259da69a9a3"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/profile.js",
+      "sizeBytes": 485,
+      "hash": "sha256:11acf6a636678a177f95acb915b9322853fca9724a4b12a6564d4f51b95adfe7"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/quality-scorer.js",
+      "sizeBytes": 16959,
+      "hash": "sha256:e3f32b717d71e97768a5b54388dff698c13af7a8e3f387778c3553d3028c2c4c"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/render-archive.js",
+      "sizeBytes": 1507,
+      "hash": "sha256:74b00b5d2064e6bbeca26df5ac8bf06be588c81081e7235b54460bbaa71a86ec"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/runtime.js",
+      "sizeBytes": 11412,
+      "hash": "sha256:3227029935677ed1aa01d27a445d9dfd4a7964eeac5eb4064481d9abfd844fcc"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/scene-intent-contract.js",
+      "sizeBytes": 13867,
+      "hash": "sha256:3474c0cda2e5e01ae3dcaa6ac83b663c5607570f3eb6ac137b58fa1b42401777"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/scene-spec-v3.js",
+      "sizeBytes": 5208,
+      "hash": "sha256:2c558fd9d3e32e041f208c3d80ebfc1067661eb11956d17ca1aae87362c9ba3a"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/sceneprops.js",
+      "sizeBytes": 23960,
+      "hash": "sha256:36bb4ba7b497c65c83cc13ed007ee2e42386617bcda14e7de5e06bd8360eecb6"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/select-priors.js",
+      "sizeBytes": 1345,
+      "hash": "sha256:fff75c6502227be0b95f06b73821ceffe286360a2986bc784111c139fc86b9d7"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/semantic-features.js",
+      "sizeBytes": 2247,
+      "hash": "sha256:3dae97eb746d19672d27b67e722c084e60b1372460c68f546fafdbd6e383bc11"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/semantic-graph-reducer.js",
+      "sizeBytes": 11004,
+      "hash": "sha256:47ed9bce2b09ce5265b71920c0c9998bcf79304e97b01b83c46de27f2e0f7740"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/semantic-layers.js",
+      "sizeBytes": 15167,
+      "hash": "sha256:2c70ca3e2f0efdb553df10399efa6718d892b072755a171e40f2fdfee1586104"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/semantic-ranker-gpu.js",
+      "sizeBytes": 5791,
+      "hash": "sha256:3cf77bb712fd3fb084863c303c63dbdc0b6c272913bd7935ed2133ac2285fc1f"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/semantic-ranker.js",
+      "sizeBytes": 2144,
+      "hash": "sha256:2c45b142944d484c814034f1fad14a9ba198805ccff6bc13341f57e6a10329a2"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/semantic-reduction-traces.js",
+      "sizeBytes": 12416,
+      "hash": "sha256:8a1c51c84dc6a9e27a841a1ac71dbc2d409dc9d95cdf7ce12eb8fc41fb2398a8"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/semantic-training.js",
+      "sizeBytes": 6855,
+      "hash": "sha256:e91807bdcac87eaa34ca34d7d40b3230b1c6ac0877a704250d911e9391bf5c8c"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/spatial-constraints.js",
+      "sizeBytes": 6748,
+      "hash": "sha256:ee9b8f8a2eb9b260660bdb84c8e0f0202206ca0a43272c52f271bee942241ed1"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/synthesize-v3.js",
+      "sizeBytes": 23880,
+      "hash": "sha256:21954992cbdee7b12ccd88e89b7f6d2863dd7b16355f2c54fe82189e14118e7b"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/test-intent-classifiers.mjs",
+      "sizeBytes": 5161,
+      "hash": "sha256:feb93ffe851f0684c86764ec936b864926c100414a5bb92c23be088e5de300be"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/test-intent-coverage.mjs",
+      "sizeBytes": 9157,
+      "hash": "sha256:9b8bc2602daf0b6f754eab91d5746c855a2cc06aecdb71944320e65141eddc9e"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/test-intents.mjs",
+      "sizeBytes": 1430,
+      "hash": "sha256:dc0b359289e53b93666c90aa5574ae4dfaa8396fcbb7614d335f818a25563506"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/test-plasma-stage-slots.mjs",
+      "sizeBytes": 2016,
+      "hash": "sha256:9d3df61b04004aaa0af74e224aa5e5b803ea45e7c9196d5ec25ba0e566133784"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/test-semantic-reducer.mjs",
+      "sizeBytes": 8711,
+      "hash": "sha256:fa17a6dfc9b30ebff81b6571eccdb8b4bfe24d7652647d390fa8a30a77ec7867"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/test-world-fixtures.mjs",
+      "sizeBytes": 7723,
+      "hash": "sha256:d37073e966c570bc765fac37009bb12161243a00248428689f161b6c7f3333c6"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/trace-intent.mjs",
+      "sizeBytes": 5605,
+      "hash": "sha256:b7d1012792d95fe7ba733817d23b012e77dec3f4a6a3d3fd602f3dce83ecbccb"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/train-semantic-ranker.mjs",
+      "sizeBytes": 3912,
+      "hash": "sha256:05f07e1a762b3fb6cee51a4ba46a22d6a53670dabb3c193b515ff208841dc633"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/util.js",
+      "sizeBytes": 1808,
+      "hash": "sha256:1c7fc73519ab84d1de6c7d0f451e2358539d770c63b878523db08a17b8862997"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/validate.js",
+      "sizeBytes": 10403,
+      "hash": "sha256:df11c4282f74208e73d49138c137ebff155c50e32bea4c36e9e0862bc6cea26c"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/world-blueprints.js",
+      "sizeBytes": 12929,
+      "hash": "sha256:2bdd4e096d78fffcb9c5ea37de71519d79e9ab6fd4c69eb179eae9172a955e86"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/world-concept-graph.js",
+      "sizeBytes": 5692,
+      "hash": "sha256:e04293c61966f4df84543e8ed9d94872d39ba02920fe8d2f0280a62de78a6452"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/world-concepts.js",
+      "sizeBytes": 9770,
+      "hash": "sha256:e5bc4c98281369668cfc6a86fee659680bac5831cc15ce26dc5685ec86cc1d11"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/world-object-rules.js",
+      "sizeBytes": 6149,
+      "hash": "sha256:7633730a48a8c02a60eb72a047f6362d89c340aa2d62fb2b9adfdb72bab2f7d6"
+    },
+    {
+      "repo": "grid",
+      "path": "dream/world-plan-stages.js",
+      "sizeBytes": 2286,
+      "hash": "sha256:36ca157fb79f49e8b35c8004b54692b451d2009bd6a2b79f75338260b41583e9"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/animation.js",
+      "sizeBytes": 2184,
+      "hash": "sha256:b5882086b4194dea510ff91652c02462860e0560ab844e83f1b09e84c194372f"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/asset-builders.js",
+      "sizeBytes": 2446,
+      "hash": "sha256:a8f504169fee8871ff3b1b66947fc7ff0a9561b91de1027021585d6191d636be"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/asset-registry.js",
+      "sizeBytes": 1414,
+      "hash": "sha256:79dca439f94dbb4be5335418898358b5277c3ff64f7f909bb74f554c07bd76a1"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/assets.js",
+      "sizeBytes": 1929,
+      "hash": "sha256:b5ddc916fff51bb5e0c1fe0b1f043b40383ea1fff2976732c52d71388c5c6992"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/atmosphere.js",
+      "sizeBytes": 4095,
+      "hash": "sha256:90561425f59e3bfc1ce25f657d6d9ae6fc58410224e481037b0cf3d466cb4382"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/audio-controller.js",
+      "sizeBytes": 2186,
+      "hash": "sha256:15ca7401e136c83c833afcfe0dd05c3a789dd2d828fef70583c1fe13f9cfa23d"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/audio.js",
+      "sizeBytes": 5651,
+      "hash": "sha256:c0c5a2a40da75024687ea4b57e20164979dd550740c53a6f95a5ee8cb539f107"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/auto-exposure.js",
+      "sizeBytes": 4137,
+      "hash": "sha256:7f8f789b3c7199663139c0ca4dda86125382cbac4e9e9d86bac8407a405d41a2"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/building-compiler.js",
+      "sizeBytes": 4847,
+      "hash": "sha256:d7299bde178440842da5fb44cb2e25ae1cb1e5f2d26bb19592fa4cffe0fec577"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/camera.js",
+      "sizeBytes": 2365,
+      "hash": "sha256:1e57800bab68acfb0f4ed5f11f84d6b139a598646ebc4b96764038a70c90ff35"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/capability-probe.js",
+      "sizeBytes": 2364,
+      "hash": "sha256:a799afe010bc6ae8a1986844620f35d81e76fcf0b12fae642dfcc8a0660424fb"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/cloth.js",
+      "sizeBytes": 3547,
+      "hash": "sha256:d2919d6e2af71402271d760c034203a309f905d5f35d6707102d929064b0c267"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/clouds.js",
+      "sizeBytes": 1993,
+      "hash": "sha256:0fba64524abc00630b92429d4c947da3728e3c8edd4583c64625144ef5a1bcbb"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/cull.js",
+      "sizeBytes": 2657,
+      "hash": "sha256:e864d5b56925b9e0e2a662b5f2f976743851245eb4cefc3edd3b129daad081ac"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/decals.js",
+      "sizeBytes": 1537,
+      "hash": "sha256:fbfc0163424e0ea46c2c0cac9c8e907945d00ca66a327bbe819dd42606ef746a"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/device.js",
+      "sizeBytes": 498,
+      "hash": "sha256:12b121555ee60c53e5d7f621cfdaa92fc48deaf7d53602e29025dcb35ecfb0d0"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/dynamic-resolution.js",
+      "sizeBytes": 1047,
+      "hash": "sha256:3e176f27791c0ed83cabc5aaabaec1cf50d31ef05464b3b7ff080d87537943a1"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/ecosystems.js",
+      "sizeBytes": 2022,
+      "hash": "sha256:84e945249e792f8b81736d0c485c2a8f03e769f5796f6360cb7049ec2be0678e"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/ephemeris.js",
+      "sizeBytes": 3010,
+      "hash": "sha256:668db30d7aa4fa34fed4f5174a7a3d76dde621c199eebd6f2d70f688492e928b"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/frame-graph.js",
+      "sizeBytes": 2771,
+      "hash": "sha256:839dba028672029e55e54a8c8f871a4dc85f18e79c411d77cc0360805127a06d"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/frame-stats.js",
+      "sizeBytes": 1284,
+      "hash": "sha256:8d9830a0f7059d8e642a50b9d02b9d2b66f6da9a44f0884f17e8458a089e7d03"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/geometry.js",
+      "sizeBytes": 1591,
+      "hash": "sha256:a2bf2900764043fb441f86df736773ecd1545235921a4f078be93ecf1a6e989d"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/gltf.js",
+      "sizeBytes": 5966,
+      "hash": "sha256:0afcaf0446c7c0031ff0bf9244740830e27fd349e44c16230ccba2631da0ca54"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/hiz.js",
+      "sizeBytes": 2312,
+      "hash": "sha256:49afd81c498375108906d83ee6960f1f8f8d5b6a40189eaa93402113c368162d"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/ik.js",
+      "sizeBytes": 2998,
+      "hash": "sha256:3b10b91033b2c79cef5c04d9a21c49c1b0195c65a14409894ef0e5077281601f"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/input.js",
+      "sizeBytes": 1467,
+      "hash": "sha256:0b928f9695aef2e325a97baf4f148b09728a3376d5ee2bedfbf779e052c8a1b5"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/inspector.js",
+      "sizeBytes": 5350,
+      "hash": "sha256:7946672be523b13e83a105c39636443411fc2c50cf6a945fc6dd9ed94b6d1c78"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/light.js",
+      "sizeBytes": 355,
+      "hash": "sha256:e259b595c51dcd84cedb87ab2a5a19487412e0f01b4c5ea9776b59d92ab4bc81"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/lod-helpers.js",
+      "sizeBytes": 1071,
+      "hash": "sha256:b3c2a5de4f1cffe0d9c2871dbce07908193504d74aa9be2f44bf9749c6223fb1"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/material-manifest.js",
+      "sizeBytes": 2287,
+      "hash": "sha256:4651c0451e0b8a89f9b785f4863a0b6b3b8df08ea7972b4079bff15b2e6e128d"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/material.js",
+      "sizeBytes": 1985,
+      "hash": "sha256:8ad1621610c35930ca36c6c31d916390e977d2519ce2c62254aba8acb892838d"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/math.js",
+      "sizeBytes": 7290,
+      "hash": "sha256:fe861081694beac5d38d3721987f18dd1b45363ccf9b920775266cfaf50320d4"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/mesh.js",
+      "sizeBytes": 2030,
+      "hash": "sha256:a19becd89324adbc37a268038354ba0c39005558fa5993e822920a7d69e850a8"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/morph.js",
+      "sizeBytes": 703,
+      "hash": "sha256:966f712192fe9b8271b61c48b03305f657e892a06850794cf769321560e78830"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/particles.js",
+      "sizeBytes": 6553,
+      "hash": "sha256:8d2a455b0f8e00526634dc12073c17db11c4f442e9101b6cd1d3fa2aedd035e3"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/picking.js",
+      "sizeBytes": 4028,
+      "hash": "sha256:3f4ae4d443787e09153fdca5c3f96e10b1119547b6f183dd81b0a7e8f1d73ea0"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/probes.js",
+      "sizeBytes": 4562,
+      "hash": "sha256:d8724ac5574425111ea20ca3433dfb4fe20bf834987bb1dcad5195922100d772"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/procedural-assets.js",
+      "sizeBytes": 12050,
+      "hash": "sha256:c709ffd63f0dfd3045083f46f4e17d071aff9ed3bb33b3db9248bfc37fde94c7"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/render-targets.js",
+      "sizeBytes": 4280,
+      "hash": "sha256:248f71098d416ae3c46cadf715f5307e49dcc19ed8ab9985abe582061f8a170b"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/renderer.js",
+      "sizeBytes": 49379,
+      "hash": "sha256:f93678623e8065f5699e1d875bd2c6001ad2a852de9ad7f8b89080b45161c893"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/scene-spec.js",
+      "sizeBytes": 16697,
+      "hash": "sha256:687da42c85fa11bce7c2d8c9aac5c06bdc12d1b5c6c782b6936dca3b3fee1552"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/scene.js",
+      "sizeBytes": 10268,
+      "hash": "sha256:888c62c6e290ea7332942d3609386bdfc468672a78e41828f510587089895490"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/atmosphere/aerial-perspective.wgsl",
+      "sizeBytes": 717,
+      "hash": "sha256:af30268243ece1093d393df4d2e4389f42edd58e5b8b37cb614fbf13184d2747"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/atmosphere/multi-scatter.wgsl",
+      "sizeBytes": 822,
+      "hash": "sha256:c546ec3470b31ed3565200bb241e8d6a3ab1498ec93f9ac0611a7e975f40ccdb"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/atmosphere/sky-view.wgsl",
+      "sizeBytes": 1671,
+      "hash": "sha256:4dac736a300360947104684e091068b9996c95691514391b4d1aa91c5494caae"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/atmosphere/transmittance.wgsl",
+      "sizeBytes": 2125,
+      "hash": "sha256:41f40231a2ff20b2c0a88c7a037930ee158c4cb4ca8f367d3981f3f42220e903"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/auto-exposure.wgsl",
+      "sizeBytes": 947,
+      "hash": "sha256:8a65273a4b85bbc31b60db7194b7094d3f3bd4bc7af2569c8f4fac0aa7d6a785"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/bloom-blur.wgsl",
+      "sizeBytes": 1380,
+      "hash": "sha256:95affe4fa2d9403e5c23c2a1e9196f93815e42a68592e2c73fc0ee72e2919c3e"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/bloom-extract.wgsl",
+      "sizeBytes": 1142,
+      "hash": "sha256:b07b5b60c591c3cd2cecfddbbbb0980db20ab0e2510a8e719fb912003749619f"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/clouds.wgsl",
+      "sizeBytes": 2754,
+      "hash": "sha256:bb9a26c5547216fafcd358a9abf42fd0fc4aeb0750c112e859f8fd5abfd661e5"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/composite.wgsl",
+      "sizeBytes": 10061,
+      "hash": "sha256:c1ab597ac85be24e8046a41c67657d0a2654e672ec44e4d9b0cb631b1bd3aff9"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/cull.wgsl",
+      "sizeBytes": 1124,
+      "hash": "sha256:89466e7336e5595f6636683ede1fd6986e48086df2ff8b99823dfebb7dea3b71"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/hiz.wgsl",
+      "sizeBytes": 639,
+      "hash": "sha256:82c5af80350abb5fd9a96363f5c4e3eca0989670900e61455bb9a1e6d3b2122f"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/lit.wgsl",
+      "sizeBytes": 18612,
+      "hash": "sha256:c768394e08432fab69b1db01ff5626a44a17ece042939a42a45f5546a79074bd"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/particles/render.wgsl",
+      "sizeBytes": 1501,
+      "hash": "sha256:5eba3dd82ffe872ed10be5735538ef27ccd45b4c97d28071fcc01cad3cba0490"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/particles/update.wgsl",
+      "sizeBytes": 3705,
+      "hash": "sha256:b3a7f5ec334394963494e578d878b4d4f4703e0fbcc0458ad3faa088cdf0212d"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/picking.wgsl",
+      "sizeBytes": 1084,
+      "hash": "sha256:8663fcf3f388d2d776711696f9d1623b60caa95575de0a0eb6dad5965c4bba59"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/prepass.wgsl",
+      "sizeBytes": 2567,
+      "hash": "sha256:c573f971e25dfac82a9c9af672947658ac4e3520fa57d4580a89dea8fe52a354"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/probes/brdf-lut.wgsl",
+      "sizeBytes": 2107,
+      "hash": "sha256:9a9e968a18caa74cbd9efa5d08b91fabfa3e7be392a63220c8bd9c45676ced68"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/probes/irradiance.wgsl",
+      "sizeBytes": 1653,
+      "hash": "sha256:2493fd41b1b695921f2d1098e2e3c05d95c48dab6750fe74ea3db3609d7d8fba"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/probes/specular-prefilter.wgsl",
+      "sizeBytes": 1809,
+      "hash": "sha256:34ae7c927de85e22a8e8bdf30c27ad7edd0c223495a8fc89903374f197b50e17"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/shadow-sample.wgsl",
+      "sizeBytes": 864,
+      "hash": "sha256:8536fc6fe838db9a06ae6bc1c3dc14c0d9381a5799fcf97400e25bc42beddb24"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/shadow.wgsl",
+      "sizeBytes": 838,
+      "hash": "sha256:3f373fbd11db091d0c0e11b7eb6c5baae203fa94d59a106a856cc73414e69cd5"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/sky.wgsl",
+      "sizeBytes": 1839,
+      "hash": "sha256:43405365b49a87e31835047e35bd4bd25b4c5db056819621e211d83ae525c96c"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/taa-resolve.wgsl",
+      "sizeBytes": 2382,
+      "hash": "sha256:544d1d948a66022a0e64ad77f912535b9ef5216f9ed0f908f994897ded9ddbee"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/volumetric/density.wgsl",
+      "sizeBytes": 1395,
+      "hash": "sha256:bc1e6441050512bafbfa82036b3bd1fb02c90ee7bc04e976bd05d29334f01b1f"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/volumetric/integrate.wgsl",
+      "sizeBytes": 959,
+      "hash": "sha256:a8633effe718e7506ad5b8b1bb89deaf29836c62ed21f4f5ec52ac835d7c17c7"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/volumetric/scatter.wgsl",
+      "sizeBytes": 846,
+      "hash": "sha256:d126207ebfb24c3773a566dc9c4848574afc08c851a89859b1ad0e99d46dd23d"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/water/displace.wgsl",
+      "sizeBytes": 817,
+      "hash": "sha256:6bb2a6c5f25d06d1f0218456c696d50d706234a72539c9c46e136f81f7528c4a"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/water/fft.wgsl",
+      "sizeBytes": 881,
+      "hash": "sha256:c7c29f5221dc69c6d516853e210a948e90578bd7c1fe6212b86a56583ce111c4"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shaders/water/spectrum.wgsl",
+      "sizeBytes": 1544,
+      "hash": "sha256:14729e16160f7b45768b57278ba490fec4d9cacc3ccde7253909aa9cccc995b5"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/shadow.js",
+      "sizeBytes": 10513,
+      "hash": "sha256:0e14b03f30b77bd44580e0ffe9f032601f711b74c00fe1e319d9d702ae2296cc"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/skinning.js",
+      "sizeBytes": 2250,
+      "hash": "sha256:b156ce80204dd98eb2d54e042521a0f2816cd6f306c374a5ed77d463cca8f343"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/spline-mesh.js",
+      "sizeBytes": 1355,
+      "hash": "sha256:da2ac6729bbc3d5667622244ee5eabad121218d74bd69c7ece40ba278aa4f1a5"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/spline.js",
+      "sizeBytes": 2907,
+      "hash": "sha256:8a89f1890ae7773d6e13055b2ba48f34aa0a14aa7223f41b44f1c265f57c7dae"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/taa.js",
+      "sizeBytes": 3162,
+      "hash": "sha256:4ef870949f7da129a61397bc56fd252a8597ff332cddb29d200887ef6fda8364"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/tangent.js",
+      "sizeBytes": 2747,
+      "hash": "sha256:f46e1fb03e8765ac73b8ee70f47dd4d32a8b237be8d78726939fc3f9b944d7cf"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/test-scene-spec.mjs",
+      "sizeBytes": 2524,
+      "hash": "sha256:c6dab81ad7cb7f2105f57f9bc22828690b54a62b3ced514d09f19e428f1d3a83"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/texture.js",
+      "sizeBytes": 4146,
+      "hash": "sha256:8f7a38cedfebe05a3bcf5af64907666d23dd31637892edfae2aac9c32ece2853"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/velocity-buffer.js",
+      "sizeBytes": 1546,
+      "hash": "sha256:019a83a42b32b8cf372310a514f8ea195cb3f9cc588dbcafbdabfa09a7f324e4"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/volumetrics.js",
+      "sizeBytes": 3714,
+      "hash": "sha256:cb574b2ca853be5a17335a29bbbdc04a8763106b83e8566ce3a017f99f92a394"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/water.js",
+      "sizeBytes": 3480,
+      "hash": "sha256:6cae56d9c327db20515adf836f76e08e9d2670cde4114fcfe62942e3c3d9de0d"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/wgsl-include.js",
+      "sizeBytes": 1304,
+      "hash": "sha256:2af643f5abb76e1e99de7f71059ab55ad05e0937468511fe5eefe05614f55c93"
+    },
+    {
+      "repo": "grid",
+      "path": "engine/wind.js",
+      "sizeBytes": 2401,
+      "hash": "sha256:87ee40bb62728151b3f4f13085edc9ce397cfa2b799bf44cc3fdd9da74b120f8"
+    },
+    {
+      "repo": "grid",
+      "path": "index.html",
+      "sizeBytes": 5167,
+      "hash": "sha256:cbd717fdbea2875f28374a8422bc14e0870cd7ab0c3771ec8977d84040c8c0d4"
+    },
+    {
+      "repo": "grid",
+      "path": "package.json",
+      "sizeBytes": 23,
+      "hash": "sha256:3ca9d4afd21425087cf31893b8f9f63c81b0b8408db5e343ca76e5f8aa26ab9a"
+    },
+    {
+      "repo": "grid",
+      "path": "plasma/artifacts.js",
+      "sizeBytes": 2669,
+      "hash": "sha256:1889210168a969f0564f219f7ad6409ea262055cd88a81a79a74cf447af2d2b6"
+    },
+    {
+      "repo": "grid",
+      "path": "plasma/capabilities.grid.v0.json",
+      "sizeBytes": 4276,
+      "hash": "sha256:b3fbb8b781fccb93549984038fef1b40f746c1929b5da75bbc81fd12b4453cb4"
+    },
+    {
+      "repo": "grid",
+      "path": "plasma/conformance/grid.spine.v0.json",
+      "sizeBytes": 698,
+      "hash": "sha256:872d1af3a81ae75b1daba82787e3bf740c3b703e8ce84b796cbf2b3f5b80f072"
+    },
+    {
+      "repo": "grid",
+      "path": "plasma/profile.js",
+      "sizeBytes": 87,
+      "hash": "sha256:8603f1d8bdda8ae0a4d600be7ceda7122c71f8bc3d91c440b152065f19b735d3"
+    },
+    {
+      "repo": "grid",
+      "path": "plasma/runtime.js",
+      "sizeBytes": 1217,
+      "hash": "sha256:0ffa8b162f980cc47b3bc24eb3115e8990a740f4eaea3f430da25f56a64403dc"
+    },
+    {
+      "repo": "grid",
+      "path": "plasma/verify-capabilities.mjs",
+      "sizeBytes": 3482,
+      "hash": "sha256:ca088b4571de34bfdb9c4191cf42d9e207836e109468ca9388f2023902359d07"
+    },
+    {
+      "repo": "grid",
+      "path": "primitives/box.js",
+      "sizeBytes": 1182,
+      "hash": "sha256:1cdab262e6f080765437957e9b284740831f2e5163b9c708b73c8a4c11f905ac"
+    },
+    {
+      "repo": "grid",
+      "path": "primitives/capsule.js",
+      "sizeBytes": 1777,
+      "hash": "sha256:2f5a980c9c9689f7734d54b6107ef2d153c8f0b46acbdf09b7dd6fa9bb070b6c"
+    },
+    {
+      "repo": "grid",
+      "path": "primitives/cone.js",
+      "sizeBytes": 248,
+      "hash": "sha256:8d9b5e03406c1c7267e79bafda332d8d5e5a062639d1ffa2dcaff5c8fb14d411"
+    },
+    {
+      "repo": "grid",
+      "path": "primitives/cylinder.js",
+      "sizeBytes": 2579,
+      "hash": "sha256:2d3d0862d179c255ee15757f609a97254f214bba57f62d7994a6fe5c8f2fd165"
+    },
+    {
+      "repo": "grid",
+      "path": "primitives/extrude.js",
+      "sizeBytes": 2900,
+      "hash": "sha256:11653af105aabcf9d8355ccfb2567d4e5fa0ffb9e86c03ff9e5514d19f35133e"
+    },
+    {
+      "repo": "grid",
+      "path": "primitives/plane.js",
+      "sizeBytes": 652,
+      "hash": "sha256:a0c4ae1acbabb15fb033c93a39fc9de628932b06180f0b4f98f89d0f6a74a4f8"
+    },
+    {
+      "repo": "grid",
+      "path": "primitives/sphere.js",
+      "sizeBytes": 902,
+      "hash": "sha256:eb8c0a229480575fb31422a96de3ed49ee26332bdc8d95cb800eefaa50d30dd1"
+    },
+    {
+      "repo": "grid",
+      "path": "primitives/terrain.js",
+      "sizeBytes": 1900,
+      "hash": "sha256:95a7b2501518aecee7f4a64c3a6f83307b0e23798c9a518973673bb8f73d9c03"
+    },
+    {
+      "repo": "grid",
+      "path": "primitives/torus.js",
+      "sizeBytes": 1143,
+      "hash": "sha256:62ce63e71ee7004ea274c8757d3103776d9951ca8052023477d687f14983f2d5"
+    },
+    {
+      "repo": "grid",
+      "path": "README.md",
+      "sizeBytes": 3002,
+      "hash": "sha256:4fbaa29296f4da4e85efc616e2c77b608dcb2471b239f54f65fa1112c2f03ac2"
+    },
+    {
+      "repo": "grid",
+      "path": "scenes/demo.js",
+      "sizeBytes": 1281,
+      "hash": "sha256:dc5f87d99064f0f5eac4b4c41e48e602e837422c6de5a1a6e524dd83fd2cb1f4"
+    },
+    {
+      "repo": "grid",
+      "path": "scenes/gallery.js",
+      "sizeBytes": 12017,
+      "hash": "sha256:e0d5677d5fe766c6e24429ecc1eab6bfbc25228366c7067f26ce01e5cbca66f0"
+    },
+    {
+      "repo": "grid",
+      "path": "scenes/primitives.js",
+      "sizeBytes": 2176,
+      "hash": "sha256:51d3def34ef8db5440469b608593780ffbc8fdcc761c2a7daff13dc5e820a17f"
+    },
+    {
+      "repo": "grid",
+      "path": "scenes/spec-demo.js",
+      "sizeBytes": 1350,
+      "hash": "sha256:b4143ec30d9480e27ee3ba12bbd027625159b7f10599f040235f0df9e46b22df"
+    },
+    {
+      "repo": "grid",
+      "path": "schemas/event-graph.v0.json",
+      "sizeBytes": 457,
+      "hash": "sha256:69dd356e3821706e7073610c26f41de30839cc0c8de010a19312d48f8fc483c7"
+    },
+    {
+      "repo": "grid",
+      "path": "schemas/intent-packet.v0.json",
+      "sizeBytes": 457,
+      "hash": "sha256:2049f3808d18d1ba7cf4dafde6e9edd0f56b2157e37c875b7cc5d34fefc0a27a"
+    },
+    {
+      "repo": "grid",
+      "path": "schemas/primitive-priors.v0.json",
+      "sizeBytes": 503,
+      "hash": "sha256:f6f2a4898835e5b9be1be50d7748d82a91a3e3846978d8e7072681e1ac5c87d8"
+    },
+    {
+      "repo": "grid",
+      "path": "schemas/renderer-application.v0.json",
+      "sizeBytes": 619,
+      "hash": "sha256:646aed6119139205b30df131902456e5b10a10ef87a84486a37a3993db0e84b2"
+    },
+    {
+      "repo": "grid",
+      "path": "schemas/scene-composition-graph.v0.json",
+      "sizeBytes": 457,
+      "hash": "sha256:6f0bcacd215dcd775a88d0a6239f3a399cb18426c1e3aa46e7443246af047a9b"
+    },
+    {
+      "repo": "grid",
+      "path": "schemas/scene-concept-graph.v0.json",
+      "sizeBytes": 533,
+      "hash": "sha256:fb3c0bbd9480491723245745ede92f314b53651b9fa27c6daad12bac26c2594e"
+    },
+    {
+      "repo": "grid",
+      "path": "schemas/scene-intent-contract.v0.json",
+      "sizeBytes": 556,
+      "hash": "sha256:eebe1e152888fbe657d18c198ba471f55764474a090c1f0a0136e7f3d3afea3f"
+    },
+    {
+      "repo": "grid",
+      "path": "schemas/scene-spec.v0.json",
+      "sizeBytes": 505,
+      "hash": "sha256:76367d5bce10d7d2c1fdfbc1f4f1c4f5270506fc7d5d015f2bcbf00e8bdd1018"
+    },
+    {
+      "repo": "grid",
+      "path": "schemas/scene-style-controls.v0.json",
+      "sizeBytes": 644,
+      "hash": "sha256:831a03def935e414f5f9e09fff5b915f2025c699b589d17e770e07684cbb61d4"
+    },
+    {
+      "repo": "grid",
+      "path": "schemas/scene-validation-receipt.v0.json",
+      "sizeBytes": 492,
+      "hash": "sha256:dcf43592d9019fd5d8cd5ff74da8615cb52bfa3ecc2834f8d9d1e0e942ffb84b"
+    },
+    {
+      "repo": "grid",
+      "path": "schemas/world-plan.v0.json",
+      "sizeBytes": 614,
+      "hash": "sha256:5eff3fdf4fee05e62b8a5b89b17722b2bf64703c380db09cd5ec5fd57a0c8f0e"
+    },
+    {
+      "repo": "grid",
+      "path": "scripts/check-shaders.mjs",
+      "sizeBytes": 2901,
+      "hash": "sha256:2ecaf5c04ccf7ebd27b85f56e3cf3a3c7c8e004a5732fb78fe3ca03a62a4b8ab"
+    },
+    {
+      "repo": "grid",
+      "path": "scripts/validate-assets.mjs",
+      "sizeBytes": 2184,
+      "hash": "sha256:e1c93b827ccc474346f36b032365f5e05f05d3e4f328ffbbb2cba2af681c6729"
+    },
+    {
+      "repo": "grid",
+      "path": "textures/procedural.js",
+      "sizeBytes": 9410,
+      "hash": "sha256:ccb5ec0be1acb86c02f6cb29dfd37e68764f709b0e7a2dca4312fbd9d0f02b08"
+    },
+    {
+      "repo": "plasma",
+      "path": "contracts/artifact-contract.v0.d.ts",
+      "sizeBytes": 2287,
+      "hash": "sha256:3a2eb5cf853322eedb8df5705d7de4191939ab6e83878f1df6f18b4156d76c2b"
+    },
+    {
+      "repo": "plasma",
+      "path": "contracts/artifact-contract.v0.md",
+      "sizeBytes": 2534,
+      "hash": "sha256:dc9ac109e51f3c0a255fe82e5ec17a13d8f11bbc8574e3001485565f51f98013"
+    },
+    {
+      "repo": "plasma",
+      "path": "contracts/distributed-compute-task.v0.d.ts",
+      "sizeBytes": 15102,
+      "hash": "sha256:0409bef1025ab66dffe87c227e71a33032c7da1b619fe33017139b434d42a016"
+    },
+    {
+      "repo": "plasma",
+      "path": "contracts/distributed-compute-task.v0.md",
+      "sizeBytes": 19296,
+      "hash": "sha256:959356688f64ec365e2b8fce604545fb9a8e92df38d632a83739f203be567dc4"
+    },
+    {
+      "repo": "plasma",
+      "path": "contracts/pipeline-stage-contract.v0.d.ts",
+      "sizeBytes": 1657,
+      "hash": "sha256:b69032971ae7710b7db567ba5fc423f9e7f3fad012df881640f5ae06e097946d"
+    },
+    {
+      "repo": "plasma",
+      "path": "contracts/pipeline-stage-contract.v0.md",
+      "sizeBytes": 1634,
+      "hash": "sha256:2cd53c146fcb4ba84d1cec42bf6e94a02f0dae76ef3ba29cd61fb9e657c51fd6"
+    },
+    {
+      "repo": "plasma",
+      "path": "contracts/tensor-contract.v0.d.ts",
+      "sizeBytes": 3425,
+      "hash": "sha256:96dee5e6f8e353bf15cda0b67e5e604096e4d4808abedbabe9c7ff54160e2b67"
+    },
+    {
+      "repo": "plasma",
+      "path": "contracts/tensor-contract.v0.md",
+      "sizeBytes": 4015,
+      "hash": "sha256:817e567620377c78aa58db214838d35b9e25e1e9a039855316ce06661848e186"
+    },
+    {
+      "repo": "plasma",
+      "path": "package.json",
+      "sizeBytes": 619,
+      "hash": "sha256:6fb920c2db6e80923802473cc16ff18054c720c7f1a5438de382283241ffa0bb"
+    },
+    {
+      "repo": "plasma",
+      "path": "profiles/dream.v0.json",
+      "sizeBytes": 515,
+      "hash": "sha256:5c6a69f2fad11e8dd6e952bc11059cd808c19914abc76ed9c9938c84ff08e4df"
+    },
+    {
+      "repo": "plasma",
+      "path": "profiles/grid.v0.json",
+      "sizeBytes": 530,
+      "hash": "sha256:9622eef90db9410d2c08df6e5ba63118549503137858604e947812085f58b8d7"
+    },
+    {
+      "repo": "plasma",
+      "path": "profiles/plasma-core.v0.json",
+      "sizeBytes": 365,
+      "hash": "sha256:3a65e7834b63779f5246f63355aaaf878429d11666b04d51295bb65ddb516e52"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/artifacts/canonical.js",
+      "sizeBytes": 1853,
+      "hash": "sha256:570f53c32cbc9ded5ed97aa01a50a91c4dc7cbe2700569b384533d2abcbc907e"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/artifacts/envelope.js",
+      "sizeBytes": 3205,
+      "hash": "sha256:600cd30dec347f9bec7c65eda793145b2a5c381dd24ba7b2eac8c36e9b8b9596"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/artifacts/hash.js",
+      "sizeBytes": 1118,
+      "hash": "sha256:ba4975f0247b7b9e7250c93cabbe24984a4c7d9768a9187ede045d645ed72359"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/artifacts/index.js",
+      "sizeBytes": 90,
+      "hash": "sha256:db1fb7b79d64a2e2f269557f4bc48e35c5deadd467f5f22955518146abcc9f03"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/contracts/index.js",
+      "sizeBytes": 286,
+      "hash": "sha256:503c0f91beeb69ca87dc7570f345018e6154c8c3c52e3400b34c7653bc499f07"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/examples/index.ts",
+      "sizeBytes": 35,
+      "hash": "sha256:e22c1582dcdf5d9df3dcdb9a6a22535c8af72397fc0ba70075a560c0023e80b4"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/examples/prime-search.ts",
+      "sizeBytes": 5601,
+      "hash": "sha256:ea8858524d2079a96d63eea783d108428d38e00a87c83113ec4a0824f0a21be5"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/examples/README.md",
+      "sizeBytes": 1148,
+      "hash": "sha256:b197245f99783cb250dd15da07b8946b75f34af9b38305b3e17caf472a15f204"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/index.js",
+      "sizeBytes": 111,
+      "hash": "sha256:79d8a96ffda4dbc2f4da967a81e938c93412f149fda265c87f5d1bc04d1f8a3c"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/adversarial-scheduler.ts",
+      "sizeBytes": 5655,
+      "hash": "sha256:e7ad2a494cfa00dd0f498734dea333fca7156486d43d5f1fb4007f4422b18046"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/assembly.ts",
+      "sizeBytes": 1774,
+      "hash": "sha256:4442dc1bf40ef6a85be0d5ea5fc76eaa1d0e1d8d5566e18f8ad37dad340ef690"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/canonical.js",
+      "sizeBytes": 43,
+      "hash": "sha256:540f6d507209edf155c63f1a365197b8f1995514eaf94880354b98a12d88be8b"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/canonical.ts",
+      "sizeBytes": 2025,
+      "hash": "sha256:bc271e2c6c101417f48429ec14fd13f9cb4a8444219b31f87c153624b10ce5ef"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/chunking.ts",
+      "sizeBytes": 2577,
+      "hash": "sha256:e045bc6fcd86964295070415772e26644a92afe17d63cd61340fd81b2c38ecce"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/coordinator.ts",
+      "sizeBytes": 3749,
+      "hash": "sha256:52c9f0767083c149e25e930f25b6f40d2da696cf97d609a81037d292bfa8aea0"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/executor.ts",
+      "sizeBytes": 4095,
+      "hash": "sha256:dd12c19afba5e29d68a75c799f0f5b7d432b75ec1913ef79d5a8951cf6aa7055"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/hash.js",
+      "sizeBytes": 38,
+      "hash": "sha256:30440bc00303564a6a7968166f58a37e5294ce92bd97161cc951c7b5444d6baf"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/hash.ts",
+      "sizeBytes": 1322,
+      "hash": "sha256:f8c560ea35d9026f9230776c769f9e98c209114a254e0586a15e9edf744af86c"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/incentives.ts",
+      "sizeBytes": 3848,
+      "hash": "sha256:b58ab4a2f40e4fa245775d4a5a2fc433c5e73268125a4349eae2f8037289bec9"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/index.ts",
+      "sizeBytes": 523,
+      "hash": "sha256:257a3f4d48cd4cab46678c7b87dab79cb5c84d0dc474adc76238e7083b062f65"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/peer-registry.ts",
+      "sizeBytes": 4507,
+      "hash": "sha256:78a73538257f49a3ea2f8d77e37566997196277e20bcf1bf95d9f71d7255d78d"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/protocol.ts",
+      "sizeBytes": 3106,
+      "hash": "sha256:3427e9cfd02747367a1beb8aa21c553b118c5ce0944ce64160d19315d8b1aec7"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/README.md",
+      "sizeBytes": 5149,
+      "hash": "sha256:3d9490db1575208de7657e7dcae0cbaa67b42ed615e5d27e0ee4613d93940e11"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/reputation.ts",
+      "sizeBytes": 5141,
+      "hash": "sha256:64e7812fe0dc8fe965618a962b23f35e9f5eba47963117118f4c64e5c5a14063"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/session.ts",
+      "sizeBytes": 2558,
+      "hash": "sha256:82a6465c08f01de6d4ecbd70d22cd1c10b77ce6fd44377805ae8dc354221c878"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/transport.ts",
+      "sizeBytes": 4146,
+      "hash": "sha256:d403afbdbfd57d591286207985deb4ee3b661ff7a6baf63bf4b3f9fe25e63550"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/validator-node.ts",
+      "sizeBytes": 1715,
+      "hash": "sha256:dcd7f5f8ee64520823b22bd02d4d33ea40b237298603b425abc602fb1483134a"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/validator.ts",
+      "sizeBytes": 3054,
+      "hash": "sha256:a6750b7ebb0bcc888187c71d4be5931fbb81d1d61a0283e2e61947deeebb93c3"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/network/webrtc.ts",
+      "sizeBytes": 3343,
+      "hash": "sha256:4fc84471f558b63399d17919666534337c4c5563a6b109ad1a62a474805a172b"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/profiles/index.js",
+      "sizeBytes": 3762,
+      "hash": "sha256:cf8eeb715afb1f718143171c3a86df3162f3b14abd5f4317050623831d575f5f"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/runtime/capability-registry.js",
+      "sizeBytes": 3000,
+      "hash": "sha256:1c4e1fcb15a6f2f96f0a1c947a81e2265ce7d6b846b4849a65fadb9a81f9c870"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/runtime/index.js",
+      "sizeBytes": 76,
+      "hash": "sha256:1df4a572eb45e497de7395ba8e41f10dfc87ae81db552c4b39b5d8a754223856"
+    },
+    {
+      "repo": "plasma",
+      "path": "src/runtime/stage-slots.js",
+      "sizeBytes": 3246,
+      "hash": "sha256:3fcd0e438efda9062b518b0379c3283fe59acedefbfccdab85dac83f50481ae4"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "README.md",
+      "sizeBytes": 3002,
+      "hash": "sha256:4fbaa29296f4da4e85efc616e2c77b608dcb2471b239f54f65fa1112c2f03ac2"
+    },
+    {
+      "path": "app/intent-app.js",
+      "sizeBytes": 13987,
+      "hash": "sha256:1b967a7d164bf60dc455c9b324490102e408f0f01702a5dd3662a4064b6f6f3f"
+    },
+    {
+      "path": "app/intent-worker.js",
+      "sizeBytes": 1962,
+      "hash": "sha256:658b2390f75d939620da83b0c0610e0878994d227869f248eddc43c3c4f57eed"
+    },
+    {
+      "path": "app/intent.css",
+      "sizeBytes": 8705,
+      "hash": "sha256:b857d994d86e75dceedce794fbf124418b7d9f3049dcf46c068fd910e2fd40ba"
+    },
+    {
+      "path": "app/random-prompts.js",
+      "sizeBytes": 3295,
+      "hash": "sha256:364b927af451abbf146da5420ccb5155f31cde57214aacea91e9f21d1c43a4b7"
+    },
+    {
+      "path": "app/runtime.js",
+      "sizeBytes": 16810,
+      "hash": "sha256:8c1eb79446c31dd167dcbe881206cce12cf5756adf30d20b4dbeed7ad0e95b4c"
+    },
+    {
+      "path": "app/test-random-prompts.mjs",
+      "sizeBytes": 343,
+      "hash": "sha256:bca9628105c0c33026e2830a1b9be82cedd88f10861a4bc713d51c76a819f4c9"
+    },
+    {
+      "path": "app/worker-runtime.js",
+      "sizeBytes": 2565,
+      "hash": "sha256:15e0a5704ebb9f5c6e014fff461d0c1fe29a51b2444acfd6bab90ac0c0a0421c"
+    },
+    {
+      "path": "boot.js",
+      "sizeBytes": 12444,
+      "hash": "sha256:5cabf885c379de111020c354180d60fb9ebdd5c6702621f6f56e06e2f22790c4"
+    },
+    {
+      "path": "check.mjs",
+      "sizeBytes": 1657,
+      "hash": "sha256:9e91ddb941baaa25b034221d4a4deb74fa8276ad6e85a9f9bbb0c1bc816078b7"
+    },
+    {
+      "path": "docs/graphics-checklist.md",
+      "sizeBytes": 70182,
+      "hash": "sha256:4e70d3a80cf9be4ef33e6383a63b7fd50c551775d48b21607a289e9147afb91d"
+    },
+    {
+      "path": "dream/catalog.js",
+      "sizeBytes": 11830,
+      "hash": "sha256:f9e40389e92904c3edb7f8328b84554305a052e3af1379b29fbff26752f6c524"
+    },
+    {
+      "path": "dream/compile.js",
+      "sizeBytes": 375,
+      "hash": "sha256:62ac1dfdba99fb3f8348a68e56b8ec5f2ba1ce884b938ba4ee7521ee64aab829"
+    },
+    {
+      "path": "dream/compilers/asset.js",
+      "sizeBytes": 544,
+      "hash": "sha256:8eb282d5775192908cb7fb34b72b4f49000f63c655f517d29542429c71448319"
+    },
+    {
+      "path": "dream/compilers/audio.js",
+      "sizeBytes": 610,
+      "hash": "sha256:c8dba9f2e0482a3ebdc1a2ec3c00bec727c3f0c74565979294892d2371f7fc05"
+    },
+    {
+      "path": "dream/compilers/decal.js",
+      "sizeBytes": 493,
+      "hash": "sha256:1d9c4b2a77690807ebd4219258f33bbf2499fa74588cf4132d1966c08777002b"
+    },
+    {
+      "path": "dream/compilers/environment.js",
+      "sizeBytes": 843,
+      "hash": "sha256:12834701abd5f498af25e5e87e889815bc288887b1290dc86b0c979eb557e97e"
+    },
+    {
+      "path": "dream/compilers/light.js",
+      "sizeBytes": 1333,
+      "hash": "sha256:bc6e8b969407092ca309c41061bebd3e5c249973ff7900fc7f9dc6fc94380446"
+    },
+    {
+      "path": "dream/compilers/particle.js",
+      "sizeBytes": 646,
+      "hash": "sha256:9cf3b081debf003205385a86c636a3c5c697c223da3f5541d8863611382dc6c5"
+    },
+    {
+      "path": "dream/compilers/post.js",
+      "sizeBytes": 1151,
+      "hash": "sha256:0494db462882bd502b4d55348354d182382a2fae81b7bf02726329572218c5f9"
+    },
+    {
+      "path": "dream/compilers/water.js",
+      "sizeBytes": 448,
+      "hash": "sha256:24aee3fb87415aaa333137f6531517b43c0b221bae5dd8c24349f9b884fe1149"
+    },
+    {
+      "path": "dream/compilers.js",
+      "sizeBytes": 132480,
+      "hash": "sha256:f1a4e5e33573dffe2e75847ed2aeb7e7f9e474f0325e0de73ba4b62b2c3e39dd"
+    },
+    {
+      "path": "dream/compose.js",
+      "sizeBytes": 9808,
+      "hash": "sha256:bc1d69c7211114db6a12731e022ae1b19d8da024bba54896ca361a6ce2393391"
+    },
+    {
+      "path": "dream/concept-tree.js",
+      "sizeBytes": 15540,
+      "hash": "sha256:04f69275365af246fd156607e9c331a9e24de97f8b118206043583bf640dc940"
+    },
+    {
+      "path": "dream/doppler-graph-delta.js",
+      "sizeBytes": 4872,
+      "hash": "sha256:fe21fc46d08a5982321712653c224f9f57dd9945c81d2675a66ba0de360c0344"
+    },
+    {
+      "path": "dream/doppler-intent.js",
+      "sizeBytes": 10051,
+      "hash": "sha256:65ced18f0e26a9eac8abc3c2bcef976645992be42e360a33d53f572e38925693"
+    },
+    {
+      "path": "dream/embed.js",
+      "sizeBytes": 2037,
+      "hash": "sha256:817a63b476bc05e1866994a59008f1d4e367439936b68e8532abb9df0e923a66"
+    },
+    {
+      "path": "dream/event-graph.js",
+      "sizeBytes": 6801,
+      "hash": "sha256:5e1a1a3f5a10fa1d229702bd40992a3ebbb9b1b2d668e3a28167278f309c56de"
+    },
+    {
+      "path": "dream/examples.js",
+      "sizeBytes": 45100,
+      "hash": "sha256:5f04a584e2b96eb1d6513a5d883dd508d892f3ae44f40268a81e026ce1058ea0"
+    },
+    {
+      "path": "dream/export-semantic-training.mjs",
+      "sizeBytes": 881,
+      "hash": "sha256:fd5dee1eeaad8e518452a4e2740e9573daf33aa0cd731202f76aba9b94bf65f7"
+    },
+    {
+      "path": "dream/intent-classifiers.js",
+      "sizeBytes": 34862,
+      "hash": "sha256:9df9798a81c7d1e63b54f458cec98dc6092e74dd38a128bebdeb47ba0974df11"
+    },
+    {
+      "path": "dream/intent-coverage.js",
+      "sizeBytes": 12787,
+      "hash": "sha256:eb0c0b7914ab5d5cc8e920b1cbd42cc8e8258941c807d502cea74c66b56e161d"
+    },
+    {
+      "path": "dream/intent-fidelity.js",
+      "sizeBytes": 11307,
+      "hash": "sha256:8823dee3ea8af227d4e1761feaca6cef6baaf84365a59781046060e1f5e92b80"
+    },
+    {
+      "path": "dream/intent-frames.js",
+      "sizeBytes": 8332,
+      "hash": "sha256:ac97e4b0f00755a2c45572837076063815fa151d382ed3f5e237da5410920d0f"
+    },
+    {
+      "path": "dream/intent-shape-cache.js",
+      "sizeBytes": 5485,
+      "hash": "sha256:dac6293847479db9a814d8beb7fbb56376890a385beac3130a75eab6052cffb2"
+    },
+    {
+      "path": "dream/intent-world.js",
+      "sizeBytes": 57182,
+      "hash": "sha256:37f86aa8bde070942a81774ccb7f79127c1b89f622e5db23490457a9176b4ec4"
+    },
+    {
+      "path": "dream/models/semantic-ranker-v0.js",
+      "sizeBytes": 300086,
+      "hash": "sha256:a2153414e894e87e8d50377964b22eeab656c23acb7bb2832a8beb5b1b6962ca"
+    },
+    {
+      "path": "dream/open-object-lexicon.js",
+      "sizeBytes": 10729,
+      "hash": "sha256:e97b150fba5a09ff9607da85b4d10c75fbbce9acc99b981ec7373de7c9baccad"
+    },
+    {
+      "path": "dream/primitive-capabilities.js",
+      "sizeBytes": 4266,
+      "hash": "sha256:7c7390a17834c5f79aa5462454392bf90bc67ab1dcea7d8769dc14f2fdb62e95"
+    },
+    {
+      "path": "dream/primitive-program.js",
+      "sizeBytes": 14538,
+      "hash": "sha256:252997a456b616089fa9606686fb46defcd1a2c6ce4271780eefe259da69a9a3"
+    },
+    {
+      "path": "dream/profile.js",
+      "sizeBytes": 485,
+      "hash": "sha256:11acf6a636678a177f95acb915b9322853fca9724a4b12a6564d4f51b95adfe7"
+    },
+    {
+      "path": "dream/quality-scorer.js",
+      "sizeBytes": 16959,
+      "hash": "sha256:e3f32b717d71e97768a5b54388dff698c13af7a8e3f387778c3553d3028c2c4c"
+    },
+    {
+      "path": "dream/render-archive.js",
+      "sizeBytes": 1507,
+      "hash": "sha256:74b00b5d2064e6bbeca26df5ac8bf06be588c81081e7235b54460bbaa71a86ec"
+    },
+    {
+      "path": "dream/runtime.js",
+      "sizeBytes": 11412,
+      "hash": "sha256:3227029935677ed1aa01d27a445d9dfd4a7964eeac5eb4064481d9abfd844fcc"
+    },
+    {
+      "path": "dream/scene-intent-contract.js",
+      "sizeBytes": 13867,
+      "hash": "sha256:3474c0cda2e5e01ae3dcaa6ac83b663c5607570f3eb6ac137b58fa1b42401777"
+    },
+    {
+      "path": "dream/scene-spec-v3.js",
+      "sizeBytes": 5208,
+      "hash": "sha256:2c558fd9d3e32e041f208c3d80ebfc1067661eb11956d17ca1aae87362c9ba3a"
+    },
+    {
+      "path": "dream/sceneprops.js",
+      "sizeBytes": 23960,
+      "hash": "sha256:36bb4ba7b497c65c83cc13ed007ee2e42386617bcda14e7de5e06bd8360eecb6"
+    },
+    {
+      "path": "dream/select-priors.js",
+      "sizeBytes": 1345,
+      "hash": "sha256:fff75c6502227be0b95f06b73821ceffe286360a2986bc784111c139fc86b9d7"
+    },
+    {
+      "path": "dream/semantic-features.js",
+      "sizeBytes": 2247,
+      "hash": "sha256:3dae97eb746d19672d27b67e722c084e60b1372460c68f546fafdbd6e383bc11"
+    },
+    {
+      "path": "dream/semantic-graph-reducer.js",
+      "sizeBytes": 11004,
+      "hash": "sha256:47ed9bce2b09ce5265b71920c0c9998bcf79304e97b01b83c46de27f2e0f7740"
+    },
+    {
+      "path": "dream/semantic-layers.js",
+      "sizeBytes": 15167,
+      "hash": "sha256:2c70ca3e2f0efdb553df10399efa6718d892b072755a171e40f2fdfee1586104"
+    },
+    {
+      "path": "dream/semantic-ranker-gpu.js",
+      "sizeBytes": 5791,
+      "hash": "sha256:3cf77bb712fd3fb084863c303c63dbdc0b6c272913bd7935ed2133ac2285fc1f"
+    },
+    {
+      "path": "dream/semantic-ranker.js",
+      "sizeBytes": 2144,
+      "hash": "sha256:2c45b142944d484c814034f1fad14a9ba198805ccff6bc13341f57e6a10329a2"
+    },
+    {
+      "path": "dream/semantic-reduction-traces.js",
+      "sizeBytes": 12416,
+      "hash": "sha256:8a1c51c84dc6a9e27a841a1ac71dbc2d409dc9d95cdf7ce12eb8fc41fb2398a8"
+    },
+    {
+      "path": "dream/semantic-training.js",
+      "sizeBytes": 6855,
+      "hash": "sha256:e91807bdcac87eaa34ca34d7d40b3230b1c6ac0877a704250d911e9391bf5c8c"
+    },
+    {
+      "path": "dream/spatial-constraints.js",
+      "sizeBytes": 6748,
+      "hash": "sha256:ee9b8f8a2eb9b260660bdb84c8e0f0202206ca0a43272c52f271bee942241ed1"
+    },
+    {
+      "path": "dream/synthesize-v3.js",
+      "sizeBytes": 23880,
+      "hash": "sha256:21954992cbdee7b12ccd88e89b7f6d2863dd7b16355f2c54fe82189e14118e7b"
+    },
+    {
+      "path": "dream/test-intent-classifiers.mjs",
+      "sizeBytes": 5161,
+      "hash": "sha256:feb93ffe851f0684c86764ec936b864926c100414a5bb92c23be088e5de300be"
+    },
+    {
+      "path": "dream/test-intent-coverage.mjs",
+      "sizeBytes": 9157,
+      "hash": "sha256:9b8bc2602daf0b6f754eab91d5746c855a2cc06aecdb71944320e65141eddc9e"
+    },
+    {
+      "path": "dream/test-intents.mjs",
+      "sizeBytes": 1430,
+      "hash": "sha256:dc0b359289e53b93666c90aa5574ae4dfaa8396fcbb7614d335f818a25563506"
+    },
+    {
+      "path": "dream/test-plasma-stage-slots.mjs",
+      "sizeBytes": 2016,
+      "hash": "sha256:9d3df61b04004aaa0af74e224aa5e5b803ea45e7c9196d5ec25ba0e566133784"
+    },
+    {
+      "path": "dream/test-semantic-reducer.mjs",
+      "sizeBytes": 8711,
+      "hash": "sha256:fa17a6dfc9b30ebff81b6571eccdb8b4bfe24d7652647d390fa8a30a77ec7867"
+    },
+    {
+      "path": "dream/test-world-fixtures.mjs",
+      "sizeBytes": 7723,
+      "hash": "sha256:d37073e966c570bc765fac37009bb12161243a00248428689f161b6c7f3333c6"
+    },
+    {
+      "path": "dream/trace-intent.mjs",
+      "sizeBytes": 5605,
+      "hash": "sha256:b7d1012792d95fe7ba733817d23b012e77dec3f4a6a3d3fd602f3dce83ecbccb"
+    },
+    {
+      "path": "dream/train-semantic-ranker.mjs",
+      "sizeBytes": 3912,
+      "hash": "sha256:05f07e1a762b3fb6cee51a4ba46a22d6a53670dabb3c193b515ff208841dc633"
+    },
+    {
+      "path": "dream/util.js",
+      "sizeBytes": 1808,
+      "hash": "sha256:1c7fc73519ab84d1de6c7d0f451e2358539d770c63b878523db08a17b8862997"
+    },
+    {
+      "path": "dream/validate.js",
+      "sizeBytes": 10403,
+      "hash": "sha256:df11c4282f74208e73d49138c137ebff155c50e32bea4c36e9e0862bc6cea26c"
+    },
+    {
+      "path": "dream/world-blueprints.js",
+      "sizeBytes": 12929,
+      "hash": "sha256:2bdd4e096d78fffcb9c5ea37de71519d79e9ab6fd4c69eb179eae9172a955e86"
+    },
+    {
+      "path": "dream/world-concept-graph.js",
+      "sizeBytes": 5692,
+      "hash": "sha256:e04293c61966f4df84543e8ed9d94872d39ba02920fe8d2f0280a62de78a6452"
+    },
+    {
+      "path": "dream/world-concepts.js",
+      "sizeBytes": 9770,
+      "hash": "sha256:e5bc4c98281369668cfc6a86fee659680bac5831cc15ce26dc5685ec86cc1d11"
+    },
+    {
+      "path": "dream/world-object-rules.js",
+      "sizeBytes": 6149,
+      "hash": "sha256:7633730a48a8c02a60eb72a047f6362d89c340aa2d62fb2b9adfdb72bab2f7d6"
+    },
+    {
+      "path": "dream/world-plan-stages.js",
+      "sizeBytes": 2286,
+      "hash": "sha256:36ca157fb79f49e8b35c8004b54692b451d2009bd6a2b79f75338260b41583e9"
+    },
+    {
+      "path": "engine/animation.js",
+      "sizeBytes": 2184,
+      "hash": "sha256:b5882086b4194dea510ff91652c02462860e0560ab844e83f1b09e84c194372f"
+    },
+    {
+      "path": "engine/asset-builders.js",
+      "sizeBytes": 2446,
+      "hash": "sha256:a8f504169fee8871ff3b1b66947fc7ff0a9561b91de1027021585d6191d636be"
+    },
+    {
+      "path": "engine/asset-registry.js",
+      "sizeBytes": 1414,
+      "hash": "sha256:79dca439f94dbb4be5335418898358b5277c3ff64f7f909bb74f554c07bd76a1"
+    },
+    {
+      "path": "engine/assets.js",
+      "sizeBytes": 1929,
+      "hash": "sha256:b5ddc916fff51bb5e0c1fe0b1f043b40383ea1fff2976732c52d71388c5c6992"
+    },
+    {
+      "path": "engine/atmosphere.js",
+      "sizeBytes": 4095,
+      "hash": "sha256:90561425f59e3bfc1ce25f657d6d9ae6fc58410224e481037b0cf3d466cb4382"
+    },
+    {
+      "path": "engine/audio-controller.js",
+      "sizeBytes": 2186,
+      "hash": "sha256:15ca7401e136c83c833afcfe0dd05c3a789dd2d828fef70583c1fe13f9cfa23d"
+    },
+    {
+      "path": "engine/audio.js",
+      "sizeBytes": 5651,
+      "hash": "sha256:c0c5a2a40da75024687ea4b57e20164979dd550740c53a6f95a5ee8cb539f107"
+    },
+    {
+      "path": "engine/auto-exposure.js",
+      "sizeBytes": 4137,
+      "hash": "sha256:7f8f789b3c7199663139c0ca4dda86125382cbac4e9e9d86bac8407a405d41a2"
+    },
+    {
+      "path": "engine/building-compiler.js",
+      "sizeBytes": 4847,
+      "hash": "sha256:d7299bde178440842da5fb44cb2e25ae1cb1e5f2d26bb19592fa4cffe0fec577"
+    },
+    {
+      "path": "engine/camera.js",
+      "sizeBytes": 2365,
+      "hash": "sha256:1e57800bab68acfb0f4ed5f11f84d6b139a598646ebc4b96764038a70c90ff35"
+    },
+    {
+      "path": "engine/capability-probe.js",
+      "sizeBytes": 2364,
+      "hash": "sha256:a799afe010bc6ae8a1986844620f35d81e76fcf0b12fae642dfcc8a0660424fb"
+    },
+    {
+      "path": "engine/cloth.js",
+      "sizeBytes": 3547,
+      "hash": "sha256:d2919d6e2af71402271d760c034203a309f905d5f35d6707102d929064b0c267"
+    },
+    {
+      "path": "engine/clouds.js",
+      "sizeBytes": 1993,
+      "hash": "sha256:0fba64524abc00630b92429d4c947da3728e3c8edd4583c64625144ef5a1bcbb"
+    },
+    {
+      "path": "engine/cull.js",
+      "sizeBytes": 2657,
+      "hash": "sha256:e864d5b56925b9e0e2a662b5f2f976743851245eb4cefc3edd3b129daad081ac"
+    },
+    {
+      "path": "engine/decals.js",
+      "sizeBytes": 1537,
+      "hash": "sha256:fbfc0163424e0ea46c2c0cac9c8e907945d00ca66a327bbe819dd42606ef746a"
+    },
+    {
+      "path": "engine/device.js",
+      "sizeBytes": 498,
+      "hash": "sha256:12b121555ee60c53e5d7f621cfdaa92fc48deaf7d53602e29025dcb35ecfb0d0"
+    },
+    {
+      "path": "engine/dynamic-resolution.js",
+      "sizeBytes": 1047,
+      "hash": "sha256:3e176f27791c0ed83cabc5aaabaec1cf50d31ef05464b3b7ff080d87537943a1"
+    },
+    {
+      "path": "engine/ecosystems.js",
+      "sizeBytes": 2022,
+      "hash": "sha256:84e945249e792f8b81736d0c485c2a8f03e769f5796f6360cb7049ec2be0678e"
+    },
+    {
+      "path": "engine/ephemeris.js",
+      "sizeBytes": 3010,
+      "hash": "sha256:668db30d7aa4fa34fed4f5174a7a3d76dde621c199eebd6f2d70f688492e928b"
+    },
+    {
+      "path": "engine/frame-graph.js",
+      "sizeBytes": 2771,
+      "hash": "sha256:839dba028672029e55e54a8c8f871a4dc85f18e79c411d77cc0360805127a06d"
+    },
+    {
+      "path": "engine/frame-stats.js",
+      "sizeBytes": 1284,
+      "hash": "sha256:8d9830a0f7059d8e642a50b9d02b9d2b66f6da9a44f0884f17e8458a089e7d03"
+    },
+    {
+      "path": "engine/geometry.js",
+      "sizeBytes": 1591,
+      "hash": "sha256:a2bf2900764043fb441f86df736773ecd1545235921a4f078be93ecf1a6e989d"
+    },
+    {
+      "path": "engine/gltf.js",
+      "sizeBytes": 5966,
+      "hash": "sha256:0afcaf0446c7c0031ff0bf9244740830e27fd349e44c16230ccba2631da0ca54"
+    },
+    {
+      "path": "engine/hiz.js",
+      "sizeBytes": 2312,
+      "hash": "sha256:49afd81c498375108906d83ee6960f1f8f8d5b6a40189eaa93402113c368162d"
+    },
+    {
+      "path": "engine/ik.js",
+      "sizeBytes": 2998,
+      "hash": "sha256:3b10b91033b2c79cef5c04d9a21c49c1b0195c65a14409894ef0e5077281601f"
+    },
+    {
+      "path": "engine/input.js",
+      "sizeBytes": 1467,
+      "hash": "sha256:0b928f9695aef2e325a97baf4f148b09728a3376d5ee2bedfbf779e052c8a1b5"
+    },
+    {
+      "path": "engine/inspector.js",
+      "sizeBytes": 5350,
+      "hash": "sha256:7946672be523b13e83a105c39636443411fc2c50cf6a945fc6dd9ed94b6d1c78"
+    },
+    {
+      "path": "engine/light.js",
+      "sizeBytes": 355,
+      "hash": "sha256:e259b595c51dcd84cedb87ab2a5a19487412e0f01b4c5ea9776b59d92ab4bc81"
+    },
+    {
+      "path": "engine/lod-helpers.js",
+      "sizeBytes": 1071,
+      "hash": "sha256:b3c2a5de4f1cffe0d9c2871dbce07908193504d74aa9be2f44bf9749c6223fb1"
+    },
+    {
+      "path": "engine/material-manifest.js",
+      "sizeBytes": 2287,
+      "hash": "sha256:4651c0451e0b8a89f9b785f4863a0b6b3b8df08ea7972b4079bff15b2e6e128d"
+    },
+    {
+      "path": "engine/material.js",
+      "sizeBytes": 1985,
+      "hash": "sha256:8ad1621610c35930ca36c6c31d916390e977d2519ce2c62254aba8acb892838d"
+    },
+    {
+      "path": "engine/math.js",
+      "sizeBytes": 7290,
+      "hash": "sha256:fe861081694beac5d38d3721987f18dd1b45363ccf9b920775266cfaf50320d4"
+    },
+    {
+      "path": "engine/mesh.js",
+      "sizeBytes": 2030,
+      "hash": "sha256:a19becd89324adbc37a268038354ba0c39005558fa5993e822920a7d69e850a8"
+    },
+    {
+      "path": "engine/morph.js",
+      "sizeBytes": 703,
+      "hash": "sha256:966f712192fe9b8271b61c48b03305f657e892a06850794cf769321560e78830"
+    },
+    {
+      "path": "engine/particles.js",
+      "sizeBytes": 6553,
+      "hash": "sha256:8d2a455b0f8e00526634dc12073c17db11c4f442e9101b6cd1d3fa2aedd035e3"
+    },
+    {
+      "path": "engine/picking.js",
+      "sizeBytes": 4028,
+      "hash": "sha256:3f4ae4d443787e09153fdca5c3f96e10b1119547b6f183dd81b0a7e8f1d73ea0"
+    },
+    {
+      "path": "engine/probes.js",
+      "sizeBytes": 4562,
+      "hash": "sha256:d8724ac5574425111ea20ca3433dfb4fe20bf834987bb1dcad5195922100d772"
+    },
+    {
+      "path": "engine/procedural-assets.js",
+      "sizeBytes": 12050,
+      "hash": "sha256:c709ffd63f0dfd3045083f46f4e17d071aff9ed3bb33b3db9248bfc37fde94c7"
+    },
+    {
+      "path": "engine/render-targets.js",
+      "sizeBytes": 4280,
+      "hash": "sha256:248f71098d416ae3c46cadf715f5307e49dcc19ed8ab9985abe582061f8a170b"
+    },
+    {
+      "path": "engine/renderer.js",
+      "sizeBytes": 49379,
+      "hash": "sha256:f93678623e8065f5699e1d875bd2c6001ad2a852de9ad7f8b89080b45161c893"
+    },
+    {
+      "path": "engine/scene-spec.js",
+      "sizeBytes": 16697,
+      "hash": "sha256:687da42c85fa11bce7c2d8c9aac5c06bdc12d1b5c6c782b6936dca3b3fee1552"
+    },
+    {
+      "path": "engine/scene.js",
+      "sizeBytes": 10268,
+      "hash": "sha256:888c62c6e290ea7332942d3609386bdfc468672a78e41828f510587089895490"
+    },
+    {
+      "path": "engine/shaders/atmosphere/aerial-perspective.wgsl",
+      "sizeBytes": 717,
+      "hash": "sha256:af30268243ece1093d393df4d2e4389f42edd58e5b8b37cb614fbf13184d2747"
+    },
+    {
+      "path": "engine/shaders/atmosphere/multi-scatter.wgsl",
+      "sizeBytes": 822,
+      "hash": "sha256:c546ec3470b31ed3565200bb241e8d6a3ab1498ec93f9ac0611a7e975f40ccdb"
+    },
+    {
+      "path": "engine/shaders/atmosphere/sky-view.wgsl",
+      "sizeBytes": 1671,
+      "hash": "sha256:4dac736a300360947104684e091068b9996c95691514391b4d1aa91c5494caae"
+    },
+    {
+      "path": "engine/shaders/atmosphere/transmittance.wgsl",
+      "sizeBytes": 2125,
+      "hash": "sha256:41f40231a2ff20b2c0a88c7a037930ee158c4cb4ca8f367d3981f3f42220e903"
+    },
+    {
+      "path": "engine/shaders/auto-exposure.wgsl",
+      "sizeBytes": 947,
+      "hash": "sha256:8a65273a4b85bbc31b60db7194b7094d3f3bd4bc7af2569c8f4fac0aa7d6a785"
+    },
+    {
+      "path": "engine/shaders/bloom-blur.wgsl",
+      "sizeBytes": 1380,
+      "hash": "sha256:95affe4fa2d9403e5c23c2a1e9196f93815e42a68592e2c73fc0ee72e2919c3e"
+    },
+    {
+      "path": "engine/shaders/bloom-extract.wgsl",
+      "sizeBytes": 1142,
+      "hash": "sha256:b07b5b60c591c3cd2cecfddbbbb0980db20ab0e2510a8e719fb912003749619f"
+    },
+    {
+      "path": "engine/shaders/clouds.wgsl",
+      "sizeBytes": 2754,
+      "hash": "sha256:bb9a26c5547216fafcd358a9abf42fd0fc4aeb0750c112e859f8fd5abfd661e5"
+    },
+    {
+      "path": "engine/shaders/composite.wgsl",
+      "sizeBytes": 10061,
+      "hash": "sha256:c1ab597ac85be24e8046a41c67657d0a2654e672ec44e4d9b0cb631b1bd3aff9"
+    },
+    {
+      "path": "engine/shaders/cull.wgsl",
+      "sizeBytes": 1124,
+      "hash": "sha256:89466e7336e5595f6636683ede1fd6986e48086df2ff8b99823dfebb7dea3b71"
+    },
+    {
+      "path": "engine/shaders/hiz.wgsl",
+      "sizeBytes": 639,
+      "hash": "sha256:82c5af80350abb5fd9a96363f5c4e3eca0989670900e61455bb9a1e6d3b2122f"
+    },
+    {
+      "path": "engine/shaders/lit.wgsl",
+      "sizeBytes": 18612,
+      "hash": "sha256:c768394e08432fab69b1db01ff5626a44a17ece042939a42a45f5546a79074bd"
+    },
+    {
+      "path": "engine/shaders/particles/render.wgsl",
+      "sizeBytes": 1501,
+      "hash": "sha256:5eba3dd82ffe872ed10be5735538ef27ccd45b4c97d28071fcc01cad3cba0490"
+    },
+    {
+      "path": "engine/shaders/particles/update.wgsl",
+      "sizeBytes": 3705,
+      "hash": "sha256:b3a7f5ec334394963494e578d878b4d4f4703e0fbcc0458ad3faa088cdf0212d"
+    },
+    {
+      "path": "engine/shaders/picking.wgsl",
+      "sizeBytes": 1084,
+      "hash": "sha256:8663fcf3f388d2d776711696f9d1623b60caa95575de0a0eb6dad5965c4bba59"
+    },
+    {
+      "path": "engine/shaders/prepass.wgsl",
+      "sizeBytes": 2567,
+      "hash": "sha256:c573f971e25dfac82a9c9af672947658ac4e3520fa57d4580a89dea8fe52a354"
+    },
+    {
+      "path": "engine/shaders/probes/brdf-lut.wgsl",
+      "sizeBytes": 2107,
+      "hash": "sha256:9a9e968a18caa74cbd9efa5d08b91fabfa3e7be392a63220c8bd9c45676ced68"
+    },
+    {
+      "path": "engine/shaders/probes/irradiance.wgsl",
+      "sizeBytes": 1653,
+      "hash": "sha256:2493fd41b1b695921f2d1098e2e3c05d95c48dab6750fe74ea3db3609d7d8fba"
+    },
+    {
+      "path": "engine/shaders/probes/specular-prefilter.wgsl",
+      "sizeBytes": 1809,
+      "hash": "sha256:34ae7c927de85e22a8e8bdf30c27ad7edd0c223495a8fc89903374f197b50e17"
+    },
+    {
+      "path": "engine/shaders/shadow-sample.wgsl",
+      "sizeBytes": 864,
+      "hash": "sha256:8536fc6fe838db9a06ae6bc1c3dc14c0d9381a5799fcf97400e25bc42beddb24"
+    },
+    {
+      "path": "engine/shaders/shadow.wgsl",
+      "sizeBytes": 838,
+      "hash": "sha256:3f373fbd11db091d0c0e11b7eb6c5baae203fa94d59a106a856cc73414e69cd5"
+    },
+    {
+      "path": "engine/shaders/sky.wgsl",
+      "sizeBytes": 1839,
+      "hash": "sha256:43405365b49a87e31835047e35bd4bd25b4c5db056819621e211d83ae525c96c"
+    },
+    {
+      "path": "engine/shaders/taa-resolve.wgsl",
+      "sizeBytes": 2382,
+      "hash": "sha256:544d1d948a66022a0e64ad77f912535b9ef5216f9ed0f908f994897ded9ddbee"
+    },
+    {
+      "path": "engine/shaders/volumetric/density.wgsl",
+      "sizeBytes": 1395,
+      "hash": "sha256:bc1e6441050512bafbfa82036b3bd1fb02c90ee7bc04e976bd05d29334f01b1f"
+    },
+    {
+      "path": "engine/shaders/volumetric/integrate.wgsl",
+      "sizeBytes": 959,
+      "hash": "sha256:a8633effe718e7506ad5b8b1bb89deaf29836c62ed21f4f5ec52ac835d7c17c7"
+    },
+    {
+      "path": "engine/shaders/volumetric/scatter.wgsl",
+      "sizeBytes": 846,
+      "hash": "sha256:d126207ebfb24c3773a566dc9c4848574afc08c851a89859b1ad0e99d46dd23d"
+    },
+    {
+      "path": "engine/shaders/water/displace.wgsl",
+      "sizeBytes": 817,
+      "hash": "sha256:6bb2a6c5f25d06d1f0218456c696d50d706234a72539c9c46e136f81f7528c4a"
+    },
+    {
+      "path": "engine/shaders/water/fft.wgsl",
+      "sizeBytes": 881,
+      "hash": "sha256:c7c29f5221dc69c6d516853e210a948e90578bd7c1fe6212b86a56583ce111c4"
+    },
+    {
+      "path": "engine/shaders/water/spectrum.wgsl",
+      "sizeBytes": 1544,
+      "hash": "sha256:14729e16160f7b45768b57278ba490fec4d9cacc3ccde7253909aa9cccc995b5"
+    },
+    {
+      "path": "engine/shadow.js",
+      "sizeBytes": 10513,
+      "hash": "sha256:0e14b03f30b77bd44580e0ffe9f032601f711b74c00fe1e319d9d702ae2296cc"
+    },
+    {
+      "path": "engine/skinning.js",
+      "sizeBytes": 2250,
+      "hash": "sha256:b156ce80204dd98eb2d54e042521a0f2816cd6f306c374a5ed77d463cca8f343"
+    },
+    {
+      "path": "engine/spline-mesh.js",
+      "sizeBytes": 1355,
+      "hash": "sha256:da2ac6729bbc3d5667622244ee5eabad121218d74bd69c7ece40ba278aa4f1a5"
+    },
+    {
+      "path": "engine/spline.js",
+      "sizeBytes": 2907,
+      "hash": "sha256:8a89f1890ae7773d6e13055b2ba48f34aa0a14aa7223f41b44f1c265f57c7dae"
+    },
+    {
+      "path": "engine/taa.js",
+      "sizeBytes": 3162,
+      "hash": "sha256:4ef870949f7da129a61397bc56fd252a8597ff332cddb29d200887ef6fda8364"
+    },
+    {
+      "path": "engine/tangent.js",
+      "sizeBytes": 2747,
+      "hash": "sha256:f46e1fb03e8765ac73b8ee70f47dd4d32a8b237be8d78726939fc3f9b944d7cf"
+    },
+    {
+      "path": "engine/test-scene-spec.mjs",
+      "sizeBytes": 2524,
+      "hash": "sha256:c6dab81ad7cb7f2105f57f9bc22828690b54a62b3ced514d09f19e428f1d3a83"
+    },
+    {
+      "path": "engine/texture.js",
+      "sizeBytes": 4146,
+      "hash": "sha256:8f7a38cedfebe05a3bcf5af64907666d23dd31637892edfae2aac9c32ece2853"
+    },
+    {
+      "path": "engine/velocity-buffer.js",
+      "sizeBytes": 1546,
+      "hash": "sha256:019a83a42b32b8cf372310a514f8ea195cb3f9cc588dbcafbdabfa09a7f324e4"
+    },
+    {
+      "path": "engine/volumetrics.js",
+      "sizeBytes": 3714,
+      "hash": "sha256:cb574b2ca853be5a17335a29bbbdc04a8763106b83e8566ce3a017f99f92a394"
+    },
+    {
+      "path": "engine/water.js",
+      "sizeBytes": 3480,
+      "hash": "sha256:6cae56d9c327db20515adf836f76e08e9d2670cde4114fcfe62942e3c3d9de0d"
+    },
+    {
+      "path": "engine/wgsl-include.js",
+      "sizeBytes": 1304,
+      "hash": "sha256:2af643f5abb76e1e99de7f71059ab55ad05e0937468511fe5eefe05614f55c93"
+    },
+    {
+      "path": "engine/wind.js",
+      "sizeBytes": 2401,
+      "hash": "sha256:87ee40bb62728151b3f4f13085edc9ce397cfa2b799bf44cc3fdd9da74b120f8"
+    },
+    {
+      "path": "index.html",
+      "sizeBytes": 5167,
+      "hash": "sha256:cbd717fdbea2875f28374a8422bc14e0870cd7ab0c3771ec8977d84040c8c0d4"
+    },
+    {
+      "path": "package.json",
+      "sizeBytes": 23,
+      "hash": "sha256:3ca9d4afd21425087cf31893b8f9f63c81b0b8408db5e343ca76e5f8aa26ab9a"
+    },
+    {
+      "path": "plasma/artifacts.js",
+      "sizeBytes": 2669,
+      "hash": "sha256:1889210168a969f0564f219f7ad6409ea262055cd88a81a79a74cf447af2d2b6"
+    },
+    {
+      "path": "plasma/capabilities.grid.v0.json",
+      "sizeBytes": 4276,
+      "hash": "sha256:b3fbb8b781fccb93549984038fef1b40f746c1929b5da75bbc81fd12b4453cb4"
+    },
+    {
+      "path": "plasma/conformance/grid.spine.v0.json",
+      "sizeBytes": 698,
+      "hash": "sha256:872d1af3a81ae75b1daba82787e3bf740c3b703e8ce84b796cbf2b3f5b80f072"
+    },
+    {
+      "path": "plasma/profile.js",
+      "sizeBytes": 87,
+      "hash": "sha256:8603f1d8bdda8ae0a4d600be7ceda7122c71f8bc3d91c440b152065f19b735d3"
+    },
+    {
+      "path": "plasma/runtime.js",
+      "sizeBytes": 1222,
+      "hash": "sha256:1b73bf237c1c62fc9b03866d90e04d658ebaa706d43d47a180da477be427d1ec"
+    },
+    {
+      "path": "plasma/verify-capabilities.mjs",
+      "sizeBytes": 3482,
+      "hash": "sha256:ca088b4571de34bfdb9c4191cf42d9e207836e109468ca9388f2023902359d07"
+    },
+    {
+      "path": "primitives/box.js",
+      "sizeBytes": 1182,
+      "hash": "sha256:1cdab262e6f080765437957e9b284740831f2e5163b9c708b73c8a4c11f905ac"
+    },
+    {
+      "path": "primitives/capsule.js",
+      "sizeBytes": 1777,
+      "hash": "sha256:2f5a980c9c9689f7734d54b6107ef2d153c8f0b46acbdf09b7dd6fa9bb070b6c"
+    },
+    {
+      "path": "primitives/cone.js",
+      "sizeBytes": 248,
+      "hash": "sha256:8d9b5e03406c1c7267e79bafda332d8d5e5a062639d1ffa2dcaff5c8fb14d411"
+    },
+    {
+      "path": "primitives/cylinder.js",
+      "sizeBytes": 2579,
+      "hash": "sha256:2d3d0862d179c255ee15757f609a97254f214bba57f62d7994a6fe5c8f2fd165"
+    },
+    {
+      "path": "primitives/extrude.js",
+      "sizeBytes": 2900,
+      "hash": "sha256:11653af105aabcf9d8355ccfb2567d4e5fa0ffb9e86c03ff9e5514d19f35133e"
+    },
+    {
+      "path": "primitives/plane.js",
+      "sizeBytes": 652,
+      "hash": "sha256:a0c4ae1acbabb15fb033c93a39fc9de628932b06180f0b4f98f89d0f6a74a4f8"
+    },
+    {
+      "path": "primitives/sphere.js",
+      "sizeBytes": 902,
+      "hash": "sha256:eb8c0a229480575fb31422a96de3ed49ee26332bdc8d95cb800eefaa50d30dd1"
+    },
+    {
+      "path": "primitives/terrain.js",
+      "sizeBytes": 1900,
+      "hash": "sha256:95a7b2501518aecee7f4a64c3a6f83307b0e23798c9a518973673bb8f73d9c03"
+    },
+    {
+      "path": "primitives/torus.js",
+      "sizeBytes": 1143,
+      "hash": "sha256:62ce63e71ee7004ea274c8757d3103776d9951ca8052023477d687f14983f2d5"
+    },
+    {
+      "path": "scenes/demo.js",
+      "sizeBytes": 1281,
+      "hash": "sha256:dc5f87d99064f0f5eac4b4c41e48e602e837422c6de5a1a6e524dd83fd2cb1f4"
+    },
+    {
+      "path": "scenes/gallery.js",
+      "sizeBytes": 12017,
+      "hash": "sha256:e0d5677d5fe766c6e24429ecc1eab6bfbc25228366c7067f26ce01e5cbca66f0"
+    },
+    {
+      "path": "scenes/primitives.js",
+      "sizeBytes": 2176,
+      "hash": "sha256:51d3def34ef8db5440469b608593780ffbc8fdcc761c2a7daff13dc5e820a17f"
+    },
+    {
+      "path": "scenes/spec-demo.js",
+      "sizeBytes": 1350,
+      "hash": "sha256:b4143ec30d9480e27ee3ba12bbd027625159b7f10599f040235f0df9e46b22df"
+    },
+    {
+      "path": "schemas/event-graph.v0.json",
+      "sizeBytes": 457,
+      "hash": "sha256:69dd356e3821706e7073610c26f41de30839cc0c8de010a19312d48f8fc483c7"
+    },
+    {
+      "path": "schemas/intent-packet.v0.json",
+      "sizeBytes": 457,
+      "hash": "sha256:2049f3808d18d1ba7cf4dafde6e9edd0f56b2157e37c875b7cc5d34fefc0a27a"
+    },
+    {
+      "path": "schemas/primitive-priors.v0.json",
+      "sizeBytes": 503,
+      "hash": "sha256:f6f2a4898835e5b9be1be50d7748d82a91a3e3846978d8e7072681e1ac5c87d8"
+    },
+    {
+      "path": "schemas/renderer-application.v0.json",
+      "sizeBytes": 619,
+      "hash": "sha256:646aed6119139205b30df131902456e5b10a10ef87a84486a37a3993db0e84b2"
+    },
+    {
+      "path": "schemas/scene-composition-graph.v0.json",
+      "sizeBytes": 457,
+      "hash": "sha256:6f0bcacd215dcd775a88d0a6239f3a399cb18426c1e3aa46e7443246af047a9b"
+    },
+    {
+      "path": "schemas/scene-concept-graph.v0.json",
+      "sizeBytes": 533,
+      "hash": "sha256:fb3c0bbd9480491723245745ede92f314b53651b9fa27c6daad12bac26c2594e"
+    },
+    {
+      "path": "schemas/scene-intent-contract.v0.json",
+      "sizeBytes": 556,
+      "hash": "sha256:eebe1e152888fbe657d18c198ba471f55764474a090c1f0a0136e7f3d3afea3f"
+    },
+    {
+      "path": "schemas/scene-spec.v0.json",
+      "sizeBytes": 505,
+      "hash": "sha256:76367d5bce10d7d2c1fdfbc1f4f1c4f5270506fc7d5d015f2bcbf00e8bdd1018"
+    },
+    {
+      "path": "schemas/scene-style-controls.v0.json",
+      "sizeBytes": 644,
+      "hash": "sha256:831a03def935e414f5f9e09fff5b915f2025c699b589d17e770e07684cbb61d4"
+    },
+    {
+      "path": "schemas/scene-validation-receipt.v0.json",
+      "sizeBytes": 492,
+      "hash": "sha256:dcf43592d9019fd5d8cd5ff74da8615cb52bfa3ecc2834f8d9d1e0e942ffb84b"
+    },
+    {
+      "path": "schemas/world-plan.v0.json",
+      "sizeBytes": 614,
+      "hash": "sha256:5eff3fdf4fee05e62b8a5b89b17722b2bf64703c380db09cd5ec5fd57a0c8f0e"
+    },
+    {
+      "path": "scripts/check-shaders.mjs",
+      "sizeBytes": 2901,
+      "hash": "sha256:2ecaf5c04ccf7ebd27b85f56e3cf3a3c7c8e004a5732fb78fe3ca03a62a4b8ab"
+    },
+    {
+      "path": "scripts/validate-assets.mjs",
+      "sizeBytes": 2184,
+      "hash": "sha256:e1c93b827ccc474346f36b032365f5e05f05d3e4f328ffbbb2cba2af681c6729"
+    },
+    {
+      "path": "textures/procedural.js",
+      "sizeBytes": 9410,
+      "hash": "sha256:ccb5ec0be1acb86c02f6cb29dfd37e68764f709b0e7a2dca4312fbd9d0f02b08"
+    },
+    {
+      "path": "vendor/plasma/contracts/artifact-contract.v0.d.ts",
+      "sizeBytes": 2287,
+      "hash": "sha256:3a2eb5cf853322eedb8df5705d7de4191939ab6e83878f1df6f18b4156d76c2b"
+    },
+    {
+      "path": "vendor/plasma/contracts/artifact-contract.v0.md",
+      "sizeBytes": 2534,
+      "hash": "sha256:dc9ac109e51f3c0a255fe82e5ec17a13d8f11bbc8574e3001485565f51f98013"
+    },
+    {
+      "path": "vendor/plasma/contracts/distributed-compute-task.v0.d.ts",
+      "sizeBytes": 15102,
+      "hash": "sha256:0409bef1025ab66dffe87c227e71a33032c7da1b619fe33017139b434d42a016"
+    },
+    {
+      "path": "vendor/plasma/contracts/distributed-compute-task.v0.md",
+      "sizeBytes": 19296,
+      "hash": "sha256:959356688f64ec365e2b8fce604545fb9a8e92df38d632a83739f203be567dc4"
+    },
+    {
+      "path": "vendor/plasma/contracts/pipeline-stage-contract.v0.d.ts",
+      "sizeBytes": 1657,
+      "hash": "sha256:b69032971ae7710b7db567ba5fc423f9e7f3fad012df881640f5ae06e097946d"
+    },
+    {
+      "path": "vendor/plasma/contracts/pipeline-stage-contract.v0.md",
+      "sizeBytes": 1634,
+      "hash": "sha256:2cd53c146fcb4ba84d1cec42bf6e94a02f0dae76ef3ba29cd61fb9e657c51fd6"
+    },
+    {
+      "path": "vendor/plasma/contracts/tensor-contract.v0.d.ts",
+      "sizeBytes": 3425,
+      "hash": "sha256:96dee5e6f8e353bf15cda0b67e5e604096e4d4808abedbabe9c7ff54160e2b67"
+    },
+    {
+      "path": "vendor/plasma/contracts/tensor-contract.v0.md",
+      "sizeBytes": 4015,
+      "hash": "sha256:817e567620377c78aa58db214838d35b9e25e1e9a039855316ce06661848e186"
+    },
+    {
+      "path": "vendor/plasma/package.json",
+      "sizeBytes": 619,
+      "hash": "sha256:6fb920c2db6e80923802473cc16ff18054c720c7f1a5438de382283241ffa0bb"
+    },
+    {
+      "path": "vendor/plasma/profiles/dream.v0.json",
+      "sizeBytes": 515,
+      "hash": "sha256:5c6a69f2fad11e8dd6e952bc11059cd808c19914abc76ed9c9938c84ff08e4df"
+    },
+    {
+      "path": "vendor/plasma/profiles/grid.v0.json",
+      "sizeBytes": 530,
+      "hash": "sha256:9622eef90db9410d2c08df6e5ba63118549503137858604e947812085f58b8d7"
+    },
+    {
+      "path": "vendor/plasma/profiles/plasma-core.v0.json",
+      "sizeBytes": 365,
+      "hash": "sha256:3a65e7834b63779f5246f63355aaaf878429d11666b04d51295bb65ddb516e52"
+    },
+    {
+      "path": "vendor/plasma/src/artifacts/canonical.js",
+      "sizeBytes": 1853,
+      "hash": "sha256:570f53c32cbc9ded5ed97aa01a50a91c4dc7cbe2700569b384533d2abcbc907e"
+    },
+    {
+      "path": "vendor/plasma/src/artifacts/envelope.js",
+      "sizeBytes": 3205,
+      "hash": "sha256:600cd30dec347f9bec7c65eda793145b2a5c381dd24ba7b2eac8c36e9b8b9596"
+    },
+    {
+      "path": "vendor/plasma/src/artifacts/hash.js",
+      "sizeBytes": 1118,
+      "hash": "sha256:ba4975f0247b7b9e7250c93cabbe24984a4c7d9768a9187ede045d645ed72359"
+    },
+    {
+      "path": "vendor/plasma/src/artifacts/index.js",
+      "sizeBytes": 90,
+      "hash": "sha256:db1fb7b79d64a2e2f269557f4bc48e35c5deadd467f5f22955518146abcc9f03"
+    },
+    {
+      "path": "vendor/plasma/src/contracts/index.js",
+      "sizeBytes": 286,
+      "hash": "sha256:503c0f91beeb69ca87dc7570f345018e6154c8c3c52e3400b34c7653bc499f07"
+    },
+    {
+      "path": "vendor/plasma/src/examples/README.md",
+      "sizeBytes": 1148,
+      "hash": "sha256:b197245f99783cb250dd15da07b8946b75f34af9b38305b3e17caf472a15f204"
+    },
+    {
+      "path": "vendor/plasma/src/examples/index.ts",
+      "sizeBytes": 35,
+      "hash": "sha256:e22c1582dcdf5d9df3dcdb9a6a22535c8af72397fc0ba70075a560c0023e80b4"
+    },
+    {
+      "path": "vendor/plasma/src/examples/prime-search.ts",
+      "sizeBytes": 5601,
+      "hash": "sha256:ea8858524d2079a96d63eea783d108428d38e00a87c83113ec4a0824f0a21be5"
+    },
+    {
+      "path": "vendor/plasma/src/index.js",
+      "sizeBytes": 111,
+      "hash": "sha256:79d8a96ffda4dbc2f4da967a81e938c93412f149fda265c87f5d1bc04d1f8a3c"
+    },
+    {
+      "path": "vendor/plasma/src/network/README.md",
+      "sizeBytes": 5149,
+      "hash": "sha256:3d9490db1575208de7657e7dcae0cbaa67b42ed615e5d27e0ee4613d93940e11"
+    },
+    {
+      "path": "vendor/plasma/src/network/adversarial-scheduler.ts",
+      "sizeBytes": 5655,
+      "hash": "sha256:e7ad2a494cfa00dd0f498734dea333fca7156486d43d5f1fb4007f4422b18046"
+    },
+    {
+      "path": "vendor/plasma/src/network/assembly.ts",
+      "sizeBytes": 1774,
+      "hash": "sha256:4442dc1bf40ef6a85be0d5ea5fc76eaa1d0e1d8d5566e18f8ad37dad340ef690"
+    },
+    {
+      "path": "vendor/plasma/src/network/canonical.js",
+      "sizeBytes": 43,
+      "hash": "sha256:540f6d507209edf155c63f1a365197b8f1995514eaf94880354b98a12d88be8b"
+    },
+    {
+      "path": "vendor/plasma/src/network/canonical.ts",
+      "sizeBytes": 2025,
+      "hash": "sha256:bc271e2c6c101417f48429ec14fd13f9cb4a8444219b31f87c153624b10ce5ef"
+    },
+    {
+      "path": "vendor/plasma/src/network/chunking.ts",
+      "sizeBytes": 2577,
+      "hash": "sha256:e045bc6fcd86964295070415772e26644a92afe17d63cd61340fd81b2c38ecce"
+    },
+    {
+      "path": "vendor/plasma/src/network/coordinator.ts",
+      "sizeBytes": 3749,
+      "hash": "sha256:52c9f0767083c149e25e930f25b6f40d2da696cf97d609a81037d292bfa8aea0"
+    },
+    {
+      "path": "vendor/plasma/src/network/executor.ts",
+      "sizeBytes": 4095,
+      "hash": "sha256:dd12c19afba5e29d68a75c799f0f5b7d432b75ec1913ef79d5a8951cf6aa7055"
+    },
+    {
+      "path": "vendor/plasma/src/network/hash.js",
+      "sizeBytes": 38,
+      "hash": "sha256:30440bc00303564a6a7968166f58a37e5294ce92bd97161cc951c7b5444d6baf"
+    },
+    {
+      "path": "vendor/plasma/src/network/hash.ts",
+      "sizeBytes": 1322,
+      "hash": "sha256:f8c560ea35d9026f9230776c769f9e98c209114a254e0586a15e9edf744af86c"
+    },
+    {
+      "path": "vendor/plasma/src/network/incentives.ts",
+      "sizeBytes": 3848,
+      "hash": "sha256:b58ab4a2f40e4fa245775d4a5a2fc433c5e73268125a4349eae2f8037289bec9"
+    },
+    {
+      "path": "vendor/plasma/src/network/index.ts",
+      "sizeBytes": 523,
+      "hash": "sha256:257a3f4d48cd4cab46678c7b87dab79cb5c84d0dc474adc76238e7083b062f65"
+    },
+    {
+      "path": "vendor/plasma/src/network/peer-registry.ts",
+      "sizeBytes": 4507,
+      "hash": "sha256:78a73538257f49a3ea2f8d77e37566997196277e20bcf1bf95d9f71d7255d78d"
+    },
+    {
+      "path": "vendor/plasma/src/network/protocol.ts",
+      "sizeBytes": 3106,
+      "hash": "sha256:3427e9cfd02747367a1beb8aa21c553b118c5ce0944ce64160d19315d8b1aec7"
+    },
+    {
+      "path": "vendor/plasma/src/network/reputation.ts",
+      "sizeBytes": 5141,
+      "hash": "sha256:64e7812fe0dc8fe965618a962b23f35e9f5eba47963117118f4c64e5c5a14063"
+    },
+    {
+      "path": "vendor/plasma/src/network/session.ts",
+      "sizeBytes": 2558,
+      "hash": "sha256:82a6465c08f01de6d4ecbd70d22cd1c10b77ce6fd44377805ae8dc354221c878"
+    },
+    {
+      "path": "vendor/plasma/src/network/transport.ts",
+      "sizeBytes": 4146,
+      "hash": "sha256:d403afbdbfd57d591286207985deb4ee3b661ff7a6baf63bf4b3f9fe25e63550"
+    },
+    {
+      "path": "vendor/plasma/src/network/validator-node.ts",
+      "sizeBytes": 1715,
+      "hash": "sha256:dcd7f5f8ee64520823b22bd02d4d33ea40b237298603b425abc602fb1483134a"
+    },
+    {
+      "path": "vendor/plasma/src/network/validator.ts",
+      "sizeBytes": 3054,
+      "hash": "sha256:a6750b7ebb0bcc888187c71d4be5931fbb81d1d61a0283e2e61947deeebb93c3"
+    },
+    {
+      "path": "vendor/plasma/src/network/webrtc.ts",
+      "sizeBytes": 3343,
+      "hash": "sha256:4fc84471f558b63399d17919666534337c4c5563a6b109ad1a62a474805a172b"
+    },
+    {
+      "path": "vendor/plasma/src/profiles/index.js",
+      "sizeBytes": 3762,
+      "hash": "sha256:cf8eeb715afb1f718143171c3a86df3162f3b14abd5f4317050623831d575f5f"
+    },
+    {
+      "path": "vendor/plasma/src/runtime/capability-registry.js",
+      "sizeBytes": 3000,
+      "hash": "sha256:1c4e1fcb15a6f2f96f0a1c947a81e2265ce7d6b846b4849a65fadb9a81f9c870"
+    },
+    {
+      "path": "vendor/plasma/src/runtime/index.js",
+      "sizeBytes": 76,
+      "hash": "sha256:1df4a572eb45e497de7395ba8e41f10dfc87ae81db552c4b39b5d8a754223856"
+    },
+    {
+      "path": "vendor/plasma/src/runtime/stage-slots.js",
+      "sizeBytes": 3246,
+      "hash": "sha256:3fcd0e438efda9062b518b0379c3283fe59acedefbfccdab85dac83f50481ae4"
+    }
+  ],
+  "inputHash": "sha256:0ba31d1fe14a1323bc5dc52f3592cbb55820c513848eb4924a7ffc446e1e3e47",
+  "outputHash": "sha256:3a58fcb8f7fc08f4895576e8bacbaefd8bb25a950dcda910b8123c9db862ef55"
+}

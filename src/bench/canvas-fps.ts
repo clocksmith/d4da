@@ -1,8 +1,9 @@
 import type { BenchmarkResult } from './opfs-throughput';
 import { drawSeriesPath2D } from '../lib/renderer';
+import { BENCHMARK_INPUTS } from './inputs';
 
 export async function runCanvasBenchmark(): Promise<BenchmarkResult> {
-  const COUNT = 100_000;
+  const COUNT = BENCHMARK_INPUTS.canvasPoints;
   const timestamps = new Float64Array(COUNT);
   const values = new Float64Array(COUNT);
   for (let i = 0; i < COUNT; i++) {
@@ -17,8 +18,8 @@ export async function runCanvasBenchmark(): Promise<BenchmarkResult> {
   document.body.appendChild(host);
 
   const canvas = document.createElement('canvas');
-  canvas.width = 800;
-  canvas.height = 400;
+  canvas.width = BENCHMARK_INPUTS.canvasWidth;
+  canvas.height = BENCHMARK_INPUTS.canvasHeight;
   host.appendChild(canvas);
 
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -38,7 +39,7 @@ export async function runCanvasBenchmark(): Promise<BenchmarkResult> {
   let scroll = 0;
 
   return new Promise<BenchmarkResult>((resolve) => {
-    const durationMs = 5000;
+    const durationMs = BENCHMARK_INPUTS.canvasDurationMs;
     const start = performance.now();
 
     const tick = () => {

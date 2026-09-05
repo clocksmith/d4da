@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createSigningIdentity, signRecord, verifyRecord, canonicalize, parseCanonical, digestBytes } from '../../lib/signed-record';
+import { createSigningIdentity, signRecord, verifyRecord, canonicalize, parseCanonical, digestBytes, digestRecord } from '../../lib/signed-record';
 import { RoomService, readVersionRows, snapshot } from '../room';
 import { MemoryRoomStore } from '../store';
 import { currentPolicy } from '../policy';
-import { issueForecast, issueComparison, BaselineExecutor, baselineForecast, validateForecastHistory } from '../forecast';
+import { issueForecast, issueComparison, prepareForecastRuns, executeForecastRun, BaselineExecutor, baselineForecast, validateForecastHistory } from '../forecast';
 import { parseSeriesCsv, csvDescriptor } from '../csv';
 import { reviewForecast, admittedReviews } from '../review';
+import { DELIVERY_SCHEMA, validateCustodyRecord } from '../custody';
 import type { RoomState } from '../types';
 
 async function fixture() {
@@ -22,9 +23,98 @@ async function fixture() {
   return { service, store, descriptor, id, rows };
 }
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('composed room contracts', () => {
+  it('rejects an outsider-signed local result through full portable import', async () => {
+    const { service, id } = await fixture();
+    await issueForecast(service, id, new BaselineExecutor(), 'last-value');
+    const outsider = await createSigningIdentity();
+    const bundle = JSON.parse(await service.export(id));
+    const result = bundle.state.results[0];
+    bundle.state.results[0] = await signRecord(result.schema, { ...result.payload, executor: outsider.keyId }, outsider);
+    const importer = new RoomService(new MemoryRoomStore(), await createSigningIdentity());
+    await expect(importer.import(canonicalize(bundle))).rejects.toThrow(/Unauthorized forecast result contributor/);
+    expect(await importer.store.list()).toEqual([]);
+  });
+
+  it('does not admit a completed local computation cancelled while awaiting the room lock', async () => {
+    const { service, id } = await fixture();
+    const executor = new BaselineExecutor(), controller = new AbortController();
+    const [run] = await prepareForecastRuns(service, id, executor, ['last-value']);
+    let release!: () => void, reached!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const arrived = new Promise<void>(resolve => { reached = resolve; });
+    const blocker = service.mutate(id, async () => { reached(); await held; });
+    await arrived;
+    let queued!: () => void;
+    const waiting = new Promise<void>(resolve => { queued = resolve; });
+    const mutate = service.mutate.bind(service);
+    vi.spyOn(service, 'mutate').mockImplementation((roomId, action, options) => {
+      const result = mutate(roomId, action, options); if (options?.signal === controller.signal) queued(); return result;
+    });
+    const attempt = executeForecastRun(service, run, executor, { signal: controller.signal });
+    const rejection = expect(attempt).rejects.toThrow(/cancel/i);
+    await waiting;
+    controller.abort(new Error('Forecast cancelled while waiting for room lock')); release();
+    await blocker; await rejection;
+    const state = await service.get(id);
+    expect(state.results).toEqual([]);
+    expect(state.failures.at(-1)?.operation).toBe('forecast');
+  });
+
+  it('preserves results before revocation and rejects post-revocation use of an older grant', async () => {
+    const { service, id, store } = await fixture();
+    const contributor = new RoomService(store, await createSigningIdentity());
+    const granted = await service.setPolicy(id, { ...currentPolicy(await service.get(id)).payload,
+      members: [{ keyId: contributor.identity.keyId, actions: ['read', 'contribute'] }] });
+    vi.setSystemTime(new Date('2026-09-01T12:01:00.000Z'));
+    await issueForecast(contributor, id, new BaselineExecutor(), 'last-value');
+    vi.setSystemTime(new Date('2026-09-01T12:02:00.000Z'));
+    await service.setPolicy(id, { ...currentPolicy(await service.get(id)).payload, members: [] });
+    const state = await service.get(id);
+    await validateForecastHistory(state, store);
+    state.results[0] = await signRecord(state.results[0].schema, { ...state.results[0].payload,
+      policyHash: granted.recordHash, completedAt: '2026-09-01T12:03:00.000Z' }, contributor.identity);
+    await expect(validateForecastHistory(state, store)).rejects.toThrow(/permission was not in force/);
+  });
+
+  it('applies the same historical revocation rule to signed custody receipts', async () => {
+    const { service, id } = await fixture();
+    const receiver = await createSigningIdentity();
+    const publicPolicy = await service.setPolicy(id, { ...currentPolicy(await service.get(id)).payload,
+      visibility: 'public', publicRead: true, publicServe: true });
+    const payload = { roomId: id, policyHash: publicPolicy.recordHash, receiver: receiver.keyId,
+      sender: service.identity.keyId, manifestHash: await digestRecord('fixture'), acceptedAt: '2026-09-01T12:01:00.000Z' };
+    const receipt = await signRecord(DELIVERY_SCHEMA, payload, receiver);
+    vi.setSystemTime(new Date('2026-09-01T12:02:00.000Z'));
+    await service.setPolicy(id, { ...publicPolicy.payload, visibility: 'local', publicRead: false, publicServe: false });
+    const state = await service.get(id);
+    await validateCustodyRecord(state, receipt);
+    const late = await signRecord(DELIVERY_SCHEMA, { ...payload, acceptedAt: '2026-09-01T12:03:00.000Z' }, receiver);
+    await expect(validateCustodyRecord(state, late)).rejects.toThrow(/permission was not in force/);
+  });
+
+  it('rejects signed snapshots that select superseded rows or omit eligible observations', async () => {
+    const { service, store, descriptor, id, rows } = await fixture();
+    vi.setSystemTime(new Date('2026-09-02T12:00:00.000Z'));
+    await service.publish(id, descriptor, [{ ...rows[0], value: '100' }]);
+    await issueForecast(service, id, new BaselineExecutor(), 'last-value');
+    const state = await service.get(id);
+    const originalRow = (await readVersionRows(state.versions[0], store))[0];
+    for (const omit of [false, true]) {
+      const candidate = structuredClone(state); candidate.results = [];
+      const run = candidate.runs[0].payload;
+      if (omit) {
+        run.snapshot.values.shift(); run.snapshot.timestamps.shift(); run.snapshot.revisionIds.shift();
+      } else {
+        run.snapshot.values[0] = Number(originalRow.value); run.snapshot.revisionIds[0] = originalRow.id;
+      }
+      run.snapshotHash = await digestRecord(run.snapshot);
+      candidate.runs[0] = await signRecord(candidate.runs[0].schema, run, service.identity);
+      await expect(validateForecastHistory(candidate, store)).rejects.toThrow(/selection/);
+    }
+  });
   it('signs exact data, rejects modified statements and ambiguous encodings', async () => {
     const identity = await createSigningIdentity();
     const record = await signRecord('test/v1', { value: '0.10000000000000000001' }, identity);

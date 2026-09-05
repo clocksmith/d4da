@@ -1,5 +1,5 @@
 import { verifyRecord, type SignedRecord } from '../lib/signed-record';
-import { allowed } from './policy';
+import { allowed, authorityAt } from './policy';
 import { requireHash, requireInstant, type RoomState, type RoomTransfer, type RoomDelivery } from './types';
 
 export const TRANSFER_SCHEMA = 'd4da.room-transfer/v1';
@@ -13,7 +13,7 @@ export async function validateCustodyRecord(state: RoomState, record: SignedReco
   const index = state.policies.findIndex(p => p.recordHash === payload.policyHash);
   const sender = 'provider' in payload ? payload.provider : payload.sender; requireHash(sender);
   if (index < 0) throw new Error('Custody receipt policy missing');
-  const authority = { room: state.room, policies: state.policies.slice(0, index + 1) };
+  const authority = authorityAt(state, Date.parse(payload.acceptedAt), payload.policyHash);
   if (!allowed(authority, sender, 'serve', Date.parse(payload.acceptedAt)) ||
       !allowed(authority, payload.receiver, 'read', Date.parse(payload.acceptedAt)) ||
       authority.policies.at(-1)!.payload.visibility !== 'public') throw new Error('Custody receipt permission rejected');
@@ -32,6 +32,12 @@ export async function validateCustodyHistory(state: RoomState) {
       if (seen.has(record.recordHash)) throw new Error('Duplicate custody receipt');
       seen.add(record.recordHash); await validateCustodyRecord(state, record);
     }
+  }
+  if (state.quarantine !== undefined && (!Array.isArray(state.quarantine) || state.quarantine.length > 100000)) throw new Error('Unbounded quarantine history');
+  for (const entry of state.quarantine ?? []) {
+    if (entry.roomId !== state.room.payload.id || typeof entry.retained !== 'boolean' || !Number.isSafeInteger(entry.sizeBytes) ||
+        entry.sizeBytes < 1 || entry.sizeBytes > 1024 * 1024 || entry.expectedHash === entry.observedHash) throw new Error('Invalid rejected contribution scope/size');
+    requireInstant(entry.at); requireHash(entry.provider); requireHash(entry.expectedHash); requireHash(entry.observedHash);
   }
 }
 

@@ -1,0 +1,432 @@
+{
+  "schema": "d4da.room-collaboration-qualification/v1",
+  "startedAt": "2026-09-05T20:15:13.937Z",
+  "status": "passed",
+  "checks": [
+    "Shipped UI creates a permitted synthetic room and runs four models, including the real signed Doppler Pack",
+    "Origin-disabled recovery uses the invitation UI, two actual peer connections, and durable receipts from both provider keys",
+    "A later source observation triggers a new comparison while the original run remains byte-equivalent",
+    "An explicit retrospective outcome review is retained and synchronized to the other participant",
+    "Two opted-in peers execute the complete signed Doppler Pack for one frozen request; all quantiles agree and the requester accepts",
+    "The original Poolday assignment, receipt, comparison and acceptance records survive peer synchronization and portable export",
+    "A fresh local worker reproduces the identical frozen peer run; local and shared costs are retained without asserting a sharing advantage"
+  ],
+  "failures": [],
+  "topology": "Three isolated Chrome contexts on one machine, one operator, actual WebRTC channels, manual SDP exchange through the shipped UI",
+  "input": "Synthetic daily signal; this test establishes application composition, not financial forecasting skill or independent adoption",
+  "records": {
+    "roomRoot": "sha256:2a9cf3ab92a81b3548ef30fc415b61aed1aa1b4486f38d8d75abcc3ed62d6692",
+    "versions": 2,
+    "runs": 7,
+    "results": 7,
+    "reviews": 1,
+    "transfers": 69,
+    "seedHash": "3ff2558c3dde89b38323e6046704a2f130facfad1e16e06a42c8091b163d4015"
+  },
+  "remote": {
+    "accepted": [
+      {
+        "acceptance": "accepted",
+        "attemptId": "d347d51e-b04d-470f-862f-d285ab95edd1",
+        "backend": "doppler-pack/browser-webgpu",
+        "comparison": null,
+        "completedAt": "2026-09-05T20:15:37.761Z",
+        "costs": {
+          "controlBytes": 140055,
+          "durationMs": 2226.7999999970198,
+          "energyJoules": null,
+          "inputBytes": 240,
+          "modelBytes": 74116738,
+          "outputBytes": 288,
+          "preparationMs": 4127.199999988079,
+          "relayBytes": null,
+          "replicas": 2,
+          "retries": 0,
+          "reviewMs": null,
+          "verificationMs": 4.899999991059303
+        },
+        "execution": "peer",
+        "executor": "sha256:fdb6812d01a0255963e874d8d37960291cb5c48aabb432296e75429f9e720203",
+        "modelReceipt": {
+          "artifactReceipts": [
+            {
+              "artifactId": "config.json",
+              "hash": "sha256:278f0086733031635fb1c861cb01c1bad6477420c7fcb19381a2993e335785e0",
+              "sizeBytes": 1120
+            },
+            {
+              "artifactId": "weights",
+              "hash": "sha256:75068728d376d2bec670379eeef4bfb4d24c0cfe24d957451f8d19b447030a32",
+              "sizeBytes": 34622352
+            },
+            {
+              "artifactId": "README.md",
+              "hash": "sha256:cc7f60bc7290b5e6146589dae9842a3c9b59d254e9d1d65fc2ef127f3c2498cd",
+              "sizeBytes": 8659
+            },
+            {
+              "artifactId": "chronos_bolt.py",
+              "hash": "sha256:572a3ffd23a7887c423d234fd0086a4dfa2bac0c3e34d4b7d42eb9cda2e3d1d4",
+              "sizeBytes": 26820
+            },
+            {
+              "artifactId": "modeling_t5.py",
+              "hash": "sha256:ee1a043f5c03c684a2bbb0213ea3b3f8be272a03ab884bdca57c31e7315e7b7e",
+              "sizeBytes": 109941
+            },
+            {
+              "artifactId": "LICENSE",
+              "hash": "sha256:09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+              "sizeBytes": 10142
+            },
+            {
+              "artifactId": "reference.json",
+              "hash": "sha256:fa7b6458756479e0fb4e975089cbc1237d733211df05f80be8e97ff81f0e858e",
+              "sizeBytes": 1823128
+            },
+            {
+              "artifactId": "source-closure",
+              "hash": "sha256:a7dae39f272e176974139706fc3d00dfd8137390cff611762c6e1e6125aeabc3",
+              "sizeBytes": 202
+            },
+            {
+              "artifactId": "wgsl-matmul",
+              "hash": "sha256:035020f650612fd6f8ac8322b86ec921c64a85ac802b7f4c0fd2dfd3a4c8a1f2",
+              "sizeBytes": 3395
+            },
+            {
+              "artifactId": "wgsl-bias",
+              "hash": "sha256:856f13e8049d8300055b6188b56e79bc4d3cbad80614ae4d33159e7ea8088bae",
+              "sizeBytes": 1207
+            },
+            {
+              "artifactId": "wgsl-relu",
+              "hash": "sha256:c17fa346fb6fbdf74aadf6b479c7c659dea2edde92b008ac42690942f3daeebb",
+              "sizeBytes": 582
+            },
+            {
+              "artifactId": "wgsl-residual",
+              "hash": "sha256:e5d606c42ae57cb72cca129d7ad85e95021158a7d9fbce68af3119630bbcb698",
+              "sizeBytes": 1712
+            },
+            {
+              "artifactId": "wgsl-gather",
+              "hash": "sha256:85b2d7fff9358bf4087d9b3f0804803ba798111a3d728db9561b53789280032c",
+              "sizeBytes": 2289
+            },
+            {
+              "artifactId": "wgsl-stats",
+              "hash": "sha256:0b2f9cc71a4f8a50cc28be53142df692f6ce0944838541327eddba2378fac92b",
+              "sizeBytes": 1034
+            },
+            {
+              "artifactId": "wgsl-patch",
+              "hash": "sha256:e1c5f5b0175ef71347bd5fc88d66afe2859ddeea6c871ffc0136eb3b3504f402",
+              "sizeBytes": 1366
+            },
+            {
+              "artifactId": "wgsl-append",
+              "hash": "sha256:4b8a84a5683d254460a078a3a4e03f6524f9780f7aeab3cf342a380e90dc9226",
+              "sizeBytes": 651
+            },
+            {
+              "artifactId": "wgsl-norm",
+              "hash": "sha256:38107209183716e6349a77e35d30eb9e643792e16d09c87f7485ea05fe37ef74",
+              "sizeBytes": 887
+            },
+            {
+              "artifactId": "wgsl-attention",
+              "hash": "sha256:c34b9f42821abe02e41a5a39034be18cea5cafe8344c4a0253542149db9e8c34",
+              "sizeBytes": 2558
+            },
+            {
+              "artifactId": "wgsl-output",
+              "hash": "sha256:e23904ebf13c39adbaed801e0d996b4f6c18e12b40cab12ed8d2236295526e37",
+              "sizeBytes": 855
+            },
+            {
+              "artifactId": "constants",
+              "hash": "sha256:21764e9b1370120d5d23ad0cacdf3a858b7170de0aa5c4697e5d316635bf147a",
+              "sizeBytes": 3016
+            },
+            {
+              "artifactId": "manifest",
+              "hash": "sha256:2b9d8602825a14203a0c0198d7d4cd014dd185768a9e4e2498f630bd5411e84d",
+              "sizeBytes": 76050
+            },
+            {
+              "artifactId": "lowering",
+              "hash": "sha256:bdc0fa5fb3efe0cd6486ae352cd4e37e632ed5fe7aae5ddaec879c56fe2145dd",
+              "sizeBytes": 702
+            },
+            {
+              "artifactId": "program",
+              "hash": "sha256:c631b100e282139c791158b33fff9a7f22354adcfd2188c952b25b9c10890ab8",
+              "sizeBytes": 26659
+            },
+            {
+              "artifactId": "node-webgpu",
+              "hash": "sha256:ffb0168c130e460671c4a978643f5946352502512bc5841eacfa3a0edca8a8e7",
+              "sizeBytes": 16406
+            },
+            {
+              "artifactId": "browser-webgpu",
+              "hash": "sha256:72e0df8e72efb0d93752a5625e995219e37e38ed10e78fa6edd4cf9169cfa665",
+              "sizeBytes": 16696
+            },
+            {
+              "artifactId": "application-contract",
+              "hash": "sha256:a8d95f28b64edfeb434098a2fe2d3ca1fb6d018b08f80d46733cd0473e78093e",
+              "sizeBytes": 807
+            }
+          ],
+          "assignmentHash": "sha256:46e21e2d8c3989498f18a8bd2bb22c99c00d0e37be050c4c5238e0e8d49c0f00",
+          "inputHash": "sha256:e0898720dd8cf747efa31bbef44cca9c2f5e3a392574848fa3baa7e28e9d31ea",
+          "operation": "forecast",
+          "outputHash": "sha256:34c750ecd8975e5155eced29db8bd9571c684cfaa433991336e80f62dc42732f",
+          "pack": {
+            "artifactClosureDigest": "sha256:57d9b2039e78cc536d6778defa5ee71cb01fd297062ddc978c3c53c1cc22c221",
+            "envelopeDigest": "sha256:24d70d6ae32a80d0828f768faf62163d5f2b57a266b442ecb63642f38f2d7f93",
+            "packId": "chronos-bolt-tiny-f32-context512-pack-v3-cf4662edcb7600a1730e6b6f97860d8e40d043cb8a07c5376561d83d8e4b5e04",
+            "schema": "doppler.pack/v3",
+            "semanticRoot": "sha256:cf4662edcb7600a1730e6b6f97860d8e40d043cb8a07c5376561d83d8e4b5e04"
+          },
+          "receiptDigest": "sha256:988d15be1116475d3a657282692227eea467a6d011c4c881a3892b7cd77fd5d2",
+          "releaseEventDigest": "sha256:c1ca86ba308cd3293653825c80e0d07fe2e3207134ff8dd56775ecd14027ada0",
+          "schema": "doppler.pack-execution-receipt/v1",
+          "targetId": "webgpu-source-f32-context512",
+          "targetPlanDigest": "sha256:069aa8aaa1aa463ecb64a768343bd7b68d166423488ea519dade06be549a781e"
+        },
+        "output": {
+          "point": [
+            34.955142974853516
+          ],
+          "quantiles": [
+            [
+              32.957984924316406,
+              34.955142974853516,
+              36.95457458496094
+            ]
+          ],
+          "timestamps": [
+            "2026-09-04T00:00:00.000Z"
+          ]
+        },
+        "poolday": {
+          "acceptanceHash": "sha256:9f8aa813b136ef2583132c73f68b20d1e8dde33e0926c3ed9e8886d28526dc08",
+          "assignmentHash": "sha256:46e21e2d8c3989498f18a8bd2bb22c99c00d0e37be050c4c5238e0e8d49c0f00",
+          "providerReceiptHash": "sha256:2bc37f69533ad1348f66725d1fecf4a48e9e4600c6f2a7d86c3cc6f792cb0b03"
+        },
+        "roomId": "44fb6dbd-5afa-4cad-bc36-f32199c46ce9",
+        "runHash": "sha256:b6f256099b9c99a1547fbcd3ef08ffca7539d3677a447b7a4b3d3b71b56002f2"
+      }
+    ],
+    "agreement": {
+      "absoluteTolerance": 0.002,
+      "intentHash": "sha256:23126ebf3f6a49d9b29660b52f6e3f0468889d0601f63505e9e5c4f24faf8562",
+      "maxAbsoluteError": 0,
+      "receiptHashes": [
+        "sha256:2bc37f69533ad1348f66725d1fecf4a48e9e4600c6f2a7d86c3cc6f792cb0b03",
+        "sha256:db0b1f1727d1d0f749ed4219a305a0b78182bfddf72fdee7c2fc6830c62b9f1b"
+      ],
+      "relativeTolerance": 0.0002,
+      "schema": "reploid.pool.forecast-agreement/v1"
+    },
+    "evidence": "Actual Apple Metal GPU execution through the application workers; three contexts, one machine/operator"
+  },
+  "localControl": [
+    {
+      "acceptance": "accepted",
+      "attemptId": "7f1d3b09-40f7-4446-ad0a-5c6d35ef45bb",
+      "backend": "doppler-pack/browser-webgpu",
+      "comparison": {
+        "maxAbsoluteError": 0,
+        "referenceHash": "sha256:756f093f54f7c40fe36fe5f0f6a15c9196d99fd3d59d17bbad0c476dfe9661ee"
+      },
+      "completedAt": "2026-09-05T20:15:39.762Z",
+      "costs": {
+        "durationMs": 81.09999999403954,
+        "energyJoules": null,
+        "inputBytes": 120,
+        "modelBytes": 37058369,
+        "outputBytes": 144,
+        "preparationMs": 1806.9000000059605,
+        "relayBytes": 0,
+        "replicas": 1,
+        "retries": 0,
+        "verificationMs": 0
+      },
+      "execution": "local",
+      "executor": "sha256:78aef95816962af50bd8010adbe3136bc753b3f31b40db758010ee3e033a5f36",
+      "modelReceipt": {
+        "artifactReceipts": [
+          {
+            "artifactId": "config.json",
+            "hash": "sha256:278f0086733031635fb1c861cb01c1bad6477420c7fcb19381a2993e335785e0",
+            "sizeBytes": 1120
+          },
+          {
+            "artifactId": "weights",
+            "hash": "sha256:75068728d376d2bec670379eeef4bfb4d24c0cfe24d957451f8d19b447030a32",
+            "sizeBytes": 34622352
+          },
+          {
+            "artifactId": "README.md",
+            "hash": "sha256:cc7f60bc7290b5e6146589dae9842a3c9b59d254e9d1d65fc2ef127f3c2498cd",
+            "sizeBytes": 8659
+          },
+          {
+            "artifactId": "chronos_bolt.py",
+            "hash": "sha256:572a3ffd23a7887c423d234fd0086a4dfa2bac0c3e34d4b7d42eb9cda2e3d1d4",
+            "sizeBytes": 26820
+          },
+          {
+            "artifactId": "modeling_t5.py",
+            "hash": "sha256:ee1a043f5c03c684a2bbb0213ea3b3f8be272a03ab884bdca57c31e7315e7b7e",
+            "sizeBytes": 109941
+          },
+          {
+            "artifactId": "LICENSE",
+            "hash": "sha256:09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+            "sizeBytes": 10142
+          },
+          {
+            "artifactId": "reference.json",
+            "hash": "sha256:fa7b6458756479e0fb4e975089cbc1237d733211df05f80be8e97ff81f0e858e",
+            "sizeBytes": 1823128
+          },
+          {
+            "artifactId": "source-closure",
+            "hash": "sha256:a7dae39f272e176974139706fc3d00dfd8137390cff611762c6e1e6125aeabc3",
+            "sizeBytes": 202
+          },
+          {
+            "artifactId": "wgsl-matmul",
+            "hash": "sha256:035020f650612fd6f8ac8322b86ec921c64a85ac802b7f4c0fd2dfd3a4c8a1f2",
+            "sizeBytes": 3395
+          },
+          {
+            "artifactId": "wgsl-bias",
+            "hash": "sha256:856f13e8049d8300055b6188b56e79bc4d3cbad80614ae4d33159e7ea8088bae",
+            "sizeBytes": 1207
+          },
+          {
+            "artifactId": "wgsl-relu",
+            "hash": "sha256:c17fa346fb6fbdf74aadf6b479c7c659dea2edde92b008ac42690942f3daeebb",
+            "sizeBytes": 582
+          },
+          {
+            "artifactId": "wgsl-residual",
+            "hash": "sha256:e5d606c42ae57cb72cca129d7ad85e95021158a7d9fbce68af3119630bbcb698",
+            "sizeBytes": 1712
+          },
+          {
+            "artifactId": "wgsl-gather",
+            "hash": "sha256:85b2d7fff9358bf4087d9b3f0804803ba798111a3d728db9561b53789280032c",
+            "sizeBytes": 2289
+          },
+          {
+            "artifactId": "wgsl-stats",
+            "hash": "sha256:0b2f9cc71a4f8a50cc28be53142df692f6ce0944838541327eddba2378fac92b",
+            "sizeBytes": 1034
+          },
+          {
+            "artifactId": "wgsl-patch",
+            "hash": "sha256:e1c5f5b0175ef71347bd5fc88d66afe2859ddeea6c871ffc0136eb3b3504f402",
+            "sizeBytes": 1366
+          },
+          {
+            "artifactId": "wgsl-append",
+            "hash": "sha256:4b8a84a5683d254460a078a3a4e03f6524f9780f7aeab3cf342a380e90dc9226",
+            "sizeBytes": 651
+          },
+          {
+            "artifactId": "wgsl-norm",
+            "hash": "sha256:38107209183716e6349a77e35d30eb9e643792e16d09c87f7485ea05fe37ef74",
+            "sizeBytes": 887
+          },
+          {
+            "artifactId": "wgsl-attention",
+            "hash": "sha256:c34b9f42821abe02e41a5a39034be18cea5cafe8344c4a0253542149db9e8c34",
+            "sizeBytes": 2558
+          },
+          {
+            "artifactId": "wgsl-output",
+            "hash": "sha256:e23904ebf13c39adbaed801e0d996b4f6c18e12b40cab12ed8d2236295526e37",
+            "sizeBytes": 855
+          },
+          {
+            "artifactId": "constants",
+            "hash": "sha256:21764e9b1370120d5d23ad0cacdf3a858b7170de0aa5c4697e5d316635bf147a",
+            "sizeBytes": 3016
+          },
+          {
+            "artifactId": "manifest",
+            "hash": "sha256:2b9d8602825a14203a0c0198d7d4cd014dd185768a9e4e2498f630bd5411e84d",
+            "sizeBytes": 76050
+          },
+          {
+            "artifactId": "lowering",
+            "hash": "sha256:bdc0fa5fb3efe0cd6486ae352cd4e37e632ed5fe7aae5ddaec879c56fe2145dd",
+            "sizeBytes": 702
+          },
+          {
+            "artifactId": "program",
+            "hash": "sha256:c631b100e282139c791158b33fff9a7f22354adcfd2188c952b25b9c10890ab8",
+            "sizeBytes": 26659
+          },
+          {
+            "artifactId": "node-webgpu",
+            "hash": "sha256:ffb0168c130e460671c4a978643f5946352502512bc5841eacfa3a0edca8a8e7",
+            "sizeBytes": 16406
+          },
+          {
+            "artifactId": "browser-webgpu",
+            "hash": "sha256:72e0df8e72efb0d93752a5625e995219e37e38ed10e78fa6edd4cf9169cfa665",
+            "sizeBytes": 16696
+          },
+          {
+            "artifactId": "application-contract",
+            "hash": "sha256:a8d95f28b64edfeb434098a2fe2d3ca1fb6d018b08f80d46733cd0473e78093e",
+            "sizeBytes": 807
+          }
+        ],
+        "assignmentHash": null,
+        "inputHash": "sha256:d00759dd2816fefba0b872afb95754971b031e94d717aa15846d55b28a0406c6",
+        "operation": "forecast",
+        "outputHash": "sha256:34c750ecd8975e5155eced29db8bd9571c684cfaa433991336e80f62dc42732f",
+        "pack": {
+          "artifactClosureDigest": "sha256:57d9b2039e78cc536d6778defa5ee71cb01fd297062ddc978c3c53c1cc22c221",
+          "envelopeDigest": "sha256:24d70d6ae32a80d0828f768faf62163d5f2b57a266b442ecb63642f38f2d7f93",
+          "packId": "chronos-bolt-tiny-f32-context512-pack-v3-cf4662edcb7600a1730e6b6f97860d8e40d043cb8a07c5376561d83d8e4b5e04",
+          "schema": "doppler.pack/v3",
+          "semanticRoot": "sha256:cf4662edcb7600a1730e6b6f97860d8e40d043cb8a07c5376561d83d8e4b5e04"
+        },
+        "receiptDigest": "sha256:4f83fc676667393eb71c5c075ddf6c03f44af5a8ca84b649e7b3d37f11d49e67",
+        "releaseEventDigest": "sha256:c1ca86ba308cd3293653825c80e0d07fe2e3207134ff8dd56775ecd14027ada0",
+        "schema": "doppler.pack-execution-receipt/v1",
+        "targetId": "webgpu-source-f32-context512",
+        "targetPlanDigest": "sha256:069aa8aaa1aa463ecb64a768343bd7b68d166423488ea519dade06be549a781e"
+      },
+      "output": {
+        "point": [
+          34.955142974853516
+        ],
+        "quantiles": [
+          [
+            32.957984924316406,
+            34.955142974853516,
+            36.95457458496094
+          ]
+        ],
+        "timestamps": [
+          "2026-09-04T00:00:00.000Z"
+        ]
+      },
+      "poolday": null,
+      "roomId": "44fb6dbd-5afa-4cad-bc36-f32199c46ce9",
+      "runHash": "sha256:b6f256099b9c99a1547fbcd3ef08ffca7539d3677a447b7a4b3d3b71b56002f2"
+    }
+  ],
+  "completedAt": "2026-09-05T20:15:59.110Z"
+}

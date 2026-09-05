@@ -11,6 +11,22 @@ export function currentPolicy(state: RoomAuthority): SignedRecord<RoomPolicy> {
   return policy;
 }
 
+/** Resolve historical consent, including any later revocation already in force.
+ * An explicit policy hash orders records with the same millisecond timestamp;
+ * it cannot bypass a newer policy whose timestamp is strictly earlier.
+ */
+export function authorityAt(state: RoomAuthority, now: number, policyHash?: string): RoomAuthority {
+  if (!Number.isFinite(now)) throw new Error('Invalid permission instant');
+  const index = policyHash === undefined
+    ? state.policies.findLastIndex(p => Date.parse(p.payload.createdAt) <= now)
+    : state.policies.findIndex(p => p.recordHash === policyHash);
+  if (index < 0 || Date.parse(state.policies[index].payload.createdAt) > now ||
+      state.policies.slice(index + 1).some(p => Date.parse(p.payload.createdAt) < now)) {
+    throw new Error('Referenced room permission was not in force at this instant');
+  }
+  return { room: state.room, policies: state.policies.slice(0, index + 1) };
+}
+
 export function allowed(state: RoomAuthority, keyId: string, action: RoomAction, now = Date.now()): boolean {
   const policy = currentPolicy(state).payload;
   if (Date.parse(policy.expiresAt) <= now || Date.parse(policy.createdAt) > now) return false;

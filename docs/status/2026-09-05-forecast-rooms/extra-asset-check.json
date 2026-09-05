@@ -1,0 +1,12 @@
+{
+  "schema": "d4da.release-asset-rejection/v1",
+  "recordedAt": "2026-09-05T21:30:35.961Z",
+  "command": [
+    "node",
+    "scripts/prepare-room-assets.mjs",
+    "--check"
+  ],
+  "expected": "reject an extra public model file",
+  "exitCode": 1,
+  "status": "passed"
+}

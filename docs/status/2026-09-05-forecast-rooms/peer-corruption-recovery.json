@@ -1,0 +1,1623 @@
+{
+  "schema": "d4da.room-peer-qualification/v1",
+  "startedAt": "2026-09-05T19:06:01.555Z",
+  "status": "passed",
+  "checks": [
+    "Two actual WebRTC mesh connections established",
+    "Origin-disabled complete room and signed model reconstructed from peers",
+    "Corruption rejected, a provider disappeared, accepted chunks retained and recovery completed",
+    "Forked the recovered room and executed its signed Doppler model without origin access"
+  ],
+  "failures": [],
+  "topology": "Three isolated Chrome contexts under one operator on one machine; real WebRTC mesh channels; manually exchanged SDP; STUN configured, no TURN configured",
+  "dataOrigin": "disabled for receiver",
+  "modelOrigin": "disabled for all peers after seed import",
+  "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+  "root": "sha256:de542f455f33ee48e3774ef7dba7749a9e357abde9480f4c17e53b4e6a10c536",
+  "observed": {
+    "metrics": {
+      "acceptedBytes": 38476859,
+      "sentBytes": 0,
+      "rejectedContributions": 1,
+      "retries": 2,
+      "verificationMs": 22.2999999076128,
+      "relayBytes": null
+    },
+    "transfers": [
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:49917a7a906bd7d5bbd7c48ac5e489a5e657e1d56e2debcd03f96cd8297dee79",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:12.894Z",
+          "artifactHash": "sha256:e8513f4caac4eea9843093fb0443a970aae0a6964c4054709ba8504247c45e9a",
+          "durationMs": 33.599999994039536,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "30abe7fc-3016-4567-91f9-31465825fd22",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 537706
+        },
+        "signature": "+tib8WYsY5gVO64s0YYTbTrEUlpof29yeoNHWKAqjgIAKz5XyrYP6FPqZREyLwbA8XbmB9po4x0MgUMOR7PN4g=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:fcf2df7ba6566668af1c5bfb3f4252cd21cf419bce855115cbaeb45d08d58b2e",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:12.906Z",
+          "artifactHash": "sha256:afc7fa3931c1f20cdea27307b194aa25d6f0cfd44087ac262361c08a9a32b577",
+          "durationMs": 4.199999988079071,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "12d66fb5-a3ac-4165-b202-fc3bab522dc8",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 16384
+        },
+        "signature": "YLUH18nqT50fBx0xnWhu981ORuJpK4MyWminBZogK4fljdU62K1HAXoC8yAjnufDApHc9c26qkg3X4hxXKlCYw=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:da50ba75f19877d6b7287c961e536166195924adcfb4aa4d1cbe1478697f4ffc",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:12.910Z",
+          "artifactHash": "sha256:28f7b703037f8d0f33f6996a8add4f54f21243ca43631b55388d0166ec048a69",
+          "durationMs": 4,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:5f2d303c0d7e7fb4e0882df36fd4d031e1fb56da4cadff3a51291ec24c75a528",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "4c41b057-3973-43e9-bd2c-2fc906184a87",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 16384
+        },
+        "signature": "/m4P/ieT2ozZgpaM6RZkBhdbF+cEeIBpcDkRYuIoTZg2RGTxC1cfrnaBxxetkNuPm1TF1veHvp8X3AbwJJEWQw=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:c4c7f2e80b6fe9fe07c6ce875c44b9b2c2d2708176cad7b27d4d9ba7d2761d0e",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:12.920Z",
+          "artifactHash": "sha256:e84edca6ba1d5bf6f3e78d54c0f8048a2ef7651c739f5953cd27a5072edb8711",
+          "durationMs": 10.099999994039536,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "3a223d19-9623-4853-93c0-cc9648ed235f",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 16384
+        },
+        "signature": "iXh1qiuTQgTLFDLmTSs7wW9y66ZTPKd3Vfy/IDK4+rysWFZ87qkgwn+Z8w58Ann2n+x/sQNvbmybxG82eGZExA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:b0025cbed0810b4e19cde8261e2ba60a76b5bf411308d4d5dadf5c0fa0b4f0df",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:12.926Z",
+          "artifactHash": "sha256:85a8a00e0595a2613b94e679d081734829d13959a64c1f15779c55b43f071bbb",
+          "durationMs": 5,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:5f2d303c0d7e7fb4e0882df36fd4d031e1fb56da4cadff3a51291ec24c75a528",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "40a17246-9d42-45fc-8151-9e1493219a0c",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 16384
+        },
+        "signature": "mtIGuv7W/UEPJcEz+gMdNr49ZkbWDJP1ihLKJxw5pVr+WP8lsU3UU2r96OzEXTxnifmZMkB/HopqURe/ZeAsQQ=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:e524c71bd3603f6e19429e14800253ac91eca738a94240bf0104021ab337344c",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:12.930Z",
+          "artifactHash": "sha256:0c30e339d9d7f0122ee016ab83789475826a9649c65642142fa2abf06b399a1a",
+          "durationMs": 3.7000000029802322,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "00e07e02-7141-4046-852c-a225e8b8192a",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 16384
+        },
+        "signature": "ezuq9D127650NgJZje0LmS6I/Ft3qog9g36KAIOZxIuki7yFBDHNc8n9kEXNth/0Zw4XXflK+MDjQHz3oHAOGA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:7502e1be1e238bd2aecd1b4f699f29da261759c4f94d756c2eae7b7d5d3fda8b",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:12.933Z",
+          "artifactHash": "sha256:b729ba0890b52c4344099074e79494266a23c9f5b331029467d47656443789f9",
+          "durationMs": 3.5,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:5f2d303c0d7e7fb4e0882df36fd4d031e1fb56da4cadff3a51291ec24c75a528",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "0374893f-d473-43a2-8aee-dd360a55bbe9",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 16384
+        },
+        "signature": "8Wn1todlhscg79X/eaMlKEgiHBzO1WuRWl6eRbMs7r3B4m2LojT0UKrqfIZ97n8trg+u04pYOD4uww2MJMQVBg=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:07b906acc1fdbc0356cc68aa0448e71c74641c4de41fb05cb779d54ccc088376",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:12.937Z",
+          "artifactHash": "sha256:edef0bf7fbfa753e4d4c3316aecfa59e70999994295418abb26735f5a8ac4e1c",
+          "durationMs": 3.7000000029802322,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "4a8df6bb-abb6-4943-8192-723bbfd7b7ea",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 16384
+        },
+        "signature": "Ta8QlbhWxTVYCMKnHVV9uFUl3hx/d3Sej2TKsWv967Qn6355yiwBUf7jxIK6C2eNOSTL8OpBVaTTrFgOXGKlSg=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:1a9d7b8bb2e7fbdf94333cd5f9f2887f0c3a51b7c72212e9d3a3c2a2a0687d7c",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:12.941Z",
+          "artifactHash": "sha256:b957309f34e3468849993b4183021eb0fdea0b19b824a14fc0197555946aa348",
+          "durationMs": 3.3999999910593033,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:5f2d303c0d7e7fb4e0882df36fd4d031e1fb56da4cadff3a51291ec24c75a528",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "ceace883-763f-4ba9-ad48-128c157f9f9f",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 15504
+        },
+        "signature": "UfbuytTzB2pPHFwR2FALnKF2si2D4hmmrXuHBDPR6Ga12A09UX4EHvVyMPyQ3ZN7f0fzz46RNmRzQeVKLspmdg=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:357bd0c7063342c13b8b8c0f70ac2eee9bd2ed54811465064541df0523ea235b",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:12.960Z",
+          "artifactHash": "sha256:553a7fe2128e70e94affb3f67b087129c156cd0bbc17604eb34a005a0c3abc62",
+          "durationMs": 17.700000002980232,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "6b198947-886f-480b-9809-6b5a7980fe5e",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 296369
+        },
+        "signature": "E9lMjQi2na8WQU8dThsLj9+tOemNQcmpcDWHkTUswIgmRMN5sQpI0jtFn01xa+KfenTbEh2QCiSK/J92p+4npQ=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:8ef5fbbcc01ed7c6c5354b0552b3b7dc852e8294da4c52c5193e951341170e11",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:12.963Z",
+          "artifactHash": "sha256:f1e817d534e57aa9b051d2040aa2b4b67225f00d9ec4ae5e5ec9b315c0b67633",
+          "durationMs": 2.5999999940395355,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "fd0b99fc-5fb9-49b7-b97d-d8c7609456bb",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 2764
+        },
+        "signature": "9pKU75LeoibahSvNBRG3u+XS1anluMCsl6j/ZegFybeYgF5kcy8me+UqGLCi2gA06+aI5OPtj9QZFQh0Dv11CQ=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:daaba4e11088b63fb5ad2df70dd66768a906d95195c805a26ba8ca02a97743f0",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:12.966Z",
+          "artifactHash": "sha256:278f0086733031635fb1c861cb01c1bad6477420c7fcb19381a2993e335785e0",
+          "durationMs": 2.2999999970197678,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "c6cacd21-9955-4083-8c70-94b77636936c",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1120
+        },
+        "signature": "T+StWbKUaktGGxiBtuLMQ6KMOZIACwoKlf+pv2697SoqOBTufu8CYnmHuuXh8AJp+8j1rdOMZ92As8n14qCw+A=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:92ea42bf0ea8c67ef19f8aab0d7c7a57d7bbadfe25f191485130eb0d9fe959d4",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:13.193Z",
+          "artifactHash": "sha256:a9b53788e3dfcdf701f516f7ea992a6739fec9af7e32583498384a30edaaa232",
+          "durationMs": 111.40000000596046,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:5f2d303c0d7e7fb4e0882df36fd4d031e1fb56da4cadff3a51291ec24c75a528",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "c805eac4-4f14-4b13-8d95-7ac7344cedfd",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "7AroX4ScYOSUiUQrXPDDy+ZFj3DZ6VymOQz1/U4fsWbk3Lxn4nxBYHO3iTnUYb5MjHBxr7G7OF5nM35/s3gO4Q=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:ee1d80e8e2e0b0b28cec4b0f38104c57d99eda349c5ea874ba0d095f18c0e17b",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:13.285Z",
+          "artifactHash": "sha256:14fa3a6f3ef700b0720fb93303603082023740c8d19b2d5851e1a9b9601fbb38",
+          "durationMs": 92.40000000596046,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:5f2d303c0d7e7fb4e0882df36fd4d031e1fb56da4cadff3a51291ec24c75a528",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "d26b6887-6a15-4916-b29c-bb60d1364cfb",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "kDU68JYvhz6w2I+Zy8YDqsGNHJ98oSLpU6Leh8rofIQNPXcUmooIQXaoQpkusjxAviqgzcuBRrLh/0hWYOYUqw=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:d7da09a509deec927faa9fba7514528d9eca141079ceb4402c096b66bf333812",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:13.375Z",
+          "artifactHash": "sha256:622ee3c04a35eba92ef25b22aee2be2f0da919c6a770b72782408154af40b228",
+          "durationMs": 89.8999999910593,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "c7a285fd-0633-4bae-b2aa-d63209f4b8aa",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "JO8Hwi/A8K+MD5FPuad3Mgdy91MTkMu8F5V338drMgQMLz9spCMNNEc6e06b+vzMnz7gDvHECVTZIxMeKWpZ/A=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:9f965ae043a563f380d9825860a091bd2aedb8cdb8b2c7059f6fed7b8b70d4f6",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:13.468Z",
+          "artifactHash": "sha256:12665f5698accf05cc779f1751cf359e6a6037c2c595fd8d8c7a5f3b666b7ede",
+          "durationMs": 92.3999999910593,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:5f2d303c0d7e7fb4e0882df36fd4d031e1fb56da4cadff3a51291ec24c75a528",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "6eae5aa8-e026-455d-afdb-b2f9ef6a565d",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "dAc/+oQKUcRkjPC41CHnzCYcwN/RFebwy/r/LfelgqEHx0ny3pKZzS3fk+qLvwHAVKf/i0PDQWJlxAffw7rBtA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:bb3651738479d22591031586d9043594b97d2774d560401479e5369e9772c1fe",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:13.561Z",
+          "artifactHash": "sha256:b54468d59c6e09930da769e781c31d17f0d9b65232e2be9ace90857b85979da0",
+          "durationMs": 92.40000000596046,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "0a3a9308-ee31-428c-80e7-d606bcb66c77",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "MsvFYk0fb6ZxtS+Pe2jwgUg7RNGebRd/TiL6lGVlC0NwWnGcQE9G9X5O04ck5QlJFeJMcDrqq6WUo+7apYvetw=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:07e12f7dcbdce2a117ed51611980f4571171d043df0758db636e840597425f6d",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:43.687Z",
+          "artifactHash": "sha256:8e6988fea5b21cd3d75ffc9a6bf4752594913f2b257432f3a477a24374c61f55",
+          "durationMs": 115.09999999403954,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "f1aca61c-1235-485a-92f8-0079e615e853",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "MYy1Gbls3F85JffE7XeEx6+NLvh8RdyagAOxZ4qSgeZ4vw4kSGBEIBfz+skw7MybTLfC3dIZmnjSh1NFUQ5nrA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:e0d23ec7afdfc42185d4805241972c865975f9c35171e9ec4865ac25b2c3b5ad",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:43.785Z",
+          "artifactHash": "sha256:6ad5bf696b028611a7ac129264037e487d49fccb0784ce1ab8b863aa349d253f",
+          "durationMs": 97.70000000298023,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "211c83dd-df94-4953-b49d-1136bf5d2308",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "aYd0JraxQECI1a+RkL6vL+MRGLid25B8vC4iUFqBOVgCNpUb/6h07bkCaH7loGx0k5gHBL+NqUQ2rTbVPC89Mw=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:cf9394bfb9cf480ef53e969f6f99e77d08c35e7963c0864ecf5f51a5ea11779b",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:43.883Z",
+          "artifactHash": "sha256:f26eb383d25acaed96915d8da01a76ef9276d092da72726ff74b7a6b6a2afd0e",
+          "durationMs": 98.5,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "d1aa0537-31df-4a16-9a06-89e1d8980f7d",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "PiRCdDAFUY1ZA0dMg3fAWgx0OQLT9d2wvyuo1C1LiFFqHnAdKyKoXx31eGwUda+u9MT28Og1LsxF2RrpkpsexQ=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:86024804074c8a061d74261741b00bcdb97af344132b9285aaf272a5091f1b0d",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:43.976Z",
+          "artifactHash": "sha256:13411c986a628a4b09feb2975c5ea4d570874e36766ea1a6d0919e176ce596c8",
+          "durationMs": 92.20000000298023,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "67a1e631-9282-41c2-ab67-0e48deed151d",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "rzUcC8btLsi+fwBi+TyWYRs3dDeHvmRI/y6sszQUFNb+JyeYaeuZDhCu/v4DaMRVrjsltU9elkjCZCtQwKRf7A=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:5d59f7d0d76ce90fe58777ded44d2620d1d4956821eb4e374bf5fd5cec0306db",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:44.072Z",
+          "artifactHash": "sha256:0bf21b85cb63f7e61d0a21ce23f65cf32aeed60705424c8f4e44d35842bf90c2",
+          "durationMs": 96,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "dc081b86-8c58-4c82-8cd0-ade295f1645e",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "6YhC4OutywnDRV4cs1l4bT8xIY2HPigkAKPKh3WFUSwndSUBWY3mQcLVE7dFcpvKCv6PHZLL5haaA4he2pTeBA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:764d99fd07dad8dcc0edcb2e48a9372ab9151243731ca2229d04eaf1d9bcac91",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:44.163Z",
+          "artifactHash": "sha256:01368033a3b983d95d6a868ad5b7e361183bd3b7fee9125252ea379558c1c023",
+          "durationMs": 90.79999999701977,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "49ae9f1b-555d-4422-8f97-ea1ed6fb1fdf",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "76Pm5YISkiYdhur80jtRJ+0vrG9rl/2iNxcJFitHOv4FmfWfkrDf3lNGQcLmlmtJvsQ7ES0ZNj5lsQyt7P7Gzg=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:6d6b85d512b7a3ff588ca2acf696d9fa5a4d270ba5263fec6b99bd53815b95ee",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:44.251Z",
+          "artifactHash": "sha256:0bef55550d384907535266e4ba64b90c456fb433ed82d768c496e1bec125fdfc",
+          "durationMs": 88.3999999910593,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "18454bf1-6f31-4798-82e6-cb8792981ee2",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "dl3REcVe+aHSGVS4F41RpDI1m1VvwYKhn4s3bDLTc5W2EbQc4+yQrxdXL32QX7yx0FVsfAStkDSJe82qkrKqpQ=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:82ea19c7c5038d1008f99c0a0fea943491168cbd46437608bafeb7f836047906",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:44.343Z",
+          "artifactHash": "sha256:2d11f570b889e61b3989afe964cd86da306624fca099c579d7863ab86e19dec2",
+          "durationMs": 91.69999998807907,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "3dc950dc-ec5b-4683-8771-23b4bc97b018",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "v3xZuOJsWI4AKNvWJnlr0UqBVZH+QPmQruQ+xgLinfyyZ7ul1L2FTywieD2avUytQW/OvaJ6E/IIWBDkf/Udag=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:1a6e2d88ce0e9547d3fa6c69c5ba5d9311d6c1b1b7207fb8140cd033f258e813",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:44.432Z",
+          "artifactHash": "sha256:7c5fd2024a4a4caa16581f42a6d05d3638602437d86829ab0f1a4b5635ee3307",
+          "durationMs": 88.70000000298023,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "7d9d74cb-2537-4cfe-bd8e-bdda22902863",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "CQ3xneA98AccWZdmNIac3mCL+5r2HKUPLC+DK9DsW4GCtDwmBPiKLj1o/8UnvsVEBl/O5L2CxXXYtTmvJvMoow=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:1f11a4ce455fe5243242cce0350f5e9a8559ab2d0816a8c76b7f4a2406020277",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:44.524Z",
+          "artifactHash": "sha256:86189fb16c9e6e0732ca2c53bcb9e7b61c28400f685d4173b535732b475a711a",
+          "durationMs": 91.70000000298023,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "5997140e-355a-4a1a-9a8a-ff1a0e64acd4",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "uPWDh+bZdJlv1C9qLmmF+F+epeEg0SAK/cYJnPpgSZINbofrMjgH9RlpQVjMUMc9yTVFNt/BlCUGlnl6aHIZ3w=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:0dac373c430e5979822b48773a6d98d29c4ec03e81c8dac482d0128da3c6506b",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:44.612Z",
+          "artifactHash": "sha256:c2fc3538e91d7d77ba2c7aafd1f6fd63689f2cb06d75aba769e180a3cd93544d",
+          "durationMs": 88,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "c16f97e7-0105-407f-a7e9-b7f79acb8588",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "k6EEDsZdOSko+2k6PG0hsvjU/HFB13OvAnNwad1Kz2MdjKqulpzOq3qMz60OaxbyApMByOSK2Q1lYjiW1LTsUA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:5ef9e8fb038bd405c39abf340936dd7c8eda740f0cf245ad528f1e895267c498",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:44.704Z",
+          "artifactHash": "sha256:b57ec860f8d8c481b1fc8a7a1a704bbaab00b95f255c28ebefb384a569879b0a",
+          "durationMs": 91.29999999701977,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "05d3e4d4-8c6e-4381-9255-19aa5d0e9b41",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "smdtlN61e0T5/zIeQtQYswgb9fJ2Qn3mftSzlF4VErD6pKx3jtaXxr1nGrzweKp3x/TCdLuuW0+c8G6R/Da2bw=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:466340e12e3201b7cd2e1a154ee5dde225ce44cd0570f765b355b18b23f10abb",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:44.792Z",
+          "artifactHash": "sha256:e3e8856ce6735369ead4615c163825c64367e62ab541fc99f02428fad9cceff1",
+          "durationMs": 88.29999999701977,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "a34c9632-eed8-4d24-a551-93e9809cb5f8",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "y8xwPY5zYRjiT4fsBZCoF6sbpYrhZoqXAHm0mL26qHzge8XKTZfD4XnBBSD/hayOM8GKnUg/idhMANNQPnQctg=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:10b623866950a2b0f7b83945eea8b1352d8243cb8cb0baa8f841856a22370278",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:44.883Z",
+          "artifactHash": "sha256:4ecf4d99aefa2055f2c6b1eaa4921fef86940122ccb456b4f68f8e1305de3968",
+          "durationMs": 90.6000000089407,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "a0c92565-c159-46b5-8598-253fb1a241f7",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "pgisKdGWqyaVC3Ie9jCu4uibBFyG7wDsm+4bkVBUyPd6KWJUk8TYBFjr8AiGPQOnYc4Akhr4eNyO/DEw38Entg=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:745283c5dc041c5b218947b421ac4ae4e991a08f3a6d3dd4635e794534423029",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:44.973Z",
+          "artifactHash": "sha256:5a586b78cd26f6b17320109b8ae453ca885329a2aca2506fbc3187362218d3a2",
+          "durationMs": 89.5,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "a35fea4e-065e-464a-a38a-6fb0014e4045",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "Czn2M7lzXhsxiQPnaJK6oPp2+7qNVSJhFz3DkNLtuGB69dL2P9tU7AFgk4AYeIqt7iMZcos52OoL9mv2CUZ8jw=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:5a5946144a01945081a5e2fed5240fe6592ccd78c28328e85b5fe2690cae09ee",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:45.062Z",
+          "artifactHash": "sha256:af6703881f752efe7f13748ae95ba4f444f1a219f4213082c02c69f5cd790df1",
+          "durationMs": 89.20000000298023,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "81bdf36f-9148-4fb9-8260-cc8af5e702ad",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "Le4nMNoMgd5JIDjSlK//mbxiKT1fJT+Ybg7YDgfTpC+1AA0XjgwDUfFnqykSrGk5Jhpnzqd0cMt5J5aNiRtmXQ=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:3da15b6ec13f9e22311f63c8f389c1b3aa88db5fb83e8cc14d9238831bb6b950",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:45.151Z",
+          "artifactHash": "sha256:90ada10353ba326ce714925559038aadffc55119c64e7971c1759fea0cfcd454",
+          "durationMs": 88.80000001192093,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "6ee9970b-7a75-43b1-a799-b6e5c74be169",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "dbd1f/5lcLHcWHAPX9ccaxMOpD1k7b6cmqYdSkkHcxHohRdk4T1qFqTLioHxO/JAEjqkZQkp5JEaQkRotC3Kng=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:ac81b5bb7c3536db56ce0ded66a73655a43781e20a74714bb7b42c5159b92070",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:45.242Z",
+          "artifactHash": "sha256:6f682fa878e7e08825e19112b82861bcebd5cc927dc6dc6d5584790085b2f6ab",
+          "durationMs": 90.20000000298023,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "413d8441-b224-4319-ae96-7fbbb7e530a0",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "atjY5yQwzol0EIIB4OWzk/mFXv01h84VJEWVW9o6p3ekWcaUNHsJHe/0hlH3NNcP5iKF6mvU6/RhiPcGDZf/5w=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:2f95e6dcb17a897b89d28898e3644ed399900ba15ab338c724ddd5dbbd81cc39",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:45.329Z",
+          "artifactHash": "sha256:333fc75f023fd4fd41dd9ca9b8714f6d606d214a9978bfc36fb2a164fea40b02",
+          "durationMs": 87.30000001192093,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "244b2809-0157-49ee-8448-b996fd25fe2d",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "h2j90MMp/JOsjluIc2Ssm6srRoVFUNKiUtzMqJ3axD0/dGq+0w5GJ9R7JCPV7F+TDJ9S0Z8P6fUiUvm9H9QvVg=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:a7bab12b0e7cceca544977b41cbf5fd97e013b56c179d1debae3002921caa607",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:45.422Z",
+          "artifactHash": "sha256:0b35f186af84d5c6daae24a6230a3c7da4aec4547d5861dad3bb60ba363f2336",
+          "durationMs": 92.40000000596046,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "28b7c48b-4a95-48d5-b53c-b752a2e2ee07",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "cLRkbrtfkeE9zgEPFJnvbVtEZfQEJfxvNvCgo2Sx8WDQiXJSfN9hrrje/Mta8ZNRXKhuONJmc7mjw8tpY08A5Q=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:8444119cf9d92228a5d583aad0dc44208204b10b16946bf3992da0c2bad47905",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:45.512Z",
+          "artifactHash": "sha256:b23b05efcea23df9a9ce3fe022b30a03216f0667eda8d69fe34c012322bf3a30",
+          "durationMs": 90.40000000596046,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "0e441d27-bd80-40cd-ab5a-3f0b03bdf6e7",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "L7uc2C0QZPHfpIticVJ4tIlUr176DBOcOOTOKyA73PmfZ2T8X+0fCzGzBQbtCPoB8vs/CZ9k3f233p4IgUZzwA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:43b23d3a69eb82b36ab7f8acf4e173f4d0d323f968433986e4cdca2aee3aac3e",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:45.605Z",
+          "artifactHash": "sha256:597a1edc8c6d5c4c02c08d75e2a492ea52e4c0915ef18ea9cabf21207b8ed73e",
+          "durationMs": 92.70000000298023,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "9ebce4ac-a936-4d53-ba11-5c5066326093",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "jVSf35TQipGAQluwzeqjmm266CrIGEBFpUV/EmVTydA4W/RJ8nItR5zV5ivhErC+DOBdR+xG3LBF4n+Xvmv31g=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:f6d09c89b2b968dd9a9184320a47008421ea4d5ff59985ee33c111f26f3145cf",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:45.697Z",
+          "artifactHash": "sha256:1ca40242dcd49dd748c92193b73935294d074d3f12bb5d9acf943555d8ee2193",
+          "durationMs": 91.09999999403954,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "8e33f6d2-8a6e-408d-99c6-69cad11c07a9",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "vRlv/6mglqEZt4qoe/+bs1+svmJKH2ZLik10IX/bwUfp0IZbUtuXKATeqJrWrYnXDm5TiueBkEtygQOxAHalDQ=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:31290b545bc0e05c8900cc02611f1394c71e6169ff91816031a61cc1c0304a51",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:45.787Z",
+          "artifactHash": "sha256:9de3effd981a5192fab44cc79f1430d288c80b511f3c44edad7498e32a0fe86a",
+          "durationMs": 90.59999999403954,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "06946055-2d16-457b-8b2c-93c5becdcd1b",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "pgXC0QUwyRSsogy65o4WTJ+0eDie10JokkpuR51PBUwK/8s7c6xDtZFDK1MbPDGvDgMlB+wAbRW2hlsaBExH+w=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:7e9e064b84a5bfdec697a7385065d1dedc0c6ea4e060a4cc04ecf5156ab7a0cb",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:45.877Z",
+          "artifactHash": "sha256:b011129f4d18bcebc2175f58600af12d279dceef08fac6902cc67cb154d774c6",
+          "durationMs": 89.09999999403954,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "39c06432-788b-437a-ac73-2f547e33126f",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "8m8ouBxQOYyLf5ltL39MeNSjvdc2QLFjXjtWNFKvt+5hLFlh6X4tPaJb+9aNaxMB7KXb7JTrStrc9hSAOdnCcQ=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:9d0c9887fa89e5a36e704ae137226066b543b8097a491df9f1fbe2aaa3fee2cb",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:45.966Z",
+          "artifactHash": "sha256:e158c28c2538b8177f9c6b6d3834f6a1605a99af052b143d81dfca933df8ccdb",
+          "durationMs": 89.59999999403954,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "c36a4e49-bb54-437d-a5b8-d159fa0be9c2",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "opO/JAL0v9EHsZSxQXRh2N/llzcXKVmOh09Pf15s5Tpl1RrQRLXI63y6cxN82HRMpO+unejMmV3H3ZDmaGmacg=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:0dc4a6aec4163a1348011cd201b102e1459dbc34b0c12503633789665a41b228",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.056Z",
+          "artifactHash": "sha256:02011b3b52999e7e7608541cfe6d3a2c0fbeccfaf10cd4abc85cb681f05460e4",
+          "durationMs": 89,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "a01ae452-f427-46d2-bb06-b433c5f4b4f7",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "gR5qPSFosUnO5OYfdlwBON8bSoUajnB60+ZOMgRWpNkmQoJnvkEdD5ssPdnjotSgLGYUlQjU+zY+ziWB49mv/w=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:9db8a5c971f5873c92915e0c9fb54612c3e4fe33c244651dc53725715c87a596",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.146Z",
+          "artifactHash": "sha256:7d4459621a89fcbbdfc42de8d45039f7a50cf7a7b60146c22eeb42310df34e99",
+          "durationMs": 90.30000001192093,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "ee82c865-0356-43c5-9788-cc409e137c0d",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "fUkXiHgkeyxsspl8N29zQYxPgoMhl6/hwVPGocQmo6PqCoUV+i/aok0NXbQdF9u7z0XAg3ezHEZt6Rzj2F0uTg=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:4dc02171200de261b3bcf72dc203f22a14730d3c1a971376bf0fd0c4a79a1aa5",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.180Z",
+          "artifactHash": "sha256:739b153e7894d818cd362a38265c6c442701bb26c0c997b9f4cf0ebe5fd6f7f0",
+          "durationMs": 33.30000001192093,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "c61373e8-a5a4-4df8-a02a-6ad992e234b3",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 19344
+        },
+        "signature": "QwpHA77hNQSTZs/3JsDygiDze81WZTC886J/3VcYj/xhjBJJAYFG6K6R13j9M3nBulsGpDHF1Kk8z1cRJsBqiw=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:1e17bf0759d083e9e7998134a6aaa0a5f7be50f28f72e6c09fd82cd268c5ab06",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.300Z",
+          "artifactHash": "sha256:cc7f60bc7290b5e6146589dae9842a3c9b59d254e9d1d65fc2ef127f3c2498cd",
+          "durationMs": 3.5,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "2e982d36-8d0f-4b09-b8c6-a019268f5bc7",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 8659
+        },
+        "signature": "LgNYAc9C1o1mZ0CB0uxd8pfOc0ooT8CtZ5+gLiqNfwWNh19HiLR9ozK7P6vARmGeiqi/lzSsdLlNzqTrMASbYA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:a6b5d47dc343ffc6a3f569f58ca17673e23447a39a16940c8142ad70fbd57358",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.304Z",
+          "artifactHash": "sha256:572a3ffd23a7887c423d234fd0086a4dfa2bac0c3e34d4b7d42eb9cda2e3d1d4",
+          "durationMs": 3.7000000029802322,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "e0ecd664-fb50-499e-a5ae-6b2957619b3e",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 26820
+        },
+        "signature": "fWgZo8SFzHwqvA2vGzjkjFgZ/cOZbuFg3P967p2KgeAsLnkJ8fi+DXd3TKuXPRnJNU1AREGAW9SK8IVjOgqTrg=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:dd90ca4fbdb6b9f0c821df06764ab4afb195c73fbe52219904b49fbd41de4480",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.312Z",
+          "artifactHash": "sha256:ee1a043f5c03c684a2bbb0213ea3b3f8be272a03ab884bdca57c31e7315e7b7e",
+          "durationMs": 7.800000011920929,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "cca91c35-6782-4e4f-86cc-92634621169b",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 109941
+        },
+        "signature": "Z63Yvdc5yKffh/pkf/IxnKOjFoh/G5zX0ATc1Ry6kImSW3h3hnTx1KRvD9Uynoadyb3tYbSQkDeZLmzybsLwYg=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:a8cfadbd504f384fff03ceaa2e56e7d058cce68979588a88b2f141e519f88956",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.316Z",
+          "artifactHash": "sha256:09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+          "durationMs": 2.7999999970197678,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "885c5023-5619-40be-bdad-e88a389c36b1",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 10142
+        },
+        "signature": "AcRlJBeps0cmiDhXzg44Op1rzYfiFvkFQETD1RxqlVS/HQX+YDpon3pbGIBBavYdqWb6cXkjrLsVrGLxqdfauQ=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:26cd2f09c841e8d1dc41b66ffa425861ebb22567c31c8616d64db06f4446a40a",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.383Z",
+          "artifactHash": "sha256:4938afeaff7b151405910ccf0ff5ad9b445c8500d9d5eec6cd51b606b78d35ce",
+          "durationMs": 67.20000000298023,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "fbaeeb71-7fbf-4091-8e0b-ae2e2dc1dbc0",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1048576
+        },
+        "signature": "X4oUn2btZaIPKN/KqZiHahYEZ9Mw3qYLk5vAK488ojudAm7l2JaUIgyXVoHLWcpA5iLgmUXB6/74N+iW/p/3tw=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:5d40f1491e3e1a997e49e628a72718437ceb3630023a8997e8c5fecea8bde2da",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.429Z",
+          "artifactHash": "sha256:ed24c4e54dc4e385a957104b088461adafd9774abb4d957e301b08b94716ec6e",
+          "durationMs": 46,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "0005dc47-9a9e-4a6f-93e0-fa6bf81e90cb",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 774552
+        },
+        "signature": "M1yM70ZC08oyfggmWGH1yjD3J3CEqYupDMJzzO0e3ofWMIyvofrvviZ498C2LqQSfi/9VOHb4tDPdx2x21CM1Q=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:104835c6966115be88b0e6f6520b647a2caaaff6283f5062c66fea90bfd2c27e",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.438Z",
+          "artifactHash": "sha256:a7dae39f272e176974139706fc3d00dfd8137390cff611762c6e1e6125aeabc3",
+          "durationMs": 2.5,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "7aa5d3fb-b6bb-436d-88db-082a4e411c86",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 202
+        },
+        "signature": "9m3nMN9FvrxUIXezLKAmY/Vai/OIOiwUiuuVuBePH0Ix+cjEeZfuxuBkReRNuLUQSFJcAw1nsdDG7Pt4nGTKkw=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:d69d9a70a6e195b51f3cb504aa18937bd8f96fff78705d3cfb1057daf0b383bc",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.441Z",
+          "artifactHash": "sha256:035020f650612fd6f8ac8322b86ec921c64a85ac802b7f4c0fd2dfd3a4c8a1f2",
+          "durationMs": 2.4000000059604645,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "b6d868fe-e393-4bca-9578-7c8a59d975dc",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 3395
+        },
+        "signature": "xBXujIvxVbUncmWBKBlZikGvBDSI4yEGWqbB3EGbF8rhEOYbXbYjo99s+gya8NkjLHu9nMBZrqBLfwzIZPOd7Q=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:a0502203cd0df1b5f505b48420aff0cd8c5037cacabafe8b3fd2c26c6f2293f6",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.443Z",
+          "artifactHash": "sha256:856f13e8049d8300055b6188b56e79bc4d3cbad80614ae4d33159e7ea8088bae",
+          "durationMs": 2.0999999940395355,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "00888f39-9394-4503-bcac-2e83490fa81e",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1207
+        },
+        "signature": "myrzc+H7gtn/4rWtnNhn8pUDCr5LGguwG8miSUddsGH+GQnvsGrT/gCGRLPqxKEZeWiLFoQjWGVdSJkh6puHuA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:44b93d25a38b8e6874b949e52463cc21148550a34098868c94f0eff1759f894e",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.448Z",
+          "artifactHash": "sha256:c17fa346fb6fbdf74aadf6b479c7c659dea2edde92b008ac42690942f3daeebb",
+          "durationMs": 4.0999999940395355,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "e5840853-03cd-40c9-98c9-d019206ca234",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 582
+        },
+        "signature": "xXLl5G+uzcn7KE/0EF13tc6evvC7JoggMQBSjtdZh1vQ58yi2mwiLW1RkZEH9iTeMmKd5aDrQCiMSCL0GuE2wQ=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:019591ff94fc6d08ff025dd26d58599d0a27986420a397d02634eef363d14315",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.451Z",
+          "artifactHash": "sha256:e5d606c42ae57cb72cca129d7ad85e95021158a7d9fbce68af3119630bbcb698",
+          "durationMs": 2.5,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "06f865c9-bf33-4f6f-9ff4-6edabf086b3b",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1712
+        },
+        "signature": "ae2RJHfEsis+Kojty46kF64ldZ1tfA7wv+fiSqJYrO3OgYsGAAeMa6AliKsfnCCTdU6k+5PtKUQziwIyBNmghA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:0cc469c674c775ef4560b428a9a9d53f278aebfe0f9c4b14f2b918d85726ae0c",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.453Z",
+          "artifactHash": "sha256:85b2d7fff9358bf4087d9b3f0804803ba798111a3d728db9561b53789280032c",
+          "durationMs": 2.4000000059604645,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "58ecbc1d-4525-4c06-93b8-a6b631113589",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 2289
+        },
+        "signature": "k6WtNwfP/NBk2+vqG1DBhphrg1rufDTMTAQUMjjR2AVQSBtQZr9WgCrxn1jvsSYsMpFb4skHTolQqezbX6OYKA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:b90349eaf1e07a1a7105a36061ff48a39d9ff635b95c66ec3eb77f7acda8bc6a",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.456Z",
+          "artifactHash": "sha256:0b2f9cc71a4f8a50cc28be53142df692f6ce0944838541327eddba2378fac92b",
+          "durationMs": 2.2999999970197678,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "1144d3d8-3c2c-4954-a8e6-ddfd71e09927",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1034
+        },
+        "signature": "PW5RVUQHoi/m7+gFsiqjPk6zQj/vGLe5DbD6owj22rbi4fqAHZ9saKb86QkNfDH9xT4iKj2rJxiI06UhcTDVgg=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:cfe3b9a3be814f7954cba7cabc872ba39f48c2c3c6c3128a1a19dcbc3954a380",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.458Z",
+          "artifactHash": "sha256:e1c5f5b0175ef71347bd5fc88d66afe2859ddeea6c871ffc0136eb3b3504f402",
+          "durationMs": 2.2999999970197678,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "33cfa60d-854e-48f1-a06b-7d14f234990a",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 1366
+        },
+        "signature": "tpaI57jhM1zOTJKbOSGlAKGDBjV5/Ucd7EUMzbqVzc2gBqoWgegAgE+RhOJBsJHQqtdoSXDCwDv5gsKGQbhn/Q=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:090ffcd5b5b6a04f28385a949dd05047823c36854a3808db4b45ae4e996542d1",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.461Z",
+          "artifactHash": "sha256:4b8a84a5683d254460a078a3a4e03f6524f9780f7aeab3cf342a380e90dc9226",
+          "durationMs": 2.2000000029802322,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "9f0707f9-9c8f-4dc9-a3cd-cda01ecbd468",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 651
+        },
+        "signature": "kQsOK9eVYENql5Sh4+TABsaUSywPpVnx/4+5FKWFtJuGui3DaO5fMl0uV2lNXuUeemFeXXCoAC35sZUJwnAjEQ=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:1e9151315a118769afd4d7bb58981a70ed453b41059613d1a131bf241f0d57ba",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.463Z",
+          "artifactHash": "sha256:38107209183716e6349a77e35d30eb9e643792e16d09c87f7485ea05fe37ef74",
+          "durationMs": 2.2999999970197678,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "867960c9-d209-4626-b403-9de22332c483",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 887
+        },
+        "signature": "M3wqQw6EnzYewLZatY40fvHxvS6RImJbyUwUKphk0CRKibVj9fQcqZmD52BF3Lyp3qgAYbLK85tTZS5oz6wPhA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:4fc0f7082b013a0ec008b001d9f6e115d73b89ae5c73d33a32fda36f9af5b3bf",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.466Z",
+          "artifactHash": "sha256:c34b9f42821abe02e41a5a39034be18cea5cafe8344c4a0253542149db9e8c34",
+          "durationMs": 2.3999999910593033,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "3af571d5-46cc-45cf-87c7-e3087aecc4b7",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 2558
+        },
+        "signature": "GKenWz9R0WPbtPXf1UdN65J0wIgZaZJaKnJgfeH0IkDHNmJkdpy0MFcSRHTn4qoCuhpfSSz+DmtfBoskaAeH7A=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:40902ada8297bf57a7c16270dccc261f42827b90d1c7c6ed275ef1628783f2ba",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.469Z",
+          "artifactHash": "sha256:e23904ebf13c39adbaed801e0d996b4f6c18e12b40cab12ed8d2236295526e37",
+          "durationMs": 2.2999999970197678,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "7ae85898-c666-4cfd-b983-edc94a5859f4",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 855
+        },
+        "signature": "IaNm4QxzA+P7ejEvRDNOOF8vaq380BaGZhinKgrLe1gi7duJXiTNJSsss+7g4CLH2KRZZG466s81sFYklXKYhA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:f1397662d11cfda8af8a431dccd9e5b53ca6b3db0b964a65e7a2846abbc626c5",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.471Z",
+          "artifactHash": "sha256:21764e9b1370120d5d23ad0cacdf3a858b7170de0aa5c4697e5d316635bf147a",
+          "durationMs": 2.2000000029802322,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "f0ce10dc-5f88-4864-83ba-b9a00f9d8b01",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 3016
+        },
+        "signature": "dDZUHMz5M7mCfl5TOQRPK1D4An3XFVliTN2Bey+aMfzPe6ZYHTgcX/zIarsUXzQ8OdbVZw1dWaRk8227wOxgtA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:dfb703fdeaace9f8b53671d6a24b71e633112d2efc7cdaf1284875777dc14409",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.483Z",
+          "artifactHash": "sha256:2b9d8602825a14203a0c0198d7d4cd014dd185768a9e4e2498f630bd5411e84d",
+          "durationMs": 11.200000002980232,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "9167759b-8d76-4282-a4d5-8b93bc7de916",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 76050
+        },
+        "signature": "C4ehIGJ+413Dl1GpfAhO3z4Vq1C90kd+/IQaaU5LIE6WVVkyMZvpefGq8qSA6a5lPUYFIupFFyXBNc9IBjBLIw=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:2cc0d988b56cfe8c76c624ee11152c54139bbec00ec258f98776113a09554eab",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.486Z",
+          "artifactHash": "sha256:bdc0fa5fb3efe0cd6486ae352cd4e37e632ed5fe7aae5ddaec879c56fe2145dd",
+          "durationMs": 2.5,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "b641821b-b46d-4f50-b76a-462f9bb9284b",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 702
+        },
+        "signature": "38nfoFPUbD+IO87aJ+lOvHLY+6Yd4XA07Au9n7ykhC4+kvMWECLi2ZCxmaYQY2+eCCp9C42w+VnydMbxKzd6OA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:349bad76d46e77876a2f55dae0473fef4fe40eaaebb204fe6777adcbfd483c30",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.489Z",
+          "artifactHash": "sha256:c631b100e282139c791158b33fff9a7f22354adcfd2188c952b25b9c10890ab8",
+          "durationMs": 3.5,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "839e62b7-1167-4643-b409-294e07890435",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 26659
+        },
+        "signature": "5lYj3o+4Y58+tb8C/JGrPRl7MIHyLiEHMal2iUtfQVNWei5g5GxRyXrMCBoMOqPYq6BmupgjOeMIZ9ZZnZEZlA=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:cf5cd24faa19f33bc7c837ef9e7bb3bef28690752dc16836bc813a69ec84eb23",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.493Z",
+          "artifactHash": "sha256:ffb0168c130e460671c4a978643f5946352502512bc5841eacfa3a0edca8a8e7",
+          "durationMs": 3.4000000059604645,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "fa4d7f30-58c2-4a8f-b3ca-fdf8509c80ad",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 16406
+        },
+        "signature": "Wc1wrZSyn2eh3AMlK5KT83Z4khUQbx4g7Wvp2GFIzUbL2CeLF9gRnDJMC1vOPPfvpObtq6v1jIolBuj6BzzJ3g=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:0302bf59e8192d60aa762b3713f77bd131737806cf2c50f5efb632fce1bb4538",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.497Z",
+          "artifactHash": "sha256:72e0df8e72efb0d93752a5625e995219e37e38ed10e78fa6edd4cf9169cfa665",
+          "durationMs": 3.199999988079071,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "842cf99e-05de-4e6b-ae6e-eb709f0ebe12",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 16696
+        },
+        "signature": "IUFAsqzjTPLS+JwT2mAZ3aVPcdSy7rxzZH7V6UCTbLT/EWvb4N/dhMNhLV2ySMqTafnQkPhHKtVPgQEZ22io7g=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:23d0dd186ea9f74e470d1d086751e9f344295d6b35c899947a9c6384be3625ba",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.499Z",
+          "artifactHash": "sha256:a8d95f28b64edfeb434098a2fe2d3ca1fb6d018b08f80d46733cd0473e78093e",
+          "durationMs": 2.2999999970197678,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "d2f7d155-26a1-4f98-ba03-d69de07f89fb",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 807
+        },
+        "signature": "DycTJGeAcovJ9VU6R7yrCZbmy5+Awj6lxEH08aDEk1s03Ini+0+WaNuCogHtmPDLiQJqGuSQJZFk5mxnG0sAYg=="
+      },
+      {
+        "schema": "d4da.room-transfer/v1",
+        "recordHash": "sha256:ce32bcbd0a83be351f1c9f3f6ebbd1cf41524b72fde9e7157e6da42d9d977138",
+        "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+        "signatureDomain": "d4da.room-transfer/v1/signature",
+        "payload": {
+          "acceptedAt": "2026-09-05T19:06:46.547Z",
+          "artifactHash": "sha256:83f7c4e653ca48cf1afe192fe3fbfa4184308caf06b7b3c4c2fdeff8adeb3c08",
+          "durationMs": 47.400000005960464,
+          "policyHash": "sha256:a1b22cc3cf787c44ca73a9286684bb536e07d4e362b948ac5fd8c198d7388131",
+          "provider": "sha256:749fa00013dc2f8973cfe74a988f6ab2c62916740f0a95132d4a51f0e34d3f13",
+          "receiver": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+          "requestId": "c92e858d-7c99-416d-93db-d6aa644a043d",
+          "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+          "sizeBytes": 750592
+        },
+        "signature": "xKc/E+E0tfXD+MIiEw6+7FjWqu7+cxt27CIncFRHlF0iW8jfv8WDEMg7Vyk9K0kyq5NYnv3sHz4OyZ4ERPALUg=="
+      }
+    ],
+    "failures": [
+      {
+        "at": "2026-09-05T19:06:13.081Z",
+        "operation": "chunk",
+        "reason": "Error: Corrupt peer contribution rejected",
+        "reference": "sha256:a9b53788e3dfcdf701f516f7ea992a6739fec9af7e32583498384a30edaaa232"
+      },
+      {
+        "at": "2026-09-05T19:06:43.564Z",
+        "operation": "chunk",
+        "reason": "Error: Peer request expired",
+        "reference": "sha256:8e6988fea5b21cd3d75ffc9a6bf4752594913f2b257432f3a477a24374c61f55"
+      },
+      {
+        "at": "2026-09-05T19:06:46.688Z",
+        "operation": "sync-head",
+        "reason": "Error: No authorized custody for chunk sha256:5e811e21b74346dc040a9d5f3b9d245ff8ca578f32c4b2e9af686082fc8abe29",
+        "reference": "sha256:5e811e21b74346dc040a9d5f3b9d245ff8ca578f32c4b2e9af686082fc8abe29"
+      }
+    ]
+  },
+  "injections": [
+    [
+      "corrupt-weight-chunk"
+    ],
+    [
+      "provider-disappeared"
+    ]
+  ],
+  "result": {
+    "schema": "d4da.forecast-result/v1",
+    "recordHash": "sha256:db089b8019eb47681b08061302a298dc534f60529f833865741718548469dd9f",
+    "issuer": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+7QdsutSRX/xFfwR6PcGjFyvXAC72g9zDh9C6aeYDV9wjGsBEr0ZE0bgGMB5g9LevQ+xuDXiMfJOg8N8mnMIeA==",
+    "signatureDomain": "d4da.forecast-result/v1/signature",
+    "payload": {
+      "acceptance": "accepted",
+      "attemptId": "8a1d7faf-5d57-4f14-b409-6a9d6fea2b4a",
+      "backend": "doppler-pack/browser-webgpu",
+      "comparison": null,
+      "completedAt": "2026-09-05T19:06:49.026Z",
+      "costs": {
+        "durationMs": 66.5,
+        "energyJoules": null,
+        "inputBytes": 4680,
+        "modelBytes": 37058369,
+        "outputBytes": 142,
+        "preparationMs": 1932.0999999940395,
+        "relayBytes": 0,
+        "replicas": 1,
+        "retries": 0,
+        "verificationMs": 0
+      },
+      "execution": "local",
+      "executor": "sha256:57dc3c9cc867cc572d874b54a579e490e9d93822d556c0a43682859977758c68",
+      "modelReceipt": {
+        "artifactReceipts": [
+          {
+            "artifactId": "config.json",
+            "hash": "sha256:278f0086733031635fb1c861cb01c1bad6477420c7fcb19381a2993e335785e0",
+            "sizeBytes": 1120
+          },
+          {
+            "artifactId": "weights",
+            "hash": "sha256:75068728d376d2bec670379eeef4bfb4d24c0cfe24d957451f8d19b447030a32",
+            "sizeBytes": 34622352
+          },
+          {
+            "artifactId": "README.md",
+            "hash": "sha256:cc7f60bc7290b5e6146589dae9842a3c9b59d254e9d1d65fc2ef127f3c2498cd",
+            "sizeBytes": 8659
+          },
+          {
+            "artifactId": "chronos_bolt.py",
+            "hash": "sha256:572a3ffd23a7887c423d234fd0086a4dfa2bac0c3e34d4b7d42eb9cda2e3d1d4",
+            "sizeBytes": 26820
+          },
+          {
+            "artifactId": "modeling_t5.py",
+            "hash": "sha256:ee1a043f5c03c684a2bbb0213ea3b3f8be272a03ab884bdca57c31e7315e7b7e",
+            "sizeBytes": 109941
+          },
+          {
+            "artifactId": "LICENSE",
+            "hash": "sha256:09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+            "sizeBytes": 10142
+          },
+          {
+            "artifactId": "reference.json",
+            "hash": "sha256:fa7b6458756479e0fb4e975089cbc1237d733211df05f80be8e97ff81f0e858e",
+            "sizeBytes": 1823128
+          },
+          {
+            "artifactId": "source-closure",
+            "hash": "sha256:a7dae39f272e176974139706fc3d00dfd8137390cff611762c6e1e6125aeabc3",
+            "sizeBytes": 202
+          },
+          {
+            "artifactId": "wgsl-matmul",
+            "hash": "sha256:035020f650612fd6f8ac8322b86ec921c64a85ac802b7f4c0fd2dfd3a4c8a1f2",
+            "sizeBytes": 3395
+          },
+          {
+            "artifactId": "wgsl-bias",
+            "hash": "sha256:856f13e8049d8300055b6188b56e79bc4d3cbad80614ae4d33159e7ea8088bae",
+            "sizeBytes": 1207
+          },
+          {
+            "artifactId": "wgsl-relu",
+            "hash": "sha256:c17fa346fb6fbdf74aadf6b479c7c659dea2edde92b008ac42690942f3daeebb",
+            "sizeBytes": 582
+          },
+          {
+            "artifactId": "wgsl-residual",
+            "hash": "sha256:e5d606c42ae57cb72cca129d7ad85e95021158a7d9fbce68af3119630bbcb698",
+            "sizeBytes": 1712
+          },
+          {
+            "artifactId": "wgsl-gather",
+            "hash": "sha256:85b2d7fff9358bf4087d9b3f0804803ba798111a3d728db9561b53789280032c",
+            "sizeBytes": 2289
+          },
+          {
+            "artifactId": "wgsl-stats",
+            "hash": "sha256:0b2f9cc71a4f8a50cc28be53142df692f6ce0944838541327eddba2378fac92b",
+            "sizeBytes": 1034
+          },
+          {
+            "artifactId": "wgsl-patch",
+            "hash": "sha256:e1c5f5b0175ef71347bd5fc88d66afe2859ddeea6c871ffc0136eb3b3504f402",
+            "sizeBytes": 1366
+          },
+          {
+            "artifactId": "wgsl-append",
+            "hash": "sha256:4b8a84a5683d254460a078a3a4e03f6524f9780f7aeab3cf342a380e90dc9226",
+            "sizeBytes": 651
+          },
+          {
+            "artifactId": "wgsl-norm",
+            "hash": "sha256:38107209183716e6349a77e35d30eb9e643792e16d09c87f7485ea05fe37ef74",
+            "sizeBytes": 887
+          },
+          {
+            "artifactId": "wgsl-attention",
+            "hash": "sha256:c34b9f42821abe02e41a5a39034be18cea5cafe8344c4a0253542149db9e8c34",
+            "sizeBytes": 2558
+          },
+          {
+            "artifactId": "wgsl-output",
+            "hash": "sha256:e23904ebf13c39adbaed801e0d996b4f6c18e12b40cab12ed8d2236295526e37",
+            "sizeBytes": 855
+          },
+          {
+            "artifactId": "constants",
+            "hash": "sha256:21764e9b1370120d5d23ad0cacdf3a858b7170de0aa5c4697e5d316635bf147a",
+            "sizeBytes": 3016
+          },
+          {
+            "artifactId": "manifest",
+            "hash": "sha256:2b9d8602825a14203a0c0198d7d4cd014dd185768a9e4e2498f630bd5411e84d",
+            "sizeBytes": 76050
+          },
+          {
+            "artifactId": "lowering",
+            "hash": "sha256:bdc0fa5fb3efe0cd6486ae352cd4e37e632ed5fe7aae5ddaec879c56fe2145dd",
+            "sizeBytes": 702
+          },
+          {
+            "artifactId": "program",
+            "hash": "sha256:c631b100e282139c791158b33fff9a7f22354adcfd2188c952b25b9c10890ab8",
+            "sizeBytes": 26659
+          },
+          {
+            "artifactId": "node-webgpu",
+            "hash": "sha256:ffb0168c130e460671c4a978643f5946352502512bc5841eacfa3a0edca8a8e7",
+            "sizeBytes": 16406
+          },
+          {
+            "artifactId": "browser-webgpu",
+            "hash": "sha256:72e0df8e72efb0d93752a5625e995219e37e38ed10e78fa6edd4cf9169cfa665",
+            "sizeBytes": 16696
+          },
+          {
+            "artifactId": "application-contract",
+            "hash": "sha256:a8d95f28b64edfeb434098a2fe2d3ca1fb6d018b08f80d46733cd0473e78093e",
+            "sizeBytes": 807
+          }
+        ],
+        "assignmentHash": null,
+        "inputHash": "sha256:899f03f36ce9a228e1bc1acc0b065161fabfb5a44241212b08d508c90e5cfd07",
+        "operation": "forecast",
+        "outputHash": "sha256:82f1c399c0ba2085d265ca56b128743a205cb247026cdf18bb8bf968e89de0ee",
+        "pack": {
+          "artifactClosureDigest": "sha256:57d9b2039e78cc536d6778defa5ee71cb01fd297062ddc978c3c53c1cc22c221",
+          "envelopeDigest": "sha256:24d70d6ae32a80d0828f768faf62163d5f2b57a266b442ecb63642f38f2d7f93",
+          "packId": "chronos-bolt-tiny-f32-context512-pack-v3-cf4662edcb7600a1730e6b6f97860d8e40d043cb8a07c5376561d83d8e4b5e04",
+          "schema": "doppler.pack/v3",
+          "semanticRoot": "sha256:cf4662edcb7600a1730e6b6f97860d8e40d043cb8a07c5376561d83d8e4b5e04"
+        },
+        "receiptDigest": "sha256:15971dc3bf87d321000153a5c021b5fdfbadd70521df6edb2a356cb036a8144b",
+        "releaseEventDigest": "sha256:c1ca86ba308cd3293653825c80e0d07fe2e3207134ff8dd56775ecd14027ada0",
+        "schema": "doppler.pack-execution-receipt/v1",
+        "targetId": "webgpu-source-f32-context512",
+        "targetPlanDigest": "sha256:069aa8aaa1aa463ecb64a768343bd7b68d166423488ea519dade06be549a781e"
+      },
+      "output": {
+        "point": [
+          58.73976135253906
+        ],
+        "quantiles": [
+          [
+            19.808176040649414,
+            58.73976135253906,
+            97.60585021972656
+          ]
+        ],
+        "timestamps": [
+          "2026-09-04T00:00:00.000Z"
+        ]
+      },
+      "poolday": null,
+      "roomId": "88af9690-cf2a-484a-ab52-905c161203c7",
+      "runHash": "sha256:c03c5a6856ec4306eac9b064c8d7537660be7d4929d21e571ee7caf39423fa70"
+    },
+    "signature": "W0lzEaxCQX5ot7E/aUPM2ANe5usGTgv9j36xt2kqoklw/kgufb39qFbRXYs64zpGdsrtqbyIhvMJDimHtDKEgg=="
+  },
+  "completedAt": "2026-09-05T19:06:49.126Z"
+}

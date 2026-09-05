@@ -1,0 +1,43 @@
+{
+  "schema": "d4da.distribution-comparison/v1",
+  "recordedAt": "2026-09-05T21:25:46.024Z",
+  "status": "failed",
+  "mainSourceHash": "sha256:43d9ead0feea899ddb422b9d0575ca0f97ace90007c30b6c5cbd8614746611cd",
+  "cleanSourceHash": "sha256:43d9ead0feea899ddb422b9d0575ca0f97ace90007c30b6c5cbd8614746611cd",
+  "mainOutputHash": "sha256:9e4507a40d30aecf66a46c49d19b374c441faac13deb89eda9b0ecfbeae12cea",
+  "cleanOutputHash": "sha256:41ad9999f89edde41cb60321d7fa2e811ecb7a3d2dd57bce80d2edca56a0b1c3",
+  "extraMainFiles": [
+    {
+      "path": "forecast-models/chronos-bolt-tiny-direct/candidate.json",
+      "sizeBytes": 294511,
+      "hash": "sha256:50ead86b391812cb022eaa7e98e9e6a47da8108a6b8af1540d75349703130687"
+    },
+    {
+      "path": "forecast-models/chronos-bolt-tiny-direct/node-release-checkpoint.json",
+      "sizeBytes": 97,
+      "hash": "sha256:5577ba496f2ae9f9f13b715b2b4eca0965b0b60ab6f55f5b7f97a8201eb6b670"
+    },
+    {
+      "path": "forecast-models/chronos-bolt-tiny-direct/qualification-browser-2026-09-05T18-02-29-531Z.json",
+      "sizeBytes": 16696,
+      "hash": "sha256:72e0df8e72efb0d93752a5625e995219e37e38ed10e78fa6edd4cf9169cfa665"
+    },
+    {
+      "path": "forecast-models/chronos-bolt-tiny-direct/qualification-node-2026-09-05T18-02-29-330Z.json",
+      "sizeBytes": 16406,
+      "hash": "sha256:ffb0168c130e460671c4a978643f5946352502512bc5841eacfa3a0edca8a8e7"
+    },
+    {
+      "path": "forecast-models/chronos-bolt-tiny-direct/qualification-signed-browser-2026-09-05T18-06-27-359Z.json",
+      "sizeBytes": 39034,
+      "hash": "sha256:9028f1fe83edbadbf02ea19edd2cc8172016a3a5b4b6a71b794b1d6f7036ad2b"
+    },
+    {
+      "path": "forecast-models/chronos-bolt-tiny-direct/qualification-signed-node-2026-09-05T18-06-27-163Z.json",
+      "sizeBytes": 38773,
+      "hash": "sha256:bc60af868017d247e2d9adf2b79e689098cfd5d99cf1ada847cacef08405a540"
+    }
+  ],
+  "changedSharedFiles": [],
+  "limitation": "The original source inventory omitted public assets. The app journey passed, but equal source inventories did not establish an identical full distribution."
+}

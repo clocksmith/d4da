@@ -7,11 +7,18 @@
     "test:design": "node --test tests/design-system.contract.mjs",
     "test:watch": "vitest",
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/build-rooms.mjs",
     "preview": "vite preview",
     "bench": "vite preview --open /bench/",
     "bench:ci": "npm run build && node scripts/run-benchmarks.mjs",
     "type-check": "tsc --noEmit",
+    "prepare:rooms": "node scripts/prepare-room-assets.mjs",
+    "qualify:rooms": "node scripts/qualify-forecast-room.mjs",
+    "qualify:rooms:collaboration": "node scripts/qualify-room-collaboration.mjs",
+    "qualify:rooms:jobs": "node scripts/qualify-room-collaboration.mjs --jobs",
+    "qualify:rooms:jobs:adverse": "node scripts/qualify-room-collaboration.mjs --jobs --adverse",
+    "qualify:rooms:peers": "node scripts/qualify-room-peers.mjs",
+    "qualify:rooms:foundations": "node scripts/qualify-room-foundations.mjs",
     "lint": "eslint src/ --ext .ts,.tsx",
     "lint:fix": "eslint src/ --ext .ts,.tsx --fix",
     "check": "npm run type-check && npm run lint",
@@ -38,11 +45,11 @@
     "test:swarm:quick": "playwright test tests/e2e/swarm/ --workers=1 --grep='@quick'",
     "test:swarm:stress": "playwright test tests/e2e/swarm/ --workers=1 --grep='Stress' --timeout=300000",
     "test:swarm:report": "playwright test tests/e2e/swarm/ --workers=1 --reporter=html",
-    "postinstall": "mkdir -p public/duckdb && cp node_modules/@duckdb/duckdb-wasm/dist/duckdb-*.wasm node_modules/@duckdb/duckdb-wasm/dist/duckdb-browser-*.worker.js public/duckdb/"
+    "postinstall": "node scripts/prepare-room-assets.mjs"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.29.0",
-    "@reploid/poolday-forecast": "file:vendor/reploid-poolday-forecast-0.1.0.tgz",
+    "@reploid/poolday-forecast": "file:vendor/reploid-poolday-forecast-0.1.0-3e275ca35d21.tgz",
     "doppler-gpu": "file:vendor/doppler-gpu-0.5.1.tgz",
     "preact": "^10.27.2",
     "viem": "^2.40.3"

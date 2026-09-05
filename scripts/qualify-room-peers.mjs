@@ -1,6 +1,8 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { sourceEvidence, sha256 } from './room-evidence.mjs';
+import { observeRoomWorkers } from './room-worker-evidence.mjs';
 const seed = path.resolve(process.argv[2] ?? 'artifacts/forecast-rooms/room-browser-2026-09-05T18-30-07-875Z/room.d4da.json');
 const startedAt = new Date().toISOString();
 const output = path.resolve('artifacts/forecast-rooms', 'room-peers-' + startedAt.replace(/[:.]/g, '-'));
@@ -12,16 +14,18 @@ const weight = inventory.files.find(f => f.path.endsWith('model.safetensors'));
 const report = { schema: 'd4da.room-peer-qualification/v1', startedAt, status: 'running', checks: [], failures: [],
   topology: 'Three isolated Chrome contexts under one operator on one machine; real WebRTC mesh channels; manually exchanged SDP; STUN configured, no TURN configured',
   dataOrigin: 'disabled for receiver', modelOrigin: 'disabled for all peers after seed import', roomId, root };
-let browser;
+report.source = await sourceEvidence(path.resolve('.'));
+report.seed = { path: seed, hash: sha256(await fs.readFile(seed)) };
+let browser; const pages = [];
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu'] });
-  const pages = [];
   for (let i = 0; i < 3; i++) {
     const context = await browser.newContext();
     await context.route('**/qualification-seed.d4da.json', route => route.fulfill({ path: seed, contentType: 'application/json' }));
     await context.route('**/forecast-models/**', route => route.abort());
     await context.route('**/room-data/**', route => route.abort());
     const page = await context.newPage(); page.setDefaultTimeout(120000);
+    await observeRoomWorkers(page);
     page.on('pageerror', error => report.failures.push({ peer: i, error: String(error) }));
     await page.goto('http://127.0.0.1:5184/');
     await page.evaluate(async ({ seeded, roomId }) => {
@@ -79,6 +83,20 @@ try {
   report.injections = await Promise.all(pages.slice(0, 2).map(page => page.evaluate(() => window.roomQualification.fault.injected)));
   if (!report.injections.flat().includes('provider-disappeared')) throw new Error('Provider loss was not exercised');
   report.checks.push('Corruption rejected, a provider disappeared, accepted chunks retained and recovery completed');
+  const quarantine = await pages[2].evaluate(async roomId => {
+    const { service } = window.roomQualification;
+    const { toBase64 } = await import('/src/lib/signed-record.ts');
+    const state = await service.get(roomId), entries = [];
+    for (const record of state.quarantine ?? []) {
+      const bytes = await service.store.getBytes(record.observedHash);
+      if (record.roomId !== roomId || !record.retained || !bytes) throw new Error('Rejected bytes were not retained in their room');
+      entries.push({ record, bytes: toBase64(bytes) });
+    }
+    if (!entries.length) throw new Error('Missing persisted quarantine evidence');
+    return entries;
+  }, roomId);
+  await fs.writeFile(path.join(output, 'quarantined-chunks.json'), JSON.stringify(quarantine));
+  report.quarantine = { records: quarantine.map(entry => entry.record), artifact: 'quarantined-chunks.json' };
   const result = await pages[2].evaluate(async roomId => {
     const { issueForecast } = await import('/src/rooms/forecast.ts');
     const { WorkerForecastExecutor } = await import('/src/rooms/worker-executor.ts');
@@ -90,6 +108,12 @@ try {
   }, roomId);
   if (result.payload.backend !== 'doppler-pack/browser-webgpu' || !result.payload.modelReceipt) throw new Error('Recovered model did not execute through Doppler');
   report.result = result; report.checks.push('Forked the recovered room and executed its signed Doppler model without origin access');
+  report.browser = browser.version();
+  report.workerEvidence = await Promise.all(pages.map(async (page, peer) => ({ peer,
+    ...await page.evaluate(() => window.__roomWorkerEvidence) })));
+  if (report.failures.length || report.workerEvidence.some(entry => entry.errors.length) ||
+    !report.workerEvidence[2].adapters.some(entry => entry.adapter)) throw new Error('Runtime errors or missing adapter evidence');
+  if ((await sourceEvidence(path.resolve('.'))).sourceHash !== report.source.sourceHash) throw new Error('Source changed during dev-module qualification');
   report.status = 'passed';
 } catch (error) { report.status = 'failed'; report.failure = String(error?.stack ?? error); process.exitCode = 1; }
 finally {

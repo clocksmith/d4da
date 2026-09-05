@@ -2,7 +2,7 @@ import inventoryJson from './doppler-inventory.json';
 import profile from './doppler-profile.json';
 import { canonicalize, digestBytes, signRecord, verifyRecord, type SignedRecord } from '../lib/signed-record';
 import { makeArtifact, reconstruct, validateManifest } from './artifacts';
-import { allowed, currentPolicy, requireAllowed, rightsAllow } from './policy';
+import { allowed, authorityAt, currentPolicy, requireAllowed, rightsAllow } from './policy';
 import { RoomService, utcNow } from './room';
 import { MODEL_SCHEMA, requireHash, requireInstant, type ChunkManifest, type RoomModel, type RoomState } from './types';
 
@@ -23,7 +23,7 @@ export async function validateRoomModel(state: RoomState, record: SignedRecord<R
   const model = record.payload;
   requireInstant(model.attachedAt);
   const index = state.policies.findIndex(p => p.recordHash === model.policyHash);
-  if (model.roomId !== state.room.payload.id || index < 0 || !allowed({ ...state, policies: state.policies.slice(0, index + 1) },
+  if (model.roomId !== state.room.payload.id || index < 0 || !allowed(authorityAt(state, Date.parse(model.attachedAt), model.policyHash),
     record.issuer, 'contribute', Date.parse(model.attachedAt))) throw new Error('Unauthorized model attachment');
   if (model.modelId !== DOPPLER_INVENTORY.modelId || model.packRoot !== profile.identity.semanticRoot ||
       model.envelopeDigest !== profile.identity.envelopeDigest || canonicalize(model.files) !== canonicalize(DOPPLER_INVENTORY.files) ||

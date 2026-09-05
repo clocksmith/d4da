@@ -1,5 +1,5 @@
 import { canonicalize, signRecord, verifyRecord, type SignedRecord } from '../lib/signed-record';
-import { allowed, currentPolicy, requireAllowed } from './policy';
+import { allowed, authorityAt, currentPolicy, requireAllowed } from './policy';
 import { readVersionRows, RoomService, utcNow } from './room';
 import type { RoomStore } from './store';
 import { REVIEW_SCHEMA, requireInstant, type ForecastReview, type RoomState } from './types';
@@ -17,7 +17,7 @@ export async function validateReview(state: RoomState, record: SignedRecord<Fore
   if (!await verifyRecord(record, REVIEW_SCHEMA) || review.roomId !== state.room.payload.id) throw new Error('Invalid review signature');
   requireInstant(review.reviewedAt); requireInstant(review.expiresAt);
   const policyIndex = state.policies.findIndex(p => p.recordHash === review.policyHash);
-  if (policyIndex < 0 || !allowed({ ...state, policies: state.policies.slice(0, policyIndex + 1) }, record.issuer, 'review', Date.parse(review.reviewedAt)) ||
+  if (policyIndex < 0 || !allowed(authorityAt(state, Date.parse(review.reviewedAt), review.policyHash), record.issuer, 'review', Date.parse(review.reviewedAt)) ||
       review.expiresAt <= review.reviewedAt || review.reason.length < 1 || review.reason.length > 4096 ||
       !['admitted', 'rejected', 'disputed', 'revoked'].includes(review.decision) ||
       !['prospective', 'retrospective'].includes(review.evaluation) || typeof review.outcomeRuleConfirmed !== 'boolean' ||
@@ -83,5 +83,5 @@ export function admittedReviews(state: RoomState, cutoff = utcNow()): SignedReco
   const history = state.reviews.filter(r => r.payload.reviewedAt < cutoff);
   const superseded = new Set(history.map(r => r.payload.supersedes).filter(Boolean));
   return history.filter(r => !superseded.has(r.recordHash) && r.payload.decision === 'admitted' && r.payload.expiresAt > cutoff &&
-    allowed(state, r.issuer, 'review', Date.parse(cutoff)));
+    allowed(authorityAt(state, Date.parse(cutoff)), r.issuer, 'review', Date.parse(cutoff)));
 }

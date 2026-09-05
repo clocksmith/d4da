@@ -1,0 +1,13 @@
+{
+  "schema": "d4da.distribution-comparison/v1",
+  "recordedAt": "2026-09-05T21:29:33.865Z",
+  "status": "passed",
+  "mainSourceHash": "sha256:ea6a32f7116b6a50212121592a5fe6cc718b29ffe532d429a616d01876ca3972",
+  "cleanSourceHash": "sha256:ea6a32f7116b6a50212121592a5fe6cc718b29ffe532d429a616d01876ca3972",
+  "mainOutputHash": "sha256:41ad9999f89edde41cb60321d7fa2e811ecb7a3d2dd57bce80d2edca56a0b1c3",
+  "cleanOutputHash": "sha256:41ad9999f89edde41cb60321d7fa2e811ecb7a3d2dd57bce80d2edca56a0b1c3",
+  "comparedFiles": 108,
+  "previouslyQualifiedOutputHash": "sha256:41ad9999f89edde41cb60321d7fa2e811ecb7a3d2dd57bce80d2edca56a0b1c3",
+  "qualificationReport": "artifacts/forecast-rooms/clean-install-final-2026-09-05-a3iqprs_/artifacts/forecast-rooms/room-collaboration-2026-09-05T21-21-29-149Z/report.json",
+  "scope": "Exact build inputs including public files and exact distribution outputs excluding the timestamped build receipt. Browser evidence applies to the identical output inventory; build tooling changed after that browser run."
+}

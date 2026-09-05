@@ -52,3 +52,8 @@ next-env.d.ts
 /.venv-forecast/
 /public/forecast-models/
 /artifacts/forecast-rooms/
+/artifacts/refactor/
+/artifacts/benchmarks/
+/artifacts/e2e/
+/artifacts/e2e-output/
+/artifacts/hosting/

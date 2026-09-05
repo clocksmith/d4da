@@ -1,36 +1,34 @@
 # D4DA architecture
 
-This document separates the inspected implementation from the target extension.
-[SPEC](SPEC.md) owns the proposed persisted and execution contracts;
-[STATUS](STATUS.md) owns dated evidence; [TODO](TODO.md) owns implementation gates.
+This document maps the implementation and separates its remaining extensions.
+[SPEC](SPEC.md) owns persisted and execution requirements; [STATUS](STATUS.md)
+owns dated evidence; [TODO](TODO.md) owns the six implementation gates.
 
 ## Current six-layer map
 
-Baseline: `13697f72f14c7e9bf9eb9ac1ab1e4f67bde29613`, inspected 2026-09-05.
-The paths below contain implementation, not proof that every composed boundary
-is correct or deployed.
+Updated 2026-09-05. The original baseline and its failures remain in
+[STATUS](STATUS.md). This map identifies ownership; qualifications and deployment
+are separate evidence.
 
 | Layer | Current owner and code | Boundary still to establish |
 | --- | --- | --- |
-| 1. Network | [WebRTC](../src/network/webrtc.ts), [mesh/discovery](../src/network/index.ts), [transfers](../src/network/transfer.ts), [settlement](../src/settlement/) | Authorized application acceptance, resumable multi-custodian artifacts, independent availability. |
-| 2. Catalog | [Catalog](../src/catalog/index.ts) and [verified-data helpers](../src/network/verified-data.ts) | Rights across announce/serve/accept/export; versioned source and schema authority. |
-| 3. Storage | [Database API](../src/lib/db.ts), [DuckDB implementation](../src/lib/db_internal.ts), [content store](../src/lib/content-store.ts), [workers](../src/workers/) | Knowledge-cutoff selection, revision lineage, immutable input snapshots, atomic room commits. |
-| 4. Execution | DuckDB queries/ASOF joins, [time-series utilities](../src/lib/timeseries.ts), [rendering Governor](../src/platform/governor.ts) | Qualified forecast runners, evaluation, update dependencies, complete-job acceptance. The Governor currently adjusts rendering detail. |
-| 5. Transport | [Arrow bridge](../src/lib/bridge.ts) and transferable worker buffers | Versioned room/control contracts and bounded binary custody. Some current conversions allocate; the whole path is not proven zero-copy. |
-| 6. Presentation | [Application controller](../src/app/main/controller.ts), [renderer](../src/lib/renderer.ts), [plugin host](../src/plugins/host.ts), [components](../src/components/) | Room/question UI, permissioned sharing, forecast comparisons, review and replay views. |
+| 1. Network | [Mesh adapter](../src/rooms/mesh-transport.ts), [room custody](../src/rooms/peers.ts), existing [mesh/discovery](../src/network/index.ts) | Public authorized reconstruction works in local browser tests; independent operators and broader NAT/relay conditions remain unqualified. |
+| 2. Catalog | [Room policy](../src/rooms/policy.ts), [CSV](../src/rooms/csv.ts), [model inventory](../src/rooms/model.ts), existing [catalog](../src/catalog/index.ts) | Source permission declarations are retained; original EIA release editions require separate evidence. |
+| 3. Storage | [Room store](../src/rooms/store.ts), [versions/snapshots](../src/rooms/room.ts), [portable validation](../src/rooms/portable.ts), [DuckDB worker](../src/lib/db_internal.ts) | Signed chronology is not a trusted external clock. The legacy explorer and room store have distinct persistence contracts. |
+| 4. Execution | [Forecasts](../src/rooms/forecast.ts), [Doppler worker](../src/rooms/forecast-worker.ts), [updates](../src/rooms/updates.ts), [complete jobs](../src/rooms/jobs.ts), [reviews](../src/rooms/review.ts) | Typed forecast/scenario dependencies, admitted-history selection and causal improvement remain incomplete. |
+| 5. Transport | [Room frames](../src/rooms/peer-wire.ts), original Poolday envelopes, [Arrow bridge](../src/lib/bridge.ts), transferable worker buffers | Bounded controls and byte reconstruction are implemented; total relay/framing/energy costs are not fully measured. |
+| 6. Presentation | [RoomApp](../src/app/rooms/RoomApp.tsx), existing [explorer controller](../src/app/main/controller.ts), [renderer](../src/lib/renderer.ts), [plugins](../src/plugins/host.ts) | Four room actions work in the qualified browser. Returning external room owners remain an adoption test. |
 
-The application currently wires mesh data request/response handlers; this is
-more than an unconnected transport library. However, the response handler does
-not make verification mandatory before resolving a pending application's data
-request. The current composed acceptance boundary needs a code fix.
+The legacy explorer now uses mandatory signed response acceptance. Its pure
+contract regressions do not yet cover every hostile case through the actual
+mesh-handler-to-storage composition. Do not transfer room-custody proof to that
+separate interface.
 
-The database schema contains event and ingest timestamps. Current ASOF behavior
-is an event-time alignment operation; it does not by itself select the
-information available before a historical release. The distinction is part of
-the target storage contract, not a completed feature.
-
-Plugin data subscriptions and update hooks exist. They are not yet a complete
-source-version -> committed room -> new forecast -> reviewed outcome loop.
+Room temporal selection resolves immutable revisions before materializing a
+snapshot. It does not use DuckDB ASOF alignment as a substitute for acquisition
+and source-release cutoffs. Observation updates trigger new comparisons;
+explicit reviews then survive room synchronization. Reviews do not yet choose
+subsequent providers or models.
 
 ## Target flow
 
@@ -52,9 +50,8 @@ Each can fail to produce a worthwhile benefit without invalidating the others.
 
 ## Module responsibilities
 
-These are proposed responsibility boundaries, not claims that the named new
-modules or exports already exist. Choose concrete file placement during the
-owning gate and keep one implementation for each contract.
+The current owners above implement these responsibilities except the history
+selector, which remains a target. Keep one validator for each accepted contract.
 
 | Responsibility | Owning layer | Inputs and outputs |
 | --- | --- | --- |
@@ -96,6 +93,14 @@ snapshot. Later corrections append history; they cannot mutate that snapshot.
 Use transactions or a recoverable commit/outbox protocol across stores.
 Acknowledgments follow durable acceptance. Restart may resume verified partial
 transfers but may not expose an incomplete version as accepted data.
+
+`RoomService.mutate` serializes room changes and accepts a cancellation signal
+and optional artifacts. State, result outbox and required job evidence commit in
+one IndexedDB transaction. Cancellation before transaction completion aborts
+that transaction; it cannot undo an already completed acceptance. Historical
+permission resolution rejects an old grant when a newer policy was already in
+force. A bound policy hash orders records sharing a millisecond timestamp;
+neither policy signatures nor claimed times establish an external clock.
 
 ## Network and collaboration
 

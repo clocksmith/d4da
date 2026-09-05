@@ -37,6 +37,7 @@ export async function collectPortableArtifacts(state: RoomState, store: RoomStor
     for (const file of model.payload.files) if (!bytes.has(file.manifest.hash)) await add(file.manifest.hash, await reconstruct(file.manifest, store));
   }
   for (const manifest of state.pooldayArtifacts ?? []) await add(manifest.hash, await reconstruct(manifest, store));
+  for (const entry of state.quarantine ?? []) if (entry.retained) await add(entry.observedHash, await store.getBytes(entry.observedHash));
   const parent = await parentState(state, store);
   if (parent && state.parentBundle) {
     await add(state.parentBundle.hash, await reconstruct(state.parentBundle, store));

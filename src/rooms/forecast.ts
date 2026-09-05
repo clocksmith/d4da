@@ -103,6 +103,11 @@ export async function validateRun(run: ForecastRun): Promise<void> {
   requireInstant(run.issuedAt);
   requireInstant(run.snapshot.cutoff);
   requireHash(run.modelHash);
+  if (run.selection) {
+    const { decisionHash, ...decision } = run.selection;
+    if (decision.schema !== 'd4da.model-selection/v1' || decisionHash !== await digestRecord(decision) ||
+        decision.cutoff !== run.snapshot.cutoff || decision.chosen !== run.model) throw new Error('Invalid frozen selection identity');
+  }
   if (run.snapshotHash !== await digestRecord(run.snapshot) || run.snapshot.cutoff > run.issuedAt ||
       run.runnerVersion !== RUNNER_VERSION || !['last-value', 'seasonal-naive', 'seasonal-regression', 'chronos-bolt-tiny'].includes(run.model) ||
       !Number.isInteger(run.horizon) || run.horizon < 1 || run.horizon > 64 ||
@@ -119,6 +124,8 @@ export async function validateRun(run: ForecastRun): Promise<void> {
 }
 
 export interface ForecastOptions {
+  selection?: import('./types').SelectionPolicy;
+  compareWith?: string;
   signal?: AbortSignal;
   cutoff?: string;
   cutoffMode?: 'room-observed' | 'source-vintage';
@@ -140,18 +147,21 @@ export async function prepareForecastRuns(service: RoomService, id: string, exec
     const input = await snapshot(state, service.store, target.streamId, options.cutoff ?? utcNow(), options.cutoffMode);
     const snapshotHash = await digestRecord(input);
     const records: SignedRecord<ForecastRun>[] = [];
-    for (const model of models) {
+    const candidates = await Promise.all(models.map(async model => ({ model, modelHash: await executor.modelHash(model) })));
+    const selection = options.selection ? await (await import('./selection')).selectForecastModel(state, service.store, input, candidates, options.selection) : undefined;
+    for (const model of selection ? [selection.chosen] : models) {
       const run: ForecastRun = { roomId: id, policyHash: currentPolicy(state).recordHash, issuedAt: utcNow(), snapshot: input,
         snapshotHash, model, modelHash: await executor.modelHash(model), runnerVersion: RUNNER_VERSION,
         horizon: target.horizon, stepMs: target.stepMs, season: target.season, quantiles: QUANTILES, scenario: null,
-        updatePolicy: options.updatePolicy ?? 'manual', dependencies: input.versionHashes };
+        updatePolicy: options.updatePolicy ?? 'manual', dependencies: input.versionHashes,
+        ...(selection ? { selection } : {}) };
       await validateRun(run);
       const signed = await signRecord(RUN_SCHEMA, run, service.identity);
       state.runs.push(signed); records.push(signed);
       state.outbox.push({ id: crypto.randomUUID(), kind: 'run', hash: signed.recordHash });
     }
     return records;
-  });
+  }, { signal: options.signal });
 }
 
 export async function executeForecastRun(service: RoomService, record: SignedRecord<ForecastRun>, executor: ForecastExecutor,
@@ -166,18 +176,32 @@ export async function executeForecastRun(service: RoomService, record: SignedRec
     requireAllowed(state, service.identity.keyId, 'contribute');
     if (options.signal?.aborted) throw new Error('Forecast cancelled');
     await options.prepare?.(record.payload.model, options.signal);
+    options.signal?.throwIfAborted();
     const executed = await executor.execute(record.payload, options.signal);
     validateOutput(record.payload, executed.output);
+    let comparison: ForecastResult['comparison'] = null;
+    if (options.compareWith) {
+      const reference = state.results.find(result => result.recordHash === options.compareWith);
+      if (!reference || reference.payload.runHash !== record.recordHash) throw new Error('Comparison must use the same frozen run');
+      let maxAbsoluteError = 0;
+      for (let h = 0; h < record.payload.horizon; h++) for (let q = 0; q < record.payload.quantiles.length; q++) {
+        const expected = reference.payload.output.quantiles[h][q];
+        const error = Math.abs(executed.output.quantiles[h][q] - expected); maxAbsoluteError = Math.max(error, maxAbsoluteError);
+        if (error > 0.002 + 0.0002 * Math.abs(expected)) throw new Error('Local reproduction differs from accepted peer quantiles');
+      }
+      comparison = { referenceHash: reference.recordHash, maxAbsoluteError };
+    }
     if (options.signal?.aborted) throw new Error('Forecast cancelled');
     return await service.mutate(id, async state => {
       requireAllowed(state, service.identity.keyId, 'contribute');
-      const result = await signRecord(RESULT_SCHEMA, { roomId: id, runHash: record.recordHash, attemptId: crypto.randomUUID(),
+      const result = await signRecord(RESULT_SCHEMA, { roomId: id, policyHash: currentPolicy(state).recordHash,
+        runHash: record.recordHash, attemptId: crypto.randomUUID(),
         completedAt: utcNow(), executor: service.identity.keyId, execution: 'local', ...executed,
-        acceptance: 'accepted', comparison: null, poolday: null } satisfies ForecastResult, service.identity);
+        acceptance: 'accepted', comparison, poolday: null } satisfies ForecastResult, service.identity);
       state.results.push(result);
       state.outbox.push({ id: crypto.randomUUID(), kind: 'result', hash: result.recordHash });
       return result;
-    });
+    }, { signal: options.signal });
   } catch (error) {
     await service.recordFailure(id, 'forecast', error, record.recordHash);
     throw error;

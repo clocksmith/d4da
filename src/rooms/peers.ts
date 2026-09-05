@@ -101,7 +101,7 @@ export class RoomPeers {
         if (observedHash !== pending.hash) {
           const retained = this.quarantine.filter(item => item.retained).reduce((sum, item) => sum + item.sizeBytes, 0) + pending.bytes.length <= 8 * 1024 * 1024;
           if (retained) await this.service.store.putBytes(observedHash, pending.bytes);
-          this.quarantine.push({ at: new Date().toISOString(), provider: this.identities.get(peer)!, expectedHash: pending.hash!,
+          this.quarantine.push({ roomId: pending.roomId, at: new Date().toISOString(), provider: this.identities.get(peer)!, expectedHash: pending.hash!,
             observedHash, sizeBytes: pending.bytes.length, retained });
           this.metrics.rejectedContributions++; this.finish(frame.requestId, null, new Error('Corrupt peer contribution rejected')); return;
         }
@@ -265,6 +265,7 @@ export class RoomPeers {
           if (!state.transfers?.some(r => r.recordHash === receipt.recordHash)) state.transfers = [...state.transfers ?? [], receipt];
         }
         for (const contribution of this.quarantine) {
+          if (contribution.roomId !== roomId) continue;
           if (!state.quarantine?.some(q => canonicalize(q) === canonicalize(contribution))) state.quarantine = [...state.quarantine ?? [], contribution];
         }
       });
@@ -272,12 +273,15 @@ export class RoomPeers {
     this.changed(); return this.service.get(roomId);
   }
   private async acknowledge(remote: RemoteHead) {
-    const receipt = await signRecord(DELIVERY_SCHEMA, { roomId: remote.head.room.payload.id,
+    const existing = (await this.service.get(remote.head.room.payload.id)).deliveries?.find(receipt =>
+      receipt.payload.manifestHash === remote.head.manifest.hash && receipt.payload.sender === remote.issuer &&
+      receipt.payload.receiver === this.service.identity.keyId && receipt.payload.policyHash === remote.head.policies.at(-1)!.recordHash);
+    const receipt = existing ?? await signRecord(DELIVERY_SCHEMA, { roomId: remote.head.room.payload.id,
       policyHash: remote.head.policies.at(-1)!.recordHash, manifestHash: remote.head.manifest.hash,
       sender: remote.issuer, receiver: this.service.identity.keyId, acceptedAt: new Date().toISOString() } satisfies RoomDelivery, this.service.identity);
     await this.service.mutate(receipt.payload.roomId, async state => {
       await validateCustodyRecord(state, receipt);
-      state.deliveries = [...state.deliveries ?? [], receipt];
+      if (!state.deliveries?.some(record => record.recordHash === receipt.recordHash)) state.deliveries = [...state.deliveries ?? [], receipt];
     });
     // Acknowledgement follows the durable room commit. Failed delivery does not
     // undo acceptance; a future discovery retries the same immutable history.

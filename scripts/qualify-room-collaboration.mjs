@@ -2,6 +2,8 @@ import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { installJobFaults } from './room-job-faults.mjs';
+import { observeRoomWorkers } from './room-worker-evidence.mjs';
 const startedAt = new Date().toISOString();
 const output = path.resolve('artifacts/forecast-rooms', 'room-collaboration-' + startedAt.replace(/[:.]/g, '-'));
 await fs.mkdir(output, { recursive: true });
@@ -37,10 +39,18 @@ async function connect(source, receiver) {
   await receiver.getByText('Connection accepted.', { exact: false }).waitFor();
 }
 try {
+  const buildResponse = await fetch(new URL('room-build.json', origin));
+  if (!buildResponse.ok) throw new Error('Qualification requires a recorded application build; run npm run build and preview it');
+  const buildBytes = Buffer.from(await buildResponse.arrayBuffer());
+  const build = JSON.parse(buildBytes.toString('utf8'));
+  if (build.schema !== 'd4da.room-build/v1') throw new Error('Unknown build evidence');
+  await fs.writeFile(path.join(output, 'room-build.json'), buildBytes);
+  report.build = { sourceHash: build.source.sourceHash, outputHash: build.outputHash, receiptHash: createHash('sha256').update(buildBytes).digest('hex') };
   browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu'] });
   for (let i = 0; i < 3; i++) {
     const context = await browser.newContext({ acceptDownloads: true });
     const page = await context.newPage(); page.setDefaultTimeout(120000);
+    await observeRoomWorkers(page);
     page.on('pageerror', error => report.failures.push({ peer: i, error: String(error) }));
     await page.goto(origin); pages.push(page);
   }
@@ -135,6 +145,8 @@ try {
     for (const option of await options.all()) await option.check();
     await owner.getByRole('button', { name: 'Authorize selected providers and forecast', exact: true }).click();
     await owner.getByText('Accepted complete forecast from 2 provider keys.', { exact: false }).waitFor();
+    await owner.getByRole('button', { name: 'Reproduce peer forecast locally', exact: true }).click();
+    await owner.getByText('Local reproduction accepted on the same frozen input.', { exact: false }).waitFor();
     const remote = await exported(owner, 'remote-accepted.d4da.json');
     const episode = remote.state.poolday?.[0];
     if (!episode || new Set(episode.executions.map(e => e.assignment.providerId)).size !== 2 ||
@@ -147,9 +159,42 @@ try {
     report.checks.push('Two opted-in peers execute the complete signed Doppler Pack for one frozen request; all quantiles agree and the requester accepts',
       'The original Poolday assignment, receipt, comparison and acceptance records survive peer synchronization and portable export');
     report.remote = { accepted: remote.state.results.filter(r => r.payload.execution === 'peer').map(r => r.payload),
-      agreement: episode.agreement, evidence: 'Actual Apple Metal GPU execution through the application workers; three contexts, one machine/operator' };
+      agreement: episode.agreement, evidence: 'Application worker execution; actual returned adapter information is retained in workerEvidence. Three contexts, one machine/operator.' };
+    report.localControl = remote.state.results.filter(r => r.payload.comparison !== null).map(r => r.payload);
+    report.checks.push('A fresh local worker reproduces the identical frozen peer run; local and shared costs are retained without asserting a sharing advantage');
     await owner.screenshot({ path: path.join(output, 'remote-accepted.png'), fullPage: true });
+    if (process.argv.includes('--adverse')) {
+      await installJobFaults(seed);
+      const adverse = [];
+      for (const mode of ['tampered-receipt', 'signed-disagreement', 'drop-result']) {
+        await seed.evaluate(mode => { window.__roomJobFault.mode = mode; }, mode);
+        await owner.getByRole('button', { name: 'Find forecast providers', exact: true }).click();
+        await owner.getByRole('button', { name: 'Authorize selected providers and forecast', exact: true }).click();
+        if (mode === 'drop-result') {
+          await seed.waitForFunction(() => window.__roomJobFault.count >= 3);
+          await owner.getByRole('button', { name: 'Cancel', exact: true }).click();
+        }
+        await owner.getByRole('alert').waitFor();
+        const reason = await owner.getByRole('alert').innerText();
+        const state = await exported(owner, mode + '.d4da.json');
+        if (mode === 'tampered-receipt' && !reason.includes('receipt rejected')) throw new Error('Receipt corruption failed at an unexpected boundary: ' + reason);
+        if (mode === 'signed-disagreement' && !reason.includes('values disagree')) throw new Error('Signed disagreement did not reach the comparison oracle: ' + reason);
+        if (state.state.poolday.length !== 1 || state.state.results.filter(r => r.payload.execution === 'peer').length !== 1) throw new Error('Rejected peer work became accepted state');
+        if (!state.state.failures.some(f => f.operation === 'peer-forecast' && f.reference && state.state.pooldayArtifacts.some(a => a.hash === f.reference))) throw new Error('Rejected original job records were not retained');
+        adverse.push({ mode, reason, runs: state.state.runs.length, acceptedPeerResults: 1, failures: state.state.failures.length });
+      }
+      const injection = await seed.evaluate(() => ({ count: window.__roomJobFault.count, errors: window.__roomJobFault.errors }));
+      if (injection.count !== 3 || injection.errors.length) throw new Error('Adverse injection did not complete: ' + JSON.stringify(injection));
+      report.adverse = { cases: adverse, injection };
+      report.checks.push('The unchanged application rejects a valid outer message with a damaged receipt, rejects a fully signed disagreeing result, and cancels a missing result without admitting any of those attempts');
+    }
   }
+  report.browser = await browser.version();
+  report.workerEvidence = await Promise.all(pages.map(async (page, peer) => ({ peer,
+    ...await page.evaluate(() => window.__roomWorkerEvidence) })));
+  if (report.failures.length || report.workerEvidence.some(entry => entry.errors.length)) throw new Error('Unexpected page or worker error during qualification');
+  const expectedPeers = process.argv.includes('--jobs') ? report.workerEvidence : report.workerEvidence.slice(0, 1);
+  if (expectedPeers.some(entry => !entry.adapters.length || entry.adapters.some(e => !e.adapter))) throw new Error('Execution adapter evidence is missing');
   report.status = 'passed';
 } catch (error) {
   report.status = 'failed'; report.failure = String(error?.stack ?? error); process.exitCode = 1;
@@ -158,6 +203,8 @@ try {
     await page.screenshot({ path: path.join(output, `peer-${index}.png`), fullPage: true }).catch(() => {});
   }
 } finally {
+  report.workerEvidence ??= await Promise.all(pages.map(async (page, peer) => ({ peer,
+    ...await page.evaluate(() => window.__roomWorkerEvidence).catch(() => ({ unavailable: true })) })));
   await browser?.close(); report.completedAt = new Date().toISOString();
   await fs.writeFile(path.join(output, 'report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ output, status: report.status, checks: report.checks, failure: report.failure }));

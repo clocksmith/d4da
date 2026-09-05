@@ -1,0 +1,8 @@
+
+> d4da-app@0.1.0 postinstall
+> node scripts/prepare-room-assets.mjs
+
+{"inventory":"/Users/xyz/deco/d4da/artifacts/forecast-rooms/clean-install-2026-09-05T20-10-39-338Z/public/forecast-models/chronos-bolt-tiny-direct/inventory.json","files":28,"bytes":37058369,"profile":"/Users/xyz/deco/d4da/artifacts/forecast-rooms/clean-install-2026-09-05T20-10-39-338Z/src/rooms/doppler-profile.json"}
+{"modelFiles":30,"archiveHash":"sha256:653b090e9df17c4035abe7e41a85b3c760220602972e080493f7568860ba5b77","duckdbFiles":7,"authority":"local-qualification","releaseExpiresAt":"2026-10-05T00:00:00.000Z"}
+
+added 316 packages in 7s

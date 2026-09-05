@@ -12,15 +12,18 @@ inference account, or contribution obligation.
 
 ## Current state
 
-The repository contains WebRTC/discovery, catalog, content-addressed storage,
-DuckDB query paths, Arrow transport, charts, plugin subscriptions, and optional
-Base settlement code. The forecasting-room contracts are implementation targets.
+Local rooms now ingest CSV and the EIA storage template, retain corrections and
+input cutoffs, compare three baselines with a signed Chronos-Bolt Doppler Pack,
+and export/import/fork complete investigations. Public rooms can share authorized
+data and model bytes over WebRTC, issue complete forecasts to consenting peers,
+and retain original signed results, comparisons and explicit outcome reviews.
 
-At the 2026-09-05 audited baseline, four selected suites passed 155 tests, while
-type checking failed at an Arrow string-column boundary. The audit also found
-application acceptance and historical-cutoff gaps. It did not establish an
-independently operated network, a qualified forecasting model integration, or
-external room adoption. See [STATUS](docs/STATUS.md) for the retained evidence.
+The connected browser checks cover origin-disabled recovery, later source
+updates, peer execution and rejection of corrupt contributions. They use browser
+contexts on one Mac. Independent operators, forecast skill and improved decisions
+from history remain unproved. Typed forecast dependencies and scenarios remain
+implementation gaps. [STATUS](docs/STATUS.md) retains passing checks, earlier
+failures, cost comparisons and the exact limits of each result.
 
 ## Documentation
 
@@ -47,6 +50,12 @@ npm ci
 npm run dev
 ~~~
 
+`npm ci` prepares the retained Doppler model and DuckDB worker assets; it needs
+Node/npm and `tar`. No model download account or signing key is required. Run
+`npm run prepare:rooms` to verify/reconstruct those generated assets. The bundled
+local qualification release expires on 2026-10-05 and requires a maintained
+signed release update before further execution.
+
 Existing validation commands:
 
 ~~~sh
@@ -57,8 +66,20 @@ npm run test:e2e
 ~~~
 
 Use scoped tests while developing a boundary. Passing a mocked suite is not a
-browser-network result. The current baseline failures are recorded rather than
-hidden by these instructions.
+browser-network result. The build writes `dist/room-build.json`, binding its
+source and output inventories; qualification reports retain that build identity.
+
+For the complete UI journey, keep `npm run preview -- --port 5185` running after
+a build, then run `npm run qualify:rooms:jobs:adverse`. This checks actual Doppler
+execution, peer recovery, source updates, signed-result disagreement and missing
+result cancellation. Reports and exports go under `artifacts/forecast-rooms/`.
+The smaller `qualify:rooms`, `qualify:rooms:collaboration` and `qualify:rooms:jobs`
+commands isolate parts of that journey.
+
+The custody fault harness imports source modules from a dev server on port 5184:
+`npm run qualify:rooms:peers -- <complete-room-export.json>`. It retains corrupted
+bytes and tests recovery after a serving peer disappears. These are local
+qualification commands, not deployment or independent adoption evidence.
 
 The development script starts Vite. Existing application entry points are under
 [apps](apps/); source is under [src](src/), with DuckDB isolated in workers.

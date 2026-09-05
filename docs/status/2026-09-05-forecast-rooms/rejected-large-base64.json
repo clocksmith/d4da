@@ -1,0 +1,14 @@
+{
+  "schema": "d4da.room-peer-qualification/v1",
+  "startedAt": "2026-09-05T18:42:14.893Z",
+  "status": "failed",
+  "checks": [],
+  "failures": [],
+  "topology": "Three isolated Chrome contexts under one operator on one machine; real WebRTC mesh channels; manually exchanged SDP; STUN configured, no TURN configured",
+  "dataOrigin": "disabled for receiver",
+  "modelOrigin": "disabled for all peers after seed import",
+  "roomId": "72a05c64-7024-4f2a-9019-1f48f7a63fe5",
+  "root": "sha256:de542f455f33ee48e3774ef7dba7749a9e357abde9480f4c17e53b4e6a10c536",
+  "failure": "page.evaluate: RangeError: Maximum call stack size exceeded\n    at RegExp.test (<anonymous>)\n    at fromBase64 (http://127.0.0.1:5184/src/lib/signed-record.ts:49:104)\n    at RoomService.import (http://127.0.0.1:5184/src/rooms/room.ts:334:21)\n    at async eval (eval at evaluate (:290:30), <anonymous>:8:19)\n    at async <anonymous>:316:30\n    at /Users/xyz/deco/d4da/scripts/qualify-room-peers.mjs:27:16",
+  "completedAt": "2026-09-05T18:42:16.464Z"
+}

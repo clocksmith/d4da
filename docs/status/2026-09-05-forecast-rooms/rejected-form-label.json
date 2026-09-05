@@ -1,0 +1,14 @@
+{
+  "schema": "d4da.room-collaboration-qualification/v1",
+  "startedAt": "2026-09-05T19:33:48.775Z",
+  "status": "failed",
+  "checks": [
+    "Shipped UI creates a permitted synthetic room and runs four models, including the real signed Doppler Pack",
+    "Origin-disabled recovery uses the invitation UI, two actual peer connections, and durable receipts from both provider keys"
+  ],
+  "failures": [],
+  "topology": "Three isolated Chrome contexts on one machine, one operator, actual WebRTC channels, manual SDP exchange through the shipped UI",
+  "input": "Synthetic daily signal; this test establishes application composition, not financial forecasting skill or independent adoption",
+  "failure": "locator.selectOption: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByLabel('Destination', { exact: true })\u001b[22m\n\n    at /Users/xyz/deco/d4da/scripts/qualify-room-collaboration.mjs:82:58",
+  "completedAt": "2026-09-05T19:36:07.885Z"
+}

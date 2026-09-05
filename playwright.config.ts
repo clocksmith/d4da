@@ -11,7 +11,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: 1, // Single worker for P2P tests
-  reporter: 'html',
+  reporter: [['html'], ['./scripts/e2e-reporter.ts']],
+  // Keep Playwright's .last-run.json, traces and attachments inside a distinct attempt.
+  outputDir: `artifacts/e2e-output/${new Date().toISOString().replaceAll(':', '-')}-${process.pid}`,
 
   use: {
     baseURL: 'http://127.0.0.1:5173',

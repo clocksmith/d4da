@@ -1,0 +1,25 @@
+{
+  "schema": "d4da.room-collaboration-qualification/v1",
+  "startedAt": "2026-09-05T19:59:36.920Z",
+  "status": "failed",
+  "checks": [
+    "Shipped UI creates a permitted synthetic room and runs four models, including the real signed Doppler Pack",
+    "Origin-disabled recovery uses the invitation UI, two actual peer connections, and durable receipts from both provider keys",
+    "A later source observation triggers a new comparison while the original run remains byte-equivalent",
+    "An explicit retrospective outcome review is retained and synchronized to the other participant"
+  ],
+  "failures": [],
+  "topology": "Three isolated Chrome contexts on one machine, one operator, actual WebRTC channels, manual SDP exchange through the shipped UI",
+  "input": "Synthetic daily signal; this test establishes application composition, not financial forecasting skill or independent adoption",
+  "records": {
+    "roomRoot": "sha256:4a38928a95b14a9ce8b0bf22faf0f6cfd3b019033a9c2b20796270e70de47b1c",
+    "versions": 2,
+    "runs": 7,
+    "results": 7,
+    "reviews": 1,
+    "transfers": 69,
+    "seedHash": "3204484b0105b8fc1b0f5e8c3f6ea35c67fe7b78956b434c4bf773d831dab1ce"
+  },
+  "failure": "locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Send the connection reply to the room host.') to be visible\u001b[22m\n\n    at connect (/Users/xyz/deco/d4da/scripts/qualify-room-collaboration.mjs:29:93)\n    at async file:///Users/xyz/deco/d4da/scripts/qualify-room-collaboration.mjs:125:5",
+  "completedAt": "2026-09-05T20:01:57.973Z"
+}

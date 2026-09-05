@@ -1,24 +1,26 @@
 import { DatabaseService } from '../lib/db';
 import { BiTemporalPoint } from '../lib/types';
 import type { BenchmarkResult } from './opfs-throughput';
+import { BENCHMARK_INPUTS, benchmarkRandom } from './inputs';
 
 export async function runJoinBenchmark(): Promise<BenchmarkResult> {
   const db = new DatabaseService();
   await db.init();
 
-  const COUNT = 100_000;
-  const now = Date.now();
+  const COUNT = BENCHMARK_INPUTS.joinRowsPerSide;
+  const now = BENCHMARK_INPUTS.epochMs;
+  const random = benchmarkRandom(BENCHMARK_INPUTS.joinSeed);
 
   const pointsA: BiTemporalPoint[] = Array.from({ length: COUNT }, (_, i) => ({
     eventTime: now - i * 1000,
     ingestTime: now,
-    value: Math.random(),
+    value: random(),
   }));
 
   const pointsB: BiTemporalPoint[] = Array.from({ length: COUNT }, (_, i) => ({
-    eventTime: now - i * 1000 + Math.floor(Math.random() * 500),
+    eventTime: now - i * 1000 + Math.floor(random() * 500),
     ingestTime: now,
-    value: Math.random(),
+    value: random(),
   }));
 
   await db.insertPoints(pointsA, 'bench_join_a');

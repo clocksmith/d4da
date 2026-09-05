@@ -1,0 +1,10 @@
+
+ RUN  v4.1.0 /Users/xyz/deco/d4da
+
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  16:07:08
+   Duration  677ms (transform 776ms, setup 0ms, import 753ms, tests 342ms, environment 0ms)
+

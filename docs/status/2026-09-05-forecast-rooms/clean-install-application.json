@@ -1,0 +1,44 @@
+{
+  "schema": "d4da.room-browser-qualification/v1",
+  "startedAt": "2026-09-05T20:13:19.429Z",
+  "status": "passed",
+  "code": {
+    "commit": "6e23118316eee0bccc0e44cb5572408c31a4b9c3",
+    "dirtyFiles": [
+      "M ../../../package.json",
+      " M ../../../scripts/prepare-doppler-room.mjs",
+      " M ../../../scripts/qualify-room-collaboration.mjs",
+      " M ../../../src/app/rooms/RoomJobControls.tsx",
+      " M ../../../src/rooms/__tests__/rooms.test.ts",
+      " M ../../../src/rooms/custody.ts",
+      " M ../../../src/rooms/forecast-history.ts",
+      " M ../../../src/rooms/forecast.ts",
+      " M ../../../src/rooms/jobs.ts",
+      " M ../../../src/rooms/peers.ts",
+      " M ../../../src/rooms/portable.ts",
+      " M ../../../src/rooms/room.ts",
+      " M ../../../src/rooms/types.ts",
+      " M ../../../vite.config.mts",
+      "?? ../../../scripts/prepare-room-assets.mjs",
+      "?? ../../../vendor/chronos-bolt-tiny-doppler-cf4662edcb76.tgz",
+      "?? ../../../vendor/forecast-model.json"
+    ]
+  },
+  "packageSha256": "8ad6a4e742d1a701f67b1bf9a8a6e12c393ce05b5d9224bde365fcdae20142dd",
+  "checks": [
+    "Real bundled EIA history accepted",
+    "Three baselines and actual signed Doppler Pack executed in application worker",
+    "Reload and repeat execution with the model origin disabled",
+    "Complete portable export retained"
+  ],
+  "console": [],
+  "results": "Model\tNext period\tMedian\t10–90% interval\tExecution\nLast value\t2026-09-04\t30.00\t-25.00 to 78.70\tlocal · 0 ms\nSeasonal naive\t2026-09-04\t70.00\t12.20 to 127.80\tlocal · 0 ms\nSeasonal regression\t2026-09-04\t58.65\t18.58 to 95.74\tlocal · 2 ms\nChronos-Bolt · Doppler\t2026-09-04\t58.74\t19.81 to 97.61\tlocal · 71 ms",
+  "adapter": {
+    "vendor": "apple",
+    "architecture": "metal-3",
+    "device": "",
+    "description": ""
+  },
+  "exportBytes": 51126034,
+  "completedAt": "2026-09-05T20:13:27.361Z"
+}

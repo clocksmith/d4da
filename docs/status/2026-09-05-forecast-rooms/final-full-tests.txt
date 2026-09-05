@@ -1,0 +1,14 @@
+
+> d4da-app@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.0 /Users/xyz/deco/d4da
+
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+
+ Test Files  80 passed (80)
+      Tests  2778 passed | 7 skipped (2785)
+   Start at  17:18:36
+   Duration  4.93s (transform 6.86s, setup 0ms, import 12.03s, tests 13.97s, environment 4ms)
+

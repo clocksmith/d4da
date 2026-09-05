@@ -2,6 +2,7 @@ import { runOpfsBenchmark } from './opfs-throughput';
 import { runPersistenceBenchmark } from './opfs-persistence';
 import { runJoinBenchmark } from './duckdb-join';
 import { runCanvasBenchmark } from './canvas-fps';
+import { BENCHMARK_INPUTS } from './inputs';
 import {
   compareAllToBaselines,
   formatComparisonResults,
@@ -40,6 +41,8 @@ interface BenchmarkResultJSON {
  * Complete benchmark run output for CI
  */
 interface BenchmarkRunOutput {
+  inputs: typeof BENCHMARK_INPUTS;
+  environment: { userAgent: string; hardwareConcurrency: number; crossOriginIsolated: boolean };
   timestamp: string;
   allPassed: boolean;
   baselineAllPassed: boolean;
@@ -165,6 +168,9 @@ async function main() {
 
   // Build JSON output for CI
   const jsonOutput: BenchmarkRunOutput = {
+    inputs: BENCHMARK_INPUTS,
+    environment: { userAgent: navigator.userAgent, hardwareConcurrency: navigator.hardwareConcurrency,
+      crossOriginIsolated: globalThis.crossOriginIsolated },
     timestamp: new Date().toISOString(),
     allPassed: results.every(r => r.success),
     baselineAllPassed: baselineResults.allPassed,

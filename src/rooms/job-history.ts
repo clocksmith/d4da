@@ -1,6 +1,6 @@
 import { verifyForecastEpisode, hashDopplerEvidence, type ForecastIntent } from '@reploid/poolday-forecast';
 import { canonicalize, digestRecord, verifyRecord } from '../lib/signed-record';
-import { allowed, currentPolicy, rightsAllow } from './policy';
+import { allowed, authorityAt, currentPolicy, rightsAllow } from './policy';
 import { pooldayModelFromArtifacts, pooldayRequest } from './poolday-model';
 import { RUN_SCHEMA, type RoomState } from './types';
 import { validateRun } from './forecast';
@@ -13,7 +13,7 @@ export async function requireJobDomain(state: RoomState, intent: ForecastIntent,
       !await verifyRecord(run, RUN_SCHEMA, intent.fromPeerId) || run.payload.snapshotHash !== domain.snapshotHash ||
       run.payload.policyHash !== domain.policyHash || run.payload.model !== 'chronos-bolt-tiny') throw new Error('Peer job does not bind an authorized retained run');
   await validateRun(run.payload);
-  const authority = { ...state, policies: state.policies.slice(0, index + 1) };
+  const authority = authorityAt(state, now, domain.policyHash);
   const policy = currentPolicy(authority);
   if ((live && currentPolicy(state).recordHash !== domain.policyHash) || policy.payload.visibility !== 'public' ||
       intent.body.policy.maxJobMs > policy.payload.maxJobMs || !allowed(authority, intent.fromPeerId, 'contribute', now) ||
@@ -59,4 +59,9 @@ export async function verifyPeerResult(state: RoomState, result: RoomState['resu
       canonicalize(payload.output) !== canonicalize(episode.executions[0].receipt.forecast.output) ||
       canonicalize(payload.modelReceipt) !== canonicalize(episode.executions[0].receipt.forecast.executionReceipt) ||
       payload.costs.replicas !== episode.executions.length) throw new Error('Room result differs from its accepted original Poolday records');
+  for (const key of ['preparationMs', 'inputBytes', 'outputBytes', 'modelBytes'] as const) {
+    if (payload.costs[key] !== episode.executions.reduce((sum, execution) => sum + execution.receipt.forecast.costs[key], 0)) {
+      throw new Error('Aggregate peer costs differ from retained provider receipts: ' + key);
+    }
+  }
 }

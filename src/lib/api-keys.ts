@@ -74,6 +74,10 @@ export function getApiKey(provider: ApiKeyProvider): string | null {
   return val && val.trim() ? val.trim() : null;
 }
 
+export function isApiKeyProvider(provider: string): provider is ApiKeyProvider {
+  return Object.hasOwn(API_KEY_DEFS, provider);
+}
+
 export function setApiKey(provider: ApiKeyProvider, key: string): void {
   const keys = loadKeys();
   const trimmed = key.trim();

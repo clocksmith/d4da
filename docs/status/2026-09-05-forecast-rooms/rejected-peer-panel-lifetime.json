@@ -1,0 +1,13 @@
+{
+  "schema": "d4da.room-collaboration-qualification/v1",
+  "startedAt": "2026-09-05T19:23:35.922Z",
+  "status": "failed",
+  "checks": [
+    "Shipped UI creates a permitted synthetic room and runs four models, including the real signed Doppler Pack"
+  ],
+  "failures": [],
+  "topology": "Three isolated Chrome contexts on one machine, one operator, actual WebRTC channels, manual SDP exchange through the shipped UI",
+  "input": "Synthetic daily signal; this test establishes application composition, not financial forecasting skill or independent adoption",
+  "failure": "locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Send the connection reply to the room host.') to be visible\u001b[22m\n\n    at /Users/xyz/deco/d4da/scripts/qualify-room-collaboration.mjs:59:95",
+  "completedAt": "2026-09-05T19:25:43.717Z"
+}

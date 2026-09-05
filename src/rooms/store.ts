@@ -1,10 +1,12 @@
 import { canonicalize, digestBytes } from '../lib/signed-record';
 import type { RoomState } from './types';
 
+export interface RoomCommitOptions { requireAbsent?: boolean; signal?: AbortSignal }
+
 export interface RoomStore {
   load(id: string): Promise<RoomState | null>;
   list(): Promise<RoomState[]>;
-  commit(state: RoomState, artifacts?: Map<string, Uint8Array>, options?: { requireAbsent?: boolean }): Promise<void>;
+  commit(state: RoomState, artifacts?: Map<string, Uint8Array>, options?: RoomCommitOptions): Promise<void>;
   getBytes(hash: string): Promise<Uint8Array | null>;
   putBytes(hash: string, bytes: Uint8Array): Promise<void>;
 }
@@ -14,10 +16,11 @@ export class MemoryRoomStore implements RoomStore {
   private bytes = new Map<string, Uint8Array>();
   async load(id: string) { return structuredClone(this.rooms.get(id) ?? null); }
   async list() { return structuredClone([...this.rooms.values()]); }
-  async commit(state: RoomState, artifacts = new Map<string, Uint8Array>(), options: { requireAbsent?: boolean } = {}) {
+  async commit(state: RoomState, artifacts = new Map<string, Uint8Array>(), options: RoomCommitOptions = {}) {
     state = structuredClone(state);
     artifacts = new Map([...artifacts].map(([hash, bytes]) => [hash, new Uint8Array(bytes)]));
     for (const [hash, bytes] of artifacts) if (await digestBytes(bytes) !== hash) throw new Error('Artifact digest mismatch');
+    options.signal?.throwIfAborted();
     if (options.requireAbsent && this.rooms.has(state.room.payload.id)) throw new Error('Room already exists');
     for (const [hash, bytes] of artifacts) this.bytes.set(hash, new Uint8Array(bytes));
     this.rooms.set(state.room.payload.id, structuredClone(state));
@@ -56,20 +59,24 @@ export class IndexedRoomStore implements RoomStore {
   async load(id: string) { return await this.read<RoomState | undefined>('rooms', id) ?? null; }
   async list() { return this.read<RoomState[]>('rooms'); }
   async getBytes(hash: string) { return await this.read<Uint8Array | undefined>('artifacts', hash) ?? null; }
-  async commit(state: RoomState, artifacts = new Map<string, Uint8Array>(), options: { requireAbsent?: boolean } = {}) {
+  async commit(state: RoomState, artifacts = new Map<string, Uint8Array>(), options: RoomCommitOptions = {}) {
     state = structuredClone(state);
     artifacts = new Map([...artifacts].map(([hash, bytes]) => [hash, new Uint8Array(bytes)]));
     for (const [hash, bytes] of artifacts) if (await digestBytes(bytes) !== hash) throw new Error('Artifact digest mismatch');
     if (canonicalize(state).length > 32 * 1024 * 1024) throw new Error('Room metadata limit exceeded; export/archive history');
     const db = await this.connection;
+    options.signal?.throwIfAborted();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(['rooms', 'artifacts'], 'readwrite');
+      const cancel = () => tx.abort();
+      options.signal?.addEventListener('abort', cancel, { once: true });
+      const cleanup = () => options.signal?.removeEventListener('abort', cancel);
       const rooms = tx.objectStore('rooms');
       if (options.requireAbsent) rooms.add(state, state.room.payload.id);
       else rooms.put(state, state.room.payload.id);
       for (const [hash, bytes] of artifacts) tx.objectStore('artifacts').put(bytes, hash);
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error ?? new Error('Room commit aborted'));
+      tx.oncomplete = () => { cleanup(); resolve(); };
+      tx.onabort = () => { cleanup(); reject(options.signal?.reason ?? tx.error ?? new Error('Room commit aborted')); };
     });
   }
   async putBytes(hash: string, bytes: Uint8Array) {
