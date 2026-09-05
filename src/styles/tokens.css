@@ -4,6 +4,12 @@
  */
 
 :root {
+  --d4-z-system-scrim: 900;
+  --d4-z-system-panel: 901;
+  --d4-system-scrim: rgba(0, 0, 0, 0.5);
+  --d4-system-panel-shadow: -4px 0 24px rgba(0, 0, 0, 0.3);
+  --d4-system-panel-width: min(520px, 90vw);
+  --d4-system-panel-transition: transform 0.25s ease;
   /* ==========================================================================
      Colors - Primary
      ========================================================================== */
@@ -155,4 +161,20 @@
   --d4-z-sticky: 200;
   --d4-z-tooltip: 500;
   --d4-z-modal: 1000;
+  /*Literal paint values used by controls and artwork. Keep these separate from theme roles so extraction does not change dark-mode or illustration colors.
+ */
+  --d4-paint-rgba-218-249-2-0-08: rgba(218, 249, 2, 0.08);
+  --d4-paint-rgba-218-249-2-0-18: rgba(218, 249, 2, 0.18);
+  --d4-paint-rgba-74-158-255-0-1: rgba(74, 158, 255, 0.1);
+  --d4-paint-rgba-255-215-0-0-1: rgba(255, 215, 0, 0.1);
+  --d4-paint-rgba-0-0-0-0-5: rgba(0, 0, 0, 0.5);
+  --d4-paint-hex-00ff41: #00ff41;
+  --d4-paint-rgba-0-255-65-0-1: rgba(0, 255, 65, 0.1);
+  --d4-paint-rgba-0-0-0-0-3: rgba(0, 0, 0, 0.3);
+  --d4-paint-rgba-0-0-0-0-4: rgba(0, 0, 0, 0.4);
+  --d4-paint-hex-000: #000;
+  --d4-paint-hex-999: #999;
+  --d4-paint-hex-0f2f0f: #0f2f0f;
+  --d4-paint-hex-2f0f0f: #2f0f0f;
+  --d4-paint-hex-ff6666: #ff6666;
 }

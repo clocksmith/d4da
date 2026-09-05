@@ -86,8 +86,8 @@ const LICENSE_LABELS: Record<string, string> = {
 const styles = {
   container: {
     padding: '16px',
-    background: '#0a0a0a',
-    color: '#ccc',
+    background: 'var(--d4-bg-base)',
+    color: 'var(--d4-text-secondary)',
     fontFamily: 'monospace',
     minHeight: '400px',
   },
@@ -96,7 +96,7 @@ const styles = {
   },
   title: {
     margin: '0 0 8px 0',
-    color: '#fff',
+    color: 'var(--d4-text-primary)',
     fontSize: '18px',
   },
   searchRow: {
@@ -107,19 +107,19 @@ const styles = {
   searchInput: {
     flex: 1,
     padding: '8px 12px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
+    background: 'var(--d4-bg-elevated)',
+    border: '1px solid var(--d4-border-default)',
     borderRadius: '4px',
-    color: '#fff',
+    color: 'var(--d4-text-primary)',
     fontSize: '14px',
     outline: 'none',
   },
   searchButton: {
     padding: '8px 16px',
-    background: '#00ff41',
+    background: 'var(--d4-paint-hex-00ff41)',
     border: 'none',
     borderRadius: '4px',
-    color: '#000',
+    color: 'var(--d4-paint-hex-000)',
     fontSize: '14px',
     cursor: 'pointer',
     fontWeight: 'bold',
@@ -137,28 +137,28 @@ const styles = {
   },
   filterLabel: {
     fontSize: '12px',
-    color: '#888',
+    color: 'var(--d4-text-muted)',
   },
   filterSelect: {
     padding: '4px 8px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
+    background: 'var(--d4-bg-elevated)',
+    border: '1px solid var(--d4-border-default)',
     borderRadius: '4px',
-    color: '#ccc',
+    color: 'var(--d4-text-secondary)',
     fontSize: '12px',
   },
   tagInput: {
     padding: '4px 8px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
+    background: 'var(--d4-bg-elevated)',
+    border: '1px solid var(--d4-border-default)',
     borderRadius: '4px',
-    color: '#ccc',
+    color: 'var(--d4-text-secondary)',
     fontSize: '12px',
     width: '120px',
   },
   resultsInfo: {
     fontSize: '12px',
-    color: '#666',
+    color: 'var(--d4-text-dim)',
     marginBottom: '12px',
   },
   feedGrid: {
@@ -167,15 +167,15 @@ const styles = {
     gap: '12px',
   },
   feedCard: {
-    background: '#1a1a1a',
-    border: '1px solid #333',
+    background: 'var(--d4-bg-elevated)',
+    border: '1px solid var(--d4-border-default)',
     borderRadius: '6px',
     padding: '12px',
     cursor: 'pointer',
     transition: 'border-color 0.2s, transform 0.1s',
   },
   feedCardHover: {
-    borderColor: '#00ff41',
+    borderColor: 'var(--d4-paint-hex-00ff41)',
     transform: 'translateY(-2px)',
   },
   feedHeader: {
@@ -187,7 +187,7 @@ const styles = {
   feedName: {
     margin: 0,
     fontSize: '14px',
-    color: '#fff',
+    color: 'var(--d4-text-primary)',
     fontWeight: 'bold',
   },
   feedBadge: {
@@ -196,7 +196,7 @@ const styles = {
   },
   feedDescription: {
     fontSize: '12px',
-    color: '#888',
+    color: 'var(--d4-text-muted)',
     marginBottom: '8px',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -209,7 +209,7 @@ const styles = {
     flexWrap: 'wrap' as const,
     gap: '8px',
     fontSize: '11px',
-    color: '#666',
+    color: 'var(--d4-text-dim)',
   },
   feedMetaItem: {
     display: 'flex',
@@ -230,10 +230,10 @@ const styles = {
   },
   feedTag: {
     padding: '2px 6px',
-    background: '#252525',
+    background: 'var(--d4-bg-hover)',
     borderRadius: '3px',
     fontSize: '10px',
-    color: '#999',
+    color: 'var(--d4-paint-hex-999)',
   },
   feedPrice: {
     marginTop: '8px',
@@ -241,10 +241,10 @@ const styles = {
     fontWeight: 'bold',
   },
   freePrice: {
-    color: '#00ff41',
+    color: 'var(--d4-paint-hex-00ff41)',
   },
   paidPrice: {
-    color: '#ffd700',
+    color: 'var(--d4-color-gold)',
   },
   pagination: {
     display: 'flex',
@@ -254,10 +254,10 @@ const styles = {
   },
   pageButton: {
     padding: '6px 12px',
-    background: '#1a1a1a',
-    border: '1px solid #333',
+    background: 'var(--d4-bg-elevated)',
+    border: '1px solid var(--d4-border-default)',
     borderRadius: '4px',
-    color: '#ccc',
+    color: 'var(--d4-text-secondary)',
     cursor: 'pointer',
     fontSize: '12px',
   },
@@ -268,12 +268,12 @@ const styles = {
   emptyState: {
     textAlign: 'center' as const,
     padding: '40px',
-    color: '#666',
+    color: 'var(--d4-text-dim)',
   },
   loading: {
     textAlign: 'center' as const,
     padding: '40px',
-    color: '#888',
+    color: 'var(--d4-text-muted)',
   },
 };
 
@@ -321,8 +321,8 @@ const FeedCard: FunctionComponent<FeedCardProps> = ({ feed, onClick }) => {
         <span
           style={{
             ...styles.licenseBadge,
-            background: allowed ? '#0f2f0f' : '#2f0f0f',
-            color: allowed ? '#00ff41' : '#ff6666',
+            background: allowed ? 'var(--d4-paint-hex-0f2f0f)' : 'var(--d4-paint-hex-2f0f0f)',
+            color: allowed ? 'var(--d4-paint-hex-00ff41)' : 'var(--d4-paint-hex-ff6666)',
           }}
           title={feed.license?.url ?? 'License information'}
         >
@@ -690,7 +690,7 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
 
       {/* Error State */}
       {error && (
-        <div style={{ ...styles.emptyState, color: '#ff4444' }}>
+        <div style={{ ...styles.emptyState, color: 'var(--d4-color-error)' }}>
           ☒ {error}
         </div>
       )}
@@ -735,7 +735,7 @@ export const CatalogBrowser: FunctionComponent<CatalogBrowserProps> = ({
               >
                 Prev
               </button>
-              <span style={{ color: '#666', fontSize: '12px', alignSelf: 'center' }}>
+              <span style={{ color: 'var(--d4-text-dim)', fontSize: '12px', alignSelf: 'center' }}>
                 Page {page + 1} of {totalPages}
               </span>
               <button

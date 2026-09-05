@@ -51,29 +51,29 @@ const LEVEL_CONFIG: Record<VerificationLevel, {
   unverified: {
     symbol: '○',
     label: 'Unverified',
-    color: '#666',
-    bgColor: '#1a1a1a',
+    color: 'var(--d4-text-dim)',
+    bgColor: 'var(--d4-bg-elevated)',
     description: 'This feed has not been verified. Data authenticity is unconfirmed.',
   },
   source_verified: {
     symbol: '◐',
     label: 'Source Verified',
-    color: '#4a9eff',
-    bgColor: 'rgba(74, 158, 255, 0.1)',
+    color: 'var(--d4-color-info)',
+    bgColor: 'var(--d4-paint-rgba-74-158-255-0-1)',
     description: 'Data hash matches the original source. Fetched and verified.',
   },
   community_confirmed: {
     symbol: '◑',
     label: 'Community Confirmed',
-    color: '#00ff41',
-    bgColor: 'rgba(0, 255, 65, 0.1)',
+    color: 'var(--d4-paint-hex-00ff41)',
+    bgColor: 'var(--d4-paint-rgba-0-255-65-0-1)',
     description: 'Multiple independent attesters have confirmed this data.',
   },
   stake_backed: {
     symbol: '●',
     label: 'Stake Backed',
-    color: '#ffd700',
-    bgColor: 'rgba(255, 215, 0, 0.1)',
+    color: 'var(--d4-color-gold)',
+    bgColor: 'var(--d4-paint-rgba-255-215-0-0-1)',
     description: 'Contributor has staked tokens backing data quality.',
   },
 };
@@ -82,9 +82,9 @@ const LEVEL_CONFIG: Record<VerificationLevel, {
  * Get distribution badge color based on peer count.
  */
 function getDistributionColor(peerCount: number): string {
-  if (peerCount === 0) return '#666';     // Gray - not distributed
-  if (peerCount < 3) return '#ffd700';    // Yellow - few peers
-  return '#00ff41';                        // Green - well distributed
+  if (peerCount === 0) return 'var(--d4-text-dim)';     // Gray - not distributed
+  if (peerCount < 3) return 'var(--d4-color-gold)';    // Yellow - few peers
+  return 'var(--d4-paint-hex-00ff41)';                        // Green - well distributed
 }
 
 /**
@@ -139,21 +139,21 @@ const styles = {
   },
   badgeHover: {
     transform: 'scale(1.02)',
-    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)',
+    boxShadow: '0 2px 8px var(--d4-paint-rgba-0-0-0-0-3)',
   },
   tooltip: {
     position: 'absolute' as const,
     bottom: 'calc(100% + 8px)',
     left: '50%',
     transform: 'translateX(-50%)',
-    background: '#1a1a1a',
-    border: '1px solid #333',
+    background: 'var(--d4-bg-elevated)',
+    border: '1px solid var(--d4-border-default)',
     borderRadius: '6px',
     padding: '12px',
     minWidth: '250px',
     maxWidth: '320px',
     zIndex: 1000,
-    boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
+    boxShadow: '0 4px 16px var(--d4-paint-rgba-0-0-0-0-4)',
   },
   tooltipArrow: {
     position: 'absolute' as const,
@@ -162,7 +162,7 @@ const styles = {
     transform: 'translateX(-50%) rotate(45deg)',
     width: '10px',
     height: '10px',
-    background: '#1a1a1a',
+    background: 'var(--d4-bg-elevated)',
     borderRight: '1px solid #333',
     borderBottom: '1px solid #333',
   },
@@ -177,12 +177,12 @@ const styles = {
   tooltipTitle: {
     fontSize: '14px',
     fontWeight: 'bold',
-    color: '#fff',
+    color: 'var(--d4-text-primary)',
     margin: 0,
   },
   tooltipDescription: {
     fontSize: '12px',
-    color: '#888',
+    color: 'var(--d4-text-muted)',
     lineHeight: '1.4',
     marginBottom: '12px',
   },
@@ -197,10 +197,10 @@ const styles = {
     fontSize: '11px',
   },
   tooltipStatLabel: {
-    color: '#666',
+    color: 'var(--d4-text-dim)',
   },
   tooltipStatValue: {
-    color: '#ccc',
+    color: 'var(--d4-text-secondary)',
     fontWeight: 'bold',
   },
   licenseBadge: {
@@ -219,10 +219,10 @@ const styles = {
     flex: 1,
     height: '4px',
     borderRadius: '2px',
-    background: '#333',
+    background: 'var(--d4-border-default)',
   },
   progressStepActive: {
-    background: '#00ff41',
+    background: 'var(--d4-paint-hex-00ff41)',
   },
 };
 
@@ -312,7 +312,7 @@ const TooltipContent: FunctionComponent<TooltipContentProps> = ({
         {stakeAmount !== undefined && (
           <div style={styles.tooltipStat}>
             <span style={styles.tooltipStatLabel}>Stake Amount:</span>
-            <span style={{ ...styles.tooltipStatValue, color: '#ffd700' }}>
+            <span style={{ ...styles.tooltipStatValue, color: 'var(--d4-color-gold)' }}>
               {formatStake(stakeAmount)} tokens
             </span>
           </div>
@@ -334,8 +334,8 @@ const TooltipContent: FunctionComponent<TooltipContentProps> = ({
               style={{
                 ...styles.tooltipStatValue,
                 ...styles.licenseBadge,
-                background: license.redistributionAllowed ? 'rgba(0, 255, 65, 0.1)' : 'rgba(255, 68, 68, 0.1)',
-                color: license.redistributionAllowed ? '#00ff41' : '#ff4444',
+                background: license.redistributionAllowed ? 'var(--d4-paint-rgba-0-255-65-0-1)' : 'var(--d4-color-error-bg)',
+                color: license.redistributionAllowed ? 'var(--d4-paint-hex-00ff41)' : 'var(--d4-color-error)',
               }}
               title={license.url ?? 'License information'}
             >
@@ -362,7 +362,7 @@ const TooltipContent: FunctionComponent<TooltipContentProps> = ({
             style={{
               ...styles.progressStep,
               ...(idx <= levelIndex ? styles.progressStepActive : {}),
-              background: idx <= levelIndex ? LEVEL_CONFIG[lvl as VerificationLevel].color : '#333',
+              background: idx <= levelIndex ? LEVEL_CONFIG[lvl as VerificationLevel].color : 'var(--d4-border-default)',
             }}
           />
         ))}
@@ -563,7 +563,7 @@ export const VerificationProgress: FunctionComponent<VerificationProgressProps> 
             <span
               style={{
                 fontSize: isCurrent ? '16px' : '12px',
-                color: isActive ? config.color : '#333',
+                color: isActive ? config.color : 'var(--d4-border-default)',
                 transition: 'color 0.2s, font-size 0.2s',
               }}
               title={config.label}
@@ -574,7 +574,7 @@ export const VerificationProgress: FunctionComponent<VerificationProgressProps> 
               <span
                 style={{
                   fontSize: '9px',
-                  color: isActive ? config.color : '#444',
+                  color: isActive ? config.color : 'var(--d4-border-strong)',
                   whiteSpace: 'nowrap',
                 }}
               >

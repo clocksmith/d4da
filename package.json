@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "test": "vitest run",
+    "test:design": "node --test tests/design-system.contract.mjs",
     "test:watch": "vitest",
     "dev": "vite",
     "build": "vite build",

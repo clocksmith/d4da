@@ -216,10 +216,10 @@ a:hover {
 /* Loading chip animation - pulsing background */
 @keyframes d4-loading-bg {
   0%, 100% {
-    background-color: rgba(218, 249, 2, 0.08);
+    background-color: var(--d4-paint-rgba-218-249-2-0-08);
   }
   50% {
-    background-color: rgba(218, 249, 2, 0.18);
+    background-color: var(--d4-paint-rgba-218-249-2-0-18);
   }
 }
 

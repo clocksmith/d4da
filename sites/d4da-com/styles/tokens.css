@@ -1,0 +1,74 @@
+/* World palette, typography, and explicit page theme overrides. */
+:root {
+  color-scheme: dark;
+  --bg: #07080d;
+  --bg-veil: rgba(7, 8, 13, 0.68);
+  --bg-panel: rgba(8, 10, 17, 0.54);
+  --bg-panel-strong: rgba(10, 12, 20, 0.82);
+  --fg: #f3f4f8;
+  --fg-dim: rgba(243, 244, 248, 0.7);
+  --fg-muted: rgba(243, 244, 248, 0.48);
+  --line: rgba(243, 244, 248, 0.18);
+  --line-strong: rgba(243, 244, 248, 0.32);
+  --accent: #b8c5ff;
+  --accent-soft: rgba(184, 197, 255, 0.18);
+  --accent-secondary: #eef2ff;
+  --shadow: 0 32px 80px rgba(0, 0, 0, 0.35);
+  --hero-dip-x: 0px;
+  --hero-dip-y: 0px;
+  --hero-dip-x-soft: 0px;
+  --hero-dip-y-soft: 0px;
+  --hero-dip-x-reverse: 0px;
+  --hero-dip-y-reverse: 0px;
+  --panel-blur: 18px;
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  --font-ui: "SF Mono", "IBM Plex Mono", "Roboto Mono", "Menlo", monospace;
+  --font-body: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* Literal paint values used by controls and artwork. Keep these separate from theme roles so extraction does not change dark-mode or illustration colors. */
+  --world-paint-rgba-255-255-255-0-04: rgba(255, 255, 255, 0.04);
+  --world-paint-rgba-255-255-255-0-03: rgba(255, 255, 255, 0.03);
+  --world-paint-rgba-255-255-255-0-015: rgba(255, 255, 255, 0.015);
+  --world-paint-rgba-255-255-255-0-018: rgba(255, 255, 255, 0.018);
+  --world-paint-rgba-255-255-255-0-02: rgba(255, 255, 255, 0.02);
+  --world-paint-rgba-255-255-255-0-08: rgba(255, 255, 255, 0.08);
+  --world-paint-rgba-5-8-13-0-26: rgba(5, 8, 13, 0.26);
+  --world-paint-rgba-5-8-13-0-34: rgba(5, 8, 13, 0.34);
+  --world-paint-rgba-255-255-255-0-12: rgba(255, 255, 255, 0.12);
+  --world-paint-rgba-255-255-255-0-035: rgba(255, 255, 255, 0.035);
+  --world-paint-rgba-255-255-255-0-1: rgba(255, 255, 255, 0.1);
+  --world-paint-rgba-255-255-255-0-05: rgba(255, 255, 255, 0.05);
+  --world-paint-rgba-0-0-0-0-18: rgba(0, 0, 0, 0.18);
+  --world-paint-rgba-0-0-0-0-42: rgba(0, 0, 0, 0.42);
+  --world-paint-rgba-255-255-255-0-46: rgba(255, 255, 255, 0.46);
+  --world-paint-rgba-255-255-255-0-72: rgba(255, 255, 255, 0.72);
+  --world-paint-rgba-0-0-0-0-56: rgba(0, 0, 0, 0.56);
+  --world-paint-rgba-255-255-255-0-84: rgba(255, 255, 255, 0.84);
+  --world-paint-rgba-0-0-0-0-74: rgba(0, 0, 0, 0.74);
+  --world-paint-rgba-255-255-255-0-96: rgba(255, 255, 255, 0.96);
+  --world-paint-rgba-255-255-255-0-85: rgba(255, 255, 255, 0.85);
+  --world-paint-rgba-0-0-0-0-88: rgba(0, 0, 0, 0.88);
+  --world-paint-hex-fff: #fff;
+  --world-paint-rgba-214-222-255-0-10: rgba(214, 222, 255, 0.10);
+  --world-paint-rgba-255-255-255-0-045: rgba(255, 255, 255, 0.045);
+  --world-paint-rgba-255-255-255-0-20: rgba(255, 255, 255, 0.20);
+  --world-paint-hex-101116: #101116;
+  --world-paint-rgba-255-255-255-0-16: rgba(255, 255, 255, 0.16);
+  --world-paint-rgba-255-255-255-0-10: rgba(255, 255, 255, 0.10);
+  --world-paint-rgba-0-0-0-0-22: rgba(0, 0, 0, 0.22);
+  --world-paint-rgba-243-244-248-0-86: rgba(243, 244, 248, 0.86);
+  --world-paint-hex-04090a: #04090a;
+  --world-paint-hex-dffff2: #dffff2;
+  --world-paint-rgba-0-245-220-0-12: rgba(0, 245, 220, 0.12);
+  --world-paint-rgba-223-255-242-0-18: rgba(223, 255, 242, 0.18);
+  --world-paint-rgba-7-13-14-0-84: rgba(7, 13, 14, 0.84);
+}
+
+:root[data-d4-page="about"] {
+  --fg-dim: rgba(243, 244, 248, 0.72);
+  --fg-muted: rgba(243, 244, 248, 0.54);
+  --line-strong: rgba(243, 244, 248, 0.34);
+  --panel: rgba(255, 255, 255, 0.045);
+  --panel-strong: rgba(255, 255, 255, 0.075);
+  --accent: #d6deff;
+  --accent-soft: rgba(214, 222, 255, 0.14)
+}

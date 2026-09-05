@@ -171,13 +171,13 @@
 
 .d4-verification--source {
   color: var(--d4-color-info);
-  background: rgba(74, 158, 255, 0.1);
+  background: var(--d4-paint-rgba-74-158-255-0-1);
   border-color: var(--d4-color-info);
 }
 
 .d4-verification--community {
   color: var(--d4-color-gold);
-  background: rgba(255, 215, 0, 0.1);
+  background: var(--d4-paint-rgba-255-215-0-0-1);
   border-color: var(--d4-color-gold);
 }
 

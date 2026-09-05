@@ -872,7 +872,7 @@ export function MainApp() {
       {panelView && (
         <div
           aria-hidden="true"
-          style={{ position: 'fixed', inset: 0, zIndex: 900, background: 'rgba(0,0,0,0.5)' }}
+          className="d4-system-scrim"
           onClick={() => setPanelView(null)}
         />
       )}
@@ -883,22 +883,8 @@ export function MainApp() {
         aria-label="System tools"
         aria-hidden={panelView === null}
         inert={panelView === null}
-        style={{
-          position: 'fixed',
-          top: 0,
-          right: 0,
-          bottom: 0,
-          width: 'min(520px, 90vw)',
-          zIndex: 901,
-          background: 'var(--d4-bg-surface, #0f0f0f)',
-          borderLeft: '1px solid var(--d4-border-subtle)',
-          boxShadow: panelView ? '-4px 0 24px rgba(0,0,0,0.3)' : 'none',
-          transform: panelView ? 'translateX(0)' : 'translateX(100%)',
-          transition: 'transform 0.25s ease',
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
+        className="d4-system-panel"
+        data-open={panelView !== null ? 'true' : 'false'}
       >
         {/* Panel tab bar */}
         {panelView && (
