@@ -5,7 +5,7 @@ import { allowed, authorityAt, currentPolicy, requireAllowed, rightsAllow, valid
 import type { RoomStore } from './store';
 import { ROOM_SCHEMA, POLICY_SCHEMA, STREAM_SCHEMA, requireHash, requireInstant, type Acquisition,
   type InputSnapshot, type ObservationRevision, type RoomBundle, type RoomDefinition, type RoomPolicy,
-  type RoomState, type StreamDescriptor, type StreamVersion } from './types';
+  type RoomState, type StreamDescriptor, type StreamVersion, type StreamLineage } from './types';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -53,6 +53,8 @@ export async function validateVersion(state: RoomState, version: SignedRecord<St
   if (!allowed(policyState, version.issuer, 'contribute', Date.parse(v.publishedAt)) ||
       v.publishedAt < state.policies[policyIndex].payload.createdAt) throw new Error('Unauthorized stream publisher');
   validateDescriptor(v.descriptor);
+  if ((v.descriptor.kind === 'observation' && v.lineage !== undefined) ||
+      (v.descriptor.kind !== 'observation' && v.lineage?.kind !== v.descriptor.kind)) throw new Error('Missing or incompatible typed stream lineage');
   validateManifest(v.manifest, state.policies[policyIndex].payload.maxArtifactBytes);
   if (v.manifest.encoding !== 'canonical-json') throw new Error('Invalid observation encoding');
   if (!Number.isInteger(v.sequence) || v.sequence < 1) throw new Error('Invalid version sequence');
@@ -183,7 +185,8 @@ export class RoomService {
 
   async publish(id: string, descriptor: StreamDescriptor, rows: Omit<ObservationRevision, 'id' | 'supersedes'>[],
     options: { via?: Acquisition['via']; sourceArtifact?: Uint8Array; sourceReleaseLabel?: string; chunkBytes?: number;
-      correctReleaseMetadata?: boolean } = {}) {
+      correctReleaseMetadata?: boolean; lineage?: StreamLineage } = {}) {
+    const retained = new Map<string, Uint8Array>();
     return this.mutate(id, async state => {
       requireAllowed(state, this.identity.keyId, 'contribute');
       validateDescriptor(descriptor);
@@ -196,35 +199,40 @@ export class RoomService {
         const old = latest.get(row.eventTime);
         // Re-fetching unchanged observations is idempotent; a new release label
         // does not replace the original availability evidence for the same row.
-        if (old && old.value === row.value && old.quality === row.quality && (!options.correctReleaseMetadata ||
+        if (descriptor.kind === 'observation' && old && old.value === row.value && old.quality === row.quality && (!options.correctReleaseMetadata ||
             (old.sourceRelease === row.sourceRelease && old.releasePrecision === row.releasePrecision))) continue;
         const payload = { ...row, supersedes: old?.id ?? null };
         const revision = { ...payload, id: await digestRecord({ streamId: descriptor.id, ...payload }) };
         revisions.push(revision);
         latest.set(row.eventTime, revision);
       }
-      if (!revisions.length) return null;
-      validateRows(revisions);
-      const artifact = await makeArtifact(encoder.encode(canonicalize(revisions)), 'canonical-json', options.chunkBytes);
       let sourceArtifactHash: string | null = null;
       if (options.sourceArtifact) {
         const source = await makeArtifact(options.sourceArtifact);
         sourceArtifactHash = source.manifest.hash;
-        for (const [hash, bytes] of source.artifacts) artifact.artifacts.set(hash, bytes);
+        for (const [hash, bytes] of source.artifacts) retained.set(hash, bytes);
       }
+      if (!revisions.length) {
+        if (sourceArtifactHash && previous) state.acquisitions.push({ versionHash: previous.recordHash,
+          committedAt: utcNow(), receiver: this.identity.keyId, via: options.via ?? 'file', sourceArtifactHash,
+          ...(options.sourceReleaseLabel ? { sourceReleaseLabel: options.sourceReleaseLabel } : {}) });
+        return null;
+      }
+      validateRows(revisions);
+      const artifact = await makeArtifact(encoder.encode(canonicalize(revisions)), 'canonical-json', options.chunkBytes);
+      for (const [hash, bytes] of artifact.artifacts) retained.set(hash, bytes);
       const record = await signRecord(STREAM_SCHEMA, { roomId: id, policyHash: currentPolicy(state).recordHash,
         descriptor, sequence: (previous?.payload.sequence ?? 0) + 1, previous: previous?.recordHash ?? null,
         manifest: artifact.manifest, publishedAt: utcNow(), sourceArtifactHash,
-        sourceReleaseLabel: options.sourceReleaseLabel ?? null } satisfies StreamVersion, this.identity);
+        sourceReleaseLabel: options.sourceReleaseLabel ?? null,
+        ...(options.lineage ? { lineage: options.lineage } : {}) } satisfies StreamVersion, this.identity);
       await validateVersion(state, record);
+      await (await import('./typed-streams')).validateTypedVersion(state, record, revisions, this.store);
       state.versions.push(record);
       state.acquisitions.push({ versionHash: record.recordHash, committedAt: utcNow(), receiver: this.identity.keyId, via: options.via ?? 'file' });
       state.outbox.push({ id: crypto.randomUUID(), kind: 'version', hash: record.recordHash });
-      // This atomic commit includes bytes and outbox. The outer metadata commit
-      // is idempotent; no accepted version is exposed without its artifacts.
-      await this.store.commit(state, artifact.artifacts);
       return record;
-    });
+    }, { artifacts: retained });
   }
 
   async acceptVersion(id: string, record: SignedRecord<StreamVersion>): Promise<void> {
@@ -300,6 +308,7 @@ export class RoomService {
     for (const [hash, bytes] of parentArtifact.artifacts) await this.store.putBytes(hash, bytes);
     const fork = await this.create({ title: source.room.payload.title + ' (fork)', question: source.room.payload.question,
       target: source.room.payload.target, forkOf: source.room.recordHash });
+    await this.mutate(fork.room.payload.id, async state => { state.parentBundle = parentArtifact.manifest; });
     for (const descriptor of new Map(source.versions.map(v => [v.payload.descriptor.id, v.payload.descriptor])).values()) {
       if (!rightsAllow(descriptor.rights, 'share')) throw new Error('Fork requires data permission');
       for (const version of source.versions.filter(v => v.payload.descriptor.id === descriptor.id)) {
@@ -307,10 +316,10 @@ export class RoomService {
         const raw = version.payload.sourceArtifactHash ? await this.store.getBytes(version.payload.sourceArtifactHash) : null;
         await this.publish(fork.room.payload.id, descriptor, rows.map(({ id: _id, supersedes: _previous, ...row }) => row), {
           sourceArtifact: raw ?? undefined, sourceReleaseLabel: version.payload.sourceReleaseLabel ?? undefined, correctReleaseMetadata: true,
+          lineage: version.payload.lineage,
         });
       }
     }
-    await this.mutate(fork.room.payload.id, async state => { state.parentBundle = parentArtifact.manifest; });
     if (source.models?.length) {
       const { prepareDopplerModel } = await import('./model');
       await prepareDopplerModel(this, fork.room.payload.id, { origin: false });

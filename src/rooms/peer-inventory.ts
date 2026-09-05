@@ -108,7 +108,7 @@ export async function mergePeerRoom(service: RoomService, incoming: RoomState): 
     }
     if (incoming.policies.length > local.policies.length) local.policies = incoming.policies;
     const knownVersions = new Set(local.versions.map(v => v.recordHash));
-    for (const field of ['versions', 'runs', 'results', 'reviews', 'models'] as const) {
+    for (const field of ['versions', 'runs', 'results', 'reviews', 'models', 'experiments'] as const) {
       const records = new Map<string, SignedRecord<unknown>>((local[field] ?? []).map(r => [r.recordHash, r]));
       for (const record of incoming[field] ?? []) records.set(record.recordHash, record);
       Object.assign(local, { [field]: [...records.values()] });

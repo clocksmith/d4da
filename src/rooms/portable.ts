@@ -7,6 +7,7 @@ import type { ObservationRevision, RoomBundle, RoomState } from './types';
 import { validateRoomModel } from './model';
 import { validateForecastHistory } from './forecast';
 import { validateCustodyHistory } from './custody';
+import { validateTypedVersion } from './typed-streams';
 
 async function parentState(state: RoomState, store: RoomStore): Promise<RoomState | null> {
   if (!state.parentBundle) {
@@ -31,6 +32,11 @@ export async function collectPortableArtifacts(state: RoomState, store: RoomStor
     if (!rightsAllow(version.payload.descriptor.rights, 'share')) throw new Error('Export requires data redistribution permission');
     await add(version.payload.manifest.hash, await reconstruct(version.payload.manifest, store));
     if (version.payload.sourceArtifactHash) await add(version.payload.sourceArtifactHash, await store.getBytes(version.payload.sourceArtifactHash));
+  }
+  for (const acquisition of state.acquisitions) if (acquisition.sourceArtifactHash) {
+    const version = state.versions.find(version => version.recordHash === acquisition.versionHash);
+    if (!version || !rightsAllow(version.payload.descriptor.rights, 'share')) throw new Error('Unpermitted acquired source artifact');
+    await add(acquisition.sourceArtifactHash, await store.getBytes(acquisition.sourceArtifactHash));
   }
   for (const model of state.models ?? []) {
     if (!rightsAllow(model.payload.rights, 'share')) throw new Error('Export requires model redistribution permission');
@@ -78,6 +84,13 @@ export async function validatePortableState(state: RoomState, store: RoomStore, 
     if (full) for (const file of model.payload.files) await reconstruct(file.manifest, store);
   }
   await validateForecastHistory(state, full ? store : undefined);
+  for (const version of state.versions) {
+    if (version.payload.lineage?.kind === 'forecast' && version.payload.lineage.sourceRoomRoot !== state.room.recordHash && !full) continue;
+    await validateTypedVersion(state, version, full ? await readVersionRows(version, store) : undefined, full ? store : undefined);
+  }
+  if (full) for (const acquisition of state.acquisitions) if (acquisition.sourceArtifactHash && !await store.getBytes(acquisition.sourceArtifactHash)) {
+    throw new Error('Missing retained source acquisition');
+  }
   if (state.pooldayArtifacts !== undefined && (!Array.isArray(state.pooldayArtifacts) || state.pooldayArtifacts.length > 4096)) throw new Error('Unbounded peer job artifacts');
   for (const manifest of state.pooldayArtifacts ?? []) {
     const { validateManifest } = await import('./artifacts');

@@ -83,6 +83,36 @@ export interface StreamVersion {
   publishedAt: string;
   sourceArtifactHash: string | null;
   sourceReleaseLabel: string | null;
+  lineage?: StreamLineage;
+}
+
+export type StreamLineage = {
+  kind: 'forecast'; sourceRoomRoot: string; runHash: string; resultHash: string;
+  projection: 'median'; quantileLevels: number[];
+} | {
+  kind: 'scenario'; assumption: string; author: string; declaredAt: string;
+  targetStreamId: string; timestamps: string[]; values: string[];
+};
+
+export interface ForecastCovariate {
+  history: InputSnapshot;
+  futureVersionHash: string;
+  futureKind: 'forecast' | 'scenario';
+  timestamps: string[];
+  values: number[];
+}
+
+export interface ForecastExperiment {
+  roomId: string;
+  policyHash: string;
+  createdAt: string;
+  name: string;
+  outputStreamId: string;
+  model: ModelId;
+  covariates: { historyStreamId: string; futureStreamId: string; kind: 'forecast' | 'scenario' }[];
+  coalesceMs: number;
+  maxBatches: number;
+  maxCascadeDepth: number;
 }
 
 export interface Acquisition {
@@ -90,6 +120,8 @@ export interface Acquisition {
   committedAt: string;
   receiver: string;
   via: 'source' | 'file' | 'peer';
+  sourceArtifactHash?: string;
+  sourceReleaseLabel?: string;
 }
 
 export interface InputSnapshot {
@@ -123,6 +155,8 @@ export interface ForecastRun {
   updatePolicy: 'manual' | 'release';
   dependencies: string[];
   selection?: ModelSelection;
+  conditioning?: { schema: 'd4da.ridge-covariates/v1'; covariates: ForecastCovariate[] };
+  subscription?: { experimentHash: string; inputHeads: string[]; cascadeDepth: number };
 }
 
 export interface SelectionPolicy {
@@ -206,6 +240,7 @@ export interface ForecastReview {
 }
 
 export interface RoomState {
+  experiments?: SignedRecord<ForecastExperiment>[];
   /** Original Poolday records, retained verbatim; no second provider ledger. */
   poolday?: import('@reploid/poolday-forecast').ForecastEpisode[];
   pooldayArtifacts?: ChunkManifest[];
@@ -222,7 +257,7 @@ export interface RoomState {
   results: SignedRecord<ForecastResult>[];
   reviews: SignedRecord<ForecastReview>[];
   failures: { at: string; operation: string; reason: string; reference: string | null }[];
-  outbox: { id: string; kind: 'version' | 'run' | 'result' | 'review' | 'policy'; hash: string }[];
+  outbox: { id: string; kind: 'version' | 'run' | 'result' | 'review' | 'policy' | 'experiment'; hash: string }[];
 }
 
 export interface RoomTransfer {
