@@ -4,6 +4,7 @@ import { rightsAllow, validatePolicies } from './policy';
 import { readVersionRows, validateVersion } from './room';
 import type { RoomStore } from './store';
 import type { ObservationRevision, RoomBundle, RoomState } from './types';
+import { requireInstant } from './types';
 import { validateRoomModel } from './model';
 import { validateForecastHistory } from './forecast';
 import { validateCustodyHistory } from './custody';
@@ -59,6 +60,14 @@ export async function validatePortableState(state: RoomState, store: RoomStore, 
   await validateExperiments(state);
   for (const name of ['versions', 'runs', 'results', 'reviews', 'failures', 'acquisitions', 'outbox'] as const) {
     if (!Array.isArray(state[name]) || state[name].length > 100000) throw new Error('Invalid portable history: ' + name);
+  }
+  for (const failure of state.failures) {
+    if (!failure || typeof failure.operation !== 'string' || !failure.operation || failure.operation.length > 128 ||
+        typeof failure.reason !== 'string' || failure.reason.length > 1024 ||
+        (failure.reference !== null && (typeof failure.reference !== 'string' || failure.reference.length > 512))) {
+      throw new Error('Invalid portable failure record');
+    }
+    requireInstant(failure.at);
   }
   const accepted = { ...state, versions: [] as RoomState['versions'] };
   const latest = new Map<string, Map<string, ObservationRevision>>();

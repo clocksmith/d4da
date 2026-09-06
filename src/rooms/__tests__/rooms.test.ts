@@ -14,6 +14,20 @@ import { roomFixture as fixture } from './fixture';
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('composed room contracts', () => {
+  it('rejects non-text imported failures before persisting or rendering them', async () => {
+    const { service, id } = await fixture();
+    await service.recordFailure(id, 'forecast', new Error('Retained local failure'));
+    const text = await service.export(id);
+    const valid = new RoomService(new MemoryRoomStore(), await createSigningIdentity());
+    expect((await valid.import(text)).failures[0].reason).toBe('Error: Retained local failure');
+    for (const field of ['reason', 'operation', 'at', 'reference']) {
+      const bundle = JSON.parse(text);
+      bundle.state.failures[0][field] = { type: 'div', props: { children: 'not a failure string' } };
+      const invalid = new RoomService(new MemoryRoomStore(), await createSigningIdentity());
+      await expect(invalid.import(canonicalize(bundle))).rejects.toThrow();
+      expect(await invalid.store.list()).toEqual([]);
+    }
+  });
   it('rejects an outsider-signed local result through full portable import', async () => {
     const { service, id } = await fixture();
     await issueForecast(service, id, new BaselineExecutor(), 'last-value');

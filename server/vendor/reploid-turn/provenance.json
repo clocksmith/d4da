@@ -1,0 +1,19 @@
+{
+  "schema": "d4da.vendored-source/v1",
+  "repository": "https://github.com/clocksmith/reploid",
+  "baselineCommit": "3e132d317a118674db34f207f94fd7ae1c7e79b0",
+  "sourceStatus": "",
+  "files": [
+    {
+      "source": "server/pool/turn-credentials.js",
+      "path": "turn-credentials.js",
+      "sha256": "17f3de4fd23a42dc0f0ebdb21f9af96419983453707fa587416c755fa83d8b76"
+    },
+    {
+      "source": "LICENSE",
+      "path": "LICENSE",
+      "sha256": "ca17835b1c6a84ccfb7172c57f8aa27d2254f9b6dbf33c3b7187866d1d3f5623"
+    }
+  ],
+  "scope": "Unmodified standalone TURN REST credential issuer; Poolday SDK does not export this module. D4DA owns admission, transport URLs, request bounds and hosting."
+}
