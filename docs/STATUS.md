@@ -11,6 +11,72 @@ with a general time-series core. [SPEC](SPEC.md) owns the contracts. Current
 implementation evidence follows; the original audit remains below as historical
 adverse evidence.
 
+## Live starter-source updates: 2026-09-06
+
+All seven starter rooms now connect their captured histories to current source
+retrieval: EIA storage, FRED federal funds/WTI, ECB EUR/USD, Open-Meteo reanalysis,
+and Wikimedia AI/Bitcoin pageviews. Each offers **Check source update** and
+optional five-minute polling while the room is open. The existing automatic
+forecast subscription reacts to accepted changes. These are public-source
+release checks, not real-time market quotes or background-service guarantees.
+
+`source-requests.ts` owns the fixed request identities, `source-data.ts` shares
+parsing with offline capture preparation, and `source-updates.ts` verifies
+retrieval receipts before `RoomService.publish`. Original source bytes and
+unknown release instants remain explicit. Corrections create new versions;
+unchanged rows add acquisition evidence without duplicate versions. Invalid
+sources, hashes, schemas, calendars and oversized responses are rejected;
+failures use the existing room records. The extracted CSV field parser preserves
+quoted ECB fields without changing the captured assets.
+
+Evidence:
+
+- [Public browser episode](status/2026-09-06-source-updates/public-browser.json):
+  all seven live publisher requests, exact accepted source hashes, manual and
+  polling refresh, idempotent repeats, and four actual baseline/Doppler forecasts
+  before and after retrieval. A separately labelled injected pageview correction
+  changes the first input by exactly 17, produces automatic forecasts and keeps
+  earlier runs/results intact. A wrong digest is rejected and recorded; reload
+  preserves the accepted history. This is one Mac/Chrome, not an independent user.
+- [Public service checks](status/2026-09-06-source-updates/service-public.json)
+  retain signed credential issuance, replay/expiry/tampering rejection and EIA
+  acquisition. The browser episode covers the six additional public routes.
+  [Packaged-service checks](status/2026-09-06-source-updates/packaged-service.json)
+  exercise all seven routes from the dependency-free distributable service.
+- [Public TLS episode](status/2026-09-06-source-updates/public-tls.json): all
+  124 public outputs match the build, the exact Pack and forecast artifacts
+  transfer with origins blocked, interrupted transfer resumes, simultaneous
+  reconnect settles, and page freeze/resume accepts a later version without
+  rewriting old forecasts. The shared relay was not restarted.
+- [Unit suite](status/2026-09-06-source-updates/unit-tests.txt): 2,864 pass,
+  seven skip. [Final source tests](status/2026-09-06-source-updates/source-tests-final.txt)
+  pass 13 cases. [Type checking](status/2026-09-06-source-updates/types.txt)
+  passes; lint has zero errors and the same 512 existing warnings.
+- [Clean installation](status/2026-09-06-source-updates/clean-build.json)
+  reproduces all 124 outputs and the source inventory exactly from the
+  [captured source/distribution](status/2026-09-06-source-updates/capture.json).
+
+Adverse evidence remains. The first [source test attempt](status/2026-09-06-source-updates/source-tests-initial-failure.txt)
+used the wrong fixture-relative path; the initial type check rejected a test
+response backed by `ArrayBufferLike`. Both test-boundary errors were repaired.
+The first [browser attempt](status/2026-09-06-source-updates/local-browser-failure.json)
+failed because CDP's text response body omitted EIA's three-byte UTF-8 BOM.
+The replacement check reads the actual accepted artifact from IndexedDB and
+compares it with the response digest; it does not relax byte equality.
+The successful public run experienced a [teardown/reporting delay](status/2026-09-06-source-updates/teardown-diagnostic.json)
+after application checks completed. Read-only Node inspection preceded eventual
+successful completion; its cause remains unresolved.
+
+[Published release](status/2026-09-06-source-updates/release.json):
+`data.d4da.com`, Hosting `f6c631561f0b1794`, 2026-09-06 19:28:30 UTC;
+Cloud Run `d4da-room-source-00005-znq`, pinned by `fh-f6c631561f0b1794`.
+Source: `sha256:77ce224d51296a74f6c6def28dc598121fd390cea66d45d07284dac4140a538e`.
+Outputs: `sha256:8c59cfffd4eae9047cc61ddf1f3e113183ff6ef6d5db9cef5040bf2b0891ce6f`.
+The prior Hosting/service pin remains a rollback target. The world site and
+TURN installation are unchanged. [Evidence copies](status/2026-09-06-source-updates/manifest.json)
+identify original hashes and private-path normalization. Existing independent
+network/phone, adoption, forecast-skill and performance limits remain unchanged.
+
 ## Rooms UI restoration: 2026-09-06
 
 The new room experience restores the rotating 4, an interactive WebGPU graph,

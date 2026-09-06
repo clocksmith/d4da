@@ -4,8 +4,8 @@ import { RoomService } from './room';
 import type { ObservationRevision, StreamDescriptor } from './types';
 
 export const EIA_STREAM = 'eia:lower48:weekly-net-change';
-export const EIA_CURRENT_URL = 'https://ir.eia.gov/ngs/wngsr.json';
-export const EIA_SOURCE_PATH = '/api/room-sources/eia-storage';
+import { EIA_SOURCE_PATH } from './source-requests';
+export { EIA_CURRENT_URL, EIA_SOURCE_PATH } from './source-requests';
 export const EIA_DESCRIPTOR: StreamDescriptor = {
   id: EIA_STREAM, name: 'U.S. Lower 48 natural gas storage change', kind: 'observation', unit: 'Bcf',
   calendar: 'EIA reporting week ending Friday; release calendar America/New_York', stepMs: 7 * 86400000,
@@ -21,9 +21,17 @@ export async function createEiaRoom(service: RoomService) {
 }
 
 export async function boundedFetch(url: string, maxBytes: number, signal?: AbortSignal): Promise<Uint8Array> {
-  const response = await fetch(url, { signal, credentials: 'omit', cache: 'no-store' });
+  const response = await fetch(url, { signal: AbortSignal.any([AbortSignal.timeout(20000), ...(signal ? [signal] : [])]), credentials: 'omit', cache: 'no-store' });
   if (!response.ok) throw new Error('Source returned HTTP ' + response.status);
   if (Number(response.headers.get('Content-Length')) > maxBytes || !response.body) throw new Error('Source size/body rejected');
+  return boundedResponse(response, maxBytes);
+}
+
+export async function boundedResponse(response: Response, maxBytes: number): Promise<Uint8Array> {
+  if (!response.ok || Number(response.headers.get('Content-Length')) > maxBytes || !response.body) {
+    await response.body?.cancel();
+    throw new Error('Source response rejected: HTTP ' + response.status);
+  }
   const reader = response.body.getReader();
   const parts: Uint8Array[] = [];
   let size = 0;

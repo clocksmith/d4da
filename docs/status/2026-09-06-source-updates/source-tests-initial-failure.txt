@@ -1,0 +1,138 @@
+
+ RUN  v4.1.0 /workspace/d4da
+
+ ❯ src/rooms/__tests__/source-updates.test.ts (10 tests | 9 failed) 9ms
+     × 'fed-rate' retains corrections, original forecasts, exact origin bytes, and idempotent refresh 3ms
+     × 'wti' retains corrections, original forecasts, exact origin bytes, and idempotent refresh 0ms
+     × 'eur-usd' retains corrections, original forecasts, exact origin bytes, and idempotent refresh 0ms
+     × 'weather' retains corrections, original forecasts, exact origin bytes, and idempotent refresh 0ms
+     × 'ai-attention' retains corrections, original forecasts, exact origin bytes, and idempotent refresh 0ms
+     × 'bitcoin-attention' retains corrections, original forecasts, exact origin bytes, and idempotent refresh 0ms
+     × accepted source corrections trigger automatic forecasts while earlier runs stay pinned 0ms
+     × rejects wrong hashes, malformed data, cancellation and modified source identity without publishing 0ms
+     × reproduces each captured history with the shared source parser 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/rooms/__tests__/source-updates.test.ts > Source updates through real room publication > 'fed-rate' retains corrections, original forecasts, exact origin bytes, and idempotent refresh
+Error: ENOENT: no such file or directory, open '/workspace/public/room-data/starters/fed-rate.csv'
+ ❯ capture src/rooms/__tests__/source-updates.test.ts:16:62
+     14| const now = new Date('2026-09-10T12:00:00Z');
+     15| afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+     16| async function capture(path: string) { return new Uint8Array(await rea…
+       |                                                              ^
+     17| async function receipt(id: string, raw: Uint8Array, corruptHash = fals…
+     18|   const request = sourceRequest(id);
+ ❯ src/rooms/__tests__/source-updates.test.ts:35:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  src/rooms/__tests__/source-updates.test.ts > Source updates through real room publication > 'wti' retains corrections, original forecasts, exact origin bytes, and idempotent refresh
+Error: ENOENT: no such file or directory, open '/workspace/public/room-data/starters/wti.csv'
+ ❯ capture src/rooms/__tests__/source-updates.test.ts:16:62
+     14| const now = new Date('2026-09-10T12:00:00Z');
+     15| afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+     16| async function capture(path: string) { return new Uint8Array(await rea…
+       |                                                              ^
+     17| async function receipt(id: string, raw: Uint8Array, corruptHash = fals…
+     18|   const request = sourceRequest(id);
+ ❯ src/rooms/__tests__/source-updates.test.ts:35:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  src/rooms/__tests__/source-updates.test.ts > Source updates through real room publication > 'eur-usd' retains corrections, original forecasts, exact origin bytes, and idempotent refresh
+Error: ENOENT: no such file or directory, open '/workspace/public/room-data/starters/eur-usd.csv'
+ ❯ capture src/rooms/__tests__/source-updates.test.ts:16:62
+     14| const now = new Date('2026-09-10T12:00:00Z');
+     15| afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+     16| async function capture(path: string) { return new Uint8Array(await rea…
+       |                                                              ^
+     17| async function receipt(id: string, raw: Uint8Array, corruptHash = fals…
+     18|   const request = sourceRequest(id);
+ ❯ src/rooms/__tests__/source-updates.test.ts:35:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  src/rooms/__tests__/source-updates.test.ts > Source updates through real room publication > 'weather' retains corrections, original forecasts, exact origin bytes, and idempotent refresh
+Error: ENOENT: no such file or directory, open '/workspace/public/room-data/starters/weather.json'
+ ❯ capture src/rooms/__tests__/source-updates.test.ts:16:62
+     14| const now = new Date('2026-09-10T12:00:00Z');
+     15| afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+     16| async function capture(path: string) { return new Uint8Array(await rea…
+       |                                                              ^
+     17| async function receipt(id: string, raw: Uint8Array, corruptHash = fals…
+     18|   const request = sourceRequest(id);
+ ❯ src/rooms/__tests__/source-updates.test.ts:35:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  src/rooms/__tests__/source-updates.test.ts > Source updates through real room publication > 'ai-attention' retains corrections, original forecasts, exact origin bytes, and idempotent refresh
+Error: ENOENT: no such file or directory, open '/workspace/public/room-data/starters/ai-attention.json'
+ ❯ capture src/rooms/__tests__/source-updates.test.ts:16:62
+     14| const now = new Date('2026-09-10T12:00:00Z');
+     15| afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+     16| async function capture(path: string) { return new Uint8Array(await rea…
+       |                                                              ^
+     17| async function receipt(id: string, raw: Uint8Array, corruptHash = fals…
+     18|   const request = sourceRequest(id);
+ ❯ src/rooms/__tests__/source-updates.test.ts:35:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  src/rooms/__tests__/source-updates.test.ts > Source updates through real room publication > 'bitcoin-attention' retains corrections, original forecasts, exact origin bytes, and idempotent refresh
+Error: ENOENT: no such file or directory, open '/workspace/public/room-data/starters/bitcoin-attention.json'
+ ❯ capture src/rooms/__tests__/source-updates.test.ts:16:62
+     14| const now = new Date('2026-09-10T12:00:00Z');
+     15| afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+     16| async function capture(path: string) { return new Uint8Array(await rea…
+       |                                                              ^
+     17| async function receipt(id: string, raw: Uint8Array, corruptHash = fals…
+     18|   const request = sourceRequest(id);
+ ❯ src/rooms/__tests__/source-updates.test.ts:35:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  src/rooms/__tests__/source-updates.test.ts > Source updates through real room publication > accepted source corrections trigger automatic forecasts while earlier runs stay pinned
+Error: ENOENT: no such file or directory, open '/workspace/public/room-data/starters/fed-rate.csv'
+ ❯ capture src/rooms/__tests__/source-updates.test.ts:16:62
+     14| const now = new Date('2026-09-10T12:00:00Z');
+     15| afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+     16| async function capture(path: string) { return new Uint8Array(await rea…
+       |                                                              ^
+     17| async function receipt(id: string, raw: Uint8Array, corruptHash = fals…
+     18|   const request = sourceRequest(id);
+ ❯ src/rooms/__tests__/source-updates.test.ts:61:42
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  src/rooms/__tests__/source-updates.test.ts > Source updates through real room publication > rejects wrong hashes, malformed data, cancellation and modified source identity without publishing
+Error: ENOENT: no such file or directory, open '/workspace/public/room-data/starters/fed-rate.csv'
+ ❯ capture src/rooms/__tests__/source-updates.test.ts:16:62
+     14| const now = new Date('2026-09-10T12:00:00Z');
+     15| afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+     16| async function capture(path: string) { return new Uint8Array(await rea…
+       |                                                              ^
+     17| async function receipt(id: string, raw: Uint8Array, corruptHash = fals…
+     18|   const request = sourceRequest(id);
+ ❯ src/rooms/__tests__/source-updates.test.ts:78:37
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  src/rooms/__tests__/source-updates.test.ts > Publisher parsing and completed periods > reproduces each captured history with the shared source parser
+Error: ENOENT: no such file or directory, open '/workspace/public/room-data/starters/fed-rate.csv'
+ ❯ capture src/rooms/__tests__/source-updates.test.ts:16:62
+     14| const now = new Date('2026-09-10T12:00:00Z');
+     15| afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+     16| async function capture(path: string) { return new Uint8Array(await rea…
+       |                                                              ^
+     17| async function receipt(id: string, raw: Uint8Array, corruptHash = fals…
+     18|   const request = sourceRequest(id);
+ ❯ src/rooms/__tests__/source-updates.test.ts:98:64
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  9 failed | 1 passed (10)
+   Start at  15:17:21
+   Duration  460ms (transform 354ms, setup 0ms, import 378ms, tests 9ms, environment 0ms)

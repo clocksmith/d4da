@@ -146,6 +146,9 @@ abort. This does not qualify power loss or every browser lifecycle.
 
 Owned deltas:
 
+- [x] Connect all seven starter sources to bounded live retrieval, manual refresh,
+  optional polling and the existing immutable forecast-update flow. Preserve
+  captured starting histories and exact source receipts.
 - [x] Implement append/correct/retract announcements, sequence/ancestry checking,
   deduplication, gap recovery, checkpoints, and publisher-conflict handling.
 - [x] Commit room views with a recoverable outbox; ACK only durable acceptance.

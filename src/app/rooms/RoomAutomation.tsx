@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { RoomUpdates, type UpdateStatus } from '../../rooms/updates';
 import { prepareDopplerModel } from '../../rooms/model';
-import { EIA_STREAM, refreshEia } from '../../rooms/eia';
+import { roomSource, refreshRoomSource } from '../../rooms/source-updates';
+import { SOURCE_POLL_MS } from '../../rooms/source-requests';
 import { allowed } from '../../rooms/policy';
 import type { ForecastExecutor } from '../../rooms/forecast';
 import type { RoomService } from '../../rooms/room';
@@ -17,9 +18,11 @@ export function RoomAutomation({ room, service, executor, models, peers }: {
   const [sourceStatus, setSourceStatus] = useState('');
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const modelKey = models.join(',');
+  const source = roomSource(room);
+  const canContribute = allowed(room, service.identity.keyId, 'contribute');
   useEffect(() => {
     setEnabled(localStorage.getItem('d4da-room-auto:' + id) === 'on');
-    setPoll(false);
+    setPoll(false); setSourceStatus('');
   }, [id]);
   useEffect(() => {
     if (!enabled) { setStatus(null); return; }
@@ -33,31 +36,30 @@ export function RoomAutomation({ room, service, executor, models, peers }: {
     return () => { unsubscribe(); updates.stop(); };
   }, [enabled, id, service, executor, modelKey, peers]);
   useEffect(() => {
-    if (!poll || room.room.payload.target.streamId !== EIA_STREAM) return;
+    if (!poll || !source || !canContribute) return;
     const abort = new AbortController(); let running = false;
     const check = async () => {
       if (running) return; running = true;
       try {
-        const version = await refreshEia(service, id, abort.signal);
+        const version = await refreshRoomSource(service, id, abort.signal);
+        if (abort.signal.aborted) return;
         setSourceStatus((version ? 'New source version accepted at ' : 'Source unchanged at ') + new Date().toLocaleTimeString());
       } catch (error) {
         if (!abort.signal.aborted) {
           setSourceStatus('Source update failed: ' + String(error));
-          await service.recordFailure(id, 'source-refresh', error);
         }
       } finally { running = false; }
     };
-    void check(); const timer = setInterval(() => { void check(); }, 300000);
+    void check(); const timer = setInterval(() => { void check(); }, SOURCE_POLL_MS);
     return () => { abort.abort(); clearInterval(timer); };
-  }, [poll, id, service]);
-  const canContribute = allowed(room, service.identity.keyId, 'contribute');
+  }, [poll, id, service, source?.id, canContribute]);
   return <div className="room-automation">
     <label><input type="checkbox" checked={enabled} disabled={!canContribute} onChange={event => {
       const value = event.currentTarget.checked; localStorage.setItem('d4da-room-auto:' + id, value ? 'on' : 'off'); setEnabled(value);
     }} /> Refresh selected forecasts when accepted target data changes</label>
     {status && <p role="status" className="room-muted">Automatic forecasts: {status.phase} · {status.completedBatches}/32 batches in this session{status.reason ? ' · ' + status.reason : ''}</p>}
-    {room.room.payload.target.streamId === EIA_STREAM && <><label><input type="checkbox" checked={poll} disabled={!canContribute}
-      onChange={event => setPoll(event.currentTarget.checked)} /> Check EIA every five minutes while this room is open</label>
+    {source && <><label><input type="checkbox" checked={poll} disabled={!canContribute}
+      onChange={event => setPoll(event.currentTarget.checked)} /> Check source every five minutes while this room is open</label>
       {sourceStatus && <p role="status" className="room-muted">{sourceStatus}</p>}</>}
     <p className="room-muted">Updates arriving together share one comparison. Every source version and earlier forecast remains available. Private data stays on this device.</p>
   </div>;

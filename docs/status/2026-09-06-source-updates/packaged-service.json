@@ -1,0 +1,51 @@
+[
+  {
+    "id": "eia",
+    "status": 200,
+    "bytes": 7197,
+    "hash": "sha256:9d33dffca018c43d682012f617b7a2f91d0209e0b16e458e7ddebcef8c45ef88",
+    "receiptMatches": true
+  },
+  {
+    "id": "fed-rate",
+    "status": 200,
+    "bytes": 17605,
+    "hash": "sha256:2e76a52938f816a3409d540780da75d4bd56795cac941a76eb2e159053ae80a8",
+    "receiptMatches": true
+  },
+  {
+    "id": "wti",
+    "status": 200,
+    "bytes": 13178,
+    "hash": "sha256:f7aa22a92c2a3df872dba42f4071f119039f6b1d436d80d31e2bb81442c7e268",
+    "receiptMatches": true
+  },
+  {
+    "id": "eur-usd",
+    "status": 200,
+    "bytes": 159996,
+    "hash": "sha256:b9ad5bd9c32a6534700f7add0c636afdddaa8adf234868c7a466f508bdfed79b",
+    "receiptMatches": true
+  },
+  {
+    "id": "weather",
+    "status": 200,
+    "bytes": 13264,
+    "hash": "sha256:f66671df9bc8da8591b048e0d21d58f4e500e900f32154df207c9af08873ea72",
+    "receiptMatches": true
+  },
+  {
+    "id": "ai-attention",
+    "status": 200,
+    "bytes": 118073,
+    "hash": "sha256:673475501121012522dfc43e18052e7fe7980ff6325f1dd2639293ab741d2f0f",
+    "receiptMatches": true
+  },
+  {
+    "id": "bitcoin-attention",
+    "status": 200,
+    "bytes": 105890,
+    "hash": "sha256:5dd2bc126c5cfdb2aa0deb8755a12ef000f0a0f8f364ae7376782bdbfe8c8125",
+    "receiptMatches": true
+  }
+]

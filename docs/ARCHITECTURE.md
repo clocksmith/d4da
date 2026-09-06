@@ -262,3 +262,27 @@ lifetime across room tabs. Local room loading completes before the starter
 preview is mounted, preventing incidental source fetches on a stored-room reload.
 `npm run qualify:rooms:ui` exercises the composed UI; peer and typed-stream
 qualification retains its separate workload and acceptance records.
+
+### Starter-source updates
+
+`src/rooms/source-requests.ts` derives seven fixed requests from the existing
+catalog and EIA identity. `server/room-source.ts` serves bounded source bytes with
+per-source request coalescing, a five-minute cache, a retrieval receipt and no
+caller-supplied origin. `source-data.ts` shares publisher parsing and completed
+calendar-period derivation between offline captures and room updates, using the
+existing RFC 4180 CSV parser. Captured bytes and their hashes remain unchanged.
+
+`source-updates.ts` binds the target descriptor to a configured source, verifies
+receipt identity/freshness/hash, and publishes through `RoomService.publish`.
+Corrections and new periods create immutable versions; unchanged observations
+retain acquisition evidence without creating versions. Retrieval failures are
+recorded in the existing room failure records. Imported source URLs never execute.
+The older explorer fetchers keep their interfaces; their legacy numeric-point
+results do not silently replace a room's exact source artifacts and calendars.
+
+Every configured starter offers manual refresh and optional polling while open.
+The existing `RoomUpdates` subscription produces new forecasts when accepted
+inputs change. Five-minute browser timers are subject to suspension; background
+continuity is not promised. Financial series keep their configured cadence;
+weather requests allow five days for reanalysis publication, and Wikipedia uses
+completed UTC days. Unknown publication instants remain explicitly unknown.

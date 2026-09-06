@@ -1,0 +1,18 @@
+{
+  "schema": "d4da.room-release-capture/v1",
+  "capturedAt": "2026-09-06T19:27:07.789Z",
+  "sourceHash": "sha256:77ce224d51296a74f6c6def28dc598121fd390cea66d45d07284dac4140a538e",
+  "outputHash": "sha256:8c59cfffd4eae9047cc61ddf1f3e113183ff6ef6d5db9cef5040bf2b0891ce6f",
+  "archives": [
+    {
+      "path": "artifacts/room-release/2026-09-06-source-updates/release/source.tar.gz",
+      "bytes": 94199976,
+      "hash": "sha256:190bea278a6a9ab61991f9df7a4785239a8e0082859c81cf5a90501eb7fb3cd9"
+    },
+    {
+      "path": "artifacts/room-release/2026-09-06-source-updates/release/dist.tar.gz",
+      "bytes": 57926613,
+      "hash": "sha256:f20f43d4d20447dc82949aafa621d7a3fd4daf2c62a64a39c24ae120517c9b0c"
+    }
+  ]
+}

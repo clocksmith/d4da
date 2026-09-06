@@ -1,0 +1,7 @@
+{
+  "schema": "d4da.qualification-diagnostic/v1",
+  "status": "passed-with-teardown-delay",
+  "screenshotWrittenAt": "2026-09-06T19:30:26.183Z",
+  "reportCompletedAt": "2026-09-06T19:35:53.282Z",
+  "observation": "All seven live-source stages and the controlled-correction artifact were retained before final reporting. Node remained active after its Chrome child had exited. A local Node inspector was attached read-only to inspect active handles and Playwright object counts; no application state, browser state, test assertions or report fields were changed. The run subsequently completed with every assertion passing. The cause of the teardown/reporting delay is unresolved."
+}

@@ -3,7 +3,7 @@ import { Fragment } from 'preact';
 import { getSigningIdentity } from '../../lib/signed-record';
 import { RoomService, snapshot, utcNow } from '../../rooms/room';
 import { IndexedRoomStore } from '../../rooms/store';
-import { EIA_STREAM, refreshEia } from '../../rooms/eia';
+import { roomSource, refreshRoomSource } from '../../rooms/source-updates';
 import { issueComparison } from '../../rooms/forecast';
 import { prepareDopplerModel } from '../../rooms/model';
 import { WorkerForecastExecutor } from '../../rooms/worker-executor';
@@ -203,11 +203,11 @@ export function RoomApp() {
             <p>{input?.values.length ?? 0} eligible observations · {room.room.payload.target.unit} · {room.versions.length} immutable versions</p>
             <button disabled={!!busy || !service || !allowed(room, service.identity.keyId, 'contribute')} onClick={() => { setCsvTarget('append'); setCsvOpen(true); }}>Add or update a stream</button>
 
-            {room.room.payload.target.streamId === EIA_STREAM && <>
-              <button disabled={!!busy} onClick={() => action('Checking EIA release', async signal => {
-                const version = await refreshEia(service!, room.room.payload.id, signal);
+            {roomSource(room) && <>
+              <button disabled={!!busy || !service || !allowed(room, service.identity.keyId, 'contribute')} onClick={() => action('Checking source', async signal => {
+                const version = await refreshRoomSource(service!, room.room.payload.id, signal);
                 setNotice(version ? 'New observations saved as a new version.' : 'No changed observations in this release.');
-              })}>Check EIA update</button></>}
+              })}>Check source update</button></>}
             <details><summary>Versions and provenance</summary><p>Forecasts retain their exact input history. Additional streams keep their own units; comparison forecasts use the target series. Historical release instants may be unknown.</p>{room.versions.map(v => <p key={v.recordHash}><strong>Version {v.payload.sequence}</strong> · {v.payload.publishedAt}<br />
               {v.payload.sourceReleaseLabel ?? v.payload.descriptor.name}<br /><a href={v.payload.descriptor.rights.sourceUrl} target="_blank" rel="noreferrer">{v.payload.descriptor.rights.attribution}</a> · <a href={v.payload.descriptor.rights.licenseUrl} target="_blank" rel="noreferrer">Permission</a><br /><code>{v.recordHash}</code></p>)}</details>
           </section>}

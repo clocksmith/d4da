@@ -47,16 +47,16 @@ describe('app hosting cache contract', () => {
     expect(policy).toContain("object-src 'none'");
   });
 
-  it('pins both exact room API paths once before the application fallback', () => {
+  it('pins the exact room API paths once before the application fallback', () => {
     const rewrites = app?.rewrites ?? [];
     const room = rewrites.filter(rule => rule.run?.serviceId === 'd4da-room-source');
     // The CLI tags each rewrite concurrently; duplicate service entries race
     // on the same Cloud Run resource version during a fresh revision deploy.
     expect(room).toHaveLength(1);
     expect(room[0].run).toEqual({ serviceId: 'd4da-room-source', region: 'us-central1', pinTag: true });
-    expect(room[0].regex).toBe('^/api/(room-network|room-sources/eia-storage)$');
+    expect(room[0].regex).toBe('^/api/(room-network|room-sources/(eia-storage|fed-rate|wti|eur-usd|weather|ai-attention|bitcoin-attention))$');
     const pattern = new RegExp(room[0].regex!);
-    for (const route of ['/api/room-network', '/api/room-sources/eia-storage']) expect(pattern.test(route)).toBe(true);
+    for (const route of ['/api/room-network', ...['eia-storage', 'fed-rate', 'wti', 'eur-usd', 'weather', 'ai-attention', 'bitcoin-attention'].map(id => '/api/room-sources/' + id)]) expect(pattern.test(route)).toBe(true);
     for (const route of ['/api/other', '/api/room-network/extra', '/api/room-sources/eia-storage-extra', '/prefix/api/room-network']) {
       expect(pattern.test(route)).toBe(false);
     }

@@ -60,7 +60,8 @@
     "qualify:rooms:service": "node --experimental-strip-types scripts/qualify-room-service.mjs",
     "qualify:rooms:credentials": "node --experimental-strip-types scripts/qualify-room-credentials.mjs",
     "qualify:rooms:ui": "node scripts/qualify-room-ui.mjs",
-    "prepare:starters": "node scripts/prepare-room-starters.mjs --prepare-seed"
+    "prepare:starters": "node scripts/prepare-room-starters.mjs --prepare-seed",
+    "qualify:rooms:sources": "node scripts/qualify-room-sources.mjs"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.29.0",

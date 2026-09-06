@@ -1,7 +1,7 @@
 import type { ObservationRevision, StreamDescriptor } from './types';
 
 /** Bounded RFC 4180 fields; source values remain exact decimal strings. */
-export function parseSeriesCsv(text: string): Omit<ObservationRevision, 'id' | 'supersedes'>[] {
+export function parseCsvFields(text: string): string[][] {
   if (new TextEncoder().encode(text).length > 16 * 1024 * 1024) throw new Error('CSV exceeds 16 MiB');
   const rows: string[][] = [];
   let row: string[] = [], field = '', quoted = false, endedQuote = false;
@@ -26,6 +26,11 @@ export function parseSeriesCsv(text: string): Omit<ObservationRevision, 'id' | '
       field += char;
     }
   }
+  return rows;
+}
+
+export function parseSeriesCsv(text: string): Omit<ObservationRevision, 'id' | 'supersedes'>[] {
+  const rows = parseCsvFields(text);
   const header = rows.shift()?.map(s => s.trim());
   if (!header || header[0] !== 'date' || header[1] !== 'value' || header.length > 3 ||
     (header.length === 3 && header[2] !== 'source_release') || !rows.length || rows.length > 100000) {

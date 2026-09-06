@@ -1,0 +1,122 @@
+{
+  "schema": "d4da.evidence-copy-manifest/v1",
+  "files": [
+    {
+      "file": "build.json",
+      "hash": "sha256:98913c1bfc2d7cf52e7e95deaaab316c2c55b42c2be51f7490a425ea0195cfc0",
+      "original": "artifacts/room-release/2026-09-06-source-updates/release/build.json",
+      "originalHash": "sha256:98913c1bfc2d7cf52e7e95deaaab316c2c55b42c2be51f7490a425ea0195cfc0",
+      "normalization": "Private workspace path replaced in text; original retained unchanged"
+    },
+    {
+      "file": "capture.json",
+      "hash": "sha256:5cf2e0b083fd7db74ea9185882236e44d086d8234facfdab00c810ebafc93616",
+      "original": "artifacts/room-release/2026-09-06-source-updates/release/capture.json",
+      "originalHash": "sha256:5cf2e0b083fd7db74ea9185882236e44d086d8234facfdab00c810ebafc93616",
+      "normalization": "Private workspace path replaced in text; original retained unchanged"
+    },
+    {
+      "file": "clean-build.json",
+      "hash": "sha256:52e0cc46b8eff94117a8863bbd795e1336abb0f6f0b65242b4d4b5ddd1f8d1a6",
+      "original": "artifacts/room-release/2026-09-06-source-updates/clean-build.json",
+      "originalHash": "sha256:52e0cc46b8eff94117a8863bbd795e1336abb0f6f0b65242b4d4b5ddd1f8d1a6",
+      "normalization": "Private workspace path replaced in text; original retained unchanged"
+    },
+    {
+      "file": "service-package.json",
+      "hash": "sha256:c2ecdf14423fec8bc6a46e2c187aa7e390d3d7728732049dc9c75d5291a0966d",
+      "original": "artifacts/forecast-rooms/room-service-package/room-service-package.json",
+      "originalHash": "sha256:c2ecdf14423fec8bc6a46e2c187aa7e390d3d7728732049dc9c75d5291a0966d",
+      "normalization": "Private workspace path replaced in text; original retained unchanged"
+    },
+    {
+      "file": "source-tests-initial-failure.txt",
+      "hash": "sha256:44c3d752250bbb19437ed743478bc5f1b3d508fbcc253055278a365cd77412b1",
+      "original": "artifacts/room-release/2026-09-06-source-updates/source-tests-1.txt",
+      "originalHash": "sha256:be92205c34de7de7af59ca173051d9b7f2d99f57b072c44aa548be2130c248eb",
+      "normalization": "Private workspace paths replaced and terminal blank lines trimmed in text copy; original retained unchanged"
+    },
+    {
+      "file": "source-tests-final.txt",
+      "hash": "sha256:333f49303826d7eff2d335545c5a211f91d705636d6588113f91b843a585c319",
+      "original": "artifacts/room-release/2026-09-06-source-updates/source-tests-final.txt",
+      "originalHash": "sha256:3413126fe5dbd3441937721fccbc48e78b6becf96dfca46b59a60c40f8f40aad",
+      "normalization": "Private workspace paths replaced and terminal blank lines trimmed in text copy; original retained unchanged"
+    },
+    {
+      "file": "unit-tests.txt",
+      "hash": "sha256:1eeae3e453abd53c0b226e91cea52a0174483731d00be8d8badb8a9a549fe83e",
+      "original": "artifacts/room-release/2026-09-06-source-updates/full-tests.txt",
+      "originalHash": "sha256:c396261529ccc8e88a220701c8b75feafdf6a070c0b0b4e06bbfdf7f602a68ee",
+      "normalization": "Private workspace paths replaced and terminal blank lines trimmed in text copy; original retained unchanged"
+    },
+    {
+      "file": "types-initial-failure.txt",
+      "hash": "sha256:e3afe3c35c579bc56ec35d4aa1da0f5b63a76a4fbba348a852ba6c8fc6af0dc1",
+      "original": "artifacts/room-release/2026-09-06-source-updates/type-check.txt",
+      "originalHash": "sha256:e3afe3c35c579bc56ec35d4aa1da0f5b63a76a4fbba348a852ba6c8fc6af0dc1",
+      "normalization": "Private workspace paths replaced and terminal blank lines trimmed in text copy; original retained unchanged"
+    },
+    {
+      "file": "types.txt",
+      "hash": "sha256:51c273714e46d4f08fe59a752cd12609750ed32a221dde3c712d5467e3d91788",
+      "original": "artifacts/room-release/2026-09-06-source-updates/type-check-final.txt",
+      "originalHash": "sha256:b4cb092572f22f4312116dbe8974f58fa15fcc57472d57dd692da05d7016705d",
+      "normalization": "Private workspace paths replaced and terminal blank lines trimmed in text copy; original retained unchanged"
+    },
+    {
+      "file": "local-browser-failure.json",
+      "hash": "sha256:334616c51a40ab7cb58f0963db123692a49c8f9dec3280fb81bb04f88b3047a4",
+      "original": "artifacts/forecast-rooms/2026-09-06T19-22-24.109Z-f9bac1ae/report.json",
+      "originalHash": "sha256:95973fc9b9d79a450464ea866846ea378d3d4bc5f3555fb7953c1e12a247eb30",
+      "normalization": "Private workspace path replaced in text; original retained unchanged"
+    },
+    {
+      "file": "local-browser.json",
+      "hash": "sha256:d6d37d23a553cc87add4afe54e4574c3c2c274ad378d4666cd17e38db844f89c",
+      "original": "artifacts/forecast-rooms/2026-09-06T19-23-51.386Z-ea6d355b/report.json",
+      "originalHash": "sha256:a94d6acc6dfe624cf078f1f93999e14dd2e3c705868b9dbfe778e705d6fa60e1",
+      "normalization": "Private workspace path replaced in text; original retained unchanged"
+    },
+    {
+      "file": "service-public.json",
+      "hash": "sha256:d1a76288f0643151d2a9fdb1c25bfab2fde2551b2acce0744e69c62e9be10a6a",
+      "original": "artifacts/forecast-rooms/2026-09-06T19-29-26.415Z-64a7fd61/report.json",
+      "originalHash": "sha256:45cc5a60a390d4ab1371ce090db19fef9e8144e83653196b391716d535ba4777",
+      "normalization": "Private workspace path replaced in text; original retained unchanged"
+    },
+    {
+      "file": "packaged-service.json",
+      "hash": "sha256:34217f7b3f0142cc6c346536e76512e92a6409b583eae3a360b6993d9e622195",
+      "original": "artifacts/room-release/2026-09-06-source-updates/packaged-service.json",
+      "originalHash": "sha256:34217f7b3f0142cc6c346536e76512e92a6409b583eae3a360b6993d9e622195",
+      "normalization": "Private workspace path replaced in text; original retained unchanged"
+    },
+    {
+      "file": "public-browser.json",
+      "hash": "sha256:90aeb4c8811dff344095110e2e24538619d7752bb99d7c328d551ca20c4a2762",
+      "original": "artifacts/forecast-rooms/2026-09-06T19-29-26.673Z-ae5111b9/report.json",
+      "originalHash": "sha256:1fb76cd8f1a2d51129b607f3d0f501569b3c39f1d65e2d8c7bfdee7da863637e",
+      "normalization": "Private workspace path replaced in text; original retained unchanged"
+    },
+    {
+      "file": "public-tls.json",
+      "hash": "sha256:a377165d5772f35923bf8311afcaf10c40c69aed6e3659ab611b38d77c7b5350",
+      "original": "artifacts/forecast-rooms/2026-09-06T19-29-26.642Z-662e6674/report.json",
+      "originalHash": "sha256:410704900eb7d45fd4b22dfe6fb159303a8106ba9f99b29ae89f3ff440f22f68",
+      "normalization": "Private workspace path replaced in text; original retained unchanged"
+    },
+    {
+      "file": "release.json",
+      "hash": "sha256:9eea3724f2835ca1342a462563f51c8ce2cf1466f355f6c5e10f44069e92ee66",
+      "kind": "Derived release or operational diagnostic",
+      "original": "artifacts/room-release/2026-09-06-source-updates/hosting-after.json"
+    },
+    {
+      "file": "teardown-diagnostic.json",
+      "hash": "sha256:cf207418f0069dafd02387fe6e895887a2fad608bb4770d243292768504dad50",
+      "kind": "Derived release or operational diagnostic",
+      "original": "artifacts/room-release/2026-09-06-source-updates/teardown-diagnostic.json"
+    }
+  ]
+}

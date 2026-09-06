@@ -24,7 +24,7 @@ Primary URL map:
 - `/d4da/**` -> `apps/d4da/index.html`
 - `/assets/*` -> built JS/CSS chunks
 - `/api/room-network` -> `d4da-room-source` Cloud Run service, `us-central1`
-- `/api/room-sources/eia-storage` -> the same fixed-source service
+- `/api/room-sources/{eia-storage,fed-rate,wti,eur-usd,weather,ai-attention,bitcoin-attention}` -> the same fixed-source service (seven exact paths)
 - `/duckdb/*` -> DuckDB workers and wasm copied from `public/duckdb/`
 - `/test.html`, `/tests.html`, `/e2e-*.html`, `/404.html`, `/favicon.svg`
 
@@ -37,14 +37,23 @@ Notes:
 
 ### Room service and TURN deployment
 
-One exact regex rewrite covers both API paths before the app fallback and uses
+One exact regex rewrite covers signaling and the seven source API paths before the app fallback and uses
 `pinTag: true`. Keeping one entry for their shared service avoids concurrent
-Cloud Run tag updates from duplicate rewrites; neither public route changes.
+Cloud Run tag updates from duplicate rewrites; the existing signaling and EIA routes remain compatible.
 `server/room-source-server.mjs` owns both signed connection signaling/expiring
-TURN credentials and the fixed public EIA request. It accepts no arbitrary source
+TURN credentials and the seven fixed public starter-source requests. It accepts no arbitrary source
 URL. `npm run source:start` starts the HTTP service with Node 22, default port
 8080; `PORT` overrides it. Vite supplies these same handlers in dev and preview.
 The earlier WebSocket server remains a separate legacy-explorer interface.
+
+The source allowlist derives from `src/rooms/source-requests.ts` and the compiled
+starter catalog. Queries, caller URLs, extra paths, non-GET requests, cross-origin
+redirects, oversized bodies and HTML responses are rejected. Each source has one
+coalesced origin request and a five-minute memory cache; this is polling of public
+releases, not exchange streaming. Responses retain exact bytes and identify the
+requested URL, retrieval time, completed-period cutoff and digest. Rooms verify
+those receipts and publisher schemas before publishing immutable revisions.
+The service package includes this catalog and request implementation.
 
 `npm run build:room-service` copies an explicit, hashed allowlist to
 `artifacts/forecast-rooms/room-service-package/`. That package contains no npm
@@ -162,8 +171,8 @@ Public invocation uses Cloud Run's service-specific `--no-invoker-iam-check`
 setting; it does not add an `allUsers` IAM binding or change organization policy.
 This is the [documented public-service path](https://docs.cloud.google.com/run/docs/authenticating/public)
 under domain-restricted sharing. The room endpoint still requires its canonical
-signed requests, expiries, replay checks and budgets; the EIA endpoint remains a
-fixed, bounded public source request. Capture both runtime access and application
+signed requests, expiries, replay checks and budgets; the source endpoints remain
+fixed, bounded public requests. Capture both runtime access and application
 rejections in the deployment evidence.
 
 `npm run deploy:app` builds the app, deploys that service, then publishes only
@@ -172,7 +181,7 @@ The September 6 deployment published `data.d4da.com`, its signed room service
 and the dedicated relay. [STATUS](STATUS.md) records exact revisions, retained
 failures and the limits of the public browser checks.
 
-After publication, verify both API routes return their expected bounded protocol
+After publication, verify signaling and all seven source routes return their expected bounded protocol
 responses instead of the SPA, then retain a forced-relay transfer with origin
 retrieval blocked, accepted artifact digests and actual selected-candidate stats.
 Separate network/operator and physical-phone cases must identify their topology.

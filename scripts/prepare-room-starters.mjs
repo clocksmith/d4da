@@ -5,6 +5,7 @@ import console from 'node:console';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { parseSourcePairs, sourceRows } from '../src/rooms/source-data.ts';
 
 // Offline derivation only. Updating a capture requires explicitly replacing the
 // source bytes and its catalog digest; builds never fetch changing origin data.
@@ -19,48 +20,15 @@ for (const entry of catalog) {
   const raw = await fs.readFile(publicFile(entry.sourcePath));
   assert.equal(digest(raw), entry.sourceHash, entry.id + ': source digest');
   assert.equal(raw.length, entry.sourceBytes);
-  let pairs;
-  if (entry.parser === 'wikimedia') {
-    pairs = JSON.parse(raw).items.map(row => [row.timestamp.slice(0, 4) + '-' + row.timestamp.slice(4, 6) + '-' + row.timestamp.slice(6, 8), String(row.views)]);
-  } else if (entry.parser === 'openmeteo') {
-    const data = JSON.parse(raw);
-    assert.equal(data.daily_units.temperature_2m_mean, '°C');
-    assert.equal(data.utc_offset_seconds, 0);
-    pairs = data.daily.time.map((date, i) => [date, data.daily.temperature_2m_mean[i] == null ? '' : String(data.daily.temperature_2m_mean[i])]);
-  } else {
-    const [header, ...lines] = raw.toString().trim().split(/\r?\n/).map(row => row.split(','));
-    const dateIndex = entry.parser === 'ecb-csv' ? header.indexOf('TIME_PERIOD') : header.indexOf('observation_date');
-    const valueIndex = entry.parser === 'ecb-csv' ? header.indexOf('OBS_VALUE') : 1;
-    assert.ok(dateIndex >= 0 && valueIndex >= 0);
-    pairs = lines.map(row => [row[dateIndex], row[valueIndex]]);
-  }
-  pairs.sort((a, b) => a[0].localeCompare(b[0]));
+  let pairs = parseSourcePairs(entry, raw);
   if (entry.explorerId) {
     const daily = pairs.filter(([, value]) => value !== '' && value !== '.' && Number.isFinite(Number(value)));
     seed.series.push({ id: entry.explorerId, t: daily.map(([date]) => Date.parse(date)), v: daily.map(([, value]) => Number(value)),
       sourceHash: entry.sourceHash, attribution: entry.descriptor.rights.attribution, licenseUrl: entry.descriptor.rights.licenseUrl });
   }
-  if (entry.cadence === 'weekly-last') {
-    const lastDate = pairs.at(-1)[0];
-    const weeks = new Map();
-    for (const [date, value] of pairs) {
-      if (!value || value === '.') continue;
-      const day = new Date(date + 'T00:00:00Z');
-      day.setUTCDate(day.getUTCDate() + (5 - day.getUTCDay() + 7) % 7);
-      const friday = day.toISOString().slice(0, 10);
-      if (friday <= lastDate) weeks.set(friday, value);
-    }
-    pairs = [...weeks];
-  }
-  assert.ok(pairs.length > entry.season && pairs.length <= 100000);
-  for (let i = 0; i < pairs.length; i++) {
-    const [date, value] = pairs[i];
-    assert.match(date, /^\d{4}-\d\d-\d\d$/);
-    assert.ok(value !== '' && Number.isFinite(Number(value)), entry.id + ': missing value');
-    if (i) assert.equal(Date.parse(date) - Date.parse(pairs[i - 1][0]), entry.descriptor.stepMs, entry.id + ': calendar gap');
-  }
-  const rows = pairs.map(([date, value]) => ({ eventTime: date + 'T00:00:00.000Z', value,
-    quality: entry.parser === 'openmeteo' ? 'estimated' : 'reported', sourceRelease: null, releasePrecision: 'unknown' }));
+  const rows = sourceRows(entry, pairs);
+  assert.ok(rows.length > entry.season);
+  pairs = rows.map(row => [row.eventTime.slice(0, 10), row.value]);
   const bytes = Buffer.from(JSON.stringify({ schema: 'd4da.starter-series/v1', sourceHash: entry.sourceHash, rows }) + '\n');
   const summary = { hash: digest(bytes), count: rows.length, first: pairs[0][0], last: pairs.at(-1)[0],
     preview: pairs.filter((_, i) => i % Math.max(1, Math.floor(pairs.length / 72)) === 0 || i === pairs.length - 1).map(pair => Number(pair[1])) };

@@ -48,7 +48,7 @@ try {
   await page.getByRole('button', { name: 'Open EIA room', exact: true }).click();
   await page.getByText('585 eligible observations', { exact: false }).waitFor({ timeout: 30000 });
   const responsePromise = page.waitForResponse(response => response.url().endsWith('/api/room-sources/eia-storage'));
-  await page.getByRole('button', { name: 'Check EIA update' }).click();
+  await page.getByRole('button', { name: 'Check source update' }).click();
   const response = await responsePromise;
   const raw = await response.body();
   await fs.writeFile(path.join(output, 'eia-current.json'), raw);

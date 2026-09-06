@@ -80,7 +80,7 @@
       ],
       "rewrites": [
         {
-          "regex": "^/api/(room-network|room-sources/eia-storage)$",
+          "regex": "^/api/(room-network|room-sources/(eia-storage|fed-rate|wti|eur-usd|weather|ai-attention|bitcoin-attention))$",
           "run": {
             "serviceId": "d4da-room-source",
             "region": "us-central1",

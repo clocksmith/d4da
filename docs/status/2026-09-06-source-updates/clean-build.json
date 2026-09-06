@@ -1,0 +1,11 @@
+{
+  "schema": "d4da.clean-build-check/v1",
+  "status": "passed",
+  "sourceHash": "sha256:77ce224d51296a74f6c6def28dc598121fd390cea66d45d07284dac4140a538e",
+  "outputHash": "sha256:8c59cfffd4eae9047cc61ddf1f3e113183ff6ef6d5db9cef5040bf2b0891ce6f",
+  "outputs": 124,
+  "method": "Captured source extracted to separate directory; npm ci and npm run build; exact output inventory comparison",
+  "node": "v22.20.0",
+  "platform": "darwin",
+  "arch": "arm64"
+}

@@ -1,0 +1,77 @@
+{
+  "schema": "d4da.public-release/v1",
+  "origin": "https://data.d4da.com",
+  "hostingVersion": "f6c631561f0b1794",
+  "releasedAt": "2026-09-06T19:28:30.348Z",
+  "sourceHash": "sha256:77ce224d51296a74f6c6def28dc598121fd390cea66d45d07284dac4140a538e",
+  "outputHash": "sha256:8c59cfffd4eae9047cc61ddf1f3e113183ff6ef6d5db9cef5040bf2b0891ce6f",
+  "rewrites": [
+    {
+      "regex": "^/api/(room-network|room-sources/(eia-storage|fed-rate|wti|eur-usd|weather|ai-attention|bitcoin-attention))$",
+      "run": {
+        "serviceId": "d4da-room-source",
+        "region": "us-central1",
+        "tag": "fh-f6c631561f0b1794"
+      }
+    },
+    {
+      "glob": "/dash/**",
+      "path": "/apps/dash/index.html"
+    },
+    {
+      "glob": "/bench/**",
+      "path": "/apps/bench/index.html"
+    },
+    {
+      "glob": "/d4da/**",
+      "path": "/apps/d4da/index.html"
+    },
+    {
+      "glob": "**",
+      "path": "/apps/main/index.html"
+    }
+  ],
+  "service": {
+    "spec": {
+      "template": {
+        "spec": {
+          "serviceAccountName": "d4da-room-source@binesc.iam.gserviceaccount.com"
+        }
+      }
+    },
+    "status": {
+      "latestReadyRevisionName": "d4da-room-source-00005-znq",
+      "traffic": [
+        {
+          "revisionName": "d4da-room-source-00002-dqn",
+          "tag": "fh-931f92f15177213d",
+          "url": "https://fh-931f92f15177213d---d4da-room-source-tinaejptsa-uc.a.run.app"
+        },
+        {
+          "revisionName": "d4da-room-source-00003-dtc",
+          "tag": "fh-620317db4155ff08",
+          "url": "https://fh-620317db4155ff08---d4da-room-source-tinaejptsa-uc.a.run.app"
+        },
+        {
+          "revisionName": "d4da-room-source-00004-fmt",
+          "tag": "fh-08b845d04d0bc91f",
+          "url": "https://fh-08b845d04d0bc91f---d4da-room-source-tinaejptsa-uc.a.run.app"
+        },
+        {
+          "latestRevision": true,
+          "percent": 100,
+          "revisionName": "d4da-room-source-00005-znq",
+          "tag": "fh-f6c631561f0b1794",
+          "url": "https://fh-f6c631561f0b1794---d4da-room-source-tinaejptsa-uc.a.run.app"
+        }
+      ]
+    }
+  },
+  "rollback": {
+    "hostingVersion": "ec6d7715a5fb393c",
+    "serviceRevision": "d4da-room-source-00004-fmt",
+    "tag": "fh-08b845d04d0bc91f"
+  },
+  "worldSite": "Unchanged",
+  "relay": "Unchanged"
+}

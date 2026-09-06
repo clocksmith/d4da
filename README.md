@@ -12,7 +12,7 @@ inference account, or contribution obligation.
 
 ## Current state
 
-Local rooms now ingest CSV and the EIA storage template, retain corrections and
+Local rooms ingest CSV and seven starter sources, retain corrections and
 input cutoffs, compare three baselines with a signed Chronos-Bolt Doppler Pack,
 and export/import/fork complete investigations. Public rooms can share authorized
 data and model bytes over WebRTC, issue complete forecasts to consenting peers,
@@ -23,7 +23,7 @@ updates, peer execution and rejection of corrupt contributions. They use browser
 contexts on one Mac. Typed forecast streams, conditional scenarios and bounded
 subscriptions now execute through the room controls. The application is deployed
 at [data.d4da.com](https://data.d4da.com), with public signed signaling, bounded
-EIA retrieval and the dedicated `turn.d4da.com` relay. Public UDP, TCP and TLS
+source retrieval and the dedicated `turn.d4da.com` relay. Public UDP, TCP and TLS
 episodes pass on the captured release, including Pack recovery, reconnect and
 preserved updates. A separate controlled public relay outage recovers automatically.
 These are two browser contexts on one Mac; physical phones and independently
@@ -80,6 +80,9 @@ For the complete UI journey, keep `npm run preview -- --port 5185` running after
 a build, then run `npm run qualify:rooms:jobs:adverse`. This checks actual Doppler
 execution, peer recovery, source updates, signed-result disagreement and missing
 result cancellation. Reports and exports go under `artifacts/forecast-rooms/`.
+`qualify:rooms:sources` checks all seven live source updates, unchanged releases,
+retained forecasts and a separately labelled correction through automatic Doppler
+execution. Set `D4DA_QUALIFICATION_ORIGIN` to the built preview or deployed app.
 The smaller `qualify:rooms`, `qualify:rooms:collaboration` and `qualify:rooms:jobs`
 commands isolate parts of that journey. `qualify:rooms:typed` exercises forecast
 subscriptions/scenarios; `qualify:rooms:storage` checks the actual DuckDB worker
@@ -110,7 +113,7 @@ qualification commands, not deployment or independent adoption evidence.
 
 The development script starts Vite. Existing application entry points are under
 [apps](apps/); source is under [src](src/), with DuckDB isolated in workers.
-Vite serves the room's signed signaling and fixed EIA source endpoints in
+Vite serves the room's signed signaling and fixed starter-source endpoints in
 development and preview. `npm run source:start` runs that service independently
 with Node 22. The existing `dev:p2p`, `signaling` and `test:swarm` interfaces remain
 available for the legacy explorer's WebSocket/discovery protocol.

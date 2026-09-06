@@ -1,0 +1,8 @@
+
+ RUN  v4.1.0 /workspace/d4da
+
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  15:25:55
+   Duration  2.96s (transform 572ms, setup 0ms, import 693ms, tests 2.45s, environment 0ms)
