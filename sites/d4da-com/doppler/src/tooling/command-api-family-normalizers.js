@@ -1,5 +1,5 @@
-import { isPlainObject } from '../utils/plain-object.js';
-import { cloneJsonValue as cloneCommandValue } from '../utils/clone-json.js';
+import { isPlainObject } from '../formats/plain-object.js';
+import { cloneJsonValue as cloneCommandValue } from '../formats/clone-json.js';
 import {
   DISTILL_ACTION_SET,
   LORA_ACTION_SET,
@@ -22,7 +22,7 @@ import {
   createCommandRequestBase,
   resolveCommandRuntimeContract,
   resolveWorkloadForCommand,
-} from './command-api-helpers.js';
+} from './command-request-normalization.js';
 
 function resolveDebugRequestWorkload(raw) {
   const workload = asOptionalString(raw.workload, 'workload')
@@ -127,6 +127,23 @@ function normalizeInferenceImage(value, label) {
   };
 }
 
+function normalizeSequenceProbePositions(value, label) {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (!Array.isArray(value)) {
+    throw new Error(`tooling command: ${label} must be an array when provided.`);
+  }
+  const positions = value.map((entry, index) => {
+    const position = Number(entry);
+    if (!Number.isInteger(position) || position < 0) {
+      throw new Error(`tooling command: ${label}[${index}] must be a non-negative integer.`);
+    }
+    return position;
+  });
+  return [...new Set(positions)];
+}
+
 function normalizeInferenceInput(value, workload) {
   const inferenceInput = asOptionalObject(value, 'inferenceInput');
   if (!inferenceInput) {
@@ -136,11 +153,90 @@ function normalizeInferenceInput(value, workload) {
     throw new Error('tooling command: inferenceInput requires workload="inference".');
   }
 
-  const allowedKeys = new Set(['prompt', 'image', 'maxTokens', 'softTokenBudget']);
+  const allowedKeys = new Set([
+    'prompt',
+    'image',
+    'maxTokens',
+    'softTokenBudget',
+    'sequence',
+    'sequenceAlphabet',
+    'includeTokenEmbeddings',
+    'includeLogits',
+    'probePositions',
+    'sequenceQualificationAbort',
+    'sequenceQualificationStaleAfterStart',
+  ]);
   for (const key of Object.keys(inferenceInput)) {
     if (!allowedKeys.has(key)) {
       throw new Error(`tooling command: inferenceInput.${key} is not supported.`);
     }
+  }
+
+  const sequence = asOptionalString(inferenceInput.sequence, 'inferenceInput.sequence');
+  if (sequence != null) {
+    const conflictingFields = ['prompt', 'image', 'maxTokens', 'softTokenBudget']
+      .filter((key) => inferenceInput[key] !== undefined && inferenceInput[key] !== null);
+    if (conflictingFields.length > 0) {
+      throw new Error(
+        `tooling command: inferenceInput.sequence cannot be combined with ${conflictingFields.join(', ')}.`
+      );
+    }
+    const sequenceAlphabet = asOptionalString(
+      inferenceInput.sequenceAlphabet,
+      'inferenceInput.sequenceAlphabet'
+    );
+    if (sequenceAlphabet != null && sequenceAlphabet !== 'amino_acid' && sequenceAlphabet !== 'nucleotide') {
+      throw new Error(
+        'tooling command: inferenceInput.sequenceAlphabet must be "amino_acid" or "nucleotide" when provided.'
+      );
+    }
+    const sequenceQualificationAbort = (() => {
+      const value = asOptionalString(
+        inferenceInput.sequenceQualificationAbort,
+        'inferenceInput.sequenceQualificationAbort'
+      );
+      if (value != null && value !== 'before_execution' && value !== 'after_start') {
+        throw new Error(
+          'tooling command: inferenceInput.sequenceQualificationAbort must be "before_execution" or "after_start".'
+        );
+      }
+      return value;
+    })();
+    return {
+      sequence,
+      sequenceAlphabet,
+      includeTokenEmbeddings: asOptionalBoolean(
+        inferenceInput.includeTokenEmbeddings,
+        'inferenceInput.includeTokenEmbeddings'
+      ),
+      includeLogits: asOptionalBoolean(inferenceInput.includeLogits, 'inferenceInput.includeLogits'),
+      probePositions: normalizeSequenceProbePositions(
+        inferenceInput.probePositions,
+        'inferenceInput.probePositions'
+      ),
+      ...(sequenceQualificationAbort != null ? { sequenceQualificationAbort } : {}),
+      ...(inferenceInput.sequenceQualificationStaleAfterStart !== undefined
+        ? {
+          sequenceQualificationStaleAfterStart: asOptionalBoolean(
+            inferenceInput.sequenceQualificationStaleAfterStart,
+            'inferenceInput.sequenceQualificationStaleAfterStart'
+          ),
+        }
+        : {}),
+    };
+  }
+
+  if (
+    inferenceInput.sequenceAlphabet !== undefined
+    || inferenceInput.includeTokenEmbeddings !== undefined
+    || inferenceInput.includeLogits !== undefined
+    || inferenceInput.probePositions !== undefined
+    || inferenceInput.sequenceQualificationAbort !== undefined
+    || inferenceInput.sequenceQualificationStaleAfterStart !== undefined
+  ) {
+    throw new Error(
+      'tooling command: sequenceAlphabet, includeTokenEmbeddings, includeLogits, probePositions, sequenceQualificationAbort, and sequenceQualificationStaleAfterStart require inferenceInput.sequence.'
+    );
   }
 
   const prompt = normalizeInferencePrompt(inferenceInput.prompt, 'inferenceInput.prompt');
@@ -312,6 +408,62 @@ export function normalizeRefreshIntegrity(raw) {
   };
 }
 
+export function normalizeRelease(raw) {
+  assertForbiddenStringField(raw, 'runtimeProfile', 'release');
+  assertForbiddenStringField(raw, 'runtimeConfigUrl', 'release');
+  assertForbiddenObjectField(raw, 'runtimeConfig', 'release');
+  assertForbiddenConfigChainField(raw, 'release');
+  const action = asOptionalAction(raw.action, 'action', ['qualify', 'decide']);
+  const manifestPath = asOptionalString(raw.manifestPath, 'manifestPath');
+  const outputDirectory = asOptionalString(raw.outputDirectory, 'outputDirectory');
+  const capsuleTrustedSignersPath = asOptionalString(
+    raw.capsuleTrustedSignersPath,
+    'capsuleTrustedSignersPath'
+  );
+  const signingPrivateKeyPath = asOptionalString(
+    raw.signingPrivateKeyPath,
+    'signingPrivateKeyPath'
+  );
+  const signingPublicKeyPath = asOptionalString(raw.signingPublicKeyPath, 'signingPublicKeyPath');
+  const signingAuthority = asOptionalString(raw.signingAuthority, 'signingAuthority');
+  if (!action || !manifestPath || !outputDirectory || !capsuleTrustedSignersPath
+    || !signingPrivateKeyPath || !signingPublicKeyPath || !signingAuthority) {
+    throw new Error(
+      'tooling command: release requires action, manifestPath, outputDirectory, ' +
+      'capsuleTrustedSignersPath, signingPrivateKeyPath, signingPublicKeyPath, and signingAuthority.'
+    );
+  }
+  const targetId = asOptionalString(raw.targetId, 'targetId');
+  const deviceIdentityPath = asOptionalString(raw.deviceIdentityPath, 'deviceIdentityPath');
+  const fleetTrustedSignersPath = asOptionalString(
+    raw.fleetTrustedSignersPath,
+    'fleetTrustedSignersPath'
+  );
+  const fleetReceiptPaths = asOptionalStringArray(raw.fleetReceiptPaths, 'fleetReceiptPaths');
+  if (action === 'qualify' && (!targetId || !deviceIdentityPath)) {
+    throw new Error('tooling command: release qualify requires targetId and deviceIdentityPath.');
+  }
+  if (action === 'decide' && !fleetTrustedSignersPath) {
+    throw new Error('tooling command: release decide requires fleetTrustedSignersPath.');
+  }
+  return {
+    ...createCommandRequestBase(raw, 'release'),
+    action,
+    manifestPath,
+    outputDirectory,
+    repoRoot: asOptionalString(raw.repoRoot, 'repoRoot'),
+    forgeConfigPath: asOptionalString(raw.forgeConfigPath, 'forgeConfigPath'),
+    targetId,
+    deviceIdentityPath,
+    fleetReceiptPaths: fleetReceiptPaths ?? [],
+    capsuleTrustedSignersPath,
+    fleetTrustedSignersPath,
+    signingPrivateKeyPath,
+    signingPublicKeyPath,
+    signingAuthority,
+  };
+}
+
 export function normalizeTrainingOperatorCommand(raw, command) {
   assertForbiddenConfigChainField(raw, command);
   const allowedActions = command === 'distill' ? DISTILL_ACTION_SET : LORA_ACTION_SET;
@@ -445,6 +597,12 @@ export function normalizeSuiteCommand(raw, command) {
     if (!programBundle && !programBundlePath) {
       throw new Error('tooling command: program-bundle parity requires programBundle or programBundlePath.');
     }
+    if (!parityProviders || parityProviders.length === 0) {
+      throw new Error('tooling command: program-bundle parity requires explicit parityProviders.');
+    }
+    if (!programBundleParityMode) {
+      throw new Error('tooling command: program-bundle parity requires explicit programBundleParityMode.');
+    }
   } else if (programBundle || programBundlePath || parityProviders || programBundleParityMode) {
     throw new Error(
       'tooling command: programBundle, programBundlePath, parityProviders, and programBundleParityMode require ' +
@@ -576,7 +734,7 @@ export function normalizeSuiteCommand(raw, command) {
     programBundle: isProgramBundleParity ? programBundle : null,
     programBundlePath: isProgramBundleParity ? programBundlePath : null,
     parityProviders: isProgramBundleParity ? parityProviders : null,
-    programBundleParityMode: isProgramBundleParity ? (programBundleParityMode ?? 'contract') : null,
+    programBundleParityMode: isProgramBundleParity ? programBundleParityMode : null,
     modelUrl,
     captureOutput: asOptionalBoolean(raw.captureOutput, 'captureOutput') ?? false,
     keepPipeline: asOptionalBoolean(raw.keepPipeline, 'keepPipeline') ?? false,

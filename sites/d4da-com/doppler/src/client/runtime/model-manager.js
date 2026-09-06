@@ -18,6 +18,7 @@ import { DopplerCapabilities } from './types.js';
 import { GB, HEADER_READ_SIZE } from '../../config/schema/index.js';
 import { resolveBridgeSourceRuntimeBundle } from './source-runtime.js';
 import { getRuntimeConfig } from '../../config/runtime.js';
+import { assertBundledResolutionNotRevoked } from '../../config/revocation-policy.js';
 import {
   buildSourceArtifactFingerprint,
   createStoredSourceArtifactContext,
@@ -266,6 +267,7 @@ export async function loadModel(modelId, modelUrl = null, onProgress = null, loc
   }
 
   try {
+    await assertBundledResolutionNotRevoked({ logicalModelId: modelId, modelId });
     log.info('DopplerProvider', `Loading model: ${modelId}`);
 
     let runtimeModel = null;
@@ -406,6 +408,15 @@ export async function loadModel(modelId, modelUrl = null, onProgress = null, loc
       runtimeModel = synthesizedRuntimeModel.manifest;
     }
 
+    const revocationIdentity = Object.freeze({
+      logicalModelId: modelId,
+      modelId: runtimeModel.modelId ?? modelId,
+      sourceCheckpointId: runtimeModel.artifactIdentity?.sourceCheckpointId,
+      weightCapsuleId: runtimeModel.artifactIdentity?.weightCapsuleId,
+      manifestVariantId: runtimeModel.artifactIdentity?.manifestVariantId,
+    });
+    await assertBundledResolutionNotRevoked(revocationIdentity);
+
     try {
       const mc = extractTextModelConfig(runtimeModel);
       const kvBytes = mc.numLayers * mc.maxSeqLen * mc.numKVHeads * mc.headDim * 4 * 2;
@@ -540,6 +551,7 @@ export async function loadModel(modelId, modelUrl = null, onProgress = null, loc
     }
 
     pipeline = await createPipeline(runtimeModel, pipelineContexts);
+    pipeline.revocationIdentity = revocationIdentity;
 
     currentModelId = modelId;
     DopplerCapabilities.currentModelId = modelId;

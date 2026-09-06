@@ -95,6 +95,7 @@ function normalizeDreamLoraAdapter(adapter) {
     ? adapter.targetModules.map(normalizeTargetModule)
     : [];
   return {
+    id: adapterId,
     name: adapterId,
     version: adapter?.version,
     baseModel: adapter?.baseModel || adapter?.baseModelId,
@@ -105,14 +106,6 @@ function normalizeDreamLoraAdapter(adapter) {
   };
 }
 
-/**
- * Adapts a raw Doppler pipeline into the model handle shape that
- * createDopplerProvider() expects, without triggering a load.
- *
- * @param {Object} pipeline - A loaded Doppler pipeline (has generate, manifest, etc.)
- * @param {{ modelId?: string, manifest?: Object, deviceInfo?: Object }} [resolved]
- * @returns {{ loaded: boolean, modelId: string, manifest: Object|null, deviceInfo: Object|null, generateText(prompt: unknown, opts?: Object): Promise<string>, unload(): Promise<void> }}
- */
 export function wrapPipelineAsHandle(pipeline, resolved = {}) {
   if (!pipeline || typeof pipeline.generate !== 'function') {
     throw new Error('wrapPipelineAsHandle requires a loaded pipeline with a generate() method.');
@@ -212,7 +205,8 @@ export function wrapPipelineAsDreamProvider(pipeline, resolved = {}) {
       return resolved.device || pipeline.gpuContext?.device || pipeline.device || null;
     },
     async attachLoraAdapter(adapter) {
-      const normalized = normalizeDreamLoraAdapter(adapter);
+      const { finalizeLoRAAdapter } = await import('../experimental/adapters/lora-loader.js');
+      const normalized = await finalizeLoRAAdapter(normalizeDreamLoraAdapter(adapter));
       adapters.set(normalized.name, normalized);
       pipeline.setLoRAAdapter(normalized);
       return {

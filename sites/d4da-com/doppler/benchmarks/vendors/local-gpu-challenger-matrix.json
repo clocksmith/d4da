@@ -2,8 +2,59 @@
   "$schema": "schema/local-gpu-challenger-matrix.schema.json",
   "schemaVersion": 1,
   "matrixId": "local-gpu-challenger-matrix",
-  "updated": "2026-07-10",
+  "updated": "2026-09-01",
   "purpose": "Canonical plan for fair local-GPU challenger benchmarks beyond the Transformers.js anchor lanes across platform targets.",
+  "qualificationOrder": [
+    "electron-reranker-release",
+    "strix-halo-challenger-lane",
+    "bounded-correctness-campaigns",
+    "unattended-evidence-production"
+  ],
+  "evidenceContract": {
+    "identities": [
+      "sourceCheckpoint",
+      "artifactManifest",
+      "runtimeProfile",
+      "hardwareAdapter",
+      "engineRevision"
+    ],
+    "correctness": [
+      "exact-or-semantic-output",
+      "fallback-absence",
+      "failure-fixture"
+    ],
+    "latencyStatistics": ["raw", "p50", "p95", "p99"],
+    "failureFixtures": true,
+    "decision": "retain-or-reject"
+  },
+  "correctnessCampaigns": [
+    {
+      "id": "lfm2-5-1-2b-correctness",
+      "modelId": "lfm2-5-1-2b-instruct-q4k-ehf16-af32",
+      "control": "official-upstream-f16",
+      "requiredGates": [
+        "first-divergent-layer",
+        "recurrent-state-transition",
+        "logit-parity",
+        "q4-generation-quality"
+      ],
+      "promotionRule": "retain only after upstream F16 control passes and the Q4 candidate reproduces the declared output oracle",
+      "excludedEntryPoints": ["retrieval-promotion-until-correctness"]
+    },
+    {
+      "id": "qwen3-8-27b-q4k-correctness",
+      "modelId": "qwen3-8-27b-text",
+      "control": "existing-f16-source-parity",
+      "requiredGates": [
+        "tensor-parity",
+        "logit-parity",
+        "quality-parity",
+        "performance-distribution"
+      ],
+      "promotionRule": "retain Q4K only when source-token identity and all declared correctness gates pass",
+      "excludedEntryPoints": ["vision", "mtp"]
+    }
+  ],
   "selectionPolicy": {
     "hostClass": "multi-platform-local-gpu",
     "probeHostClass": "linux-amd-vulkan-rocm-local",
@@ -473,6 +524,18 @@
           "rerank-q1-d050-mixed",
           "rerank-q1-d100-long"
         ],
+        "documentCounts": [10, 50, 100],
+        "timingPhases": [
+          "artifact-validation",
+          "hashing",
+          "model-load",
+          "allocation",
+          "upload",
+          "compilation",
+          "prewarm",
+          "scoring",
+          "readback"
+        ],
         "sampling": null,
         "cacheModes": [
           "cold",
@@ -513,7 +576,14 @@
         "documentsPerSec",
         "queryMs",
         "scoreMs",
+        "artifactValidationMs",
+        "hashingMs",
         "modelLoadMs",
+        "allocationMs",
+        "uploadMs",
+        "compilationMs",
+        "prewarmMs",
+        "scoringMs",
         "readbackMs",
         "p50",
         "p95",

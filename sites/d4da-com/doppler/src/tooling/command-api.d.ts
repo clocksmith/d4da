@@ -1,6 +1,6 @@
 import type { ConverterConfigSchema } from '../config/schema/converter.schema.js';
 
-export type ToolingCommand = 'convert' | 'refresh-integrity' | 'debug' | 'bench' | 'verify' | 'lora' | 'distill' | 'diagnose';
+export type ToolingCommand = 'convert' | 'refresh-integrity' | 'release' | 'debug' | 'bench' | 'verify' | 'lora' | 'distill' | 'diagnose';
 export type ToolingSurface = 'browser' | 'node';
 export type ToolingWorkload = 'kernels' | 'inference' | 'embedding' | 'rerank' | 'training' | 'diffusion' | 'energy';
 export type ToolingIntent = 'verify' | 'investigate' | 'calibrate' | null;
@@ -47,6 +47,16 @@ export interface ToolingInferenceInput {
   image?: ToolingInferenceImageInput | null;
   maxTokens?: number | null;
   softTokenBudget?: number | null;
+  /** Exact biological sequence input; it cannot be combined with prompt or image input. */
+  sequence?: string | null;
+  sequenceAlphabet?: 'amino_acid' | 'nucleotide' | null;
+  includeTokenEmbeddings?: boolean | null;
+  includeLogits?: boolean | null;
+  probePositions?: number[] | null;
+  /** Qualification-only cancellation probe; not part of ordinary model input. */
+  sequenceQualificationAbort?: 'before_execution' | 'after_start' | null;
+  /** Qualification-only late-result probe; not part of ordinary model input. */
+  sequenceQualificationStaleAfterStart?: boolean | null;
 }
 
 export interface ToolingNormalizedInferenceInput {
@@ -54,11 +64,18 @@ export interface ToolingNormalizedInferenceInput {
   image: ToolingNormalizedInferenceImageInput | null;
   maxTokens: number | null;
   softTokenBudget: number | null;
+  sequence?: string | null;
+  sequenceAlphabet?: 'amino_acid' | 'nucleotide' | null;
+  includeTokenEmbeddings?: boolean | null;
+  includeLogits?: boolean | null;
+  probePositions?: number[] | null;
+  sequenceQualificationAbort?: 'before_execution' | 'after_start' | null;
+  sequenceQualificationStaleAfterStart?: boolean | null;
 }
 
 export interface ToolingCommandRequestInput {
   command: ToolingCommand;
-  action?: ToolingDistillAction | ToolingLoraAction;
+  action?: ToolingDistillAction | ToolingLoraAction | 'qualify' | 'decide';
   workload?: ToolingWorkload;
   inferenceInput?: ToolingInferenceInput | null;
   modelId?: string;
@@ -128,13 +145,24 @@ export interface ToolingCommandRequestInput {
   programBundlePath?: string | null;
   parityProviders?: string[] | null;
   programBundleParityMode?: 'contract' | 'execute' | null;
+  outputDirectory?: string;
+  repoRoot?: string;
+  forgeConfigPath?: string;
+  targetId?: string;
+  deviceIdentityPath?: string;
+  fleetReceiptPaths?: string[];
+  capsuleTrustedSignersPath?: string;
+  fleetTrustedSignersPath?: string;
+  signingPrivateKeyPath?: string;
+  signingPublicKeyPath?: string;
+  signingAuthority?: string;
 }
 
 export interface ToolingCommandRequest {
   command: ToolingCommand;
   workload: ToolingWorkload | null;
   intent: ToolingIntent;
-  action: ToolingDistillAction | ToolingLoraAction | null;
+  action: ToolingDistillAction | ToolingLoraAction | 'qualify' | 'decide' | null;
   inferenceInput: ToolingNormalizedInferenceInput | null;
   modelId: string | null;
   trainingTests: string[] | null;
@@ -203,6 +231,17 @@ export interface ToolingCommandRequest {
   programBundlePath: string | null;
   parityProviders: string[] | null;
   programBundleParityMode: 'contract' | 'execute' | null;
+  outputDirectory?: string | null;
+  repoRoot?: string | null;
+  forgeConfigPath?: string | null;
+  targetId?: string | null;
+  deviceIdentityPath?: string | null;
+  fleetReceiptPaths?: string[];
+  capsuleTrustedSignersPath?: string | null;
+  fleetTrustedSignersPath?: string | null;
+  signingPrivateKeyPath?: string | null;
+  signingPublicKeyPath?: string | null;
+  signingAuthority?: string | null;
 }
 
 export declare const TOOLING_COMMANDS: readonly ToolingCommand[];

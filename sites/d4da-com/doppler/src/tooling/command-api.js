@@ -1,4 +1,4 @@
-import { isPlainObject } from '../utils/plain-object.js';
+import { isPlainObject } from '../formats/plain-object.js';
 import {
   TOOLING_COMMAND_SET,
   TOOLING_SURFACE_SET,
@@ -9,10 +9,11 @@ import {
 import {
   asOptionalString,
   assertCommand,
-} from './command-api-helpers.js';
+} from './command-request-normalization.js';
 import {
   normalizeConvert,
   normalizeRefreshIntegrity,
+  normalizeRelease,
   normalizeTrainingOperatorCommand,
   normalizeSuiteCommand,
 } from './command-api-family-normalizers.js';
@@ -33,6 +34,9 @@ export function normalizeToolingCommandRequest(input) {
   }
   if (command === 'refresh-integrity') {
     return normalizeRefreshIntegrity(input);
+  }
+  if (command === 'release') {
+    return normalizeRelease(input);
   }
   if (command === 'lora' || command === 'distill') {
     return normalizeTrainingOperatorCommand(input, command);
@@ -55,6 +59,7 @@ export function ensureCommandSupportedOnSurface(commandRequest, surface) {
       || request.command === 'diagnose'
       || request.command === 'convert'
       || request.command === 'refresh-integrity'
+      || request.command === 'release'
     )
   ) {
     throw new Error(`tooling command: ${request.command} is currently Node-only and must fail closed on browser.`);

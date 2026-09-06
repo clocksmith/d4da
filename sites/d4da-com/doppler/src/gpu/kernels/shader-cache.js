@@ -1,7 +1,8 @@
 
 
 import { log } from '../../debug/index.js';
-import { getDeviceEpoch } from '../device.js';
+import { getSharedDeviceEpoch } from '../device-state.js';
+import { getScopedShaderSource } from './shader-source-scope.js';
 
 // ============================================================================
 // Caches
@@ -46,7 +47,7 @@ function getDeviceId(device) {
 }
 
 function ensureModuleCacheEpoch() {
-  const epoch = getDeviceEpoch();
+  const epoch = getSharedDeviceEpoch();
   if (epoch !== moduleCacheEpoch) {
     shaderModuleCache.clear();
     moduleCacheEpoch = epoch;
@@ -113,6 +114,8 @@ export function hasPreseededShaderSource(filename) {
 }
 
 export async function loadShaderSource(filename) {
+  const scoped = getScopedShaderSource(filename);
+  if (scoped) return scoped.source;
   if (shaderSourceCache.has(filename)) {
     const cached = shaderSourceCache.get(filename);
     touchCacheEntry(shaderSourceCache, filename, cached);
@@ -198,7 +201,8 @@ export async function getShaderModule(
   label
 ) {
   ensureModuleCacheEpoch();
-  const cacheKey = `${getDeviceId(device)}:${shaderFile}`;
+  const scoped = getScopedShaderSource(shaderFile);
+  const cacheKey = `${getDeviceId(device)}:${shaderFile}:${scoped?.digest ?? 'runtime'}`;
   const cached = shaderModuleCache.get(cacheKey);
   if (cached) {
     touchCacheEntry(shaderModuleCache, cacheKey, cached);
@@ -229,7 +233,7 @@ export async function getShaderModule(
 export function clearShaderCaches() {
   shaderSourceCache.clear();
   shaderModuleCache.clear();
-  moduleCacheEpoch = getDeviceEpoch();
+  moduleCacheEpoch = getSharedDeviceEpoch();
 }
 
 

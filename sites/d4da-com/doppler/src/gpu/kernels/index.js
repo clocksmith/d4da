@@ -3,19 +3,27 @@
 // Utilities
 export {
   KERNEL_CONFIGS,
-  validateAttentionLimits,
-  loadShaderSource,
-  hasRequiredFeatures,
   getKernelConfig,
+} from './kernel-configs.js';
+export {
+  validateAttentionLimits,
+  hasRequiredFeatures,
+} from './feature-check.js';
+export {
+  loadShaderSource,
   compileShader,
+} from './shader-cache.js';
+export {
   getOrCreateBindGroupLayout,
   getOrCreatePipelineLayout,
   createPipeline,
+} from './pipeline-cache.js';
+export {
   clearKernelCaches,
   clearPipelineCache,
   getCacheStats,
-  prewarmKernels,
-} from './utils.js';
+} from './kernel-cache-lifecycle.js';
+export { prewarmKernels } from './kernel-prewarm.js';
 
 // Matrix Multiplication
 export {
@@ -341,6 +349,12 @@ export {
   runSplitQKV,
   recordSplitQKV,
 } from './split_qkv.js';
+
+export { runVisionPatchEmbed } from './vision-patch-embed.js';
+export { runVisionSpatialMerge } from './vision-spatial-merge.js';
+export { runVisionRope2D } from './vision-rope-2d.js';
+export { runVisionAveragePool } from './vision-average-pool.js';
+export { runVisionPositionEmbedding } from './vision-position-embedding.js';
 
 // Split Q and Gate (de-interleave attentionOutputGate q_proj output)
 export {

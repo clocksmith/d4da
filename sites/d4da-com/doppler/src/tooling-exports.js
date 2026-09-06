@@ -11,10 +11,12 @@ export {
 // Node-only tooling exports.
 export { runNodeCommand, normalizeNodeCommand, hasNodeWebGPUSupport } from './tooling/node-command-runner.js';
 export { runBrowserCommandInNode, normalizeNodeBrowserCommand } from './tooling/node-browser-command-runner.js';
+export { runProductionRelease } from './tooling/production-release.js';
 export {
   exportProgramBundle,
   writeProgramBundle,
   loadProgramBundle,
+  verifyClosedProgramBundle,
   checkProgramBundleFile,
 } from './tooling/program-bundle.js';
 export {

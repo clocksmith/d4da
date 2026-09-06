@@ -1,13 +1,11 @@
-
-
 import { LORA_MODULE_ALIASES } from '../../inference/pipelines/text/lora.js';
 import { applyAdapterManifestDefaults, validateManifest } from './adapter-manifest.js';
 import { log } from '../../debug/index.js';
-
-// ============================================================================
-// Helper Functions
-// ============================================================================
-
+import { computeCanonicalSha256 } from '../../formats/canonical-hash.js';
+import {
+  assertBundledResolutionNotRevoked,
+  authorizeBundledAdapter,
+} from '../../config/revocation-policy.js';
 
 const parseTensorName = (name) => {
   const text = String(name || '');
@@ -82,7 +80,10 @@ function asArrayBuffer(data) {
 }
 
 async function computeSHA256(data) {
-  const hashBuffer = await crypto.subtle.digest('SHA-256', asArrayBuffer(data));
+  const input = data instanceof ArrayBuffer || ArrayBuffer.isView(data)
+    ? data
+    : asArrayBuffer(data);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', input);
   const hashArray = new Uint8Array(hashBuffer);
   return Array.from(hashArray).map(b => b.toString(16).padStart(2, '0')).join('');
 }
@@ -125,15 +126,15 @@ async function readPathBytes(sourcePath, options = {}) {
 
 async function assertChecksum(data, manifest) {
   const expected = stripHashPrefix(manifest.checksum);
-  if (!expected) return;
   const algorithm = String(manifest.checksumAlgorithm || 'sha256').toLowerCase();
   if (algorithm !== 'sha256') {
     throw new Error(`Unsupported LoRA checksum algorithm: ${algorithm}`);
   }
   const computed = await computeSHA256(data);
-  if (computed.toLowerCase() !== expected) {
+  if (expected && computed.toLowerCase() !== expected) {
     throw new Error(`LoRA checksum mismatch: expected ${expected}, got ${computed}`);
   }
+  return `sha256:${computed}`;
 }
 
 async function loadExternalWeights(manifest, options = {}) {
@@ -142,10 +143,10 @@ async function loadExternalWeights(manifest, options = {}) {
     throw new Error(`Unsupported LoRA weightsFormat for external weights: ${format}`);
   }
   const data = await readPathBytes(manifest.weightsPath, options);
-  if (!options.skipVerify) {
-    await assertChecksum(data, manifest);
-  }
-  return loadLoRAFromSafetensors(asArrayBuffer(data), manifest);
+  const sourceDigest = options.skipVerify
+    ? `sha256:${await computeSHA256(data)}`
+    : await assertChecksum(data, manifest);
+  return loadLoRAFromSafetensors(asArrayBuffer(data), manifest, sourceDigest);
 }
 
 function assertCompleteAdapterLayers(adapter) {
@@ -177,10 +178,65 @@ function assertCompleteAdapterLayers(adapter) {
   }
 }
 
-// ============================================================================
-// Core Loading Functions
-// ============================================================================
+async function buildAdapterExecutionIdentity(adapter, sourceDigest = null) {
+  const tensors = [];
+  const layers = [...adapter.layers.entries()]
+    .sort(([left], [right]) => Number(left) - Number(right));
+  for (const [layerIndex, layer] of layers) {
+    for (const [moduleName, weights] of Object.entries(layer).sort(([left], [right]) => (
+      left.localeCompare(right)
+    ))) {
+      if (!ArrayBuffer.isView(weights.a) || !ArrayBuffer.isView(weights.b)) {
+        throw new Error(
+          `LoRA adapter identity requires loaded tensor bytes for ${moduleName} at layer ${layerIndex}.`
+        );
+      }
+      const [a, b] = sourceDigest
+        ? [{ byteLength: weights.a.byteLength }, { byteLength: weights.b.byteLength }]
+        : await Promise.all([weights.a, weights.b].map(async (tensor) => ({
+          byteLength: tensor.byteLength,
+          sha256: `sha256:${await computeSHA256(tensor)}`,
+        })));
+      tensors.push({
+        layerIndex: Number(layerIndex),
+        moduleName,
+        rank: weights.rank,
+        alpha: weights.alpha,
+        scale: weights.scale,
+        a,
+        b,
+      });
+    }
+  }
+  const core = {
+    schema: 'doppler.lora-execution-identity/v1',
+    id: String(adapter.id || '').trim() || null,
+    name: String(adapter.name || '').trim(),
+    version: String(adapter.version || '').trim() || null,
+    baseModel: String(adapter.baseModel || '').trim(),
+    rank: adapter.rank,
+    alpha: adapter.alpha,
+    targetModules: [...(adapter.targetModules || [])].sort(),
+    sourceDigest,
+    tensors,
+  };
+  return Object.freeze({
+    schema: core.schema,
+    id: core.id,
+    name: core.name,
+    tensorCount: tensors.length * 2,
+    digest: computeCanonicalSha256(core),
+  });
+}
 
+export async function finalizeLoRAAdapter(adapter, sourceDigest = null) {
+  assertCompleteAdapterLayers(adapter);
+  if (sourceDigest) {
+    await assertBundledResolutionNotRevoked({ adapterId: adapter.id, adapterDigest: sourceDigest });
+  }
+  adapter.identity = await buildAdapterExecutionIdentity(adapter, sourceDigest);
+  return authorizeBundledAdapter(adapter);
+}
 
 export async function loadLoRAWeights(path, options = {}) {
   if (path && typeof path === 'object') {
@@ -202,18 +258,15 @@ export async function loadLoRAWeights(path, options = {}) {
   let manifestJson;
   let loadedFromCache = false;
 
-  // Determine if path is URL or OPFS path
   const isUrl = path.startsWith('http://') || path.startsWith('https://');
 
   if (isUrl) {
-    // Load from URL
     const res = await fetch(path);
     if (!res.ok) {
       throw new Error(`Failed to fetch LoRA manifest: ${res.status} ${res.statusText}`);
     }
     manifestJson = await res.text();
   } else if (options.readOPFS) {
-    // Load from OPFS
     try {
       const buffer = await options.readOPFS(path);
       manifestJson = new TextDecoder().decode(buffer);
@@ -225,7 +278,6 @@ export async function loadLoRAWeights(path, options = {}) {
     throw new Error('Cannot load LoRA weights: path is not a URL and no OPFS reader provided');
   }
 
-  // Parse and validate manifest
   let manifest;
   try {
     manifest = JSON.parse(manifestJson);
@@ -240,10 +292,8 @@ export async function loadLoRAWeights(path, options = {}) {
     throw new Error(`Invalid LoRA manifest: ${errors}`);
   }
 
-  // Build base URL for relative paths
   const baseUrl = isUrl ? path.substring(0, path.lastIndexOf('/') + 1) : '';
 
-  // Create fetch function that resolves relative URLs
   const fetchWithBase = async (url) => {
     const fullUrl = url.startsWith('http') ? url : baseUrl + url;
     if (options.fetchUrl) {
@@ -309,11 +359,17 @@ export async function loadLoRAWeights(path, options = {}) {
 
 
 export async function loadLoRAFromManifest(manifest, options = {}) {
+  const checksum = stripHashPrefix(manifest?.checksum);
+  await assertBundledResolutionNotRevoked({
+    adapterId: manifest?.id,
+    adapterDigest: checksum ? `sha256:${checksum}` : null,
+  });
   if (manifest?.weightsPath && !Array.isArray(manifest.tensors)) {
     return loadExternalWeights(manifest, options);
   }
 
   const adapter = {
+    id: manifest.id,
     name: manifest.name,
     version: manifest.version,
     baseModel: manifest.baseModel,
@@ -377,8 +433,7 @@ export async function loadLoRAFromManifest(manifest, options = {}) {
     }
   }
 
-  assertCompleteAdapterLayers(adapter);
-  return adapter;
+  return finalizeLoRAAdapter(adapter);
 }
 
 
@@ -389,28 +444,13 @@ export async function loadLoRAFromUrl(url, options = {}) {
 
 
 export function applyDeltaWeights(baseWeight, loraA, loraB, scale) {
-  // Infer dimensions from LoRA matrices
-  // A is rank x in_dim, B is out_dim x rank
-  // We need to compute: delta = B @ A and add to base weight
-
-  // For efficiency, we don't actually compute the full product
-  // Instead, we return the base weight with metadata indicating LoRA should be applied
-  // The actual fusion happens in the inference kernel
-
-  // This is a placeholder for direct weight fusion
-  // In practice, LoRA is applied dynamically during forward pass
   log.warn('LoRA', 'Direct weight fusion not implemented - use runtime application');
   return baseWeight;
 }
 
-// ============================================================================
-// Safetensors Support
-// ============================================================================
-
-
-export async function loadLoRAFromSafetensors(data, manifest) {
+export async function loadLoRAFromSafetensors(data, manifest, sourceDigest = null) {
   const buffer = asArrayBuffer(data);
-  // Parse safetensors header
+  sourceDigest ??= `sha256:${await computeSHA256(buffer)}`;
   const view = new DataView(buffer);
   const headerSize = Number(view.getBigUint64(0, true));
   const headerJson = new TextDecoder().decode(
@@ -419,6 +459,7 @@ export async function loadLoRAFromSafetensors(data, manifest) {
   const header = JSON.parse(headerJson);
 
   const adapter = {
+    id: manifest.id,
     name: manifest.name,
     version: manifest.version,
     baseModel: manifest.baseModel,
@@ -441,13 +482,11 @@ export async function loadLoRAFromSafetensors(data, manifest) {
     const [start, end] = tensorInfo.data_offsets;
     const tensorData = new Uint8Array(buffer, dataOffset + start, end - start);
 
-    // Convert to Float32Array based on dtype
     let floatData;
     if (tensorInfo.dtype === 'F32') {
       const aligned = tensorData.slice();
       floatData = new Float32Array(aligned.buffer, aligned.byteOffset, aligned.byteLength / 4);
     } else if (tensorInfo.dtype === 'F16' || tensorInfo.dtype === 'BF16') {
-      // Convert from f16/bf16 to f32
       const aligned = tensorData.slice();
       const f16View = new Uint16Array(aligned.buffer, aligned.byteOffset, aligned.byteLength / 2);
       floatData = new Float32Array(f16View.length);
@@ -491,8 +530,7 @@ export async function loadLoRAFromSafetensors(data, manifest) {
     adapter.layers.set(parsed.layer, layer);
   }
 
-  assertCompleteAdapterLayers(adapter);
-  return adapter;
+  return finalizeLoRAAdapter(adapter, sourceDigest);
 }
 
 
@@ -503,7 +541,6 @@ function float16ToFloat32(h) {
 
   if (exp === 0) {
     if (frac === 0) return sign ? -0 : 0;
-    // Subnormal
     let e = -14;
     let m = frac;
     while ((m & 0x0400) === 0) {
@@ -522,7 +559,6 @@ function float16ToFloat32(h) {
 
 
 function bfloat16ToFloat32(bf) {
-  // bfloat16 is just the upper 16 bits of float32
   const bytes = new Uint8Array(4);
   bytes[2] = bf & 0xFF;
   bytes[3] = (bf >> 8) & 0xFF;

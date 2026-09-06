@@ -1,29 +1,4 @@
-/**
- * GPU submit latency probe.
- *
- * Dispatches a trivial compute shader, submits, waits for the GPU fence
- * (onSubmittedWorkDone) plus a staging-buffer readback (mapAsync), and
- * returns the wall-clock roundtrip in milliseconds.
- *
- * The result is used at session init to decide whether the batched-GPU
- * decode path is viable or whether single-token decode should be preferred.
- */
 
-const PROBE_SHADER = `
-@group(0) @binding(0) var<storage, read_write> out: array<u32>;
-@compute @workgroup_size(1)
-fn main() {
-  out[0] = 1u;
-}
-`;
-
-/**
- * Run a single submit+readback roundtrip and return the elapsed time in ms.
- * Returns `null` if the probe cannot run (e.g. device lost, buffer failure).
- *
- * @param {GPUDevice} device
- * @returns {Promise<number | null>}
- */
 export async function probeSubmitLatency(device) {
   if (!device) return null;
 
@@ -41,7 +16,8 @@ export async function probeSubmitLatency(device) {
       usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
     });
 
-    const module = device.createShaderModule({ code: PROBE_SHADER });
+    const { getShaderModule } = await import('./kernels/shader-cache.js');
+    const module = await getShaderModule(device, 'submit_probe.wgsl', 'submit_probe');
     const pipeline = device.createComputePipeline({
       layout: 'auto',
       compute: { module, entryPoint: 'main' },

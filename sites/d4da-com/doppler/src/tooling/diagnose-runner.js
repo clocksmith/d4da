@@ -2,8 +2,8 @@ import {
   applyRuntimeInputs,
   buildSuiteOptions,
   runWithRuntimeIsolation,
-} from './command-runner-shared.js';
-import { loadRuntimeConfigFromRef } from '../inference/browser-harness-runtime-helpers.js';
+} from './command-runtime-execution.js';
+import { loadRuntimeConfigFromRef } from '../inference/browser-harness/runtime-config.js';
 import { bootstrapNodeWebGPUProvider } from './node-webgpu.js';
 import { installNodeFileFetchShim } from './node-file-fetch.js';
 import { findFirstDivergence } from '../inference/pipelines/text/operator-events.js';
@@ -15,7 +15,7 @@ import {
   getActiveKernelPathSource,
   setActiveKernelPath,
 } from '../config/kernel-path-loader.js';
-import { isPlainObject } from '../utils/plain-object.js';
+import { isPlainObject } from '../formats/plain-object.js';
 
 let runtimeModulesPromise = null;
 
@@ -244,11 +244,14 @@ async function materializeSemanticBundle(summary, providerModule, divergence) {
   }
 }
 
-async function runSingleDiagnostic(modules, request, provider, label) {
-  const bootstrap = await bootstrapNodeWebGPUProvider(provider, { force: true });
+async function runSingleDiagnostic(request, provider, label, options) {
+  const bootstrap = await bootstrapNodeWebGPUProvider(provider, {
+    force: true, providerContractModule: options.providerContractModule,
+  });
   destroyDevice();
   resetDeviceState();
 
+  const modules = await loadRuntimeModules();
   const runtimeBridge = createRuntimeBridge(modules);
   try {
     const response = await runWithRuntimeIsolation(runtimeBridge, async () => {
@@ -283,8 +286,7 @@ async function runSingleDiagnostic(modules, request, provider, label) {
   }
 }
 
-export async function runDiagnoseCommand(request, _options = {}) {
-  const modules = await loadRuntimeModules();
+export async function runDiagnoseCommand(request, options = {}) {
   const baselineProvider = request.baselineProvider
     || process.env.DOPPLER_DIAGNOSE_BASELINE_PROVIDER
     || 'webgpu';
@@ -292,8 +294,8 @@ export async function runDiagnoseCommand(request, _options = {}) {
     || process.env.DOPPLER_DIAGNOSE_OBSERVED_PROVIDER
     || 'webgpu';
 
-  const baselineRun = await runSingleDiagnostic(modules, request, baselineProvider, 'baseline');
-  const observedRun = await runSingleDiagnostic(modules, request, observedProvider, 'observed');
+  const baselineRun = await runSingleDiagnostic(request, baselineProvider, 'baseline', options);
+  const observedRun = await runSingleDiagnostic(request, observedProvider, 'observed', options);
   const baseline = baselineRun.summary;
   const observed = observedRun.summary;
 

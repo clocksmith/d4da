@@ -8,20 +8,28 @@
 // Utilities
 export {
   KERNEL_CONFIGS,
-  validateAttentionLimits,
-  loadShaderSource,
-  hasRequiredFeatures,
   getKernelConfig,
+  type KernelConfig,
+} from './kernel-configs.js';
+export {
+  validateAttentionLimits,
+  hasRequiredFeatures,
+} from './feature-check.js';
+export {
+  loadShaderSource,
   compileShader,
+} from './shader-cache.js';
+export {
   getOrCreateBindGroupLayout,
   getOrCreatePipelineLayout,
   createPipeline,
+} from './pipeline-cache.js';
+export {
   clearKernelCaches,
   clearPipelineCache,
   getCacheStats,
-  prewarmKernels,
-  type KernelConfig,
-} from './utils.js';
+} from './kernel-cache-lifecycle.js';
+export { prewarmKernels } from './kernel-prewarm.js';
 
 export type {
   OutputBufferOptions,
@@ -428,6 +436,31 @@ export {
   type SplitQKVOptions,
   type SplitQKVResult,
 } from './split_qkv.js';
+
+export {
+  runVisionPatchEmbed,
+  type VisionPatchGeometry,
+} from './vision-patch-embed.js';
+
+export {
+  runVisionSpatialMerge,
+  type VisionSpatialMergeGeometry,
+} from './vision-spatial-merge.js';
+
+export {
+  runVisionRope2D,
+  type VisionRope2DGeometry,
+} from './vision-rope-2d.js';
+
+export {
+  runVisionAveragePool,
+  type VisionAveragePoolGeometry,
+} from './vision-average-pool.js';
+
+export {
+  runVisionPositionEmbedding,
+  type VisionPositionEmbeddingGeometry,
+} from './vision-position-embedding.js';
 
 // Split Q and Gate (de-interleave attentionOutputGate q_proj output)
 export {

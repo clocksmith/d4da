@@ -1,6 +1,6 @@
 import { DEFAULT_ENTRY } from './schema/kernel-path.schema.js';
-import { KERNEL_CONFIGS } from '../gpu/kernels/utils.js';
-import { mergeKernelPathPolicy } from './merge-helpers.js';
+import { KERNEL_CONFIGS } from './kernel-registry-contract.js';
+import { mergeKernelPathPolicy } from './merge/kernel-path-policy.js';
 
 const PATH_LOOKUP_CACHE = new WeakMap();
 const STEP_BY_OP_CACHE = new WeakMap();
@@ -75,11 +75,6 @@ export function getKernelPathKVDtype(path) {
   return null;
 }
 
-/**
- * Resolve a kernel path reference to a full schema object.
- * After the registry removal (Phase 3), only object refs are supported.
- * String-based registry lookups are no longer available.
- */
 export function resolveKernelPath(ref) {
   if (typeof ref === 'string') {
     throw new Error(
@@ -173,6 +168,7 @@ export function validateKernelPath(path) {
 
 const MATMUL_STEP_ROLE_ALIASES = {
   q_proj: { section: 'layer', ops: ['q_proj'] },
+  q_gate_proj: { section: 'layer', ops: ['q_gate_proj', 'q_proj'] },
   k_proj: { section: 'layer', ops: ['k_proj'] },
   v_proj: { section: 'layer', ops: ['v_proj'] },
   qkv_proj: { section: 'layer', ops: ['qkv_proj', 'q_proj'] },
@@ -584,10 +580,29 @@ export function isKernelPathFusedQ4K(path = undefined) {
 }
 
 export function kernelPathRequiresF32MatmulWeights(path = undefined) {
+  return kernelPathRequiresWeightDtype(path, 'f32', 'matmul');
+}
+
+export function kernelPathRequiresWeightDtype(path = undefined, weightDtype, operation = undefined) {
   const lookupPath = path === undefined ? activeKernelPath : path;
   if (!lookupPath) return false;
   const kernelSteps = getKernelPathKernelSteps(lookupPath);
-  return kernelSteps.some((step) => normalizeKernelFile(step.kernel) === 'matmul_f32.wgsl');
+  return kernelSteps.some((step) => {
+    const normalizedKernel = normalizeKernelFile(step.kernel);
+    const normalizedEntry = step.entry ?? DEFAULT_ENTRY;
+    const operationConfigs = operation
+      ? [KERNEL_CONFIGS[operation]]
+      : Object.values(KERNEL_CONFIGS);
+    return operationConfigs.some((variants) => Object.values(variants ?? {}).some((config) =>
+      config.shaderFile === normalizedKernel
+      && config.entryPoint === normalizedEntry
+      && config.weightDtype === weightDtype
+    ));
+  });
+}
+
+export function kernelPathRequiresBF16Weights(path = undefined) {
+  return kernelPathRequiresWeightDtype(path, 'bf16');
 }
 
 export function isActiveKernelPathFusedQ4K() {

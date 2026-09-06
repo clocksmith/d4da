@@ -18,6 +18,9 @@ export interface RoPEConfigSchema {
   /** Local RoPE theta for sliding window layers (Gemma 3 uses 10000) */
   ropeLocalTheta?: number;
 
+  /** Layer indices that bypass rotary position embeddings. */
+  disabledLayers?: number[];
+
   /** Apply adjacent-pair rotary layout instead of rotate-half layout for standard RoPE. */
   ropeInterleaved?: boolean;
 
@@ -78,6 +81,8 @@ export interface RoPEConfigSchema {
 
 /** Attention mechanism configuration */
 export interface AttentionSchema {
+  /** Multiplier applied to Q after optional Q/K normalization and before RoPE. */
+  queryScale?: number;
   /** Use sliding window attention */
   slidingWindow?: number | null;
   /** Softcap attention logits before softmax */
@@ -110,6 +115,10 @@ export interface NormalizationSchema {
   rmsNormWeightOffset?: boolean;
   /** RMSNorm epsilon */
   rmsNormEps?: number;
+  /** Post-sublayer RMSNorm epsilon; null inherits rmsNormEps. */
+  postNormEps?: number | null;
+  /** Post-sublayer centered-weight offset; null inherits rmsNormWeightOffset. */
+  postNormWeightOffset?: boolean | null;
   /** Use post-attention norm */
   postAttentionNorm?: boolean;
   /** Use pre-feedforward norm */
@@ -142,18 +151,19 @@ export type ChatTemplateType =
   | 'gpt-oss'
   | 'chatml'
   | 'qwen'
+  | 'glmocr'
   | 'translategemma'
   | null;
 
 /** Chat template configuration for instruct models */
 export interface ChatTemplateSchema {
-  /** Template type identifier (gemma, gemma4, llama3, gpt-oss, chatml, qwen, translategemma) */
+  /** Template type identifier (gemma, gemma4, llama3, gpt-oss, chatml, qwen, glmocr, translategemma) */
   type?: ChatTemplateType;
 
   /** Whether to apply chat template by default (null = no runtime override, instruct manifests should set true) */
   enabled?: boolean | null;
 
-  /** Enable thinking/reasoning mode (null = disabled, true = enabled). Gemma 4 uses <|think|> control token. */
+  /** Thinking/reasoning control; null leaves the template-specific control unspecified. */
   thinking?: boolean | null;
 
   /** Custom template with {prompt} placeholder (overrides type) */
@@ -236,8 +246,17 @@ export interface OutputSchema {
   scaleEmbeddings?: boolean;
   /** Explicit embedding multiplier, null to use scaleEmbeddings semantics. */
   embeddingScale?: number | null;
+  /** Optional weightless normalization applied after embedding scaling. */
+  embeddingNormalization?: {
+    type: 'rmsnorm';
+    withScale: false;
+    eps: number;
+    position: 'after-scale';
+  } | null;
   /** Multiplier applied after final norm before LM head projection. */
   logitInputScale?: number;
+  /** Multiplier applied to LM-head logits before final softcapping. */
+  logitOutputScale?: number;
 }
 
 /** Layer type for hybrid models */

@@ -61,8 +61,13 @@ if (modelsSource.includes('/models/local/')) {
 }
 
 const versionSource = read('sites/d4da-com/doppler/src/version.js');
-if (!versionSource.includes("export const DOPPLER_VERSION = '0.5.1';")) {
-  fail('hosted runtime is not Doppler 0.5.1');
+const upstreamVersionSource = read('../doppler/src/version.js');
+const upstreamVersion = upstreamVersionSource.match(/export const DOPPLER_VERSION = '([0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?)';/)?.[1];
+if (!upstreamVersion) {
+  fail('sibling Doppler source has no valid runtime version');
+}
+if (versionSource !== upstreamVersionSource) {
+  fail(`hosted runtime version differs from the synchronized Doppler ${upstreamVersion} source`);
 }
 if (existsSync(path.resolve(dopplerRoot, 'demo/demo-core.js'))) {
   fail('hosted runtime retained the retired demo-core.js entrypoint');
@@ -108,4 +113,4 @@ if (allowedScope !== '/doppler/') {
   fail('service worker response does not allow /doppler/ scope');
 }
 
-console.log(`Doppler world hosting contract passed: ${reportedModulePaths.length} reported modules checked`);
+console.log(`Doppler world hosting contract passed: ${reportedModulePaths.length} reported modules checked; runtime ${upstreamVersion}`);

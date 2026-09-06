@@ -188,7 +188,7 @@ export type ArtifactCompleteness =
  * Additive artifact identity metadata.
  *
  * During the migration, this section may be absent from legacy manifests.
- * When present, fields identify source bytes, converted weight pack identity,
+ * When present, fields identify source bytes, converted weight capsule identity,
  * and manifest/runtime-policy variant identity without overloading modelId.
  */
 export interface ManifestArtifactIdentitySchema {
@@ -198,8 +198,8 @@ export interface ManifestArtifactIdentitySchema {
   sourceFormat?: SourceArtifactFormat;
   conversionConfigPath?: string;
   conversionConfigDigest?: string;
-  weightPackId?: string;
-  weightPackHash?: string;
+  weightCapsuleId?: string;
+  weightCapsuleHash?: string;
   shardSetHash?: string;
   manifestVariantId?: string;
   modalitySet?: string[];
@@ -208,14 +208,14 @@ export interface ManifestArtifactIdentitySchema {
 }
 
 /**
- * Reference from a manifest variant to a shared/external weight pack.
+ * Reference from a manifest variant to a shared/external weight capsule.
  *
  * Runtime shard resolution does not consume this field yet. While migration is
  * in progress, a manifest with incomplete local shards must still fail unless
  * the loader path has explicit weightsRef support.
  */
 export interface ManifestWeightsRefSchema {
-  weightPackId: string;
+  weightCapsuleId: string;
   artifactRoot: string;
   manifestDigest: string;
   shardSetHash: string;
@@ -254,6 +254,8 @@ export interface ArchitectureSchema {
 export interface ManifestAttentionSchema {
   /** Query pre-attention scalar: attnScale = 1/sqrt(scalar). Standard = headDim. */
   queryPreAttnScalar: number;
+  /** Multiplier applied to Q after optional Q/K normalization and before RoPE. */
+  queryScale: number;
   /** Attention logit softcapping (Gemma 2: 50, null = disabled) */
   attnLogitSoftcapping: number | null;
   /** Sliding window size for local attention (null = full attention) */
@@ -289,6 +291,10 @@ export interface ManifestNormalizationSchema {
   rmsNormEps: number;
   /** Use (1 + weight) pattern for RMSNorm (Gemma models) */
   rmsNormWeightOffset: boolean;
+  /** Post-sublayer RMSNorm epsilon; null inherits rmsNormEps. */
+  postNormEps: number | null;
+  /** Post-sublayer centered-weight offset; null inherits rmsNormWeightOffset. */
+  postNormWeightOffset: boolean | null;
   /** Has post-attention normalization (sandwich norm) */
   postAttentionNorm: boolean;
   /** Has pre-feedforward normalization (sandwich norm) */
@@ -325,6 +331,8 @@ export interface ManifestRoPESchema {
   ropeTheta: number;
   /** Local theta for sliding window layers (null = same as ropeTheta) */
   ropeLocalTheta: number | null;
+  /** Layer indices that bypass rotary position embeddings. */
+  disabledLayers: number[];
   /** Use adjacent-pair rotary layout instead of rotate-half layout for standard RoPE. */
   ropeInterleaved: boolean;
   /** Use adjacent-pair rotary layout for mRoPE section pairing. */
@@ -380,8 +388,12 @@ export interface ManifestOutputSchema {
   scaleEmbeddings: boolean;
   /** Explicit embedding multiplier, null to use scaleEmbeddings semantics. */
   embeddingScale: number | null;
+  /** Optional weightless normalization applied to gathered embeddings. */
+  embeddingNormalization: ManifestEmbeddingNormalizationSchema | null;
   /** Multiplier applied after final norm before LM head projection. */
   logitInputScale: number;
+  /** Multiplier applied to LM-head logits before final softcapping. */
+  logitOutputScale: number;
   /** Whether embedding weights are stored as [hidden, vocab] (transpose on gather) */
   embeddingTranspose: boolean;
   /** Embedding vocab size from weight tensor (null = use architecture.vocabSize) */
@@ -390,6 +402,13 @@ export interface ManifestOutputSchema {
   embeddingPostprocessor: ManifestEmbeddingPostprocessorSchema | null;
   /** Optional exact tensor name for an additive decoder/LM-head bias. */
   lmHeadBiasTensor: string | null;
+}
+
+export interface ManifestEmbeddingNormalizationSchema {
+  type: 'rmsnorm';
+  withScale: false;
+  eps: number;
+  position: 'after-scale';
 }
 
 export interface ManifestSequencePoolingSchema {
@@ -443,11 +462,11 @@ export interface ManifestLayerPatternSchema {
  */
 export interface ManifestChatTemplateSchema {
   /** Chat template type (null = no chat template) */
-  type: 'gemma' | 'gemma4' | 'llama3' | 'gpt-oss' | 'chatml' | 'qwen' | 'translategemma' | null;
+  type: 'gemma' | 'gemma4' | 'llama3' | 'gpt-oss' | 'chatml' | 'qwen' | 'glmocr' | 'translategemma' | null;
   /** Whether chat template is enabled */
   enabled: boolean;
+  /** Thinking control passed to templates that declare it; null leaves it unspecified. */ thinking?: boolean | null;
 }
-
 export interface ManifestUnsupportedSchema {
   code?: string | null;
   message?: string | null;

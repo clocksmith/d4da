@@ -1,172 +1,344 @@
 {
   "schemaVersion": 1,
   "source": "doppler",
-  "updatedAtUtc": "2026-07-26T00:00:00.000Z",
+  "updatedAtUtc": "2026-09-04T00:00:00.000Z",
   "goals": [
     {
-      "id": "local-webgpu-product-surface",
-      "label": "Make local WebGPU inference a real product surface",
+      "id": "open-execution-network",
+      "label": "Reproduce an open ESM-2 execution network",
+      "acceptanceScope": "technical-network",
       "status": "partial",
       "claimAllowed": false,
       "evidencePaths": [
-        "README.md",
         "docs/goals.md",
-        "docs/subsystem-support-matrix.md"
+        "tools/policies/model-release-platform.json"
       ],
       "blockers": [
-        "bun-runtime-tier-experimental"
+        "esm2-network-capsule-execution-missing",
+        "origin-independent-network-recovery-missing",
+        "admitted-history-scheduler-benefit-missing",
+        "independent-network-repeat-use-missing"
       ],
       "rows": [
         {
-          "id": "hosted-browser-demo",
-          "label": "Hosted browser demo",
-          "tier": "tier1",
-          "status": "covered",
-          "claimAllowed": true,
-          "supportSubsystemId": "demo.browser-workspace",
-          "packageBin": null,
-          "packageExport": null,
-          "smokeCommand": null,
-          "smokeCommands": [
-            {
-              "kind": "contract",
-              "command": "npm run test:demo:contract",
-              "receiptSchema": "doppler.demo-contract-receipt/v1"
-            },
-            {
-              "kind": "hardware",
-              "command": "npm run test:demo:hardware",
-              "receiptSchema": "doppler.demo-hardware-receipt/v1"
-            }
-          ],
-          "evidencePaths": [
-            "README.md",
-            "demo/index.html",
-            "demo/README.md",
-            "demo/generated-shell-budget.json",
-            "src/config/schema/demo-contract-receipt.schema.json",
-            "src/config/schema/demo-hardware-receipt.schema.json",
-            "tools/demo-contract-smoke.js",
-            "tools/demo-hardware-smoke.js",
-            "src/config/support-tiers/subsystems.json",
-            "tools/policies/subsystem-support-contract.json",
-            "tools/check-subsystem-support-contract.js"
-          ],
-          "blockers": []
-        },
-        {
-          "id": "npx-doppler-gpu",
-          "label": "npx doppler-gpu quickstart",
-          "tier": "tier1",
-          "status": "covered",
-          "claimAllowed": true,
-          "supportSubsystemId": "cli.quickstart",
-          "packageBin": "doppler-gpu",
-          "packageExport": null,
-          "smokeCommand": "npm run quickstart:check",
-          "evidencePaths": [
-            "README.md",
-            "package.json",
-            "src/cli/doppler-quickstart.js",
-            "src/config/support-tiers/subsystems.json"
-          ],
-          "blockers": []
-        },
-        {
-          "id": "root-api",
-          "label": "Root Doppler API",
-          "tier": "tier1",
-          "status": "covered",
-          "claimAllowed": true,
-          "supportSubsystemId": "api.root-facade",
-          "packageBin": null,
-          "packageExport": ".",
-          "smokeCommand": "npm run exports:parity:check",
-          "evidencePaths": [
-            "README.md",
-            "docs/api/root.md",
-            "package.json",
-            "src/index.js",
-            "src/config/support-tiers/subsystems.json"
-          ],
-          "blockers": []
-        },
-        {
-          "id": "cli",
-          "label": "Public CLI",
-          "tier": "tier1",
-          "status": "covered",
-          "claimAllowed": true,
-          "supportSubsystemId": null,
-          "packageBin": "doppler",
-          "packageExport": null,
-          "smokeCommand": "npm run public:boundaries:check",
-          "evidencePaths": [
-            "docs/cli.md",
-            "package.json",
-            "src/cli/doppler-cli.js",
-            "src/tooling/command-api.js"
-          ],
-          "blockers": []
-        },
-        {
-          "id": "node-runtime",
-          "label": "Node WebGPU runtime",
-          "tier": "tier1",
-          "status": "covered",
-          "claimAllowed": true,
-          "supportSubsystemId": "runtime.text-inference",
-          "packageBin": null,
-          "packageExport": null,
-          "smokeCommand": "npm run release-claims:check",
-          "evidencePaths": [
-            "README.md",
-            "docs/architecture.md",
-            "docs/subsystem-support-matrix.md",
-            "src/inference/pipelines/text.js",
-            "src/config/support-tiers/subsystems.json"
-          ],
-          "blockers": []
-        },
-        {
-          "id": "bun-runtime",
-          "label": "Bun WebGPU runtime",
+          "id": "esm2-public-capsule-execution",
+          "label": "Real signed ESM-2 Capsule executes locally and through explicit complete-job delegation",
           "tier": "experimental",
-          "status": "experimental",
+          "status": "blocked",
           "claimAllowed": false,
           "supportSubsystemId": null,
           "packageBin": null,
           "packageExport": null,
           "smokeCommand": null,
           "evidencePaths": [
-            "docs/release-matrix.md",
-            "benchmarks/vendors/release-matrix.json",
-            "docs/subsystem-support-matrix.md"
+            "docs/goals.md",
+            "tools/policies/model-release-platform.json"
           ],
           "blockers": [
-            "bun-runtime-tier-experimental"
+            "esm2-network-capsule-execution-missing"
           ]
         },
         {
-          "id": "openai-compatible-server",
-          "label": "OpenAI-compatible localhost server",
+          "id": "origin-independent-peer-recovery",
+          "label": "Independent machines reconstruct the exact Capsule without origins and recover participant loss",
+          "tier": "experimental",
+          "status": "blocked",
+          "claimAllowed": false,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": null,
+          "evidencePaths": [
+            "docs/goals.md",
+            "tools/policies/model-release-platform.json"
+          ],
+          "blockers": [
+            "origin-independent-network-recovery-missing"
+          ]
+        },
+        {
+          "id": "admitted-history-scheduler-benefit",
+          "label": "Admitted history improves held-out assignments against frozen scheduling controls",
+          "tier": "experimental",
+          "status": "blocked",
+          "claimAllowed": false,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": null,
+          "evidencePaths": [
+            "docs/goals.md",
+            "tools/policies/model-release-platform.json"
+          ],
+          "blockers": [
+            "admitted-history-scheduler-benefit-missing"
+          ]
+        },
+        {
+          "id": "independent-free-adoption",
+          "label": "Independent participants voluntarily repeat useful execution; free adoption counts",
+          "tier": "experimental",
+          "status": "blocked",
+          "claimAllowed": false,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": null,
+          "evidencePaths": [
+            "docs/goals.md",
+            "tools/policies/model-release-platform.json"
+          ],
+          "blockers": [
+            "independent-network-repeat-use-missing"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "local-webgpu-product-surface",
+      "label": "Earn external executable-model adoption and a lower-effort second release",
+      "status": "partial",
+      "claimAllowed": false,
+      "evidencePaths": [
+        "docs/goals.md",
+        "docs/model-release-platform.md",
+        "tools/policies/model-release-platform.json"
+      ],
+      "blockers": [
+        "external-executable-model-adoption-missing",
+        "customer-electron-fleet-receipts-missing",
+        "customer-rollback-drill-missing",
+        "paid-doppler-production-release-missing",
+        "signed-live-revocation-authority-missing",
+        "three-unrelated-design-partners-missing"
+      ],
+      "rows": [
+        {
+          "id": "external-executable-model-adoption",
+          "label": "Primary application adoption and lower-effort repeat release",
+          "tier": "tier1",
+          "status": "partial",
+          "claimAllowed": false,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": null,
+          "evidencePaths": [
+            "docs/goals.md",
+            "tools/policies/model-release-platform.json"
+          ],
+          "blockers": [
+            "external-executable-model-adoption-missing"
+          ]
+        },
+        {
+          "id": "canonical-production-release-contract",
+          "label": "Canonical Doppler Production Release contract",
           "tier": "tier1",
           "status": "covered",
           "claimAllowed": true,
-          "supportSubsystemId": "cli.openai-compatible-server",
-          "packageBin": "doppler-serve",
+          "supportSubsystemId": null,
+          "packageBin": null,
           "packageExport": null,
-          "smokeCommand": "npm run public:boundaries:check",
+          "smokeCommand": "npm run model-release:check",
           "evidencePaths": [
-            "README.md",
-            "docs/cli.md",
-            "package.json",
-            "src/cli/doppler-serve.js",
-            "src/config/support-tiers/subsystems.json"
+            "docs/goals.md",
+            "docs/model-release-platform.md",
+            "tools/policies/model-release-platform.json",
+            "src/config/schema/model-release-platform.schema.json",
+            "tools/check-model-release-platform.js",
+            "tests/config/model-release-platform.test.js"
           ],
           "blockers": []
+        },
+        {
+          "id": "electron-reference-release",
+          "label": "Frozen Electron document-search reranker release",
+          "tier": "tier1",
+          "status": "covered",
+          "claimAllowed": true,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": "npm run production-release:check",
+          "evidencePaths": [
+            "docs/model-release-platform.md",
+            "src/config/production-release.js",
+            "src/config/schema/production-release.schema.json",
+            "tests/fixtures/production-release/electron-document-search-reranker.json",
+            "tests/config/production-release.test.js",
+            "tests/production-release/electron-document-search-acceptance.test.js"
+          ],
+          "blockers": []
+        },
+        {
+          "id": "capsule-first-electron-reranking",
+          "label": "Capsule-authoritative Electron reranking",
+          "tier": "tier1",
+          "status": "covered",
+          "claimAllowed": true,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": "npm run production-release:check",
+          "evidencePaths": [
+            "docs/model-release-platform.md",
+            "docs/api/root.md",
+            "src/capsule-runtime.js",
+            "src/client/runtime/capsule-rerank.js",
+            "src/client/runtime/capsule-program-adapter.js",
+            "src/client/electron/renderer-runtime.js",
+            "tests/runtime/capsule-rerank.test.js",
+            "tests/client/electron-release-adapter.test.js"
+          ],
+          "blockers": []
+        },
+        {
+          "id": "production-release-toolchain",
+          "label": "Doppler Production Release toolchain",
+          "tier": "tier1",
+          "status": "covered",
+          "claimAllowed": true,
+          "supportSubsystemId": null,
+          "packageBin": "doppler",
+          "packageExport": "./electron",
+          "smokeCommand": "npm run production-release:check",
+          "evidencePaths": [
+            "docs/model-release-platform.md",
+            "docs/cli.md",
+            "src/config/production-release.js",
+            "src/config/production-release-evidence.js",
+            "src/tooling/production-release.js",
+            "src/client/electron/index.js",
+            "examples/electron-document-search/main.js",
+            ".github/actions/doppler-release/action.yml",
+            ".github/workflows/doppler-release.yml",
+            "tests/tooling/production-release.test.js",
+            "tests/client/electron-release-adapter.test.js"
+          ],
+          "blockers": []
+        },
+        {
+          "id": "maintained-application-integrations",
+          "label": "Internally controlled reference integrations proving application-integration mechanics",
+          "tier": "tier1",
+          "status": "covered",
+          "claimAllowed": true,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": "npm run product:integrations:check",
+          "evidencePaths": [
+            "docs/goals.md",
+            "docs/product-integration-qualification.md",
+            "tools/policies/product-integration-qualification.json",
+            "tools/check-product-integration-qualification.js",
+            "tests/config/product-integration-qualification.test.js"
+          ],
+          "blockers": []
+        },
+        {
+          "id": "electron-fleet-qualification",
+          "label": "Customer-operated Windows and macOS fleet qualification",
+          "tier": "tier1",
+          "status": "partial",
+          "claimAllowed": false,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": null,
+          "evidencePaths": [
+            "docs/model-release-platform.md",
+            "src/config/production-release.js",
+            "src/config/production-release-evidence.js",
+            "src/tooling/production-release.js",
+            ".github/actions/doppler-release/action.yml",
+            ".github/workflows/doppler-release.yml",
+            "tests/tooling/production-release.test.js"
+          ],
+          "blockers": [
+            "customer-electron-fleet-receipts-missing"
+          ]
+        },
+        {
+          "id": "revocation-and-customer-rollback",
+          "label": "Production revocation authority and customer rollback drill",
+          "tier": "tier1",
+          "status": "partial",
+          "claimAllowed": false,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": null,
+          "evidencePaths": [
+            "docs/revocation.md",
+            "src/config/revocation-updates.js",
+            "src/client/electron/release-state.js",
+            "tools/policies/signed-revocation-authority-qualification.json",
+            "tools/check-signed-revocation-authority-qualification.js",
+            "tests/config/signed-revocation-updates.test.js",
+            "tests/client/electron-release-adapter.test.js"
+          ],
+          "blockers": [
+            "customer-rollback-drill-missing",
+            "signed-live-revocation-authority-missing"
+          ]
+        },
+        {
+          "id": "doppler-production-release-offer",
+          "label": "External Doppler Production Release offer",
+          "tier": "tier1",
+          "status": "partial",
+          "claimAllowed": false,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": null,
+          "evidencePaths": [
+            "docs/model-release-platform.md",
+            "docs/goals.md",
+            "tools/policies/model-release-platform.json",
+            "src/config/schema/model-release-platform.schema.json",
+            "tools/check-model-release-platform.js",
+            "tests/config/model-release-platform.test.js",
+            "src/config/production-release.js",
+            "src/tooling/production-release.js",
+            "src/client/electron/index.js",
+            ".github/workflows/doppler-release.yml",
+            "tests/tooling/production-release.test.js",
+            "tools/policies/product-integration-qualification.json"
+          ],
+          "blockers": [
+            "paid-doppler-production-release-missing"
+          ]
+        },
+        {
+          "id": "three-unrelated-design-partners",
+          "label": "Three unrelated external design partners",
+          "tier": "tier1",
+          "status": "partial",
+          "claimAllowed": false,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": null,
+          "evidencePaths": [
+            "docs/goals.md",
+            "docs/model-release-platform.md",
+            "tools/policies/model-release-platform.json",
+            "docs/electron-design-partner-program.md",
+            "tools/policies/electron-design-partner-prospects.json",
+            "tools/check-electron-design-partner-prospects.js",
+            "tests/config/electron-design-partner-prospects.test.js",
+            "tools/check-model-release-platform.js",
+            "tests/config/model-release-platform.test.js"
+          ],
+          "blockers": [
+            "three-unrelated-design-partners-missing"
+          ]
         }
-      ]
+      ],
+      "acceptanceScope": "standalone"
     },
     {
       "id": "model-artifact-runtime-contract",
@@ -180,8 +352,9 @@
         "docs/rdrr-format.md"
       ],
       "blockers": [
-        "broad-model-receipts-missing",
-        "gemma4-target-receipts-missing"
+        "capsule-first-surface-migration-incomplete",
+        "provider-conformance-receipts-missing",
+        "runtime-ownership-decisions-missing"
       ],
       "rows": [
         {
@@ -214,7 +387,7 @@
           "packageExport": null,
           "smokeCommand": "npm run artifact:contract:check",
           "evidencePaths": [
-            "src/client/doppler-registry.json",
+            "src/config/quickstart-registry.json",
             "models/catalog.json",
             "docs/registry-workflow.md",
             "docs/model-support-matrix.md",
@@ -223,6 +396,110 @@
             "src/config/schema/model-artifact-contract.schema.json"
           ],
           "blockers": []
+        },
+        {
+          "id": "runtime-resolution-identities",
+          "label": "Exact logical, artifact variant, and execution identities",
+          "tier": "tier1",
+          "status": "covered",
+          "claimAllowed": true,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": ".",
+          "smokeCommand": "npm run runtime:identity:check",
+          "evidencePaths": [
+            "docs/goals.md",
+            "docs/api/root.md",
+            "src/client/runtime/model-session.js",
+            "src/client/runtime/resolution-policy.js",
+            "src/client/runtime/lora.js",
+            "src/experimental/adapters/lora-loader.js",
+            "src/client/provider.js",
+            "src/cli/doppler-serve.js",
+            "tests/integration/doppler-generation-evidence.test.js",
+            "tests/integration/doppler-rerank-evidence.test.js",
+            "tests/integration/doppler-resolution-policy.test.js",
+            "tests/integration/lora-loader-contract.test.js",
+            "tests/integration/lora-activation-contract.test.js",
+            "tests/integration/doppler-provider-contract.test.js",
+            "tests/integration/doppler-serve-handler.test.js"
+          ],
+          "blockers": []
+        },
+        {
+          "id": "bundled-artifact-revocation",
+          "label": "Bundled model, artifact, and adapter revocation",
+          "tier": "tier1",
+          "status": "covered",
+          "claimAllowed": true,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": "npm run revocations:check",
+          "evidencePaths": [
+            "docs/revocation.md",
+            "src/config/revocation-registry.json",
+            "src/config/revocation-policy.js",
+            "src/client/runtime/index.js",
+            "src/client/runtime/model-manager.js",
+            "src/experimental/adapters/lora-loader.js",
+            "src/inference/pipelines/text.js",
+            "models/adapters/catalog.json",
+            "tests/config/revocation-policy.test.js"
+          ],
+          "blockers": []
+        },
+        {
+          "id": "provider-independent-runtime-qualification",
+          "label": "Provider-independent runtime qualification",
+          "tier": "tier1",
+          "status": "partial",
+          "claimAllowed": false,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": null,
+          "evidencePaths": [
+            "docs/provider-conformance.md",
+            "tools/policies/provider-conformance.json",
+            "src/config/schema/provider-conformance-policy.schema.json",
+            "src/config/schema/provider-conformance-capture.schema.json",
+            "src/config/schema/provider-conformance-evidence.schema.json",
+            "src/config/schema/provider-conformance-provider-promotion.schema.json",
+            "src/config/schema/provider-conformance-suite-promotion.schema.json",
+            "tools/check-provider-conformance.js",
+            "tools/record-provider-conformance.js",
+            "tools/lib/provider-conformance-evidence.js",
+            "tests/config/provider-conformance.test.js"
+          ],
+          "blockers": [
+            "provider-conformance-receipts-missing"
+          ]
+        },
+        {
+          "id": "runtime-ownership-qualification",
+          "label": "Runtime ownership qualification",
+          "tier": "tier1",
+          "status": "partial",
+          "claimAllowed": false,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": null,
+          "evidencePaths": [
+            "docs/runtime-ownership.md",
+            "benchmarks/vendors/runtime-ownership-decisions.json",
+            "benchmarks/vendors/schema/runtime-ownership-decisions.schema.json",
+            "benchmarks/vendors/schema/runtime-ownership-dimension-evidence.schema.json",
+            "benchmarks/vendors/schema/runtime-ownership-hypothesis-evidence.schema.json",
+            "benchmarks/vendors/schema/runtime-ownership-promotion-evidence.schema.json",
+            "tools/check-runtime-ownership-decisions.js",
+            "tools/lib/runtime-ownership-decision-evidence.js",
+            "tests/config/runtime-ownership-decisions.test.js"
+          ],
+          "blockers": [
+            "runtime-ownership-decisions-missing"
+          ]
         },
         {
           "id": "sharded-weights",
@@ -329,8 +606,56 @@
           "blockers": []
         },
         {
-          "id": "model-coverage-breadth",
-          "label": "Broad model coverage breadth",
+          "id": "deliberate-model-portfolio",
+          "label": "Deliberately scoped model portfolio",
+          "tier": "tier1",
+          "status": "covered",
+          "claimAllowed": true,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": "npm run product:portfolio:check",
+          "evidencePaths": [
+            "docs/goals.md",
+            "docs/model-support-matrix.md",
+            "docs/release-matrix.md",
+            "models/catalog.json",
+            "tools/policies/release-claim-policy.json",
+            "tools/policies/product-integration-qualification.json",
+            "tools/policies/product-portfolio-coherence.json",
+            "src/config/schema/product-portfolio-coherence.schema.json",
+            "tools/check-product-portfolio-coherence.js",
+            "tests/config/product-portfolio-coherence.test.js"
+          ],
+          "blockers": []
+        },
+        {
+          "id": "complete-capsule-release-closure",
+          "label": "Complete supported-release Capsule closure",
+          "tier": "tier1",
+          "status": "covered",
+          "claimAllowed": true,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": "npm run capsule-v2:check",
+          "evidencePaths": [
+            "docs/model-release-platform.md",
+            "docs/architecture.md",
+            "tools/policies/model-release-platform.json",
+            "src/config/schema/model-release-platform.schema.json",
+            "src/config/capsule-v2.js",
+            "src/config/capsule-release-contract.js",
+            "src/config/schema/capsule-v2.schema.json",
+            "tools/check-model-release-platform.js",
+            "tests/config/model-release-platform.test.js",
+            "tests/capsule/capsule-v2.test.js"
+          ],
+          "blockers": []
+        },
+        {
+          "id": "capsule-first-compatibility-migration",
+          "label": "Deferred Capsule-first compatibility-surface migration",
           "tier": "tier1",
           "status": "partial",
           "claimAllowed": false,
@@ -339,17 +664,22 @@
           "packageExport": null,
           "smokeCommand": null,
           "evidencePaths": [
-            "docs/model-support-matrix.md",
-            "docs/release-matrix.md",
-            "models/catalog.json",
-            "tools/policies/release-claim-policy.json"
+            "docs/model-release-platform.md",
+            "docs/api/compat.md",
+            "tools/policies/model-release-platform.json",
+            "src/capsule-runtime.js",
+            "src/cli/doppler-serve.js",
+            "src/inference/pipelines/text.js",
+            "src/client/runtime/model-session.js",
+            "tools/check-model-release-platform.js",
+            "tests/config/model-release-platform.test.js"
           ],
           "blockers": [
-            "broad-model-receipts-missing",
-            "gemma4-target-receipts-missing"
+            "capsule-first-surface-migration-incomplete"
           ]
         }
-      ]
+      ],
+      "acceptanceScope": "supporting"
     },
     {
       "id": "correctness-performance-claims",
@@ -363,8 +693,10 @@
         "docs/benchmark-methodology.md"
       ],
       "blockers": [
-        "candidate-benchmark-lanes",
-        "gemma4-target-receipts-missing"
+        "provider-conformance-receipts-missing",
+        "runtime-ownership-decisions-missing",
+        "signed-live-revocation-authority-missing",
+        "post-promotion-monitoring-receipts-missing"
       ],
       "rows": [
         {
@@ -500,8 +832,32 @@
           "blockers": []
         },
         {
-          "id": "claim-promotion-coverage",
-          "label": "Claim promotion coverage",
+          "id": "bounded-recursive-improvement",
+          "label": "Bounded recursive improvement control",
+          "tier": "tier1",
+          "status": "covered",
+          "claimAllowed": true,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": "npm run optimization:control:check",
+          "evidencePaths": [
+            "docs/evidence-loop.md",
+            "src/config/evidence/workflow-ownership-policy.json",
+            "src/tooling/runtime-optimization.js",
+            "src/tooling/runtime-optimization-campaign.js",
+            "src/tooling/runtime-optimization-index.js",
+            "src/config/schema/optimization-contract.schema.json",
+            "src/config/schema/optimization-receipt.schema.json",
+            "tools/check-evidence-workflow-ownership.js",
+            "tests/tooling/runtime-optimization.test.js",
+            "tests/tooling/runtime-optimization-index.test.js"
+          ],
+          "blockers": []
+        },
+        {
+          "id": "post-promotion-monitoring",
+          "label": "Post-promotion monitor, retain, and revoke loop",
           "tier": "tier1",
           "status": "partial",
           "claimAllowed": false,
@@ -510,6 +866,153 @@
           "packageExport": null,
           "smokeCommand": null,
           "evidencePaths": [
+            "docs/evidence-loop.md",
+            "tools/policies/runtime-promotion-monitoring.json",
+            "src/config/schema/runtime-promotion-monitoring.schema.json",
+            "src/config/schema/runtime-promotion-observation-evidence.schema.json",
+            "src/config/schema/runtime-promotion-activation-evidence.schema.json",
+            "src/config/schema/runtime-promotion-decision-evidence.schema.json",
+            "src/config/schema/runtime-promotion-monitoring-capture.schema.json",
+            "tools/check-runtime-promotion-monitoring.js",
+            "tools/record-runtime-promotion-monitoring.js",
+            "tools/lib/runtime-promotion-monitoring-evidence.js",
+            "tests/tooling/runtime-promotion-monitoring.test.js",
+            "tests/tooling/record-runtime-promotion-monitoring.test.js"
+          ],
+          "blockers": [
+            "post-promotion-monitoring-receipts-missing"
+          ]
+        },
+        {
+          "id": "revocation-propagation",
+          "label": "Revocation propagation across runtime and claims",
+          "tier": "tier1",
+          "status": "covered",
+          "claimAllowed": true,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": "npm run revocations:check",
+          "evidencePaths": [
+            "docs/revocation.md",
+            "src/config/revocation-registry.json",
+            "src/config/schema/revocation-registry.schema.json",
+            "tools/check-revocation-registry.js",
+            "tools/sync-quickstart-registry.js",
+            "tests/config/revocation-policy.test.js"
+          ],
+          "blockers": []
+        },
+        {
+          "id": "signed-live-revocation-authority",
+          "label": "Signed live revocation authority",
+          "tier": "tier1",
+          "status": "partial",
+          "claimAllowed": false,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": null,
+          "evidencePaths": [
+            "docs/revocation.md",
+            "src/config/revocation-registry.json",
+            "src/config/schema/revocation-registry.schema.json",
+            "src/config/revocation-updates.js",
+            "src/client/runtime/index.js",
+            "src/inference/pipelines/text/generator-helpers.js",
+            "tests/config/signed-revocation-updates.test.js",
+            "tools/policies/signed-revocation-authority-qualification.json",
+            "src/config/schema/signed-revocation-authority-qualification.schema.json",
+            "src/config/schema/signed-revocation-authority-owner-confirmation.schema.json",
+            "src/config/schema/signed-revocation-authority-evidence.schema.json",
+            "src/config/schema/signed-revocation-authority-promotion-evidence.schema.json",
+            "src/config/schema/signed-revocation-authority-evaluation-capture.schema.json",
+            "tools/check-signed-revocation-authority-qualification.js",
+            "tools/record-signed-revocation-authority-evaluation.js",
+            "tools/lib/signed-revocation-authority-evidence.js",
+            "tests/config/signed-revocation-authority-qualification.test.js",
+            "tests/tooling/record-signed-revocation-authority-evaluation.test.js",
+            "tools/render-product-readiness-report.js",
+            "tests/tooling/product-readiness-report.test.js"
+          ],
+          "blockers": [
+            "signed-live-revocation-authority-missing"
+          ]
+        },
+        {
+          "id": "provider-conformance-evidence",
+          "label": "Provider conformance evidence",
+          "tier": "tier1",
+          "status": "partial",
+          "claimAllowed": false,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": null,
+          "evidencePaths": [
+            "docs/provider-conformance.md",
+            "docs/integration/program-bundle.md",
+            "tools/policies/provider-conformance.json",
+            "tools/check-provider-conformance.js",
+            "tools/record-provider-conformance.js",
+            "tools/lib/provider-conformance-evidence.js",
+            "src/config/schema/provider-conformance-policy.schema.json",
+            "src/config/schema/provider-conformance-capture.schema.json",
+            "src/config/schema/provider-conformance-evidence.schema.json",
+            "src/config/schema/provider-conformance-provider-promotion.schema.json",
+            "src/config/schema/provider-conformance-suite-promotion.schema.json",
+            "src/tooling/program-bundle-parity.js",
+            "tests/config/provider-conformance.test.js",
+            "tests/tooling/record-provider-conformance.test.js"
+          ],
+          "blockers": [
+            "provider-conformance-receipts-missing"
+          ]
+        },
+        {
+          "id": "runtime-ownership-evidence",
+          "label": "Runtime ownership evidence",
+          "tier": "tier1",
+          "status": "partial",
+          "claimAllowed": false,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": null,
+          "evidencePaths": [
+            "docs/runtime-ownership.md",
+            "docs/model-competition-scoreboard.md",
+            "benchmarks/vendors/runtime-ownership-decisions.json",
+            "benchmarks/vendors/schema/runtime-ownership-execution-evidence.schema.json",
+            "benchmarks/vendors/schema/runtime-ownership-dimension-evidence.schema.json",
+            "benchmarks/vendors/schema/runtime-ownership-hypothesis-evidence.schema.json",
+            "benchmarks/vendors/schema/runtime-ownership-promotion-evidence.schema.json",
+            "benchmarks/vendors/schema/runtime-ownership-evaluation-capture.schema.json",
+            "benchmarks/vendors/model-competition-scoreboard.json",
+            "tools/check-runtime-ownership-decisions.js",
+            "tools/hash-runtime-ownership-execution-evidence.js",
+            "tools/lib/runtime-ownership-execution-evidence.js",
+            "tools/lib/runtime-ownership-decision-evidence.js",
+            "tools/record-runtime-ownership-evaluation.js",
+            "tests/config/runtime-ownership-decisions.test.js",
+            "tests/tooling/runtime-ownership-execution-evidence.test.js",
+            "tests/tooling/record-runtime-ownership-evaluation.test.js"
+          ],
+          "blockers": [
+            "runtime-ownership-decisions-missing"
+          ]
+        },
+        {
+          "id": "scoped-claim-promotion",
+          "label": "Scoped claim promotion and retained candidates",
+          "tier": "tier1",
+          "status": "covered",
+          "claimAllowed": true,
+          "supportSubsystemId": null,
+          "packageBin": null,
+          "packageExport": null,
+          "smokeCommand": "npm run release-claims:check",
+          "evidencePaths": [
             "docs/release-matrix.md",
             "benchmarks/vendors/local-inference-claim-matrix.json",
             "docs/model-support-matrix.md",
@@ -517,53 +1020,262 @@
             "tools/policies/claim-evidence-contract.json",
             "tools/check-claim-evidence-contract.js"
           ],
-          "blockers": [
-            "candidate-benchmark-lanes",
-            "gemma4-target-receipts-missing"
-          ]
+          "blockers": []
         }
-      ]
+      ],
+      "acceptanceScope": "supporting"
     }
   ],
   "blockers": [
     {
-      "code": "bun-runtime-tier-experimental",
-      "description": "Bun WebGPU rows exist as evidence lanes, but Bun is not a tier1 Doppler product surface.",
-      "exitCriteria": "Promote Bun through the support-tier registry and release matrix with committed runtime and compare receipts.",
+      "code": "esm2-network-capsule-execution-missing",
+      "priority": 5,
+      "owner": "doppler-poolday",
+      "completionClass": "hardware",
+      "statusCommand": "npm run model-release:check",
+      "description": "Real signed ESM-2 Capsule executes locally and through explicit complete-job delegation",
+      "exitCriteria": "Retain actual signed ESM-2 Capsule, weights, public openCapsule/encodeSequence, frozen sequence corpus and oracle-valid assignment-bound outputs on declared physical browsers. Private inputs remain local; redistribution and delegation are separately authorized.",
       "evidencePaths": [
-        "docs/subsystem-support-matrix.md",
-        "docs/release-matrix.md",
-        "benchmarks/vendors/release-matrix.json"
+        "docs/goals.md",
+        "tools/policies/model-release-platform.json"
       ]
     },
     {
-      "code": "broad-model-receipts-missing",
-      "description": "Active catalog lanes have release-claim coverage, but experimental local lanes remain non-claimable until they produce coherent runtime evidence.",
-      "exitCriteria": "Promote experimental local lanes only after catalog metadata, support matrix rows, and release-claim evidence agree on a coherent runtime result.",
+      "code": "origin-independent-network-recovery-missing",
+      "priority": 2,
+      "owner": "doppler-poolday",
+      "completionClass": "hardware",
+      "statusCommand": "npm run model-release:check",
+      "description": "Independent machines reconstruct the exact Capsule without origins and recover participant loss",
+      "exitCriteria": "A fresh receiver reconstructs the complete Capsule from authorized peers on independent machines with origin and mirrors disabled; reject corruption, recover supplier loss, retain controller provenance and all transfer costs.",
       "evidencePaths": [
-        "docs/model-support-matrix.md",
-        "docs/release-matrix.md",
-        "models/catalog.json",
-        "tools/policies/release-claim-policy.json"
+        "docs/goals.md",
+        "tools/policies/model-release-platform.json"
       ]
     },
     {
-      "code": "gemma4-target-receipts-missing",
-      "description": "Current Gemma 4 12B and 31B Node lanes have release receipts, but browser, Electron, serve, benchmark, MTP, E4B, and A4B target rows remain unsupported or unverified.",
-      "exitCriteria": "Add same-surface Gemma 4 target receipts, source artifacts, benchmark receipts, and MTP/runtime lanes or keep those rows explicitly unverified in the support matrix.",
+      "code": "admitted-history-scheduler-benefit-missing",
+      "priority": 3,
+      "owner": "doppler-poolday",
+      "completionClass": "application",
+      "statusCommand": "npm run model-release:check",
+      "description": "Admitted history improves held-out assignments against frozen scheduling controls",
+      "exitCriteria": "Within the same Capsule and assignment lineage, history predates held-out jobs and beats both no-history and competent reliability schedulers on a predeclared meaningful outcome with uncertainty, identical oracle and resource budget, unchanged correctness, all-attempt costs, and revocation/staleness/duplicate/insufficient-history negatives.",
       "evidencePaths": [
-        "docs/model-support-matrix.md",
-        "docs/release-matrix.md"
+        "docs/goals.md",
+        "tools/policies/model-release-platform.json"
       ]
     },
     {
-      "code": "candidate-benchmark-lanes",
-      "description": "Several benchmark lanes remain candidate evidence instead of promoted product speed claims.",
-      "exitCriteria": "Promote only comparable lanes with clean correctness, traceable artifacts, and release-claim policy coverage.",
+      "code": "independent-network-repeat-use-missing",
+      "priority": 4,
+      "owner": "doppler-poolday",
+      "completionClass": "application",
+      "statusCommand": "npm run model-release:check",
+      "description": "Independent participants voluntarily repeat useful execution; free adoption counts",
+      "exitCriteria": "Independent requesters and operators voluntarily return for oracle-valid useful results through forkable protocols and exportable evidence. Record operator control and consent. No payment, Electron customer, Doe improvement, or agent-proposed Capsule improvement is required.",
       "evidencePaths": [
-        "docs/release-matrix.md",
-        "benchmarks/vendors/local-inference-claim-matrix.json",
-        "benchmarks/vendors/benchmark-policy.json"
+        "docs/goals.md",
+        "tools/policies/model-release-platform.json"
+      ]
+    },
+    {
+      "code": "external-executable-model-adoption-missing",
+      "priority": 1,
+      "owner": "doppler-product",
+      "completionClass": "application",
+      "statusCommand": "npm run model-release:check",
+      "description": "External executable-model adoption and measured lower-effort repeat release remain unproved.",
+      "exitCriteria": "Retain unrelated maintainer acceptance, frozen application-owned outcome improvement with parity-qualified incumbent comparison, maintainer-operated devices, a rejected candidate and recovery, continued use, and a second model revision with measured lower release effort. Free adoption qualifies. Payment, Doe, Poolday, and Reploid are not prerequisites, and neither payment nor peer delivery satisfies this gate.",
+      "evidencePaths": [
+        "docs/goals.md",
+        "tools/policies/model-release-platform.json"
+      ]
+    },
+    {
+      "code": "post-promotion-monitoring-receipts-missing",
+      "priority": 13,
+      "owner": "doppler-release",
+      "completionClass": "human-promotion",
+      "statusCommand": "npm run promotion:monitoring:check",
+      "description": "The post-promotion evaluator is implemented, but no promoted runtime candidate has complete monitoring observations and a terminal retain or revoke decision.",
+      "exitCriteria": "Register a real human-promoted candidate with its accepted optimization receipt, pre-activation monitor plan, exact execution scope, known-safe rollback evidence, repeated retained observations, and a terminal retain decision or matching active revocation record.",
+      "evidencePaths": [
+        "docs/evidence-loop.md",
+        "tools/policies/runtime-promotion-monitoring.json",
+        "src/config/schema/runtime-promotion-observation-evidence.schema.json",
+        "src/config/schema/runtime-promotion-activation-evidence.schema.json",
+        "src/config/schema/runtime-promotion-decision-evidence.schema.json",
+        "src/config/schema/runtime-promotion-monitoring-capture.schema.json",
+        "tools/check-runtime-promotion-monitoring.js",
+        "tools/record-runtime-promotion-monitoring.js",
+        "tools/lib/runtime-promotion-monitoring-evidence.js",
+        "tests/tooling/runtime-promotion-monitoring.test.js",
+        "tests/tooling/record-runtime-promotion-monitoring.test.js"
+      ]
+    },
+    {
+      "code": "signed-live-revocation-authority-missing",
+      "priority": 8,
+      "owner": "doppler-security",
+      "completionClass": "production-authority",
+      "statusCommand": "npm run revocations:authority:check",
+      "description": "Doppler implements opt-in signed live updates, persistent sequence and epoch checks, online-key recovery, bounded offline state, and loaded-identity invalidation, but ships no qualified production authority, trusted production key custody, qualified durable store, or operational drill receipts.",
+      "exitCriteria": "Deploy and qualify the signed revocation endpoint, bind package-trusted online and recovery key custody, qualify atomic durable state on supported hosts, retain refresh, rotation, rollback, offline-expiry, and compromise-recovery receipts under one harness revision and environment fingerprint, and add a digest-bound human production-authority promotion receipt.",
+      "evidencePaths": [
+        "docs/revocation.md",
+        "src/config/revocation-registry.json",
+        "src/config/revocation-updates.js",
+        "src/client/runtime/index.js",
+        "src/inference/pipelines/text/generator-helpers.js",
+        "tests/config/signed-revocation-updates.test.js",
+        "tools/policies/signed-revocation-authority-qualification.json",
+        "src/config/schema/signed-revocation-authority-qualification.schema.json",
+        "src/config/schema/signed-revocation-authority-owner-confirmation.schema.json",
+        "src/config/schema/signed-revocation-authority-evidence.schema.json",
+        "src/config/schema/signed-revocation-authority-promotion-evidence.schema.json",
+        "src/config/schema/signed-revocation-authority-evaluation-capture.schema.json",
+        "tools/check-signed-revocation-authority-qualification.js",
+        "tools/record-signed-revocation-authority-evaluation.js",
+        "tools/lib/signed-revocation-authority-evidence.js",
+        "tests/config/signed-revocation-authority-qualification.test.js",
+        "tests/tooling/record-signed-revocation-authority-evaluation.test.js"
+      ]
+    },
+    {
+      "code": "provider-conformance-receipts-missing",
+      "priority": 11,
+      "owner": "doppler-runtime",
+      "completionClass": "hardware",
+      "statusCommand": "npm run provider:conformance:check",
+      "description": "The general three-workload provider portfolio is not qualified. It remains outside the immediate Electron release gate unless that customer's exact workload selects one of these provider lanes.",
+      "exitCriteria": "When an external support commitment requires the broader portfolio, retain current browser and Node provider receipts plus canonical-digest semantic receipts for the exact selected workloads, then promote only the evidenced provider and paired suites. Do not broaden the first Electron release to generation or embedding merely to close this blocker.",
+      "evidencePaths": [
+        "docs/provider-conformance.md",
+        "tools/policies/provider-conformance.json",
+        "tools/check-provider-conformance.js",
+        "tools/record-provider-conformance.js",
+        "tools/lib/provider-conformance-evidence.js",
+        "src/config/schema/provider-conformance-policy.schema.json",
+        "src/config/schema/provider-conformance-capture.schema.json",
+        "src/config/schema/provider-conformance-evidence.schema.json",
+        "src/config/schema/provider-conformance-provider-promotion.schema.json",
+        "src/config/schema/provider-conformance-suite-promotion.schema.json",
+        "tests/tooling/record-provider-conformance.test.js"
+      ]
+    },
+    {
+      "code": "runtime-ownership-decisions-missing",
+      "priority": 12,
+      "owner": "doppler-product",
+      "completionClass": "hardware",
+      "statusCommand": "npm run runtime:ownership:check",
+      "description": "The general generation, embedding, and reranking portfolio has no claimable runtime-ownership decisions. The first Electron release compares only its declared reranking workload and incumbent control.",
+      "exitCriteria": "For each externally required workload, retain source, incumbent, and Doppler evidence with canonical receipt identities, predeclared material-advantage thresholds, one harness revision and environment fingerprint, then publish only the evidenced incumbent, Doppler, or dual disposition through digest-bound human promotion.",
+      "evidencePaths": [
+        "docs/runtime-ownership.md",
+        "benchmarks/vendors/runtime-ownership-decisions.json",
+        "benchmarks/vendors/schema/runtime-ownership-execution-evidence.schema.json",
+        "benchmarks/vendors/schema/runtime-ownership-dimension-evidence.schema.json",
+        "benchmarks/vendors/schema/runtime-ownership-hypothesis-evidence.schema.json",
+        "benchmarks/vendors/schema/runtime-ownership-promotion-evidence.schema.json",
+        "benchmarks/vendors/schema/runtime-ownership-evaluation-capture.schema.json",
+        "tools/check-runtime-ownership-decisions.js",
+        "tools/hash-runtime-ownership-execution-evidence.js",
+        "tools/lib/runtime-ownership-execution-evidence.js",
+        "tools/lib/runtime-ownership-decision-evidence.js",
+        "tools/record-runtime-ownership-evaluation.js",
+        "tests/tooling/runtime-ownership-execution-evidence.test.js",
+        "tests/tooling/record-runtime-ownership-evaluation.test.js"
+      ]
+    },
+    {
+      "code": "capsule-first-surface-migration-incomplete",
+      "priority": 14,
+      "owner": "doppler-runtime",
+      "completionClass": "repository",
+      "statusCommand": "npm run model-release:check",
+      "description": "The root openCapsule surface and the declared Electron reranking workload are Capsule-authoritative; the generic OpenAI-compatible server, generation, and embedding compatibility paths remain outside that production route.",
+      "exitCriteria": "Keep the declared Electron production workload on Capsule validation, qualified TargetPlan selection, execution, and evidence. Migrate another compatibility surface only when an external production release requires it, with parity and fail-closed regression tests.",
+      "evidencePaths": [
+        "docs/model-release-platform.md",
+        "docs/api/root.md",
+        "docs/api/compat.md",
+        "tools/policies/model-release-platform.json",
+        "src/capsule-runtime.js",
+        "src/client/runtime/capsule-rerank.js",
+        "src/cli/doppler-serve.js",
+        "src/inference/pipelines/text.js",
+        "tools/check-model-release-platform.js",
+        "tests/config/model-release-platform.test.js"
+      ]
+    },
+    {
+      "code": "paid-doppler-production-release-missing",
+      "priority": 6,
+      "owner": "doppler-product",
+      "completionClass": "application",
+      "statusCommand": "npm run model-release:check",
+      "description": "No external customer activation system has relied on a Doppler eligible-or-blocked decision for a production Electron release and its subsequent upgrade.",
+      "exitCriteria": "Retain an authorized paid external agreement, pinned Electron application and model intake, signed Capsule, declared Windows and macOS fleet receipts, known exclusions, a retained rejected candidate, customer-controlled activation and rollback evidence, and proof that the subsequent upgrade also relied on Doppler eligibility; then promote the commercial assessment through human review.",
+      "evidencePaths": [
+        "docs/model-release-platform.md",
+        "docs/goals.md",
+        "tools/policies/model-release-platform.json",
+        "src/config/schema/model-release-platform.schema.json",
+        "tools/policies/product-integration-qualification.json",
+        "tools/check-model-release-platform.js",
+        "tests/config/model-release-platform.test.js"
+      ]
+    },
+    {
+      "code": "customer-electron-fleet-receipts-missing",
+      "priority": 7,
+      "owner": "doppler-release",
+      "completionClass": "hardware",
+      "statusCommand": "npm run model-release:check",
+      "description": "The qualification agent and receipt contract are implemented, but no customer-operated Windows and macOS agents have retained exact production device receipts for the pinned Electron release.",
+      "exitCriteria": "Retain signed receipts from every declared Windows and macOS target that bind the exact application revision, Capsule semantic root, workload, oracle, Electron version, GPU, driver, acceptance observations, and customer-operated signer authority.",
+      "evidencePaths": [
+        "docs/model-release-platform.md",
+        "src/config/production-release.js",
+        "src/config/production-release-evidence.js",
+        "src/tooling/production-release.js",
+        ".github/actions/doppler-release/action.yml",
+        ".github/workflows/doppler-release.yml",
+        "tests/tooling/production-release.test.js"
+      ]
+    },
+    {
+      "code": "customer-rollback-drill-missing",
+      "priority": 9,
+      "owner": "doppler-release",
+      "completionClass": "application",
+      "statusCommand": "npm run model-release:check",
+      "description": "The atomic Electron release-state coordinator is implemented, but no external customer has exercised rejection, activation, revocation failure, and customer-authorized rollback against its durable application state.",
+      "exitCriteria": "Retain an external application receipt proving candidate rejection preserves the active Capsule, activation requires the customer authorization, expired or matching revocation fails closed, and customer-authorized rollback restores the previous working Capsule after restart.",
+      "evidencePaths": [
+        "docs/revocation.md",
+        "src/client/electron/release-state.js",
+        "src/client/electron/ipc-contract.js",
+        "tests/client/electron-release-adapter.test.js",
+        "tools/policies/model-release-platform.json"
+      ]
+    },
+    {
+      "code": "three-unrelated-design-partners-missing",
+      "priority": 10,
+      "owner": "doppler-product",
+      "completionClass": "application",
+      "statusCommand": "npm run model-release:check",
+      "description": "The first external release has not been repeated by two additional unrelated Electron customers.",
+      "exitCriteria": "After the first paid release and subsequent upgrade are retained, complete the same delegated-eligibility path with two unrelated customers, each with its own application, model revision, supported fleet, rejection or failure evidence, rollback target, and customer-controlled activation authority.",
+      "evidencePaths": [
+        "docs/goals.md",
+        "docs/model-release-platform.md",
+        "tools/policies/model-release-platform.json",
+        "tools/check-model-release-platform.js",
+        "tests/config/model-release-platform.test.js"
       ]
     }
   ]

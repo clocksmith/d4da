@@ -1,4 +1,4 @@
-import { computeCanonicalSha256 } from '../utils/canonical-hash.js';
+import { computeCanonicalSha256 } from '../formats/canonical-hash.js';
 
 export const REGISTERED_VARIANT_CALIBRATION_PLAN_SCHEMA =
   'doppler.registered-variant-calibration-plan/v1';
@@ -93,6 +93,26 @@ function resolveVariant(registry, reference, capabilities) {
   };
 }
 
+function buildSelectionPolicy(candidate) {
+  const requiredCapabilities = [...(candidate.descriptor.requires ?? [])].sort();
+  const precision = candidate.descriptor.precision ?? {};
+  const usesF16 = requiredCapabilities.includes('shader-f16')
+    || candidate.descriptor.inputDtype === 'f16'
+    || candidate.descriptor.outputDtype === 'f16'
+    || precision.inputDtype === 'f16'
+    || precision.outputDtype === 'f16'
+    || precision.activationDtype === 'f16';
+  return {
+    precisionPreference: usesF16 ? 'f16' : 'best-proven',
+    afterPromotion: usesF16
+      ? 'required-on-compatible-hardware'
+      : 'selected-for-matching-evidence-scope',
+    requiredCapabilities,
+    fallback:
+      'baseline-only-when-capability-incompatible-or-promoted-evidence-is-revoked',
+  };
+}
+
 export function validateRegisteredVariantCalibrationPlan(plan, registry) {
   if (plan?.schema !== REGISTERED_VARIANT_CALIBRATION_PLAN_SCHEMA) {
     throw new Error(
@@ -103,6 +123,7 @@ export function validateRegisteredVariantCalibrationPlan(plan, registry) {
     'artifactDigest',
     'manifestDigest',
     'executionGraphDigest',
+    'executionEngineDigest',
     'browserDigest',
     'adapterDigest',
     'wrapperDigest',
@@ -126,6 +147,18 @@ export function validateRegisteredVariantCalibrationPlan(plan, registry) {
   if (!baseline.compatible) {
     throw new Error('registered calibration: baseline is incompatible with capability fingerprint');
   }
+  const baselineKey = `${baseline.reference.operation}/${baseline.reference.variantId}`;
+  const candidateKeys = new Set();
+  for (const candidate of resolvedCandidates) {
+    const key = `${candidate.reference.operation}/${candidate.reference.variantId}`;
+    if (key === baselineKey) {
+      throw new Error('registered calibration: candidate must differ from baseline');
+    }
+    if (candidateKeys.has(key)) {
+      throw new Error(`registered calibration: duplicate candidate ${key}`);
+    }
+    candidateKeys.add(key);
+  }
   return {
     ...plan,
     identity: {
@@ -142,7 +175,7 @@ function gatePassed(result, mode, candidate = null) {
     return result?.passed === true
       && result?.kernelDigest === candidate?.reference?.kernelDigest;
   }
-  if (mode === 'boundary-pack') {
+  if (mode === 'boundary-capsule') {
     return result?.schema === 'doppler.boundary-comparison-receipt/v1'
       && result?.promotionGate?.boundaryCompatible === true
       && result?.promotionGate?.sourcePrecisionControlPassed === true;
@@ -169,15 +202,15 @@ async function evaluateCorrectnessGates(plan, candidate, runCorrectness) {
       };
     }
   }
-  const boundaryPack = await runCorrectness({
-    mode: 'boundary-pack',
+  const boundaryCapsule = await runCorrectness({
+    mode: 'boundary-capsule',
     identity: plan.identity,
     baseline: plan.baseline,
     candidate,
     shapeSuite: plan.shapeSuite,
   });
-  if (!gatePassed(boundaryPack, 'boundary-pack')) {
-    return { passed: false, failedGate: 'boundary-pack', operatorReference, boundaryPack };
+  if (!gatePassed(boundaryCapsule, 'boundary-capsule')) {
+    return { passed: false, failedGate: 'boundary-capsule', operatorReference, boundaryCapsule };
   }
   const tokenParity = await runCorrectness({
     mode: 'token-parity',
@@ -190,7 +223,7 @@ async function evaluateCorrectnessGates(plan, candidate, runCorrectness) {
     passed: gatePassed(tokenParity, 'token-parity'),
     failedGate: gatePassed(tokenParity, 'token-parity') ? null : 'token-parity',
     operatorReference,
-    boundaryPack,
+    boundaryCapsule,
     tokenParity,
   };
 }
@@ -238,6 +271,7 @@ export async function calibrateRegisteredVariants(planInput, options) {
       scope: {
         artifactDigest: plan.identity.artifactDigest,
         executionGraphDigest: plan.identity.executionGraphDigest,
+        executionEngineDigest: plan.identity.executionEngineDigest,
         browserDigest: plan.identity.browserDigest,
         adapterDigest: plan.identity.adapterDigest,
         shapeSignatures: plan.shapeSuite,
@@ -267,6 +301,7 @@ export async function calibrateRegisteredVariants(planInput, options) {
           kind: plan.outputKind ?? 'registered-execution-graph-patch',
           activation: 'manual-promotion-required',
           candidate: typedCandidate,
+          selectionPolicy: buildSelectionPolicy(candidate),
         }
         : null,
       reason: accepted ? null : 'performance_evidence_failed',
@@ -280,6 +315,21 @@ export async function calibrateRegisteredVariants(planInput, options) {
     proposedSelections: results
       .filter((result) => result.decision === 'proposed')
       .map((result) => result.proposal),
+    precisionSelectionPolicy: {
+      policy: 'prefer-proven-f16',
+      rule:
+        'On shader-f16 hardware, a promoted F16 candidate is required for its ' +
+        'bound artifact, execution graph, adapter, execution engine, browser when present, ' +
+        'phase, and shape scope.',
+      gates: [
+        'compatible-hardware',
+        'operator-reference',
+        'source-boundary-capsule',
+        'exact-128-token-parity',
+        'positive-paired-performance',
+        'neighboring-workload-guards',
+      ],
+    },
     runtimeMutationApplied: false,
   };
   return { ...core, digest: computeCanonicalSha256(core) };

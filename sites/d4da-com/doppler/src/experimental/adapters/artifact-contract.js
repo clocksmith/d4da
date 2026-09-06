@@ -145,6 +145,9 @@ export function validateAdapterArtifactRecord(record) {
 
   const manifest = record.adapterManifest || {};
   requireText(errors, manifest.id, 'adapterManifest.id');
+  if (record.artifactId && manifest.id && record.artifactId !== manifest.id) {
+    errors.push({ field: 'adapterManifest.id', message: 'adapterManifest.id must match artifactId', value: manifest.id });
+  }
   requireText(errors, manifest.baseModel, 'adapterManifest.baseModel');
   if (!Number.isInteger(manifest.rank) || manifest.rank <= 0) {
     errors.push({ field: 'adapterManifest.rank', message: 'adapterManifest.rank must be a positive integer', value: manifest.rank });
@@ -174,13 +177,13 @@ export function validateAdapterArtifactRecord(record) {
 
   const runtimeBase = record.runtimeBase || {};
   requireText(errors, runtimeBase.modelId, 'runtimeBase.modelId');
-  requireText(errors, runtimeBase.weightPackId, 'runtimeBase.weightPackId');
+  requireText(errors, runtimeBase.weightCapsuleId, 'runtimeBase.weightCapsuleId');
   requireText(errors, runtimeBase.manifestVariantId, 'runtimeBase.manifestVariantId');
   for (const field of [
     'modelSha256',
     'manifestSha256',
     'tokenizerSha256',
-    'weightPackSha256',
+    'weightCapsuleSha256',
     'conversionConfigSha256',
   ]) {
     requireSha256(errors, runtimeBase[field], `runtimeBase.${field}`);

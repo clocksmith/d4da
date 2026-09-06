@@ -1,12 +1,14 @@
+import type { SequenceReferenceTranscript } from '../sequence-reference.js';
 export declare const PROGRAM_BUNDLE_SCHEMA_VERSION: 1;
 export declare const PROGRAM_BUNDLE_SCHEMA_ID: 'doppler.program-bundle/v1';
 export declare const PROGRAM_BUNDLE_HOST_SCHEMA_ID: 'doppler.host-js/v1';
 export declare const PROGRAM_BUNDLE_HOST_JS_SUBSET: 'doppler-webgpu-host/v1';
 export declare const PROGRAM_BUNDLE_CAPTURE_PROFILE_SCHEMA_ID: 'doppler.capture-profile/v1';
 export declare const PROGRAM_BUNDLE_REFERENCE_TRANSCRIPT_SCHEMA_ID: 'doppler.reference-transcript/v1';
+export declare const PROGRAM_BUNDLE_PACKAGE_SCHEMA_ID: 'doppler.program-bundle-package/v1';
 
 export interface ProgramBundleArtifact {
-  role: 'manifest' | 'weight-shard' | 'tokenizer' | 'conversion-config' | 'runtime-config' | 'reference-report' | 'source' | 'other';
+  role: 'manifest' | 'weight-shard' | 'tokenizer' | 'conversion-config' | 'runtime-config' | 'reference-report' | 'source' | 'wgsl-source' | 'host-source' | 'other';
   path: string;
   hash: string;
   sizeBytes: number | null;
@@ -17,7 +19,8 @@ export interface ProgramBundleWgslModule {
   file: string;
   entry: string;
   digest: string;
-  sourcePath: string | null;
+  sourcePath: string;
+  sourceHash: string;
   reachable: boolean;
   metadata: {
     entry: string;
@@ -39,7 +42,8 @@ export interface ProgramBundleWgslModule {
   };
 }
 
-export interface ProgramBundleReferenceTranscript {
+export type ProgramBundleReferenceTranscript = SequenceReferenceTranscript | ProgramBundleGenerationTranscript;
+export interface ProgramBundleGenerationTranscript {
   schema: typeof PROGRAM_BUNDLE_REFERENCE_TRANSCRIPT_SCHEMA_ID;
   source: {
     kind: string;
@@ -48,6 +52,28 @@ export interface ProgramBundleReferenceTranscript {
   };
   executionGraphHash: string;
   surface: string | null;
+  generationConfig?: {
+    maxTokens: number;
+    temperature: number;
+    topP: number;
+    topK: number;
+    repetitionPenalty: number;
+    repetitionPenaltyWindow: number;
+    seed: number | null;
+    useChatTemplate: boolean;
+    [key: string]: unknown;
+  };
+  sourceParity?: {
+    schema: 'doppler.source-token-parity/v1';
+    status: 'passed';
+    expectedTranscriptPath: string;
+    expectedTranscriptHash: `sha256:${string}`;
+    sourceModel: string;
+    sourceRevision: string;
+    sampling: string;
+    prompt: { passed: true; expectedCount: number; observedCount: number; firstMismatchIndex: null };
+    generation: { passed: true; expectedCount: number; observedCount: number; firstMismatchIndex: null };
+  } | null;
   prompt: {
     identity: string;
     hash: string;
@@ -127,6 +153,17 @@ export interface ProgramBundle {
   bundleId: string;
   modelId: string;
   createdAtUtc: string;
+  package: {
+    schema: typeof PROGRAM_BUNDLE_PACKAGE_SCHEMA_ID;
+    root: '.';
+    fileSetHash: string;
+    files: Array<{
+      role: 'wgsl-source' | 'host-source';
+      path: string;
+      hash: string;
+      sizeBytes: number;
+    }>;
+  };
   sources: {
     manifest: {
       path: string;
@@ -152,15 +189,22 @@ export interface ProgramBundle {
       module: string;
       export: string;
       role: string;
-      sourceHash?: string;
-      validation?: {
+      sourceHash: string;
+      validation: {
         dynamicImport: 'none-detected';
+        staticImport: 'none-detected';
         dom: 'none-detected';
+        runtimeGlobals: 'none-detected';
+        network: 'none-detected';
+        dynamicCode: 'none-detected';
       };
     }>;
     constraints: {
       dynamicImport: 'disallowed';
+      staticImport: 'disallowed';
       dom: 'disallowed-in-model-path';
+      runtimeGlobals: 'disallowed';
+      dynamicCode: 'disallowed';
       filesystem: 'declared-artifacts-only';
       network: 'declared-artifacts-only';
     };
@@ -227,7 +271,9 @@ export interface ProgramBundle {
     captureHash: string;
   };
   artifacts: ProgramBundleArtifact[];
-  referenceTranscript: ProgramBundleReferenceTranscript;
+  referenceTranscript: ProgramBundleReferenceTranscript
+    | import('../sequence-reference.js').SequenceReferenceTranscript
+    | import('../rerank-reference.js').RerankReferenceTranscript;
 }
 
 export declare function validateProgramBundle(bundle: unknown): ProgramBundle;

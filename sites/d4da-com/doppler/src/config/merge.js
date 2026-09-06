@@ -1,4 +1,4 @@
-import { chooseDefined, chooseDefinedWithSource } from './merge-helpers.js';
+import { chooseDefined, chooseDefinedWithSource } from './merge/value-selection.js';
 import { log } from '../debug/index.js';
 
 // =============================================================================
@@ -21,6 +21,12 @@ function mergeAttention(
 ) {
   const prefix = 'inference.attention';
   return {
+    queryScale: overlay(
+      `${prefix}.queryScale`,
+      manifest.queryScale,
+      runtime?.queryScale,
+      sources
+    ),
     queryPreAttnScalar: overlay(
       `${prefix}.queryPreAttnScalar`,
       manifest.queryPreAttnScalar,
@@ -127,6 +133,18 @@ function mergeNormalization(
       runtime?.rmsNormWeightOffset,
       sources
     ),
+    postNormEps: overlay(
+      `${prefix}.postNormEps`,
+      manifest.postNormEps,
+      runtime?.postNormEps,
+      sources
+    ),
+    postNormWeightOffset: overlay(
+      `${prefix}.postNormWeightOffset`,
+      manifest.postNormWeightOffset,
+      runtime?.postNormWeightOffset,
+      sources
+    ),
     postAttentionNorm: overlay(
       `${prefix}.postAttentionNorm`,
       manifest.postAttentionNorm,
@@ -211,6 +229,12 @@ function mergeRoPE(
       `${prefix}.ropeLocalTheta`,
       manifest.ropeLocalTheta,
       runtime?.ropeLocalTheta,
+      sources
+    ),
+    disabledLayers: overlay(
+      `${prefix}.disabledLayers`,
+      manifest.disabledLayers,
+      runtime?.disabledLayers,
       sources
     ),
     ropeInterleaved: overlay(
@@ -367,10 +391,22 @@ function mergeOutput(
       runtime?.embeddingScale,
       sources
     ),
+    embeddingNormalization: overlay(
+      `${prefix}.embeddingNormalization`,
+      manifest.embeddingNormalization,
+      runtime?.embeddingNormalization,
+      sources
+    ),
     logitInputScale: overlay(
       `${prefix}.logitInputScale`,
       manifest.logitInputScale,
       runtime?.logitInputScale,
+      sources
+    ),
+    logitOutputScale: overlay(
+      `${prefix}.logitOutputScale`,
+      manifest.logitOutputScale,
+      runtime?.logitOutputScale,
       sources
     ),
     embeddingTranspose: overlay(
@@ -411,6 +447,12 @@ function mergeChatTemplate(
       `${prefix}.enabled`,
       manifest?.enabled,
       runtime?.enabled,
+      sources
+    ),
+    thinking: overlay(
+      `${prefix}.thinking`,
+      manifest?.thinking,
+      runtime?.thinking,
       sources
     ),
   };
@@ -601,16 +643,6 @@ export function summarizeSources(merged) {
   return { manifest, runtime };
 }
 
-/**
- * Dump every tracked config field and its source.
- *
- * Returns a plain object mapping each dot-path field tracked in the merged
- * config's _sources map to the source that won ('manifest' or 'runtime').
- * Useful for debug/diagnostic output.
- *
- * @param {object} mergedConfig - A merged config with _sources Map
- * @returns {Object<string, string>} field-to-source mapping
- */
 export function dumpConfigSources(mergedConfig) {
   const result = {};
   const sources = mergedConfig?._sources;

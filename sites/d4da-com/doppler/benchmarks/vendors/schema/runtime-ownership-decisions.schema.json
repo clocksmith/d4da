@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clocksmith.dev/doppler/schemas/runtime-ownership-decisions-v5.schema.json",
+  "title": "Doppler Runtime Ownership Decisions v5",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "schemaVersion",
+    "source",
+    "goalIds",
+    "minimumQualifiedDecisions",
+    "requiredWorkloads",
+    "qualificationMaxAgeDays",
+    "allowedDispositions",
+    "materialAdvantageAxes",
+    "requiredEvidenceFields",
+    "decisions"
+  ],
+  "properties": {
+    "$schema": { "const": "schema/runtime-ownership-decisions.schema.json" },
+    "schemaVersion": { "const": 5 },
+    "source": { "const": "doppler" },
+    "goalIds": {
+      "const": ["model-artifact-runtime-contract", "correctness-performance-claims"]
+    },
+    "minimumQualifiedDecisions": { "const": 3 },
+    "requiredWorkloads": { "const": ["generation", "embedding", "reranking"] },
+    "qualificationMaxAgeDays": { "type": "integer", "minimum": 1, "maximum": 365 },
+    "allowedDispositions": { "const": ["incumbent", "doppler", "dual"] },
+    "materialAdvantageAxes": {
+      "const": [
+        "unsupported-operation",
+        "end-to-end-performance",
+        "memory",
+        "diagnostic-depth",
+        "offline-artifact-control",
+        "verified-correction-path"
+      ]
+    },
+    "requiredEvidenceFields": {
+      "const": [
+        "sourceExecution",
+        "incumbentExecution",
+        "dopplerExecution",
+        "correctness",
+        "taskQuality",
+        "usability",
+        "memory",
+        "endToEndPerformance",
+        "diagnosticDepth",
+        "distributionCost",
+        "integrationBurden",
+        "providerRisk",
+        "promotion"
+      ]
+    },
+    "decisions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/decision" }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "nullableString": {
+      "anyOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+    },
+    "nullableSha256": {
+      "anyOf": [
+        { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        { "type": "null" }
+      ]
+    },
+    "nullableDateTime": {
+      "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+    },
+    "repoPath": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "anyOf": [
+          { "pattern": "^/" },
+          { "pattern": "\\\\" },
+          { "pattern": "(^|/)\\.\\.(/|$)" }
+        ]
+      }
+    },
+    "evidenceReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "digest"],
+      "properties": {
+        "path": { "$ref": "#/$defs/repoPath" },
+        "digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
+    "nullableEvidenceReference": {
+      "anyOf": [
+        { "$ref": "#/$defs/evidenceReference" },
+        { "type": "null" }
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceExecution",
+        "incumbentExecution",
+        "dopplerExecution",
+        "correctness",
+        "taskQuality",
+        "usability",
+        "memory",
+        "endToEndPerformance",
+        "diagnosticDepth",
+        "distributionCost",
+        "integrationBurden",
+        "providerRisk",
+        "promotion"
+      ],
+      "properties": {
+        "sourceExecution": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "incumbentExecution": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "dopplerExecution": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "correctness": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "taskQuality": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "usability": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "memory": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "endToEndPerformance": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "diagnosticDepth": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "distributionCost": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "integrationBurden": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "providerRisk": { "$ref": "#/$defs/nullableEvidenceReference" },
+        "promotion": { "$ref": "#/$defs/nullableEvidenceReference" }
+      }
+    },
+    "threshold": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operator", "value", "unit"],
+      "properties": {
+        "operator": {
+          "enum": ["greater-than-or-equal", "less-than-or-equal", "pass"]
+        },
+        "value": {
+          "anyOf": [{ "type": "number" }, { "type": "null" }]
+        },
+        "unit": { "$ref": "#/$defs/nullableString" }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["passed", "observedValue", "evaluatedAtUtc", "evidence"],
+      "properties": {
+        "passed": {
+          "anyOf": [{ "type": "boolean" }, { "type": "null" }]
+        },
+        "observedValue": {
+          "anyOf": [{ "type": "number" }, { "type": "string", "minLength": 1 }, { "type": "null" }]
+        },
+        "evaluatedAtUtc": { "$ref": "#/$defs/nullableDateTime" },
+        "evidence": { "$ref": "#/$defs/nullableEvidenceReference" }
+      }
+    },
+    "hypothesis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "axis",
+        "statement",
+        "metric",
+        "controlMetric",
+        "controlRequirement",
+        "threshold",
+        "declaredAtUtc",
+        "result"
+      ],
+      "properties": {
+        "axis": {
+          "enum": [
+            "unsupported-operation",
+            "end-to-end-performance",
+            "memory",
+            "diagnostic-depth",
+            "offline-artifact-control",
+            "verified-correction-path"
+          ]
+        },
+        "statement": { "type": "string", "minLength": 1 },
+        "metric": { "type": "string", "minLength": 1 },
+        "controlMetric": { "type": "string", "minLength": 1 },
+        "controlRequirement": { "type": "string", "minLength": 1 },
+        "threshold": { "$ref": "#/$defs/threshold" },
+        "declaredAtUtc": { "$ref": "#/$defs/nullableDateTime" },
+        "result": { "$ref": "#/$defs/result" }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "workload",
+        "logicalModelId",
+        "manifestVariantId",
+        "resolvedArtifactVariantId",
+        "resolvedExecutionId",
+        "sourceProviderId",
+        "sourceArtifactId",
+        "sourceExecutionId",
+        "incumbentProviderId",
+        "incumbentArtifactId",
+        "incumbentExecutionId",
+        "correctnessClass",
+        "harnessRevision",
+        "environmentFingerprint",
+        "hypotheses",
+        "disposition",
+        "decisionRationale",
+        "qualifiedAtUtc",
+        "expiresAtUtc",
+        "evidence",
+        "claimAllowed",
+        "blockers"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "workload": { "enum": ["generation", "embedding", "reranking"] },
+        "logicalModelId": { "$ref": "#/$defs/nullableString" },
+        "manifestVariantId": { "$ref": "#/$defs/nullableString" },
+        "resolvedArtifactVariantId": { "$ref": "#/$defs/nullableSha256" },
+        "resolvedExecutionId": { "$ref": "#/$defs/nullableSha256" },
+        "sourceProviderId": { "$ref": "#/$defs/nullableString" },
+        "sourceArtifactId": { "$ref": "#/$defs/nullableString" },
+        "sourceExecutionId": { "$ref": "#/$defs/nullableSha256" },
+        "incumbentProviderId": { "$ref": "#/$defs/nullableString" },
+        "incumbentArtifactId": { "$ref": "#/$defs/nullableString" },
+        "incumbentExecutionId": { "$ref": "#/$defs/nullableSha256" },
+        "correctnessClass": {
+          "enum": [
+            "exact-token",
+            "tolerance-bounded-numerical",
+            "semantic",
+            "held-out-task-metric"
+          ]
+        },
+        "harnessRevision": {
+          "anyOf": [
+            { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+            { "type": "null" }
+          ]
+        },
+        "environmentFingerprint": { "$ref": "#/$defs/nullableSha256" },
+        "hypotheses": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/hypothesis" }
+        },
+        "disposition": {
+          "anyOf": [
+            { "enum": ["incumbent", "doppler", "dual"] },
+            { "type": "null" }
+          ]
+        },
+        "decisionRationale": { "$ref": "#/$defs/nullableString" },
+        "qualifiedAtUtc": { "$ref": "#/$defs/nullableDateTime" },
+        "expiresAtUtc": { "$ref": "#/$defs/nullableDateTime" },
+        "evidence": { "$ref": "#/$defs/evidence" },
+        "claimAllowed": { "type": "boolean" },
+        "blockers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

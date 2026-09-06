@@ -1,7 +1,6 @@
 
 
 import { log, trace } from '../../../debug/index.js';
-import { getRuntimeConfig } from '../../../config/runtime.js';
 import { getDevice, getKernelCapabilities } from '../../../gpu/device.js';
 import { releaseBuffer, readBuffer } from '../../../memory/buffer-pool.js';
 import { allowReadback } from '../../../gpu/perf-guards.js';
@@ -20,7 +19,6 @@ import {
 import { getWeightBuffer, getNormWeightBuffer } from './weights.js';
 import { logLayer, logAttn, getBufferStats, isKernelDebugEnabled, dumpTokenVector, logKernelStep, shouldDebugLayerOutput } from './debug-utils/index.js';
 import { runProbes } from './probes.js';
-import { selectRuleValue } from '../../../rules/rule-registry.js';
 import { recordCheckFiniteness } from '../../../gpu/kernels/check-finiteness.js';
 import { RMSNORM_PAIR_CACHE_LIMIT } from '../../../gpu/kernel-selector.js';
 import { shouldRunFinitenessGuard } from './finiteness-policy.js';
@@ -29,11 +27,49 @@ import { validateAttnConfig } from './attention/attn-config.js';
 import { createPerLayerInputTensor, resolveDensePleProjectionWeight } from './per-layer-inputs.js';
 import { isGpuBufferInstance, isWeightBuffer } from '../../../gpu/weight-buffer.js';
 import { processLayerPlanGPU } from './layer-plan-gpu.js';
-
+import { isRoPEDisabledForLayer } from './attention/heterogeneous-contract.js';
+import { postNormContractMatchesBase } from './normalization-contract.js';
+import {
+  applyPerLayerInputBlock,
+  debugLayerTensor,
+  hasPerLayerInputBlock,
+  isConvLayerType,
+  normalizeLayerType,
+  resolveAttentionKVSharing,
+  shouldUsePostFfnNextInputRMSNormPairFusion,
+  shouldUseStandardPostFfnNextInputRMSNormPairFusion,
+} from './layer-input-execution.js';
+import {
+  applyLayerScalar,
+  getConvLayerState,
+  isSlidingLayerType,
+  resolveActivationDtype,
+  resolveAttentionFrequencyBaseDim,
+  resolveAttentionHeadDim,
+  resolveAttentionNumKVHeads,
+  resolveAttentionRotaryDim,
+  resolveLayerScalarValue,
+} from './layer-execution-contract.js';
+export {
+  applyPerLayerInputBlock,
+  hasPerLayerInputBlock,
+  isMoELayer,
+  resolveAttentionKVSharing,
+} from './layer-input-execution.js';
+export {
+  applyLayerScalar,
+  getConvLayerState,
+  isSlidingLayerType,
+  resolveActivationDtype,
+  resolveAttentionFrequencyBaseDim,
+  resolveAttentionHeadDim,
+  resolveAttentionNumKVHeads,
+  resolveAttentionRotaryDim,
+  resolveLayerScalarValue,
+} from './layer-execution-contract.js';
 // ============================================================================
 // Architecture Detection
 // ============================================================================
-
 
 export function detectSandwichNorm(config) {
   const hasPreFeedforwardNorm = config?.preFeedforwardNorm === true;
@@ -57,9 +93,8 @@ function shouldUseSandwichRMSNormPairFusion({
   attnOutput,
   inputTensor,
 }) {
-  if (context.config?.normalizationType === 'layernorm') return false;
-  const mergedSession = getRuntimeConfig()?.inference?.session;
-  if (mergedSession?.useSandwichRMSNormPairFusion !== true) {
+  if (context.config?.normalizationType === 'layernorm' || !postNormContractMatchesBase(context.config)) return false;
+  if (context.useSandwichRMSNormPairFusion !== true) {
     return false;
   }
   if (numTokens !== 1) {
@@ -112,133 +147,6 @@ function takePrecomputedInputNorm(context, layerIdx, recorder) {
   return precomputed.tensor;
 }
 
-function shouldUsePostFfnNextInputRMSNormPairFusion({
-  context,
-  config,
-  sandwichNorm,
-  layerIdx,
-  layerWeights,
-  nextLayerWeights,
-  numTokens,
-  hiddenSize,
-  activationDtype,
-  layerScalar,
-}) {
-  if (config.normalizationType === 'layernorm') return false;
-  const mergedSession = getRuntimeConfig()?.inference?.session;
-  if (mergedSession?.usePostFfnNextInputRMSNormPairFusion !== true) {
-    return false;
-  }
-  if (numTokens !== 1 || context.phase !== 'decode' || context.diffusionGemmaDecoder === true) {
-    return false;
-  }
-  if (context.debug === true || context.debugProbes?.length || context.operatorDiagnostics?.enabled === true) {
-    return false;
-  }
-  if (!context.decodeBuffers || context.pipelinePlan || hasPerLayerInputBlock(config)) {
-    return false;
-  }
-  if (layerScalar !== 1 || activationDtype !== 'f32') {
-    return false;
-  }
-  const nextLayerIdx = layerIdx + 1;
-  if (nextLayerIdx >= config.numLayers) {
-    return false;
-  }
-  const nextLayerType = config.layerTypes?.[nextLayerIdx];
-  if (isConvLayerType(nextLayerType)) {
-    return false;
-  }
-  if (!sandwichNorm.useSandwichNorm || !sandwichNorm.hasPostFeedforwardNorm) {
-    return false;
-  }
-  if (!layerWeights?.postFeedforwardNorm || !nextLayerWeights?.inputNorm) {
-    return false;
-  }
-  if (config.useMoE && isMoELayer(layerIdx, config)) {
-    return false;
-  }
-  if (!Number.isInteger(hiddenSize) || hiddenSize <= 0 || hiddenSize > RMSNORM_PAIR_CACHE_LIMIT) {
-    throw new Error(
-      `usePostFfnNextInputRMSNormPairFusion requires hiddenSize in 1..${RMSNORM_PAIR_CACHE_LIMIT}; got ${String(hiddenSize)}.`
-    );
-  }
-  return true;
-}
-
-function shouldUseStandardPostFfnNextInputRMSNormPairFusion({
-  context,
-  config,
-  sandwichNorm,
-  layerIdx,
-  nextLayerWeights,
-  numTokens,
-  hiddenSize,
-  activationDtype,
-  layerScalar,
-  residualBranchScale,
-}) {
-  if (config.normalizationType === 'layernorm') return false;
-  const mergedSession = getRuntimeConfig()?.inference?.session;
-  if (mergedSession?.usePostFfnNextInputRMSNormPairFusion !== true) {
-    return false;
-  }
-  if (numTokens !== 1 || context.phase !== 'decode' || context.diffusionGemmaDecoder === true) {
-    return false;
-  }
-  if (context.debug === true || context.debugProbes?.length || context.operatorDiagnostics?.enabled === true) {
-    return false;
-  }
-  if (!context.decodeBuffers || context.pipelinePlan || hasPerLayerInputBlock(config)) {
-    return false;
-  }
-  if (sandwichNorm.useSandwichNorm || layerScalar !== 1 || residualBranchScale !== 1 || activationDtype !== 'f32') {
-    return false;
-  }
-  if (getKernelCapabilities()?.hasSubgroups !== true) {
-    return false;
-  }
-  const nextLayerIdx = layerIdx + 1;
-  if (nextLayerIdx >= config.numLayers) {
-    return false;
-  }
-  const nextLayerType = config.layerTypes?.[nextLayerIdx];
-  if (isConvLayerType(nextLayerType)) {
-    return false;
-  }
-  if (!nextLayerWeights?.inputNorm) {
-    return false;
-  }
-  if (!Number.isInteger(hiddenSize) || hiddenSize <= 0 || hiddenSize > RMSNORM_PAIR_CACHE_LIMIT) {
-    throw new Error(
-      `usePostFfnNextInputRMSNormPairFusion requires hiddenSize in 1..${RMSNORM_PAIR_CACHE_LIMIT}; got ${String(hiddenSize)}.`
-    );
-  }
-  return true;
-}
-
-
-export function isMoELayer(layerIdx, config) {
-  if (!config.useMoE) return false;
-
-  // Manifest-first: check layerTypes from config (derived from manifest.inference.layerPattern)
-  const layerTypes = config.layerTypes;
-  if (Array.isArray(layerTypes) && layerIdx < layerTypes.length) {
-    return layerTypes[layerIdx] === 'moe';
-  }
-
-  // No layerTypes available: assume all layers are MoE
-  return true;
-}
-
-export function resolveActivationDtype(dtype) {
-  return selectRuleValue('inference', 'dtype', 'f16OrF32FromDtype', { dtype });
-}
-
-function normalizeLayerType(layerType) {
-  return typeof layerType === 'string' ? layerType.trim().toLowerCase() : '';
-}
-
 const UNSUPPORTED_LAYER_RUNTIME_SET = new Set(['mamba', 'rwkv']);
 
 function assertSupportedLayerRuntime(layerIdx, config) {
@@ -259,27 +167,6 @@ function assertSupportedLayerRuntime(layerIdx, config) {
   }
 }
 
-export function getConvLayerState(convLayerStates, layerIdx) {
-  if (!convLayerStates) return {};
-  return convLayerStates.get(layerIdx) ?? {};
-}
-
-export function isSlidingLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'sliding_attention'
-    || normalized === 'local_attention'
-    || normalized === 'local'
-    || normalized === 'sliding';
-}
-
-function isConvLayerType(layerType) {
-  const normalized = normalizeLayerType(layerType);
-  return normalized === 'conv'
-    || normalized === 'convolution'
-    || normalized === 'liv_conv'
-    || normalized === 'liv_convolution';
-}
-
 export function hasConvLayers(layerTypes) {
   if (!Array.isArray(layerTypes)) return false;
   for (let i = 0; i < layerTypes.length; i++) {
@@ -296,365 +183,9 @@ function isLinearLayerType(layerType) {
     || normalized === 'gated_delta_net';
 }
 
-export function resolveAttentionRotaryDim(config, layerType) {
-  if (isSlidingLayerType(layerType)) {
-    return config.ropeLocalRotaryDim ?? config.ropeRotaryDim;
-  }
-  return config.ropeRotaryDim;
-}
-
-export function resolveAttentionFrequencyBaseDim(config, layerType) {
-  if (isSlidingLayerType(layerType)) {
-    return config.ropeLocalFrequencyBaseDim ?? resolveAttentionRotaryDim(config, layerType);
-  }
-  return config.ropeFrequencyBaseDim ?? config.ropeRotaryDim;
-}
-
-export function resolveAttentionHeadDim(config, layerType) {
-  if (isSlidingLayerType(layerType)) {
-    return config.headDim;
-  }
-  return config.globalHeadDim ?? config.headDim;
-}
-
-function resolveProjectionOutputRows(layerWeight, hiddenSize) {
-  if (!layerWeight || !Array.isArray(layerWeight.shape) || layerWeight.shape.length < 2) {
-    return null;
-  }
-  const dim0 = Number(layerWeight.shape[0]);
-  const dim1 = Number(layerWeight.shape[1]);
-  if (!Number.isFinite(dim0) || !Number.isFinite(dim1)) {
-    return null;
-  }
-  if (dim1 === hiddenSize) {
-    return Math.trunc(dim0);
-  }
-  if (dim0 === hiddenSize) {
-    return Math.trunc(dim1);
-  }
-  return null;
-}
-
-export function resolveAttentionNumKVHeads(config, layerType, layerWeights, headDim) {
-  const kRows = resolveProjectionOutputRows(layerWeights?.kProj, config.hiddenSize);
-  if (kRows != null && Number.isFinite(headDim) && headDim > 0 && kRows % headDim === 0) {
-    return kRows / headDim;
-  }
-  if (!isSlidingLayerType(layerType) && Number.isFinite(config.numGlobalKVHeads) && config.numGlobalKVHeads > 0) {
-    return Math.trunc(config.numGlobalKVHeads);
-  }
-  return config.numKVHeads;
-}
-
-export function resolveAttentionKVSharing(config, layerIdx, layerType) {
-  const layerTypes = Array.isArray(config?.layerTypes) ? config.layerTypes : null;
-  const numKvSharedLayers = Number(config?.numKvSharedLayers ?? 0);
-  if (!layerTypes || layerTypes.length === 0 || !Number.isFinite(numKvSharedLayers) || numKvSharedLayers <= 0) {
-    return { sharedKVSourceLayerIdx: null, storeSharedKV: false };
-  }
-
-  const firstKvSharedLayerIdx = layerTypes.length - Math.trunc(numKvSharedLayers);
-  if (firstKvSharedLayerIdx <= 0 || layerIdx < 0 || layerIdx >= layerTypes.length) {
-    return { sharedKVSourceLayerIdx: null, storeSharedKV: false };
-  }
-
-  const normalizedLayerType = normalizeLayerType(layerType);
-  if (!normalizedLayerType) {
-    return { sharedKVSourceLayerIdx: null, storeSharedKV: false };
-  }
-
-  let sourceLayerIdx = null;
-  for (let index = firstKvSharedLayerIdx - 1; index >= 0; index -= 1) {
-    if (normalizeLayerType(layerTypes[index]) === normalizedLayerType) {
-      sourceLayerIdx = index;
-      break;
-    }
-  }
-  if (sourceLayerIdx == null) {
-    return { sharedKVSourceLayerIdx: null, storeSharedKV: false };
-  }
-
-  if (layerIdx >= firstKvSharedLayerIdx) {
-    return { sharedKVSourceLayerIdx: sourceLayerIdx, storeSharedKV: false };
-  }
-
-  return {
-    sharedKVSourceLayerIdx: null,
-    storeSharedKV: layerIdx === sourceLayerIdx,
-  };
-}
-
-export function hasPerLayerInputBlock(config) {
-  const hiddenSizePerLayerInput = Number(config?.hiddenSizePerLayerInput ?? 0);
-  return Number.isFinite(hiddenSizePerLayerInput) && hiddenSizePerLayerInput > 0;
-}
-
-export function resolveLayerScalarValue(layerScalar) {
-  if (layerScalar == null) {
-    return 1;
-  }
-  if (!(layerScalar instanceof Float32Array) || layerScalar.length === 0) {
-    throw new Error(
-      'Gemma 4 per-layer input layer_scalar must be CPU-resident Float32Array data. ' +
-      'Re-convert or reload the model with the updated loader.'
-    );
-  }
-  const value = Number(layerScalar[0]);
-  if (!Number.isFinite(value)) {
-    throw new Error(`Gemma 4 layer_scalar must be finite; got "${String(layerScalar[0])}".`);
-  }
-  return value;
-}
-
-export async function applyLayerScalar(layerIdx, tensor, size, context, layerWeights) {
-  const layerScalar = resolveLayerScalarValue(layerWeights?.layerScalar ?? null);
-  if (layerScalar === 1) {
-    return tensor;
-  }
-  return context.recorder
-    ? recordScale(context.recorder, tensor, layerScalar, { count: size })
-    : runScale(tensor, layerScalar, { count: size });
-}
-
-async function debugLayerTensor(context, layerIdx, label, tensor, numTokens, hiddenSize) {
-  if (!context.debugCheckBuffer) return;
-  if (!shouldDebugLayerOutput(layerIdx, context.debugLayers)) return;
-  if (!isGpuBufferInstance(tensor?.buffer)) return;
-  await context.debugCheckBuffer(tensor.buffer, `L${layerIdx} ${label} (GPU)`, numTokens, hiddenSize);
-}
-
-export async function applyPerLayerInputBlock(layerIdx, hiddenTensor, numTokens, size, context, layerWeights) {
-  const { config, weightConfig, debugFlags, recorder, decodeBuffers } = context;
-  if (!hasPerLayerInputBlock(config)) {
-    return hiddenTensor;
-  }
-
-  const hiddenSizePerLayerInput = Number(config.hiddenSizePerLayerInput);
-  const perLayerInputBuffer = context.perLayerInputBuffer ?? null;
-  if (!perLayerInputBuffer) {
-    throw new Error(
-      `Gemma 4 layer ${layerIdx} requires a per-layer input buffer, but context.perLayerInputBuffer was not set.`
-    );
-  }
-  if (!layerWeights?.perLayerInputGate || !layerWeights?.perLayerProjection || !layerWeights?.postPerLayerInputNorm) {
-    throw new Error(
-      `Gemma 4 layer ${layerIdx} is missing per-layer input weights. ` +
-      'Expected per_layer_input_gate.weight, per_layer_projection.weight, and post_per_layer_input_norm.weight.'
-    );
-  }
-
-  const residualTensor = hiddenTensor;
-  let gateTensor = null;
-  let activatedTensor = null;
-  let projectedTensor = null;
-  let normalizedTensor = null;
-  let residualAddTensor = null;
-  let outputTensor = null;
-
-  try {
-    gateTensor = await processLayerPerLayerInputGate(
-      layerIdx,
-      hiddenTensor,
-      numTokens,
-      hiddenSizePerLayerInput,
-      context,
-      layerWeights
-    );
-    // The gate weight may be stored as f32 (small projection, not always quantized),
-    // forcing the matmul into the f32 variant whose output dtype is fixed by the
-    // kernel registry, not the caller's requestedOutputDtype. doGeLU below dispatches
-    // gelu_f16 when input is f16 and reads `gate: array<f16>` — binding an f32 buffer
-    // there reinterprets bytes as 2x f16 per f32 element and produces NaN/garbage.
-    if (gateTensor.dtype !== hiddenTensor.dtype) {
-      const widened = gateTensor;
-      gateTensor = await doCast(widened, hiddenTensor.dtype, recorder);
-      releaseOrTrack(recorder, widened.buffer, decodeBuffers);
-    }
-    await runProbes('per_layer_input_gate', gateTensor.buffer, {
-      layerIdx,
-      numTokens,
-      hiddenSize: hiddenSizePerLayerInput,
-      probes: context.debugProbes,
-      recorder,
-      operatorDiagnostics: context.operatorDiagnostics,
-      dtype: gateTensor.dtype,
-    });
-    await debugLayerTensor(context, layerIdx, 'per-layer input gate', gateTensor, numTokens, hiddenSizePerLayerInput);
-
-    const perLayerInputTensor = createPerLayerInputTensor(
-      perLayerInputBuffer,
-      numTokens,
-      hiddenSizePerLayerInput,
-      hiddenTensor.dtype
-    );
-    activatedTensor = await doGeLU(perLayerInputTensor, {
-      size: numTokens * hiddenSizePerLayerInput,
-      gate: gateTensor,
-      label: `L${layerIdx}.per_layer_input_activation`,
-      layerIdx,
-    }, recorder);
-    await runProbes('per_layer_input_activation', activatedTensor.buffer, {
-      layerIdx,
-      numTokens,
-      hiddenSize: hiddenSizePerLayerInput,
-      probes: context.debugProbes,
-      recorder,
-      operatorDiagnostics: context.operatorDiagnostics,
-      dtype: activatedTensor.dtype,
-    });
-    await debugLayerTensor(context, layerIdx, 'per-layer input activation', activatedTensor, numTokens, hiddenSizePerLayerInput);
-    releaseOrTrack(recorder, gateTensor.buffer, decodeBuffers);
-    gateTensor = null;
-
-    projectedTensor = await processLayerPerLayerInputProjection(
-      layerIdx,
-      activatedTensor,
-      numTokens,
-      context,
-      layerWeights
-    );
-    await runProbes('per_layer_input_projection', projectedTensor.buffer, {
-      layerIdx,
-      numTokens,
-      hiddenSize: config.hiddenSize,
-      probes: context.debugProbes,
-      recorder,
-      operatorDiagnostics: context.operatorDiagnostics,
-      dtype: projectedTensor.dtype,
-    });
-    await debugLayerTensor(context, layerIdx, 'per-layer input projection', projectedTensor, numTokens, config.hiddenSize);
-    releaseOrTrack(recorder, activatedTensor.buffer, decodeBuffers);
-    activatedTensor = null;
-
-    const postNormWeight = getNormWeightBuffer(
-      layerWeights.postPerLayerInputNorm,
-      `L${layerIdx}.post_per_layer_input_norm`,
-      weightConfig,
-      debugFlags
-    );
-    normalizedTensor = await doRMSNorm(projectedTensor, postNormWeight, config.rmsNormEps, {
-      batchSize: numTokens,
-      hiddenSize: config.hiddenSize,
-      label: `L${layerIdx}.post_per_layer_input_norm`,
-      layerIdx,
-      rmsNormWeightOffset: weightConfig.rmsNormWeightOffset,
-    }, recorder);
-    await runProbes('post_per_layer_input_norm', normalizedTensor.buffer, {
-      layerIdx,
-      numTokens,
-      hiddenSize: config.hiddenSize,
-      probes: context.debugProbes,
-      recorder,
-      operatorDiagnostics: context.operatorDiagnostics,
-      dtype: normalizedTensor.dtype,
-    });
-    await debugLayerTensor(context, layerIdx, 'post per-layer input norm', normalizedTensor, numTokens, config.hiddenSize);
-    if (!isGpuBufferInstance(layerWeights.postPerLayerInputNorm)) {
-      releaseOrTrack(recorder, postNormWeight, decodeBuffers);
-    }
-    releaseOrTrack(recorder, projectedTensor.buffer, decodeBuffers);
-    projectedTensor = null;
-
-    residualAddTensor = normalizedTensor;
-    if (residualAddTensor.dtype !== residualTensor.dtype) {
-      residualAddTensor = await doCast(residualAddTensor, residualTensor.dtype, recorder);
-    }
-    outputTensor = await doResidualAdd(residualAddTensor, residualTensor, size, recorder, {
-      label: `L${layerIdx}.per_layer_input_residual`,
-      layerIdx,
-      executionPolicies: context.executionPolicies ?? null,
-    });
-    if (residualAddTensor.buffer !== normalizedTensor.buffer) {
-      releaseOrTrack(recorder, residualAddTensor.buffer, decodeBuffers);
-    }
-    residualAddTensor = null;
-    releaseOrTrack(recorder, normalizedTensor.buffer, decodeBuffers);
-    normalizedTensor = null;
-
-    await runProbes('post_per_layer_input', outputTensor.buffer, {
-      layerIdx,
-      numTokens,
-      hiddenSize: config.hiddenSize,
-      probes: context.debugProbes,
-      recorder,
-      operatorDiagnostics: context.operatorDiagnostics,
-      dtype: outputTensor.dtype,
-    });
-    await debugLayerTensor(context, layerIdx, 'post per-layer input', outputTensor, numTokens, config.hiddenSize);
-
-    return outputTensor;
-  } catch (error) {
-    if (outputTensor?.buffer) releaseOrTrack(recorder, outputTensor.buffer, decodeBuffers);
-    if (residualAddTensor?.buffer && residualAddTensor.buffer !== normalizedTensor?.buffer) {
-      releaseOrTrack(recorder, residualAddTensor.buffer, decodeBuffers);
-    }
-    if (normalizedTensor?.buffer) releaseOrTrack(recorder, normalizedTensor.buffer, decodeBuffers);
-    if (projectedTensor?.buffer) releaseOrTrack(recorder, projectedTensor.buffer, decodeBuffers);
-    if (activatedTensor?.buffer) releaseOrTrack(recorder, activatedTensor.buffer, decodeBuffers);
-    if (gateTensor?.buffer) releaseOrTrack(recorder, gateTensor.buffer, decodeBuffers);
-    throw error;
-  }
-}
-
-async function processLayerPerLayerInputGate(
-  layerIdx,
-  hiddenTensor,
-  numTokens,
-  hiddenSizePerLayerInput,
-  context,
-  layerWeights
-) {
-  return doMatmul(
-    hiddenTensor,
-    getWeightBuffer(layerWeights.perLayerInputGate, `L${layerIdx}.per_layer_input_gate`),
-    numTokens,
-    hiddenSizePerLayerInput,
-    context.config.hiddenSize,
-    {
-      transposeB: 'auto',
-      label: `L${layerIdx}.per_layer_input_gate`,
-      layerIdx,
-      kernelPath: context.kernelPath ?? null,
-      role: 'per_layer_input_gate',
-      outputDtype: hiddenTensor.dtype,
-    },
-    context.recorder
-  );
-}
-
-async function processLayerPerLayerInputProjection(
-  layerIdx,
-  inputTensor,
-  numTokens,
-  context,
-  layerWeights
-) {
-  const projectionWeight = resolveDensePleProjectionWeight(
-    getWeightBuffer(layerWeights.perLayerProjection, `L${layerIdx}.per_layer_projection`),
-    `L${layerIdx}.per_layer_projection`
-  );
-  return doMatmul(
-    inputTensor,
-    projectionWeight,
-    numTokens,
-    context.config.hiddenSize,
-    context.config.hiddenSizePerLayerInput,
-    {
-      transposeB: 'auto',
-      label: `L${layerIdx}.per_layer_projection`,
-      layerIdx,
-      kernelPath: context.kernelPath ?? null,
-      role: 'per_layer_projection',
-      outputDtype: inputTensor.dtype,
-    },
-    context.recorder
-  );
-}
-
 // ============================================================================
 // Main Layer Processing
 // ============================================================================
-
 
 export async function processLayer(layerIdx, hiddenStates, numTokens, isPrefill, context) {
   const { config, useGPU } = context;
@@ -682,7 +213,6 @@ export async function processLayer(layerIdx, hiddenStates, numTokens, isPrefill,
 // GPU Layer Processing
 // ============================================================================
 
-
 export async function processLayerGPU(layerIdx, inputBuffer, numTokens, isPrefill, size, context) {
   // Debug entry (uses debug-utils)
   logLayer(layerIdx, 'enter', isPrefill, { numTokens });
@@ -692,7 +222,7 @@ export async function processLayerGPU(layerIdx, inputBuffer, numTokens, isPrefil
   if (!device) throw new Error('No GPU device available');
 
   assertSupportedLayerRuntime(layerIdx, config);
-  const { hiddenSize, numHeads, numKVHeads, headDim, rmsNormEps } = config;
+  const { hiddenSize, numHeads, numKVHeads, headDim, rmsNormEps, postNormEps = rmsNormEps, postNormWeightOffset = config.rmsNormWeightOffset } = config;
   const residualBranchScale = Number(config.residualBranchScale);
   if (!Number.isFinite(residualBranchScale) || residualBranchScale <= 0) {
     throw new Error(
@@ -827,7 +357,7 @@ export async function processLayerGPU(layerIdx, inputBuffer, numTokens, isPrefil
     let attentionNumHeads = numHeads;
     let attentionHeadDim = resolveAttentionHeadDim(config, layerType);
     let attentionNumKVHeads = resolveAttentionNumKVHeads(config, layerType, layerWeights, attentionHeadDim);
-    let disableRoPE = false;
+    const disableRoPE = isRoPEDisabledForLayer(config, layerIdx);
     let queryKeyNorm = config.queryKeyNorm === true;
     const diffusionGemmaDecoder = context.diffusionGemmaDecoder === true;
     if (queryKeyNorm && Array.isArray(config.queryKeyNormLayers)) {
@@ -853,6 +383,7 @@ export async function processLayerGPU(layerIdx, inputBuffer, numTokens, isPrefil
         : null,
       attnSoftcap: config.attnLogitSoftcapping === null ? 0 : config.attnLogitSoftcapping,
       queryPreAttnScalar: config.queryPreAttnScalar,
+      queryScale: config.queryScale,
       queryKeyNorm,
       queryKeyNormType: config.queryKeyNormType,
       queryKeyNormAxis: config.queryKeyNormAxis,
@@ -1003,12 +534,12 @@ export async function processLayerGPU(layerIdx, inputBuffer, numTokens, isPrefil
       }
     } else if (sandwichNorm.useSandwichNorm && sandwichNorm.hasPostAttentionNorm && layerWeights?.postAttentionNorm) {
       const normWeightBuf = getNormWeightBuffer(layerWeights.postAttentionNorm, 'post_attention_norm', weightConfig, debugFlags);
-      postAttn = await doRMSNorm(attnOutput, normWeightBuf, rmsNormEps, {
+      postAttn = await doRMSNorm(attnOutput, normWeightBuf, postNormEps, {
         batchSize: numTokens,
         hiddenSize,
         label: `L${layerIdx}.post_attn_norm`,
         layerIdx,
-        rmsNormWeightOffset: weightConfig.rmsNormWeightOffset,
+        rmsNormWeightOffset: postNormWeightOffset,
       }, recorder);
       if (!isGpuBufferInstance(layerWeights.postAttentionNorm) && !isWeightBuffer(layerWeights.postAttentionNorm)) releaseOrTrack(recorder, normWeightBuf);
       if (recorder) {
@@ -1040,21 +571,21 @@ export async function processLayerGPU(layerIdx, inputBuffer, numTokens, isPrefil
       precomputedFfnInput = pair.ffnInput;
       if (!isGpuBufferInstance(layerWeights.preFeedforwardNorm) && !isWeightBuffer(layerWeights.preFeedforwardNorm)) releaseOrTrack(recorder, preNormWeightBuf);
     } else if (attnOutput.dtype === inputTensor.dtype) {
-      postAttn = await doRMSNorm(attnOutput, normWeightBuf, rmsNormEps, {
+      postAttn = await doRMSNorm(attnOutput, normWeightBuf, postNormEps, {
         batchSize: numTokens,
         hiddenSize,
         residual: inputTensor,
         label: `L${layerIdx}.post_attn_norm`,
         layerIdx,
-        rmsNormWeightOffset: weightConfig.rmsNormWeightOffset,
+        rmsNormWeightOffset: postNormWeightOffset,
       }, recorder);
     } else {
-      const normalizedAttn = await doRMSNorm(attnOutput, normWeightBuf, rmsNormEps, {
+      const normalizedAttn = await doRMSNorm(attnOutput, normWeightBuf, postNormEps, {
         batchSize: numTokens,
         hiddenSize,
         label: `L${layerIdx}.post_attn_norm`,
         layerIdx,
-        rmsNormWeightOffset: weightConfig.rmsNormWeightOffset,
+        rmsNormWeightOffset: postNormWeightOffset,
       }, recorder);
       postAttn = await doResidualAdd(normalizedAttn, inputTensor, size, recorder, {
         label: `L${layerIdx}.post_attn_residual`,
@@ -1244,7 +775,7 @@ export async function processLayerGPU(layerIdx, inputBuffer, numTokens, isPrefil
     ? context.finitenessGuardEnabled
     : shouldRunFinitenessGuard(context.activationDtype, computeConfig);
   if (context.finitenessBuffer && context.activationDtype === 'f16' && shouldCheckFiniteness) {
-    recordCheckFiniteness(
+    await recordCheckFiniteness(
       recorder,
       finalOutput.buffer,
       size,
@@ -1274,7 +805,6 @@ export async function processLayerGPU(layerIdx, inputBuffer, numTokens, isPrefil
 // ============================================================================
 // CPU Fallback
 // ============================================================================
-
 
 async function processLayerCPU(layerIdx, hiddenStates, numTokens, isPrefill, context) {
   const { config } = context;

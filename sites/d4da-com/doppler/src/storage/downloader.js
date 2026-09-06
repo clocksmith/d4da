@@ -8,9 +8,6 @@ import {
 
 import {
   openModelStore,
-  createFileWriter,
-  createStreamingHasher,
-  writeShard,
   shardExists,
   loadShard,
   loadFileFromStore,
@@ -26,443 +23,52 @@ import {
   QuotaExceededError,
   requestPersistence,
   formatBytes,
-  isIndexedDBAvailable,
 } from './quota.js';
 
 import { log } from '../debug/index.js';
 
 import {
-  DB_NAME,
-  DB_VERSION,
-  STORE_NAME,
-  getDistributionConfig,
   getDefaultConcurrency,
-  getMaxRetries,
-  getInitialRetryDelayMs,
-  getMaxRetryDelayMs,
   getProgressUpdateIntervalMs,
   getRequiredContentEncoding,
 } from './download-types.js';
 
-import { resolveSourceArtifact, normalizeSourceArtifactPath } from './source-artifact-store.js';
+import { resolveSourceArtifact } from './source-artifact-store.js';
+import {
+  buildManifestVersionSet,
+  computeAssetHash,
+  createDefaultSourceStats,
+  fileExistsInStore,
+  getTokenizerModelPath,
+  isTokenizerJsonRequired,
+  normalizeSourceStats,
+  persistDownloadedShardIfNeeded,
+} from './download/integrity.js';
+import { createAbortError, fetchWithRetry } from './download/retry.js';
+import {
+  downloadShard,
+  downloadSourceAsset,
+  joinArtifactUrl,
+} from './download/transport.js';
+import {
+  deleteDownloadState,
+  loadAllDownloadStates,
+  loadDownloadState,
+  saveDownloadState,
+} from './download/state.js';
+
+export {
+  buildManifestVersionSet,
+  persistDownloadedShardIfNeeded,
+} from './download/integrity.js';
+export { inspectModelDownloadResume } from './download/resume-inspection.js';
 
 // ============================================================================
 // Module State
 // ============================================================================
 
 
-let db = null;
-
 const activeDownloads = new Map();
-let distributionModulePromise = null;
-
-async function getExperimentalDistributionModule() {
-  distributionModulePromise ??= import('../experimental/distribution/shard-delivery.js');
-  return distributionModulePromise;
-}
-
-function buildManifestVersionSet(manifest) {
-  const sourceArtifact = resolveSourceArtifact(manifest);
-  if (!manifest || typeof manifest !== 'object') return 'manifest:invalid';
-  const shards = Array.isArray(manifest.shards)
-    ? manifest.shards.map((shard, index) => ({
-      index,
-      filename: shard?.filename ?? null,
-      size: shard?.size ?? null,
-      hash: shard?.hash ?? null,
-    }))
-    : [];
-  const payload = {
-    modelId: manifest.modelId ?? null,
-    version: manifest.version ?? null,
-    hashAlgorithm: manifest.hashAlgorithm ?? null,
-    tensorCount: manifest.tensorCount ?? null,
-    totalSize: manifest.totalSize ?? null,
-    shards,
-    sourceRuntime: sourceArtifact?.sourceRuntime ?? null,
-  };
-  return JSON.stringify(payload);
-}
-
-function createDefaultSourceStats() {
-  return {
-    cache: 0,
-    p2p: 0,
-    http: 0,
-    unknown: 0,
-  };
-}
-
-function normalizeSourceStats(value) {
-  const defaults = createDefaultSourceStats();
-  if (!value || typeof value !== 'object') {
-    return defaults;
-  }
-  return {
-    cache: Number.isFinite(value.cache) ? Math.max(0, Number(value.cache)) : defaults.cache,
-    p2p: Number.isFinite(value.p2p) ? Math.max(0, Number(value.p2p)) : defaults.p2p,
-    http: Number.isFinite(value.http) ? Math.max(0, Number(value.http)) : defaults.http,
-    unknown: Number.isFinite(value.unknown) ? Math.max(0, Number(value.unknown)) : defaults.unknown,
-  };
-}
-
-function isTokenizerJsonRequired(tokenizer) {
-  return Boolean(
-    tokenizer
-    && (tokenizer.type === 'bundled' || tokenizer.type === 'huggingface')
-    && typeof tokenizer.file === 'string'
-    && tokenizer.file.length > 0
-  );
-}
-
-function getTokenizerModelPath(tokenizer) {
-  if (!tokenizer || typeof tokenizer !== 'object') {
-    return null;
-  }
-  const explicit = typeof tokenizer.sentencepieceModel === 'string'
-    ? tokenizer.sentencepieceModel
-    : null;
-  if (explicit && explicit.length > 0) {
-    return explicit;
-  }
-  if (tokenizer.type === 'sentencepiece') {
-    return 'tokenizer.model';
-  }
-  return null;
-}
-
-// ============================================================================
-// IndexedDB Operations
-// ============================================================================
-
-
-async function initDB() {
-  if (db) return db;
-
-  if (!isIndexedDBAvailable()) {
-    log.warn('Downloader', 'IndexedDB unavailable, download resume will not work');
-    return null;
-  }
-
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-
-    request.onerror = () => reject(new Error('Failed to open IndexedDB'));
-
-    request.onsuccess = () => {
-      db = request.result;
-      resolve(db);
-    };
-
-    request.onupgradeneeded = ( event) => {
-      const database =  (event.target).result;
-
-      if (!database.objectStoreNames.contains(STORE_NAME)) {
-        const store = database.createObjectStore(STORE_NAME, { keyPath: 'modelId' });
-        store.createIndex('status', 'status', { unique: false });
-      }
-    };
-  });
-}
-
-
-async function saveDownloadState(state) {
-  const database = await initDB();
-  if (!database) return;
-
-  try {
-    await new Promise((resolve, reject) => {
-      const tx = database.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-
-      
-      const storeState = {
-        ...state,
-        completedShards: Array.from(state.completedShards)
-      };
-
-      const request = store.put(storeState);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(new Error('Failed to save download state'));
-    });
-  } catch (error) {
-    if (isDatabaseClosingError(error)) {
-      db = null;
-      log.warn('Downloader', 'IndexedDB unavailable, skipping download state save');
-      return;
-    }
-    log.warn('Downloader', `Failed to save download state: ${ (error).message}`);
-  }
-}
-
-
-async function loadDownloadState(modelId) {
-  const database = await initDB();
-  if (!database) return null;
-
-  try {
-    return await new Promise((resolve, reject) => {
-      const tx = database.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-
-      const request = store.get(modelId);
-      request.onsuccess = () => {
-        const result =  (request.result);
-        if (result) {
-          
-          const state = {
-            ...result,
-            completedShards: new Set(result.completedShards),
-            manifestVersionSet: typeof result.manifestVersionSet === 'string'
-              ? result.manifestVersionSet
-              : buildManifestVersionSet(result.manifest),
-            sourceStats: normalizeSourceStats(result.sourceStats),
-            lastSource: typeof result.lastSource === 'string' ? result.lastSource : null,
-            lastSourcePath: typeof result.lastSourcePath === 'string' ? result.lastSourcePath : null,
-          };
-          resolve(state);
-        } else {
-          resolve(null);
-        }
-      };
-      request.onerror = () => reject(new Error('Failed to load download state'));
-    });
-  } catch (error) {
-    if (isDatabaseClosingError(error)) {
-      db = null;
-      log.warn('Downloader', 'IndexedDB unavailable, skipping download state load');
-      return null;
-    }
-    log.warn('Downloader', `Failed to load download state: ${ (error).message}`);
-    return null;
-  }
-}
-
-
-async function deleteDownloadState(modelId) {
-  const database = await initDB();
-  if (!database) return;
-
-  try {
-    await new Promise((resolve, reject) => {
-      const tx = database.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-
-      const request = store.delete(modelId);
-      request.onsuccess = () => resolve();
-      request.onerror = () => reject(new Error('Failed to delete download state'));
-    });
-  } catch (error) {
-    if (isDatabaseClosingError(error)) {
-      db = null;
-      log.warn('Downloader', 'IndexedDB unavailable, skipping download state delete');
-      return;
-    }
-    log.warn('Downloader', `Failed to delete download state: ${ (error).message}`);
-  }
-}
-
-function isDatabaseClosingError(error) {
-  const message =  (error)?.message ?? '';
-  return message.includes('database connection is closing')
-    ||  (error)?.name === 'InvalidStateError';
-}
-
-function createAbortError(message = 'Download aborted') {
-  const error = new Error(message);
-  error.name = 'AbortError';
-  return error;
-}
-
-// ============================================================================
-// Fetch Operations
-// ============================================================================
-
-
-async function fetchWithRetry(url, options = {}) {
-  
-  let lastError;
-  const maxRetries = getMaxRetries();
-  let delay = getInitialRetryDelayMs();
-
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      const response = await fetch(url, {
-        ...options,
-        signal: options.signal
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-
-      return response;
-    } catch (error) {
-      lastError =  (error);
-
-      // Don't retry if aborted
-      if ( (error).name === 'AbortError') {
-        throw error;
-      }
-
-      // Don't retry on 4xx errors (except 429)
-      if ( (error).message.includes('HTTP 4') && ! (error).message.includes('HTTP 429')) {
-        throw error;
-      }
-
-      if (attempt < maxRetries) {
-        await new Promise(r => setTimeout(r, delay));
-        delay = Math.min(delay * 2, getMaxRetryDelayMs());
-      }
-    }
-  }
-
-  throw  (lastError);
-}
-
-function joinArtifactUrl(baseUrl, relativePath) {
-  const root = String(baseUrl || '').trim();
-  const rel = normalizeSourceArtifactPath(relativePath);
-  if (!root || !rel) {
-    throw new Error('joinArtifactUrl requires baseUrl and relativePath.');
-  }
-  return new URL(rel, root.endsWith('/') ? root : `${root}/`).href;
-}
-
-async function fileExistsInStore(path) {
-  try {
-    await loadFileFromStore(path);
-    return true;
-  } catch (error) {
-    const message = String(error?.message || '');
-    return error?.name === 'NotFoundError' || message.toLowerCase().includes('not found')
-      ? false
-      : Promise.reject(error);
-  }
-}
-
-async function computeAssetHash(payload, algorithm = 'sha256') {
-  const bytes = payload instanceof Uint8Array ? payload : new Uint8Array(payload);
-  const hasher = await createStreamingHasher(String(algorithm || 'sha256').trim().toLowerCase());
-  hasher.update(bytes);
-  const digest = await hasher.finalize();
-  return Array.from(digest)
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-async function downloadSourceAsset(url, asset, options = {}) {
-  const response = await fetchWithRetry(url, { signal: options.signal });
-  const expectedSize = Number.isFinite(asset?.size) ? Math.max(0, Math.floor(Number(asset.size))) : null;
-  const expectedHash = typeof asset?.hash === 'string' && asset.hash.trim() ? asset.hash.trim().toLowerCase() : null;
-  const hashAlgorithm = typeof asset?.hashAlgorithm === 'string' && asset.hashAlgorithm.trim()
-    ? asset.hashAlgorithm.trim().toLowerCase()
-    : 'sha256';
-  const writer = await createFileWriter(asset.path);
-  const hasher = expectedHash ? await createStreamingHasher(hashAlgorithm) : null;
-  let receivedBytes = 0;
-  try {
-    if (response.body && typeof response.body.getReader === 'function') {
-      const reader = response.body.getReader();
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          break;
-        }
-        if (!(value instanceof Uint8Array) || value.byteLength <= 0) {
-          continue;
-        }
-        await writer.write(value);
-        hasher?.update(value);
-        receivedBytes += value.byteLength;
-        options.onProgress?.(receivedBytes);
-      }
-    } else {
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      await writer.write(bytes);
-      hasher?.update(bytes);
-      receivedBytes += bytes.byteLength;
-      options.onProgress?.(receivedBytes);
-    }
-    await writer.close();
-
-    if (expectedSize != null && receivedBytes !== expectedSize) {
-      throw new Error(
-        `Asset size mismatch for ${asset.path}: expected ${expectedSize}, got ${receivedBytes}`
-      );
-    }
-
-    if (hasher && expectedHash) {
-      const computedHashBytes = await hasher.finalize();
-      const computedHash = Array.from(computedHashBytes)
-        .map((byte) => byte.toString(16).padStart(2, '0'))
-        .join('');
-      if (computedHash !== expectedHash) {
-        throw new Error(
-          `Asset hash mismatch for ${asset.path}: expected ${expectedHash}, got ${computedHash}`
-        );
-      }
-    }
-
-    return {
-      source: 'http',
-      path: asset.path,
-      bytes: receivedBytes,
-    };
-  } catch (error) {
-    try {
-      await writer.abort();
-    } catch {}
-    try {
-      await deleteFileFromStore(asset.path);
-    } catch {}
-    throw error;
-  }
-}
-
-
-async function downloadShard(
-  baseUrl,
-  shardIndex,
-  shardInfo,
-  options = {}
-) {
-  const { downloadShard: downloadShardFromDistribution } = await getExperimentalDistributionModule();
-  return downloadShardFromDistribution(baseUrl, shardIndex, shardInfo, {
-    ...options,
-    distributionConfig: getDistributionConfig(),
-  });
-}
-
-export async function persistDownloadedShardIfNeeded(
-  result,
-  shardIndex,
-  options = {}
-) {
-  const writeShardFn = typeof options.writeShardFn === 'function'
-    ? options.writeShardFn
-    : writeShard;
-
-  if (!result || typeof result !== 'object') {
-    throw new Error(`Shard ${shardIndex}: download result is missing`);
-  }
-  if (result.wrote === true) {
-    return false;
-  }
-  if (result.source === 'cache') {
-    return false;
-  }
-  if (!(result.buffer instanceof ArrayBuffer)) {
-    throw new Error(`Shard ${shardIndex}: source "${result.source}" returned non-persisted data without buffer`);
-  }
-  await writeShardFn(shardIndex, result.buffer, { verify: false });
-  return true;
-}
-
-// ============================================================================
-// Public API
-// ============================================================================
-
 
 export async function downloadModel(
   baseUrl,
@@ -484,11 +90,17 @@ export async function downloadModel(
   if (requestPersist) {
     await requestPersistence();
   }
+  if (externalSignal?.aborted) {
+    throw createAbortError();
+  }
 
   // Fetch and parse manifest
   const manifestUrl = getManifestUrl(baseUrl);
-  const manifestResponse = await fetchWithRetry(manifestUrl);
+  const manifestResponse = await fetchWithRetry(manifestUrl, { signal: externalSignal });
   const manifestJson = await manifestResponse.text();
+  if (externalSignal?.aborted) {
+    throw createAbortError();
+  }
   const manifest = parseManifest(manifestJson);
   const directSourceArtifact = resolveSourceArtifact(manifest);
   const trackedShards = directSourceArtifact ? directSourceArtifact.sourceFiles : manifest.shards;
@@ -498,12 +110,6 @@ export async function downloadModel(
 
   // Use override modelId for storage, or fall back to manifest's modelId
   const storageModelId = overrideModelId || manifest.modelId;
-
-  // Check available space
-  const spaceCheck = await checkSpaceAvailable(trackedTotalBytes);
-  if (!spaceCheck.hasSpace) {
-    throw new QuotaExceededError(trackedTotalBytes, spaceCheck.info.available);
-  }
 
   // Open model directory
   await openModelStore(storageModelId);
@@ -532,6 +138,7 @@ export async function downloadModel(
     if (savedVersionSet !== manifestVersionSet) {
       log.warn('Downloader', `Manifest version-set changed for ${storageModelId}, resetting cached shards`);
       for (const idx of state.completedShards) {
+        if (externalSignal?.aborted) throw createAbortError();
         if (directSourceArtifact) {
           const sourceEntry = directSourceArtifact.sourceFiles[idx];
           if (sourceEntry) {
@@ -551,6 +158,7 @@ export async function downloadModel(
     state.lastSourcePath = typeof state.lastSourcePath === 'string' ? state.lastSourcePath : null;
     // Check which shards actually exist (in case OPFS was cleared)
     for (const idx of state.completedShards) {
+      if (externalSignal?.aborted) throw createAbortError();
       if (directSourceArtifact) {
         const sourceEntry = directSourceArtifact.sourceFiles[idx];
         if (!sourceEntry || !(await fileExistsInStore(sourceEntry.path))) {
@@ -564,6 +172,7 @@ export async function downloadModel(
     }
     // Verify hashes for completed shards; drop and re-download corrupt shards
     for (const idx of Array.from(state.completedShards)) {
+      if (externalSignal?.aborted) throw createAbortError();
       try {
         if (directSourceArtifact) {
           const sourceEntry = directSourceArtifact.sourceFiles[idx];
@@ -595,6 +204,20 @@ export async function downloadModel(
     }
   }
 
+  let verifiedDownloadedBytes = 0;
+  for (const idx of state.completedShards) {
+    const info = trackedShards[idx];
+    if (info) verifiedDownloadedBytes += Number(info.size || 0);
+  }
+  const requiredDownloadBytes = Math.max(0, trackedTotalBytes - verifiedDownloadedBytes);
+  const spaceCheck = await checkSpaceAvailable(requiredDownloadBytes);
+  if (!spaceCheck.hasSpace) {
+    throw new QuotaExceededError(requiredDownloadBytes, spaceCheck.info.available);
+  }
+  if (externalSignal?.aborted) {
+    throw createAbortError();
+  }
+
   // Create abort controller
   const abortController = new AbortController();
   const abortFromExternalSignal = () => {
@@ -602,6 +225,7 @@ export async function downloadModel(
   };
   if (externalSignal && typeof externalSignal.addEventListener === 'function') {
     externalSignal.addEventListener('abort', abortFromExternalSignal, { once: true });
+    if (externalSignal.aborted) abortFromExternalSignal();
   }
   activeDownloads.set(storageModelId, {
     state,
@@ -874,7 +498,9 @@ export async function downloadModel(
         if (isTokenizerJsonRequired(tokenizer)) {
           const tokenizerUrl = `${baseUrl}/${ (tokenizer).file}`;
           log.verbose('Downloader', `Fetching bundled tokenizer from ${tokenizerUrl}`);
-          const tokenizerResponse = await fetchWithRetry(tokenizerUrl);
+          const tokenizerResponse = await fetchWithRetry(tokenizerUrl, {
+            signal: abortController.signal,
+          });
           const tokenizerJson = await tokenizerResponse.text();
           await saveTokenizer(tokenizerJson);
           log.verbose('Downloader', 'Saved bundled tokenizer.json');
@@ -884,7 +510,9 @@ export async function downloadModel(
         if (sentencepieceModel) {
           const modelUrl = `${baseUrl}/${sentencepieceModel}`;
           log.verbose('Downloader', `Fetching sentencepiece model from ${modelUrl}`);
-          const modelResponse = await fetchWithRetry(modelUrl);
+          const modelResponse = await fetchWithRetry(modelUrl, {
+            signal: abortController.signal,
+          });
           const modelBuffer = await modelResponse.arrayBuffer();
           await saveTokenizerModel(modelBuffer);
           log.verbose('Downloader', 'Saved tokenizer.model');
@@ -907,9 +535,15 @@ export async function downloadModel(
     return false;
 
   } catch (error) {
-    state.status = 'error';
-    state.error =  (error).message;
+    const aborted = abortController.signal.aborted || (error).name === 'AbortError';
+    state.status = aborted ? 'paused' : 'error';
+    if (aborted) {
+      delete state.error;
+    } else {
+      state.error =  (error).message;
+    }
     await saveDownloadState(state);
+    if (aborted && (error).name !== 'AbortError') throw createAbortError();
     throw error;
 
   } finally {
@@ -1017,25 +651,12 @@ export async function getDownloadProgress(modelId) {
 
 
 export async function listDownloads() {
-  const database = await initDB();
-  if (!database) return [];
-
-  return new Promise((resolve, reject) => {
-    const tx = database.transaction(STORE_NAME, 'readonly');
-    const store = tx.objectStore(STORE_NAME);
-
-    const request = store.getAll();
-    request.onsuccess = async () => {
-      
-      const results = [];
-      for (const state of  (request.result)) {
-        const progress = await getDownloadProgress(state.modelId);
-        if (progress) results.push(progress);
-      }
-      resolve(results);
-    };
-    request.onerror = () => reject(new Error('Failed to list downloads'));
-  });
+  const results = [];
+  for (const state of await loadAllDownloadStates()) {
+    const progress = await getDownloadProgress(state.modelId);
+    if (progress) results.push(progress);
+  }
+  return results;
 }
 
 

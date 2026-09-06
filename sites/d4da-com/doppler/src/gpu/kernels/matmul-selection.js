@@ -4,7 +4,8 @@ import { getBuffer, getLayout } from '../weight-buffer.js';
 import { log, trace, isTraceEnabled } from '../../debug/index.js';
 import { acquireBuffer } from '../../memory/buffer-pool.js';
 import { ALIGNMENT, QUANTIZATION, TILE_SIZES } from './constants.js';
-import { getKernelConfig, hasRequiredFeatures } from './utils.js';
+import { getKernelConfig } from './kernel-configs.js';
+import { hasRequiredFeatures } from './feature-check.js';
 import { getKernelThresholds } from '../../config/schema/index.js';
 import {
   getKernelPathMatmulConstants,
@@ -240,7 +241,7 @@ export function getMatmulBindingSizes(label, A, B, M, N, K, aDtype, bDtype, tran
     bBindingSize = Math.ceil((N * groupsPerRow * 16) / 4) * 4;
     bRequired = bOffset + bBindingSize;
   } else {
-    const bBytesPerElem = bDtype === 'f16' ? 2 : 4;
+    const bBytesPerElem = bDtype === 'f16' || bDtype === 'bf16' ? 2 : 4;
     const bElements = transposeB ? N * K : K * N;
     bBindingSize = Math.ceil((bElements * bBytesPerElem) / 4) * 4;
     bRequired = bOffset + bBindingSize;

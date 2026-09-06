@@ -13,9 +13,19 @@
       "schemaPath": "src/config/schema/claim-evidence-contract.schema.json"
     },
     {
+      "id": "catscan-policy",
+      "policyPath": "tools/policies/catscan-policy.json",
+      "schemaPath": "src/config/schema/catscan-policy.schema.json"
+    },
+    {
       "id": "command-surface-contract",
       "policyPath": "tools/policies/command-surface-contract.json",
       "schemaPath": "src/config/schema/command-surface-contract.schema.json"
+    },
+    {
+      "id": "electron-design-partner-prospects",
+      "policyPath": "tools/policies/electron-design-partner-prospects.json",
+      "schemaPath": "src/config/schema/electron-design-partner-prospects.schema.json"
     },
     {
       "id": "host-teacher-qualification-policy",
@@ -26,6 +36,51 @@
       "id": "model-artifact-contract",
       "policyPath": "tools/policies/model-artifact-contract.json",
       "schemaPath": "src/config/schema/model-artifact-contract.schema.json"
+    },
+    {
+      "id": "model-release-platform",
+      "policyPath": "tools/policies/model-release-platform.json",
+      "schemaPath": "src/config/schema/model-release-platform.schema.json"
+    },
+    {
+      "id": "model-revocation-registry",
+      "policyPath": "src/config/revocation-registry.json",
+      "schemaPath": "src/config/schema/revocation-registry.schema.json"
+    },
+    {
+      "id": "signed-revocation-authority-qualification",
+      "policyPath": "tools/policies/signed-revocation-authority-qualification.json",
+      "schemaPath": "src/config/schema/signed-revocation-authority-qualification.schema.json"
+    },
+    {
+      "id": "product-integration-qualification",
+      "policyPath": "tools/policies/product-integration-qualification.json",
+      "schemaPath": "src/config/schema/product-integration-qualification.schema.json"
+    },
+    {
+      "id": "product-portfolio-coherence",
+      "policyPath": "tools/policies/product-portfolio-coherence.json",
+      "schemaPath": "src/config/schema/product-portfolio-coherence.schema.json"
+    },
+    {
+      "id": "provider-conformance",
+      "policyPath": "tools/policies/provider-conformance.json",
+      "schemaPath": "src/config/schema/provider-conformance-policy.schema.json"
+    },
+    {
+      "id": "bun-product-qualification",
+      "policyPath": "tools/policies/bun-product-qualification.json",
+      "schemaPath": "src/config/schema/bun-product-qualification.schema.json"
+    },
+    {
+      "id": "runtime-ownership-decisions",
+      "policyPath": "benchmarks/vendors/runtime-ownership-decisions.json",
+      "schemaPath": "benchmarks/vendors/schema/runtime-ownership-decisions.schema.json"
+    },
+    {
+      "id": "runtime-promotion-monitoring",
+      "policyPath": "tools/policies/runtime-promotion-monitoring.json",
+      "schemaPath": "src/config/schema/runtime-promotion-monitoring.schema.json"
     },
     {
       "id": "capability-transform-policy",

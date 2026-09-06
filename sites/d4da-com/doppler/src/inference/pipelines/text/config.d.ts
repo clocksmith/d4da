@@ -21,6 +21,7 @@ import type {
 import type { MergedConfig, RuntimeInferenceOverrides } from '../../../config/merge.js';
 import type { ExecutionV1PerLayerInputsSessionSchema } from '../../../config/schema/execution-v1.schema.js';
 import type { RuntimeModelContract } from '../../runtime-model.js';
+import type { WeightlessEmbeddingNormalization } from './embedding-contract.js';
 
 export type ActivationType = 'silu' | 'gelu';
 export type ParsedLayerType =
@@ -169,6 +170,7 @@ export interface ParsedModelConfig {
   slidingWindow: number | null;
   ropeTheta: number;
   ropeLocalTheta: number | null;
+  ropeDisabledLayers: number[];
   ropeRotaryDim: number;
   ropeLocalRotaryDim: number;
   ropeFrequencyBaseDim: number;
@@ -190,12 +192,16 @@ export interface ParsedModelConfig {
   finalNormBiasTensor: string | null;
   rmsNormEps: number;
   rmsNormWeightOffset: boolean;
+  postNormEps: number;
+  postNormWeightOffset: boolean;
   postAttentionNorm: boolean;
   preFeedforwardNorm: boolean;
   postFeedforwardNorm: boolean;
   scaleEmbeddings: boolean;
   embeddingScale: number | null;
+  embeddingNormalization: WeightlessEmbeddingNormalization | null;
   logitInputScale: number;
+  logitOutputScale: number;
   residualBranchScale: number;
   useTiedEmbeddings: boolean;
   embeddingTranspose: boolean;
@@ -225,7 +231,9 @@ export interface ParsedModelConfig {
   queryKeyNormWeightLayers: number[] | null;
   valueNorm: boolean;
   attentionOutputGate: boolean;
+  outputGateType: 'sigmoid' | 'swish' | 'silu' | null;
   queryPreAttnScalar: number;
+  queryScale: number;
   layerPipeline?: LayerPipelineSchema | null;
   chatTemplateType?: string | null;
   chatTemplateEnabled: boolean;
@@ -264,9 +272,12 @@ export interface VisionConfig {
     mean: number[];
     std: number[];
   };
+  inChannels?: number;
+  mergerIntermediateSize?: number;
+  downsampleKernelSize?: number;
   deepstackVisualIndexes: number[];
   imageTokenId: number | null;
-  visionArchitecture: 'gemma4' | 'qwen3vl';
+  visionArchitecture: 'gemma4' | 'qwen3vl' | 'glmocr';
   softTokenBudgetTiers?: number[];
 }
 

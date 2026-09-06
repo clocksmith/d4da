@@ -1,5 +1,8 @@
 import { log } from '../../debug/index.js';
 import { getManifestUrl, parseManifest } from '../../formats/rdrr/index.js';
+import {
+  assertBundledResolutionNotRevoked,
+} from '../../config/revocation-policy.js';
 import { buildQuickstartModelBaseUrl, resolveQuickstartModel } from '../doppler-registry.js';
 
 export function createDefaultNodeLoadProgressLogger() {
@@ -108,28 +111,28 @@ function resolveWeightsRefBaseUrl(baseUrl, artifactRoot) {
 
 function assertWeightsRefIdentity(variantManifest, weightsManifest, weightsRef, storageBaseUrl) {
   const modelId = variantManifest?.modelId ?? 'unknown';
-  const expectedWeightPackId = normalizeText(weightsRef?.weightPackId);
-  if (!expectedWeightPackId) {
-    throw new Error(`${modelId}: weightsRef.weightPackId is required.`);
+  const expectedWeightCapsuleId = normalizeText(weightsRef?.weightCapsuleId);
+  if (!expectedWeightCapsuleId) {
+    throw new Error(`${modelId}: weightsRef.weightCapsuleId is required.`);
   }
-  const variantWeightPackId = normalizeText(variantManifest?.artifactIdentity?.weightPackId);
-  if (variantWeightPackId && variantWeightPackId !== expectedWeightPackId) {
+  const variantWeightCapsuleId = normalizeText(variantManifest?.artifactIdentity?.weightCapsuleId);
+  if (variantWeightCapsuleId && variantWeightCapsuleId !== expectedWeightCapsuleId) {
     throw new Error(
-      `${modelId}: weightsRef.weightPackId "${expectedWeightPackId}" does not match ` +
-      `manifest artifactIdentity.weightPackId "${variantWeightPackId}".`
+      `${modelId}: weightsRef.weightCapsuleId "${expectedWeightCapsuleId}" does not match ` +
+      `manifest artifactIdentity.weightCapsuleId "${variantWeightCapsuleId}".`
     );
   }
-  const storageWeightPackId = normalizeText(weightsManifest?.artifactIdentity?.weightPackId);
-  if (storageWeightPackId !== expectedWeightPackId) {
+  const storageWeightCapsuleId = normalizeText(weightsManifest?.artifactIdentity?.weightCapsuleId);
+  if (storageWeightCapsuleId !== expectedWeightCapsuleId) {
     throw new Error(
-      `${modelId}: weightsRef target ${storageBaseUrl} has artifactIdentity.weightPackId ` +
-      `"${storageWeightPackId}", expected "${expectedWeightPackId}".`
+      `${modelId}: weightsRef target ${storageBaseUrl} has artifactIdentity.weightCapsuleId ` +
+      `"${storageWeightCapsuleId}", expected "${expectedWeightCapsuleId}".`
     );
   }
   const expectedShardSetHash = normalizeText(weightsRef?.shardSetHash);
   if (expectedShardSetHash) {
     const actualShardSetHash = normalizeText(weightsManifest?.artifactIdentity?.shardSetHash)
-      || normalizeText(weightsManifest?.artifactIdentity?.weightPackHash);
+      || normalizeText(weightsManifest?.artifactIdentity?.weightCapsuleHash);
     if (actualShardSetHash !== expectedShardSetHash) {
       throw new Error(
         `${modelId}: weightsRef.shardSetHash "${expectedShardSetHash}" does not match ` +
@@ -189,31 +192,47 @@ export async function resolveManifestArtifactSource(resolved, manifestPayload) {
 
 export async function resolveModelSource(model) {
   const trace = [];
+  const registryId = typeof model === 'string'
+    ? model
+    : normalizeText(model?.registryId);
 
-  if (typeof model === 'string') {
+  if (registryId) {
     try {
-      const entry = await resolveQuickstartModel(model);
-      trace.push({ source: 'quickstart-registry', id: model, outcome: 'resolved' });
+      const entry = await resolveQuickstartModel(registryId);
+      const logicalModelId = normalizeText(model?.logicalModelId) || registryId;
+      await assertBundledResolutionNotRevoked({
+        logicalModelId,
+        modelId: entry.modelId,
+        sourceCheckpointId: entry.sourceCheckpointId,
+        weightCapsuleId: entry.weightCapsuleId,
+        manifestVariantId: entry.manifestVariantId,
+      });
+      trace.push({ source: 'quickstart-registry', id: registryId, outcome: 'resolved' });
       log.debug('doppler', `Model resolved via quickstart-registry: ${entry.modelId}`, { trace });
       return {
+        logicalModelId,
         modelId: entry.modelId,
         baseUrl: buildQuickstartModelBaseUrl(entry),
         manifest: null,
         trace,
       };
     } catch (registryError) {
+      if (registryError?.code === 'DOPPLER_REVOKED') throw registryError;
       trace.push({
         source: 'quickstart-registry',
-        id: model,
+        id: registryId,
         outcome: registryError?.message || 'not-found',
       });
     }
   }
 
   if (model && typeof model === 'object' && typeof model.url === 'string' && model.url.trim().length > 0) {
+    const logicalModelId = normalizeText(model.logicalModelId) || model.url.trim();
+    await assertBundledResolutionNotRevoked({ logicalModelId });
     trace.push({ source: 'url', id: model.url.trim(), outcome: 'resolved' });
     log.debug('doppler', `Model resolved via explicit url: ${model.url.trim()}`, { trace });
     return {
+      logicalModelId,
       modelId: model.url.trim(),
       baseUrl: model.url.trim(),
       manifest: null,
@@ -256,9 +275,19 @@ export async function resolveModelSource(model) {
     const modelId = typeof manifest.modelId === 'string' && manifest.modelId.length > 0
       ? manifest.modelId
       : 'manifest';
+    const logicalModelId = normalizeText(model.logicalModelId) || modelId;
+    await assertBundledResolutionNotRevoked({
+      logicalModelId,
+      modelId,
+      sourceCheckpointId: manifest.artifactIdentity?.sourceCheckpointId,
+      weightCapsuleId: manifest.artifactIdentity?.weightCapsuleId,
+      manifestVariantId: manifest.artifactIdentity?.manifestVariantId,
+      artifactVariantId: actualManifestHash,
+    });
     trace.push({ source: 'inline-manifest', id: modelId, outcome: 'resolved' });
     log.debug('doppler', `Model resolved via inline manifest: ${modelId}`, { trace });
     return {
+      logicalModelId,
       modelId,
       baseUrl: typeof model.baseUrl === 'string' && model.baseUrl.length > 0 ? model.baseUrl : null,
       manifest,
@@ -281,6 +310,6 @@ export async function resolveModelSource(model) {
     : 'no sources attempted';
   throw new Error(
     `Model not found. Attempted: ${traceDescription}. ` +
-    'doppler.load expects a quickstart registry id, { url }, or { manifest, baseUrl? }.'
+    'doppler.load expects a quickstart registry id, { registryId }, { url }, or { manifest, baseUrl? }.'
   );
 }

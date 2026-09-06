@@ -1,16 +1,24 @@
-import type { PipelineGenerator } from '../inference/pipelines/text/generator.js';
+export interface ProgramBundleHostBridge {
+  createTextGenerationProgram(
+    bundle: Record<string, unknown>,
+    options: Record<string, unknown>,
+  ): unknown;
+}
 
-export declare const DOPPLER_PROGRAM_BUNDLE_HOST_SUBSET: 'doppler-webgpu-host/v1';
+export declare function createTextGenerationProgram(
+  hostBridge: ProgramBundleHostBridge,
+  bundle: Record<string, unknown>,
+  options?: Record<string, unknown>,
+): unknown;
 
-export declare function createTextGenerationProgram(state: unknown): PipelineGenerator;
+export function createSequenceProgram(
+  hostBridge: { createSequenceProgram(bundle: Record<string, unknown>, options: Record<string, unknown>): unknown },
+  bundle: Record<string, unknown>,
+  options?: Record<string, unknown>,
+): unknown;
 
-export declare function describeTextGenerationProgram(): {
-  schema: 'doppler.host-js/v1';
-  jsSubset: typeof DOPPLER_PROGRAM_BUNDLE_HOST_SUBSET;
-  entrypoint: {
-    id: 'text-generation';
-    module: 'src/tooling/program-bundle-host.js';
-    export: 'createTextGenerationProgram';
-    role: 'model-orchestration';
-  };
-};
+export function createRerankProgram(
+  hostBridge: { createRerankProgram(bundle: Record<string, unknown>, options: Record<string, unknown>): unknown },
+  bundle: Record<string, unknown>,
+  options?: Record<string, unknown>,
+): unknown;

@@ -47,8 +47,7 @@ function normalizeProjectionDtype(weight) {
   const dtype = typeof weight?.dtype === 'string'
     ? weight.dtype.toLowerCase()
     : null;
-  if (dtype === 'bf16') return 'f16';
-  if (dtype === 'f16' || dtype === 'f32' || dtype === 'q4k') return dtype;
+  if (dtype === 'bf16' || dtype === 'f16' || dtype === 'f32' || dtype === 'q4k') return dtype;
   return null;
 }
 
@@ -73,8 +72,8 @@ function resolveProjectionStorageFormat(weight, expectedRows, hiddenSize) {
     };
   }
 
-  if (dtype === 'f16' || dtype === 'f32') {
-    const bytesPerElement = dtype === 'f16' ? 2 : 4;
+  if (dtype === 'bf16' || dtype === 'f16' || dtype === 'f32') {
+    const bytesPerElement = dtype === 'f32' ? 4 : 2;
     const byteLength = expectedRows * hiddenSize * bytesPerElement;
     if (weight?.buffer?.size < byteLength) {
       return null;
@@ -157,7 +156,6 @@ export function fuseQKVWeights(layerWeights, modelConfig, kernelPath = null, opt
   const { numLayers, numHeads, numKVHeads, headDim, hiddenSize } = modelConfig;
   const qSize = numHeads * headDim;
   const hasAttentionOutputGate = modelConfig?.attentionOutputGate === true;
-  const qProjSize = hasAttentionOutputGate ? qSize * 2 : qSize;
   const kSize = numKVHeads * headDim;
   const vSize = numKVHeads * headDim;
   const qkvSize = qSize + kSize + vSize;
@@ -211,6 +209,8 @@ export function fuseQKVWeights(layerWeights, modelConfig, kernelPath = null, opt
       continue;
     }
 
+    const hasSeparateGateProjection = hasAttentionOutputGate && Boolean(weights.qGateProj);
+    const qProjSize = hasAttentionOutputGate && !hasSeparateGateProjection ? qSize * 2 : qSize;
     const qFormat = resolveProjectionStorageFormat(qProj, qProjSize, hiddenSize);
     const kFormat = resolveProjectionStorageFormat(kProj, kSize, hiddenSize);
     const vFormat = resolveProjectionStorageFormat(vProj, vSize, hiddenSize);
@@ -225,8 +225,17 @@ export function fuseQKVWeights(layerWeights, modelConfig, kernelPath = null, opt
       continue;
     }
 
+    // BF16 is a distinct numeric encoding, not an F16 storage alias. The
+    // current fused-QKV kernels do not declare BF16 weight decoding, so keep
+    // these source projections separate until a signed plan selects a BF16
+    // fused implementation explicitly.
+    if (qFormat.dtype === 'bf16') {
+      log.debug('QKV Fusion', `Layer ${l}: BF16 projections require split execution`);
+      continue;
+    }
+
     if (requiresQ4K && qFormat.dtype !== 'q4k') {
-      log.debug('QKV Fusion', `Layer ${l}: qkv_proj requires Q4K weights, skipping ${qFormat.dtype} pack`);
+      log.debug('QKV Fusion', `Layer ${l}: qkv_proj requires Q4K weights, skipping ${qFormat.dtype} capsule`);
       continue;
     }
     if (qFormat.dtype === 'q4k' && !allowQ4K) {
@@ -248,7 +257,7 @@ export function fuseQKVWeights(layerWeights, modelConfig, kernelPath = null, opt
     }
 
     const qBytes = qSize * qFormat.bytesPerRow;
-    const qGateBytes = hasAttentionOutputGate ? qBytes : 0;
+    const qGateBytes = hasAttentionOutputGate && !hasSeparateGateProjection ? qBytes : 0;
 
     // Create fused QKV buffer: [qkvSize, hiddenSize] row-major.
     // attentionOutputGate models keep Q rows in qkvProj and gate rows in qGateProj.
@@ -257,7 +266,7 @@ export function fuseQKVWeights(layerWeights, modelConfig, kernelPath = null, opt
       size: qBytes + kFormat.byteLength + vFormat.byteLength,
       usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
-    const qGateBuffer = hasAttentionOutputGate
+    const qGateBuffer = hasAttentionOutputGate && !hasSeparateGateProjection
       ? device.createBuffer({
         label: `layer_${l}_q_gate_proj`,
         size: qGateBytes,
@@ -292,7 +301,7 @@ export function fuseQKVWeights(layerWeights, modelConfig, kernelPath = null, opt
     }
 
     const encoder = device.createCommandEncoder({ label: 'qkv_fusion' });
-    if (hasAttentionOutputGate) {
+    if (hasAttentionOutputGate && !hasSeparateGateProjection) {
       for (let head = 0; head < numHeads; head++) {
         const srcHeadOffset = head * headDim * 2 * qFormat.bytesPerRow;
         const dstHeadOffset = head * headDim * qFormat.bytesPerRow;

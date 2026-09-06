@@ -13,7 +13,7 @@ import { releaseBuffer } from '../../memory/buffer-pool.js';
 import { releaseUniformBuffer } from '../uniform-cache.js';
 import { castF16ToF32, recordCastF16ToF32 } from './cast.js';
 import { getKernelPathMatmulVariant } from '../../config/kernel-path-loader.js';
-import { assertImplicitDtypeTransitionAllowed } from '../../inference/pipelines/text/dtype-contract.js';
+import { assertImplicitDtypeTransitionAllowed } from '../../config/dtype-transition-contract.js';
 import {
   resolveMatmulPhase,
   resolveMatmulConstants,
@@ -38,7 +38,7 @@ import {
   createMatmulBindGroupLayout,
   getMatmulPipeline,
 } from './matmul-dispatch.js';
-import { RECORD_STAGE_DEBUG_ENABLED, __dbgRecord, getPipelineBindGroupLayout } from './utils.js';
+import { getPipelineBindGroupLayout } from './pipeline-cache.js';
 
 export { isFusedQ4KDisabled, selectMatmulKernel };
 export { createMatmulBindGroupLayout };
@@ -61,7 +61,8 @@ function normalizeMatmulDebugConfig(config) {
 }
 
 function isAttentionProjectionRole(role = '') {
-  return role === 'qkv_proj' || role === 'q_proj' || role === 'k_proj' || role === 'v_proj';
+  return role === 'qkv_proj' || role === 'q_proj' || role === 'q_gate_proj'
+    || role === 'k_proj' || role === 'v_proj';
 }
 
 function getDebugCounter(isRecord) {
@@ -534,9 +535,6 @@ async function executeMatmul(recorder, A, B, M, N, K, options = {}) {
     );
   }
 
-  let __dbg = false;
-  let __t0 = 0;
-  let __tPipeline = 0;
   let config;
   let kernel;
   let pipeline;
@@ -547,12 +545,9 @@ async function executeMatmul(recorder, A, B, M, N, K, options = {}) {
   let ownsOutput = false;
   let dispatchPlan;
   try {
-    __dbg = RECORD_STAGE_DEBUG_ENABLED;
-    __t0 = __dbg ? performance.now() : 0;
     config = getMatmulConfig(variant, constants);
     kernel = new MatmulKernel(device);
     pipeline = await getMatmulPipeline(variant, constants);
-    __tPipeline = __dbg ? performance.now() : 0;
 
     const outputInfo = resolveMatmulOutput(
       variant,
@@ -633,22 +628,16 @@ async function executeMatmul(recorder, A, B, M, N, K, options = {}) {
       w4a16ScaleBuffer
     );
 
-    const __tBgStart = __dbg ? performance.now() : 0;
     const bindGroup = device.createBindGroup({
       label: 'matmul_bind_group',
       layout: getPipelineBindGroupLayout(pipeline, 0),
       entries,
     });
-    const __tBg = __dbg ? performance.now() : 0;
 
     if (isRecord) {
       kernel.record(recorder, pipeline, bindGroup, dispatchPlan.workgroups, buildProfileLabel(options));
     } else {
       kernel.dispatch(pipeline, bindGroup, dispatchPlan.workgroups);
-    }
-    if (__dbg) {
-      const __tEnd = performance.now();
-      __dbgRecord('matmul', variant, __tPipeline - __t0, __tBgStart - __tPipeline, __tBg - __tBgStart, __tEnd - __tBg);
     }
     const tensor = createTensor(C, actualOutputDtype, [M, N], 'matmul_output');
     completed = true;

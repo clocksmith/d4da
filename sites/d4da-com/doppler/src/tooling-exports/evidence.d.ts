@@ -11,14 +11,14 @@ export {
   validateDemoHardwareReceipt,
 } from '../tooling/demo-receipts.js';
 export {
-  SOURCE_BOUNDARY_PACK_SCHEMA,
+  SOURCE_BOUNDARY_CAPSULE_SCHEMA,
   RUNTIME_BOUNDARY_CAPTURE_SCHEMA,
   BOUNDARY_COMPARISON_RECEIPT_SCHEMA,
   DETERMINISTIC_TOKEN_EVIDENCE_SCHEMA,
   BOUNDARY_PROVIDER_CAPTURE_SCHEMA,
   buildRuntimeBoundaryCapture,
-  buildSourceBoundaryPack,
-  buildSourceBoundaryPackFromProviderCapture,
+  buildSourceBoundaryCapsule,
+  buildSourceBoundaryCapsuleFromProviderCapture,
   buildDeterministicTokenEvidenceFromReferenceTranscript,
   compareBoundaryEvidence,
 } from '../tooling/boundary-evidence.js';
@@ -28,6 +28,17 @@ export {
   buildTokenCostLedger,
   classifyTokenCostLedger,
 } from '../tooling/execution-cost-ledger.js';
+export {
+  REGISTERED_VARIANT_CALIBRATION_PLAN_SCHEMA,
+  REGISTERED_VARIANT_CALIBRATION_RECEIPT_SCHEMA,
+  calibrateRegisteredVariants,
+  digestRegisteredVariantDescriptor,
+  validateRegisteredVariantCalibrationPlan,
+} from '../tooling/registered-variant-calibration.js';
+export {
+  REGISTERED_VARIANT_CALIBRATION_JOB_SCHEMA,
+  runRegisteredVariantCalibrationJob,
+} from '../tooling/registered-variant-calibration-job.js';
 export {
   buildModeScoreMaps,
   sortTokenIdsByScore,

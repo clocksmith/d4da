@@ -1,6 +1,7 @@
 import { getCdnBasePath } from '../storage/download-types.js';
-import { buildHfResolveBaseUrl } from '../utils/hf-resolve-url.js';
-import { loadJson } from '../utils/load-json.js';
+import { buildHfResolveBaseUrl } from '../storage/hf-resolve-url.js';
+import { loadJson } from '../formats/load-json.js';
+import { assertBundledResolutionNotRevoked } from '../config/revocation-policy.js';
 
 let registryPromise = null;
 
@@ -19,7 +20,7 @@ function normalizeEntry(entry) {
     return null;
   }
   const sourceCheckpointId = typeof entry.sourceCheckpointId === 'string' ? entry.sourceCheckpointId.trim() : '';
-  const weightPackId = typeof entry.weightPackId === 'string' ? entry.weightPackId.trim() : '';
+  const weightCapsuleId = typeof entry.weightCapsuleId === 'string' ? entry.weightCapsuleId.trim() : '';
   const manifestVariantId = typeof entry.manifestVariantId === 'string' ? entry.manifestVariantId.trim() : '';
   const artifactCompleteness = typeof entry.artifactCompleteness === 'string' ? entry.artifactCompleteness.trim() : '';
   const runtimePromotionState = typeof entry.runtimePromotionState === 'string' ? entry.runtimePromotionState.trim() : '';
@@ -29,7 +30,7 @@ function normalizeEntry(entry) {
   const typeCluster = cloneOptionalObject(entry.typeCluster);
   if (
     !sourceCheckpointId
-    || !weightPackId
+    || !weightCapsuleId
     || !manifestVariantId
     || artifactCompleteness !== 'complete'
     || runtimePromotionState !== 'manifest-owned'
@@ -40,7 +41,7 @@ function normalizeEntry(entry) {
   return {
     modelId,
     sourceCheckpointId,
-    weightPackId,
+    weightCapsuleId,
     manifestVariantId,
     artifactCompleteness,
     runtimePromotionState,
@@ -70,7 +71,7 @@ function normalizeEntry(entry) {
 async function loadRegistry() {
   if (!registryPromise) {
     registryPromise = loadJson(
-      './doppler-registry.json',
+      '../config/quickstart-registry.json',
       import.meta.url,
       'Failed to load Doppler quickstart registry'
     ).then((raw) => {
@@ -88,7 +89,7 @@ export async function listQuickstartModels() {
   return registry.models.map((entry) => ({
     modelId: entry.modelId,
     sourceCheckpointId: entry.sourceCheckpointId,
-    weightPackId: entry.weightPackId,
+    weightCapsuleId: entry.weightCapsuleId,
     manifestVariantId: entry.manifestVariantId,
     artifactCompleteness: entry.artifactCompleteness,
     runtimePromotionState: entry.runtimePromotionState,
@@ -113,6 +114,13 @@ export async function resolveQuickstartModel(model) {
     entry.modelId === requested || entry.aliases.includes(requested)
   ));
   if (resolved) {
+    await assertBundledResolutionNotRevoked({
+      logicalModelId: requested,
+      modelId: resolved.modelId,
+      sourceCheckpointId: resolved.sourceCheckpointId,
+      weightCapsuleId: resolved.weightCapsuleId,
+      manifestVariantId: resolved.manifestVariantId,
+    });
     return resolved;
   }
 

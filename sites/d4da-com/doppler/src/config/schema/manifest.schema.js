@@ -2,7 +2,7 @@ import { MB } from './units.schema.js';
 import {
   assertSupportedManifestInference,
   validateRequiredInferenceFields,
-} from '../../inference/pipelines/text/config.js';
+} from '../manifest-inference-validation.js';
 
 // =============================================================================
 // Hash & Versioning
@@ -69,6 +69,8 @@ export const DEFAULT_MANIFEST_INFERENCE = {
   supportsVision: false,
   attention: {
     queryPreAttnScalar: 64, // headDim for standard 64-dim heads; attnScale = 1/sqrt(scalar)
+    // Explicit multiplier applied to Q after optional Q/K normalization and before RoPE.
+    queryScale: 1,
     attnLogitSoftcapping: null,  // No softcapping (null = disabled)
     slidingWindow: null,  // Full attention (null = no sliding window)
     queryKeyNorm: false,
@@ -93,6 +95,8 @@ export const DEFAULT_MANIFEST_INFERENCE = {
     type: 'rmsnorm',
     rmsNormEps: DEFAULT_RMS_NORM_EPS,
     rmsNormWeightOffset: false,
+    postNormEps: null,
+    postNormWeightOffset: null,
     postAttentionNorm: false,
     preFeedforwardNorm: false,
     postFeedforwardNorm: false,
@@ -110,6 +114,8 @@ export const DEFAULT_MANIFEST_INFERENCE = {
   rope: {
     ropeTheta: 10000,
     ropeLocalTheta: null,  // Same as ropeTheta (null = use ropeTheta)
+    // Exact layer indices that bypass rotary position embeddings.
+    disabledLayers: [],
     ropeInterleaved: false,
     mropeInterleaved: false,
     mropeSection: null,
@@ -139,7 +145,9 @@ export const DEFAULT_MANIFEST_INFERENCE = {
     tieWordEmbeddings: false,
     scaleEmbeddings: false,
     embeddingScale: null,
+    embeddingNormalization: null,
     logitInputScale: 1,
+    logitOutputScale: 1,
     embeddingTranspose: false,
     embeddingVocabSize: null,
     embeddingPostprocessor: null,
@@ -157,6 +165,7 @@ export const DEFAULT_MANIFEST_INFERENCE = {
   chatTemplate: {
     type: null,  // No chat template (null = disabled)
     enabled: false,
+    thinking: null,  // Leave template thinking control unspecified
   },
   diffusionGemma: null,
   rerank: null,

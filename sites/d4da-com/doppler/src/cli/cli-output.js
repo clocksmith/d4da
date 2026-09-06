@@ -33,6 +33,16 @@ export function toSummary(result) {
   return `${suite} model=${modelId}`;
 }
 
+export function isFailedVerificationResult(request, result) {
+  if (request?.command === 'verify') {
+    return Number.isInteger(result?.failed) && result.failed > 0;
+  }
+  if (request?.command !== 'release') return false;
+  if (result?.action === 'qualify') return result.status !== 'passed';
+  if (result?.action === 'decide') return result.eligibility !== 'eligible';
+  return true;
+}
+
 export function formatNumber(value, digits = 2) {
   return Number.isFinite(value) ? Number(value).toFixed(digits) : 'n/a';
 }

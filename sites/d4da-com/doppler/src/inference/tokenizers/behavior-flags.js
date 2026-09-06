@@ -5,20 +5,23 @@ function normalizeSpecialTokenLabel(value) {
   return value.trim().toLowerCase();
 }
 
-function isBosLikeLabel(value) {
+export function isBosLikeLabel(value) {
   const normalized = normalizeSpecialTokenLabel(value);
   return normalized === '<bos>'
     || normalized === '<s>'
     || normalized === '<cls>'
     || normalized === 'cls'
-    || normalized.includes('bos');
+    || normalized.includes('bos')
+    || normalized.includes('begin_of_text')
+    || normalized.includes('beginoftext');
 }
 
-function isEosLikeLabel(value) {
+export function isEosLikeLabel(value) {
   const normalized = normalizeSpecialTokenLabel(value);
   return normalized === '<eos>'
     || normalized === '</s>'
     || normalized.includes('eos')
+    || normalized.includes('end_of_text')
     || normalized.includes('endoftext');
 }
 

@@ -5,5 +5,6 @@ export {
   generate,
   load,
   open,
+  openCapsule,
 } from './client/doppler-api.js';
 export { createDopplerProvider } from './client/provider.js';

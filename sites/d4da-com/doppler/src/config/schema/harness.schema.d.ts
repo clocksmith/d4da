@@ -22,12 +22,25 @@ export interface TrainingBenchConfigSchema {
   ebmRecorded: EbmRecordedBenchConfigSchema;
 }
 
+export interface TsirFixtureHarnessConfigSchema {
+  dir: string;
+  layerFilter: number[] | null;
+  prefillOnly: boolean;
+  generationStep: number | null;
+}
+
 export interface HarnessConfigSchema {
   mode: HarnessMode;
   workload: HarnessWorkload;
   autorun: boolean;
   skipLoad: boolean;
   modelId: string | null;
+  referenceTranscript: {
+    enabled: boolean;
+    captureLogits: boolean;
+    captureKvBytes: boolean;
+  };
+  tsirFixture: TsirFixtureHarnessConfigSchema | null;
   trainingBench: TrainingBenchConfigSchema;
 }
 
