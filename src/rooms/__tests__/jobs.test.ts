@@ -8,7 +8,7 @@ import { baselineForecast, validateForecastHistory, type ForecastExecutor } from
 import { validateJobHistory } from '../job-history';
 import { RoomJobs } from '../jobs';
 import { DOPPLER_INVENTORY, DOPPLER_PROFILE, forecastApplication } from '../model';
-import type { RoomTransport } from '../peer-wire';
+import { RoomTestLink as Link } from './fixture';
 import { currentPolicy } from '../policy';
 import { pooldayModel } from '../poolday-model';
 import { RoomService } from '../room';
@@ -24,22 +24,6 @@ vi.mock('../worker-executor', async () => {
     close() {}
   } };
 });
-
-class Link implements RoomTransport {
-  other!: Link;
-  listeners = new Set<(peer: string, data: string | ArrayBuffer) => void>();
-  intercept: ((data: string | ArrayBuffer) => boolean) | null = null;
-  constructor(readonly peerId: string) {}
-  peers() { return [this.other.peerId]; }
-  bufferedBytes() { return 0; }
-  deliver(data: string | ArrayBuffer) { for (const listener of this.other.listeners) listener(this.peerId, data); }
-  send(_peer: string, data: string | ArrayBuffer) {
-    if (!this.intercept?.(data)) queueMicrotask(() => this.deliver(data)); return true;
-  }
-  subscribe(listener: (peer: string, data: string | ArrayBuffer) => void) {
-    this.listeners.add(listener); return () => { this.listeners.delete(listener); };
-  }
-}
 
 async function until(predicate: () => boolean) {
   for (let i = 0; i < 2000; i++) { if (predicate()) return; await new Promise(resolve => setTimeout(resolve, 2)); }
@@ -91,7 +75,7 @@ async function fixture() {
   const requesterLink = new Link('requester'), providerLink = new Link('provider');
   requesterLink.other = providerLink; providerLink.other = requesterLink;
   const custody = { metrics: { acceptedBytes: 0, sentBytes: 0, rejectedContributions: 0, retries: 0, verificationMs: 0, relayBytes: null },
-    enable: async () => {}, sync: async () => owner.get(id) };
+    enable: async () => {}, retention: () => null, disable: () => {}, sync: async () => owner.get(id) };
   const requester = new RoomJobs(owner, requesterLink, custody), worker = new RoomJobs(provider, providerLink, custody, () => executor);
   cleanup.push(() => { requester.close(); worker.close(); });
   await worker.provide(id, true);

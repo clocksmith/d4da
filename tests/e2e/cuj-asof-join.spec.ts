@@ -39,7 +39,7 @@ const CPI_DATA = [
 async function waitForPeerReady(page: Page, timeout = 15000): Promise<void> {
   await page.waitForFunction(
     () => (window as any).d4da?.isReady() === true,
-    { timeout }
+    undefined, { timeout }
   );
 }
 
@@ -47,7 +47,7 @@ async function waitForPeerReady(page: Page, timeout = 15000): Promise<void> {
 async function waitForCatalogReady(page: Page, timeout = 30000): Promise<void> {
   await page.waitForFunction(
     () => (window as any).catalog?.isReady() === true,
-    { timeout }
+    undefined, { timeout }
   );
 }
 
@@ -113,8 +113,14 @@ test.describe('CUJ: Cross-Source ASOF JOIN', () => {
       console.log(`ETH feed hash: ${ethHash.slice(0, 16)}`);
       console.log(`CPI feed hash: ${cpiHash.slice(0, 16)}`);
 
-      // Wait for announcements to propagate
-      await consumer.waitForTimeout(1000);
+      // Discovery crosses independent sockets; a fixed sleep does not establish
+      // announcement acceptance. Require each exact provider before fetching.
+      await Promise.all([
+        [btcHash, btcId], [ethHash, ethId], [cpiHash, cpiId],
+      ].map(([hash, peerId]) => expect.poll(
+        () => consumer.evaluate((h) => (window as any).d4da.findProviders(h), hash),
+        { timeout: 15000 },
+      ).toContain(peerId)));
 
       // Consumer discovers all data sources
       const [btcProviders, ethProviders, cpiProviders] = await Promise.all([

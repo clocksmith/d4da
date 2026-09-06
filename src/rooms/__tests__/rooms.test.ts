@@ -9,19 +9,7 @@ import { reviewForecast, admittedReviews } from '../review';
 import { DELIVERY_SCHEMA, validateCustodyRecord } from '../custody';
 import type { RoomState } from '../types';
 
-async function fixture() {
-  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-09-01T12:00:00.000Z'));
-  const store = new MemoryRoomStore();
-  const service = new RoomService(store, await createSigningIdentity());
-  const descriptor = csvDescriptor('owned.csv', 'count', 86400000, true, 'urn:test:redistribution-granted');
-  const state = await service.create({ title: 'Demand', question: 'What comes next?', target: { streamId: descriptor.id, unit: 'count',
-    stepMs: 86400000, horizon: 1, season: 7, outcomeRule: 'first-published' } });
-  const id = state.room.payload.id;
-  const rows = parseSeriesCsv('date,value,source_release\n' + Array.from({ length: 14 }, (_, i) =>
-    `2026-08-${String(i + 18).padStart(2, '0')},${i + 1},2026-08-${String(i + 18).padStart(2, '0')}`).join('\n'));
-  await service.publish(id, descriptor, rows);
-  return { service, store, descriptor, id, rows };
-}
+import { roomFixture as fixture } from './fixture';
 
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 

@@ -8,13 +8,11 @@
 
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 
-// Stub Worker for Node test environment (DatabaseService constructor uses `new Worker(...)`)
+// Only the singleton allocation contract uses this stub; browser tests qualify durable worker behavior.
 beforeAll(() => {
   vi.stubGlobal('Worker', class MockWorker {
-    onmessage: ((e: MessageEvent) => void) | null = null;
+    onmessage = null; postMessage() {} terminate() {}
     onerror: ((e: ErrorEvent) => void) | null = null;
-    postMessage(_data: unknown, _transfer?: Transferable[]): void {}
-    terminate(): void {}
   });
 });
 

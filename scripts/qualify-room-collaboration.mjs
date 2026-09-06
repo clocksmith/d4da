@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { installJobFaults } from './room-job-faults.mjs';
 import { observeRoomWorkers } from './room-worker-evidence.mjs';
+import { qualifyTypedStreams } from './room-typed-qualification.mjs';
 const startedAt = new Date().toISOString();
 const output = path.resolve('artifacts/forecast-rooms', 'room-collaboration-' + startedAt.replace(/[:.]/g, '-'));
 await fs.mkdir(output, { recursive: true });
@@ -101,6 +102,12 @@ try {
   if (new Set(recovered.state.transfers.map(receipt => receipt.payload.provider)).size < 2) throw new Error('Useful bytes did not come from two provider keys');
   if (recovered.state.room.recordHash !== before.state.room.recordHash) throw new Error('Room root changed during recovery');
   report.checks.push('Origin-disabled recovery uses the invitation UI, two actual peer connections, and durable receipts from both provider keys');
+  await receiver.getByText('Transfer records and connection options', { exact: true }).click();
+  await receiver.getByRole('button', { name: 'Measure connections', exact: true }).click();
+  await receiver.locator('.room-connection-stats').waitFor();
+  report.connectionMeasurement = await receiver.locator('.room-connection-stats').innerText();
+  if (/unknown protocol|unknown to/.test(report.connectionMeasurement)) throw new Error('Actual selected connection evidence is missing');
+  report.checks.push('The shipped connection inspector records selected ICE candidate types and transport byte counters without exporting IP addresses');
   console.log(JSON.stringify({ stage: 'two-peer-recovery', output }));
   await owner.getByRole('button', { name: '2 · Compare forecasts' }).click();
   await owner.getByLabel('Include Chronos-Bolt through Doppler', { exact: false }).uncheck();
@@ -187,11 +194,29 @@ try {
       if (injection.count !== 3 || injection.errors.length) throw new Error('Adverse injection did not complete: ' + JSON.stringify(injection));
       report.adverse = { cases: adverse, injection };
       report.checks.push('The unchanged application rejects a valid outer message with a damaged receipt, rejects a fully signed disagreeing result, and cancels a missing result without admitting any of those attempts');
+      await seed.evaluate(() => { window.__roomJobFault.mode = 'drop-provider'; });
+      await owner.getByRole('button', { name: 'Find forecast providers', exact: true }).click();
+      const lossStarted = performance.now();
+      await owner.getByRole('button', { name: 'Authorize selected providers and forecast', exact: true }).click();
+      await seed.waitForFunction(() => window.__roomJobFault.disconnectedAssignments.length === 1);
+      await owner.getByRole('alert').waitFor({ timeout: 30000 });
+      const reason = await owner.getByRole('alert').innerText();
+      if (!reason.includes('provider disconnected')) throw new Error('Provider loss did not reach the bounded disconnection boundary: ' + reason);
+      const lost = await exported(owner, 'provider-disconnected.d4da.json');
+      if (lost.state.poolday.length !== 1 || lost.state.results.filter(result => result.payload.execution === 'peer').length !== 1) throw new Error('Incomplete provider-loss work became accepted state');
+      report.adverse.providerLoss = { reason, durationMs: performance.now() - lossStarted,
+        assignments: await seed.evaluate(() => window.__roomJobFault.disconnectedAssignments), acceptedPeerResults: 1 };
+      report.checks.push('A provider loses its actual data channels after submitting a complete Doppler job to its worker; the requester records bounded failure without accepting partial work');
     }
   }
+  if (process.argv.includes('--typed')) await qualifyTypedStreams(owner, receiver, exported, report);
   report.browser = await browser.version();
   report.workerEvidence = await Promise.all(pages.map(async (page, peer) => ({ peer,
     ...await page.evaluate(() => window.__roomWorkerEvidence) })));
+  if (report.workerBeforeTypedReload) {
+    report.workerAfterTypedReload = report.workerEvidence[0];
+    report.workerEvidence[0] = { peer: 0, document: 'before the explicit persistence reload', ...report.workerBeforeTypedReload };
+  }
   if (report.failures.length || report.workerEvidence.some(entry => entry.errors.length)) throw new Error('Unexpected page or worker error during qualification');
   const expectedPeers = process.argv.includes('--jobs') ? report.workerEvidence : report.workerEvidence.slice(0, 1);
   if (expectedPeers.some(entry => !entry.adapters.length || entry.adapters.some(e => !e.adapter))) throw new Error('Execution adapter evidence is missing');

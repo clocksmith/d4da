@@ -41,6 +41,12 @@ export interface MeshPeer {
   isRelay: boolean; // Can this peer relay for us?
 }
 
+export interface MeshConnectionStats {
+  peerId: string; measuredAt: string; state: string; localType: string | null; remoteType: string | null;
+  protocol: string | null; relayProtocol: string | null; bytesSent: number | null; bytesReceived: number | null;
+  roundTripSeconds: number | null; error?: string;
+}
+
 export type MeshMessage =
   // Signaling messages (relayed through mesh)
   | { type: 'mesh-offer'; from: PeerId; to: PeerId; sdp: string; msgId: string; hops: number }
@@ -402,6 +408,28 @@ export class MeshSignaling {
    */
   getConnectedPeers(): PeerId[] {
     return Array.from(this.peers.keys());
+  }
+
+  /** Selected ICE pair only. Retain transport counters without exposing IP addresses. */
+  async connectionStats(): Promise<MeshConnectionStats[]> {
+    return Promise.all([...this.peers].map(async ([peerId, peer]) => {
+      const base = { peerId, measuredAt: new Date().toISOString(), state: peer.connection.connectionState,
+        localType: null, remoteType: null, protocol: null, relayProtocol: null, bytesSent: null, bytesReceived: null, roundTripSeconds: null };
+      try {
+        const report = await peer.connection.getStats();
+        const entries = [...report.values()];
+        const transport = entries.find(entry => entry.type === 'transport' && typeof entry.selectedCandidatePairId === 'string');
+        const nominated = entries.filter(entry => entry.type === 'candidate-pair' && entry.state === 'succeeded' && entry.nominated);
+        const pair = transport ? report.get(transport.selectedCandidatePairId) : nominated.length === 1 ? nominated[0] : undefined;
+        if (!pair) return base;
+        const local = report.get(pair.localCandidateId), remote = report.get(pair.remoteCandidateId);
+        const text = (value: unknown) => typeof value === 'string' ? value : null;
+        const number = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+        return { ...base, localType: text(local?.candidateType), remoteType: text(remote?.candidateType),
+          protocol: text(local?.protocol), relayProtocol: text(local?.relayProtocol),
+          bytesSent: number(pair.bytesSent), bytesReceived: number(pair.bytesReceived), roundTripSeconds: number(pair.currentRoundTripTime) };
+      } catch (error) { return { ...base, error: String(error) }; }
+    }));
   }
 
   /**

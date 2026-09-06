@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
-import { readVersionRows, type RoomService } from '../../rooms/room';
+import { utcNow, type RoomService } from '../../rooms/room';
+import { firstRetainedOutcomes } from '../../rooms/outcomes';
 import { reviewForecast, admittedReviews } from '../../rooms/review';
 import { allowed } from '../../rooms/policy';
 import type { ForecastReview, RoomState } from '../../rooms/types';
@@ -18,20 +19,21 @@ export function RoomReview({ room, service, action, busy }: {
   const [reason, setReason] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState('');
+  const result = room.results.find(r => r.recordHash === resultHash);
+  const target = room.runs.find(run => run.recordHash === result?.payload.runHash)?.payload.snapshot.streamId;
 
   useEffect(() => {
     let stopped = false;
     void (async () => {
       const rows: Outcome[] = [];
-      for (const version of room.versions.filter(v => v.payload.descriptor.id === room.room.payload.target.streamId)) {
-        for (const row of await readVersionRows(version, service.store)) if (row.value !== null) rows.push({
-          version: version.recordHash, revision: row.id, time: row.eventTime, value: row.value, publishedAt: version.payload.publishedAt });
+      if (target) for (const outcome of (await firstRetainedOutcomes(room, service.store, target, utcNow())).values()) {
+        if (outcome.row.value !== null) rows.push({ version: outcome.versionHash, revision: outcome.row.id,
+          time: outcome.row.eventTime, value: outcome.row.value, publishedAt: outcome.publishedAt });
       }
       if (!stopped) { setOutcomes(rows); setError(''); }
     })().catch(error => { if (!stopped) setError(String(error)); });
     return () => { stopped = true; };
-  }, [room.room.recordHash, room.versions.length, service]);
-  const result = room.results.find(r => r.recordHash === resultHash);
+  }, [room.room.recordHash, room.versions.length, target, service]);
   const options = result ? outcomes.filter(row => result.payload.output.timestamps.includes(row.time)) : [];
   const admitted = admittedReviews(room);
 

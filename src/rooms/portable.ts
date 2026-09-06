@@ -8,8 +8,9 @@ import { validateRoomModel } from './model';
 import { validateForecastHistory } from './forecast';
 import { validateCustodyHistory } from './custody';
 import { validateTypedVersion } from './typed-streams';
+import { validateExperiments } from './experiments';
 
-async function parentState(state: RoomState, store: RoomStore): Promise<RoomState | null> {
+export async function parentState(state: RoomState, store: RoomStore): Promise<RoomState | null> {
   if (!state.parentBundle) {
     if (state.room.payload.forkOf) throw new Error('Fork is missing its parent evidence');
     return null;
@@ -55,6 +56,7 @@ export async function collectPortableArtifacts(state: RoomState, store: RoomStor
 export async function validatePortableState(state: RoomState, store: RoomStore, full: boolean, depth = 0): Promise<void> {
   if (depth > 16) throw new Error('Room ancestry exceeds the portable depth bound');
   await validatePolicies(state);
+  await validateExperiments(state);
   for (const name of ['versions', 'runs', 'results', 'reviews', 'failures', 'acquisitions', 'outbox'] as const) {
     if (!Array.isArray(state[name]) || state[name].length > 100000) throw new Error('Invalid portable history: ' + name);
   }
@@ -85,7 +87,8 @@ export async function validatePortableState(state: RoomState, store: RoomStore, 
   }
   await validateForecastHistory(state, full ? store : undefined);
   for (const version of state.versions) {
-    if (version.payload.lineage?.kind === 'forecast' && version.payload.lineage.sourceRoomRoot !== state.room.recordHash && !full) continue;
+    if (!full && ((version.payload.lineage?.kind === 'forecast' && version.payload.lineage.sourceRoomRoot !== state.room.recordHash) ||
+        (version.payload.lineage?.kind === 'scenario' && version.payload.lineage.author !== version.issuer))) continue;
     await validateTypedVersion(state, version, full ? await readVersionRows(version, store) : undefined, full ? store : undefined);
   }
   if (full) for (const acquisition of state.acquisitions) if (acquisition.sourceArtifactHash && !await store.getBytes(acquisition.sourceArtifactHash)) {

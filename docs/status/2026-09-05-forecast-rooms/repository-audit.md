@@ -43,4 +43,40 @@ The implementing agent repaired those boundaries and added regressions in
 [job tests](../../../src/rooms/__tests__/jobs.test.ts). Actual browser evidence
 and retained adverse reports are indexed in [STATUS](../../STATUS.md). Asset
 preparation now has one owner; builds verify packages and inventory public files.
-The broad controller/catalog/hosted-site refactors above remain recommendations.
+## Implemented audit repair: 2026-09-06 UTC
+
+The original scores above remain historical ratings, not a new post-repair score.
+The implementing agent completed the broad compatible refactors:
+
+- The explorer controller is 1,217 lines, down from 2,462. Source identity,
+  rights and dispatch now have dedicated owners in
+  [source-registry](../../../src/data/source-registry.ts) and
+  [fetcher registry](../../../src/data/fetchers/registry.ts). Incorrect
+  ETH/SOL/CPI/DFF/default-BTC routing and conflicting license assertions have
+  regressions; unknown providers fail explicitly.
+- The 91 existing feed factories remain exported through a 121-line
+  [bootstrap](../../../src/data/bootstrap.ts) and a 919-line
+  [declarative catalog](../../../src/data/feed-catalog.ts), replacing the
+  3,566-line factory owner. Network orchestration is discoverable in
+  [bootstrap](../../../src/network/bootstrap.ts); the index preserves imports.
+- [Series exchange](../../../src/network/series-exchange.ts) owns the actual
+  mesh-handler/verification/accepted-registry composition. Invalid responses
+  cannot consume a request before a valid reply. The removed 548-line controller
+  test file tested local mock definitions rather than importing the controller;
+  retained old test logs remain evidence of what was previously executed.
+- Dream/Grid copy commands retain exact inputs, recipes and hashes and can
+  replay them with `--from`. Existing routes and intentional distribution copies
+  remain. Playwright and benchmarks retain distinct attempts, errors and source
+  identities. Asset preparation has one owner; the unused static-copy plugin
+  dependency is removed.
+- Actual browser checks exposed and repaired nonpersistent explorer DuckDB,
+  competing file handles, stale peer discovery, and delayed replica failure.
+  Room subscriptions now preserve attempt budgets, recover saved publication
+  without looping, and intersect covariate permissions. Outcome eligibility
+  distinguishes missing placeholders, first numeric estimates, later corrections
+  and unknown publication times; recovered older forecasts cannot roll back
+  current dependency heads.
+
+[STATUS](../../STATUS.md) links the executed checks and preserves failed
+performance, storage, provider-loss and evaluation attempts. No new numerical
+audit score or adoption claim is inferred from implementation depth.

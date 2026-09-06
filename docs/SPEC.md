@@ -328,6 +328,36 @@ the dependency DAG before accepting a new experiment; reject cycles and
 unbounded automatic cascades. Forecast-as-covariate and scenario inputs require
 explicit permission and cannot masquerade as observed future values.
 
+The current bounded subscription profile uses signed
+`d4da.forecast-experiment/v1` records: at most 32 definitions per room, four
+covariates per definition, dependency depth eight, and 1–128 persisted attempts
+per definition. Coalescing is declared between 0 and 5,000 ms. The experiment
+hash and exact input heads identify an attempt; reload or duplicate announcements
+must not spend that attempt again. Execution requires an explicit local start
+after import or reload. A saved accepted result can be republished without
+re-execution. Failed publication waits for changed inputs/policy or explicit
+retry instead of looping.
+
+Observed and scenario heads follow their verified sequence. Forecast heads
+follow the original run's last input event, issue time, run hash, result hash,
+and version hash. Publishing a recovered older result preserves evidence without
+moving a dependent experiment back to an older forecast horizon. All peers use
+the same ordering over their available, accepted records.
+
+Forecast streams publish medians with a reference to the complete uncertainty
+and execution record. A conditional experiment binds observed covariate history
+and declared future scenario or forecast values to matching calendars, units,
+variables, and horizons. The current conditional runner is seasonal regression
+with ridge 0.1; its model identity differs from the unconditioned baseline.
+Doppler Chronos-Bolt remains univariate. Conditional intervals assume the given
+covariate medians and do not propagate covariate forecast uncertainty.
+
+Derived stream rights are the intersection of every target and covariate input:
+each permission must hold and the earliest expiry applies. Executable private
+covariates can produce a local result without making it shareable. Replay checks
+the original authority; a new execution, publication, or export also checks
+current applicable rights. Metadata-only export is still an export.
+
 ## 8. Peer custody and transport
 
 ### Discovery and inventory
@@ -399,6 +429,18 @@ persistent seed roles for desktop or service operators. A browser-only room
 cannot promise continuous availability merely because it once had peers.
 
 Participants choose storage, bandwidth, job, and retention budgets and can leave.
+
+Room seeding has an explicit expiring lease. The current UI offers 15 minutes,
+one hour, or four hours; the service bounds a lease to at most 24 hours and checks
+it during inventory construction and each served frame. Import/reload does not
+renew it. A complete job preserves an existing manual lease or creates only a
+bounded temporary lease, removed after that job. Browser persistence requests
+report the browser's answer; they do not promise permanent retention.
+
+Connection inspection records the selected ICE candidate types, protocol,
+relay protocol when exposed, byte counters, and round-trip time. Missing browser
+statistics remain unknown. A candidate inventory alone does not establish that
+TURN carried the accepted work, and this inspection must not export IP addresses.
 Show whether a room has fresh, tested replicas, stale advertisements, or no
 known recovery path. Measure origin and peer bytes, relay bytes, retries,
 verification, storage, startup, and coordination costs. Do not label relay-heavy
@@ -535,6 +577,25 @@ The decision record binds candidate set, eligibility failures, admitted history
 snapshot, selector version, selected assignment/model, reason, and later
 outcome. When Poolday is used, extend its existing decision/routing records and
 reference d4da domain outcomes. No parallel reputation database.
+
+The implemented domain selector has four pinned modes: fixed candidate order,
+rolling recent MAE, admitted-review MAE, and an admitted-history analog variant.
+Candidates share exact input snapshots and the same first retained numeric
+outcome revision. A missing placeholder may receive its first numeric estimate;
+subsequent numeric corrections cannot silently replace that evaluation target.
+Replicas do not add samples, and at most one information set per outcome period
+enters a decision. Fewer than four paired periods falls back to candidate order.
+The declared window is 4–128 periods. Analog distance uses the last eight
+normalized context values and remains a separate ablation.
+
+Decisions live inside signed runs and retain their candidate set, history hashes,
+available-record closure, policy, cutoff, scores, and selection hash. Admission,
+expiry, correction and revocation are resolved again for each new decision;
+later changes must not rewrite an older decision's frozen information set.
+Prospective eligibility requires completion before both retained publication
+and a defensible source-publication lower bound. Day precision uses the start
+of that day. Unknown release timing cannot establish prospective eligibility.
+This domain selector does not yet choose complete-job providers.
 
 ### Causal comparison
 

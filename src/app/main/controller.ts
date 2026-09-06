@@ -93,6 +93,7 @@ export function useMainController() {
   }, []);
 
   // Bootstrap network once
+  useEffect(() => () => { void db.close().catch(error => console.error('[Main] Database close failed', error)); }, [db]);
   useEffect(() => {
     bootstrapNetwork()
       .then(() => exposeNetworkForDashboard())

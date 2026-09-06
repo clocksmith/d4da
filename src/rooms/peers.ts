@@ -19,7 +19,7 @@ export class RoomPeers {
   readonly transfers: SignedRecord<RoomTransfer>[] = [];
   readonly quarantine: NonNullable<RoomState['quarantine']> = [];
   readonly metrics = { acceptedBytes: 0, sentBytes: 0, rejectedContributions: 0, retries: 0, verificationMs: 0, relayBytes: null as number | null };
-  private serving = new Set<string>();
+  private serving = new Map<string, { until: number; timer: ReturnType<typeof setTimeout> }>();
   private ownHeads = new Map<string, RoomHead>();
   private sentHeads = new Map<string, { peer: string; head: RoomHead; expires: number }>();
   private acceptedHeads = new Set<string>();
@@ -53,12 +53,27 @@ export class RoomPeers {
   private failure(operation: string, error: unknown, reference: string | null) {
     this.failures.push({ at: new Date().toISOString(), operation, reason: String(error), reference }); this.changed();
   }
-  async enable(roomId: string) { const head = await buildHead(this.service, roomId); this.serving.add(roomId); this.ownHeads.set(roomId, head); }
-  disable(roomId: string) { this.serving.delete(roomId); this.ownHeads.delete(roomId); }
+  async enable(roomId: string, retainUntil = new Date(Date.now() + 3600000).toISOString()) {
+    const until = Date.parse(retainUntil);
+    if (!Number.isFinite(until) || until <= Date.now() || until > Date.now() + 86400000) throw new Error('Seed retention must end within the next 24 hours');
+    const head = await buildHead(this.service, roomId);
+    if (until <= Date.now()) throw new Error('Seed retention expired during preparation');
+    this.disable(roomId);
+    this.serving.set(roomId, { until, timer: setTimeout(() => this.disable(roomId), until - Date.now()) });
+    this.ownHeads.set(roomId, head); this.changed();
+  }
+  retention(roomId: string): string | null {
+    const seed = this.serving.get(roomId);
+    return seed && seed.until > Date.now() ? new Date(seed.until).toISOString() : null;
+  }
+  disable(roomId: string) {
+    clearTimeout(this.serving.get(roomId)?.timer); this.serving.delete(roomId); this.ownHeads.delete(roomId); this.changed();
+  }
   private async head(roomId: string) {
-    if (!this.serving.has(roomId)) throw new Error('Local serving is disabled');
+    if (!this.retention(roomId)) throw new Error('Local serving is disabled or its retention expired');
     let head = this.ownHeads.get(roomId);
     if (!head) { head = await buildHead(this.service, roomId); this.ownHeads.set(roomId, head); }
+    if (!this.retention(roomId)) throw new Error('Seed retention expired during inventory preparation');
     return head;
   }
   private async control(peer: string, kind: RoomControl['kind'], roomId: string, policyHash: string | null,
@@ -193,7 +208,7 @@ export class RoomPeers {
         if (bytes.length !== body.sizeBytes) throw new Error('Requested size differs from artifact');
         await this.control(peer, 'ready', p.roomId, policyHash, p.requestId, body);
         await sendFrames(this.transport, peer, p.requestId, bytes, async () => {
-          if (!this.serving.has(p.roomId) || this.closed) throw new Error('Serving stopped');
+          if (!this.retention(p.roomId) || this.closed) throw new Error('Serving stopped or its retention expired');
           const current = await this.service.get(p.roomId);
           requirePublicTransfer(current, this.service.identity.keyId, record.issuer);
           if (currentPolicy(current).recordHash !== policyHash) throw new Error('Room policy changed while serving');
@@ -203,10 +218,15 @@ export class RoomPeers {
     }
   }
   async discover(roomId: string, expectedRoot?: string, signal?: AbortSignal) {
-    const results = await Promise.allSettled(this.transport.peers().slice(0, 8).map(peer =>
+    const peers = this.transport.peers().slice(0, 8);
+    const results = await Promise.allSettled(peers.map(peer =>
       this.request(peer, 'discover', roomId, null, {}, { signal })));
-    for (const result of results) if (result.status === 'rejected') this.failure('discover', result.reason, roomId);
-    const heads = [...this.heads.values()].filter(r => r.head.room.payload.id === roomId && Date.parse(r.expiresAt) > Date.now());
+    const responded = new Set<string>();
+    for (const [index, result] of results.entries()) {
+      if (result.status === 'rejected') { this.heads.delete(peers[index] + ':' + roomId); this.failure('discover', result.reason, roomId); }
+      else responded.add(peers[index]);
+    }
+    const heads = [...this.heads.values()].filter(r => responded.has(r.peer) && r.head.room.payload.id === roomId && Date.parse(r.expiresAt) > Date.now());
     if (!heads.length) throw new Error('No authorized room peers responded');
     if (expectedRoot && heads.some(r => r.head.room.recordHash !== expectedRoot)) throw new Error('Room invitation root mismatch');
     return heads;
@@ -289,7 +309,9 @@ export class RoomPeers {
     catch (error) { this.failure('acknowledge', error, receipt.recordHash); }
   }
   close() {
-    this.closed = true; this.stopListening(); this.subscription(); this.serving.clear();
+    this.closed = true; this.stopListening(); this.subscription();
+    for (const seed of this.serving.values()) clearTimeout(seed.timer);
+    this.serving.clear();
     for (const id of [...this.pending.keys()]) this.finish(id, null, new Error('Room network closed'));
     this.heads.clear(); this.ownHeads.clear(); this.sentHeads.clear(); this.changed();
   }

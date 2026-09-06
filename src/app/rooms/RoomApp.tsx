@@ -18,6 +18,7 @@ import { RoomSharing, type RoomPeerSession } from './RoomSharing';
 import { RoomJobs } from '../../rooms/jobs';
 import { RoomReview } from './RoomReview';
 import { RoomAutomation } from './RoomAutomation';
+import { RoomExperiments } from './RoomExperiments';
 import './rooms.css';
 
 const MODELS: { id: ModelId; label: string }[] = [
@@ -156,9 +157,12 @@ export function RoomApp() {
     });
   }
   const latestResults = room ? MODELS.flatMap(model => {
-    const runs = new Set(room.runs.filter(r => r.payload.model === model.id).map(r => r.recordHash));
+    const runs = new Set(room.runs.filter(r => r.payload.model === model.id && r.payload.snapshot.streamId === room.room.payload.target.streamId &&
+      !r.payload.conditioning).map(r => r.recordHash));
     const result = room.results.filter(r => runs.has(r.payload.runHash)).at(-1);
-    return result ? [{ model, result }] : [];
+    const run = room.runs.find(run => run.recordHash === result?.payload.runHash);
+    const head = room.versions.filter(version => version.payload.descriptor.id === room.room.payload.target.streamId).at(-1);
+    return result ? [{ model, result, outdated: !!head && !run?.payload.dependencies.includes(head.recordHash) }] : [];
   }) : [];
 
   return <main className="room-app">
@@ -209,9 +213,16 @@ export function RoomApp() {
           {tab === 'forecasts' && <section className="room-card"><div className="room-row"><h2>Competing forecasts</h2>
             <button className="room-primary" disabled={!!busy || !input || !service || !allowed(room, service.identity.keyId, 'contribute')} onClick={compare}>Compare forecasts</button></div>
             <label><input type="checkbox" checked={useModel} onChange={e => setUseModel(e.currentTarget.checked)} /> Include Chronos-Bolt through Doppler (37 MB on first use)</label>
+            <label>Model choice<select aria-label="Model choice" value={selection} onChange={event => {
+              const value = event.currentTarget.value;
+              if (value === 'all' || value === 'fixed' || value === 'rolling' || value === 'admitted' || value === 'analog') setSelection(value);
+            }}><option value="all">Compare every selected model</option><option value="fixed">Pinned first model · no history</option>
+              <option value="rolling">Lowest recent error · rolling control</option><option value="admitted">Lowest reviewed error</option>
+              <option value="analog">Reviewed cases with similar recent history</option></select></label>
+            {selection !== 'all' && <p className="room-muted">Selection uses up to 24 paired prospective outcomes, with at least four required. Otherwise it uses the first selected model. Each decision retains its eligible evidence and reason.</p>}
             <p className="room-muted">The same frozen series feeds each model. Intervals show the 10th–90th percentiles; they require calibration against future outcomes.</p>
             <div className="room-table-wrap"><table><thead><tr><th>Model</th><th>Next period</th><th>Median</th><th>10–90% interval</th><th>Execution</th></tr></thead><tbody>
-              {latestResults.map(({ model, result }) => <tr key={result.recordHash}><td>{model.label}</td><td>{result.payload.output.timestamps[0].slice(0, 10)}</td>
+              {latestResults.map(({ model, result, outdated }) => <tr key={result.recordHash}><td>{model.label}{outdated && <small>Earlier inputs · newer observations available</small>}</td><td>{result.payload.output.timestamps[0].slice(0, 10)}</td>
                 <td>{result.payload.output.point[0].toFixed(2)}</td><td>{result.payload.output.quantiles[0][0].toFixed(2)} to {result.payload.output.quantiles[0].at(-1)!.toFixed(2)}</td>
                 <td>{result.payload.execution} · {Math.round(result.payload.costs.durationMs)} ms</td></tr>)}</tbody></table></div>
             <details><summary>Retained runs and failures ({room.runs.length} / {room.failures.length})</summary>
@@ -241,6 +252,7 @@ export function RoomApp() {
         {room && service && executor.current && <section key="room-automation" className="room-card" hidden={tab !== 'forecasts'}><h2>Continuous updates</h2>
           <RoomAutomation key={room.room.recordHash} room={room} service={service} executor={executor.current}
             models={MODELS.filter(m => useModel || m.id !== 'chronos-bolt-tiny').map(m => m.id)} peers={peerSession?.peers} />
+          <RoomExperiments key={'experiments:' + room.room.recordHash} room={room} service={service} executor={executor.current} action={action} busy={!!busy} />
         </section>}
         {service && <RoomSharing key="room-sharing" room={room} service={service} session={peerSession} start={startPeers} action={action}
           busy={!!busy} visible={!room || tab === 'share'} />}
@@ -253,7 +265,7 @@ export function RoomApp() {
               setLicense(descriptor.rights.licenseUrl); setShareData(descriptor.rights.share); }
           }}>
             <option value="new">New room</option><option value="append">New stream in this room</option>
-            {[...new Map(room.versions.map(v => [v.payload.descriptor.id, v.payload.descriptor])).values()].map(d =>
+            {[...new Map(room.versions.map(v => [v.payload.descriptor.id, v.payload.descriptor])).values()].filter(d => d.kind === 'observation').map(d =>
               <option value={d.id} key={d.id}>Update: {d.name}</option>)}</select></label>}
           <label>Units<input required value={unit} onInput={e => setUnit(e.currentTarget.value)} /></label>
           <label>Days between observations<input type="number" required min="0.00001" step="any" value={days} onInput={e => setDays(e.currentTarget.value)} /></label>

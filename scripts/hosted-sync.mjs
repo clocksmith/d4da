@@ -24,9 +24,26 @@ export function hostedSync(root, name, sourceRoots, args = process.argv.slice(2)
   const attempt = path.join(root, 'artifacts/hosting', new Date().toISOString().replaceAll(':', '-') + '-' + name + '-' + randomUUID().slice(0, 8));
   const staging = path.join(attempt, 'candidate');
   fs.mkdirSync(staging, { recursive: true });
+  fs.writeFileSync(path.join(attempt, 'started.json'), JSON.stringify({ name, startedAt: new Date().toISOString(), command: process.argv }) + '\n', { flag: 'wx' });
+  const fail = error => {
+    if (!fs.existsSync(path.join(attempt, 'failed.json'))) fs.writeFileSync(path.join(attempt, 'failed.json'), JSON.stringify({
+      status: 'failed', completedAt: new Date().toISOString(), error: String(error?.stack ?? error) }) + '\n', { flag: 'wx' });
+  };
+  const from = args.indexOf('--from');
+  const retainedDirectory = from < 0 ? null : path.resolve(args[from + 1] ?? '');
+  let retained;
+  try {
+    if (retainedDirectory) {
+      retained = JSON.parse(fs.readFileSync(path.join(retainedDirectory, 'candidate.json'), 'utf8'));
+      if (retained.schema !== 'd4da.hosted-copy/v1' || retained.name !== name || hash(encode(retained.inputs)) !== retained.inputHash) throw new Error('Invalid retained hosted input record');
+      sourceRoots = Object.fromEntries(Object.keys(sourceRoots).map(repo => [repo, path.join(retainedDirectory, 'inputs', repo)]));
+      for (const file of retained.inputs) if (!sourceRoots[file.repo] || path.isAbsolute(file.path) || file.path.split('/').includes('..') ||
+        hash(fs.readFileSync(path.join(sourceRoots[file.repo], file.path))) !== file.hash) throw new Error('Retained source is missing or corrupt');
+    }
+  } catch (error) { fail(error); throw error; }
   const pinPath = path.join(root, 'scripts/hosting-pins', name + '.json');
   const sources = new Map();
-  const revisions = Object.entries(sourceRoots).map(([repo, directory]) => ({ repo,
+  const revisions = retained?.revisions ?? Object.entries(sourceRoots).map(([repo, directory]) => ({ repo,
     revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8' }).trim() }));
   const recipe = ['scripts/hosted-sync.mjs', 'scripts/sync-world-' + name + '.mjs', 'scripts/check-publication-hygiene.mjs']
     .map(file => ({ path: file, hash: hash(fs.readFileSync(path.join(root, file))) }));
@@ -39,6 +56,9 @@ export function hostedSync(root, name, sourceRoots, args = process.argv.slice(2)
       const previous = sources.get(key);
       if (previous && previous.hash !== file.hash) throw new Error('Source changed during copy: ' + key);
       sources.set(key, { repo, ...file });
+      const saved = path.join(attempt, 'inputs', repo, file.path);
+      fs.mkdirSync(path.dirname(saved), { recursive: true });
+      fs.copyFileSync(path.join(directory, file.path), saved);
     }
   };
   const copy = (source, destination) => {
@@ -50,6 +70,11 @@ export function hostedSync(root, name, sourceRoots, args = process.argv.slice(2)
     const inputs = [...sources.values()].sort((a, b) => (a.repo + '/' + a.path).localeCompare(b.repo + '/' + b.path));
     for (const file of inputs) if (hash(fs.readFileSync(path.join(sourceRoots[file.repo], file.path))) !== file.hash) {
       throw new Error('Source changed before acceptance: ' + file.repo + '/' + file.path);
+    }
+    for (const file of inputs) if (hash(fs.readFileSync(path.join(attempt, 'inputs', file.repo, file.path))) !== file.hash) throw new Error('Retained copy changed during custody');
+    for (const file of recipe) {
+      const target = path.join(attempt, 'recipe', file.path);
+      fs.mkdirSync(path.dirname(target), { recursive: true }); fs.copyFileSync(path.join(root, file.path), target);
     }
     // Publication transforms are part of the pinned recipe and run before output hashing.
     execFileSync(process.execPath, ['scripts/check-publication-hygiene.mjs', '--write', staging], { cwd: root, stdio: 'pipe' });
@@ -76,5 +101,5 @@ export function hostedSync(root, name, sourceRoots, args = process.argv.slice(2)
     fs.writeFileSync(path.join(attempt, 'accepted.json'), JSON.stringify({ status: 'passed', checkOnly: args.includes('--check'), inputHash: pin.inputHash, outputHash: pin.outputHash }) + '\n', { flag: 'wx' });
     console.log(JSON.stringify({ name, files: outputs.length, inputHash: pin.inputHash, outputHash: pin.outputHash, evidence: path.relative(root, attempt) }));
   };
-  return { staging, copy, finish };
+  return { staging, sourceRoots, copy, finish, fail };
 }

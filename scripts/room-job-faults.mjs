@@ -21,12 +21,23 @@ export async function installJobFaults(page) {
     const sign = async (payload, signatureDomain) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign(
       { name: 'ECDSA', hash: 'SHA-256' }, identity.privateKey, new TextEncoder().encode(canonical({ signatureDomain, payload }))))));
     const original = RTCDataChannel.prototype.send;
-    window.__roomJobFault = { mode: null, count: 0, errors: [], messages: [] };
+    window.__roomJobFault = { mode: null, count: 0, errors: [], messages: [], channels: new Set(), disconnectedAssignments: [] };
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (...args) {
+      const data = args[0], fault = window.__roomJobFault;
+      const result = post.apply(this, args);
+      if (fault.mode === 'drop-provider' && data?.kind === 'execute' && data.binding?.assignmentHash) {
+        fault.disconnectedAssignments.push(data.binding.assignmentHash);
+        for (const channel of fault.channels) channel.close();
+      }
+      return result;
+    };
     RTCDataChannel.prototype.send = function (data) {
       const fault = window.__roomJobFault;
+      fault.channels.add(this);
       let message;
       try { message = typeof data === 'string' ? JSON.parse(data) : null; } catch { /* Other transport traffic passes unchanged. */ }
-      if (!fault.mode || message?.peerControlVersion !== 'reploid_peer_control/v1' || message.type !== 'execution_result' || !message.body.receipt) {
+      if (!fault.mode || fault.mode === 'drop-provider' || message?.peerControlVersion !== 'reploid_peer_control/v1' || message.type !== 'execution_result' || !message.body.receipt) {
         return original.call(this, data);
       }
       fault.count++; fault.messages.push(message);

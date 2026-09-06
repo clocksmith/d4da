@@ -204,6 +204,7 @@ function NetworkDashboard() {
       });
     return () => {
       alive = false;
+      void db.close().catch(error => console.error('[Dashboard] Database close failed', error));
     };
   }, [db]);
 

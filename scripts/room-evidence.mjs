@@ -17,8 +17,8 @@ export async function inventory(directory, prefix = '') {
 }
 export async function sourceEvidence(root) {
   const files = [];
-  for (const name of ['src', 'apps', 'scripts', 'server', 'vendor', 'public']) files.push(...await inventory(path.join(root, name), name));
-  for (const name of ['package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.mts', 'vitest.config.mts']) {
+  for (const name of ['src', 'apps', 'scripts', 'server', 'vendor', 'public', 'tests']) files.push(...await inventory(path.join(root, name), name));
+  for (const name of ['package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.mts', 'vitest.config.mts', 'playwright.config.ts', 'eslint.config.js', 'firebase.json', '.firebaserc']) {
     const bytes = await fs.readFile(path.join(root, name)); files.push({ path: name, sizeBytes: bytes.length, hash: sha256(bytes) });
   }
   files.sort((a, b) => a.path.localeCompare(b.path));

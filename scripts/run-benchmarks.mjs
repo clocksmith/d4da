@@ -34,6 +34,7 @@ function parseArgs() {
     startServer: true,
     verbose: false,
     jsonOutput: false,
+    channel: undefined,
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -47,6 +48,8 @@ function parseArgs() {
       config.verbose = true;
     } else if (arg === '--json') {
       config.jsonOutput = true;
+    } else if (arg === '--channel' && args[i + 1]) {
+      config.channel = args[++i];
     } else if (arg === '--help' || arg === '-h') {
       console.log(`
 D4DA Benchmark CI Runner
@@ -59,6 +62,7 @@ Options:
   --no-server     Don't start preview server (assumes server is already running)
   --verbose, -v   Show all console output from the benchmark page
   --json          Output results as JSON only (for CI parsing)
+  --channel <id>  Explicit installed Chromium channel (default: pinned Playwright Chromium)
   --help, -h      Show this help message
 
 Examples:
@@ -136,8 +140,8 @@ async function startPreviewServer(verbose) {
 /**
  * Run benchmarks in headless browser
  */
-async function runBenchmarks(url, verbose) {
-  const browser = await chromium.launch({ headless: true });
+async function runBenchmarks(url, verbose, channel) {
+  const browser = await chromium.launch({ headless: true, ...(channel ? { channel } : {}) });
   const context = await browser.newContext();
   const page = await context.newPage();
 
@@ -342,7 +346,7 @@ function printResults(output, jsonOnly) {
 async function main() {
   const config = parseArgs();
   let server = null;
-  const run = await startRun(process.cwd(), 'benchmarks', process.argv, { url: config.url, timeoutMs: BENCHMARK_TIMEOUT });
+  const run = await startRun(process.cwd(), 'benchmarks', process.argv, { url: config.url, channel: config.channel ?? 'playwright-chromium', timeoutMs: BENCHMARK_TIMEOUT });
 
   try {
     // Start preview server if needed
@@ -361,7 +365,7 @@ async function main() {
       console.log(`Running benchmarks at ${config.url}...`);
     }
 
-    const output = await runBenchmarks(config.url, config.verbose);
+    const output = await runBenchmarks(config.url, config.verbose, config.channel);
 
     // Retain all logs, errors and attempted cases before reporting success or failure.
     await finishRun(run, { status: output.success && output.baselinePassed ? 'passed' : 'failed', ...output });

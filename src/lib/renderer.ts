@@ -172,11 +172,33 @@ export function drawSeriesPath2D(
 
   const yScale = height / Math.max(1e-6, paddedMax - paddedMin);
 
-  // 5. Draw Path (LOD-aware stride within visible range)
+  // Scan the requested LOD, but send only each pixel column's first, extrema,
+  // and last points to Canvas. Preserve their order so narrow spikes survive.
   const stride = Math.max(1, Math.floor(lod));
   const path = new Path2D();
   let started = false;
   let prevX: number | null = null;
+  let column = NaN;
+  let firstIndex = -1, lastIndex = -1, minIndex = -1, maxIndex = -1;
+  let firstX = 0, firstY = 0, lastX = 0, lastY = 0, minX = 0, minY = 0, maxX = 0, maxY = 0;
+  const flushColumn = () => {
+    if (firstIndex < 0) return;
+    const points = [
+      { index: firstIndex, x: firstX, y: firstY }, { index: minIndex, x: minX, y: minY },
+      { index: maxIndex, x: maxX, y: maxY }, { index: lastIndex, x: lastX, y: lastY },
+    ].sort((a, b) => a.index - b.index);
+    let previousIndex = -1;
+    for (const point of points) {
+      if (point.index === previousIndex) continue;
+      previousIndex = point.index;
+      if (!started || (prevX !== null && Math.abs(point.x - prevX) > width * 0.5)) {
+        path.moveTo(point.x, point.y);
+      } else path.lineTo(point.x, point.y);
+      started = true;
+      prevX = point.x;
+    }
+    firstIndex = -1;
+  };
 
   for (let i = startIdx; i < endIdx; i += stride) {
     const x = (timestamps[i] - tMin) * xScale - scrollOffsetPx;
@@ -189,19 +211,21 @@ export function drawSeriesPath2D(
 
     const y = height - (value - paddedMin) * yScale;
 
-    if (!started) {
-      path.moveTo(x, y);
-      started = true;
-    } else {
-      if (prevX !== null && Math.abs(x - prevX) > width * 0.5) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      flushColumn(); started = false; prevX = null; column = NaN;
+      continue;
     }
-
-    prevX = x;
+    const nextColumn = Math.floor(x);
+    if (nextColumn !== column) { flushColumn(); column = nextColumn; }
+    if (firstIndex < 0) {
+      firstIndex = minIndex = maxIndex = i;
+      firstX = minX = maxX = x; firstY = minY = maxY = y;
+    }
+    if (y < minY) { minIndex = i; minX = x; minY = y; }
+    if (y > maxY) { maxIndex = i; maxX = x; maxY = y; }
+    lastIndex = i; lastX = x; lastY = y;
   }
+  flushColumn();
 
   ctx.strokeStyle = '#00ff41';
   ctx.lineWidth = 1.5;

@@ -1,4 +1,21 @@
-import type { DataSourceDef, LicenseInfo } from '../app/main/types';
+export interface LicenseInfo {
+  type: 'cc0' | 'cc_by' | 'cc_by_sa' | 'api_tos' | 'public_domain' | 'unknown';
+  shareable: boolean;
+  url?: string;
+}
+
+export type DataSourceDef = {
+  id: string;
+  label: string;
+  provider: string;
+  params: Record<string, unknown>;
+  category?: string;
+  tags?: string[];
+  supported: boolean;
+  license?: LicenseInfo;
+  sourceUrl?: string;
+  limitations?: string[];
+};
 
 export interface SourceDescription {
     name?: string;

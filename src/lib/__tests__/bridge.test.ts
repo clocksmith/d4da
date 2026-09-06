@@ -7,6 +7,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { Table, Float64, Int64, vectorFromArray, tableFromArrays } from 'apache-arrow';
 
 import {
   extractFloat64Column,
@@ -22,6 +23,9 @@ import {
 // =============================================================================
 
 interface MockVector {
+  length: number;
+  nullCount: number;
+  get: (index: number) => number | bigint;
   data?: { values: Float64Array | BigInt64Array }[];
   toArray: () => Float64Array | BigInt64Array;
 }
@@ -38,7 +42,7 @@ function createMockTable(columns: Record<string, Float64Array | BigInt64Array | 
         return null;
       }
       return {
-        data: [{ values }],
+        data: [{ values }], length: values.length, nullCount: 0, get: i => values[i],
         toArray: () => values,
       };
     },
@@ -62,7 +66,7 @@ function createChunkedMockTable(columns: Record<string, (Float64Array | BigInt64
         offset += chunk.length;
       }
       return {
-        data: chunks.map((values) => ({ values })),
+        data: chunks.map((values) => ({ values })), length: materialized.length, nullCount: 0, get: i => materialized[i],
         toArray: () => materialized,
       };
     },
@@ -81,6 +85,18 @@ function assertArrayEqual(actual: ArrayLike<number>, expected: ArrayLike<number>
 // =============================================================================
 
 describe('Float64Array Extraction', () => {
+  it('preserves actual Arrow validity, offsets, and multiple chunks', () => {
+    const first = vectorFromArray([999, 2, null, 4, 888], new Float64()).slice(1, 4);
+    const next = vectorFromArray([5, null, 7], new Float64());
+    const table = new Table({ value: first.concat(next) });
+    expect([...extractFloat64Column(table, 'value')]).toEqual([2, NaN, 4, 5, NaN, 7]);
+    expect([...extractFloat64Column(tableFromArrays({ value: new Float64Array([1, 2, 3, 4]) }).slice(1, 3), 'value')]).toEqual([2, 3]);
+  });
+
+  it('rejects actual Arrow integers that cannot be rendered exactly', () => {
+    const table = new Table({ value: vectorFromArray([BigInt(Number.MAX_SAFE_INTEGER) + 1n], new Int64()) });
+    expect(() => extractFloat64Column(table, 'value')).toThrow('exceeds exact');
+  });
   it('extractFloat64Column returns empty array for missing column', () => {
     const table = createMockTable({ price: new Float64Array([1, 2, 3]) });
     const result = extractFloat64Column(table as any, 'nonexistent');
@@ -487,6 +503,7 @@ describe('Edge Cases and Error Handling', () => {
   it('extractFloat64Column with vector missing data property', () => {
     const table = {
       getChild: () => ({
+        length: 3, nullCount: 0,
         toArray: () => new Float64Array([1, 2, 3]),
       }),
     } as any;

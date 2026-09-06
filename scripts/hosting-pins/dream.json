@@ -14,11 +14,11 @@
   "recipe": [
     {
       "path": "scripts/hosted-sync.mjs",
-      "hash": "sha256:5aacf78f3a2112526fd2893fc4eb23738adcc28eb73cfcfba26dce1fe5f5a646"
+      "hash": "sha256:10fb9d155124497a8dd302e32deb46669467351081567d7db1a2fc62076cd852"
     },
     {
       "path": "scripts/sync-world-dream.mjs",
-      "hash": "sha256:6af0dfa911710c33afd44d5bf98ecf9cfe13fb72b40c978713b7ea023f66faf4"
+      "hash": "sha256:44523f27207808c781de097c0facf532290b3c760952ee6b22c3514d79550996"
     },
     {
       "path": "scripts/check-publication-hygiene.mjs",

@@ -16,24 +16,29 @@ export function extractFloat64Column(
   const vector = table?.getChild?.(columnName);
   if (!vector) return new Float64Array(0);
 
-  let arr: Float64Array | BigInt64Array;
-
-  if (vector.data && vector.data.length === 1) {
-    arr = vector.data[0].values as Float64Array | BigInt64Array;
-  } else {
-    arr = vector.toArray();
+  const arr = vector.toArray();
+  const hasNulls = vector.nullCount > 0;
+  if (arr instanceof Float64Array && !hasNulls) return arr.subarray(0, vector.length);
+  if (arr instanceof Float64Array) {
+    const output = arr.slice(0, vector.length);
+    for (let i = 0; i < output.length; i++) if (!vector.isValid(i)) output[i] = NaN;
+    return output;
   }
-
-  // Convert BigInt64Array to Float64Array (for BIGINT timestamp columns)
-  if (arr instanceof BigInt64Array) {
-    const float64 = new Float64Array(arr.length);
-    for (let i = 0; i < arr.length; i++) {
-      float64[i] = Number(arr[i]);
+  const output = new Float64Array(vector.length);
+  const numeric = arr instanceof BigInt64Array || arr instanceof BigUint64Array || arr instanceof Float32Array ||
+    arr instanceof Int8Array || arr instanceof Uint8Array || arr instanceof Int16Array || arr instanceof Uint16Array ||
+    arr instanceof Int32Array || arr instanceof Uint32Array;
+  const maxExact = BigInt(Number.MAX_SAFE_INTEGER), minExact = BigInt(Number.MIN_SAFE_INTEGER);
+  for (let i = 0; i < output.length; i++) {
+    const value: unknown = numeric ? (hasNulls && !vector.isValid(i) ? null : arr[i]) : vector.get(i);
+    if (value === null) { output[i] = NaN; continue; }
+    if (typeof value !== 'number' && typeof value !== 'bigint') throw new Error('Render column is not numeric: ' + columnName);
+    if (typeof value === 'bigint' && (value > maxExact || value < minExact)) {
+      throw new Error('Integer exceeds exact rendering range: ' + columnName);
     }
-    return float64;
+    output[i] = Number(value);
   }
-
-  return arr as Float64Array;
+  return output;
 }
 
 export interface TransferablePacket<T> {
@@ -95,10 +100,10 @@ export function sendQueryResult(
   };
 
   if ('postMessage' in worker) {
-    (worker as Worker).postMessage(message, [
+    (worker as Worker).postMessage(message, [...new Set([
       timestamps.buffer as ArrayBuffer,
       values.buffer as ArrayBuffer,
-    ]);
+    ])]);
   }
 }
 

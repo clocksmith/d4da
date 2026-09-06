@@ -6,29 +6,33 @@ owns dated evidence; [TODO](TODO.md) owns the six implementation gates.
 
 ## Current six-layer map
 
-Updated 2026-09-05. The original baseline and its failures remain in
+Updated 2026-09-06 UTC. The original baseline and its failures remain in
 [STATUS](STATUS.md). This map identifies ownership; qualifications and deployment
 are separate evidence.
 
 | Layer | Current owner and code | Boundary still to establish |
 | --- | --- | --- |
-| 1. Network | [Mesh adapter](../src/rooms/mesh-transport.ts), [room custody](../src/rooms/peers.ts), existing [mesh/discovery](../src/network/index.ts) | Public authorized reconstruction works in local browser tests; independent operators and broader NAT/relay conditions remain unqualified. |
-| 2. Catalog | [Room policy](../src/rooms/policy.ts), [CSV](../src/rooms/csv.ts), [model inventory](../src/rooms/model.ts), existing [catalog](../src/catalog/index.ts) | Source permission declarations are retained; original EIA release editions require separate evidence. |
+| 1. Network | [Network bootstrap](../src/network/bootstrap.ts), [mesh adapter](../src/rooms/mesh-transport.ts), [room custody](../src/rooms/peers.ts), [legacy series exchange](../src/network/series-exchange.ts) | Public reconstruction, expiring seed leases and selected ICE statistics have local checks; independent operators and broader NAT/relay conditions remain unqualified. |
+| 2. Catalog | [Source registry](../src/data/source-registry.ts), [feed catalog](../src/data/feed-catalog.ts), [fetcher dispatch](../src/data/fetchers/registry.ts), [room policy](../src/rooms/policy.ts), [model inventory](../src/rooms/model.ts) | Source permission declarations are retained; original EIA release editions require separate evidence. |
 | 3. Storage | [Room store](../src/rooms/store.ts), [versions/snapshots](../src/rooms/room.ts), [portable validation](../src/rooms/portable.ts), [DuckDB worker](../src/lib/db_internal.ts) | Signed chronology is not a trusted external clock. The legacy explorer and room store have distinct persistence contracts. |
-| 4. Execution | [Forecasts](../src/rooms/forecast.ts), [Doppler worker](../src/rooms/forecast-worker.ts), [updates](../src/rooms/updates.ts), [complete jobs](../src/rooms/jobs.ts), [reviews](../src/rooms/review.ts) | Typed forecast/scenario dependencies, admitted-history selection and causal improvement remain incomplete. |
+| 4. Execution | [Forecasts](../src/rooms/forecast.ts), [Doppler worker](../src/rooms/forecast-worker.ts), [experiments](../src/rooms/experiments.ts), [updates](../src/rooms/updates.ts), [complete jobs](../src/rooms/jobs.ts), [selection](../src/rooms/selection.ts), [reviews](../src/rooms/review.ts) | Typed subscriptions and domain selection execute; improved held-out decisions and history-based provider routing require separate evidence. |
 | 5. Transport | [Room frames](../src/rooms/peer-wire.ts), original Poolday envelopes, [Arrow bridge](../src/lib/bridge.ts), transferable worker buffers | Bounded controls and byte reconstruction are implemented; total relay/framing/energy costs are not fully measured. |
 | 6. Presentation | [RoomApp](../src/app/rooms/RoomApp.tsx), existing [explorer controller](../src/app/main/controller.ts), [renderer](../src/lib/renderer.ts), [plugins](../src/plugins/host.ts) | Four room actions work in the qualified browser. Returning external room owners remain an adoption test. |
 
-The legacy explorer now uses mandatory signed response acceptance. Its pure
-contract regressions do not yet cover every hostile case through the actual
-mesh-handler-to-storage composition. Do not transfer room-custody proof to that
-separate interface.
+The legacy explorer delegates acceptance to `series-exchange.ts`. Its composition
+regressions exercise the real mesh handler, request binding, signed-payload
+verification and accepted registry path, with a synthetic transport. Invalid
+responses do not consume a request ID before a later valid response arrives.
+This is separate evidence from physical room custody.
 
 Room temporal selection resolves immutable revisions before materializing a
 snapshot. It does not use DuckDB ASOF alignment as a substitute for acquisition
 and source-release cutoffs. Observation updates trigger new comparisons;
-explicit reviews then survive room synchronization. Reviews do not yet choose
-subsequent providers or models.
+explicit reviews then survive room synchronization. Admitted outcomes can choose
+the next model through a frozen decision in the signed run. They do not yet
+choose complete-job providers. [SPEC](SPEC.md) defines paired eligibility,
+first-numeric outcome rules, revocation, forecast-head ordering and typed input
+rights; [STATUS](STATUS.md) reports whether the mechanisms improve outcomes.
 
 ## Target flow
 
@@ -50,8 +54,9 @@ Each can fail to produce a worthwhile benefit without invalidating the others.
 
 ## Module responsibilities
 
-The current owners above implement these responsibilities except the history
-selector, which remains a target. Keep one validator for each accepted contract.
+The current owners above implement these responsibilities for the supported
+room profile. Provider-history routing remains an extension. Keep one validator
+for each accepted contract.
 
 | Responsibility | Owning layer | Inputs and outputs |
 | --- | --- | --- |
@@ -61,7 +66,7 @@ selector, which remains a target. Keep one validator for each accepted contract.
 | Custody service | Network/catalog/storage | Authorized manifest/range request -> verified artifacts and transfer evidence. |
 | Forecast runner adapter | Execution | Frozen request -> explicit support report, result, lifecycle/cost evidence. |
 | Outcome/review service | Execution | Accepted run + eligible outcome + review authority -> scored review and correction lineage. |
-| History selector adapter | Execution/network boundary | Admitted scoped records + eligible candidates -> reproducible decision and evidence references. |
+| Domain selector | Execution | Admitted scoped outcomes + matched model candidates -> reproducible decision inside the signed run. Provider routing remains separate. |
 | Room presentation | Presentation | Read-only view/subscriptions -> user actions dispatched through services. |
 
 UI code observes state and submits explicit actions. It does not concatenate SQL,
@@ -102,6 +107,25 @@ permission resolution rejects an old grant when a newer policy was already in
 force. A bound policy hash orders records sharing a millisecond timestamp;
 neither policy signatures nor claimed times establish an external clock.
 
+The legacy explorer stores DuckDB at `opfs://d4da/explorer.duckdb`. Independent
+dedicated workers acquire a Web Lock for each request, register the database and
+WAL, open the current file, execute, checkpoint, and release both handles before
+acknowledging. This permits concurrent clients and owner replacement without
+assuming SharedWorker can create DuckDB's nested worker. Statistics retain
+producer identity so simultaneous clients do not overwrite each other.
+
+Temporal ASOF requests resolve revisions and sort each side in DuckDB under that
+same ownership lock, then perform a linear ordered merge in the worker. Event
+bounds and limits apply to left output events; right predecessors before the
+window remain eligible. Arrow conversion preserves nulls, slices, chunks and
+exact integer limits. This is a different execution algorithm from the earlier
+SQL ASOF operator; retained benchmark comparisons identify both.
+
+RoomStore uses a separate IndexedDB transaction contract. A Web Lock serializes
+mutations across tabs; accepted records, artifacts and outbox entries commit
+together. Neither storage mechanism qualifies browser eviction, power loss, or
+permanent retention by itself.
+
 ## Network and collaboration
 
 Keep the existing WebRTC/discovery path behind an adapter. Add authenticated,
@@ -126,7 +150,7 @@ Imports are data until an explicit authorized execution decision is made.
 | Component | Interface permitted here | Evidence required before using it |
 | --- | --- | --- |
 | Reploid / Poolday | Narrow signed control, complete-job assignment/result/acceptance, and routing-record adapter | Pinned protocol version, signature/canonicalization conformance, lifecycle and failure composition. Existing adapter transfer is not multi-source time-series custody. |
-| Doppler | A selected forecasting model through a real signed Pack and supported execution interface | Exact model semantics, operations, host/device qualification, trust setup, reference parity, resource measurement. No such forecasting integration was established in this audit. |
+| Doppler | Pinned Chronos-Bolt tiny F32 through the signed Pack forecasting interface | Actual Chrome/WebGPU qualification and package custody are retained in STATUS. The local qualification release expires on 2026-10-05; broader hosts and a maintained second release need their own evidence. |
 | Doe | An optional GPU provider behind a qualified runner host boundary | An unchanged relevant application comparison showing material benefit and semantic/lifecycle acceptance. It is not a prerequisite for sharing. |
 | Direct data publishers | Authorized connector/file acquisition | Dataset identity, source terms, revisions, calendars, exact retained inputs, and allowed redistribution/derivatives. |
 
@@ -165,6 +189,13 @@ or convert a signature into scientific truth.
 Hosting routes and synchronization procedures are owned by
 [hosting surfaces](hosting-surfaces.md). The forecasting-room specification does
 not change those routes or deploy any service.
+
+Dream/Grid synchronization retains exact input bytes, file inventories, source
+revision and transformation recipe before accepting a copy. `--from` replays a
+retained input without a mutable neighboring checkout. Hosted distribution copies
+remain intentional route artifacts. Benchmark, Playwright and qualification
+commands retain distinct attempts with code/inputs, outcomes, errors and hashes;
+historical failures are not deduplication candidates.
 
 ## Document history
 

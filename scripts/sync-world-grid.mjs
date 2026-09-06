@@ -14,13 +14,14 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
 const worldRoot = path.resolve(repoRoot, 'sites/d4da-com');
 
-const gridSourceRoot = path.resolve(
+let gridSourceRoot = path.resolve(
   process.env.GRID_WORLD_SOURCE || path.resolve(repoRoot, '../256one/public/labs/grid'),
 );
-const plasmaSourceRoot = path.resolve(
+let plasmaSourceRoot = path.resolve(
   process.env.GRID_PLASMA_SOURCE || path.resolve(repoRoot, '../plasma'),
 );
 const sync = hostedSync(repoRoot, 'grid', { grid: gridSourceRoot, plasma: plasmaSourceRoot });
+gridSourceRoot = sync.sourceRoots.grid; plasmaSourceRoot = sync.sourceRoots.plasma;
 const gridTargetRoot = sync.staging;
 const plasmaTargetRoot = path.resolve(gridTargetRoot, 'vendor/plasma');
 
@@ -102,5 +103,5 @@ function main() {
   );
 }
 
-main();
-sync.finish();
+try { main(); sync.finish(); }
+catch (error) { sync.fail(error); throw error; }

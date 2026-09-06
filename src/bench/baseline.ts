@@ -21,7 +21,7 @@ export interface BaselineThreshold {
   /** Threshold value */
   threshold: number;
   /** Direction of comparison: 'lt' = value must be < threshold, 'gt' = value must be > threshold */
-  direction: 'lt' | 'gt';
+  direction: 'lt' | 'gt' | 'gte';
   /** Unit for display purposes */
   unit: string;
 }
@@ -50,7 +50,7 @@ export interface BaselineComparisonResult {
     passed: boolean;
     actual: number;
     threshold: number;
-    direction: 'lt' | 'gt';
+    direction: 'lt' | 'gt' | 'gte';
     unit: string;
   }[];
   /** Error message if benchmark itself failed */
@@ -81,7 +81,7 @@ export const BENCHMARK_BASELINES: BenchmarkBaseline[] = [
         description: 'Row count',
         metricKey: 'rows',
         threshold: 100000,
-        direction: 'gt', // Actually checking >= 100k, but gt with same value works
+        direction: 'gte',
         unit: 'rows',
       },
     ],
@@ -184,6 +184,8 @@ export function compareToBaseline(result: {
     if (actualDefined) {
       if (threshold.direction === 'lt') {
         passed = actual < threshold.threshold;
+      } else if (threshold.direction === 'gte') {
+        passed = actual >= threshold.threshold;
       } else {
         passed = actual > threshold.threshold;
       }
@@ -257,7 +259,7 @@ export function formatComparisonResults(comparisons: BaselineComparisonResult[])
 
     for (const tr of comp.thresholdResults) {
       const trStatus = tr.passed ? 'OK' : 'FAIL';
-      const comparison = tr.direction === 'lt' ? '<' : '>';
+      const comparison = tr.direction === 'lt' ? '<' : tr.direction === 'gte' ? '>=' : '>';
       const actualStr = Number.isNaN(tr.actual) ? 'N/A' : tr.actual.toFixed(2);
       lines.push(
         `    ${trStatus}: ${tr.description}: ${actualStr}${tr.unit} (threshold: ${comparison} ${tr.threshold}${tr.unit})`

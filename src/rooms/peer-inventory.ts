@@ -3,6 +3,7 @@ import { makeArtifact, reconstruct, validateManifest } from './artifacts';
 import { allowed, currentPolicy, rightsAllow, validatePolicies, type RoomAuthority } from './policy';
 import type { RoomService } from './room';
 import type { ChunkManifest, RoomBundle, RoomDefinition, RoomPolicy, RoomState } from './types';
+import { receiveAcquisitions } from './availability';
 
 export interface RoomHead {
   room: SignedRecord<RoomDefinition>;
@@ -17,6 +18,12 @@ export function sharedManifests(state: RoomState): ChunkManifest[] {
     ...(state.models ?? []).filter(m => rightsAllow(m.payload.rights, 'share')).flatMap(m => m.payload.files.map(f => f.manifest)),
     ...state.pooldayArtifacts ?? [],
     ...state.parentBundle ? [state.parentBundle] : []];
+}
+
+export function sharedSourceHashes(state: RoomState): Set<string> {
+  const permitted = new Set(state.versions.filter(v => rightsAllow(v.payload.descriptor.rights, 'share')).map(v => v.recordHash));
+  return new Set([...state.versions.filter(v => permitted.has(v.recordHash)).map(v => v.payload.sourceArtifactHash),
+    ...state.acquisitions.filter(a => permitted.has(a.versionHash)).map(a => a.sourceArtifactHash)].filter((hash): hash is string => !!hash));
 }
 
 export function requirePublicTransfer(state: RoomAuthority, sender: string, receiver: string): void {
@@ -42,11 +49,11 @@ export async function buildHead(service: RoomService, roomId: string): Promise<R
       if (bytes?.length === ref.sizeBytes) refs.set(ref.hash, ref);
     }
   }
-  for (const version of state.versions) if (version.payload.sourceArtifactHash && rightsAllow(version.payload.descriptor.rights, 'share')) {
-    const bytes = await service.store.getBytes(version.payload.sourceArtifactHash);
+  for (const sourceHash of sharedSourceHashes(state)) {
+    const bytes = await service.store.getBytes(sourceHash);
     if (bytes) {
       const source = await makeArtifact(bytes);
-      if (source.manifest.hash !== version.payload.sourceArtifactHash) throw new Error('Corrupt retained source');
+      if (source.manifest.hash !== sourceHash) throw new Error('Corrupt retained source');
       sources.push(source.manifest);
       for (const [hash, part] of source.artifacts) { await service.store.putBytes(hash, part); refs.set(hash, { hash, sizeBytes: part.length }); }
     }
@@ -69,9 +76,9 @@ export async function validateHead(head: RoomHead, issuer: string, receiver: str
 
 /** Serving a known chunk may reconstruct it from the exact cached artifact. */
 export async function authorizedBytes(service: RoomService, state: RoomState, head: RoomHead, hash: string): Promise<Uint8Array> {
-  const manifests = [head.manifest, ...sharedManifests(state), ...head.sources.filter(source => state.versions.some(v =>
-    v.payload.sourceArtifactHash === source.hash && rightsAllow(v.payload.descriptor.rights, 'share')))];
-  const source = state.versions.some(v => v.payload.sourceArtifactHash === hash && rightsAllow(v.payload.descriptor.rights, 'share'));
+  const sourceHashes = sharedSourceHashes(state);
+  const manifests = [head.manifest, ...sharedManifests(state), ...head.sources.filter(source => sourceHashes.has(source.hash))];
+  const source = sourceHashes.has(hash);
   const manifest = manifests.find(m => m.hash === hash || m.chunks.some(c => c.hash === hash));
   if (!source && !manifest) throw new Error('Artifact is outside the authorized room closure');
   let bytes = await service.store.getBytes(hash);
@@ -96,8 +103,7 @@ export async function mergePeerRoom(service: RoomService, incoming: RoomState): 
   if (!previous) {
     const { validatePortableState } = await import('./portable');
     await validatePortableState(incoming, service.store, true);
-    const state = { ...incoming, outbox: [], acquisitions: incoming.versions.map(v => ({ versionHash: v.recordHash,
-      committedAt: new Date().toISOString(), receiver: service.identity.keyId, via: 'peer' as const })) };
+    const state = { ...incoming, outbox: [], acquisitions: receiveAcquisitions(incoming, service.identity.keyId, 'peer') };
     await service.store.commit(state, undefined, { requireAbsent: true });
     return state;
   }
@@ -107,7 +113,6 @@ export async function mergePeerRoom(service: RoomService, incoming: RoomState): 
       if (local.policies[i].recordHash !== incoming.policies[i].recordHash) throw new Error('Room policy fork');
     }
     if (incoming.policies.length > local.policies.length) local.policies = incoming.policies;
-    const knownVersions = new Set(local.versions.map(v => v.recordHash));
     for (const field of ['versions', 'runs', 'results', 'reviews', 'models', 'experiments'] as const) {
       const records = new Map<string, SignedRecord<unknown>>((local[field] ?? []).map(r => [r.recordHash, r]));
       for (const record of incoming[field] ?? []) records.set(record.recordHash, record);
@@ -123,8 +128,7 @@ export async function mergePeerRoom(service: RoomService, incoming: RoomState): 
     }
     local.poolday = [...episodes.values()];
     local.pooldayArtifacts = [...new Map([...(local.pooldayArtifacts ?? []), ...(incoming.pooldayArtifacts ?? [])].map(m => [m.hash, m])).values()];
-    for (const version of local.versions) if (!knownVersions.has(version.recordHash)) local.acquisitions.push({
-      versionHash: version.recordHash, committedAt: new Date().toISOString(), receiver: service.identity.keyId, via: 'peer' });
+    local.acquisitions = receiveAcquisitions(incoming, service.identity.keyId, 'peer', local.acquisitions);
     const { validatePortableState } = await import('./portable');
     await validatePortableState(local, service.store, true);
     return local;

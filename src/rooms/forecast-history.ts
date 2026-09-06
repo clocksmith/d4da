@@ -7,6 +7,8 @@ import { DOPPLER_PROFILE, forecastApplication } from './model';
 import contract from './doppler-contract.json';
 import { validateReview } from './review';
 import { validateSelection } from './selection';
+import { conditionedModelHash, validateConditioning } from './experiments';
+import { requireExecutionInputs } from './execution-inputs';
 import { RUN_SCHEMA, RESULT_SCHEMA, requireInstant, type RoomState } from './types';
 import { validateForecastCosts } from '@reploid/poolday-forecast';
 import { validateJobHistory, verifyPeerResult } from './job-history';
@@ -19,12 +21,14 @@ export async function validateHistory(state: RoomState, store?: RoomStore): Prom
     hashes.add(run.recordHash);
     const payload = run.payload;
     await validateRun(payload);
+    requireExecutionInputs(state, payload, Date.parse(payload.issuedAt));
     const policyIndex = state.policies.findIndex(p => p.recordHash === payload.policyHash);
     if (policyIndex < 0 || !allowed(authorityAt(state, Date.parse(payload.issuedAt), payload.policyHash), run.issuer, 'contribute', Date.parse(payload.issuedAt)) ||
         canonicalize(payload.dependencies) !== canonicalize(payload.snapshot.versionHashes) ||
         payload.snapshot.conversion !== 'decimal-to-float64/v1' || !['room-observed', 'source-vintage'].includes(payload.snapshot.cutoffMode) ||
         !['manual', 'release'].includes(payload.updatePolicy)) throw new Error('Invalid frozen input authority/dependencies');
-    const expectedModel = payload.model === 'chronos-bolt-tiny' ? DOPPLER_PROFILE.identity.semanticRoot : await new BaselineExecutor().modelHash(payload.model);
+    const baseModel = payload.model === 'chronos-bolt-tiny' ? DOPPLER_PROFILE.identity.semanticRoot : await new BaselineExecutor().modelHash(payload.model);
+    const expectedModel = payload.conditioning ? await conditionedModelHash(baseModel) : baseModel;
     if (payload.modelHash !== expectedModel) throw new Error('Unrecognized forecast implementation');
     const versions: RoomState['versions'] = [];
     for (const hash of payload.dependencies) {
@@ -45,6 +49,7 @@ export async function validateHistory(state: RoomState, store?: RoomStore): Prom
     const run = state.runs.find(r => r.recordHash === payload.runHash);
     if (!run) throw new Error('Result without a frozen run');
     requireInstant(payload.completedAt);
+    requireExecutionInputs(state, run.payload, Date.parse(payload.completedAt));
     if (result.issuer !== run.issuer || !allowed(authorityAt(state, Date.parse(payload.completedAt), payload.policyHash),
       result.issuer, 'contribute', Date.parse(payload.completedAt))) throw new Error('Unauthorized forecast result contributor');
     if (payload.completedAt < run.payload.issuedAt || payload.acceptance !== 'accepted' ||
@@ -89,4 +94,5 @@ export async function validateHistory(state: RoomState, store?: RoomStore): Prom
     }
     if (store) await validateSelection(state, store, run.payload);
   }
+  if (store) for (const run of state.runs) await validateConditioning(state, store, run.payload);
 }

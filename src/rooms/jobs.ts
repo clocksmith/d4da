@@ -45,7 +45,7 @@ export class RoomJobs {
   private timer: ReturnType<typeof setInterval>;
 
   constructor(readonly service: RoomService, readonly transport: RoomTransport,
-    readonly peers: Pick<RoomPeers, 'metrics' | 'sync' | 'enable'>,
+    readonly peers: Pick<RoomPeers, 'metrics' | 'sync' | 'enable' | 'retention' | 'disable'>,
     private makeExecutor: () => OwnedExecutor = () => new WorkerForecastExecutor()) {
     this.stopped = transport.subscribe((peer, text) => {
       if (typeof text !== 'string' || text.length > 65536 || this.queued >= 32 || this.closed) return;
@@ -245,6 +245,7 @@ export class RoomJobs {
     const messages: PeerMessage[] = [], executions: ForecastExecution[] = [];
     let intent: ForecastIntent | null = null;
     let planned: Awaited<ReturnType<typeof assignForecastJob>> | null = null;
+    let jobRetention: string | null = null;
     const started = performance.now(), before = this.metrics.sentControlBytes + this.metrics.receivedControlBytes;
     try {
       const state = await this.service.get(roomId); requireAllowed(state, this.identity().keyId, 'contribute');
@@ -273,9 +274,14 @@ export class RoomJobs {
       planned = await assignForecastJob({ intent, adverts, expectedModel: model, assignmentAttemptId: crypto.randomUUID() });
       await this.archive(roomId, { intent, adverts, ...planned });
       if (!planned.ok) throw new Error(planned.reason);
-      await this.peers.enable(roomId);
+      if (!this.peers.retention(roomId)) {
+        jobRetention = new Date(Date.now() + Math.min(240000, policy.payload.maxJobMs + 30000)).toISOString();
+        await this.peers.enable(roomId, jobRetention);
+      }
       const frozenIntent = intent, route = planned.route;
+      let firstFailure: { reason: unknown } | undefined;
       const outcomes = await Promise.allSettled(planned.assignments.map(async assignment => {
+        try {
         const provider = providers.get(assignment.providerId);
         if (!provider) throw new Error('Selected provider disappeared');
         const receipt = await this.request(provider.peer, { assignment, intent: frozenIntent, advert: provider.advert, route }, messages, controller.signal);
@@ -284,7 +290,16 @@ export class RoomJobs {
         executions.push(execution);
         await verifyForecastReceipt({ ...execution, expectedModel: model });
         return execution;
+        } catch (reason) {
+          // Agreement needs every assigned replica. Stop the other attempts as
+          // soon as that is impossible, while still retaining their settled
+          // records below. Otherwise a lost provider waits for another peer's
+          // unrelated acquisition timeout before the requester sees failure.
+          if (!firstFailure) { firstFailure = { reason }; controller.abort(reason); }
+          throw reason;
+        }
       }));
+      if (firstFailure) throw firstFailure.reason;
       for (const outcome of outcomes) if (outcome.status === 'rejected') throw outcome.reason;
       executions.sort((a, b) => planned!.assignments.findIndex(v => v.assignmentId === a.assignment.assignmentId) - planned!.assignments.findIndex(v => v.assignmentId === b.assignment.assignmentId));
       if (controller.signal.aborted) throw new Error('Complete forecast cancelled before acceptance');
@@ -321,7 +336,10 @@ export class RoomJobs {
       try { reference = await this.archive(roomId, { intent, planned, messages, executions, failure: String(error), elapsedMs: performance.now() - started }); }
       catch (archiveError) { await this.service.recordFailure(roomId, 'peer-evidence-storage', archiveError, intent?.messageHash ?? null); }
       await this.service.recordFailure(roomId, 'peer-forecast', error, reference); throw error;
-    } finally { controller.abort(); signal?.removeEventListener('abort', cancel); this.requestController = null; this.requesting = false; this.changed(); }
+    } finally {
+      if (jobRetention && this.peers.retention(roomId) === jobRetention) this.peers.disable(roomId);
+      controller.abort(); signal?.removeEventListener('abort', cancel); this.requestController = null; this.requesting = false; this.changed();
+    }
   }
   async reproduce(roomId: string, signal?: AbortSignal) {
     const state = await this.service.get(roomId);

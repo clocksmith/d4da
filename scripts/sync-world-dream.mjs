@@ -13,10 +13,11 @@ import { hostedSync } from './hosted-sync.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
-const dreamRoot = path.resolve(repoRoot, '../dream');
-const plasmaRoot = path.resolve(process.env.DREAM_PLASMA_SOURCE || path.resolve(repoRoot, '../plasma'));
+let dreamRoot = path.resolve(repoRoot, '../dream');
+let plasmaRoot = path.resolve(process.env.DREAM_PLASMA_SOURCE || path.resolve(repoRoot, '../plasma'));
 const worldRoot = path.resolve(repoRoot, 'sites/d4da-com');
 const sync = hostedSync(repoRoot, 'dream', { dream: dreamRoot, plasma: plasmaRoot });
+dreamRoot = sync.sourceRoots.dream; plasmaRoot = sync.sourceRoots.plasma;
 const dreamTargetRoot = sync.staging;
 const plasmaTargetRoot = path.resolve(dreamTargetRoot, 'vendor/plasma');
 
@@ -252,5 +253,5 @@ function main() {
   );
 }
 
-main();
-sync.finish();
+try { main(); sync.finish(); }
+catch (error) { sync.fail(error); throw error; }

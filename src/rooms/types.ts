@@ -108,6 +108,7 @@ export interface ForecastExperiment {
   createdAt: string;
   name: string;
   outputStreamId: string;
+  targetStreamId?: string;
   model: ModelId;
   covariates: { historyStreamId: string; futureStreamId: string; kind: 'forecast' | 'scenario' }[];
   coalesceMs: number;
@@ -122,6 +123,7 @@ export interface Acquisition {
   via: 'source' | 'file' | 'peer';
   sourceArtifactHash?: string;
   sourceReleaseLabel?: string;
+  sourceAcquisition?: { receiver: string; committedAt: string; via: 'source' | 'file' | 'peer' };
 }
 
 export interface InputSnapshot {
@@ -156,8 +158,10 @@ export interface ForecastRun {
   dependencies: string[];
   selection?: ModelSelection;
   conditioning?: { schema: 'd4da.ridge-covariates/v1'; covariates: ForecastCovariate[] };
-  subscription?: { experimentHash: string; inputHeads: string[]; cascadeDepth: number };
+  subscription?: { experimentHash: string; inputHeads: string[]; cascadeDepth: number; availability: DeclaredAvailability[] };
 }
+
+export interface DeclaredAvailability { versionHash: string; committedAt: string }
 
 export interface SelectionPolicy {
   mode: 'fixed' | 'rolling' | 'admitted' | 'analog';
@@ -173,6 +177,8 @@ export interface ModelSelection {
   chosen: ModelId;
   cases: string[];
   historyHashes: string[];
+  availableRecords: { runs: string[]; results: string[]; reviews: string[] };
+  availability: DeclaredAvailability[];
   reason: string;
   decisionHash: string;
 }

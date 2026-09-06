@@ -191,6 +191,17 @@ export class RoomService {
       requireAllowed(state, this.identity.keyId, 'contribute');
       validateDescriptor(descriptor);
       const previousVersions = state.versions.filter(v => v.payload.descriptor.id === descriptor.id);
+      if (options.lineage?.kind === 'forecast') {
+        const resultHash = options.lineage.resultHash;
+        const existing = previousVersions.find(version => version.payload.lineage?.kind === 'forecast' && version.payload.lineage.resultHash === resultHash);
+        if (existing) {
+          if (canonicalize(existing.payload.descriptor) !== canonicalize(descriptor) || canonicalize(existing.payload.lineage) !== canonicalize(options.lineage)) {
+            throw new Error('An existing forecast publication cannot change its descriptor or lineage');
+          }
+          await (await import('./typed-streams')).validateTypedVersion(state, existing, rows.map(row => ({ ...row, id: '', supersedes: null })), this.store);
+          return existing;
+        }
+      }
       const previous = previousVersions.at(-1);
       const latest = new Map<string, ObservationRevision>();
       for (const version of previousVersions) for (const row of await readVersionRows(version, this.store)) latest.set(row.eventTime, row);
@@ -201,7 +212,10 @@ export class RoomService {
         // does not replace the original availability evidence for the same row.
         if (descriptor.kind === 'observation' && old && old.value === row.value && old.quality === row.quality && (!options.correctReleaseMetadata ||
             (old.sourceRelease === row.sourceRelease && old.releasePrecision === row.releasePrecision))) continue;
-        const payload = { ...row, supersedes: old?.id ?? null };
+        // Callers may pass a retained row object. Identity and supersession are
+        // owned here, and must never be included twice in the new digest.
+        const payload = { eventTime: row.eventTime, value: row.value, quality: row.quality,
+          sourceRelease: row.sourceRelease, releasePrecision: row.releasePrecision, supersedes: old?.id ?? null };
         const revision = { ...payload, id: await digestRecord({ streamId: descriptor.id, ...payload }) };
         revisions.push(revision);
         latest.set(row.eventTime, revision);
@@ -239,16 +253,22 @@ export class RoomService {
     const pinned = structuredClone(record);
     return this.mutate(id, async state => {
       requireAllowed(state, this.identity.keyId, 'read');
-      if (state.versions.some(v => v.recordHash === pinned.recordHash)) return;
+      const known = state.versions.some(v => v.recordHash === pinned.recordHash);
       await validateVersion(state, pinned);
       if (!rightsAllow(pinned.payload.descriptor.rights, 'share')) throw new Error('Data is not shareable');
       const rows = await readVersionRows(pinned, this.store);
-      const prior = state.versions.filter(v => v.payload.descriptor.id === pinned.payload.descriptor.id);
+      await (await import('./typed-streams')).validateTypedVersion(state, pinned, rows, this.store);
+      const prior = state.versions.filter(v => v.payload.descriptor.id === pinned.payload.descriptor.id && v.payload.sequence < pinned.payload.sequence);
       const latest = new Map<string, ObservationRevision>();
       for (const version of prior) for (const row of await readVersionRows(version, this.store)) latest.set(row.eventTime, row);
       for (const row of rows) {
         if (row.supersedes !== (latest.get(row.eventTime)?.id ?? null)) throw new Error('Revision lineage mismatch');
         latest.set(row.eventTime, row);
+      }
+      if (known) {
+        if (!state.acquisitions.some(a => a.versionHash === pinned.recordHash)) state.acquisitions.push({
+          versionHash: pinned.recordHash, committedAt: utcNow(), receiver: this.identity.keyId, via: 'peer' });
+        return;
       }
       state.versions.push(pinned);
       state.acquisitions.push({ versionHash: pinned.recordHash, committedAt: utcNow(), receiver: this.identity.keyId, via: 'peer' });
@@ -291,9 +311,9 @@ export class RoomService {
     for (const [hash, bytes] of artifacts) await staging.putBytes(hash, bytes);
     const { validatePortableState } = await import('./portable');
     await validatePortableState(state, staging, bundle.completeness === 'full');
-    const accepted: RoomState = { ...state, acquisitions: bundle.completeness === 'metadata-only' ? [] : state.versions.map(version => ({
-      versionHash: version.recordHash, committedAt: utcNow(), receiver: this.identity.keyId, via: 'file' as const,
-    })), outbox: [] };
+    const { receiveAcquisitions } = await import('./availability');
+    const accepted: RoomState = { ...state, acquisitions: bundle.completeness === 'metadata-only' ? [] :
+      receiveAcquisitions(state, this.identity.keyId, 'file'), outbox: [] };
     await this.store.commit(accepted, artifacts, { requireAbsent: true });
     for (const listener of this.listeners) listener(structuredClone(accepted));
     return accepted;

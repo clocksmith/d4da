@@ -39,7 +39,7 @@ export function NetworkPanel() {
   useEffect(() => {
     let alive = true;
     db.init().then(() => { if (alive) setDbReady(true); }).catch(() => {});
-    return () => { alive = false; };
+    return () => { alive = false; void db.close().catch(error => console.error('[NetworkPanel] Database close failed', error)); };
   }, [db]);
 
   const refreshKey = stats?.timestamp ?? 0;

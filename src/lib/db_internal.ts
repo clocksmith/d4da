@@ -5,6 +5,7 @@
  */
 import * as duckdb from '@duckdb/duckdb-wasm';
 import * as arrow from 'apache-arrow';
+import { extractFloat64Column } from './bridge';
 import { BiTemporalPoint, type SeriesQueryOptions } from './types';
 import type { Hash } from '../catalog/types';
 import type { ContentIndex, ContentStats } from './db';
@@ -70,16 +71,14 @@ export class DatabaseInternal {
   private db: duckdb.AsyncDuckDB | null = null;
   private conn: duckdb.AsyncDuckDBConnection | null = null;
   private isReady = false;
+  private schemaReady = false;
 
-  private stmts: {
-    querySeries?: duckdb.AsyncPreparedStatement;
-    asofJoin?: duckdb.AsyncPreparedStatement;
-    clearSeries?: duckdb.AsyncPreparedStatement;
-  } = {};
+  lastRequestTiming = { acquireMs: 0, openMs: 0, actionMs: 0, checkpointMs: 0, releaseMs: 0 };
 
   async init(): Promise<void> {
     if (this.isReady) return;
-
+    if (!navigator.storage?.getDirectory || !navigator.locks) throw new Error('Persistent DuckDB requires OPFS and Web Locks on this host');
+    try {
     // Use local bundles instead of CDN for offline-first architecture
     const MANUAL_BUNDLES: duckdb.DuckDBBundles = {
       mvp: {
@@ -98,11 +97,11 @@ export class DatabaseInternal {
     this.db = new duckdb.AsyncDuckDB(logger, worker);
     await this.db.instantiate(bundle.mainModule, bundle.pthreadWorker);
 
-    // Database persists to IndexedDB by default in DuckDB-Wasm 1.28+
-    this.conn = await this.db.connect();
-    await this.createSchema();
-    await this.prepareStatements();
     this.isReady = true;
+    } catch (error) {
+      await this.close();
+      throw error;
+    }
   }
 
   private async createSchema(): Promise<void> {
@@ -155,9 +154,19 @@ export class DatabaseInternal {
     `);
 
     // Network stats tables for dashboard persistence
+    const columns = (await this.conn.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'network_stats' AND table_schema = 'main'"))
+      .toArray().map(row => row.column_name);
+    const migrateStats = columns.length > 0 && !columns.includes('producer_id');
+    await this.conn.query('BEGIN TRANSACTION');
+    try {
+    if (migrateStats) {
+      await this.conn.query('DROP INDEX IF EXISTS idx_network_stats_time');
+      await this.conn.query('ALTER TABLE network_stats RENAME TO network_stats_previous');
+    }
     await this.conn.query(`
       CREATE TABLE IF NOT EXISTS network_stats (
-        timestamp BIGINT PRIMARY KEY,
+        timestamp BIGINT,
+        producer_id VARCHAR,
         peers_total INTEGER,
         peers_active INTEGER,
         peers_connected INTEGER,
@@ -174,9 +183,17 @@ export class DatabaseInternal {
         storage_items INTEGER,
         storage_bytes BIGINT,
         receipts_total INTEGER,
-        receipts_settled INTEGER
+        receipts_settled INTEGER,
+        PRIMARY KEY (timestamp, producer_id)
       );
     `);
+
+    if (migrateStats) {
+      await this.conn.query("INSERT INTO network_stats SELECT timestamp, 'legacy', * EXCLUDE(timestamp) FROM network_stats_previous");
+      await this.conn.query('DROP TABLE network_stats_previous');
+    }
+    await this.conn.query('COMMIT');
+    } catch (error) { await this.conn.query('ROLLBACK'); throw error; }
 
     await this.conn.query(`
       CREATE INDEX IF NOT EXISTS idx_network_stats_time
@@ -222,32 +239,6 @@ export class DatabaseInternal {
     await this.conn.query(`
       CREATE INDEX IF NOT EXISTS idx_transfer_log_time
       ON transfer_log(timestamp);
-    `);
-  }
-
-  private async prepareStatements(): Promise<void> {
-    if (!this.conn) return;
-    this.stmts.querySeries = await this.conn.prepare(`
-      SELECT t_event, value
-      FROM points
-      WHERE series_id = ?
-      ORDER BY t_event ASC;
-    `);
-    this.stmts.asofJoin = await this.conn.prepare(`
-      SELECT
-        l.t_event,
-        l.value AS left_val,
-        r.value AS right_val
-      FROM points l
-      ASOF JOIN points r
-      ON l.t_event >= r.t_event
-      AND r.series_id = ?
-      WHERE l.series_id = ?
-      ORDER BY l.t_event ASC;
-    `);
-    this.stmts.clearSeries = await this.conn.prepare(`
-      DELETE FROM points
-      WHERE series_id = ?;
     `);
   }
 
@@ -399,8 +390,7 @@ export class DatabaseInternal {
   }
 
   async clearSeries(seriesId: string): Promise<void> {
-    if (!this.stmts.clearSeries) throw new Error('DB not initialized');
-    await this.stmts.clearSeries.query(seriesId);
+    await this.executeQuery('DELETE FROM points WHERE series_id = ?', [seriesId]);
   }
 
   async runAsofJoin(leftId: string, rightId: string, options?: SeriesQueryOptions): Promise<arrow.Table> {
@@ -408,21 +398,51 @@ export class DatabaseInternal {
     const clock = options?.cutoffMode === 'source-vintage' ? 'source_release' : 't_ingest';
     const cutoff = options?.knowledgeCutoff;
     if (cutoff !== undefined && !Number.isSafeInteger(cutoff)) throw new Error('Invalid knowledge cutoff');
-    const sql = `WITH ranked AS (
-      SELECT *, ROW_NUMBER() OVER (PARTITION BY series_id, t_event
-        ORDER BY ${clock} DESC, t_ingest DESC) AS revision_rank FROM points
-      WHERE series_id IN (?, ?)
+    for (const bound of [options?.start, options?.end]) if (bound !== undefined && !Number.isSafeInteger(bound)) throw new Error('Invalid event-time bound');
+    if (options?.limit !== undefined && (!Number.isSafeInteger(options.limit) || options.limit < 0)) throw new Error('Invalid row limit');
+    // With one acquisition instant per series, the existing (series,event,ingest)
+    // primary key proves that no event has multiple revisions. No extra cache or
+    // projection is needed, and arbitrary SQL writes cannot stale this proof.
+    const clocks = await this.executeQuery(`SELECT MIN(t_ingest) AS first_ingest, MAX(t_ingest) AS last_ingest
+      FROM points WHERE series_id IN (?, ?) GROUP BY series_id`, [leftId, rightId]);
+    const singleRevision = clocks.toArray().every(row => row.first_ingest === row.last_ingest);
+    const revisionKey = clock === 't_ingest' ? 't_ingest' : 'struct_pack(clock := source_release, ingest := t_ingest)';
+    // Fold revisions per side, avoiding a repeated string key and a two-field
+    // comparison when the acquisition clock is already the unique revision key.
+    const revision = 'struct_pack(value := value, retracted := COALESCE(retracted, FALSE))';
+    const selected = `SELECT t_event,
+        ${singleRevision ? 'value, COALESCE(retracted, FALSE) AS retracted' : `arg_max(${revision}, ${revisionKey}) AS revision`} FROM points
+      WHERE series_id = ?
       ${options?.cutoffMode === 'source-vintage' ? 'AND source_release IS NOT NULL' : ''}
       ${cutoff !== undefined ? `AND ${clock} <= ?` : ''}
-    ), selected AS (SELECT * FROM ranked WHERE revision_rank = 1 AND NOT COALESCE(retracted, FALSE))
-    SELECT l.t_event, l.value AS left_val, r.value AS right_val
-    FROM (SELECT * FROM selected WHERE series_id = ?) l
-    ASOF LEFT JOIN (SELECT * FROM selected WHERE series_id = ?) r
-    ON l.t_event >= r.t_event ORDER BY l.t_event`;
-    const params: (string | number)[] = [leftId, rightId];
-    if (cutoff !== undefined) params.push(cutoff);
-    params.push(leftId, rightId);
-    return this.executeQuery(sql, params);
+      ${singleRevision ? '' : 'GROUP BY t_event'}`;
+    const read = async (id: string, left: boolean) => {
+      let sql = `SELECT t_event, ${singleRevision ? 'value' : 'revision.value'} AS value FROM (${selected}) WHERE NOT ${singleRevision ? 'retracted' : 'revision.retracted'}`;
+      const params: (string | number)[] = [id];
+      if (cutoff !== undefined) params.push(cutoff);
+      // Bounds constrain output events, not the right-side predecessor needed
+      // at the beginning of that window.
+      if (left && options?.start !== undefined) { sql += ' AND t_event >= ?'; params.push(options.start); }
+      if (left && options?.end !== undefined) { sql += ' AND t_event <= ?'; params.push(options.end); }
+      sql += ' ORDER BY t_event';
+      if (left && options?.limit !== undefined) { sql += ' LIMIT ?'; params.push(options.limit); }
+      return this.executeQuery(sql, params);
+    };
+    const left = await read(leftId, true), right = await read(rightId, false);
+    const leftTime = left.getChild('t_event')!, rightTime = right.getChild('t_event')!;
+    const leftTimes = leftTime.toArray(), rightTimes = rightTime.toArray();
+    if (!(leftTimes instanceof BigInt64Array) || !(rightTimes instanceof BigInt64Array)) throw new Error('ASOF requires signed 64-bit event times');
+    const rightValues = extractFloat64Column(right, 'value');
+    const aligned = new Float64Array(left.numRows);
+    // Both revision-resolved inputs come from DuckDB under the same database
+    // ownership lock. A linear ordered merge avoids the SQL ASOF operator's
+    // additional sorting/materialization while preserving exact integer times.
+    let cursor = -1;
+    for (let i = 0; i < leftTimes.length; i++) {
+      while (cursor + 1 < rightTimes.length && rightTimes[cursor + 1] <= leftTimes[i]) cursor++;
+      aligned[i] = cursor < 0 ? NaN : rightValues[cursor];
+    }
+    return new arrow.Table({ t_event: leftTime, left_val: left.getChild('value')!, right_val: arrow.makeVector(aligned) });
   }
 
   async executeQuery(sql: string, params: unknown[] = []): Promise<arrow.Table> {
@@ -439,6 +459,47 @@ export class DatabaseInternal {
   async flush(): Promise<void> {
     if (!this.conn) return;
     await this.conn.query('CHECKPOINT');
+    await this.db?.flushFiles();
+  }
+
+  /** Each RPC sees current durable state. The database and WAL have one owner until both handles close. */
+  async withDatabase<T>(action: () => Promise<T>): Promise<T> {
+    const start = performance.now();
+    await this.init();
+    return await navigator.locks.request('d4da-explorer-opfs-v1', async () => {
+      if (!this.db) throw new Error('Database engine is closed');
+      let phase = performance.now();
+      this.lastRequestTiming = { acquireMs: phase - start, openMs: 0, actionMs: 0, checkpointMs: 0, releaseMs: 0 };
+      try {
+        const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle('d4da', { create: true });
+        // Explicitly register the empty WAL too. The installed DuckDB implicit
+        // OPFS preparation leaves an unused empty-WAL handle outside dropFiles.
+        for (const name of ['explorer.duckdb', 'explorer.duckdb.wal']) {
+          const file = await directory.getFileHandle(name, { create: true });
+          await this.db.registerFileHandle('opfs://d4da/' + name, file, duckdb.DuckDBDataProtocol.BROWSER_FSACCESS, true);
+        }
+        await this.db.open({ path: 'opfs://d4da/explorer.duckdb', accessMode: duckdb.DuckDBAccessMode.READ_WRITE });
+        this.conn = await this.db.connect();
+        if (!this.schemaReady) { await this.createSchema(); this.schemaReady = true; }
+        this.lastRequestTiming.openMs = performance.now() - phase; phase = performance.now();
+        const result = await action();
+        this.lastRequestTiming.actionMs = performance.now() - phase; phase = performance.now();
+        await this.flush();
+        this.lastRequestTiming.checkpointMs = performance.now() - phase;
+        return result;
+      } finally {
+        phase = performance.now();
+        try {
+          await this.conn?.close();
+          await this.db.reset();
+          await this.db.dropFiles();
+        } finally { this.conn = null; this.lastRequestTiming.releaseMs = performance.now() - phase; }
+      }
+    });
+  }
+
+  async close(): Promise<void> {
+    await this.db?.terminate(); this.db = null; this.isReady = false;
   }
 
   /**
@@ -634,16 +695,17 @@ export class DatabaseInternal {
 
     const stmt = await this.conn.prepare(`
       INSERT OR REPLACE INTO network_stats (
-        timestamp, peers_total, peers_active, peers_connected,
+        timestamp, producer_id, peers_total, peers_active, peers_connected,
         dht_routing_size, dht_content_hashes, dht_providers,
         mesh_direct, mesh_known, mesh_relayed,
         transfer_requests, transfer_success, transfer_failed, transfer_bytes,
         storage_items, storage_bytes, receipts_total, receipts_settled
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
     `);
 
-    await stmt.query(
+    try { await stmt.query(
       stats.timestamp,
+      stats.producerId ?? 'legacy',
       stats.peers.total,
       stats.peers.active,
       stats.peers.connected,
@@ -661,7 +723,7 @@ export class DatabaseInternal {
       stats.storage.bytes,
       stats.receipts.total,
       stats.receipts.settled
-    );
+    ); } finally { await stmt.close(); }
   }
 
   /**
@@ -682,6 +744,7 @@ export class DatabaseInternal {
 
     return rows.map(row => ({
       timestamp: Number(row.timestamp),
+      producerId: String(row.producer_id),
       peers: {
         total: Number(row.peers_total),
         active: Number(row.peers_active),
@@ -823,6 +886,7 @@ export class DatabaseInternal {
     const row = rows[0];
     return {
       timestamp: Number(row.timestamp),
+      producerId: String(row.producer_id),
       peers: {
         total: Number(row.peers_total),
         active: Number(row.peers_active),
@@ -895,6 +959,7 @@ export class DatabaseInternal {
 
 export interface NetworkStatsSnapshot {
   timestamp: number;
+  producerId?: string;
   peers: { total: number; active: number; connected: number };
   dht: { routingSize: number; contentHashes: number; providers: number };
   mesh: { direct: number; known: number; relayed: number };

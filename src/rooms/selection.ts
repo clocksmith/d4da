@@ -1,7 +1,8 @@
 import { canonicalize, digestRecord } from '../lib/signed-record';
 import { authorityAt, currentPolicy } from './policy';
 import { admittedReviews } from './review';
-import { readVersionRows } from './room';
+import { firstRetainedOutcomes, prospectiveOutcome, type RetainedOutcome } from './outcomes';
+import { freezeAvailability, withDeclaredAvailability } from './availability';
 import type { RoomStore } from './store';
 import type { ForecastRun, InputSnapshot, ModelId, ModelSelection, RoomState, SelectionPolicy } from './types';
 
@@ -26,22 +27,27 @@ export async function selectForecastModel(state: RoomState, store: RoomStore, in
     throw new Error('Invalid model selection policy/candidate set');
   }
   const cutoff = input.cutoff;
-  const policyHash = currentPolicy(authorityAt(state, Date.parse(cutoff))).recordHash;
+  // A reproducible bounded history is preferable to silently truncating a comparison.
+  if (state.runs.length > 4096 || state.results.length > 8192 || state.reviews.length > 16384) {
+    throw new Error('Selection history exceeds its declared evaluation budget');
+  }
+  const policyHash = currentPolicy(state).recordHash;
+  const availability = freezeAvailability(state, cutoff);
+  const availableVersions = new Set(availability.map(a => a.versionHash));
+  const availableRecords = { runs: state.runs.filter(r => r.payload.issuedAt < cutoff).map(r => r.recordHash).sort(),
+    results: state.results.filter(r => r.payload.completedAt < cutoff).map(r => r.recordHash).sort(),
+    reviews: state.reviews.filter(r => r.payload.reviewedAt < cutoff).map(r => r.recordHash).sort() };
   const byModel = new Map(candidates.map(candidate => [candidate.model, new Map<string, Sample>()]));
   const candidateHashes = new Set(candidates.map(candidate => candidate.modelHash));
-  const reviews = admittedReviews(state, cutoff).filter(review => review.payload.evaluation === policy.evaluation && review.payload.outcomeRuleConfirmed);
+  const reviews = new Map(admittedReviews(state, cutoff).filter(review => review.payload.evaluation === policy.evaluation &&
+    review.payload.outcomeRuleConfirmed && availableVersions.has(review.payload.outcomeVersion))
+    .map(review => [review.payload.resultHash + ':' + review.payload.scope.horizon, review]));
   // Rolling selection sees available outcomes without the review mechanism. Its
   // window, candidate set and paired-case requirement match the admitted selector.
-  const outcomes = new Map<string, { value: number; hash: string; publishedAt: string; revision: string }>();
-  if (policy.mode === 'rolling') for (const version of state.versions) {
-    if (version.payload.descriptor.id !== input.streamId || version.payload.descriptor.kind !== 'observation' || version.payload.publishedAt >= cutoff) continue;
-    for (const row of await readVersionRows(version, store)) {
-      if (row.eventTime >= cutoff || row.value === null || outcomes.has(row.eventTime)) continue;
-      outcomes.set(row.eventTime, { value: Number(row.value), hash: version.recordHash, revision: row.id, publishedAt: version.payload.publishedAt });
-    }
-  }
+  const outcomes = policy.mode === 'rolling' ? await firstRetainedOutcomes(state, store, input.streamId, cutoff, availableVersions) : new Map<string, RetainedOutcome>();
+  const runs = new Map(state.runs.map(run => [run.recordHash, run]));
   if (policy.mode !== 'fixed') for (const result of [...state.results].sort((a, b) => a.recordHash.localeCompare(b.recordHash))) {
-    const run = state.runs.find(run => run.recordHash === result.payload.runHash);
+    const run = runs.get(result.payload.runHash);
     if (!run || run.payload.snapshot.streamId !== input.streamId || run.payload.snapshot.unit !== input.unit ||
         run.payload.snapshot.cutoff >= cutoff || result.payload.completedAt >= cutoff || !candidateHashes.has(run.payload.modelHash)) continue;
     const samples = byModel.get(run.payload.model);
@@ -49,13 +55,13 @@ export async function selectForecastModel(state: RoomState, store: RoomStore, in
     for (let lead = 0; lead < run.payload.horizon; lead++) {
       const period = result.payload.output.timestamps[lead];
       if (period >= cutoff) continue;
-      const review = reviews.find(review => review.payload.resultHash === result.recordHash && review.payload.scope.horizon === lead + 1);
+      const review = reviews.get(result.recordHash + ':' + (lead + 1));
       const outcome = outcomes.get(period);
       let error: number, hashes: string[];
       if (policy.mode === 'rolling') {
-        if (!outcome || (policy.evaluation === 'prospective' && result.payload.completedAt >= outcome.publishedAt)) continue;
-        error = Math.abs(outcome.value - result.payload.output.point[lead]);
-        hashes = [run.recordHash, result.recordHash, outcome.hash, outcome.revision];
+        if (!outcome || (policy.evaluation === 'prospective' && !prospectiveOutcome(outcome, result.payload.completedAt, run.payload.snapshot.cutoff))) continue;
+        error = Math.abs(Number(outcome.row.value) - result.payload.output.point[lead]);
+        hashes = [run.recordHash, result.recordHash, outcome.versionHash, outcome.row.id];
       } else {
         if (!review) continue;
         error = review.payload.mae;
@@ -64,7 +70,7 @@ export async function selectForecastModel(state: RoomState, store: RoomStore, in
       // Replicas/local reproduction cannot multiply a scored information set.
       const key = run.payload.snapshotHash + ':' + period + ':' + (lead + 1);
       if (!samples.has(key)) samples.set(key, { key, period, origin: run.payload.snapshot.timestamps.at(-1)!,
-        outcomeRevision: policy.mode === 'rolling' ? outcome!.revision : review!.payload.outcomeRevision,
+        outcomeRevision: policy.mode === 'rolling' ? outcome!.row.id : review!.payload.outcomeRevision,
         error, hashes, context: run.payload.snapshot.values });
     }
   }
@@ -84,6 +90,7 @@ export async function selectForecastModel(state: RoomState, store: RoomStore, in
   const payload = { schema: 'd4da.model-selection/v1' as const, policy, cutoff, policyHash, candidates: scored,
     chosen, cases: cases.map(sample => sample.key), historyHashes: [...new Set(cases.flatMap(sample =>
       candidates.flatMap(candidate => byModel.get(candidate.model)!.get(sample.key)!.hashes)))].sort(),
+    availability, availableRecords,
     reason: policy.mode === 'fixed' ? 'Pinned no-history choice' : enough ? 'Lowest paired-window MAE; ties follow the pinned candidate order'
       : 'Fewer than four comparable completed periods; pinned no-history choice' };
   return { ...payload, decisionHash: await digestRecord(payload) };
@@ -91,7 +98,15 @@ export async function selectForecastModel(state: RoomState, store: RoomStore, in
 
 export async function validateSelection(state: RoomState, store: RoomStore, run: ForecastRun) {
   if (!run.selection) return;
-  const expected = await selectForecastModel(state, store, run.snapshot,
+  const declared = run.selection.availableRecords;
+  const historical = withDeclaredAvailability({ ...state, ...authorityAt(state, Date.parse(run.issuedAt), run.selection.policyHash) },
+    run.selection.availability, run.snapshot.cutoff);
+  for (const field of ['runs', 'results', 'reviews'] as const) {
+    if (!Array.isArray(declared[field]) || new Set(declared[field]).size !== declared[field].length ||
+        declared[field].some(hash => !state[field].some(record => record.recordHash === hash))) throw new Error('Missing frozen selection history closure');
+    Object.assign(historical, { [field]: state[field].filter(record => declared[field].includes(record.recordHash)) });
+  }
+  const expected = await selectForecastModel(historical, store, run.snapshot,
     run.selection.candidates.map(({ model, modelHash }) => ({ model, modelHash })), run.selection.policy);
   if (canonicalize(expected) !== canonicalize(run.selection) || expected.chosen !== run.model ||
       expected.candidates.find(candidate => candidate.model === run.model)?.modelHash !== run.modelHash) {

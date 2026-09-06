@@ -3,6 +3,7 @@ import { allowed, authorityAt, currentPolicy, requireAllowed } from './policy';
 import { readVersionRows, RoomService, utcNow } from './room';
 import type { RoomStore } from './store';
 import { REVIEW_SCHEMA, requireInstant, type ForecastReview, type RoomState } from './types';
+import { firstRetainedOutcomes, prospectiveOutcome } from './outcomes';
 
 export function forecastScore(actual: number, point: number, quantiles: number[], levels: number[]) {
   if (![actual, point, ...quantiles].every(Number.isFinite) || quantiles.length !== levels.length) throw new Error('Invalid score inputs');
@@ -43,11 +44,17 @@ export async function validateReview(state: RoomState, record: SignedRecord<Fore
     const row = (await readVersionRows(version, store)).find(r => r.id === review.outcomeRevision);
     const index = review.scope.horizon - 1;
     if (!row || row.value === null || row.eventTime !== result.payload.output.timestamps[index]) throw new Error('Wrong outcome revision/period');
+    if (review.decision === 'admitted') {
+      const original = (await firstRetainedOutcomes(state, store, review.scope.streamId, review.reviewedAt)).get(row.eventTime);
+      if (!original || original.versionHash !== version.recordHash || original.row.id !== row.id) {
+        throw new Error('Admission must use the first retained outcome; a later revision cannot replace the scoring rule');
+      }
+    }
     const score = forecastScore(Number(row.value), result.payload.output.point[index], result.payload.output.quantiles[index], run.payload.quantiles);
     if (canonicalize(score) !== canonicalize({ actual: review.actual, mae: review.mae, pinball: review.pinball,
       covered: review.covered, intervalWidth: review.intervalWidth })) throw new Error('Review metrics do not follow from its retained outcome');
-    if (review.evaluation === 'prospective' && (result.payload.completedAt >= version.payload.publishedAt ||
-        run.payload.snapshot.cutoff >= row.eventTime || (row.sourceRelease !== null && row.sourceRelease <= result.payload.completedAt))) {
+    if (review.evaluation === 'prospective' && !prospectiveOutcome({ row, versionHash: version.recordHash,
+      publishedAt: version.payload.publishedAt }, result.payload.completedAt, run.payload.snapshot.cutoff)) {
       throw new Error('Outcome was available before the claimed prospective result');
     }
   }

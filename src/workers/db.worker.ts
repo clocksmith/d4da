@@ -3,26 +3,34 @@
  * Phase 1 Critical #3: Non-blocking queries
  */
 import { DatabaseInternal } from '../lib/db_internal';
-import { extractRenderFrame } from '../lib/bridge';
+import { extractFloat64Column, extractRenderFrame } from '../lib/bridge';
 
 const db = new DatabaseInternal();
-let initialized = false;
+const instance = crypto.randomUUID();
+let queue = Promise.resolve();
 
 // Helper for sending responses with zero-copy transfers
-const reply = (id: string, type: string, payload: any = {}, transfer: Transferable[] = []) => {
-  self.postMessage({ id, type, ...payload }, transfer as any);
-};
-
-self.onmessage = async (e: MessageEvent) => {
-  const { id, type, payload } = e.data;
+async function handle(e: MessageEvent) {
+  let response: { message: Record<string, unknown>; transfer: Transferable[] } | undefined;
+  const reply = (id: string, type: string, payload: Record<string, unknown> = {}, transfer: Transferable[] = []) => {
+    // Arrow columns may be views into the same IPC buffer, particularly small
+    // query results. Transfer each backing buffer exactly once.
+    response = { message: { id, type, ...payload }, transfer: [...new Set(transfer)] };
+  };
+  const data = e.data;
+  if (!data || typeof data.id !== 'string' || typeof data.type !== 'string' || !data.payload || typeof data.payload !== 'object') {
+    self.postMessage({ type: 'error', id: data?.id, error: 'Invalid database request envelope' }); return;
+  }
+  const { id, type, payload } = data;
 
   try {
+    if (type === 'detach') { await db.close(); self.postMessage({ id, type: 'detached' }); self.close(); return; }
+    await db.withDatabase(async () => {
     switch (type) {
+      case 'owner_info':
+        reply(id, 'owner_info', { instance, storage: 'opfs://d4da/explorer.duckdb', clients: 1, access: 'exclusive-request-lock' });
+        break;
       case 'init':
-        if (!initialized) {
-          await db.init();
-          initialized = true;
-        }
         reply(id, 'init_complete');
         break;
 
@@ -51,11 +59,13 @@ self.onmessage = async (e: MessageEvent) => {
         break;
 
       case 'asof_join': {
+        const start = performance.now();
         const table = await db.runAsofJoin(payload.leftId, payload.rightId, payload.options);
+        const queryMs = performance.now() - start;
         // Extract both left and right values
         const { t, v } = extractRenderFrame(table, 't_event', 'left_val');
-        const rightVals = extractRenderFrame(table, 't_event', 'right_val').v;
-        reply(id, 'asof_result', { timestamps: t, leftVals: v, rightVals }, [
+        const rightVals = extractFloat64Column(table, 'right_val');
+        reply(id, 'asof_result', { timestamps: t, leftVals: v, rightVals, queryMs, conversionMs: performance.now() - start - queryMs }, [
           t.buffer,
           v.buffer,
           rightVals.buffer,
@@ -71,7 +81,6 @@ self.onmessage = async (e: MessageEvent) => {
       }
 
       case 'flush':
-        await db.flush();
         reply(id, 'flush_complete');
         break;
 
@@ -118,7 +127,7 @@ self.onmessage = async (e: MessageEvent) => {
 
       // Network stats persistence
       case 'insert_network_stats':
-        await db.insertNetworkStats(payload.stats);
+        await db.insertNetworkStats({ ...payload.stats, producerId: instance });
         reply(id, 'insert_network_stats_complete');
         break;
 
@@ -171,8 +180,18 @@ self.onmessage = async (e: MessageEvent) => {
       default:
         throw new Error(`Unknown message type: ${type}`);
     }
-  } catch (err: any) {
+    });
+  } catch (err) {
     console.error(`Worker error [${type}]:`, err);
-    reply(id, 'error', { error: err.message || String(err) });
+    reply(id, 'error', { error: err instanceof Error ? err.message : String(err) });
   }
-};
+  if (response) {
+    if (type === 'asof_join' && response.message.type === 'asof_result') response.message.timing = db.lastRequestTiming;
+    self.postMessage(response.message, { transfer: response.transfer });
+  }
+}
+
+// Requests from this client are ordered; the path lock coordinates all clients and application versions.
+self.onmessage = event => { queue = queue.then(() => handle(event)).catch(error => {
+  self.postMessage({ type: 'error', id: event.data?.id, error: String(error) });
+}); };

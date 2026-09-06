@@ -344,6 +344,31 @@ describe('drawSeriesPath2D Basic', () => {
 // =============================================================================
 
 describe('Viewport Culling', () => {
+  it('keeps subpixel extrema in time order while bounding Canvas geometry', () => {
+    const { ctx, paths } = createMockContext();
+    const timestamps = createTimestamps(100000, 0, 1);
+    const values = new Float64Array(timestamps.length);
+    values[51] = 100; values[52] = -100;
+    drawSeriesPath2D(ctx, timestamps, values, 800, 400, 0, -100, 100);
+    const commands = paths[0].commands;
+    expect(commands.length).toBeLessThanOrEqual(4 * 801);
+    const high = commands.findIndex(command => Math.abs(command.args[1] - 400 / 12) < 1e-8);
+    const low = commands.findIndex(command => Math.abs(command.args[1] - 400 * 11 / 12) < 1e-8);
+    expect(high).toBeGreaterThan(0); expect(low).toBeGreaterThan(high);
+    expect(commands[0].args[0]).toBe(0);
+    expect(commands.at(-1)?.args[0]).toBeCloseTo(800, 10);
+    for (let i = 1; i < commands.length; i++) expect(commands[i].args[0]).toBeGreaterThanOrEqual(commands[i - 1].args[0]);
+    (ctx as any)._restore();
+  });
+
+  it('breaks the line at missing values even inside one pixel column', () => {
+    const { ctx, paths } = createMockContext();
+    drawSeriesPath2D(ctx, new Float64Array([0, 0.1, 0.2, 0.3, 1000]), new Float64Array([1, 2, NaN, 3, 4]), 800, 400, 0);
+    const commands = paths[0].commands;
+    expect(commands.every(command => command.args.every(Number.isFinite))).toBe(true);
+    expect(commands.find(command => command.args[0] === 0.3 * 0.8)?.cmd).toBe('moveTo');
+    (ctx as any)._restore();
+  });
   it('respects scroll offset', () => {
     const { ctx, paths } = createMockContext();
     const timestamps = createTimestamps(100, 0, 1000);

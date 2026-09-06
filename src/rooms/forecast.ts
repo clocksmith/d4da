@@ -1,6 +1,8 @@
 import { canonicalize, digestRecord, signRecord, verifyRecord, type SignedRecord } from '../lib/signed-record';
 import { currentPolicy, requireAllowed, rightsAllow } from './policy';
 import { RoomService, snapshot, utcNow } from './room';
+import { bindExperiment, conditionedModelHash, CONDITIONING_SCHEMA } from './experiments';
+import { requireExecutionInputs } from './execution-inputs';
 import { RUN_SCHEMA, RESULT_SCHEMA, REVIEW_SCHEMA, requireHash, requireInstant, type ExecutionCosts,
   type ForecastOutput, type ForecastResult, type ForecastRun, type ModelId, type RoomState } from './types';
 
@@ -46,10 +48,15 @@ export function baselineForecast(run: ForecastRun): ForecastOutput {
     const mean = values.reduce((a, b) => a + b, 0) / values.length;
     const scale = Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length) || 1;
     const normalized = values.map(v => (v - mean) / scale);
+    const covariates = (run.conditioning?.covariates ?? []).map(covariate => {
+      const mean = covariate.history.values.reduce((sum, value) => sum + value, 0) / values.length;
+      const scale = Math.sqrt(covariate.history.values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length) || 1;
+      return [...covariate.history.values, ...covariate.values].map(value => (value - mean) / scale);
+    });
     const features = (i: number, previous: number) => [1, i / values.length, previous,
       Math.sin(2 * Math.PI * i / run.season), Math.cos(2 * Math.PI * i / run.season),
-      Math.sin(4 * Math.PI * i / run.season), Math.cos(4 * Math.PI * i / run.season)];
-    const width = 7;
+      Math.sin(4 * Math.PI * i / run.season), Math.cos(4 * Math.PI * i / run.season), ...covariates.map(values => values[i])];
+    const width = 7 + covariates.length;
     const a = Array.from({ length: width }, (_, i) => Array.from({ length: width }, (_, j) => i === j ? 0.1 : 0));
     const b = new Array<number>(width).fill(0);
     for (let i = 1; i < normalized.length; i++) {
@@ -103,6 +110,19 @@ export async function validateRun(run: ForecastRun): Promise<void> {
   requireInstant(run.issuedAt);
   requireInstant(run.snapshot.cutoff);
   requireHash(run.modelHash);
+  if (run.conditioning) {
+    if (run.model !== 'seasonal-regression' || run.conditioning.schema !== CONDITIONING_SCHEMA || !run.subscription ||
+        !Array.isArray(run.conditioning.covariates) || run.conditioning.covariates.length < 1 || run.conditioning.covariates.length > 4) {
+      throw new Error('This runner does not accept the declared conditioning inputs');
+    }
+    for (const covariate of run.conditioning.covariates) if (!['forecast', 'scenario'].includes(covariate.futureKind) ||
+      canonicalize(covariate.history.timestamps) !== canonicalize(run.snapshot.timestamps) ||
+      covariate.history.values.length !== run.snapshot.values.length || covariate.history.values.some(value => !Number.isFinite(value)) ||
+      covariate.timestamps.length !== run.horizon || covariate.values.length !== run.horizon || covariate.values.some(value => !Number.isFinite(value)) ||
+      covariate.timestamps.some((time, h) => Date.parse(time) !== Date.parse(run.snapshot.timestamps.at(-1)!) + (h + 1) * run.stepMs)) {
+      throw new Error('Invalid frozen covariate calendar or values');
+    }
+  }
   if (run.selection) {
     const { decisionHash, ...decision } = run.selection;
     if (decision.schema !== 'd4da.model-selection/v1' || decisionHash !== await digestRecord(decision) ||
@@ -124,6 +144,7 @@ export async function validateRun(run: ForecastRun): Promise<void> {
 }
 
 export interface ForecastOptions {
+  experimentHash?: string;
   selection?: import('./types').SelectionPolicy;
   compareWith?: string;
   signal?: AbortSignal;
@@ -140,12 +161,29 @@ export async function prepareForecastRuns(service: RoomService, id: string, exec
   if (options.signal?.aborted) throw new Error('Forecast cancelled');
   return service.mutate(id, async state => {
     requireAllowed(state, service.identity.keyId, 'contribute');
-    const target = state.room.payload.target;
+    let target = state.room.payload.target;
+    if (options.experimentHash) {
+      const specification = state.experiments?.find(record => record.recordHash === options.experimentHash)?.payload;
+      if (!specification) throw new Error('Missing experiment');
+      const streamId = specification.targetStreamId ?? target.streamId;
+      const descriptor = state.versions.find(version => version.payload.descriptor.id === streamId)?.payload.descriptor;
+      if (!descriptor) throw new Error('Missing experiment target');
+      target = { ...target, streamId, unit: descriptor.unit, stepMs: descriptor.stepMs ?? target.stepMs };
+    }
     const versions = state.versions.filter(v => v.payload.descriptor.id === target.streamId);
     if (!versions.length || versions.some(v => !rightsAllow(v.payload.descriptor.rights, 'execute'))) throw new Error('Missing or unpermitted forecast inputs');
     if (versions.some(v => v.payload.descriptor.kind !== 'observation' || v.payload.descriptor.unit !== target.unit)) throw new Error('Target kind/unit mismatch');
     const input = await snapshot(state, service.store, target.streamId, options.cutoff ?? utcNow(), options.cutoffMode);
     const snapshotHash = await digestRecord(input);
+    const experiment = options.experimentHash ? await bindExperiment(state, service.store, input, options.experimentHash) : undefined;
+    if (experiment && (models.length !== 1 || models[0] !== experiment.record.payload.model || options.selection)) throw new Error('Experiment model contract differs from requested execution');
+    if (experiment && state.runs.filter(run => run.payload.subscription?.experimentHash === options.experimentHash).length >= experiment.record.payload.maxBatches) {
+      throw new Error('Persisted experiment execution budget reached');
+    }
+    if (experiment && state.runs.some(run => run.payload.subscription?.experimentHash === options.experimentHash &&
+      canonicalize(run.payload.subscription?.inputHeads) === canonicalize(experiment.subscription.inputHeads))) {
+      throw new Error('Experiment already has a frozen attempt for these inputs');
+    }
     const records: SignedRecord<ForecastRun>[] = [];
     const candidates = await Promise.all(models.map(async model => ({ model, modelHash: await executor.modelHash(model) })));
     const selection = options.selection ? await (await import('./selection')).selectForecastModel(state, service.store, input, candidates, options.selection) : undefined;
@@ -154,8 +192,11 @@ export async function prepareForecastRuns(service: RoomService, id: string, exec
         snapshotHash, model, modelHash: await executor.modelHash(model), runnerVersion: RUNNER_VERSION,
         horizon: target.horizon, stepMs: target.stepMs, season: target.season, quantiles: QUANTILES, scenario: null,
         updatePolicy: options.updatePolicy ?? 'manual', dependencies: input.versionHashes,
-        ...(selection ? { selection } : {}) };
+        ...(selection ? { selection } : {}),
+        ...(experiment ? { subscription: experiment.subscription, ...(experiment.conditioning ? { conditioning: experiment.conditioning } : {}) } : {}) };
+      if (run.conditioning) run.modelHash = await conditionedModelHash(run.modelHash);
       await validateRun(run);
+      requireExecutionInputs(state, run);
       const signed = await signRecord(RUN_SCHEMA, run, service.identity);
       state.runs.push(signed); records.push(signed);
       state.outbox.push({ id: crypto.randomUUID(), kind: 'run', hash: signed.recordHash });
@@ -177,6 +218,9 @@ export async function executeForecastRun(service: RoomService, record: SignedRec
     if (options.signal?.aborted) throw new Error('Forecast cancelled');
     await options.prepare?.(record.payload.model, options.signal);
     options.signal?.throwIfAborted();
+    const ready = await service.get(id);
+    requireAllowed(ready, service.identity.keyId, 'contribute');
+    requireExecutionInputs(ready, record.payload);
     const executed = await executor.execute(record.payload, options.signal);
     validateOutput(record.payload, executed.output);
     let comparison: ForecastResult['comparison'] = null;
@@ -194,6 +238,7 @@ export async function executeForecastRun(service: RoomService, record: SignedRec
     if (options.signal?.aborted) throw new Error('Forecast cancelled');
     return await service.mutate(id, async state => {
       requireAllowed(state, service.identity.keyId, 'contribute');
+      requireExecutionInputs(state, record.payload);
       const result = await signRecord(RESULT_SCHEMA, { roomId: id, policyHash: currentPolicy(state).recordHash,
         runHash: record.recordHash, attemptId: crypto.randomUUID(),
         completedAt: utcNow(), executor: service.identity.keyId, execution: 'local', ...executed,
@@ -233,12 +278,13 @@ export async function validateForecastHistory(state: RoomState, store?: import('
 
 export class BaselineExecutor implements ForecastExecutor {
   async modelHash(model: ModelId) {
-    if (model === 'chronos-bolt-tiny') throw new Error('Chronos requires the qualified model runner');
+    if (!['last-value', 'seasonal-naive', 'seasonal-regression'].includes(model)) throw new Error('Model requires its qualified runner');
     return digestRecord({ model, runner: RUNNER_VERSION, ridge: 0.1, interval: 'empirical-residual-sqrt-horizon/v1' });
   }
   async execute(run: ForecastRun, signal?: AbortSignal) {
     await validateRun(run);
-    if (await this.modelHash(run.model) !== run.modelHash) throw new Error('Baseline implementation identity mismatch');
+    const baseHash = await this.modelHash(run.model);
+    if ((run.conditioning ? await conditionedModelHash(baseHash) : baseHash) !== run.modelHash) throw new Error('Baseline implementation identity mismatch');
     if (signal?.aborted) throw new Error('Forecast cancelled');
     const start = performance.now();
     const output = baselineForecast(run);

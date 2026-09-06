@@ -7,6 +7,7 @@ import type { RoomService } from '../../rooms/room';
 import { requireHash, type RoomState } from '../../rooms/types';
 import type { RoomJobs } from '../../rooms/jobs';
 import { RoomJobControls } from './RoomJobControls';
+import type { MeshConnectionStats } from '../../network/mesh-signaling';
 
 export interface RoomPeerSession {
   connection: ReturnType<typeof createRoomMesh>;
@@ -27,6 +28,9 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
   const [invitation, setInvitation] = useState<Invitation | null>(null);
   const [follow, setFollow] = useState(false);
   const [status, setStatus] = useState('Peer contribution is off.');
+  const [seedMinutes, setSeedMinutes] = useState(60);
+  const [storage, setStorage] = useState<{ persistent: boolean; used: number | null; quota: number | null } | null>(null);
+  const [connections, setConnections] = useState<MeshConnectionStats[] | null>(null);
   const [, render] = useState(0);
 
   useEffect(() => session?.peers.subscribe(() => render(n => n + 1)), [session]);
@@ -75,7 +79,7 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
     } else if (incoming.kind === 'offer') {
       const owned = await service.get(target.roomId);
       if (owned.room.recordHash !== target.root) throw new Error('Invitation root does not match the retained room');
-      await active.peers.enable(target.roomId);
+      await active.peers.enable(target.roomId, active.peers.retention(target.roomId) ?? new Date(Date.now() + seedMinutes * 60000).toISOString());
       if (incoming.sdp?.type !== 'offer' || typeof incoming.sdp.sdp !== 'string' || incoming.sdp.sdp.length > 64000) throw new Error('Invalid connection offer');
       const sdp = await mesh.acceptDirectOffer(roomPeerId(incoming.from), incoming.sdp);
       setReply(canonicalize({ ...target, schema: incoming.schema, kind: 'answer', from: localId, to: incoming.from, sdp }));
@@ -92,13 +96,22 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
   return <section className="room-card" hidden={!visible}><h2>Share a room with peers</h2>
     <p>Consenting peers can keep permitted data and model bytes available. A connected tab must remain open to serve them.</p>
     {room && <>
+      <label>Seed for<select aria-label="Seed for" value={seedMinutes} onChange={event => setSeedMinutes(Number(event.currentTarget.value))}>
+        <option value={15}>15 minutes</option><option value={60}>1 hour</option><option value={240}>4 hours</option></select></label>
       <button disabled={busy || currentPolicy(room).payload.visibility !== 'public'} onClick={() => action('Preparing room invitation', async () => {
-        const active = start(); await active.peers.enable(room.room.payload.id);
+        const active = start(); await active.peers.enable(room.room.payload.id, new Date(Date.now() + seedMinutes * 60000).toISOString());
         setReply(canonicalize({ schema: 'd4da.room-connect/v1', kind: 'invitation', roomId: room.room.payload.id,
           root: room.room.recordHash, from: active.connection.transport.peerId, to: null, sdp: null } satisfies ConnectionMessage));
         setStatus('Serving permitted room bytes. Send the invitation to a consenting participant.');
       })}>Seed room / create invitation</button>
       <button disabled={!session || busy} onClick={() => { session?.peers.disable(room.room.payload.id); setStatus('Serving stopped on this device.'); }}>Stop seeding</button>
+      <p>{session?.peers.retention(room.room.payload.id) ? 'Seeding ends at ' + session.peers.retention(room.room.payload.id) : 'Seeding is off.'} Closing this tab also stops serving.</p>
+      <button disabled={busy || !navigator.storage?.persist} onClick={() => action('Requesting durable local storage', async () => {
+        const persistent = await navigator.storage.persist(); const estimate = await navigator.storage.estimate();
+        setStorage({ persistent, used: estimate.usage ?? null, quota: estimate.quota ?? null });
+      })}>Keep local data between visits</button>
+      {storage && <p>{storage.persistent ? 'Browser persistence granted.' : 'Browser persistence was not granted.'}
+        {' Stored ' + (storage.used?.toLocaleString() ?? 'unknown') + ' bytes; quota ' + (storage.quota?.toLocaleString() ?? 'unknown') + ' bytes.'}</p>}
     </>}
     <label>Invitation or connection message<textarea rows={3} value={message} placeholder="Paste the message from the other participant"
       onInput={event => setMessage(event.currentTarget.value)} /></label>
@@ -115,6 +128,11 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
         await session.connection.mesh.start(); setStatus('Discovery started. Public trackers and same-origin discovery may locate peers.');
       })}>Enable automatic discovery</button>
       <p>Direct connections use configured STUN servers. No TURN relay is configured; some networks cannot connect.</p>
+      <button disabled={busy} onClick={() => action('Measuring peer connections', async () => setConnections(await session.connection.mesh.connectionStats()))}>Measure connections</button>
+      {connections && <div className="room-connection-stats">{connections.map(connection => <p key={connection.peerId}>
+        {connection.peerId.slice(0, 12)} · {connection.localType ?? 'unknown'} to {connection.remoteType ?? 'unknown'} · {connection.protocol ?? 'unknown protocol'}
+        {' · sent ' + (connection.bytesSent?.toLocaleString() ?? 'unknown') + ' bytes · received ' + (connection.bytesReceived?.toLocaleString() ?? 'unknown') + ' bytes'}
+        {connection.error && ' · ' + connection.error}</p>)}<p>Selected connection counters include transport overhead. Unknown counters are not zero; these measurements do not establish independent operation.</p></div>}
       {session.peers.failures.slice(-10).map((failure, i) => <p key={i}>{failure.at} · {failure.reason}</p>)}
     </details>}
     {session && room && <RoomJobControls key={room.room.recordHash} room={room} service={service} jobs={session.jobs} action={action} busy={busy} />}

@@ -1,6 +1,6 @@
 # D4DA implementation gates
 
-Status: implementation in progress, 2026-09-05. Checked deltas below identify
+Status: implementation in progress, 2026-09-06 UTC. Checked deltas below identify
 implemented behavior with retained checks; they do not close every acceptance
 condition or establish adoption. [SPEC](SPEC.md) owns the contracts; [STATUS](STATUS.md)
 records current passes and preserves the originally failing type check.
@@ -14,18 +14,19 @@ six gates; there are no speculative delivery dates or valuation thresholds.
 Prerequisite: preserve the inspected baseline and its adverse evidence.
 
 Current: the Arrow worker, temporal selection and signed room contracts pass
-retained checks. The legacy explorer response handler is repaired, but its full
-hostile mesh-handler-to-storage matrix is still an acceptance gap.
+retained checks. The actual legacy mesh-handler/verification/registry composition
+now has hostile-response regressions. Explorer DuckDB persistence and concurrent
+owners have a separate physical-browser proof; room records remain in IndexedDB.
 
 Owned deltas:
 
 - [x] Repair Arrow construction at the actual DuckDB string-column boundary in
   `src/lib/db_internal.ts`; verify UTF-8/nulls/metadata through the real worker,
   not just a type cast or shape fixture.
-- [ ] Make application response acceptance fail closed in
+- [x] Make application response acceptance fail closed in
   `src/app/main/controller.ts`: bind message/request ID, room/series/version,
   expected digest, authorized sender, and the exact accepted bytes.
-- [ ] Enforce rights at announcement, serving, acceptance, execution, and export.
+- [x] Enforce rights at announcement, serving, acceptance, execution, and export.
   Do not let fallback data sources bypass the checks.
 - [x] Implement required wallet-free peer signatures without promoting unsigned
   legacy records or accepting signing failure as a valid receipt.
@@ -55,21 +56,24 @@ Prerequisite: Gate 1's acceptance and temporal contracts.
 Current: the EIA/CSV room, three baselines, actual signed Doppler Chronos-Bolt,
 reload and portable clean-install reproduction work on the qualified Mac/Chrome
 host. The source's first-published historical edition is not automatically known.
-Scenario/covariate execution and independently retained use remain separate gaps.
+Typed scenarios, forecast streams and covariate execution now have a built-UI
+episode. Independently retained use remains an external test.
 
 Owned deltas:
 
-- [ ] Qualify one direct EIA dataset and connector for the Lower 48 weekly storage
+- [x] Qualify one direct EIA dataset and connector for the Lower 48 weekly storage
   change template: request, license/permission snapshot, units, calendar,
   release/revision evidence, first-published outcome rule, and exact fixtures.
-- [ ] Implement Room, policy, target, experiment, run/result, and outcome records
+  The retained fixture is revised history; original publication editions remain
+  unproved and cannot be inferred from event dates.
+- [x] Implement Room, policy, target, experiment, run/result, and outcome records
   from SPEC with one validator authority.
 - [x] Implement the four actions: open room, add streams, compare forecasts,
   share/fork. Keep the solo path free of wallet and network setup.
 - [x] Implement simple and competent domain baselines plus one pinned model
   runner. Select the checkpoint/host through reference parity, license,
   lifecycle, memory/startup, and output acceptance checks.
-- [ ] Distinguish observed, forecast, and scenario inputs; pin preprocessing and
+- [x] Distinguish observed, forecast, and scenario inputs; pin preprocessing and
   model/runtime identities. Add cancellation and explicit unsupported states.
 - [x] Implement permitted full/metadata-only export and independent import.
   Importing an artifact must not execute its code or contact unapproved URLs.
@@ -101,9 +105,11 @@ Owned deltas:
   retrieval, persisted resume, exact reconstruction, and atomic acceptance.
 - [x] Add backpressure, cancellation, quota handling, corruption quarantine, and
   retained unavailability/authorization failures.
-- [ ] Provide explicit seed retention and measurable signaling/TURN dependence.
+- [x] Provide explicit seed retention and measurable signaling/TURN dependence.
   Public-data sharing is qualified first; private sharing requires its own
   reviewed encryption/key lifecycle before enablement.
+  Selected ICE statistics and expiring leases are implemented. Public NAT/TURN
+  coverage and independent persistent operators are not established by that UI.
 - [x] Extend the artifact contract to permitted model bytes only when the model
   package, rights, and execution interface are qualified.
 
@@ -123,23 +129,24 @@ Acceptance:
 
 Prerequisite: Gates 1–3 accepted-version and custody boundaries.
 
-Current: source updates append immutable versions, coalesce new comparisons and
-synchronize results/reviews. Forecast-to-forecast subscription graphs, cycle
-checks and the complete disconnect/crash/conflict matrix are not implemented or
-fully qualified by that observation-update episode.
+Current: immutable observations, typed forecast/scenario inputs, bounded
+subscriptions and durable attempt budgets execute through the shipped controls.
+Protocol-owner tests cover disconnect, duplicate/reversed updates and conflicts;
+the browser episode covers correction, reload and a real IndexedDB transaction
+abort. This does not qualify power loss or every browser lifecycle.
 
 Owned deltas:
 
-- [ ] Implement append/correct/retract announcements, sequence/ancestry checking,
+- [x] Implement append/correct/retract announcements, sequence/ancestry checking,
   deduplication, gap recovery, checkpoints, and publisher-conflict handling.
-- [ ] Commit room views with a recoverable outbox; ACK only durable acceptance.
+- [x] Commit room views with a recoverable outbox; ACK only durable acceptance.
 - [x] Implement dependency-driven forecast updates and burst coalescing that
   preserves every accepted version.
 - [x] Keep running requests pinned; later data creates a new run or a declared
   cancellation, never an in-place input mutation.
-- [ ] Add typed forecast subscriptions with issue/horizon lineage, cycle
+- [x] Add typed forecast subscriptions with issue/horizon lineage, cycle
   rejection, and bounded cascade/resource limits.
-- [ ] Show current data, outdated forecasts, pending gaps, and rejected updates
+- [x] Show current data, outdated forecasts, pending gaps, and rejected updates
   as distinct user-visible states.
 
 Acceptance:
@@ -195,23 +202,28 @@ Prerequisite: Real admitted outcomes with resolved authority and cutoff rules.
 Provider-routing experiments also require Gate 5; domain-selection experiments
 can use the local runner and scored room history.
 
-Current: admitted/rejected/disputed/revoked reviews have signatures, scoped
-scores, expiry and correction chains. They do not yet influence provider routing
-or model selection. No causal history advantage has been demonstrated.
+Current: signed runs can select a model using fixed order, rolling performance,
+admitted outcomes or a separate analog ablation. Exact matched information sets,
+first numeric outcomes, frozen decision history and revocation are enforced.
+The frozen 16-warmup/52-held-out EIA experiment tests domain selection, not a
+provider scheduler. A passing protocol or retrospective replay does not establish
+an advantage; its measured losses and null effects belong in STATUS.
 
 Owned deltas:
 
 - [x] Add d4da domain outcomes/reviews that reference existing execution records
   and specify target/model/provider scope, observation window, expiry,
   supersession, correction, and revocation.
-- [ ] Derive routing/selection features from admitted records under a pinned
+- [x] Derive domain-selection features from admitted records under a pinned
   policy; never treat advertised reputation as admitted evidence.
-- [ ] Extend existing decision/routing records with candidate sets, history
+- [x] Extend existing signed run/decision records with candidate sets, history
   snapshot, selector identity, reasons, costs, and later outcomes.
-- [ ] Recompute or invalidate derived features after correction/revocation.
-- [ ] Implement optional historical-analog experiments with cutoff-safe indexes,
+- [x] Recompute or invalidate domain features after correction/revocation.
+- [x] Implement optional historical-analog experiments with cutoff-safe indexes,
   completed eligible episodes, diversity controls, and no-retrieval ablation.
-- [ ] Freeze a held-out evaluation and stopping rule before comparing selectors.
+- [x] Freeze a held-out evaluation and stopping rule before comparing selectors.
+- [ ] Connect admitted history to existing complete-job provider routing and
+  qualify its incremental benefit against a competent reliability scheduler.
 
 Acceptance:
 
@@ -244,8 +256,9 @@ by [hosting surfaces](hosting-surfaces.md) and repository constraints. A room
 does not wait for a token, settlement deployment, or four-project integration.
 Recheck operational status before claiming any service is live.
 
-The exported room, later observation and immutable earlier forecast now have a
-local browser proof. Remaining repository work is the legacy acceptance matrix,
-typed subscriptions/scenarios, the full lifecycle/recovery matrix and Gate 6's
-actual history-to-decision implementation and controlled evaluation. An external
+The exported room, later observation, typed subscriptions and immutable earlier
+forecast now have local browser proof. Remaining acceptance includes history's
+incremental benefit, provider-history routing, complete cost accounting, broader
+host/network/lifecycle coverage and maintained model releases. Performance
+targets remain failed wherever the retained benchmark misses them. An external
 room owner returning for the next release remains external proof.

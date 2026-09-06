@@ -31,7 +31,7 @@ interface BenchmarkResultJSON {
       passed: boolean;
       actual: number;
       threshold: number;
-      direction: 'lt' | 'gt';
+      direction: 'lt' | 'gt' | 'gte';
       unit: string;
     }>;
   } | null;
@@ -144,7 +144,7 @@ async function main() {
 
     for (const tr of comp.thresholdResults) {
       const trColor = tr.passed ? '#88ff88' : '#ffaaaa';
-      const comparison = tr.direction === 'lt' ? '<' : '>';
+      const comparison = tr.direction === 'lt' ? '<' : tr.direction === 'gte' ? '>=' : '>';
       const actualStr = Number.isNaN(tr.actual) ? 'N/A' : tr.actual.toFixed(2);
       append(
         `    ${tr.passed ? 'OK' : 'X'}: ${tr.description}: ${actualStr}${tr.unit} (${comparison} ${tr.threshold}${tr.unit})`,
