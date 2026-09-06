@@ -2,6 +2,9 @@ import { defineConfig, Plugin, type ViteDevServer, type PreviewServer } from 'vi
 import preact from '@preact/preset-vite';
 import { resolve } from 'path';
 import { roomSourceMiddleware } from './server/room-source';
+import { createRoomNetworkHandler } from './server/room-network.mjs';
+import hostingConfig from './firebase.json';
+import { readFileSync } from 'node:fs';
 
 // Dev server rewrites for clean URLs (mirrors firebase.json in production)
 function devRewrites(): Plugin {
@@ -26,8 +29,14 @@ function devRewrites(): Plugin {
 }
 
 export default defineConfig({
+  preview: { https: process.env.D4DA_PREVIEW_TLS_CERT && process.env.D4DA_PREVIEW_TLS_KEY ? {
+    cert: readFileSync(process.env.D4DA_PREVIEW_TLS_CERT), key: readFileSync(process.env.D4DA_PREVIEW_TLS_KEY),
+  } : undefined, headers: Object.fromEntries((hostingConfig.hosting.find(target => target.target === 'app')?.headers ?? [])
+    .filter(rule => rule.source === '**').flatMap(rule => rule.headers.map(header => [header.key, header.value]))) },
   worker: { format: 'es' },
   plugins: [
+    { name: 'room-network', configureServer: server => { server.middlewares.use(createRoomNetworkHandler()); },
+      configurePreviewServer: server => { server.middlewares.use(createRoomNetworkHandler()); } },
     { name: 'room-public-source', configureServer: server => { server.middlewares.use(roomSourceMiddleware); },
       configurePreviewServer: server => { server.middlewares.use(roomSourceMiddleware); } },
     devRewrites(),

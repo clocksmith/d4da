@@ -41,7 +41,7 @@ export function createRoomNetworkHandler({ env = process.env, now = () => Date.n
     // The issuer remains unmodified. D4DA advertises only explicitly configured
     // transports; TCP 443 is not presented as TLS merely because of its port.
     const urls = env.D4DA_TURN_URLS ? env.D4DA_TURN_URLS.split(',').map(url => url.trim()) : [
-      `turn:${host}:3478?transport=udp`, `turn:${host}:3478?transport=tcp`, `turns:${host}:443?transport=tcp`,
+      `turn:${host}:3478?transport=udp`, `turn:${host}:3478?transport=tcp`,
     ];
     if (!urls.length || urls.length > 8 || urls.some(url => !/^turns?:[^\s/@#]+(?:\?transport=(?:udp|tcp))?$/.test(url))) throw new Error('Invalid TURN transport URLs');
     return { ...value, configured: true, rtcConfig: { iceTransportPolicy: 'all',
@@ -70,7 +70,7 @@ export function createRoomNetworkHandler({ env = process.env, now = () => Date.n
     if (p.operation === 'publish') {
       const signal = p.signal, destination = signal.payload.channel + ':' + signal.payload.to;
       const receipt = delivered.get(signal.recordHash);
-      if (receipt?.destination === destination) return { queued: false, delivered: true };
+      if (receipt?.destination === destination) return { queued: false, delivered: !receipt.rejected, rejected: receipt.rejected };
       const items = mailboxes.get(destination) ?? new Map();
       if (!items.has(signal.recordHash)) {
         const bytes = Buffer.byteLength(canonicalize(signal));
@@ -83,12 +83,12 @@ export function createRoomNetworkHandler({ env = process.env, now = () => Date.n
       return { queued: true, delivered: false };
     }
     const destination = p.channel + ':' + p.peerId, items = mailboxes.get(destination);
-    for (const hash of p.acknowledgements) {
+    for (const hash of [...p.acknowledgements, ...p.rejections]) {
       const item = items?.get(hash);
       if (item) {
         items.delete(hash); queueBytes -= item.bytes;
         if (delivered.size >= 4096) delivered.delete(delivered.keys().next().value);
-        delivered.set(hash, { destination, expires: item.expires });
+        delivered.set(hash, { destination, expires: item.expires, rejected: p.rejections.includes(hash) });
       }
     }
     return { signals: [...(items?.values() ?? [])].slice(0, 8).map(item => item.record) };

@@ -1,0 +1,232 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import https from 'node:https';
+import { chromium, webkit } from 'playwright';
+import { startRun, finishRun } from './run-evidence.mjs';
+import { createSyntheticRoom, exportRoom, updateSyntheticRoom } from './room-browser-fixtures.mjs';
+import { sha256 } from './room-evidence.mjs';
+import { observeRoomWorkers } from './room-worker-evidence.mjs';
+
+const transport = process.argv.includes('--tcp') ? 'tcp' : 'udp';
+const browserKind = process.argv.includes('--webkit') ? 'webkit' : 'chrome';
+const recovery = !process.argv.includes('--no-recovery');
+const origin = 'https://127.0.0.1:5192/';
+const run = await startRun(process.cwd(), 'forecast-rooms', process.argv, {
+  topology: 'Two isolated browser contexts, one Mac/operator; loopback coturn. This is real relay protocol coverage, not independent NAT/mobile operators.',
+  transport, browserKind, recovery, origin,
+});
+const report = { status: 'running', checks: [], failures: [], consoleErrors: [], requestFailures: [], transport, browserKind, recovery,
+  browserHost: browserKind === 'webkit' ? 'Desktop WebKit process with a mobile viewport; not an iPhone' : 'Desktop Chrome',
+  tls: 'Local self-signed HTTPS certificate, explicitly trusted by Node and accepted by the qualification browser; production CSP retained' };
+const children = new Set(), logs = [];
+let browser, turn, preview;
+const secret = randomBytes(32).toString('hex');
+const privateConfig = path.join(run.directory, 'turn.private.conf');
+const certificateFile = path.join(run.directory, 'preview-cert.pem'), privateKey = path.join(run.directory, 'preview.private.key.pem');
+let certificate;
+function readLocal(url) {
+  return new Promise((resolve, reject) => {
+    const request = https.get(url, { ca: certificate }, response => {
+      const parts = []; response.on('data', bytes => parts.push(bytes)); response.on('error', reject);
+      response.on('end', () => resolve({ status: response.statusCode, headers: response.headers, bytes: Buffer.concat(parts) }));
+    });
+    request.on('error', reject); request.setTimeout(10000, () => request.destroy(new Error('Local HTTPS request timeout')));
+  });
+}
+function launch(command, args, name, env = process.env) {
+  const child = spawn(command, args, { cwd: process.cwd(), env, stdio: ['ignore', 'pipe', 'pipe'] });
+  children.add(child); child.once('exit', () => children.delete(child));
+  const output = [];
+  child.stdout.on('data', bytes => output.push(bytes)); child.stderr.on('data', bytes => output.push(bytes));
+  child.once('error', error => output.push(Buffer.from(String(error)))); logs.push({ name, output }); return child;
+}
+async function stop(child) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  await new Promise(resolve => { child.once('exit', resolve); child.kill('SIGTERM');
+    const timer = setTimeout(() => child.kill('SIGKILL'), 3000); child.once('exit', () => clearTimeout(timer)); });
+}
+async function eventually(check, message, timeout = 90000) {
+  const until = Date.now() + timeout;
+  while (Date.now() < until) {
+    if (await check()) return;
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  throw new Error(message);
+}
+async function connectionEvidence(page) {
+  return page.evaluate(async () => {
+    const results = [];
+    for (const { pc, events, policy } of window.__roomRtcConnections) {
+      const values = [...(await pc.getStats()).values()];
+      const transport = values.find(item => item.type === 'transport' && item.selectedCandidatePairId);
+      const pair = transport ? values.find(item => item.id === transport.selectedCandidatePairId) : values.find(item => item.type === 'candidate-pair' && item.nominated && item.state === 'succeeded');
+      const local = values.find(item => item.id === pair?.localCandidateId), remote = values.find(item => item.id === pair?.remoteCandidateId);
+      const generation = pc.localDescription?.sdp.match(/^a=ice-ufrag:(.+)$/m)?.[1]?.trim() ?? null;
+      results.push({ policy, state: pc.connectionState, ice: pc.iceConnectionState, generation, events,
+        localType: local?.candidateType ?? null, remoteType: remote?.candidateType ?? null, relayProtocol: local?.relayProtocol ?? null,
+        bytesSent: pair?.bytesSent ?? null, bytesReceived: pair?.bytesReceived ?? null, roundTripSeconds: pair?.currentRoundTripTime ?? null });
+    }
+    return results;
+  });
+}
+function requireRelays(evidence) {
+  for (const records of evidence) {
+    const live = records.filter(item => item.state === 'connected');
+    if (!live.length || live.some(item => item.policy !== 'relay' || item.localType !== 'relay' || item.remoteType !== 'relay' ||
+        (item.relayProtocol !== null && item.relayProtocol !== transport) ||
+        (item.relayProtocol === null && !report.listenerEvidence?.qualified))) {
+      throw new Error('Selected connection did not prove the requested TURN transport: ' + JSON.stringify(evidence));
+    }
+  }
+}
+function listenerEvidence(child) {
+  const probe = protocol => {
+    const args = ['-nP', '-a', '-p', String(child.pid), '-i' + protocol + ':34780',
+      ...(protocol === 'TCP' ? ['-sTCP:LISTEN'] : []), '-F', 'pn'];
+    const result = spawnSync('lsof', args, { encoding: 'utf8' });
+    if (result.error || ![0, 1].includes(result.status)) throw new Error('Could not inspect actual coturn listeners');
+    return result.status === 0 && result.stdout.includes('p' + child.pid + '\n');
+  };
+  const tcp = probe('TCP'), udp = probe('UDP');
+  return { pid: child.pid, tcp, udp, qualified: transport === 'udp' ? udp && !tcp : tcp && !udp,
+    method: 'lsof on the actual coturn PID and port 34780; the alternate plain listener and all TLS/DTLS listeners are disabled',
+    interpretation: 'When browser relayProtocol is absent, relay selection plus the sole operating server listener establishes the tested control transport; the browser field remains null' };
+}
+const pages = [];
+try {
+  const turnserver = process.env.D4DA_TURNSERVER ?? '/opt/homebrew/bin/turnserver';
+  report.coturn = execFileSync(turnserver, ['--version'], { encoding: 'utf8' }).trim();
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', privateKey, '-out', certificateFile,
+    '-days', '1', '-subj', '/CN=localhost', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost'], { stdio: 'ignore' });
+  await fs.chmod(privateKey, 0o600); certificate = await fs.readFile(certificateFile);
+  await fs.writeFile(privateConfig, ['listening-ip=127.0.0.1', 'relay-ip=127.0.0.1', 'listening-port=34780',
+    'min-port=49180', 'max-port=49280', 'realm=d4da-local-qualification', 'use-auth-secret', 'static-auth-secret=' + secret,
+    'no-tls', 'no-dtls', transport === 'udp' ? 'no-tcp' : 'no-udp',
+    'allow-loopback-peers', 'no-multicast-peers', 'no-cli', 'cli-password=' + randomBytes(16).toString('hex'),
+    'user-quota=8', 'total-quota=32', 'max-bps=100000000', 'bps-capacity=200000000', 'log-file=stdout',
+    'no-stdout-log', 'pidfile=' + path.join(run.directory, 'turn.pid'),
+  ].join('\n') + '\n', { mode: 0o600 });
+  const startTurn = () => launch(turnserver, ['-c', privateConfig], 'coturn');
+  turn = startTurn();
+  preview = launch(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '5192', '--strictPort'], 'preview', {
+    ...process.env, D4DA_TURN_HOST: '127.0.0.1', D4DA_TURN_SHARED_SECRET: secret,
+    D4DA_TURN_URLS: `turn:127.0.0.1:34780?transport=${transport}`,
+    D4DA_PREVIEW_TLS_CERT: certificateFile, D4DA_PREVIEW_TLS_KEY: privateKey,
+  });
+  await eventually(async () => {
+    if (preview.exitCode !== null || turn.exitCode !== null) throw new Error('Local relay/preview process failed');
+    return readLocal(origin).then(response => response.status === 200).catch(() => false);
+  }, 'Preview did not start', 20000);
+  report.listenerEvidence = listenerEvidence(turn);
+  if (!report.listenerEvidence.qualified) throw new Error('The relay transport was not isolated at the actual socket boundary');
+  const buildBytes = (await readLocal(new URL('room-build.json', origin))).bytes;
+  const build = JSON.parse(buildBytes); await fs.writeFile(path.join(run.directory, 'room-build.json'), buildBytes);
+  report.build = { sourceHash: build.source.sourceHash, outputHash: build.outputHash, receiptHash: sha256(buildBytes) };
+  report.headers = (await readLocal(origin)).headers;
+  browser = browserKind === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-webgpu'] });
+  report.browser = browser.version();
+  for (let i = 0; i < 2; i++) {
+    const context = await browser.newContext({ acceptDownloads: true, ignoreHTTPSErrors: true, ...(browserKind === 'webkit' ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {}) });
+    const page = await context.newPage(); page.setDefaultTimeout(120000);
+    await observeRoomWorkers(page);
+    await page.addInitScript(() => {
+      const Native = RTCPeerConnection;
+      window.__roomRtcConnections = [];
+      globalThis.RTCPeerConnection = class extends Native {
+        constructor(configuration) {
+          super(configuration); const entry = { pc: this, policy: configuration?.iceTransportPolicy, events: [] };
+          window.__roomRtcConnections.push(entry);
+          const changed = () => { entry.events.push({ at: new Date().toISOString(), state: this.connectionState, ice: this.iceConnectionState }); if (entry.events.length > 100) entry.events.shift(); };
+          this.addEventListener('connectionstatechange', changed); this.addEventListener('iceconnectionstatechange', changed);
+        }
+      };
+    });
+    page.on('pageerror', error => report.failures.push({ peer: i, error: String(error) }));
+    page.on('console', message => { if (message.type() === 'error') report.consoleErrors.push({ peer: i, message: message.text().slice(0, 1024) }); });
+    page.on('requestfailed', request => { const url = new URL(request.url()); report.requestFailures.push({ peer: i,
+      url: url.origin + url.pathname, error: request.failure()?.errorText }); });
+    await page.goto(origin); pages.push(page);
+  }
+  const [owner, receiver] = pages;
+  await createSyntheticRoom(owner, browserKind === 'chrome');
+  const before = await exportRoom(owner, run.directory, 'before.d4da.json');
+  for (const page of pages) await page.getByLabel('Require a relay for new connections').check();
+  await owner.getByRole('button', { name: 'Seed room / create invitation', exact: true }).click();
+  await owner.getByText('Serving permitted room bytes.', { exact: false }).waitFor();
+  await receiver.getByLabel('Invitation or connection message', { exact: true }).fill(await owner.locator('textarea[readonly]').inputValue());
+  await receiver.getByRole('button', { name: 'Connect automatically', exact: true }).click();
+  await receiver.getByText('1 connected peers.', { exact: false }).waitFor();
+  report.initialConnections = await Promise.all(pages.map(connectionEvidence)); requireRelays(report.initialConnections);
+  report.checks.push('Actual shipped room UI exchanges signed signaling automatically and selects TURN relay candidates at both endpoints');
+  console.log(JSON.stringify({ stage: 'connected-through-turn', directory: run.directory, transport }));
+  await receiver.context().route('**/forecast-models/**', route => route.abort());
+  await receiver.context().route('**/room-data/**', route => route.abort());
+  await receiver.getByRole('button', { name: 'Receive / sync', exact: true }).click();
+  await receiver.getByRole('heading', { name: 'qualification-signal', exact: true }).waitFor();
+  const recovered = await exportRoom(receiver, run.directory, 'recovered.d4da.json');
+  if (recovered.state.room.recordHash !== before.state.room.recordHash || JSON.stringify(recovered.state.runs) !== JSON.stringify(before.state.runs)) throw new Error('Relay custody changed room or frozen run identity');
+  report.records = { roomRoot: recovered.state.room.recordHash, models: recovered.state.models?.length ?? 0, transfers: recovered.state.transfers?.length ?? 0,
+    artifactBytes: recovered.artifacts.reduce((sum, artifact) => sum + Buffer.from(artifact.bytes, 'base64').length, 0) };
+  report.checks.push('Origin-disabled receiver accepts exact room artifacts through TURN; Chrome includes the real signed Doppler Pack and four forecast results');
+  console.log(JSON.stringify({ stage: 'origin-disabled-custody-accepted', directory: run.directory, records: report.records }));
+  if (recovery) {
+    // Two concurrent requests used to overwrite the one valid pending exchange.
+    for (const page of pages) await page.getByText('Transfer records and connection options', { exact: true }).click();
+    await Promise.all(pages.map(page => page.getByRole('button', { name: /^Reconnect / }).click()));
+    await eventually(async () => {
+      const current = await Promise.all(pages.map(connectionEvidence));
+      return current.every((records, index) => records.some(record => record.state === 'connected' && record.generation !== report.initialConnections[index][0].generation));
+    }, 'Simultaneous ICE restart did not settle');
+    report.concurrentRecovery = await Promise.all(pages.map(connectionEvidence)); requireRelays(report.concurrentRecovery);
+    report.checks.push('Simultaneous reconnect requests settle one new ICE generation without replacing the existing room');
+    await stop(turn);
+    console.log(JSON.stringify({ stage: 'relay-stopped-awaiting-native-ice-failure', directory: run.directory }));
+    await eventually(async () => (await Promise.all(pages.map(connectionEvidence))).some(records => records.some(record => ['disconnected', 'failed'].includes(record.ice))), 'Native ICE did not report the actual relay outage', 120000);
+    report.outage = await Promise.all(pages.map(connectionEvidence));
+    turn = startTurn();
+    await eventually(async () => listenerEvidence(turn).qualified, 'Restarted coturn listener did not settle', 10000);
+    report.restartedListenerEvidence = listenerEvidence(turn);
+    await eventually(async () => {
+      const current = await Promise.all(pages.map(connectionEvidence));
+      return current.every((records, index) => records.some(record => record.state === 'connected' && record.generation !== report.concurrentRecovery[index].at(-1).generation));
+    }, 'Automatic recovery after actual relay process loss did not settle', 120000);
+    report.afterOutage = await Promise.all(pages.map(connectionEvidence)); requireRelays(report.afterOutage);
+    report.checks.push('Actual coturn process loss produces native ICE failure; restarted relay and signed renegotiation restore the connection automatically');
+    if (browserKind === 'chrome') {
+      const cdp = await receiver.context().newCDPSession(receiver);
+      await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });
+      await updateSyntheticRoom(owner, before.state.room.payload.target.streamId);
+      await cdp.send('Page.setWebLifecycleState', { state: 'active' });
+      await receiver.bringToFront();
+      await receiver.getByRole('button', { name: 'Receive / sync', exact: true }).click();
+      await receiver.getByText('Room and model bytes accepted.', { exact: false }).waitFor();
+      const after = await exportRoom(receiver, run.directory, 'after-resume.d4da.json');
+      if (after.state.versions.length !== before.state.versions.length + 1 || JSON.stringify(after.state.runs.slice(0, before.state.runs.length)) !== JSON.stringify(before.state.runs)) throw new Error('Frozen-page recovery lost new data or changed old inputs');
+      report.checks.push('A genuinely frozen Chrome page resumes and accepts a later source version while keeping earlier run records exact');
+    }
+  }
+  report.finalConnections = await Promise.all(pages.map(connectionEvidence)); requireRelays(report.finalConnections);
+  report.workerEvidence = await Promise.all(pages.map(page => page.evaluate(() => window.__roomWorkerEvidence)));
+  if (report.failures.length || report.workerEvidence.some(item => item.errors.length)) throw new Error('Unexpected page/worker failure');
+  report.status = 'passed';
+} catch (error) {
+  report.status = 'failed'; report.failure = String(error.stack ?? error); process.exitCode = 1;
+  report.connectionsAtFailure = await Promise.all(pages.map(page => connectionEvidence(page).catch(() => [])));
+  for (const [index, page] of pages.entries()) {
+    // Textareas contain SDP credentials and invitation capabilities. Exclude
+    // them from retained failure text rather than exporting those secrets.
+    await fs.writeFile(path.join(run.directory, `peer-${index}.txt`), await page.locator('body').innerText().catch(() => 'Unavailable'));
+  }
+} finally {
+  await browser?.close(); for (const child of [...children]) await stop(child);
+  for (const [index, log] of logs.entries()) {
+    const text = Buffer.concat(log.output).toString().replaceAll(secret, '[redacted]');
+    await fs.writeFile(path.join(run.directory, `${log.name}-${index}.log`), text);
+  }
+  await fs.rm(privateConfig, { force: true });
+  await fs.rm(privateKey, { force: true });
+  await finishRun(run, report);
+  console.log(JSON.stringify({ directory: run.directory, status: report.status, checks: report.checks, failure: report.failure }));
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { canonicalize } from '../../lib/signed-record';
-import { createRoomMesh, roomPeerId } from '../../rooms/mesh-transport';
+import { createRoomMesh, roomPeerId, type RoomRendezvous } from '../../rooms/mesh-transport';
 import { RoomPeers } from '../../rooms/peers';
 import { currentPolicy } from '../../rooms/policy';
 import type { RoomService } from '../../rooms/room';
@@ -16,7 +16,7 @@ export interface RoomPeerSession {
 }
 type Invitation = { roomId: string; root: string };
 type ConnectionMessage = Invitation & { schema: 'd4da.room-connect/v1'; kind: 'invitation' | 'offer' | 'answer';
-  from: string; to: string | null; sdp: RTCSessionDescriptionInit | null };
+  from: string; to: string | null; sdp: RTCSessionDescriptionInit | null; rendezvous?: RoomRendezvous };
 
 export function RoomSharing({ room, service, session, start, action, busy, visible }: {
   room: RoomState | null; service: RoomService; session: RoomPeerSession | null;
@@ -31,6 +31,7 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
   const [seedMinutes, setSeedMinutes] = useState(60);
   const [storage, setStorage] = useState<{ persistent: boolean; used: number | null; quota: number | null } | null>(null);
   const [connections, setConnections] = useState<MeshConnectionStats[] | null>(null);
+  const [relayOnly, setRelayOnly] = useState(false);
   const [, render] = useState(0);
 
   useEffect(() => session?.peers.subscribe(() => render(n => n + 1)), [session]);
@@ -59,13 +60,14 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
     setStatus('Room and model bytes accepted. You can fork this room to make your own forecasts.');
   }
 
-  async function acceptMessage() {
+  async function acceptMessage(automatic = false) {
     if (message.length > 100000) throw new Error('Connection message exceeds its limit');
     const incoming = JSON.parse(message) as ConnectionMessage;
     requireHash(incoming.root); roomPeerId(incoming.from);
     if (incoming.schema !== 'd4da.room-connect/v1' || typeof incoming.roomId !== 'string' ||
         !incoming.roomId || incoming.roomId.length > 128) throw new Error('Invalid room invitation');
     const active = start(); const mesh = active.connection.mesh; const localId = active.connection.transport.peerId;
+    active.connection.network?.setRelayOnly(relayOnly);
     if (incoming.kind !== 'invitation' && incoming.to !== localId) throw new Error('Connection message is for another peer');
     const target = { roomId: incoming.roomId, root: incoming.root };
     if (incoming.kind === 'invitation') {
@@ -73,8 +75,15 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
       if (active.connection.transport.peers().includes(incoming.from)) {
         setReply(''); setMessage(''); setStatus('Peer is already connected. Choose Receive / sync to check this room.'); return;
       }
+      if (incoming.rendezvous) active.connection.attach(incoming.rendezvous, incoming.from);
+      if (automatic) {
+        if (!incoming.rendezvous) throw new Error('This invitation requires manual connection-message exchange');
+        await active.connection.connect(incoming.rendezvous, incoming.from);
+        setReply(''); setMessage(''); setStatus('Connecting automatically. Choose Receive / sync when the peer appears.'); return;
+      }
       const sdp = await mesh.createDirectOffer(roomPeerId(incoming.from));
-      setReply(canonicalize({ ...target, schema: incoming.schema, kind: 'offer', from: localId, to: incoming.from, sdp }));
+      setReply(canonicalize({ ...target, schema: incoming.schema, kind: 'offer', from: localId, to: incoming.from, sdp,
+        ...(incoming.rendezvous ? { rendezvous: incoming.rendezvous } : {}) }));
       setStatus('Send the connection reply to the room host. Then paste their answer here.');
     } else if (incoming.kind === 'offer') {
       const owned = await service.get(target.roomId);
@@ -100,11 +109,15 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
         <option value={15}>15 minutes</option><option value={60}>1 hour</option><option value={240}>4 hours</option></select></label>
       <button disabled={busy || currentPolicy(room).payload.visibility !== 'public'} onClick={() => action('Preparing room invitation', async () => {
         const active = start(); await active.peers.enable(room.room.payload.id, new Date(Date.now() + seedMinutes * 60000).toISOString());
+        active.connection.network?.setRelayOnly(relayOnly);
+        const rendezvous = active.connection.invitation(room.room.payload.id, active.peers.retention(room.room.payload.id)!,
+          () => !!active.peers.retention(room.room.payload.id));
         setReply(canonicalize({ schema: 'd4da.room-connect/v1', kind: 'invitation', roomId: room.room.payload.id,
-          root: room.room.recordHash, from: active.connection.transport.peerId, to: null, sdp: null } satisfies ConnectionMessage));
+          root: room.room.recordHash, from: active.connection.transport.peerId, to: null, sdp: null, rendezvous } satisfies ConnectionMessage));
         setStatus('Serving permitted room bytes. Send the invitation to a consenting participant.');
       })}>Seed room / create invitation</button>
-      <button disabled={!session || busy} onClick={() => { session?.peers.disable(room.room.payload.id); setStatus('Serving stopped on this device.'); }}>Stop seeding</button>
+      <button disabled={!session || busy} onClick={() => { session?.peers.disable(room.room.payload.id);
+        session?.connection.stopInvitation(room.room.payload.id); setStatus('Serving stopped on this device.'); }}>Stop seeding</button>
       <p>{session?.peers.retention(room.room.payload.id) ? 'Seeding ends at ' + session.peers.retention(room.room.payload.id) : 'Seeding is off.'} Closing this tab also stops serving.</p>
       <button disabled={busy || !navigator.storage?.persist} onClick={() => action('Requesting durable local storage', async () => {
         const persistent = await navigator.storage.persist(); const estimate = await navigator.storage.estimate();
@@ -115,7 +128,11 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
     </>}
     <label>Invitation or connection message<textarea rows={3} value={message} placeholder="Paste the message from the other participant"
       onInput={event => setMessage(event.currentTarget.value)} /></label>
-    <button disabled={busy || !message} onClick={() => action('Connecting peer', acceptMessage)}>Accept connection message</button>
+    <label><input type="checkbox" checked={relayOnly} disabled={busy} onChange={event => {
+      const value = event.currentTarget.checked; setRelayOnly(value); session?.connection.network?.setRelayOnly(value);
+    }} /> Require a relay for new connections</label>
+    <button disabled={busy || !message} onClick={() => action('Connecting peer', () => acceptMessage(true))}>Connect automatically</button>
+    <button disabled={busy || !message} onClick={() => action('Connecting peer', () => acceptMessage())}>Accept connection message</button>
     {reply && <label>Send this reply<textarea readOnly rows={3} value={reply} onFocus={event => event.currentTarget.select()} />
       <button onClick={() => action('Copying connection reply', async () => navigator.clipboard.writeText(reply))}>Copy reply</button></label>}
     <button disabled={busy || !session} onClick={() => action('Receiving room history', synchronize)}>Receive / sync</button>
@@ -124,10 +141,13 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
     {session && <details><summary>Transfer records and connection options</summary>
       <p>{session.peers.metrics.acceptedBytes.toLocaleString()} verified bytes received · {session.peers.metrics.rejectedContributions} corrupt contributions rejected · {session.peers.metrics.retries} retries</p>
       <p>Connection code: <code>{session.connection.transport.peerId}</code></p>
-      <button disabled={busy} onClick={() => action('Starting peer discovery', async () => {
-        await session.connection.mesh.start(); setStatus('Discovery started. Public trackers and same-origin discovery may locate peers.');
-      })}>Enable automatic discovery</button>
-      <p>Direct connections use configured STUN servers. No TURN relay is configured; some networks cannot connect.</p>
+      <p>{session.connection.network?.status.configured ? 'TURN fallback is configured with expiring credentials.' : 'Direct ICE is available. The relay service has not supplied TURN credentials.'}
+        {' Signaling: ' + (session.connection.network?.status.signaling ?? 'off') + '.'}</p>
+      <p>This option requires a configured TURN service. Existing connections change transport only when reconnected.</p>
+      {session.connection.status.error && <p role="status">{session.connection.status.error}</p>}
+      {session.connection.network?.status.error && <p role="status">{session.connection.network.status.error}</p>}
+      {session.connection.transport.peers().map(peer => <button key={peer} disabled={busy}
+        onClick={() => action('Reconnecting peer', () => session.connection.reconnect(peer))}>Reconnect {peer.slice(0, 12)}</button>)}
       <button disabled={busy} onClick={() => action('Measuring peer connections', async () => setConnections(await session.connection.mesh.connectionStats()))}>Measure connections</button>
       {connections && <div className="room-connection-stats">{connections.map(connection => <p key={connection.peerId}>
         {connection.peerId.slice(0, 12)} · {connection.localType ?? 'unknown'} to {connection.remoteType ?? 'unknown'} · {connection.protocol ?? 'unknown protocol'}

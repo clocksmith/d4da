@@ -97,7 +97,7 @@ export function RoomApp() {
   function startPeers(): RoomPeerSession {
     if (!service) throw new Error('Room storage is not ready');
     if (!peerRef.current) {
-      const connection = createRoomMesh({ discovery: false, changed: () => refreshPeers(n => n + 1) });
+      const connection = createRoomMesh({ discovery: false, identity: service.identity, changed: () => refreshPeers(n => n + 1) });
       const peers = new RoomPeers(service, connection.transport);
       peerRef.current = { connection, peers, jobs: new RoomJobs(service, connection.transport, peers) };
       setPeerSession(peerRef.current);

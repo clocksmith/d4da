@@ -28,6 +28,7 @@ import type { PeerId } from '../catalog/types';
 import { TrackerSignaling, initTrackerSignaling } from './tracker-signaling';
 import { initBroadcastDiscovery, BroadcastDiscovery } from './broadcast-discovery';
 import type { VerifiedDataPacket } from './verified-data';
+import { directRtcConfiguration } from './rtc-config';
 
 // =============================================================================
 // Types
@@ -70,6 +71,7 @@ export interface MeshSignalingHandlers {
   onMessage?: (from: PeerId, data: ArrayBuffer | string) => void;
   onError?: (error: Error) => void;
   onNetworkStats?: (stats: MeshNetworkStats) => void;
+  onPeerRecoveryNeeded?: (peerId: PeerId) => Promise<void>;
   // Data sharing handlers
   onDataRequest?: (from: PeerId, seriesId: string, msgId: string) => void;
   onDataResponse?: (from: PeerId, seriesId: string, data: { timestamps: number[]; values: number[] } | null, msgId: string, verified?: VerifiedDataPacket) => void;
@@ -127,8 +129,15 @@ export class MeshSignaling {
   private maintenanceTimer: ReturnType<typeof setInterval> | null = null;
 
   private running = false;
+  private stopped = false;
+  private lifecycleStarted = false;
+  private recoveryTimers = new Map<PeerId, ReturnType<typeof setTimeout>>();
+  private connectionTimers = new Map<PeerId, ReturnType<typeof setTimeout>>();
+  private recoveryAttempts = new Map<PeerId, number>();
 
-  constructor(peerId: PeerId, handlers: MeshSignalingHandlers = {}) {
+  constructor(peerId: PeerId, handlers: MeshSignalingHandlers = {},
+    private rtcConfigProvider: (forceRefresh?: boolean) => Promise<RTCConfiguration> = async () => directRtcConfiguration(),
+    private options: { legacyDiscovery: boolean } = { legacyDiscovery: true }) {
     this.peerId = peerId;
     this.handlers = handlers;
   }
@@ -137,7 +146,9 @@ export class MeshSignaling {
    * Start the mesh signaling network
    */
   async start(): Promise<boolean> {
+    if (!this.options.legacyDiscovery) throw new Error('Room connections require an authorized invitation');
     if (this.running) return true;
+    this.stopped = false; this.ensureLifecycle();
 
     console.log('[MeshSignaling] Starting mesh network, peerId:', this.peerId.slice(0, 8));
     console.log('[MeshSignaling] User agent:', navigator.userAgent);
@@ -152,17 +163,11 @@ export class MeshSignaling {
 
     // 2. Start WebTorrent tracker signaling for cross-network bootstrap
     this.trackerSignaling = await initTrackerSignaling(this.peerId, {
-      onPeerConnected: (peerId, channel) => this.handleTrackerPeerConnected(peerId, channel),
+      onPeerConnected: (peerId, channel, connection) => this.handleTrackerPeerConnected(peerId, channel, connection),
       onPeerDisconnected: (peerId) => this.handlePeerDisconnected(peerId),
       onMessage: (from, data) => this.handleMeshMessage(from, data),
       onError: (err) => this.handlers.onError?.(err),
-    });
-
-    // Start heartbeat
-    this.heartbeatTimer = setInterval(() => {
-      this.sendHeartbeats();
-      this.cleanupStalePeers();
-    }, HEARTBEAT_INTERVAL);
+    }, this.rtcConfigProvider);
 
     // Start mesh maintenance (ensure healthy connections)
     this.maintenanceTimer = setInterval(() => {
@@ -179,6 +184,15 @@ export class MeshSignaling {
    * Stop the mesh network
    */
   stop(): void {
+    this.stopped = true;
+    for (const timer of this.recoveryTimers.values()) clearTimeout(timer);
+    for (const timer of this.connectionTimers.values()) clearTimeout(timer);
+    this.recoveryTimers.clear(); this.connectionTimers.clear(); this.recoveryAttempts.clear();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.resumeConnections); window.removeEventListener('pageshow', this.resumeConnections);
+      document.removeEventListener('visibilitychange', this.resumeConnections);
+    }
+    this.lifecycleStarted = false;
 
     if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer);
@@ -191,16 +205,14 @@ export class MeshSignaling {
     }
 
     // Close all peer connections
-    for (const [_, peer] of this.peers) {
-      peer.connection.close();
-    }
+    const active = [...this.peers.values()];
     this.peers.clear();
+    for (const peer of active) peer.connection.close();
 
     // Close pending connections
-    for (const [_, pc] of this.pendingConnections) {
-      pc.close();
-    }
+    const pending = [...this.pendingConnections.values()];
     this.pendingConnections.clear();
+    for (const pc of pending) pc.close();
 
     // Stop bootstrap mechanisms
     this.trackerSignaling?.stop();
@@ -220,7 +232,7 @@ export class MeshSignaling {
     console.log(`[MeshSignaling] Initiating connection to ${targetPeerId.slice(0, 8)}`);
 
     // Create offer
-    const pc = this.createPeerConnection(targetPeerId);
+    const pc = await this.createPeerConnection(targetPeerId);
     const dc = pc.createDataChannel('d4da-mesh', { ordered: true });
     this.setupDataChannel(dc, targetPeerId);
 
@@ -255,7 +267,7 @@ export class MeshSignaling {
    */
   sendToPeer(peerId: PeerId, data: string | ArrayBuffer): boolean {
     const peer = this.peers.get(peerId);
-    if (!peer || peer.dataChannel.readyState !== 'open') {
+    if (!peer || peer.dataChannel.readyState !== 'open' || ['failed', 'disconnected', 'closed'].includes(peer.connection.iceConnectionState)) {
       return false;
     }
 
@@ -276,7 +288,7 @@ export class MeshSignaling {
   /** Explicit SDP exchange uses the same connection and channel lifecycle as discovery. */
   async createDirectOffer(to: PeerId): Promise<RTCSessionDescriptionInit> {
     if (this.peers.has(to) || this.pendingConnections.has(to)) throw new Error('Peer already connected or pending');
-    const pc = this.createPeerConnection(to);
+    const pc = await this.createPeerConnection(to);
     this.pendingConnections.set(to, pc);
     const channel = pc.createDataChannel('d4da-mesh', { ordered: true });
     this.setupDataChannel(channel, to);
@@ -287,9 +299,15 @@ export class MeshSignaling {
     } catch (error) { pc.close(); this.pendingConnections.delete(to); throw error; }
   }
 
-  async acceptDirectOffer(from: PeerId, offer: RTCSessionDescriptionInit): Promise<RTCSessionDescriptionInit> {
-    if (offer.type !== 'offer' || this.peers.has(from) || this.pendingConnections.has(from)) throw new Error('Invalid or duplicate peer offer');
-    const pc = this.createPeerConnection(from);
+  async acceptDirectOffer(from: PeerId, offer: RTCSessionDescriptionInit, restart = false): Promise<RTCSessionDescriptionInit> {
+    const existing = this.peers.get(from)?.connection ?? this.pendingConnections.get(from);
+    if (offer.type !== 'offer' || (!restart && existing)) throw new Error('Invalid or duplicate peer offer');
+    const pc = existing ?? await this.createPeerConnection(from);
+    if (existing && pc.signalingState === 'have-local-offer') {
+      if (this.peerId < from) throw new Error('Simultaneous connection offer ignored');
+      await pc.setLocalDescription({ type: 'rollback' });
+    }
+    if (restart) pc.setConfiguration(await this.rtcConfigProvider(true));
     this.pendingConnections.set(from, pc);
     pc.ondatachannel = event => this.setupDataChannel(event.channel, from);
     try {
@@ -297,14 +315,25 @@ export class MeshSignaling {
       await pc.setLocalDescription(await pc.createAnswer());
       await this.waitForIceGathering(pc);
       return pc.localDescription!.toJSON();
-    } catch (error) { pc.close(); this.pendingConnections.delete(from); throw error; }
+    } catch (error) { if (!existing) this.disconnectPeer(from, pc); throw error; }
+  }
+
+  async restartDirectOffer(to: PeerId): Promise<RTCSessionDescriptionInit> {
+    const pc = this.peers.get(to)?.connection ?? this.pendingConnections.get(to);
+    if (!pc || pc.signalingState === 'closed') return this.createDirectOffer(to);
+    if (pc.signalingState !== 'stable') throw new Error('Connection negotiation is already pending');
+    pc.setConfiguration(await this.rtcConfigProvider(true));
+    await pc.setLocalDescription(await pc.createOffer({ iceRestart: true }));
+    this.pendingConnections.set(to, pc); this.armConnectionTimeout(to, pc);
+    await this.waitForIceGathering(pc);
+    return pc.localDescription!.toJSON();
   }
 
   async acceptDirectAnswer(from: PeerId, answer: RTCSessionDescriptionInit): Promise<void> {
     const pc = this.pendingConnections.get(from);
     if (!pc || pc.signalingState !== 'have-local-offer' || answer.type !== 'answer') throw new Error('No matching peer offer');
     try { await pc.setRemoteDescription(answer); }
-    catch (error) { pc.close(); this.pendingConnections.delete(from); throw error; }
+    catch (error) { this.disconnectPeer(from, pc); throw error; }
   }
 
   bufferedBytes(peerId: PeerId): number {
@@ -396,7 +425,7 @@ export class MeshSignaling {
    */
   getStats(): MeshNetworkStats {
     return {
-      directPeers: this.peers.size,
+      directPeers: this.getConnectedPeers().length,
       knownPeers: this.knownPeers.size,
       messagesRelayed: this.messagesRelayed,
       isBootstrapped: this.peers.size >= MIN_DIRECT_PEERS,
@@ -407,7 +436,8 @@ export class MeshSignaling {
    * Get list of directly connected peers
    */
   getConnectedPeers(): PeerId[] {
-    return Array.from(this.peers.keys());
+    return [...this.peers].filter(([, peer]) => peer.dataChannel.readyState === 'open' &&
+      !['failed', 'disconnected', 'closed'].includes(peer.connection.iceConnectionState)).map(([id]) => id);
   }
 
   /** Selected ICE pair only. Retain transport counters without exposing IP addresses. */
@@ -469,7 +499,7 @@ export class MeshSignaling {
   }
 
   private async connectViaBroadcast(targetPeerId: PeerId): Promise<void> {
-    const pc = this.createPeerConnection(targetPeerId);
+    const pc = await this.createPeerConnection(targetPeerId);
     const dc = pc.createDataChannel('d4da-mesh', { ordered: true });
     this.setupDataChannel(dc, targetPeerId);
     this.pendingConnections.set(targetPeerId, pc);
@@ -486,11 +516,11 @@ export class MeshSignaling {
     }
   }
 
-  private handleTrackerPeerConnected(peerId: PeerId, channel: RTCDataChannel): void {
-    // Tracker gave us a connection - upgrade it to mesh peer
-    const pc = (channel as unknown as { _pc?: RTCPeerConnection })._pc;
-
-    this.registerPeer(peerId, pc || this.createPeerConnection(peerId), channel);
+  private handleTrackerPeerConnected(peerId: PeerId, channel: RTCDataChannel, pc: RTCPeerConnection): void {
+    // Preserve the actual tracker-owned connection for statistics and recovery.
+    this.setupDataChannel(channel, peerId, pc);
+    this.watchConnection(peerId, pc);
+    this.registerPeer(peerId, pc, channel);
 
     // Share our peer list with the new peer
     this.sendPeerAnnouncement(peerId);
@@ -523,6 +553,7 @@ export class MeshSignaling {
   }
 
   private routeMeshMessage(message: MeshMessage, receivedFrom: PeerId): void {
+    if (!this.options.legacyDiscovery && !['mesh-ping', 'mesh-pong'].includes(message.type)) return;
     const now = Date.now();
 
     // Check for message loops
@@ -581,7 +612,7 @@ export class MeshSignaling {
 
       case 'mesh-pong': {
         // Update last seen
-        const peer = this.peers.get(message.from);
+        const peer = this.peers.get(receivedFrom);
         if (peer) peer.lastSeen = Date.now();
         break;
       }
@@ -680,11 +711,11 @@ export class MeshSignaling {
 
     console.log(`[MeshSignaling] Received offer from ${from.slice(0, 8)}`);
 
-    const pc = this.createPeerConnection(from);
+    const pc = await this.createPeerConnection(from);
+    this.pendingConnections.set(from, pc);
 
     pc.ondatachannel = (event) => {
       this.setupDataChannel(event.channel, from);
-      this.registerPeer(from, pc, event.channel);
     };
 
     try {
@@ -751,11 +782,13 @@ export class MeshSignaling {
   // ===========================================================================
 
   private registerPeer(peerId: PeerId, pc: RTCPeerConnection, dc: RTCDataChannel): void {
+    if (this.stopped) { pc.close(); return; }
     this.pendingConnections.delete(peerId);
     this.knownPeers.add(peerId);
 
     // Check if we already have a working connection to this peer
     const existingPeer = this.peers.get(peerId);
+    if (existingPeer?.connection === pc) return;
     if (existingPeer && existingPeer.dataChannel.readyState === 'open') {
       // Already have a working connection - close the new one
       console.log(`[MeshSignaling] Already connected to ${peerId.slice(0, 8)}, ignoring duplicate`);
@@ -765,6 +798,7 @@ export class MeshSignaling {
 
     // Close old connection if it exists but isn't working
     if (existingPeer) {
+      this.peers.delete(peerId);
       existingPeer.connection.close();
     }
 
@@ -778,6 +812,7 @@ export class MeshSignaling {
 
     const isNew = !this.peers.has(peerId);
     this.peers.set(peerId, peer);
+    this.clearConnectionTimers(peerId);
     console.log(`[MeshSignaling] Connected to peer: ${peerId.slice(0, 8)} (total: ${this.peers.size})`);
 
     // Only notify if this is a genuinely new peer
@@ -787,17 +822,22 @@ export class MeshSignaling {
     this.updateStats();
   }
 
-  private handlePeerDisconnected(peerId: PeerId): void {
+  private handlePeerDisconnected(peerId: PeerId): void { this.disconnectPeer(peerId); }
+
+  private disconnectPeer(peerId: PeerId, expected?: RTCPeerConnection): void {
     const peer = this.peers.get(peerId);
+    const pending = this.pendingConnections.get(peerId);
+    // A late close from a replaced channel must never close its replacement.
+    if (expected && peer?.connection !== expected && pending !== expected) return;
+    this.peers.delete(peerId); this.pendingConnections.delete(peerId); this.clearConnectionTimers(peerId);
     if (peer) {
       peer.connection.close();
-      this.peers.delete(peerId);
       console.log(`[MeshSignaling] Disconnected from peer: ${peerId.slice(0, 8)}`);
       this.handlers.onPeerDisconnected?.(peerId);
       this.updateStats();
     }
 
-    this.pendingConnections.delete(peerId);
+    if (pending && pending !== peer?.connection) pending.close();
   }
 
   private handlePeerAnnouncement(message: { peerId: PeerId; peers: PeerId[] }): void {
@@ -820,6 +860,7 @@ export class MeshSignaling {
   }
 
   private sendPeerAnnouncement(toPeerId: PeerId): void {
+    if (!this.options.legacyDiscovery) return;
     const announcement: MeshMessage = {
       type: 'mesh-announce',
       peerId: this.peerId,
@@ -833,14 +874,14 @@ export class MeshSignaling {
   // Private - Connection Setup
   // ===========================================================================
 
-  private createPeerConnection(targetPeerId: PeerId): RTCPeerConnection {
-    const pc = new RTCPeerConnection({
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun.cloudflare.com:3478' },
-      ],
-    });
+  private async createPeerConnection(targetPeerId: PeerId): Promise<RTCPeerConnection> {
+    if (this.stopped) throw new Error('Mesh connection is stopped');
+    if (this.peers.size + this.pendingConnections.size >= 16) throw new Error('Peer connection limit');
+    this.ensureLifecycle();
+    const configuration = await this.rtcConfigProvider();
+    if (this.stopped) throw new Error('Mesh stopped during RTC configuration');
+    const pc = new RTCPeerConnection(configuration);
+    this.armConnectionTimeout(targetPeerId, pc);
 
     pc.onicecandidate = (event) => {
       if (event.candidate) {
@@ -855,27 +896,39 @@ export class MeshSignaling {
       }
     };
 
-    pc.oniceconnectionstatechange = () => {
-      if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') {
-        this.handlePeerDisconnected(targetPeerId);
-      }
-    };
-
+    this.watchConnection(targetPeerId, pc);
     return pc;
   }
 
-  private setupDataChannel(dc: RTCDataChannel, peerId: PeerId): void {
+  private watchConnection(targetPeerId: PeerId, pc: RTCPeerConnection) {
+    pc.oniceconnectionstatechange = () => {
+      if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+        this.clearConnectionTimers(targetPeerId); this.recoveryAttempts.delete(targetPeerId);
+        if (this.peers.get(targetPeerId)?.connection === pc && pc.signalingState === 'stable') this.pendingConnections.delete(targetPeerId);
+      } else if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') {
+        this.scheduleRecovery(targetPeerId, pc, pc.iceConnectionState === 'failed' ? 0 : 8000);
+      } else if (pc.iceConnectionState === 'closed') {
+        this.disconnectPeer(targetPeerId, pc);
+      }
+      this.updateStats();
+    };
+
+  }
+
+  private setupDataChannel(dc: RTCDataChannel, peerId: PeerId, connection?: RTCPeerConnection): void {
+    let owner = connection;
     dc.binaryType = 'arraybuffer';
     dc.onopen = () => {
       const pc = this.pendingConnections.get(peerId);
       if (pc) {
+        owner = pc;
         this.registerPeer(peerId, pc, dc);
         this.sendPeerAnnouncement(peerId);
       }
     };
 
     dc.onclose = () => {
-      this.handlePeerDisconnected(peerId);
+      if (owner) this.disconnectPeer(peerId, owner);
     };
 
     dc.onmessage = (event) => {
@@ -883,7 +936,7 @@ export class MeshSignaling {
     };
   }
 
-  private waitForIceGathering(pc: RTCPeerConnection, timeout = 3000): Promise<void> {
+  private waitForIceGathering(pc: RTCPeerConnection, timeout = 10000): Promise<void> {
     return new Promise((resolve) => {
       if (pc.iceGatheringState === 'complete') {
         resolve();
@@ -912,6 +965,50 @@ export class MeshSignaling {
     });
   }
 
+  private clearConnectionTimers(peerId: PeerId) {
+    clearTimeout(this.connectionTimers.get(peerId)); this.connectionTimers.delete(peerId);
+    clearTimeout(this.recoveryTimers.get(peerId)); this.recoveryTimers.delete(peerId);
+  }
+  private armConnectionTimeout(peerId: PeerId, pc: RTCPeerConnection) {
+    clearTimeout(this.connectionTimers.get(peerId));
+    this.connectionTimers.set(peerId, setTimeout(() => {
+      this.handlers.onError?.(new Error('Peer connection timed out; retry its invitation or check the relay service'));
+      this.disconnectPeer(peerId, pc);
+    }, 60000));
+  }
+  private scheduleRecovery(peerId: PeerId, pc: RTCPeerConnection, delay: number) {
+    if (this.stopped || this.recoveryTimers.has(peerId)) return;
+    this.recoveryTimers.set(peerId, setTimeout(() => {
+      this.recoveryTimers.delete(peerId);
+      if (this.stopped || (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+          !['failed', 'disconnected'].includes(pc.iceConnectionState)) return;
+      const attempts = (this.recoveryAttempts.get(peerId) ?? 0) + 1;
+      this.recoveryAttempts.set(peerId, attempts);
+      if (attempts > 3) { this.disconnectPeer(peerId, pc); return; }
+      this.armConnectionTimeout(peerId, pc);
+      const recover = this.handlers.onPeerRecoveryNeeded;
+      if (recover) void recover(peerId).catch(error => this.handlers.onError?.(error instanceof Error ? error : new Error(String(error))));
+      else this.handlers.onError?.(new Error('Peer connection interrupted; exchange a fresh connection message'));
+    }, delay));
+  }
+  readonly resumeConnections = () => {
+    if (this.stopped || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
+    for (const [peerId, peer] of this.peers) {
+      peer.lastSeen = Date.now();
+      if (['failed', 'disconnected'].includes(peer.connection.iceConnectionState)) this.scheduleRecovery(peerId, peer.connection, 0);
+    }
+    this.sendHeartbeats();
+  };
+  private ensureLifecycle() {
+    if (this.lifecycleStarted) return;
+    this.lifecycleStarted = true;
+    this.heartbeatTimer = setInterval(() => { this.sendHeartbeats(); this.cleanupStalePeers(); }, HEARTBEAT_INTERVAL);
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', this.resumeConnections); window.addEventListener('pageshow', this.resumeConnections);
+      document.addEventListener('visibilitychange', this.resumeConnections);
+    }
+  }
+
   // ===========================================================================
   // Private - Maintenance
   // ===========================================================================
@@ -926,7 +1023,7 @@ export class MeshSignaling {
 
     for (const [_, peer] of this.peers) {
       if (peer.dataChannel.readyState === 'open') {
-        peer.dataChannel.send(data);
+        try { peer.dataChannel.send(data); } catch { /* ICE recovery owns transport failure. */ }
       }
     }
   }
@@ -934,9 +1031,8 @@ export class MeshSignaling {
   private cleanupStalePeers(): void {
     const now = Date.now();
     for (const [peerId, peer] of this.peers) {
-      if (now - peer.lastSeen > PEER_TIMEOUT) {
-        console.log(`[MeshSignaling] Removing stale peer: ${peerId.slice(0, 8)}`);
-        this.handlePeerDisconnected(peerId);
+      if (now - peer.lastSeen > PEER_TIMEOUT && ['failed', 'disconnected'].includes(peer.connection.iceConnectionState)) {
+        this.scheduleRecovery(peerId, peer.connection, 0);
       }
     }
   }

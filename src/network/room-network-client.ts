@@ -8,9 +8,9 @@ import { directRtcConfiguration, validateRtcConfiguration, type RtcConfiguration
 export class RoomNetworkClient {
   private configuration: RtcConfigurationLease | null = null;
   private configuring: Promise<RTCConfiguration> | null = null;
-  private channels = new Map<string, { until: number; receive: (signal: SignedRecord<RoomSignal>) => Promise<void>; acks: Set<string> }>();
+  private channels = new Map<string, { until: number; receive: (signal: SignedRecord<RoomSignal>) => Promise<void>; acks: Set<string>; rejected: Set<string> }>();
   private outbox = new Map<string, SignedRecord<RoomSignal>>();
-  private seen = new Map<string, number>();
+  private seen = new Map<string, { until: number; rejected: boolean }>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private abort = new AbortController();
   private failures = 0;
@@ -18,7 +18,7 @@ export class RoomNetworkClient {
   private closed = false;
   private onlyRelay = false;
   readonly status = { configured: false, expiresAt: null as string | null, signaling: 'off', error: '',
-    requests: 0, requestBytes: 0, responseBytes: 0, retries: 0 };
+    requests: 0, requestBytes: 0, responseBytes: 0, retries: 0, rejectedSignals: 0 };
 
   constructor(readonly identity: SigningIdentity, readonly peerId: string, private changed: () => void = () => {},
     private requestFetch: typeof fetch = globalThis.fetch.bind(globalThis)) {
@@ -31,7 +31,9 @@ export class RoomNetworkClient {
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     this.failures = 0; this.schedule(0);
   };
-  setRelayOnly(value: boolean) { this.onlyRelay = value; this.configuration = null; }
+  setRelayOnly(value: boolean) {
+    if (value !== this.onlyRelay) { this.onlyRelay = value; this.configuration = null; }
+  }
   async rtcConfiguration(forceRefresh = false): Promise<RTCConfiguration> {
     if (this.closed) throw new Error('Room network is closed');
     if (!forceRefresh && this.configuration && Date.parse(this.configuration.expiresAt) > Date.now() + 30000) {
@@ -41,6 +43,7 @@ export class RoomNetworkClient {
     this.configuring = (async () => {
       try {
         const value = await this.request('rtc', null);
+        if (this.closed) throw new Error('Room network closed during configuration');
         const configuration = validateRtcConfiguration(value); // Validate after the awaited fetch.
         if (this.onlyRelay && !configuration.configured) throw new Error('Relay-only mode requires an operating TURN service');
         this.configuration = configuration;
@@ -48,6 +51,7 @@ export class RoomNetworkClient {
         this.changed();
         return { ...configuration.rtcConfig, iceTransportPolicy: this.onlyRelay ? 'relay' as const : 'all' as const };
       } catch (error) {
+        if (this.closed) throw new Error('Room network is closed');
         this.status.error = String(error); this.changed();
         // An explicitly selected relay policy or previously configured relay
         // must never silently become a direct connection after expiry/failure.
@@ -61,25 +65,28 @@ export class RoomNetworkClient {
     requireChannel(channel);
     if (this.closed || !Number.isFinite(until) || until <= Date.now() || until > Date.now() + 86400000) throw new Error('Invalid signaling lease');
     if (!this.channels.has(channel) && this.channels.size >= 4) throw new Error('Too many active signaling channels');
-    this.channels.set(channel, { until, receive, acks: this.channels.get(channel)?.acks ?? new Set() });
+    const state = { until, receive, acks: this.channels.get(channel)?.acks ?? new Set<string>(),
+      rejected: this.channels.get(channel)?.rejected ?? new Set<string>() };
+    this.channels.set(channel, state);
     this.schedule(0);
-    return () => { this.channels.delete(channel); };
+    return () => { if (this.channels.get(channel) === state) this.channels.delete(channel); };
   }
   async send(signal: Omit<RoomSignal, 'from' | 'createdAt' | 'expiresAt'>) {
-    if (this.closed || !this.channels.has(signal.channel)) throw new Error('Signaling channel is closed');
+    const channel = this.channels.get(signal.channel);
+    if (this.closed || !channel || channel.until <= Date.now()) throw new Error('Signaling channel is closed or expired');
     if (this.outbox.size >= 16) throw new Error('Signaling outbox is full');
     const time = Date.now();
     const record = await signRecord(ROOM_SIGNAL_SCHEMA, { ...signal, from: this.peerId,
-      createdAt: new Date(time).toISOString(), expiresAt: new Date(time + SIGNAL_TTL_MS).toISOString() }, this.identity);
-    if (this.closed) throw new Error('Room network closed during signing');
+      createdAt: new Date(time).toISOString(), expiresAt: new Date(Math.min(time + SIGNAL_TTL_MS, channel.until)).toISOString() }, this.identity);
+    if (this.closed || this.channels.get(signal.channel) !== channel || channel.until <= Date.now()) throw new Error('Signaling lease changed during signing');
     await validateRoomSignal(record);
     this.outbox.set(record.recordHash, record); this.schedule(0);
   }
   private async request(operation: NetworkRequest['operation'], channel: string | null,
-    signal: SignedRecord<RoomSignal> | null = null, acknowledgements: string[] = []) {
+    signal: SignedRecord<RoomSignal> | null = null, acknowledgements: string[] = [], rejections: string[] = []) {
     if (this.closed) throw new Error('Room network is closed');
     const time = Date.now();
-    const record = await signRecord(NETWORK_REQUEST_SCHEMA, { peerId: this.peerId, operation, channel, signal, acknowledgements,
+    const record = await signRecord(NETWORK_REQUEST_SCHEMA, { peerId: this.peerId, operation, channel, signal, acknowledgements, rejections,
       nonce: crypto.randomUUID(), issuedAt: new Date(time).toISOString(), expiresAt: new Date(time + 30000).toISOString() } satisfies NetworkRequest, this.identity);
     const body = canonicalize(record);
     const abort = new AbortController();
@@ -115,29 +122,49 @@ export class RoomNetworkClient {
     this.ticking = true;
     try {
       for (const [channel, state] of this.channels) if (state.until <= Date.now()) this.channels.delete(channel);
-      for (const [hash, until] of this.seen) if (until <= Date.now()) this.seen.delete(hash);
+      for (const [hash, item] of this.seen) if (item.until <= Date.now()) this.seen.delete(hash);
       for (const [hash, record] of this.outbox) {
         if (Date.parse(record.payload.expiresAt) <= Date.now() || !this.channels.has(record.payload.channel)) {
           this.outbox.delete(hash); this.status.error = 'Connection signal expired before recipient acknowledgement'; continue;
         }
         const response = await this.request('publish', record.payload.channel, record);
-        if (response.delivered === true) this.outbox.delete(hash);
+        if (response.delivered === true || response.rejected === true) this.outbox.delete(hash);
+        if (response.rejected === true) this.status.error = 'Peer rejected a connection signal';
       }
       for (const [channel, state] of this.channels) {
         const acks = [...state.acks].slice(0, 32);
-        const response = await this.request('poll', channel, null, acks);
+        const rejected = [...state.rejected].slice(0, 32);
+        const response = await this.request('poll', channel, null, acks, rejected);
+        if (this.closed || this.channels.get(channel) !== state || state.until <= Date.now()) continue;
         for (const hash of acks) state.acks.delete(hash);
+        for (const hash of rejected) state.rejected.delete(hash);
         if (!Array.isArray(response.signals) || response.signals.length > 8) throw new Error('Invalid signaling response');
         for (const raw of response.signals) {
-          const record = parseCanonical<SignedRecord<RoomSignal>>(canonicalize(raw), 80 * 1024);
-          await validateRoomSignal(record);
-          if (record.payload.channel !== channel || record.payload.to !== this.peerId) throw new Error('Signal recipient mismatch');
-          if (!this.seen.has(record.recordHash)) {
-            await state.receive(record); // ACK only after the consumer has applied the signal.
-            if (this.seen.size >= 512) this.seen.delete(this.seen.keys().next().value!);
-            this.seen.set(record.recordHash, Date.parse(record.payload.expiresAt));
+          let record: SignedRecord<RoomSignal>;
+          try {
+            record = parseCanonical<SignedRecord<RoomSignal>>(canonicalize(raw), 80 * 1024);
+            if (!record || typeof record.recordHash !== 'string' || !/^sha256:[0-9a-f]{64}$/.test(record.recordHash)) throw new Error('Invalid signal digest');
+          } catch (error) {
+            this.status.rejectedSignals++; this.status.error = String(error);
+            continue; // A malformed entry cannot prevent following valid signals from being applied.
           }
-          state.acks.add(record.recordHash);
+          let decision = this.seen.get(record.recordHash);
+          if (!decision) {
+            let rejected = false;
+            try {
+              await validateRoomSignal(record);
+              if (record.payload.channel !== channel || record.payload.to !== this.peerId) throw new Error('Signal recipient mismatch');
+              if (this.closed || this.channels.get(channel) !== state || state.until <= Date.now()) continue;
+              await state.receive(record); // ACK only after the consumer has applied the signal.
+              if (this.closed || this.channels.get(channel) !== state || state.until <= Date.now()) continue;
+            } catch (error) {
+              rejected = true; this.status.rejectedSignals++; this.status.error = String(error);
+            }
+            decision = { until: Date.now() + SIGNAL_TTL_MS, rejected };
+            if (this.seen.size >= 512) this.seen.delete(this.seen.keys().next().value!);
+            this.seen.set(record.recordHash, decision);
+          }
+          if (decision.rejected) state.rejected.add(record.recordHash); else state.acks.add(record.recordHash);
         }
       }
       this.failures = 0; this.status.signaling = this.channels.size ? 'connected' : 'off';

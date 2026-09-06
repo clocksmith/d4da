@@ -19,6 +19,7 @@
  */
 
 import type { PeerId } from '../catalog/types';
+import { directRtcConfiguration } from './rtc-config';
 
 // =============================================================================
 // Types
@@ -33,7 +34,7 @@ export interface TrackerPeer {
 
 export interface TrackerSignalingHandlers {
   onPeerDiscovered?: (peerId: PeerId) => void;
-  onPeerConnected?: (peerId: PeerId, channel: RTCDataChannel) => void;
+  onPeerConnected?: (peerId: PeerId, channel: RTCDataChannel, connection: RTCPeerConnection) => void;
   onPeerDisconnected?: (peerId: PeerId) => void;
   onMessage?: (from: PeerId, data: ArrayBuffer | string) => void;
   onError?: (error: Error) => void;
@@ -89,7 +90,8 @@ export class TrackerSignaling {
   private announceTimer: ReturnType<typeof setInterval> | null = null;
   private running = false;
 
-  constructor(peerId: PeerId, handlers: TrackerSignalingHandlers = {}) {
+  constructor(peerId: PeerId, handlers: TrackerSignalingHandlers = {},
+    private rtcConfigProvider: () => Promise<RTCConfiguration> = async () => directRtcConfiguration()) {
     this.peerId = peerId;
     this.handlers = handlers;
   }
@@ -285,9 +287,9 @@ export class TrackerSignaling {
 
     for (let i = 0; i < MAX_OFFERS && this.pendingOffers.size < MAX_OFFERS; i++) {
       const offerId = this.generateOfferId();
-      const pc = this.createPeerConnection(offerId);
+      const pc = await this.createPeerConnection(offerId);
       const dc = pc.createDataChannel('d4da', { ordered: true });
-      this.setupDataChannel(dc, offerId);
+      this.setupDataChannel(dc, offerId, pc);
 
       try {
         const offer = await pc.createOffer();
@@ -368,10 +370,11 @@ export class TrackerSignaling {
 
     console.log(`[TrackerSignaling] Received offer from ${remotePeerId.slice(0, 8)}`);
 
-    const pc = this.createPeerConnection(offerId, remotePeerId);
+    const pc = await this.createPeerConnection(offerId, remotePeerId);
+    this.pendingOffers.set(offerId, { pc, peerId: remotePeerId });
 
     pc.ondatachannel = (event) => {
-      this.setupDataChannel(event.channel, offerId, remotePeerId);
+      this.setupDataChannel(event.channel, offerId, pc, remotePeerId);
     };
 
     try {
@@ -425,17 +428,11 @@ export class TrackerSignaling {
     }
   }
 
-  private createPeerConnection(offerId: string, remotePeerId?: PeerId): RTCPeerConnection {
-    const pc = new RTCPeerConnection({
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun.cloudflare.com:3478' },
-      ],
-    });
+  private async createPeerConnection(offerId: string, remotePeerId?: PeerId): Promise<RTCPeerConnection> {
+    const pc = new RTCPeerConnection(await this.rtcConfigProvider());
 
     pc.oniceconnectionstatechange = () => {
-      if (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected') {
+      if (pc.iceConnectionState === 'failed') {
         const pending = this.pendingOffers.get(offerId);
         if (pending?.peerId) {
           this.handlePeerDisconnect(pending.peerId);
@@ -451,8 +448,10 @@ export class TrackerSignaling {
   private setupDataChannel(
     dc: RTCDataChannel,
     offerId: string,
+    pc: RTCPeerConnection,
     remotePeerId?: PeerId
   ): void {
+    let connectedPeer = remotePeerId;
     dc.onopen = () => {
       const pending = this.pendingOffers.get(offerId);
       const peerId = remotePeerId || pending?.peerId;
@@ -461,25 +460,26 @@ export class TrackerSignaling {
         console.warn('[TrackerSignaling] Data channel opened but no peer ID');
         return;
       }
+      connectedPeer = peerId;
 
       this.pendingOffers.delete(offerId);
 
       // Register the peer
       this.peers.set(peerId, {
         peerId,
-        connection: pending?.pc,
+        connection: pc,
         dataChannel: dc,
         lastSeen: Date.now(),
       });
 
       console.log(`[TrackerSignaling] Connected to peer: ${peerId.slice(0, 8)}`);
       this.handlers.onPeerDiscovered?.(peerId);
-      this.handlers.onPeerConnected?.(peerId, dc);
+      this.handlers.onPeerConnected?.(peerId, dc, pc);
     };
 
     dc.onclose = () => {
       const pending = this.pendingOffers.get(offerId);
-      const peerId = remotePeerId || pending?.peerId;
+      const peerId = connectedPeer || pending?.peerId;
       if (peerId) {
         this.handlePeerDisconnect(peerId);
       }
@@ -487,7 +487,7 @@ export class TrackerSignaling {
 
     dc.onmessage = (event) => {
       const pending = this.pendingOffers.get(offerId);
-      const peerId = remotePeerId || pending?.peerId;
+      const peerId = connectedPeer || pending?.peerId;
       if (peerId) {
         const peer = this.peers.get(peerId);
         if (peer) peer.lastSeen = Date.now();
@@ -503,8 +503,8 @@ export class TrackerSignaling {
   private handlePeerDisconnect(peerId: PeerId): void {
     if (this.peers.has(peerId)) {
       const peer = this.peers.get(peerId)!;
-      peer.connection?.close();
       this.peers.delete(peerId);
+      peer.connection?.close();
       console.log(`[TrackerSignaling] Peer disconnected: ${peerId.slice(0, 8)}`);
       this.handlers.onPeerDisconnected?.(peerId);
     }
@@ -563,13 +563,14 @@ export function getTrackerSignaling(): TrackerSignaling | null {
  */
 export async function initTrackerSignaling(
   peerId: PeerId,
-  handlers?: TrackerSignalingHandlers
+  handlers?: TrackerSignalingHandlers,
+  rtcConfigProvider?: () => Promise<RTCConfiguration>
 ): Promise<TrackerSignaling | null> {
   if (globalTrackerSignaling) {
     globalTrackerSignaling.stop();
   }
 
-  globalTrackerSignaling = new TrackerSignaling(peerId, handlers);
+  globalTrackerSignaling = new TrackerSignaling(peerId, handlers, rtcConfigProvider);
   const started = await globalTrackerSignaling.start();
 
   if (!started) {

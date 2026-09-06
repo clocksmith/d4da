@@ -10,7 +10,7 @@
  * Note: These tests mock WebRTC and browser APIs.
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   MeshSignaling,
   getMeshSignaling,
@@ -68,7 +68,7 @@ class MockRTCPeerConnection {
 
   iceConnectionState: RTCIceConnectionState = 'new';
   iceGatheringState: RTCIceGatheringState = 'new';
-  localDescription: RTCSessionDescriptionInit | null = null;
+  localDescription: RTCSessionDescription | null = null;
   remoteDescription: RTCSessionDescriptionInit | null = null;
   signalingState: RTCSignalingState = 'stable';
 
@@ -78,8 +78,12 @@ class MockRTCPeerConnection {
 
   dataChannels: MockRTCDataChannel[] = [];
   private iceCandidates: RTCIceCandidate[] = [];
+  private events = new EventTarget();
+  configuration: RTCConfiguration;
+  offers: (RTCOfferOptions | undefined)[] = [];
 
-  constructor(_config?: RTCConfiguration) {
+  constructor(config: RTCConfiguration = {}) {
+    this.configuration = config;
     MockRTCPeerConnection.instances.push(this);
   }
 
@@ -89,8 +93,8 @@ class MockRTCPeerConnection {
     return channel;
   }
 
-  async createOffer(): Promise<RTCSessionDescriptionInit> {
-    this.signalingState = 'have-local-offer';
+  async createOffer(options?: RTCOfferOptions): Promise<RTCSessionDescriptionInit> {
+    this.offers.push(options);
     return { type: 'offer', sdp: 'mock-offer-sdp' };
   }
 
@@ -99,13 +103,16 @@ class MockRTCPeerConnection {
   }
 
   async setLocalDescription(desc: RTCSessionDescriptionInit): Promise<void> {
-    this.localDescription = desc;
+    this.localDescription = { type: desc.type, sdp: desc.sdp ?? '', toJSON: () => ({ type: desc.type, sdp: desc.sdp ?? '' }) };
     if (desc.type === 'offer') {
       this.signalingState = 'have-local-offer';
+    } else {
+      this.signalingState = 'stable';
     }
     // Simulate ICE gathering completion
     setTimeout(() => {
       this.iceGatheringState = 'complete';
+      this.events.dispatchEvent(new Event('icegatheringstatechange'));
     }, 10);
   }
 
@@ -119,6 +126,7 @@ class MockRTCPeerConnection {
   async addIceCandidate(candidate: RTCIceCandidate): Promise<void> {
     this.iceCandidates.push(candidate);
   }
+  setConfiguration(configuration: RTCConfiguration) { this.configuration = configuration; }
 
   close(): void {
     this.iceConnectionState = 'closed';
@@ -128,13 +136,11 @@ class MockRTCPeerConnection {
   }
 
   addEventListener(event: string, handler: EventListener): void {
-    if (event === 'icegatheringstatechange') {
-      // Store for simulation
-    }
+    this.events.addEventListener(event, handler);
   }
 
-  removeEventListener(_event: string, _handler: EventListener): void {
-    // Mock implementation
+  removeEventListener(event: string, handler: EventListener): void {
+    this.events.removeEventListener(event, handler);
   }
 
   simulateIceConnectionFailed(): void {
@@ -352,6 +358,63 @@ describe('MeshSignaling', () => {
 
     // Should not throw with null data
     mesh.sendDataResponse(targetPeerId, 'series-1', 'msg-123', null);
+  });
+});
+
+describe('room connection lifecycle regressions', () => {
+  afterEach(() => vi.useRealTimers());
+  async function connected(handlers: MeshSignalingHandlers = {},
+    configuration: (forceRefresh?: boolean) => Promise<RTCConfiguration> = async () => ({ iceServers: [], iceTransportPolicy: 'relay' })) {
+    vi.useFakeTimers(); resetMocks();
+    const remote = 'b'.repeat(40) as PeerId;
+    const mesh = new MeshSignaling('a'.repeat(40) as PeerId, handlers, configuration, { legacyDiscovery: false });
+    const offer = mesh.createDirectOffer(remote);
+    await vi.advanceTimersByTimeAsync(10); await offer;
+    await mesh.acceptDirectAnswer(remote, { type: 'answer', sdp: 'fixture-answer' });
+    const pc = MockRTCPeerConnection.instances[0]; pc.iceConnectionState = 'connected';
+    pc.dataChannels[0].simulateOpen();
+    return { mesh, remote, pc };
+  }
+  it('preserves a temporarily disconnected connection, withdraws its capacity and cancels recovery when it returns', async () => {
+    const recover = vi.fn(async () => {});
+    const { mesh, remote, pc } = await connected({ onPeerRecoveryNeeded: recover });
+    try {
+      pc.iceConnectionState = 'disconnected'; pc.oniceconnectionstatechange?.(new Event('iceconnectionstatechange'));
+      expect(mesh.getConnectedPeers()).toEqual([]); expect(mesh.sendToPeer(remote, 'not deliverable')).toBe(false);
+      await vi.advanceTimersByTimeAsync(7999);
+      expect(pc.iceConnectionState).toBe('disconnected'); expect(recover).not.toHaveBeenCalled();
+      pc.iceConnectionState = 'connected'; pc.oniceconnectionstatechange?.(new Event('iceconnectionstatechange'));
+      await vi.advanceTimersByTimeAsync(1);
+      expect(recover).not.toHaveBeenCalled(); expect(mesh.getConnectedPeers()).toEqual([remote]);
+      pc.iceConnectionState = 'disconnected'; pc.oniceconnectionstatechange?.(new Event('iceconnectionstatechange'));
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(recover).toHaveBeenCalledExactlyOnceWith(remote);
+    } finally { mesh.stop(); }
+  });
+  it('passes refreshed relay configuration into a real ICE restart operation on the existing connection', async () => {
+    const configuration = vi.fn(async () => ({ iceTransportPolicy: 'relay' as const, iceServers: [{ urls: 'turn:127.0.0.1:34780', username: 'expiring', credential: 'test' }] }));
+    const { mesh, remote, pc } = await connected({}, configuration);
+    try {
+      const restarting = mesh.restartDirectOffer(remote); await vi.advanceTimersByTimeAsync(10); await restarting;
+      expect(MockRTCPeerConnection.instances).toHaveLength(1);
+      expect(configuration).toHaveBeenLastCalledWith(true); expect(pc.configuration.iceTransportPolicy).toBe('relay');
+      expect(pc.offers.at(-1)).toEqual({ iceRestart: true });
+    } finally { mesh.stop(); }
+  });
+  it('rejects unsigned legacy signaling and does not let an old channel close its replacement', async () => {
+    const { mesh, remote, pc } = await connected();
+    try {
+      const channel = pc.dataChannels[0], oldClose = channel.onclose;
+      channel.simulateMessage(JSON.stringify({ type: 'mesh-offer', from: 'c'.repeat(40), to: 'a'.repeat(40), sdp: '{}', msgId: 'attack', hops: 0 }));
+      channel.simulateMessage(JSON.stringify({ type: 'mesh-announce', peerId: remote, peers: ['c'.repeat(40)] }));
+      await vi.advanceTimersByTimeAsync(10); expect(MockRTCPeerConnection.instances).toHaveLength(1);
+      await expect(mesh.start()).rejects.toThrow(/authorized invitation/);
+      channel.close();
+      const offer = mesh.createDirectOffer(remote); await vi.advanceTimersByTimeAsync(10); await offer;
+      const next = MockRTCPeerConnection.instances[1]; next.iceConnectionState = 'connected'; next.dataChannels[0].simulateOpen();
+      oldClose?.(new Event('close'));
+      expect(mesh.getConnectedPeers()).toEqual([remote]); expect(next.dataChannels[0].readyState).toBe('open');
+    } finally { mesh.stop(); }
   });
 });
 

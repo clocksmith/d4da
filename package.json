@@ -25,7 +25,9 @@
     "deploy": "npm run deploy:world",
     "deploy:app": "npm run build && npm run deploy:source && firebase deploy --only hosting:app --project binesc",
     "source:start": "npm --prefix server start",
-    "deploy:source": "gcloud run deploy d4da-room-source --source server --region us-central1 --project binesc --allow-unauthenticated --max-instances 2 --min-instances 0 --concurrency 20 --timeout 20s --memory 256Mi --cpu 1",
+    "build:room-service": "node scripts/build-room-service.mjs",
+    "deploy:source": "node scripts/deploy-room-service.mjs",
+    "turn:start": "node scripts/run-room-turn.mjs",
     "sync:world:doppler": "node scripts/sync-world-doppler.mjs",
     "check:world:doppler": "node scripts/check-world-doppler.mjs",
     "sync:world:dream": "node scripts/sync-world-dream.mjs",
@@ -52,7 +54,8 @@
     "check:world:copies": "node scripts/sync-world-dream.mjs --check && node scripts/sync-world-grid.mjs --check",
     "qualify:rooms:storage": "node scripts/qualify-room-storage.mjs",
     "qualify:rooms:typed": "node scripts/qualify-room-collaboration.mjs --typed",
-    "qualify:rooms:history": "node scripts/qualify-room-history.mjs"
+    "qualify:rooms:history": "node scripts/qualify-room-history.mjs",
+    "qualify:rooms:network": "node scripts/qualify-room-network.mjs"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.29.0",
