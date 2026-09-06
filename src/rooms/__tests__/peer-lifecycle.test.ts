@@ -22,6 +22,43 @@ async function connected() {
 }
 
 describe('room update and seed acceptance across the real protocol owners', () => {
+  it('refreshes custody before a chunk can outlive the remaining head lease', async () => {
+    const f = await connected();
+    const [remote] = await f.receiverPeers.discover(f.id, f.root);
+    vi.setSystemTime(Date.parse(remote.expiresAt) - 6000);
+    let renewed = false, delayed = false;
+    f.a.intercept = data => {
+      if (typeof data === 'string' && JSON.parse(data).payload.kind === 'head') renewed = true;
+      if (data instanceof ArrayBuffer && !delayed) {
+        delayed = true;
+        setTimeout(() => { vi.setSystemTime(Date.now() + 7000); f.a.deliver(data); }, 20);
+        return true;
+      }
+      return false;
+    };
+    const bytes = await f.receiverPeers.fetchArtifact(f.id, remote.head.manifest);
+    expect(bytes.byteLength).toBe(remote.head.manifest.sizeBytes);
+    expect(renewed).toBe(true);
+    expect(f.receiverPeers.failures).toEqual([]);
+  });
+
+  it('still rejects bytes that arrive after their signed custody lease expires', async () => {
+    const f = await connected();
+    const [remote] = await f.receiverPeers.discover(f.id, f.root);
+    let expiresAt = Date.parse(remote.expiresAt);
+    f.a.intercept = data => {
+      if (typeof data === 'string' && JSON.parse(data).payload.kind === 'head') expiresAt = Date.parse(JSON.parse(data).payload.expiresAt);
+      if (data instanceof ArrayBuffer) {
+        setTimeout(() => { vi.setSystemTime(expiresAt + 1); f.a.deliver(data); }, 20);
+        return true;
+      }
+      return false;
+    };
+    await expect(f.receiverPeers.fetchArtifact(f.id, remote.head.manifest)).rejects.toThrow(/All contributions failed/);
+    expect(f.receiverPeers.failures.some(failure => failure.reason.includes('Transfer policy lease changed or expired'))).toBe(true);
+    expect(f.receiverPeers.metrics.acceptedBytes).toBe(0);
+  });
+
   it('repairs a disconnected history gap, deduplicates delivery and rejects a signed publisher conflict atomically', async () => {
     const f = await connected();
     await f.receiverPeers.sync(f.id, f.root);

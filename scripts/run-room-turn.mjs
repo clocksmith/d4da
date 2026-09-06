@@ -47,9 +47,18 @@ const lines = [`realm=${host}`, 'use-auth-secret', 'static-auth-secret=' + secre
 for (const [name, flag] of [['D4DA_TURN_LISTENING_IP', 'listening-ip'], ['D4DA_TURN_RELAY_IP', 'relay-ip'], ['D4DA_TURN_PUBLIC_IP', 'external-ip']]) {
   if (env[name]) { if (!isIP(env[name])) throw new Error('Invalid ' + name); lines.push(flag + '=' + env[name]); }
 }
+// Coturn maps another allocation on this NATed host back to its private IP
+// before checking peer permissions. The VM installs a mandatory port filter
+// before opting into this exact-address exception; other private peers stay denied.
+if (env.D4DA_TURN_ALLOW_SELF_RELAY === '1') {
+  if (isIP(env.D4DA_TURN_RELAY_IP ?? '') !== 4 || isIP(env.D4DA_TURN_PUBLIC_IP ?? '') !== 4 ||
+      env.D4DA_TURN_RELAY_IP === env.D4DA_TURN_PUBLIC_IP) throw new Error('Self relay requires explicit IPv4 NAT mapping');
+  lines.push('allowed-peer-ip=' + env.D4DA_TURN_RELAY_IP);
+}
 const publicConfig = { host, tlsCertificateFingerprint: certificate.fingerprint256, certificateExpiresAt: certificate.validTo,
   urls: [`turn:${host}:${listeningPort}?transport=udp`, `turn:${host}:${listeningPort}?transport=tcp`, `turns:${host}:${tlsPort}?transport=tcp`],
-  relayPorts: { minimum, maximum }, secret: 'server environment only' };
+  relayPorts: { minimum, maximum }, selfRelayIp: env.D4DA_TURN_ALLOW_SELF_RELAY === '1' ? env.D4DA_TURN_RELAY_IP : null,
+  secret: 'server environment only' };
 if (process.argv.includes('--check')) console.log(JSON.stringify(publicConfig, null, 2));
 else {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'd4da-turn-'));

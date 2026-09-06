@@ -7,6 +7,9 @@ import { decodeFrame, readControl, sendFrames, signControl, type RoomControl, ty
 import { DELIVERY_SCHEMA, TRANSFER_SCHEMA, roomRecordHashes, validateCustodyRecord } from './custody';
 import type { ChunkManifest, RoomBundle, RoomState, RoomTransfer, RoomDelivery } from './types';
 
+const REQUEST_TIMEOUT_MS = 30000;
+const HEAD_LEASE_MS = 60000;
+
 type RemoteHead = { peer: string; issuer: string; head: RoomHead; expiresAt: string };
 type Pending = { peer: string; roomId: string; policyHash: string | null; hash?: string; size?: number;
   bytes?: Uint8Array; received: number; resolve: (value: unknown) => void; reject: (error: Error) => void;
@@ -80,7 +83,8 @@ export class RoomPeers {
     requestId: string, body: unknown) {
     if (this.closed) throw new Error('Room network is closed');
     const text = await signControl(this.service.identity, { kind, roomId, policyHash, requestId,
-      fromPeer: this.transport.peerId, toPeer: peer, expiresAt: new Date(Date.now() + 30000).toISOString(), body });
+      fromPeer: this.transport.peerId, toPeer: peer,
+      expiresAt: new Date(Date.now() + (kind === 'head' ? HEAD_LEASE_MS : REQUEST_TIMEOUT_MS)).toISOString(), body });
     if (!this.transport.send(peer, text)) throw new Error('Room peer is disconnected');
   }
   private finish(id: string, value: unknown, error?: Error) {
@@ -96,7 +100,7 @@ export class RoomPeers {
     return new Promise((resolve, reject) => {
       const cancel = () => this.finish(id, null, new Error('Peer request cancelled'));
       options.signal?.addEventListener('abort', cancel, { once: true });
-      const timer = setTimeout(() => this.finish(id, null, new Error('Peer request expired')), 30000);
+      const timer = setTimeout(() => this.finish(id, null, new Error('Peer request expired')), REQUEST_TIMEOUT_MS);
       this.pending.set(id, { peer, roomId, policyHash, hash: options.hash, size: options.size, received: 0,
         resolve, reject, timer, started: performance.now(), cleanup: () => options.signal?.removeEventListener('abort', cancel) });
       this.control(peer, kind, roomId, policyHash, id, body).catch(error => this.finish(id, null, error));
@@ -196,7 +200,7 @@ export class RoomPeers {
         if (p.kind === 'discover') {
           for (const [key, sent] of this.sentHeads) if (sent.expires <= Date.now()) this.sentHeads.delete(key);
           if (this.sentHeads.size >= 128) throw new Error('Outstanding room lease limit');
-          this.sentHeads.set(peer + ':' + head.manifest.hash, { peer, head, expires: Date.now() + 60000 });
+          this.sentHeads.set(peer + ':' + head.manifest.hash, { peer, head, expires: Date.now() + HEAD_LEASE_MS });
           await this.control(peer, 'head', p.roomId, policyHash, p.requestId, head); return;
         }
         if (p.policyHash !== policyHash) throw new Error('Request uses a stale room policy');
@@ -247,7 +251,9 @@ export class RoomPeers {
       let accepted = false;
       for (const candidate of candidates) {
         try {
-          if (Date.parse(candidate.expiresAt) < Date.now() + 5000) await this.request(candidate.peer, 'discover', roomId, null, {}, { signal });
+          // Keep a full request budget inside the signed custody lease. The
+          // receive path still rejects expired or changed policy before commit.
+          if (Date.parse(candidate.expiresAt) <= Date.now() + REQUEST_TIMEOUT_MS) await this.request(candidate.peer, 'discover', roomId, null, {}, { signal });
           const current = this.heads.get(candidate.peer + ':' + roomId)!;
           await this.request(candidate.peer, 'get', roomId, current.head.policies.at(-1)!.recordHash, chunk,
             { hash: chunk.hash, size: chunk.sizeBytes, signal });

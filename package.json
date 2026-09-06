@@ -27,6 +27,7 @@
     "source:start": "npm --prefix server start",
     "build:room-service": "node scripts/build-room-service.mjs",
     "deploy:source": "node scripts/deploy-room-service.mjs",
+    "provision:turn": "node scripts/provision-room-turn.mjs",
     "turn:start": "node scripts/run-room-turn.mjs",
     "sync:world:doppler": "node scripts/sync-world-doppler.mjs",
     "check:world:doppler": "node scripts/check-world-doppler.mjs",
@@ -55,7 +56,9 @@
     "qualify:rooms:storage": "node scripts/qualify-room-storage.mjs",
     "qualify:rooms:typed": "node scripts/qualify-room-collaboration.mjs --typed",
     "qualify:rooms:history": "node scripts/qualify-room-history.mjs",
-    "qualify:rooms:network": "node scripts/qualify-room-network.mjs"
+    "qualify:rooms:network": "node scripts/qualify-room-network.mjs",
+    "qualify:rooms:service": "node --experimental-strip-types scripts/qualify-room-service.mjs",
+    "qualify:rooms:credentials": "node --experimental-strip-types scripts/qualify-room-credentials.mjs"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.29.0",
