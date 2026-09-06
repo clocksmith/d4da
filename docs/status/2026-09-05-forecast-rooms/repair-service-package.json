@@ -1,0 +1,63 @@
+{
+  "schema": "d4da.room-service-package/v1",
+  "recipe": "scripts/build-room-service.mjs",
+  "outputs": [
+    {
+      "path": ".gcloudignore",
+      "sizeBytes": 18,
+      "hash": "sha256:91fb37c057288d275a49e56486329c2acd81ec919620989a6dc894b458c3260f"
+    },
+    {
+      "path": "package.json",
+      "sizeBytes": 230,
+      "hash": "sha256:39287d21a83d958569c7fca84758eafedbf6c964dd363896b70e68b83618bfc0"
+    },
+    {
+      "path": "server/room-network.mjs",
+      "sizeBytes": 6659,
+      "hash": "sha256:2710d9bd43ddb9e9055804ae432eeb0ac99fddb2122e1b1e9acc4e1f1bea5a10"
+    },
+    {
+      "path": "server/room-source-server.mjs",
+      "sizeBytes": 951,
+      "hash": "sha256:12e7e7d095ae7270154bec88a3cdb8ba34d6fc752ddf3b8bf51c410e79624721"
+    },
+    {
+      "path": "server/room-source.ts",
+      "sizeBytes": 3320,
+      "hash": "sha256:c70e260fddd7930a559b75af806318369047f8dc85158938e817e37f4a5a24ad"
+    },
+    {
+      "path": "server/vendor/reploid-turn/LICENSE",
+      "sizeBytes": 1077,
+      "hash": "sha256:ca17835b1c6a84ccfb7172c57f8aa27d2254f9b6dbf33c3b7187866d1d3f5623"
+    },
+    {
+      "path": "server/vendor/reploid-turn/provenance.json",
+      "sizeBytes": 705,
+      "hash": "sha256:76b086998bd905c931e9f8b9eb44e9a8d76ce69aa02d10b4f9bb2d9b2ed01ce5"
+    },
+    {
+      "path": "server/vendor/reploid-turn/turn-credentials.js",
+      "sizeBytes": 3357,
+      "hash": "sha256:17f3de4fd23a42dc0f0ebdb21f9af96419983453707fa587416c755fa83d8b76"
+    },
+    {
+      "path": "src/lib/signed-record.ts",
+      "sizeBytes": 7450,
+      "hash": "sha256:2449c3b3327c10a03919eba8f7a80d540615ec082409ebce0dd936c2712ae1c9"
+    },
+    {
+      "path": "src/network/room-network-protocol.ts",
+      "sizeBytes": 5100,
+      "hash": "sha256:9f83060257603b2319c902d362b9fab0a4a7c5413c8c7bbdc0b3f6f6098946f8"
+    },
+    {
+      "path": "src/rooms/types.ts",
+      "sizeBytes": 9297,
+      "hash": "sha256:cc45df94097def769035d26437340d94f2a0786e4437dbc158a0b9bbac74605f"
+    }
+  ],
+  "outputHash": "sha256:fa86fbec289c547763bc62b25e83ccbebb0e635338ab06760a74252d13207e8b",
+  "scope": "Exact source package, no dependencies or credentials; deployment image and cloud state are separate evidence"
+}

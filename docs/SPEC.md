@@ -441,6 +441,38 @@ Connection inspection records the selected ICE candidate types, protocol,
 relay protocol when exposed, byte counters, and round-trip time. Missing browser
 statistics remain unknown. A candidate inventory alone does not establish that
 TURN carried the accepted work, and this inspection must not export IP addresses.
+
+Room connection establishment uses signed `d4da.room-network-request/v1` requests
+and `d4da.room-signal/v1` offer/answer/restart records through `/api/room-network`.
+An invitation carries a 256-bit channel capability and an expiry bounded by its
+seeding permission. Each endpoint proves possession of its peer signing key;
+that identity is not account, operator or hardware attestation. Requests expire
+within 30 seconds; signals within 120 seconds and no later than their channel.
+
+The server bounds each request to 80 KiB, a destination to 16 signals, all queued
+signals to 8 MiB and 512 destinations, and each poll response to eight signals and
+500,000 encoded bytes. Clients bound response reads to 600,000 bytes, hold at most
+four leased channels and 16 outgoing signals, and rotate batches of at most four
+publications. A failed destination cannot suppress other channels' polls or ACKs.
+Malformed entries are rejected without preventing later valid entries. Signal
+ACKs follow the awaited connection consumer; terminal rejections are distinct.
+Neither is an acknowledgment that room data was durably accepted.
+
+RTC configuration is per session, validated after acquisition, and refreshed for
+new connections or ICE recovery when required. The server retains the TURN shared
+secret; the browser receives only expiring credentials. Explicit relay-only mode
+fails if no configured relay is available. A previously configured relay cannot
+silently degrade to direct-only behavior after configuration failure. Temporary
+disconnection withdraws usable capacity and receives an eight-second grace period;
+failed ICE and visible/online/page resume trigger bounded recovery. Pending
+negotiations expire after 60 seconds and release their exchange state for retry.
+
+Signaling uses bounded in-memory mailboxes and browser retry, not durable server
+storage or exactly-once delivery. Deployment currently constrains the room service
+to one instance. Process replacement can lose queued signals and delivery receipts;
+live browsers retry within their remaining leases. Browser disposal, private-room
+key recovery and permanent seed operation require separate contracts.
+
 Show whether a room has fresh, tested replicas, stale advertisements, or no
 known recovery path. Measure origin and peer bytes, relay bytes, retries,
 verification, storage, startup, and coordination costs. Do not label relay-heavy

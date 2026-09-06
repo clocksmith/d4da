@@ -91,7 +91,12 @@ export function createRoomNetworkHandler({ env = process.env, now = () => Date.n
         delivered.set(hash, { destination, expires: item.expires, rejected: p.rejections.includes(hash) });
       }
     }
-    return { signals: [...(items?.values() ?? [])].slice(0, 8).map(item => item.record) };
+    const signals = []; let responseBytes = Buffer.byteLength('{"signals":[]}');
+    for (const item of items?.values() ?? []) {
+      if (signals.length >= 8 || responseBytes + item.bytes + 1 > 500000) break;
+      signals.push(item.record); responseBytes += item.bytes + 1;
+    }
+    return { signals };
   }
   return (req, res, next) => {
     if (req.url?.split('?')[0] !== NETWORK_PATH) { next(); return; }

@@ -1,0 +1,808 @@
+
+> d4da-app@0.1.0 lint
+> eslint src/ --ext .ts,.tsx
+
+(node:23312) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/xyz/deco/d4da/eslint.config.js?mtime=1767116148728 is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/xyz/deco/d4da/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+/Users/xyz/deco/d4da/src/app/main/components/MultiSeriesCanvas.tsx
+  232:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  237:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  242:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  249:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  323:39  warning  Unexpected any. Specify a different type                                                 @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/app/main/controller.ts
+    1:15  warning  'DataSource' is defined but never used                                                   @typescript-eslint/no-unused-vars
+   20:33  warning  'IntentSearchIndex' is defined but never used                                            @typescript-eslint/no-unused-vars
+  133:10  warning  'taglineIndex' is assigned a value but never used                                        @typescript-eslint/no-unused-vars
+  167:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  202:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  207:11  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  210:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  216:13  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  219:11  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  227:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  233:11  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  236:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/bench/harness.ts
+    9:8   warning  'BaselineComparisonResult' is defined but never used                                     @typescript-eslint/no-unused-vars
+   73:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  167:3   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  195:14  warning  Unexpected any. Specify a different type                                                 @typescript-eslint/no-explicit-any
+  196:14  warning  Unexpected any. Specify a different type                                                 @typescript-eslint/no-explicit-any
+  197:14  warning  Unexpected any. Specify a different type                                                 @typescript-eslint/no-explicit-any
+  198:14  warning  Unexpected any. Specify a different type                                                 @typescript-eslint/no-explicit-any
+  201:3   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  202:3   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  203:3   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  208:14  warning  Unexpected any. Specify a different type                                                 @typescript-eslint/no-explicit-any
+  209:14  warning  Unexpected any. Specify a different type                                                 @typescript-eslint/no-explicit-any
+  210:14  warning  Unexpected any. Specify a different type                                                 @typescript-eslint/no-explicit-any
+  211:14  warning  Unexpected any. Specify a different type                                                 @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/catalog/__tests__/attestation.test.ts
+  55:3  warning  'Timestamp' is defined but never used  @typescript-eslint/no-unused-vars
+  58:3  warning  'feedId' is defined but never used     @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/catalog/__tests__/catalog.test.ts
+   33:28  warning  'storeNames' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  154:17  warning  'storeNames' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  154:39  warning  'mode' is defined but never used. Allowed unused args must match /^_/u        @typescript-eslint/no-unused-vars
+  205:3   warning  'catalog' is defined but never used                                           @typescript-eslint/no-unused-vars
+  208:3   warning  'catalogStorage' is defined but never used                                    @typescript-eslint/no-unused-vars
+  213:3   warning  'FeedMetadata' is defined but never used                                      @typescript-eslint/no-unused-vars
+  214:3   warning  'FeedId' is defined but never used                                            @typescript-eslint/no-unused-vars
+  223:3   warning  'timestamp' is defined but never used                                         @typescript-eslint/no-unused-vars
+  232:3   warning  'verifySource' is defined but never used                                      @typescript-eslint/no-unused-vars
+  233:3   warning  'attestation' is defined but never used                                       @typescript-eslint/no-unused-vars
+  260:10  warning  'createTestHash' is defined but never used                                    @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/catalog/__tests__/storage.test.ts
+  34:3  warning  'feedId' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/catalog/attestation.ts
+   19:3   warning  'SourceVerification' is defined but never used           @typescript-eslint/no-unused-vars
+  200:11  warning  'normalizedExpected' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  229:31  warning  Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/catalog/index.ts
+   22:3   warning  'Timestamp' is defined but never used                                                    @typescript-eslint/no-unused-vars
+   29:3   warning  'ValidationResult' is defined but never used                                             @typescript-eslint/no-unused-vars
+   37:3   warning  'address' is defined but never used                                                      @typescript-eslint/no-unused-vars
+   38:3   warning  'hash' is defined but never used                                                         @typescript-eslint/no-unused-vars
+  268:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  274:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  329:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  662:27  warning  Unexpected any. Specify a different type                                                 @typescript-eslint/no-explicit-any
+  678:38  warning  Unexpected any. Specify a different type                                                 @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/catalog/types.ts
+  102:16  warning  'n' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/components/CatalogBrowser.tsx
+   59:7   warning  'VERIFICATION_BADGES' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  586:41  warning  Unexpected any. Specify a different type                  @typescript-eslint/no-explicit-any
+  663:42  warning  Unexpected any. Specify a different type                  @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/components/ContributorLicenseAgreement.tsx
+  7:32  warning  'Fragment' is defined but never used  @typescript-eslint/no-unused-vars
+  9:28  warning  'Address' is defined but never used   @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/components/ContributorPortal.tsx
+    9:25  warning  'Address' is defined but never used                       @typescript-eslint/no-unused-vars
+   13:53  warning  'hasAcceptedLicense' is defined but never used            @typescript-eslint/no-unused-vars
+  419:7   warning  'temporalRange' is never reassigned. Use 'const' instead  prefer-const
+  675:41  warning  Unexpected any. Specify a different type                  @typescript-eslint/no-explicit-any
+  677:39  warning  Unexpected any. Specify a different type                  @typescript-eslint/no-explicit-any
+  684:41  warning  Unexpected any. Specify a different type                  @typescript-eslint/no-explicit-any
+  686:39  warning  Unexpected any. Specify a different type                  @typescript-eslint/no-explicit-any
+  692:41  warning  Unexpected any. Specify a different type                  @typescript-eslint/no-explicit-any
+  694:39  warning  Unexpected any. Specify a different type                  @typescript-eslint/no-explicit-any
+  821:37  warning  Unexpected any. Specify a different type                  @typescript-eslint/no-explicit-any
+  842:41  warning  Unexpected any. Specify a different type                  @typescript-eslint/no-explicit-any
+  950:42  warning  Unexpected any. Specify a different type                  @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/components/DebugOverlay.tsx
+  218:14  warning  'zoom' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/components/PluginMarketplace.tsx
+  45:64  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/components/PortableTruthExporter.tsx
+   8:13  warning  'Fragment' is defined but never used  @typescript-eslint/no-unused-vars
+  10:37  warning  'Hash' is defined but never used      @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/components/PortableTruthVerifier.tsx
+    8:13  warning  'Fragment' is defined but never used                       @typescript-eslint/no-unused-vars
+   10:28  warning  'Hash' is defined but never used                           @typescript-eslint/no-unused-vars
+  131:11  warning  'currentDataAvailable' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/components/VerificationBadge.tsx
+  93:10  warning  'getDistributionLabel' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/dash/components/ContentMap.tsx
+  62:30  warning  'stats' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  75:15  warning  'contentStats' is assigned a value but never used                        @typescript-eslint/no-unused-vars
+  95:64  warning  Unexpected any. Specify a different type                                 @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/dash/components/PeerActivityTimeline.tsx
+  124:15  warning  'stats' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/dash/components/PeerDetail.tsx
+   73:21  warning  'setTransfers' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  100:90  warning  Unexpected any. Specify a different type           @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/dash/components/PeerList.tsx
+  67:28  warning  'stats' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  72:10  warning  'hoveredRow' is assigned a value but never used                          @typescript-eslint/no-unused-vars
+  72:22  warning  'setHoveredRow' is assigned a value but never used                       @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/dash/components/ReceiptManager.tsx
+  128:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/dash/components/StatsChart.tsx
+  58:30  warning  'refreshKey' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/dash/hooks/useHistoricalStats.ts
+  209:16  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/dash/lib/stats-collector.ts
+   90:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  110:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  171:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/dash/main.tsx
+   24:30  warning  'getStatsCollector' is defined but never used                                            @typescript-eslint/no-unused-vars
+  132:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  140:3   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  144:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  152:3   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/bls.test.ts
+   21:8   warning  'TimeSeriesPoint' is defined but never used  @typescript-eslint/no-unused-vars
+  194:17  warning  'key' is assigned a value but never used     @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/cdc.test.ts
+  20:8  warning  'TimeSeriesPoint' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/coinbase.test.ts
+  18:8  warning  'CoinbaseCandle' is defined but never used   @typescript-eslint/no-unused-vars
+  19:8  warning  'TimeSeriesPoint' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/coingecko.test.ts
+  19:8  warning  'FetchResult' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/defillama.test.ts
+  20:8  warning  'TimeSeriesPoint' is defined but never used  @typescript-eslint/no-unused-vars
+  21:8  warning  'FetchResult' is defined but never used      @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/epa.test.ts
+  154:17  warning  'key' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  201:17  warning  'key' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/feargreed.test.ts
+  18:8  warning  'TimeSeriesPoint' is defined but never used  @typescript-eslint/no-unused-vars
+  19:8  warning  'FetchResult' is defined but never used      @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/frankfurter.test.ts
+  18:8  warning  'TimeSeriesPoint' is defined but never used  @typescript-eslint/no-unused-vars
+  19:8  warning  'FetchResult' is defined but never used      @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/fred.test.ts
+  19:8  warning  'FREDSeries' is defined but never used       @typescript-eslint/no-unused-vars
+  21:8  warning  'TimeSeriesPoint' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/index.test.ts
+   20:8   warning  'FetchStats' is defined but never used            @typescript-eslint/no-unused-vars
+  215:11  warning  'beforeStats' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/manifold.test.ts
+  22:8  warning  'TimeSeriesPoint' is defined but never used  @typescript-eslint/no-unused-vars
+  23:8  warning  'FetchResult' is defined but never used      @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/noaa.test.ts
+   30:5   warning  'mockFetch' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  103:17  warning  'key' is assigned a value but never used        @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/npm.test.ts
+  19:8  warning  'TimeSeriesPoint' is defined but never used     @typescript-eslint/no-unused-vars
+  20:8  warning  'FetchResult' is defined but never used         @typescript-eslint/no-unused-vars
+  30:5  warning  'mockFetch' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/openmeteo.test.ts
+  137:17  warning  'key' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/polymarket.test.ts
+   22:8  warning  'TimeSeriesPoint' is defined but never used     @typescript-eslint/no-unused-vars
+   32:5  warning  'mockFetch' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  629:9  warning  'callCount' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/usgs.test.ts
+   32:5   warning  'mockFetch' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  160:17  warning  'key' is assigned a value but never used        @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/wikipedia.test.ts
+  18:8  warning  'TimeSeriesPoint' is defined but never used     @typescript-eslint/no-unused-vars
+  28:5  warning  'mockFetch' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/__tests__/worldbank.test.ts
+  20:8  warning  'TimeSeriesPoint' is defined but never used     @typescript-eslint/no-unused-vars
+  30:5  warning  'mockFetch' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/coinbase.ts
+  12:10  warning  'hash' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/coingecko.ts
+  12:10  warning  'hash' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/defillama.ts
+  12:10  warning  'hash' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/epa.ts
+  236:5  warning  'endDate' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/feargreed.ts
+  12:10  warning  'hash' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/frankfurter.ts
+  12:10  warning  'hash' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/fred.ts
+  13:10  warning  'hash' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/github.ts
+  12:10  warning  'hash' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/index.ts
+  16:66  warning  'PeerId' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/internal-stats.ts
+  190:16  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/data/fetchers/manifold.ts
+  14:10  warning  'hash' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/noaa.ts
+  71:11  warning  'NOAAStation' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/npm.ts
+  12:10  warning  'hash' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/openmeteo.ts
+  12:10  warning  'hash' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/polymarket.ts
+  15:10  warning  'hash' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/registry.ts
+  183:19  warning  'params' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  286:26  warning  'params' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  292:28  warning  'params' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  400:19  warning  'id' is defined but never used. Allowed unused args must match /^_/u      @typescript-eslint/no-unused-vars
+  400:23  warning  'params' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/wikipedia.ts
+  12:10  warning  'hash' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/data/fetchers/worldbank.ts
+  115:14  warning  'metadata' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  191:14  warning  'metadata' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/identity/__tests__/wallet.test.ts
+   19:8   warning  'WalletInfo' is defined but never used                                    @typescript-eslint/no-unused-vars
+   21:8   warning  'NetworkMode' is defined but never used                                   @typescript-eslint/no-unused-vars
+   59:29  warning  'params' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  137:9   warning  'stateChanged' is assigned a value but never used                         @typescript-eslint/no-unused-vars
+  473:9   warning  'stateChanged' is assigned a value but never used                         @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/identity/wallet.ts
+   20:3   warning  'http' is defined but never used          @typescript-eslint/no-unused-vars
+  110:69  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  229:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  520:48  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  521:60  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/lib/__tests__/content-store.test.ts
+  290:14  warning  'e' is defined but never used                                              @typescript-eslint/no-unused-vars
+  298:9   warning  'called' is assigned a value but never used                                @typescript-eslint/no-unused-vars
+  300:31  warning  'hash' is defined but never used. Allowed unused args must match /^_/u     @typescript-eslint/no-unused-vars
+  300:43  warning  'options' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  348:9   warning  'receivedOptions' is assigned a value but never used                       @typescript-eslint/no-unused-vars
+  360:9   warning  'call1' is assigned a value but never used                                 @typescript-eslint/no-unused-vars
+  361:9   warning  'call2' is assigned a value but never used                                 @typescript-eslint/no-unused-vars
+  394:9   warning  'updateCalled' is assigned a value but never used                          @typescript-eslint/no-unused-vars
+  398:35  warning  'hash' is defined but never used. Allowed unused args must match /^_/u     @typescript-eslint/no-unused-vars
+  441:11  warning  'store' is assigned a value but never used                                 @typescript-eslint/no-unused-vars
+  446:11  warning  'store' is assigned a value but never used                                 @typescript-eslint/no-unused-vars
+  465:11  warning  'store' is assigned a value but only used as a type                        @typescript-eslint/no-unused-vars
+  467:10  warning  'StoreDataReturn' is defined but never used                                @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/lib/__tests__/db_internal.test.ts
+  536:11  warning  'maliciousId' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/lib/__tests__/gpu-animation.test.ts
+  19:8  warning  'CPUAnimationVectors' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/lib/__tests__/interactions.test.ts
+  33:8  warning  'Viewport' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/lib/__tests__/renderer.test.ts
+   47:7   warning  'currentPath' is never reassigned. Use 'const' instead  prefer-const
+   47:7   warning  'currentPath' is assigned a value but never used        @typescript-eslint/no-unused-vars
+  294:25  warning  'paths' is assigned a value but never used              @typescript-eslint/no-unused-vars
+  597:25  warning  'calls' is assigned a value but never used              @typescript-eslint/no-unused-vars
+  719:18  warning  'paths' is assigned a value but never used              @typescript-eslint/no-unused-vars
+  743:18  warning  'paths' is assigned a value but never used              @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/lib/__tests__/result.test.ts
+   27:8   warning  'ApiError' is defined but never used                                 @typescript-eslint/no-unused-vars
+  220:36  warning  'e' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/lib/__tests__/timeseries.test.ts
+  43:8  warning  'TimeUnit' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/lib/db.ts
+   84:19  warning  'id' is assigned a value but never used   @typescript-eslint/no-unused-vars
+   91:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  100:68  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/lib/db_internal.ts
+  662:11  warning  'result' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/lib/gpu-animation.ts
+  104:3  warning  'minValue' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  105:3  warning  'maxValue' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  231:9  warning  'uniforms' is assigned a value but never used                               @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/lib/gpu-compute.ts
+  55:10  warning  'bindingAccess' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/lib/rollup.ts
+  15:3  warning  'computePyramid' is defined but never used       @typescript-eslint/no-unused-vars
+  17:3  warning  'createShardManifest' is defined but never used  @typescript-eslint/no-unused-vars
+  19:8  warning  'PyramidOptions' is defined but never used       @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/lib/signed-record.ts
+  161:22  warning  '_payload' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/lib/timeseries.ts
+  1172:3  warning  'Hash' is defined but never used       @typescript-eslint/no-unused-vars
+  1173:3  warning  'Timestamp' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/lib/webgpu-renderer.ts
+  483:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  488:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/network/__tests__/broadcast-discovery.test.ts
+  18:8   warning  'BroadcastPeer' is defined but never used                      @typescript-eslint/no-unused-vars
+  20:8   warning  'BroadcastDiscoveryHandlers' is defined but never used         @typescript-eslint/no-unused-vars
+  81:7   warning  'originalBroadcastChannel' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  92:10  warning  'delay' is defined but never used                              @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/decentralized-signaling.test.ts
+   19:8   warning  'DecentralizedSignalingHandlers' is defined but never used  @typescript-eslint/no-unused-vars
+   24:14  warning  'err' is defined but never used                             @typescript-eslint/no-unused-vars
+   83:10  warning  'delay' is defined but never used                           @typescript-eslint/no-unused-vars
+  251:11  warning  'remotePeerId' is assigned a value but never used           @typescript-eslint/no-unused-vars
+  329:9   warning  'called' is assigned a value but never used                 @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/dht.test.ts
+  12:16  warning  'isErr' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/discovery.test.ts
+  10:38  warning  'Timestamp' is defined but never used                     @typescript-eslint/no-unused-vars
+  13:40  warning  'DiscoveryConfig' is defined but never used               @typescript-eslint/no-unused-vars
+  14:10  warning  'createDefaultDiscoveryConfig' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/manager.test.ts
+  15:3   warning  'initNetworkManager' is defined but never used          @typescript-eslint/no-unused-vars
+  20:10  warning  'isOk' is defined but never used                        @typescript-eslint/no-unused-vars
+  42:10  warning  'createTestAddress' is defined but never used           @typescript-eslint/no-unused-vars
+  85:9   warning  'stateChangeCalled' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/mesh-signaling.test.ts
+   17:3   warning  'initMeshSignaling' is defined but never used                        @typescript-eslint/no-unused-vars
+   18:8   warning  'MeshPeer' is defined but never used                                 @typescript-eslint/no-unused-vars
+   19:8   warning  'MeshMessage' is defined but never used                              @typescript-eslint/no-unused-vars
+  316:9   warning  'connected' is assigned a value but never used                       @typescript-eslint/no-unused-vars
+  606:59  warning  'i' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/multi-peer.test.ts
+  165:38  warning  'FeedId' is defined but never used                                     @typescript-eslint/no-unused-vars
+  166:29  warning  'createFeedId' is defined but never used                               @typescript-eslint/no-unused-vars
+  415:23  warning  'sdp' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/network.test.ts
+   16:38  warning  'FeedId' is defined but never used                       @typescript-eslint/no-unused-vars
+   17:10  warning  'hash' is defined but never used                         @typescript-eslint/no-unused-vars
+   18:10  warning  'KademliaDHT' is defined but never used                  @typescript-eslint/no-unused-vars
+   19:10  warning  'PeerDiscovery' is defined but never used                @typescript-eslint/no-unused-vars
+   20:10  warning  'DataTransfer' is defined but never used                 @typescript-eslint/no-unused-vars
+   21:10  warning  'WebRTCConnection' is defined but never used             @typescript-eslint/no-unused-vars
+   22:10  warning  'SignalingClient' is defined but never used              @typescript-eslint/no-unused-vars
+   24:3   warning  'NetworkManager' is defined but never used               @typescript-eslint/no-unused-vars
+  318:9   warning  'stateChanges' is never reassigned. Use 'const' instead  prefer-const
+
+/Users/xyz/deco/d4da/src/network/__tests__/peer-relay-signaling.test.ts
+  19:8   warning  'PeerRelayHandlers' is defined but never used   @typescript-eslint/no-unused-vars
+  21:8   warning  'PeerConnectionInfo' is defined but never used  @typescript-eslint/no-unused-vars
+  25:14  warning  'err' is defined but never used                 @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/receipts.test.ts
+  9:57  warning  'TransferReceipt' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/signaling.test.ts
+  1330:11  warning  'errorReceived' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/tracker-signaling.test.ts
+   18:8   warning  'TrackerPeer' is defined but never used                                    @typescript-eslint/no-unused-vars
+   19:8   warning  'TrackerSignalingHandlers' is defined but never used                       @typescript-eslint/no-unused-vars
+  182:20  warning  'event' is defined but never used. Allowed unused args must match /^_/u    @typescript-eslint/no-unused-vars
+  182:35  warning  'handler' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  205:7   warning  'originalWebSocket' is assigned a value but never used                     @typescript-eslint/no-unused-vars
+  206:7   warning  'originalRTCPeerConnection' is assigned a value but never used             @typescript-eslint/no-unused-vars
+  360:9   warning  'discovered' is assigned a value but never used                            @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/transfer-logger.test.ts
+  17:8  warning  'TransferEventListener' is defined but never used  @typescript-eslint/no-unused-vars
+  40:9  warning  'called' is assigned a value but never used        @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/transfer.test.ts
+  12:57  warning  'Timestamp' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/verified-data.test.ts
+  22:8   warning  'VerifiedSeriesData' is defined but never used  @typescript-eslint/no-unused-vars
+  25:8   warning  'VerificationResult' is defined but never used  @typescript-eslint/no-unused-vars
+  27:38  warning  'Signature' is defined but never used           @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/__tests__/webrtc-connector.test.ts
+   17:8  warning  'WebRTCConnectionHandlers' is defined but never used            @typescript-eslint/no-unused-vars
+   18:8  warning  'PeerConnection' is defined but never used                      @typescript-eslint/no-unused-vars
+  184:7  warning  'originalRTCPeerConnection' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  185:7  warning  'originalRTCIceCandidate' is assigned a value but never used    @typescript-eslint/no-unused-vars
+  219:9  warning  'channelOpened' is assigned a value but never used              @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/bootstrap.ts
+    3:48  warning  'getSignalingClient' is defined but never used                                           @typescript-eslint/no-unused-vars
+    4:46  warning  'getNetworkManager' is defined but never used                                            @typescript-eslint/no-unused-vars
+    5:54  warning  'getPeerRelaySignaling' is defined but never used                                        @typescript-eslint/no-unused-vars
+    7:44  warning  'getMeshSignaling' is defined but never used                                             @typescript-eslint/no-unused-vars
+    9:29  warning  'FeedId' is defined but never used                                                       @typescript-eslint/no-unused-vars
+  124:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  132:11  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  135:11  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  138:11  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  161:11  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  165:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  180:3   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  199:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  219:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  222:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  228:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  236:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  240:45  warning  'channel' is defined but never used. Allowed unused args must match /^_/u                @typescript-eslint/no-unused-vars
+  241:13  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  244:13  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  246:37  warning  'data' is defined but never used. Allowed unused args must match /^_/u                   @typescript-eslint/no-unused-vars
+  247:13  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  257:11  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  260:15  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  265:21  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  273:15  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  280:15  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  284:19  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  290:15  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  296:15  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  308:13  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  324:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  327:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  330:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  332:25  warning  'data' is defined but never used. Allowed unused args must match /^_/u                   @typescript-eslint/no-unused-vars
+  333:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  337:11  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  347:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  351:3   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  492:3   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/network/broadcast-discovery.ts
+  107:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  140:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  266:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  285:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/network/decentralized-signaling.ts
+  123:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  136:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  156:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  180:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  204:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  285:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/network/dht.ts
+   13:26  warning  'DataAnnouncement' is defined but never used          @typescript-eslint/no-unused-vars
+   13:44  warning  'BootstrapNode' is defined but never used             @typescript-eslint/no-unused-vars
+   16:19  warning  'apiError' is defined but never used                  @typescript-eslint/no-unused-vars
+   16:29  warning  'ApiErrorCode' is defined but never used              @typescript-eslint/no-unused-vars
+  449:11  warning  'providers' is never reassigned. Use 'const' instead  prefer-const
+  453:11  warning  'active' is never reassigned. Use 'const' instead     prefer-const
+
+/Users/xyz/deco/d4da/src/network/discovery.ts
+   14:32  warning  'Timestamp' is defined but never used                                                    @typescript-eslint/no-unused-vars
+   16:42  warning  'BootstrapNode' is defined but never used                                                @typescript-eslint/no-unused-vars
+  145:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/network/manager.ts
+   20:49  warning  'TransferRequestOptions' is defined but never used                      @typescript-eslint/no-unused-vars
+   21:55  warning  'SignalingEventHandlers' is defined but never used                      @typescript-eslint/no-unused-vars
+   24:30  warning  'PeerInfo' is defined but never used                                    @typescript-eslint/no-unused-vars
+  392:32  warning  'from' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+  392:46  warning  'sdp' is defined but never used. Allowed unused args must match /^_/u   @typescript-eslint/no-unused-vars
+  449:14  warning  'error' is defined but never used                                       @typescript-eslint/no-unused-vars
+  465:26  warning  '_signature' is assigned a value but never used                         @typescript-eslint/no-unused-vars
+  469:24  warning  '_signature' is assigned a value but never used                         @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/mesh-signaling.ts
+   153:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   154:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   178:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   222:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   232:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   277:14  warning  'err' is defined but never used                                                          @typescript-eslint/no-unused-vars
+   374:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   409:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   515:14  warning  'err' is defined but never used                                                          @typescript-eslint/no-unused-vars
+   551:14  warning  'err' is defined but never used                                                          @typescript-eslint/no-unused-vars
+   638:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   659:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   675:18  warning  'err' is defined but never used                                                          @typescript-eslint/no-unused-vars
+   689:17  warning  '_' is assigned a value but never used                                                   @typescript-eslint/no-unused-vars
+   714:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   759:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   764:14  warning  'err' is defined but never used                                                          @typescript-eslint/no-unused-vars
+   777:14  warning  'err' is defined but never used                                                          @typescript-eslint/no-unused-vars
+   796:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   818:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   837:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  1025:17  warning  '_' is assigned a value but never used                                                   @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/peer-relay-signaling.ts
+   82:7   warning  'MESSAGE_EXPIRY' is assigned a value but never used                                      @typescript-eslint/no-unused-vars
+  153:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  178:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  197:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  211:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  218:13  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  238:15  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  246:17  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  249:15  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  254:16  warning  'fetchErr' is defined but never used                                                     @typescript-eslint/no-unused-vars
+  255:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  258:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  358:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  408:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  448:17  warning  'peerId' is assigned a value but never used                                              @typescript-eslint/no-unused-vars
+  459:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  489:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/network/persistent-receipts.ts
+  125:11  warning  'db' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/receipts.ts
+  28:29  warning  'Account' is defined but never used      @typescript-eslint/no-unused-vars
+  29:10  warning  'hashMessage' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/resolution-discovery.ts
+  12:39  warning  'toTimestamp' is defined but never used  @typescript-eslint/no-unused-vars
+  13:10  warning  'Resolution' is defined but never used   @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/network/signaling.ts
+   16:15  warning  'SignalingMessage' is defined but never used                                             @typescript-eslint/no-unused-vars
+  134:28  warning  'event' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  431:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/network/tracker-signaling.ts
+   69:7   warning  'PEER_TIMEOUT' is assigned a value but never used                                        @typescript-eslint/no-unused-vars
+  105:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  119:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  145:17  warning  'url' is assigned a value but never used                                                 @typescript-eslint/no-unused-vars
+  152:17  warning  '_' is assigned a value but never used                                                   @typescript-eslint/no-unused-vars
+  158:17  warning  '_' is assigned a value but never used                                                   @typescript-eslint/no-unused-vars
+  164:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  229:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  248:11  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  266:23  warning  'event' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  278:16  warning  'err' is defined but never used                                                          @typescript-eslint/no-unused-vars
+  322:17  warning  'url' is assigned a value but never used                                                 @typescript-eslint/no-unused-vars
+  329:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  351:9   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  354:14  warning  'err' is defined but never used                                                          @typescript-eslint/no-unused-vars
+  371:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  400:14  warning  'err' is defined but never used                                                          @typescript-eslint/no-unused-vars
+  425:14  warning  'err' is defined but never used                                                          @typescript-eslint/no-unused-vars
+  431:55  warning  'remotePeerId' is defined but never used. Allowed unused args must match /^_/u           @typescript-eslint/no-unused-vars
+  475:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  498:19  warning  'event' is defined but never used. Allowed unused args must match /^_/u                  @typescript-eslint/no-unused-vars
+  508:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/network/transfer-logger.ts
+  27:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  85:3  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/network/transfer.ts
+   14:63  warning  'Signature' is defined but never used                     @typescript-eslint/no-unused-vars
+   20:28  warning  'DataResponse' is defined but never used                  @typescript-eslint/no-unused-vars
+   22:19  warning  'apiError' is defined but never used                      @typescript-eslint/no-unused-vars
+   22:29  warning  'ApiErrorCode' is defined but never used                  @typescript-eslint/no-unused-vars
+  551:11  warning  'checkInterval' is never reassigned. Use 'const' instead  prefer-const
+  552:11  warning  'timeoutId' is never reassigned. Use 'const' instead      prefer-const
+
+/Users/xyz/deco/d4da/src/network/verified-data.ts
+   22:28  warning  'verifySignature' is defined but never used                                              @typescript-eslint/no-unused-vars
+   24:10  warning  'hash' is defined but never used                                                         @typescript-eslint/no-unused-vars
+  386:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/network/webrtc-connector.ts
+  122:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  173:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  200:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  240:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  282:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  324:9  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  333:9  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  345:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  351:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  356:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/network/webrtc.ts
+   14:23  warning  'Timestamp' is defined but never used                                    @typescript-eslint/no-unused-vars
+   15:10  warning  'timestamp' is defined but never used                                    @typescript-eslint/no-unused-vars
+  440:33  warning  'event' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/platform/__tests__/capabilities.test.ts
+  32:10  warning  'saveMockContext' is defined but never used     @typescript-eslint/no-unused-vars
+  43:10  warning  'restoreMockContext' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/platform/__tests__/governor.test.ts
+  18:9  warning  'lodChangeValue' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/platform/capabilities.ts
+  40:65  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  41:41  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  42:40  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  95:38  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/plugins/__tests__/host.test.ts
+   18:3   warning  'InstalledPlugin' is defined but never used       @typescript-eslint/no-unused-vars
+   84:9   warning  'toastCalled' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  447:11  warning  'first' is assigned a value but never used        @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/plugins/examples/candlestick.ts
+   15:30  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   17:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  275:13  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/plugins/examples/heatmap.ts
+   15:32  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   17:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  292:13  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/Users/xyz/deco/d4da/src/plugins/examples/line-chart.ts
+   15:23  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+   17:23  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  143:13  warning  'width' is assigned a value but never used                                  @typescript-eslint/no-unused-vars
+  227:13  warning  Unexpected any. Specify a different type                                    @typescript-eslint/no-explicit-any
+  239:20  warning  'viewport' is defined but never used. Allowed unused args must match /^_/u  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/plugins/host.ts
+   20:3  warning  'DataRow' is defined but never used                                                      @typescript-eslint/no-unused-vars
+  705:9  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  966:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/rooms/__tests__/jobs.test.ts
+   4:10  warning  'canonicalize' is defined but never used      @typescript-eslint/no-unused-vars
+  52:21  warning  '_schema' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/rooms/__tests__/rooms.test.ts
+  7:26  warning  'csvDescriptor' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/rooms/__tests__/typed-experiments.test.ts
+  2:10  warning  'canonicalize' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/rooms/forecast.ts
+  6:37  warning  'REVIEW_SCHEMA' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/rooms/job-history.ts
+  2:24  warning  'digestRecord' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/rooms/jobs.ts
+  6:24  warning  'digestRecord' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/rooms/model.ts
+  83:21  warning  '_schema' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/rooms/peers.ts
+  2:41  warning  'makeArtifact' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/rooms/poolday-model.ts
+  2:24  warning  'parseCanonical' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/rooms/room.ts
+  4:114  warning  'validateRoomRoot' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/settlement/__tests__/batch.test.ts
+   9:38  warning  'Timestamp' is defined but never used               @typescript-eslint/no-unused-vars
+  15:3   warning  'DEFAULT_PRICING_CONFIG' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/settlement/__tests__/contract.test.ts
+  10:32  warning  'Timestamp' is defined but never used         @typescript-eslint/no-unused-vars
+  52:10  warning  'createTestConfig' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/settlement/__tests__/init.test.ts
+  169:9  warning  'scheduler' is never reassigned. Use 'const' instead  prefer-const
+
+/Users/xyz/deco/d4da/src/settlement/__tests__/scheduler.test.ts
+   13:3   warning  'Timestamp' is defined but never used                  @typescript-eslint/no-unused-vars
+   22:50  warning  'SettlementStats' is defined but never used            @typescript-eslint/no-unused-vars
+   23:10  warning  'DEFAULT_SETTLEMENT_CONFIG' is defined but never used  @typescript-eslint/no-unused-vars
+  388:11  warning  'result1' is assigned a value but never used           @typescript-eslint/no-unused-vars
+  784:11  warning  'batch' is assigned a value but never used             @typescript-eslint/no-unused-vars
+  899:11  warning  'batch2' is assigned a value but never used            @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/settlement/__tests__/staking.test.ts
+   24:8  warning  'SlashingConditions' is defined but never used              @typescript-eslint/no-unused-vars
+   25:8  warning  'SlashingSeverity' is defined but never used                @typescript-eslint/no-unused-vars
+   26:8  warning  'SlashingReason' is defined but never used                  @typescript-eslint/no-unused-vars
+   27:8  warning  'StakingConfig' is defined but never used                   @typescript-eslint/no-unused-vars
+  309:9  warning  'validatorResult' is never reassigned. Use 'const' instead  prefer-const
+
+/Users/xyz/deco/d4da/src/settlement/batch.ts
+  22:3   warning  'Hash' is defined but never used       @typescript-eslint/no-unused-vars
+  33:10  warning  'timestamp' is defined but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/settlement/contract.ts
+   14:3  warning  'createWalletClient' is defined but never used                                           @typescript-eslint/no-unused-vars
+  419:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  420:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  421:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  422:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  423:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  485:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  515:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  559:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/settlement/init.ts
+   19:15  warning  'TransferReceipt' is defined but never used                                              @typescript-eslint/no-unused-vars
+   90:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+   96:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  131:7   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  135:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  144:8   warning  'feedId' is defined but never used. Allowed unused args must match /^_/u                 @typescript-eslint/no-unused-vars
+  150:8   warning  'receipt' is defined but never used. Allowed unused args must match /^_/u                @typescript-eslint/no-unused-vars
+  157:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  158:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  193:5   warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/settlement/scheduler.ts
+   27:10  warning  'retry' is defined but never used                    @typescript-eslint/no-unused-vars
+  234:11  warning  'now' is assigned a value but never used             @typescript-eslint/no-unused-vars
+  235:11  warning  'gasPriceResult' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/Users/xyz/deco/d4da/src/settlement/staking.ts
+  398:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  433:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  470:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  473:5  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  492:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  528:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+  531:7  warning  Unexpected console statement. Only these console methods are allowed: warn, error, info  no-console
+
+/Users/xyz/deco/d4da/src/staking/manager.ts
+  11:24  warning  'Timestamp' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 512 problems (0 errors, 512 warnings)
+  0 errors and 7 warnings potentially fixable with the `--fix` option.
+

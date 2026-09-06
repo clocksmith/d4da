@@ -1,0 +1,29 @@
+(node:24655) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/xyz/deco/d4da/src/lib/signed-record.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/xyz/deco/d4da/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  "passed": true,
+  "recordedAt": "2026-09-06T02:06:58.132Z",
+  "node": "v22.20.0",
+  "package": {
+    "output": "/Users/xyz/deco/d4da/artifacts/forecast-rooms/room-service-package",
+    "outputHash": "sha256:fa86fbec289c547763bc62b25e83ccbebb0e635338ab06760a74252d13207e8b",
+    "files": 11
+  },
+  "checks": [
+    "Repeated service packaging is byte-identical",
+    "Packaged service starts without node_modules",
+    "Actual canonical signed request returns a valid expiring Reploid TURN credential",
+    "Unknown route rejects",
+    "Current matching TLS certificate accepted; wrong hostname rejected",
+    "Actual coturn starts from the production launcher and completes a verified TLS handshake with a locally trusted certificate",
+    "Deployment dry-run preserves other environment variables and injects a versioned secret reference",
+    "Invalid TURN port rejected"
+  ],
+  "tlsProtocol": "TLSv1.3",
+  "deploymentPublished": false,
+  "relayBrowserTlsQualified": false,
+  "publicCertificateTrustQualified": false,
+  "secretRetained": false
+}

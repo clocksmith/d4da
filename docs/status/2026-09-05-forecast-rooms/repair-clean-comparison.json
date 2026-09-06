@@ -1,0 +1,24 @@
+{
+  "schema": "d4da.clean-release-comparison/v1",
+  "recordedAt": "2026-09-06T02:05:41.502Z",
+  "passed": true,
+  "node": "v22.20.0",
+  "sourceHash": "sha256:8420d24ddb21e7344a5b4b5a244c1929a61762ad5e50ac1cd130d096a8d0b42c",
+  "outputHash": "sha256:38ff30c3c107744fe51c2829e46e2a4f894e0717508636a92cfa03b86d89a0ee",
+  "outputs": 110,
+  "checks": [
+    "Fresh directory contains no node_modules, dist, generated model/worker assets or private keys",
+    "npm ci restores pinned packages and generated assets",
+    "Type checking and build pass",
+    "Source inventories and every distribution output are byte-identical to the root build"
+  ],
+  "vulnerabilities": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "scope": "Same Mac and Node/npm; source package and distribution reproduction, not cloud deployment"
+}

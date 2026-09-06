@@ -12,21 +12,37 @@ import { observeRoomWorkers } from './room-worker-evidence.mjs';
 const transport = process.argv.includes('--tcp') ? 'tcp' : 'udp';
 const browserKind = process.argv.includes('--webkit') ? 'webkit' : 'chrome';
 const recovery = !process.argv.includes('--no-recovery');
-const origin = 'https://127.0.0.1:5192/';
+const publicOrigin = process.argv.find(value => value.startsWith('--origin='))?.slice('--origin='.length);
+if (publicOrigin) {
+  const parsed = new URL(publicOrigin);
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.search || parsed.hash || parsed.pathname !== '/') {
+    throw new Error('--origin must be a public HTTPS origin without credentials, path, query or fragment');
+  }
+}
+const origin = publicOrigin ? new URL(publicOrigin).origin + '/' : 'https://127.0.0.1:5192/';
 const run = await startRun(process.cwd(), 'forecast-rooms', process.argv, {
-  topology: 'Two isolated browser contexts, one Mac/operator; loopback coturn. This is real relay protocol coverage, not independent NAT/mobile operators.',
+  topology: publicOrigin
+    ? 'Two isolated browser contexts on one Mac/operator, public Hosting and cloud TURN. Not independently operated browsers or physical phones.'
+    : 'Two isolated browser contexts, one Mac/operator; loopback coturn. This is real relay protocol coverage, not independent NAT/mobile operators.',
   transport, browserKind, recovery, origin,
 });
 const report = { status: 'running', checks: [], failures: [], consoleErrors: [], requestFailures: [], transport, browserKind, recovery,
   browserHost: browserKind === 'webkit' ? 'Desktop WebKit process with a mobile viewport; not an iPhone' : 'Desktop Chrome',
-  tls: 'Local self-signed HTTPS certificate, explicitly trusted by Node and accepted by the qualification browser; production CSP retained' };
+  tls: publicOrigin ? 'Normal browser and Node HTTPS certificate verification; TURN transport is recorded separately'
+    : 'Local self-signed HTTPS certificate, explicitly trusted by Node and accepted by the qualification browser; production CSP retained',
+  transportSelection: publicOrigin ? 'Diagnostic constructor filters the publicly issued ICE URLs to the requested transport without changing endpoints or credentials' : 'Only the requested local listener operates',
+  sharedRelayRestarted: false };
 const children = new Set(), logs = [];
-let browser, turn, preview;
+let browser, turn, preview, startTurn;
 const secret = randomBytes(32).toString('hex');
 const privateConfig = path.join(run.directory, 'turn.private.conf');
 const certificateFile = path.join(run.directory, 'preview-cert.pem'), privateKey = path.join(run.directory, 'preview.private.key.pem');
 let certificate;
-function readLocal(url) {
+async function readLocal(url) {
+  if (publicOrigin) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
+    return { status: response.status, headers: Object.fromEntries(response.headers), bytes: Buffer.from(await response.arrayBuffer()) };
+  }
   return new Promise((resolve, reject) => {
     const request = https.get(url, { ca: certificate }, response => {
       const parts = []; response.on('data', bytes => parts.push(bytes)); response.on('error', reject);
@@ -96,6 +112,7 @@ function listenerEvidence(child) {
 }
 const pages = [];
 try {
+  if (!publicOrigin) {
   const turnserver = process.env.D4DA_TURNSERVER ?? '/opt/homebrew/bin/turnserver';
   report.coturn = execFileSync(turnserver, ['--version'], { encoding: 'utf8' }).trim();
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', privateKey, '-out', certificateFile,
@@ -108,7 +125,7 @@ try {
     'user-quota=8', 'total-quota=32', 'max-bps=100000000', 'bps-capacity=200000000', 'log-file=stdout',
     'no-stdout-log', 'pidfile=' + path.join(run.directory, 'turn.pid'),
   ].join('\n') + '\n', { mode: 0o600 });
-  const startTurn = () => launch(turnserver, ['-c', privateConfig], 'coturn');
+  startTurn = () => launch(turnserver, ['-c', privateConfig], 'coturn');
   turn = startTurn();
   preview = launch(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '5192', '--strictPort'], 'preview', {
     ...process.env, D4DA_TURN_HOST: '127.0.0.1', D4DA_TURN_SHARED_SECRET: secret,
@@ -121,28 +138,55 @@ try {
   }, 'Preview did not start', 20000);
   report.listenerEvidence = listenerEvidence(turn);
   if (!report.listenerEvidence.qualified) throw new Error('The relay transport was not isolated at the actual socket boundary');
+  }
   const buildBytes = (await readLocal(new URL('room-build.json', origin))).bytes;
   const build = JSON.parse(buildBytes); await fs.writeFile(path.join(run.directory, 'room-build.json'), buildBytes);
   report.build = { sourceHash: build.source.sourceHash, outputHash: build.outputHash, receiptHash: sha256(buildBytes) };
+  if (publicOrigin) {
+    const expected = JSON.parse(await fs.readFile('dist/room-build.json', 'utf8'));
+    if (expected.outputHash !== build.outputHash || expected.source.sourceHash !== build.source.sourceHash) throw new Error('Public build differs from the locally qualified release');
+    for (let offset = 0; offset < expected.outputs.length; offset += 4) {
+      await Promise.all(expected.outputs.slice(offset, offset + 4).map(async file => {
+        const response = await readLocal(new URL(file.path, origin));
+        if (response.status !== 200 || sha256(response.bytes) !== file.hash) throw new Error('Public artifact mismatch: ' + file.path);
+      }));
+    }
+    report.verifiedPublicFiles = expected.outputs.length;
+    const unsigned = await readLocal(new URL('api/room-network', origin));
+    if (unsigned.status !== 405 || !unsigned.headers['content-type']?.includes('application/json')) throw new Error('Public signaling route did not reject unsigned GET with JSON');
+    const source = await readLocal(new URL('api/room-sources/eia-storage', origin));
+    if (source.status !== 200 || !source.headers['content-type']?.includes('application/json')) throw new Error('Public EIA route is not a successful JSON source response');
+    report.publicRoutes = { unsignedNetworkStatus: unsigned.status, eiaStatus: source.status, eiaResponseHash: sha256(source.bytes) };
+    report.checks.push('All public distribution files match the local build; source and signaling routes return their actual protocol responses');
+  }
   report.headers = (await readLocal(origin)).headers;
   browser = browserKind === 'webkit' ? await webkit.launch() : await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-webgpu'] });
   report.browser = browser.version();
   for (let i = 0; i < 2; i++) {
-    const context = await browser.newContext({ acceptDownloads: true, ignoreHTTPSErrors: true, ...(browserKind === 'webkit' ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {}) });
+    const context = await browser.newContext({ acceptDownloads: true, ignoreHTTPSErrors: !publicOrigin, ...(browserKind === 'webkit' ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : {}) });
     const page = await context.newPage(); page.setDefaultTimeout(120000);
     await observeRoomWorkers(page);
-    await page.addInitScript(() => {
+    await page.addInitScript(({ requestedTransport, remote }) => {
       const Native = RTCPeerConnection;
       window.__roomRtcConnections = [];
       globalThis.RTCPeerConnection = class extends Native {
         constructor(configuration) {
+          if (remote) {
+            const iceServers = (configuration?.iceServers ?? []).flatMap(server => {
+              const urls = (Array.isArray(server.urls) ? server.urls : [server.urls]).filter(url =>
+                typeof url === 'string' && url.startsWith('turn:') && url.endsWith('?transport=' + requestedTransport));
+              return urls.length ? [{ ...server, urls }] : [];
+            });
+            if (!iceServers.length) throw new Error('Public configuration does not offer the requested TURN transport');
+            configuration = { ...configuration, iceServers };
+          }
           super(configuration); const entry = { pc: this, policy: configuration?.iceTransportPolicy, events: [] };
           window.__roomRtcConnections.push(entry);
           const changed = () => { entry.events.push({ at: new Date().toISOString(), state: this.connectionState, ice: this.iceConnectionState }); if (entry.events.length > 100) entry.events.shift(); };
           this.addEventListener('connectionstatechange', changed); this.addEventListener('iceconnectionstatechange', changed);
         }
       };
-    });
+    }, { requestedTransport: transport, remote: Boolean(publicOrigin) });
     page.on('pageerror', error => report.failures.push({ peer: i, error: String(error) }));
     page.on('console', message => { if (message.type() === 'error') report.consoleErrors.push({ peer: i, message: message.text().slice(0, 1024) }); });
     page.on('requestfailed', request => { const url = new URL(request.url()); report.requestFailures.push({ peer: i,
@@ -181,6 +225,7 @@ try {
     }, 'Simultaneous ICE restart did not settle');
     report.concurrentRecovery = await Promise.all(pages.map(connectionEvidence)); requireRelays(report.concurrentRecovery);
     report.checks.push('Simultaneous reconnect requests settle one new ICE generation without replacing the existing room');
+    if (!publicOrigin) {
     await stop(turn);
     console.log(JSON.stringify({ stage: 'relay-stopped-awaiting-native-ice-failure', directory: run.directory }));
     await eventually(async () => (await Promise.all(pages.map(connectionEvidence))).some(records => records.some(record => ['disconnected', 'failed'].includes(record.ice))), 'Native ICE did not report the actual relay outage', 120000);
@@ -194,6 +239,9 @@ try {
     }, 'Automatic recovery after actual relay process loss did not settle', 120000);
     report.afterOutage = await Promise.all(pages.map(connectionEvidence)); requireRelays(report.afterOutage);
     report.checks.push('Actual coturn process loss produces native ICE failure; restarted relay and signed renegotiation restore the connection automatically');
+    } else {
+      report.checks.push('The shared public relay was not restarted; destructive relay-loss coverage remains the separately retained local episode');
+    }
     if (browserKind === 'chrome') {
       const cdp = await receiver.context().newCDPSession(receiver);
       await cdp.send('Page.setWebLifecycleState', { state: 'frozen' });

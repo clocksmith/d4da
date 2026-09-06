@@ -307,7 +307,7 @@ export class MeshSignaling {
       if (this.peerId < from) throw new Error('Simultaneous connection offer ignored');
       await pc.setLocalDescription({ type: 'rollback' });
     }
-    if (restart) pc.setConfiguration(await this.rtcConfigProvider(true));
+    if (restart && existing) pc.setConfiguration(await this.rtcConfigProvider(true));
     this.pendingConnections.set(from, pc);
     pc.ondatachannel = event => this.setupDataChannel(event.channel, from);
     try {
@@ -335,6 +335,8 @@ export class MeshSignaling {
     try { await pc.setRemoteDescription(answer); }
     catch (error) { this.disconnectPeer(from, pc); throw error; }
   }
+
+  closeDirectConnection(peerId: PeerId): void { this.disconnectPeer(peerId); }
 
   bufferedBytes(peerId: PeerId): number {
     return this.peers.get(peerId)?.dataChannel.bufferedAmount ?? 0;
@@ -833,11 +835,10 @@ export class MeshSignaling {
     if (peer) {
       peer.connection.close();
       console.log(`[MeshSignaling] Disconnected from peer: ${peerId.slice(0, 8)}`);
-      this.handlers.onPeerDisconnected?.(peerId);
-      this.updateStats();
     }
 
     if (pending && pending !== peer?.connection) pending.close();
+    if (peer || pending) { this.handlers.onPeerDisconnected?.(peerId); this.updateStats(); }
   }
 
   private handlePeerAnnouncement(message: { peerId: PeerId; peers: PeerId[] }): void {

@@ -108,8 +108,10 @@ Owned deltas:
 - [x] Provide explicit seed retention and measurable signaling/TURN dependence.
   Public-data sharing is qualified first; private sharing requires its own
   reviewed encryption/key lifecycle before enablement.
-  Selected ICE statistics and expiring leases are implemented. Public NAT/TURN
-  coverage and independent persistent operators are not established by that UI.
+  Selected ICE statistics, expiring TURN credentials, signed automatic signaling
+  and reconnect are implemented. Actual local TURN/UDP and TURN/TCP transfers,
+  relay restart and Chrome freeze/resume pass. WebKit has a narrower room-transfer
+  check. Public NAT, physical phones and independent operators remain unqualified.
 - [x] Extend the artifact contract to permitted model bytes only when the model
   package, rights, and execution interface are qualified.
 
@@ -169,8 +171,9 @@ Current: the built UI accepts two complete Doppler peer forecasts, retains the
 original Poolday records, reproduces the same run locally and rejects receipt
 corruption, signed disagreement and a missing result. Unit regressions cover
 revocation, reordered cancellation, delayed signing and atomic evidence failures.
-The local control wins latency on this single machine. Complete-job provider
-loss, all cost categories and independent operators still need qualification.
+The local control wins latency on this single machine. Actual provider data-channel
+loss after job submission now produces bounded failure without additional accepted
+results. All cost categories and independent operators still need qualification.
 
 Owned deltas:
 
@@ -180,8 +183,9 @@ Owned deltas:
   permitted recipients, resource ceilings, and requester acceptance policy.
 - [x] Extend existing assignment/result/acceptance records with d4da domain
   references instead of inventing a parallel provider ledger.
-- [ ] Implement bounded result checks, optional redundancy, cancellation, retry
-  and provider-loss behavior, and explicit private-input execution consent.
+- [x] Implement bounded result checks, optional redundancy, cancellation and
+  explicit provider-loss failure. Private-input peer execution stays disabled
+  until its encryption/key lifecycle and consent profile are qualified.
 - [ ] Measure local versus shared execution with cold/warm model acquisition,
   replicas, verification, retries, relay bytes, coordination, and review costs.
 
@@ -207,7 +211,8 @@ admitted outcomes or a separate analog ablation. Exact matched information sets,
 first numeric outcomes, frozen decision history and revocation are enforced.
 The frozen 16-warmup/52-held-out EIA experiment tests domain selection, not a
 provider scheduler. A passing protocol or retrospective replay does not establish
-an advantage; its measured losses and null effects belong in STATUS.
+an advantage. The admitted-history selector tied the competent rolling selector;
+the analog ablation lost to it. Neither proposed incremental-win criterion passed.
 
 Owned deltas:
 

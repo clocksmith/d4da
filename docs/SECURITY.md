@@ -46,6 +46,27 @@ sharing and local private work can be qualified independently.
 Optional settlement remains Base-only. A paid transfer or stake does not
 override rights, replace output validation, or establish scientific truth.
 
+## Room signaling and relay operation
+
+The current room service verifies signed, expiring connection records, peer-key
+ownership, recipient/channel bindings and bounded message shapes. It does not
+accept model, job or room-data fields. SDP and connection metadata still reach
+the signaling operator. Ephemeral keys and rate limits bound resources without
+establishing independent users or resisting arbitrary Sybil creation.
+
+TURN uses the unchanged retained Reploid credential issuer. The shared secret is
+server-only; the deployment command refers to a numeric Secret Manager version.
+The relay launcher requires a current hostname-matching TLS certificate and key,
+bounds allocation/port/bandwidth quotas, and rejects private peer address ranges.
+Local qualification explicitly enables loopback peer traffic in its separate
+test configuration. This permission is absent from the production launcher.
+
+Unsigned legacy mesh signaling/discovery cannot create room connections. Public
+room consent, artifact rights, job consent and durable acceptance remain enforced
+above transport. TURN availability does not enable private sharing. The retained
+local relay tests do not establish public infrastructure hardening, all NATs,
+mobile operating-system lifecycle behavior or independent operator coverage.
+
 ## Known unclosed boundaries at the audited baseline
 
 At commit `13697f72f14c7e9bf9eb9ac1ab1e4f67bde29613`:

@@ -1,0 +1,16 @@
+{
+  "schema": "d4da.deployment-read-only-probe/v1",
+  "recordedAt": "2026-09-06T02:09:45.494Z",
+  "request": {
+    "url": "https://data.d4da.com/api/room-network",
+    "method": "GET"
+  },
+  "response": {
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "bytes": 1928,
+    "hash": "sha256:1356e8f0266c2c7f210420bf3cbb6d5b0bbe2fc25a13b92a0045d95d6d583dee"
+  },
+  "expectedConfiguredRoute": "The signed room endpoint rejects unsigned GET with HTTP 405 JSON; SPA HTML is not an operating endpoint",
+  "mutations": false
+}

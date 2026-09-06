@@ -1,0 +1,50 @@
+{"passed":true,"input":"artifacts/benchmarks/2026-09-06T02-03-34.596Z-6acdcada/report.json","method":"Execute actual CLI formatter against the retained failing report; no benchmark rerun or changed threshold"}
+
+============================================================
+D4DA BENCHMARK CI RESULTS
+============================================================
+
+Timestamp: 2026-09-06T02:03:45.351Z
+
+Benchmark Summary:
+  Total:  4
+  Passed: 3
+  Failed: 1
+
+Baseline Comparison:
+  Passed: 3
+  Failed: 1
+
+------------------------------------------------------------
+Individual Results:
+------------------------------------------------------------
+
+[OK] OPFS Throughput (100k writes)
+    Duration: 368.00ms
+    Baseline: [OK]
+      OK: Write duration: 368.00ms (< 500ms)
+      OK: Row count: 100000.00rows (> 100000rows)
+
+[OK] OPFS Persistence Verification
+    Rows: 1000
+    Total Duration: 1229.50ms
+    Baseline: [OK]
+      OK: Retrieved rows: 1000.00rows (> 999rows)
+      OK: Total duration: 1229.50ms (< 5000ms)
+
+[X] ASOF JOIN Latency (100k rows)
+    Error: Time: 58.10ms, rows: 100000, mismatches: 0 (Limit: 50ms)
+    Duration: 58.10ms
+    Baseline: [X]
+
+[OK] Canvas FPS (100k points)
+    FPS: 60.0
+    P99 Frame: 16.8ms
+    Baseline: [OK]
+      OK: Frames per second: 60.00fps (> 30fps)
+      OK: P99 frame time: 16.80ms (< 64ms)
+
+============================================================
+[X] BASELINE REGRESSION DETECTED
+============================================================
+

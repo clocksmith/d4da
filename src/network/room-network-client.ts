@@ -21,7 +21,8 @@ export class RoomNetworkClient {
     requests: 0, requestBytes: 0, responseBytes: 0, retries: 0, rejectedSignals: 0 };
 
   constructor(readonly identity: SigningIdentity, readonly peerId: string, private changed: () => void = () => {},
-    private requestFetch: typeof fetch = globalThis.fetch.bind(globalThis)) {
+    private requestFetch: typeof fetch = globalThis.fetch.bind(globalThis),
+    private signalFailed: (signal: SignedRecord<RoomSignal>, error: Error) => void = () => {}) {
     if (typeof window !== 'undefined') {
       window.addEventListener('online', this.resume); window.addEventListener('pageshow', this.resume);
       document.addEventListener('visibilitychange', this.resume);
@@ -82,6 +83,11 @@ export class RoomNetworkClient {
     await validateRoomSignal(record);
     this.outbox.set(record.recordHash, record); this.schedule(0);
   }
+  discardExchange(peer: string, exchange: string) {
+    for (const [hash, record] of this.outbox) {
+      if (record.payload.to === peer && record.payload.exchange === exchange) this.outbox.delete(hash);
+    }
+  }
   private async request(operation: NetworkRequest['operation'], channel: string | null,
     signal: SignedRecord<RoomSignal> | null = null, acknowledgements: string[] = [], rejections: string[] = []) {
     if (this.closed) throw new Error('Room network is closed');
@@ -120,21 +126,18 @@ export class RoomNetworkClient {
   private async tick() {
     if (this.closed || this.ticking) return;
     this.ticking = true;
+    let failed = false, healthy = false;
+    const failure = (error: unknown) => {
+      if (!this.closed) { failed = true; this.status.retries++; this.status.error = String(error); }
+    };
     try {
       for (const [channel, state] of this.channels) if (state.until <= Date.now()) this.channels.delete(channel);
       for (const [hash, item] of this.seen) if (item.until <= Date.now()) this.seen.delete(hash);
-      for (const [hash, record] of this.outbox) {
-        if (Date.parse(record.payload.expiresAt) <= Date.now() || !this.channels.has(record.payload.channel)) {
-          this.outbox.delete(hash); this.status.error = 'Connection signal expired before recipient acknowledgement'; continue;
-        }
-        const response = await this.request('publish', record.payload.channel, record);
-        if (response.delivered === true || response.rejected === true) this.outbox.delete(hash);
-        if (response.rejected === true) this.status.error = 'Peer rejected a connection signal';
-      }
       for (const [channel, state] of this.channels) {
+        try {
         const acks = [...state.acks].slice(0, 32);
         const rejected = [...state.rejected].slice(0, 32);
-        const response = await this.request('poll', channel, null, acks, rejected);
+        const response = await this.request('poll', channel, null, acks, rejected); healthy = true;
         if (this.closed || this.channels.get(channel) !== state || state.until <= Date.now()) continue;
         for (const hash of acks) state.acks.delete(hash);
         for (const hash of rejected) state.rejected.delete(hash);
@@ -166,8 +169,27 @@ export class RoomNetworkClient {
           }
           if (decision.rejected) state.rejected.add(record.recordHash); else state.acks.add(record.recordHash);
         }
+        } catch (error) { failure(error); }
       }
-      this.failures = 0; this.status.signaling = this.channels.size ? 'connected' : 'off';
+      // A full or unreachable destination cannot block incoming polls/ACKs or
+      // other destinations. Rotate a bounded batch so one failing peer cannot
+      // occupy every future publication slot.
+      await Promise.all([...this.outbox].slice(0, 4).map(async ([hash, record]) => {
+        try {
+          if (Date.parse(record.payload.expiresAt) <= Date.now() || !this.channels.has(record.payload.channel)) {
+            this.outbox.delete(hash); this.status.error = 'Connection signal expired before recipient acknowledgement';
+            this.signalFailed(record, new Error(this.status.error)); return;
+          }
+          this.outbox.delete(hash); this.outbox.set(hash, record);
+          const response = await this.request('publish', record.payload.channel, record); healthy = true;
+          if (response.delivered === true || response.rejected === true) this.outbox.delete(hash);
+          if (response.rejected === true) {
+            this.status.error = 'Peer rejected a connection signal'; this.signalFailed(record, new Error(this.status.error));
+          }
+        } catch (error) { failure(error); }
+      }));
+      this.failures = failed && !healthy ? this.failures + 1 : 0;
+      this.status.signaling = failed ? 'retrying' : this.channels.size ? 'connected' : 'off';
     } catch (error) {
       if (!this.closed) { this.failures++; this.status.retries++; this.status.error = String(error); this.status.signaling = 'retrying'; }
     } finally {

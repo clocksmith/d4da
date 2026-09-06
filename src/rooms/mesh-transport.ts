@@ -17,7 +17,11 @@ export function roomPeerId(value: string): PeerId {
 export function createRoomMesh(options: { discovery: boolean; changed?: () => void; identity?: SigningIdentity }) {
   const random = (size: number) => Array.from(crypto.getRandomValues(new Uint8Array(size)), n => n.toString(16).padStart(2, '0')).join('');
   const id = roomPeerId(options.identity ? options.identity.keyId.slice(7, 39) + random(4) : random(20));
-  const network = options.identity ? new RoomNetworkClient(options.identity, id, options.changed) : null;
+  const network: RoomNetworkClient | null = options.identity ? new RoomNetworkClient(options.identity, id, options.changed, undefined,
+    (record, failure) => {
+      if (awaiting.get(record.payload.to) !== record.payload.exchange) return;
+      clearAwaiting(record.payload.to); mesh.closeDirectConnection(roomPeerId(record.payload.to)); error(failure);
+    }) : null;
   const channels = new Map<string, RoomRendezvous>();
   const awaiting = new Map<string, string>();
   const negotiating = new Map<string, Promise<void>>();
@@ -29,10 +33,15 @@ export function createRoomMesh(options: { discovery: boolean; changed?: () => vo
   const status = { error: '', recoveries: 0 };
   const changed = () => options.changed?.();
   const error = (value: Error) => { status.error = value.message; changed(); };
+  function clearAwaiting(peer: string) {
+    const exchange = awaiting.get(peer);
+    awaiting.delete(peer);
+    if (exchange) network?.discardExchange(peer, exchange);
+  }
   const mesh = new MeshSignaling(id, { onPeerConnected: peer => {
     reconnectAttempts.delete(peer); status.error = ''; changed();
   }, onPeerDisconnected: peer => {
-    awaiting.delete(peer); changed();
+    clearAwaiting(peer); changed();
     if (!closed && channels.has(peer) && !reconnectTimers.has(peer) && (reconnectAttempts.get(peer) ?? 0) < 3) {
       reconnectAttempts.set(peer, (reconnectAttempts.get(peer) ?? 0) + 1);
       reconnectTimers.set(peer, setTimeout(() => { reconnectTimers.delete(peer); void recover(peer).catch(error); }, 1000));
@@ -52,7 +61,10 @@ export function createRoomMesh(options: { discovery: boolean; changed?: () => vo
       const sdp = restart ? await mesh.restartDirectOffer(roomPeerId(peer)) : await mesh.createDirectOffer(roomPeerId(peer));
       const exchange = crypto.randomUUID(); awaiting.set(peer, exchange);
       try { await network.send({ channel: rendezvous.channel, to: peer, exchange, kind: 'offer', sdp }); }
-      catch (failure) { if (awaiting.get(peer) === exchange) awaiting.delete(peer); throw failure; }
+      catch (failure) {
+        if (awaiting.get(peer) === exchange) { clearAwaiting(peer); mesh.closeDirectConnection(roomPeerId(peer)); }
+        throw failure;
+      }
     })();
     negotiating.set(peer, task);
     try { await task; } finally { if (negotiating.get(peer) === task) negotiating.delete(peer); }
@@ -77,11 +89,11 @@ export function createRoomMesh(options: { discovery: boolean; changed?: () => vo
       if (p.kind === 'offer') {
         const sdp = await mesh.acceptDirectOffer(roomPeerId(p.from), p.sdp!, true);
         if (closed || Date.parse(rendezvous.expiresAt) <= Date.now() || !await allowed(p.from)) throw new Error('Connection permission changed during preparation');
-        awaiting.delete(p.from);
+        clearAwaiting(p.from);
         await network.send({ channel: p.channel, to: p.from, exchange: p.exchange, kind: 'answer', sdp });
       } else if (p.kind === 'answer') {
         if (awaiting.get(p.from) !== p.exchange) return;
-        await mesh.acceptDirectAnswer(roomPeerId(p.from), p.sdp!); awaiting.delete(p.from);
+        await mesh.acceptDirectAnswer(roomPeerId(p.from), p.sdp!); clearAwaiting(p.from);
       } else if (id < p.from) await offer(p.from, true);
     });
   }

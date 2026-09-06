@@ -1,4 +1,18 @@
-# D4DA Signaling Server
+# D4DA server entry points
+
+The room HTTP service is `room-source-server.mjs`: `npm run source:start` runs
+signed room signaling/expiring TURN credentials and the fixed EIA source endpoint.
+`npm run build:room-service` produces its self-contained source package. Its
+deployment, secret references, coturn launcher and qualification procedures are
+owned by [hosting surfaces](../docs/hosting-surfaces.md#room-service-and-turn-deployment).
+Neither the room service nor this README starts a public relay implicitly.
+
+The WebSocket server below is the retained legacy-explorer discovery interface.
+Its messages are not accepted as room signaling, and its Dockerfile does not
+package the room HTTP service. Existing commands and message interfaces remain
+available for that explorer.
+
+## Legacy WebSocket signaling
 
 WebSocket-based signaling server for D4DA peer-to-peer connections.
 
@@ -160,7 +174,7 @@ The signaling server is stateful (maintains peer connections), so horizontal sca
 - Sticky sessions (load balancer)
 - Or Redis pub/sub for cross-instance messaging
 
-For most use cases, a single instance handles thousands of peers.
+No retained load test establishes a supported peer count for this server.
 
 ### Monitoring
 

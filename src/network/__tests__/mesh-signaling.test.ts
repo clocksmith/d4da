@@ -21,6 +21,8 @@ import {
   type MeshNetworkStats,
 } from '../mesh-signaling';
 import type { PeerId } from '../../catalog/types';
+import { createRoomMesh } from '../../rooms/mesh-transport';
+import { createSigningIdentity } from '../../lib/signed-record';
 
 // =============================================================================
 // Mock RTCPeerConnection
@@ -362,7 +364,7 @@ describe('MeshSignaling', () => {
 });
 
 describe('room connection lifecycle regressions', () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
   async function connected(handlers: MeshSignalingHandlers = {},
     configuration: (forceRefresh?: boolean) => Promise<RTCConfiguration> = async () => ({ iceServers: [], iceTransportPolicy: 'relay' })) {
     vi.useFakeTimers(); resetMocks();
@@ -415,6 +417,38 @@ describe('room connection lifecycle regressions', () => {
       oldClose?.(new Event('close'));
       expect(mesh.getConnectedPeers()).toEqual([remote]); expect(next.dataChannels[0].readyState).toBe('open');
     } finally { mesh.stop(); }
+  });
+  it('notifies the owner when the initial pending connection times out, permitting a fresh offer', async () => {
+    vi.useFakeTimers(); resetMocks();
+    const disconnected = vi.fn(), remote = 'b'.repeat(40) as PeerId;
+    const mesh = new MeshSignaling('a'.repeat(40) as PeerId, { onPeerDisconnected: disconnected }, async () => ({ iceServers: [] }));
+    try {
+      const first = mesh.createDirectOffer(remote); await vi.advanceTimersByTimeAsync(10); await first;
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(disconnected).toHaveBeenCalledExactlyOnceWith(remote);
+      const next = mesh.createDirectOffer(remote); await vi.advanceTimersByTimeAsync(10); await next;
+      expect(MockRTCPeerConnection.instances).toHaveLength(2);
+    } finally { mesh.stop(); }
+  });
+  it('clears the actual room exchange when its pending peer closes so the same invitation can retry', async () => {
+    resetMocks();
+    const identity = await createSigningIdentity(), remote = 'b'.repeat(40);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+      const request = JSON.parse(String(init?.body));
+      return Response.json(request.payload.operation === 'rtc'
+        ? { configured: false, expiresAt: new Date(Date.now() + 60000).toISOString(), rtcConfig: { iceServers: [] } }
+        : request.payload.operation === 'poll' ? { signals: [] } : { queued: true, delivered: false });
+    });
+    const room = createRoomMesh({ identity, discovery: false });
+    const invitation = { channel: 'c'.repeat(64), expiresAt: new Date(Date.now() + 60000).toISOString() };
+    try {
+      await room.connect(invitation, remote);
+      const pc = MockRTCPeerConnection.instances[0]; pc.iceConnectionState = 'closed';
+      pc.oniceconnectionstatechange?.(new Event('iceconnectionstatechange'));
+      await room.connect(invitation, remote);
+      expect(MockRTCPeerConnection.instances).toHaveLength(2);
+      expect(MockRTCPeerConnection.instances[1].offers).toHaveLength(1);
+    } finally { room.close(); }
   });
 });
 

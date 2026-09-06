@@ -1,14 +1,119 @@
 # D4DA evidence status
 
-As of 2026-09-05. Inspected code baseline:
-`13697f72f14c7e9bf9eb9ac1ab1e4f67bde29613`.
+Updated 2026-09-06 UTC. The original inspected baseline was
+`13697f72f14c7e9bf9eb9ac1ab1e4f67bde29613`; the records below identify each later
+source/package/build separately. Changes from this work have not been deployed.
 
 The approved direction is shared forecasting rooms, financial research first,
 with a general time-series core. [SPEC](SPEC.md) owns the contracts. Current
 implementation evidence follows; the original audit remains below as historical
 adverse evidence.
 
-## Implementation evidence: 2026-09-05
+## Current repair evidence: 2026-09-06
+
+| Class | Evidence | Result and limit |
+| --- | --- | --- |
+| Implemented behavior | [Architecture](ARCHITECTURE.md), [room network client](../src/network/room-network-client.ts), [mesh owner](../src/rooms/mesh-transport.ts), [service](../server/room-network.mjs) | Signed automatic invitations, expiring TURN configuration, relay-only selection, bounded mailbox/retry handling, ICE recovery and pending-handshake cleanup. These source mechanisms do not establish every network topology. |
+| Passing tests | [Full suite](status/2026-09-05-forecast-rooms/repair-full-tests.txt), [type check](status/2026-09-05-forecast-rooms/repair-type-check.txt), [lint](status/2026-09-05-forecast-rooms/repair-lint.txt) | 85 files; 2,834 passed, seven skipped. Type checking passed. Lint: zero errors, 512 warnings. Actual signed HTTP tests are distinct from mocked RTC lifecycle regressions. |
+| Legacy browser composition | [E2E report](status/2026-09-05-forecast-rooms/repair-e2e.json) | Three Chromium tests passed through actual WebRTC and DuckDB queries in the retained explorer fixture. They do not qualify room rights or production NAT. |
+| Physical TURN/UDP | [Final relay episode](status/2026-09-05-forecast-rooms/repair-turn-udp.json) | Actual Chrome 152, coturn 4.17.2 and two isolated contexts on one Apple M3. Both selected relay candidates; 37,061,684 artifact bytes and 65 accepted transfers include the signed Doppler Pack and four forecast results with origin requests blocked. Simultaneous ICE restart, actual relay process loss/restart and frozen-page resume passed. |
+| Physical TURN/TCP | [TCP episode](status/2026-09-05-forecast-rooms/repair-turn-tcp.json) | Same full custody/recovery/freeze episode over browser-reported TCP relay connections. This predates the final mailbox and handshake cleanup; its exact earlier build is retained. |
+| WebKit relay transfer | [WebKit episode](status/2026-09-05-forecast-rooms/repair-turn-webkit.json) | Desktop WebKit 26.0, mobile viewport, HTTPS and production CSP; 3,315 room-artifact bytes in three transfers, no model execution or recovery assertion. Browser relayProtocol was missing. Selected relay candidates plus the sole operating UDP listener establish the tested transport; the missing field stays null. This is not a physical iPhone. |
+| Service/relay packaging | [Standalone check](status/2026-09-05-forecast-rooms/repair-service-packaging.txt), [package receipt](status/2026-09-05-forecast-rooms/repair-service-package.json) | Repeated 11-file service packages are identical and run without node_modules. Real canonical signed requests receive valid expiring credentials. Actual coturn started with the production launcher and completed a hostname-verified TLS 1.3 handshake using a locally trusted test certificate. Public trust and browser TURN/TLS allocation remain unqualified. |
+| Typed room composition | [Built UI episode](status/2026-09-05-forecast-rooms/repair-typed-streams.json) | Forecast stream, declared scenario, numerically different conditional subscription, correction-triggered immutable result, real peer synchronization, persisted attempt budget and explicit restart after reload. An injected actual IndexedDB transaction abort leaves no partial version. Chronos remains univariate; conditional covariates use seasonal regression. |
+| Complete jobs and adverse behavior | [Built UI jobs](status/2026-09-05-forecast-rooms/repair-complete-jobs.json) | Two complete Doppler providers; all quantiles agree; original Poolday records survive export/sync. Tampered receipt, fully signed disagreement and missing result are rejected. Actual provider channel loss after worker submission fails in 8,410.95 ms without adding accepted peer results. This is one operator, not independent capacity. |
+| Physical storage | [Worker episode](status/2026-09-05-forecast-rooms/repair-storage.json) | Independent DuckDB workers serialize ownership, preserve both writes and producer statistics, recover after last-client close and abrupt owner termination following an acknowledged write, and retain exact temporal/null behavior. Browser eviction and power-loss durability remain unqualified. |
+| Distribution | [Clean comparison](status/2026-09-05-forecast-rooms/repair-clean-comparison.json), [install](status/2026-09-05-forecast-rooms/repair-clean-install.txt), [build](status/2026-09-05-forecast-rooms/repair-clean-build.txt), [receipt](status/2026-09-05-forecast-rooms/repair-clean-build-receipt.json) | Fresh installation without dependencies, generated assets or private keys restores the pinned packages. Source inventories and 110 distribution outputs match the root build exactly. Same Mac/Node 22/npm; no cloud image or deployment claim. |
+| Dependency checks | [Before](status/2026-09-05-forecast-rooms/repair-dependency-audit-before.json), [after clean install](status/2026-09-05-forecast-rooms/repair-dependency-audit-after.json) | npm audit went from 20 affected package entries (two critical, 13 high, four moderate, one low) to zero reported advisories. Patched compatible dependencies and removed unused ts-proto. This is an advisory check, not a complete security audit. Portable failure records now reject executable object-shaped UI fields. |
+| External adoption / paid use | No new admitted external evidence | Implementer-operated contexts, rehearsed reviews and package checks are not independent retained use. Free voluntary adoption remains a valid external test. |
+
+The final browser distribution is
+`sha256:38ff30c3c107744fe51c2829e46e2a4f894e0717508636a92cfa03b86d89a0ee`.
+The [final receipt](status/2026-09-05-forecast-rooms/repair-build-receipt.json)
+records its source inventory. Final UDP evidence executes those identical output
+bytes; subsequent server documentation and CLI-summary edits changed the recorded
+source inventory without changing the output. The typed/jobs/storage reports
+retain the earlier distribution on which they actually ran; they are not
+retroactively relabeled as the final build.
+
+### What the measurements reject
+
+The [frozen EIA experiment](status/2026-09-05-forecast-rooms/repair-history-selection.json)
+retained 16 warmup origins, 52 held-out origins, 476 actual model executions and
+scripted reviews. Protocol checks and portable replay passed. Mean absolute error
+was **39.1154** for fixed order, **31.3010** for competent rolling selection,
+**31.3010** for admitted-history selection and **37.7804** for the analog ablation.
+Both proposed incremental-win criteria failed. Admitted history added no measured
+selection benefit over the rolling control, and analog selection was worse.
+This uses revised historical EIA data, not established first-release vintages or
+prospective financial forecasts. It does not test provider routing.
+
+In the latest complete-job episode, the fresh local run took **1,856.1 ms** for
+preparation plus execution, versus **2,256.3 ms** peer wall time. Local latency
+won. Peer evidence counts two replicas, 74,116,738 model bytes, 153,888 control
+bytes and 5.7 ms of verification. Relay bytes, energy and review cost remain
+unknown for that comparison. The separate TURN custody episode cannot fill in
+these missing complete-job costs.
+
+The [Chrome benchmark](status/2026-09-05-forecast-rooms/repair-benchmark-chrome.json)
+passed exact 100,000-row writes and persistence; the join returned every expected
+row with zero mismatches but took **58.1 ms**, failing its unchanged **50 ms**
+limit. Canvas measured **60.002 fps**, P99 interval **16.8 ms**. The
+[pinned Chromium benchmark](status/2026-09-05-forecast-rooms/repair-benchmark-chromium.json)
+also passed writes/persistence but failed the join (**63.4 ms**) and canvas
+(**29.302 fps**, P99 interval **51.2 ms**). Earlier benchmark attempts remain
+indexed, including losses. The CLI formatter now prints the retained failing
+metrics instead of `Error: undefined`; its [replay check](status/2026-09-05-forecast-rooms/repair-benchmark-summary.txt)
+is not another benchmark or a performance repair.
+
+### Reploid reuse and retained failures
+
+D4DA's pinned Poolday forecasting package does not export a transport or TURN
+service. Reploid separately supplies the issuer now copied unchanged under
+[server/vendor/reploid-turn](../server/vendor/reploid-turn/provenance.json), from
+revision `3e132d317a118674db34f207f94fd7ae1c7e79b0`, with exact hashes and license.
+Reploid's deployed credential endpoint requires its authentication; importing the
+forecast SDK never configured a D4DA relay. D4DA now owns the signed room endpoint,
+configuration lease and reconnect composition around that retained issuer.
+
+The read-only follow-up found initial-handshake retry lockout, cross-destination
+signaling stalls, oversized mailbox responses and duplicate TURN minting. Those
+source findings were repaired with actual owner/HTTP regressions. The original
+5.7/10 repository score remains historical and has not been recomputed.
+
+Adverse evidence includes the [provider-loss failure](status/2026-09-05-forecast-rooms/repair-rejected-provider-loss.json),
+[history-harness failure](status/2026-09-05-forecast-rooms/repair-rejected-history-harness.json),
+[network UI-wait/reporting failure](status/2026-09-05-forecast-rooms/repair-rejected-network-harness.json),
+[WebKit HTTP/CSP startup failure](status/2026-09-05-forecast-rooms/repair-rejected-webkit-http.json)
+and [missing WebKit relay-statistic rejection](status/2026-09-05-forecast-rooms/repair-rejected-webkit-stats.json).
+HTTPS fixed the WebKit asset transport; a listener-based oracle now explicitly
+accounts for its missing statistic. Neither earlier failure was deleted. The
+standalone package probe initially sent noncanonical JSON and correctly failed;
+the first TLS probe used an unsupported local OpenSSL option. Their raw
+[package](status/2026-09-05-forecast-rooms/repair-rejected-package-probe.txt) and
+[TLS](status/2026-09-05-forecast-rooms/repair-rejected-tls-probe.txt) failures remain,
+followed by a canonical-request and actual Node TLS verification pass. They were
+harness failures, not proved deployment failures.
+
+### Remaining acceptance
+
+Public relay operation, the configured cloud source/signaling service and its
+Hosting rewrites still require deployment verification. The reviewed commands,
+ports, credentials, certificate and single-instance mailbox constraints are in
+[hosting surfaces](hosting-surfaces.md#room-service-and-turn-deployment). No
+public relay, cloud service or Hosting target was published by this work.
+The [read-only live route probe](status/2026-09-05-forecast-rooms/repair-live-network-route.json)
+at 02:09:45 UTC returned HTTP 200 HTML from `/api/room-network`, rather than the
+implemented endpoint's HTTP 405 JSON response to an unsigned GET. The new room
+network endpoint is therefore not operating at that public route in this probe.
+Physical phones, independent networks/operators, browser disposal/eviction,
+browser TURN/TLS and a maintained second model release remain unqualified.
+Private sharing remains disabled. History-based provider routing and a useful
+incremental history advantage are unproved; the measured model-selection null
+result counts against that hypothesis. The retained performance targets above
+remain failed. Exactly six gates remain in [TODO](TODO.md).
+
+## Historical implementation evidence: 2026-09-05
 
 | Class | Evidence | Boundary |
 | --- | --- | --- |

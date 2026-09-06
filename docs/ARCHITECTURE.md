@@ -12,7 +12,7 @@ are separate evidence.
 
 | Layer | Current owner and code | Boundary still to establish |
 | --- | --- | --- |
-| 1. Network | [Network bootstrap](../src/network/bootstrap.ts), [mesh adapter](../src/rooms/mesh-transport.ts), [room custody](../src/rooms/peers.ts), [legacy series exchange](../src/network/series-exchange.ts) | Public reconstruction, expiring seed leases and selected ICE statistics have local checks; independent operators and broader NAT/relay conditions remain unqualified. |
+| 1. Network | [Network bootstrap](../src/network/bootstrap.ts), [mesh adapter](../src/rooms/mesh-transport.ts), [signed signaling client](../src/network/room-network-client.ts), [room custody](../src/rooms/peers.ts), [legacy series exchange](../src/network/series-exchange.ts) | Local TURN/UDP, TURN/TCP, relay restart and Chrome freeze/resume have actual browser checks. Public relay deployment, independent networks and physical phones remain unqualified. |
 | 2. Catalog | [Source registry](../src/data/source-registry.ts), [feed catalog](../src/data/feed-catalog.ts), [fetcher dispatch](../src/data/fetchers/registry.ts), [room policy](../src/rooms/policy.ts), [model inventory](../src/rooms/model.ts) | Source permission declarations are retained; original EIA release editions require separate evidence. |
 | 3. Storage | [Room store](../src/rooms/store.ts), [versions/snapshots](../src/rooms/room.ts), [portable validation](../src/rooms/portable.ts), [DuckDB worker](../src/lib/db_internal.ts) | Signed chronology is not a trusted external clock. The legacy explorer and room store have distinct persistence contracts. |
 | 4. Execution | [Forecasts](../src/rooms/forecast.ts), [Doppler worker](../src/rooms/forecast-worker.ts), [experiments](../src/rooms/experiments.ts), [updates](../src/rooms/updates.ts), [complete jobs](../src/rooms/jobs.ts), [selection](../src/rooms/selection.ts), [reviews](../src/rooms/review.ts) | Typed subscriptions and domain selection execute; improved held-out decisions and history-based provider routing require separate evidence. |
@@ -128,10 +128,36 @@ permanent retention by itself.
 
 ## Network and collaboration
 
-Keep the existing WebRTC/discovery path behind an adapter. Add authenticated,
-rights-scoped inventories and requests, exact manifest identities, multi-source
-chunk retrieval, persisted resume, and bounded rejection evidence. Discovery
-and transport are replaceable; the artifact and acceptance contracts are stable.
+The room adapter owns authenticated, rights-scoped inventories and requests,
+exact manifest identities, multi-source chunk retrieval, persisted resume and
+bounded rejection evidence. Its WebRTC implementation is shared with the legacy
+explorer, with unsigned legacy signaling/discovery disabled for room connections.
+Discovery and transport are replaceable; artifact acceptance remains independent.
+
+`room-network-protocol.ts` is the shared browser/Node schema and signature
+authority. `room-network-client.ts` owns per-session RTC configuration, leased
+invitation channels, signed retries and acknowledgments. The room adapter applies
+offer/answer/restart records to the actual peer connection. Mesh retains a
+temporarily disconnected connection, withdraws its usable capacity, refreshes
+configuration for ICE restart and recovers on visible/online/page resume. Tracker
+adoption retains the actual connection for lifecycle and selected-candidate stats.
+
+`server/room-network.mjs` serves bounded, ephemeral signaling at
+`/api/room-network`. Signals expire after at most 120 seconds; accepted room data
+is never committed through this endpoint. A signaling ACK means its consumer
+applied a connection record. Durable room acceptance uses the separate store
+transaction and update protocol. Mailboxes and delivery dispositions are in
+memory, with one configured cloud service instance; browser retries can recover
+a service restart while their invitation and outbox leases remain valid.
+
+The unchanged Reploid TURN REST issuer is retained under
+`server/vendor/reploid-turn/` with its license, source revision and file hashes.
+It is a separate source dependency from the Poolday forecasting SDK. D4DA's
+signed request proves possession of a peer key, with bounded credential issuance;
+it does not establish an independent person, honest hardware or Sybil resistance.
+The shared secret remains on the servers. Clients receive expiring credentials;
+new connections/restarts refresh expired configuration. There is no claim of
+continuous execution while a browser is suspended.
 
 The room policy has an explicit authorized chain. Numerical conflicts and ACLs
 are not text merges. An existing CRDT may support notes/presence/layout, but no

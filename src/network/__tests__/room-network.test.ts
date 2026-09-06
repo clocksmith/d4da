@@ -130,4 +130,37 @@ describe('actual signed room network HTTP boundary', () => {
     await rejected;
     expect(client.status.configured).toBe(false);
   });
+  it('pages escaped SDP records by encoded bytes so the receiver can acknowledge the entire mailbox', async () => {
+    const { post } = await serverFixture(), sender = await createSigningIdentity(), receiver = await createSigningIdentity();
+    const channel = 'd'.repeat(64), time = Date.now(), signals: SignedRecord<RoomSignal>[] = [];
+    for (let i = 0; i < 8; i++) {
+      const signal = await signRecord(ROOM_SIGNAL_SCHEMA, { channel, from: peer(sender), to: peer(receiver), exchange: crypto.randomUUID(),
+        kind: 'offer', sdp: { type: 'offer', sdp: 'a'.repeat(50000) + '\\'.repeat(13000) },
+        createdAt: new Date(time).toISOString(), expiresAt: new Date(time + 120000).toISOString() } satisfies RoomSignal, sender);
+      expect((await post(sender, { operation: 'publish', channel, signal })).status).toBe(200); signals.push(signal);
+    }
+    const first = await (await post(receiver, { operation: 'poll', channel })).text();
+    expect(new TextEncoder().encode(first).length).toBeLessThanOrEqual(500000);
+    const page = JSON.parse(first) as { signals: SignedRecord<RoomSignal>[] };
+    expect(page.signals.length).toBeGreaterThan(0); expect(page.signals.length).toBeLessThan(8);
+    const second = await (await post(receiver, { operation: 'poll', channel, acknowledgements: page.signals.map(signal => signal.recordHash) })).json();
+    expect([...page.signals, ...second.signals]).toEqual(signals);
+  });
+  it('still polls and applies incoming signals while an outgoing destination repeatedly returns 429', async () => {
+    const sender = await createSigningIdentity(), receiver = await createSigningIdentity(), channel = 'e'.repeat(64), time = Date.now();
+    const incoming = await signRecord(ROOM_SIGNAL_SCHEMA, { channel, from: peer(sender), to: peer(receiver), exchange: crypto.randomUUID(),
+      kind: 'restart', sdp: null, createdAt: new Date(time).toISOString(), expiresAt: new Date(time + 120000).toISOString() } satisfies RoomSignal, sender);
+    let published = 0, applied = 0;
+    const client = new RoomNetworkClient(receiver, peer(receiver), () => {}, async (_url, init) => {
+      const request = JSON.parse(String(init?.body)) as SignedRecord<NetworkRequest>;
+      if (request.payload.operation === 'publish') { published++; return Response.json({ error: 'Full destination' }, { status: 429 }); }
+      return Response.json({ signals: published > 0 && !applied ? [incoming] : [] });
+    });
+    try {
+      client.listen(channel, time + 60000, async () => { applied++; });
+      await client.send({ channel, to: peer(sender), exchange: crypto.randomUUID(), kind: 'restart', sdp: null });
+      await vi.waitFor(() => expect(applied).toBe(1), { timeout: 5000 });
+      expect(published).toBeGreaterThan(0); expect(client.status.retries).toBeGreaterThan(0);
+    } finally { client.close(); }
+  });
 });

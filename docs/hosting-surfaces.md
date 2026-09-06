@@ -23,6 +23,8 @@ Primary URL map:
 - `/bench/**` -> `apps/bench/index.html`
 - `/d4da/**` -> `apps/d4da/index.html`
 - `/assets/*` -> built JS/CSS chunks
+- `/api/room-network` -> `d4da-room-source` Cloud Run service, `us-central1`
+- `/api/room-sources/eia-storage` -> the same fixed-source service
 - `/duckdb/*` -> DuckDB workers and wasm copied from `public/duckdb/`
 - `/test.html`, `/tests.html`, `/e2e-*.html`, `/404.html`, `/favicon.svg`
 
@@ -32,6 +34,96 @@ Notes:
   `dist/`. This namespace belongs to the product app.
 - World-site assets must not be copied into `public/`, because that would blur
   the app namespace with the brochure/world namespace.
+
+### Room service and TURN deployment
+
+The checked-in API rewrites precede the app fallback and use `pinTag: true`.
+`server/room-source-server.mjs` owns both signed connection signaling/expiring
+TURN credentials and the fixed public EIA request. It accepts no arbitrary source
+URL. `npm run source:start` starts the HTTP service with Node 22, default port
+8080; `PORT` overrides it. Vite supplies these same handlers in dev and preview.
+The earlier WebSocket server remains a separate legacy-explorer interface.
+
+`npm run build:room-service` copies an explicit, hashed allowlist to
+`artifacts/forecast-rooms/room-service-package/`. That package contains no npm
+dependencies, signing keys or relay credentials. It includes the exact retained
+Reploid issuer and its license/provenance. The deployed image, runtime permissions
+and public routes require their own verification after deployment.
+
+The relay runs separately on a host exposing its actual TURN listeners and relay
+port range. `npm run turn:start -- --check` validates configuration without starting
+it; `npm run turn:start` starts installed coturn and removes its private temporary
+configuration on exit. Required server environment:
+
+| Setting | Purpose |
+| --- | --- |
+| `D4DA_TURN_HOST` | Public relay hostname matching the certificate |
+| `D4DA_TURN_SHARED_SECRET` | 32–256-character secret supplied by the operator's secret store, never a browser setting |
+| `D4DA_TURN_CERT_FILE`, `D4DA_TURN_KEY_FILE` | Current matching TLS certificate chain and private key |
+| `D4DA_TURN_LISTENING_IP`, `D4DA_TURN_RELAY_IP`, `D4DA_TURN_PUBLIC_IP` | Optional explicit address mapping for the actual host |
+| `D4DA_TURN_PORT`, `D4DA_TURN_TLS_PORT` | Defaults: UDP/TCP 3478 and TLS/TCP 443 |
+| `D4DA_TURN_MIN_PORT`, `D4DA_TURN_MAX_PORT` | Default relay allocation range: 49160–49359 |
+
+The launcher validates certificate hostname, lifetime and key match. Its default
+quotas are eight allocations per TURN username, 128 total, 10,000,000 bytes/second
+per session and 50,000,000 bytes/second overall. Optional quota settings are in
+`scripts/run-room-turn.mjs`. It denies private/loopback peer address ranges and
+multicast; it does not enable the local harness's loopback test exception. The
+supervisor/operator owns certificate renewal, process restart, firewall rules,
+public DNS, secrets and bandwidth spending. A certificate passing the local
+launcher is not proof that browsers trust its public chain.
+
+After an operating relay is available, prepare the room service with these
+non-secret deployment settings:
+
+| Setting | Purpose |
+| --- | --- |
+| `D4DA_TURN_HOST` | That same relay hostname |
+| `D4DA_TURN_URLS` | Comma-separated, explicitly operating `turn:host:port?transport=udp`, `turn:host:port?transport=tcp` and/or `turns:host:port?transport=tcp` URLs |
+| `D4DA_TURN_SECRET_RESOURCE` | Existing Secret Manager secret name or resource path |
+| `D4DA_TURN_SECRET_VERSION` | Exact numeric version containing the matching shared secret |
+
+`npm run deploy:source -- --check` prints the reviewed command without publishing.
+`npm run deploy:source` packages and deploys `d4da-room-source` in `binesc`, region
+`us-central1`, using the secret reference rather than secret bytes in arguments.
+The runtime service identity needs access to that version. Existing unrelated
+environment settings are preserved. Cloud Run, source build and artifact storage
+must already be available in the target project. The configured maximum is one
+instance because signaling mailboxes are in memory; there is no distributed
+mailbox or durable delivery claim. Browser outboxes retry within their leases.
+
+The deployment selects `d4da-room-source@binesc.iam.gserviceaccount.com`, a
+dedicated runtime identity with access only to the required TURN secret.
+`D4DA_ROOM_SERVICE_ACCOUNT` may name another dedicated identity in `binesc`.
+Public invocation uses Cloud Run's service-specific `--no-invoker-iam-check`
+setting; it does not add an `allUsers` IAM binding or change organization policy.
+This is the [documented public-service path](https://docs.cloud.google.com/run/docs/authenticating/public)
+under domain-restricted sharing. The room endpoint still requires its canonical
+signed requests, expiries, replay checks and budgets; the EIA endpoint remains a
+fixed, bounded public source request. Capture both runtime access and application
+rejections in the deployment evidence.
+
+`npm run deploy:app` builds the app, deploys that service, then publishes only
+the `app` Hosting target. `deploy:world` retains its separate route/sync contract.
+The September 6 local verification did not publish either target or provision
+a public relay. Its evidence covers local coturn UDP/TCP, a local TLS handshake,
+standalone service startup and browser recovery; see [STATUS](STATUS.md).
+
+After publication, verify both API routes return their expected bounded protocol
+responses instead of the SPA, then retain a forced-relay transfer with origin
+retrieval blocked, accepted artifact digests and actual selected-candidate stats.
+Separate network/operator and physical-phone cases must identify their topology.
+Do not promote the local loopback evidence into those deployment claims.
+
+Use `npm run qualify:rooms:network -- --origin=https://data.d4da.com` for the
+public Chrome episode, and add `--tcp` for TURN/TCP. This verifies every served
+distribution file, both API routes, automatic signed signaling, origin-disabled
+Pack custody, simultaneous ICE restart and page freeze/resume. The diagnostic
+filters the server-issued ICE URLs to the selected transport without replacing
+their endpoints or credentials. It never restarts the shared public relay.
+Browser contexts still run on one machine; physical phones and independently
+operated browser networks are separate cases. A plain TCP listener on port 443
+is not TLS and must not be advertised as `turns:`.
 
 ### `d4da-21169`
 

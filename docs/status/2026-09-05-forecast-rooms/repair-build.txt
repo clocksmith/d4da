@@ -1,0 +1,93 @@
+
+> d4da-app@0.1.0 build
+> node scripts/build-rooms.mjs
+
+{"inventory":"/Users/xyz/deco/d4da/public/forecast-models/chronos-bolt-tiny-direct/inventory.json","files":28,"bytes":37058369,"profile":"/Users/xyz/deco/d4da/src/rooms/doppler-profile.json"}
+{"modelFiles":30,"archiveHash":"sha256:653b090e9df17c4035abe7e41a85b3c760220602972e080493f7568860ba5b77","duckdbFiles":7,"authority":"local-qualification","releaseExpiresAt":"2026-10-05T00:00:00.000Z"}
+vite v7.3.6 building client environment for production...
+transforming...
+✓ 1394 modules transformed.
+rendering chunks...
+[plugin vite:reporter] 
+(!) /Users/xyz/deco/d4da/src/rooms/store.ts is dynamically imported by /Users/xyz/deco/d4da/src/rooms/room.ts but also statically imported by /Users/xyz/deco/d4da/src/app/rooms/RoomApp.tsx, dynamic import will not move module into another chunk.
+
+[plugin vite:reporter] 
+(!) /Users/xyz/deco/d4da/src/rooms/typed-streams.ts is dynamically imported by /Users/xyz/deco/d4da/src/rooms/room.ts, /Users/xyz/deco/d4da/src/rooms/room.ts, /Users/xyz/deco/d4da/src/rooms/room.ts but also statically imported by /Users/xyz/deco/d4da/src/app/rooms/RoomExperiments.tsx, /Users/xyz/deco/d4da/src/rooms/experiments.ts, /Users/xyz/deco/d4da/src/rooms/portable.ts, /Users/xyz/deco/d4da/src/rooms/updates.ts, dynamic import will not move module into another chunk.
+
+[plugin vite:reporter] 
+(!) /Users/xyz/deco/d4da/src/rooms/availability.ts is dynamically imported by /Users/xyz/deco/d4da/src/rooms/room.ts but also statically imported by /Users/xyz/deco/d4da/src/rooms/experiments.ts, /Users/xyz/deco/d4da/src/rooms/peer-inventory.ts, /Users/xyz/deco/d4da/src/rooms/selection.ts, dynamic import will not move module into another chunk.
+
+[plugin vite:reporter] 
+(!) /Users/xyz/deco/d4da/src/rooms/model.ts is dynamically imported by /Users/xyz/deco/d4da/src/rooms/room.ts but also statically imported by /Users/xyz/deco/d4da/src/app/rooms/RoomApp.tsx, /Users/xyz/deco/d4da/src/app/rooms/RoomAutomation.tsx, /Users/xyz/deco/d4da/src/app/rooms/RoomExperiments.tsx, /Users/xyz/deco/d4da/src/rooms/forecast-history.ts, /Users/xyz/deco/d4da/src/rooms/poolday-model.ts, /Users/xyz/deco/d4da/src/rooms/portable.ts, /Users/xyz/deco/d4da/src/rooms/worker-executor.ts, dynamic import will not move module into another chunk.
+
+[plugin vite:reporter] 
+(!) /Users/xyz/deco/d4da/src/rooms/selection.ts is dynamically imported by /Users/xyz/deco/d4da/src/rooms/forecast.ts but also statically imported by /Users/xyz/deco/d4da/src/rooms/forecast-history.ts, dynamic import will not move module into another chunk.
+
+[plugin vite:reporter] 
+(!) /Users/xyz/deco/d4da/src/rooms/forecast-history.ts is dynamically imported by /Users/xyz/deco/d4da/src/rooms/forecast.ts but also statically imported by /Users/xyz/deco/d4da/src/rooms/jobs.ts, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/apps/dash/index.html                         1.09 kB │ gzip:   0.52 kB
+dist/assets/availability-C07h3RM3.js              1.63 kB
+dist/apps/main/index.html                         1.93 kB │ gzip:   0.70 kB
+dist/apps/d4da/index.html                         2.31 kB │ gzip:   0.97 kB
+dist/apps/bench/index.html                        3.65 kB │ gzip:   1.27 kB
+dist/assets/typed-streams-D0qsivl8.js             6.77 kB
+dist/assets/model-DMXb60DW.js                    15.84 kB
+dist/assets/portable-B5nFPStg.js                 17.81 kB
+dist/assets/portable-worker-DGaeDQgw.js          25.94 kB
+dist/assets/forecast-history-DrSRyAPU.js         95.58 kB
+dist/assets/forecast-worker-B4AWfj-D.js         106.86 kB
+dist/assets/db.worker-lIx7wA45.js               217.35 kB
+dist/assets/RoomApp-Doz4IOtG.css                  4.64 kB │ gzip:   1.46 kB
+dist/assets/d4da-DCIq1Mv_.css                    21.17 kB │ gzip:   4.92 kB
+dist/assets/db-BsYG9hU6.css                      37.30 kB │ gzip:   6.74 kB
+dist/assets/modulepreload-polyfill-B5Qt9EMX.js    0.71 kB │ gzip:   0.40 kB
+dist/assets/renderer-DNymzRVI.js                  1.36 kB │ gzip:   0.83 kB
+dist/assets/coingecko-CcWFwHCS.js                 1.40 kB │ gzip:   0.77 kB
+dist/assets/feargreed-B_9l6Pgq.js                 1.59 kB │ gzip:   0.92 kB
+dist/assets/methane-DOnZjSqL.js                   1.68 kB │ gzip:   1.00 kB
+dist/assets/blockchain-BsW_3CHy.js                1.71 kB │ gzip:   0.95 kB
+dist/assets/co2-DJ8AlhJm.js                       1.74 kB │ gzip:   1.02 kB
+dist/assets/yahoo-YNCK7rj1.js                     1.79 kB │ gzip:   1.09 kB
+dist/assets/solar-C9r6DZTp.js                     1.88 kB │ gzip:   1.05 kB
+dist/assets/wikipedia-D6v6aOxx.js                 1.93 kB │ gzip:   0.97 kB
+dist/assets/pypi-DtzUMux4.js                      1.93 kB │ gzip:   1.06 kB
+dist/assets/mta-B1bB_dMf.js                       1.96 kB │ gzip:   1.12 kB
+dist/assets/openmeteo-DwzwSQ-P.js                 2.02 kB │ gzip:   1.01 kB
+dist/assets/crates-Befkd6WJ.js                    2.03 kB │ gzip:   1.09 kB
+dist/assets/kpindex-DjpO8Nda.js                   2.05 kB │ gzip:   1.15 kB
+dist/assets/hackernews-f7c7GiVB.js                2.06 kB │ gzip:   1.13 kB
+dist/assets/frankfurter-BvyZK7nq.js               2.17 kB │ gzip:   1.08 kB
+dist/assets/fao-CE6C-obe.js                       2.23 kB │ gzip:   1.27 kB
+dist/assets/fred-BumZxTbd.js                      2.25 kB │ gzip:   1.09 kB
+dist/assets/eia-CJ4ULPJp.js                       2.33 kB │ gzip:   1.25 kB
+dist/assets/coinbase-BQmPjjlx.js                  2.33 kB │ gzip:   1.19 kB
+dist/assets/github-BJiICGRF.js                    2.33 kB │ gzip:   0.97 kB
+dist/assets/npm-BpljNVgG.js                       2.34 kB │ gzip:   1.15 kB
+dist/assets/arxiv-B1LTlPKg.js                     2.48 kB │ gzip:   1.27 kB
+dist/assets/imf-BeQP5lD7.js                       2.56 kB │ gzip:   1.30 kB
+dist/assets/ecb-oSFG-r1T.js                       2.90 kB │ gzip:   1.47 kB
+dist/assets/defillama-C96UeHsG.js                 2.95 kB │ gzip:   1.24 kB
+dist/assets/ccip-DWu26ijd.js                      3.06 kB │ gzip:   1.43 kB
+dist/assets/NetworkPanel-B0hpNbg8.js              3.12 kB │ gzip:   1.32 kB
+dist/assets/noaa-BKmeJaoH.js                      3.35 kB │ gzip:   1.49 kB
+dist/assets/cdc-PpBWmdYx.js                       3.97 kB │ gzip:   1.38 kB
+dist/assets/manifold-D_1Fi1QW.js                  4.00 kB │ gzip:   1.64 kB
+dist/assets/polymarket-DfiwW-OS.js                4.03 kB │ gzip:   1.64 kB
+dist/assets/usgs-BXyc8oXJ.js                      4.17 kB │ gzip:   1.55 kB
+dist/assets/portable-Cvs9ws_I.js                  4.56 kB │ gzip:   1.64 kB
+dist/assets/worldbank-CaTAblz2.js                 4.66 kB │ gzip:   1.81 kB
+dist/assets/bls-BC24ebps.js                       4.68 kB │ gzip:   1.96 kB
+dist/assets/epa-CHZzof5H.js                       5.27 kB │ gzip:   1.65 kB
+dist/assets/dash-D8InOKYG.js                      6.54 kB │ gzip:   2.55 kB
+dist/assets/bench-DEUQzO3Z.js                    11.61 kB │ gzip:   4.29 kB
+dist/assets/secp256k1-C89E0RLp.js                31.09 kB │ gzip:  12.53 kB
+dist/assets/db-cGL8CDh7.js                       36.74 kB │ gzip:  12.03 kB
+dist/assets/useNetworkStats-CbTM99EO.js          50.23 kB │ gzip:  11.32 kB
+dist/assets/bootstrap-DqcopG7N.js               103.81 kB │ gzip:  28.25 kB
+dist/assets/d4da-DxUxqD7L.js                    119.97 kB │ gzip:  29.14 kB
+dist/assets/RoomApp-bgH1X7y7.js                 285.11 kB │ gzip:  81.56 kB
+dist/assets/main-uy85vZJi.js                    485.25 kB │ gzip: 136.36 kB
+✓ built in 1.72s
+{"sourceHash":"sha256:8420d24ddb21e7344a5b4b5a244c1929a61762ad5e50ac1cd130d096a8d0b42c","outputHash":"sha256:38ff30c3c107744fe51c2829e46e2a4f894e0717508636a92cfa03b86d89a0ee","buildReceipt":"dist/room-build.json"}

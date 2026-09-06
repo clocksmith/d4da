@@ -20,9 +20,12 @@ and retain original signed results, comparisons and explicit outcome reviews.
 
 The connected browser checks cover origin-disabled recovery, later source
 updates, peer execution and rejection of corrupt contributions. They use browser
-contexts on one Mac. Independent operators, forecast skill and improved decisions
-from history remain unproved. Typed forecast dependencies and scenarios remain
-implementation gaps. [STATUS](docs/STATUS.md) retains passing checks, earlier
+contexts on one Mac. Typed forecast streams, conditional scenarios and bounded
+subscriptions now execute through the room controls. Automatic signed signaling,
+expiring TURN credentials and ICE recovery have local UDP/TCP relay checks;
+public relay deployment and independent networks remain separate requirements.
+Independent operators, forecast skill and improved decisions from history remain
+unproved. [STATUS](docs/STATUS.md) retains passing checks, earlier
 failures, cost comparisons and the exact limits of each result.
 
 ## Documentation
@@ -74,7 +77,18 @@ a build, then run `npm run qualify:rooms:jobs:adverse`. This checks actual Doppl
 execution, peer recovery, source updates, signed-result disagreement and missing
 result cancellation. Reports and exports go under `artifacts/forecast-rooms/`.
 The smaller `qualify:rooms`, `qualify:rooms:collaboration` and `qualify:rooms:jobs`
-commands isolate parts of that journey.
+commands isolate parts of that journey. `qualify:rooms:typed` exercises forecast
+subscriptions/scenarios; `qualify:rooms:storage` checks the actual DuckDB worker
+and persistent owner replacement; `qualify:rooms:history` runs the frozen
+retrospective EIA selection experiment.
+
+`npm run qualify:rooms:network` owns a local coturn process and HTTPS preview on
+port 5192. It requires installed coturn, OpenSSL, Chrome and the built app.
+`-- --tcp` selects TURN/TCP; `-- --webkit --no-recovery` checks desktop WebKit
+with a mobile viewport after `npx playwright install webkit`. The default Chrome
+episode reconstructs the real Pack through a forced relay, restarts that relay
+and resumes a frozen page. Ephemeral test secrets and TLS keys are removed after
+the episode. Physical phones and public networks require their own evidence.
 
 The custody fault harness imports source modules from a dev server on port 5184:
 `npm run qualify:rooms:peers -- <complete-room-export.json>`. It retains corrupted
@@ -83,9 +97,10 @@ qualification commands, not deployment or independent adoption evidence.
 
 The development script starts Vite. Existing application entry points are under
 [apps](apps/); source is under [src](src/), with DuckDB isolated in workers.
-For local signaling and mesh development, the repository also provides
-`npm run dev:p2p` and scoped `test:swarm` scripts. Check their actual output
-and environment before claiming live connectivity.
+Vite serves the room's signed signaling and fixed EIA source endpoints in
+development and preview. `npm run source:start` runs that service independently
+with Node 22. The existing `dev:p2p`, `signaling` and `test:swarm` interfaces remain
+available for the legacy explorer's WebSocket/discovery protocol.
 
 ## Hosting
 

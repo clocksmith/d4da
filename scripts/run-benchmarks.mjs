@@ -257,14 +257,14 @@ function printResults(output, jsonOnly) {
   console.log('D4DA BENCHMARK CI RESULTS');
   console.log('='.repeat(60));
 
-  if (!output.success) {
+  if (output.error || output.pageErrors.length > 0) {
     console.log('\n[X] BENCHMARK EXECUTION FAILED');
-    console.log(`    Error: ${output.error}`);
+    if (output.error) console.log(`    Error: ${output.error}`);
     if (output.pageErrors.length > 0) {
       console.log('    Page errors:');
       output.pageErrors.forEach((e) => console.log(`      - ${e}`));
     }
-    return;
+    if (!output.results) return;
   }
 
   const results = output.results;
@@ -379,7 +379,7 @@ async function main() {
 
     // Exit with appropriate code
     if (!output.success) {
-      console.error('Benchmark execution failed.');
+      console.error(output.results ? 'Benchmark checks failed; attempted results and errors are retained.' : 'Benchmark execution failed.');
       process.exit(1);
     }
 

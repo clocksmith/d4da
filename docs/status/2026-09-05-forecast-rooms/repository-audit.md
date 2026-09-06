@@ -80,3 +80,24 @@ The implementing agent completed the broad compatible refactors:
 [STATUS](../../STATUS.md) links the executed checks and preserves failed
 performance, storage, provider-loss and evaluation attempts. No new numerical
 audit score or adoption claim is inferred from implementation depth.
+
+## Network follow-up: 2026-09-06 UTC
+
+The same read-only agent compared Reploid's standalone TURN/signaling ownership
+with the narrower imported forecasting SDK. It then found four D4DA liveness
+defects: initial-handshake timeout did not release the room's pending exchange;
+one failed outgoing destination suppressed all incoming polling; aggregated
+signed SDP responses could exceed the client's byte bound; and incoming new-peer
+offers unnecessarily force-minted a second TURN credential. Source-level fixes
+now release failed exchanges, isolate and rotate bounded publications, page
+responses by encoded bytes, and reuse newly acquired configuration. HTTP and
+actual room-owner regressions pass; the final physical UDP relay/restart episode
+also passes. The agent's review itself remains source evidence.
+
+The service now retains the unchanged Reploid issuer, license and provenance,
+while preserving Poolday's independent complete-job records. Production commands
+package the existing room endpoint and start coturn with explicit configuration;
+they do not create another application or provider ledger. The dated benchmark,
+installation and rejected network reports are intentional historical evidence.
+Current counts and limits are indexed in [STATUS](../../STATUS.md); no new score
+or broad production-readiness assertion has been assigned.
