@@ -1,0 +1,150 @@
+{
+  "status": "passed",
+  "rootSshControl": true,
+  "restrictedProcessProbes": [
+    {
+      "port": 22,
+      "transport": "tcp",
+      "rejectedErrno": 111
+    },
+    {
+      "port": 3478,
+      "transport": "udp",
+      "rejectedErrno": 1
+    }
+  ],
+  "firewall": {
+    "nftables": [
+      {
+        "metainfo": {
+          "version": "1.0.6",
+          "release_name": "Lester Gooch #5",
+          "json_schema_version": 1
+        }
+      },
+      {
+        "table": {
+          "family": "inet",
+          "name": "d4da_turn",
+          "handle": 3
+        }
+      },
+      {
+        "chain": {
+          "family": "inet",
+          "table": "d4da_turn",
+          "name": "output",
+          "handle": 1,
+          "type": "filter",
+          "hook": "output",
+          "prio": 0,
+          "policy": "accept"
+        }
+      },
+      {
+        "rule": {
+          "family": "inet",
+          "table": "d4da_turn",
+          "chain": "output",
+          "handle": 2,
+          "expr": [
+            {
+              "match": {
+                "op": "==",
+                "left": {
+                  "meta": {
+                    "key": "skuid"
+                  }
+                },
+                "right": 105
+              }
+            },
+            {
+              "match": {
+                "op": "==",
+                "left": {
+                  "payload": {
+                    "protocol": "ip",
+                    "field": "daddr"
+                  }
+                },
+                "right": "10.42.0.2"
+              }
+            },
+            {
+              "match": {
+                "op": "==",
+                "left": {
+                  "payload": {
+                    "protocol": "udp",
+                    "field": "dport"
+                  }
+                },
+                "right": {
+                  "range": [
+                    49160,
+                    49359
+                  ]
+                }
+              }
+            },
+            {
+              "counter": {
+                "packets": 106376,
+                "bytes": 87351311
+              }
+            },
+            {
+              "accept": null
+            }
+          ]
+        }
+      },
+      {
+        "rule": {
+          "family": "inet",
+          "table": "d4da_turn",
+          "chain": "output",
+          "handle": 3,
+          "expr": [
+            {
+              "match": {
+                "op": "==",
+                "left": {
+                  "meta": {
+                    "key": "skuid"
+                  }
+                },
+                "right": 105
+              }
+            },
+            {
+              "match": {
+                "op": "==",
+                "left": {
+                  "payload": {
+                    "protocol": "ip",
+                    "field": "daddr"
+                  }
+                },
+                "right": "10.42.0.2"
+              }
+            },
+            {
+              "counter": {
+                "packets": 4,
+                "bytes": 214
+              }
+            },
+            {
+              "reject": {
+                "type": "icmp",
+                "expr": "port-unreachable"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

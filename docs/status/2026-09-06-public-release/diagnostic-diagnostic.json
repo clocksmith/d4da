@@ -1,0 +1,376 @@
+{
+  "scope": "Instrumentation/capability diagnosis, no accepted performance improvement",
+  "runs": [
+    {
+      "channel": "chrome",
+      "browser": "152.0.7977.76",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 4203,
+            "deviceId": 0,
+            "vendorString": "Google Inc. (Apple)",
+            "deviceString": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Version 26.6.2 (Build 25G83))",
+            "driverVendor": "Apple",
+            "driverVersion": "26.6.2"
+          }
+        ],
+        "featureStatus": {
+          "2d_canvas": "enabled",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "enabled",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "enabled_on",
+          "rasterization": "enabled",
+          "raw_draw": "disabled_off_ok",
+          "skia_graphite": "enabled_on",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "enabled",
+          "video_encode": "enabled",
+          "webgl": "enabled",
+          "webgpu": "enabled",
+          "webnn": "disabled_off"
+        },
+        "glRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Version 26.6.2 (Build 25G83))",
+        "glVendor": "Google Inc. (Apple)"
+      },
+      "phases": [
+        "ASOF_DIAGNOSTIC {\"clocksMs\":10.900000005960464,\"leftMs\":14.900000005960464,\"rightMs\":10,\"mergeMs\":3.199999988079071}"
+      ],
+      "results": {
+        "inputs": {
+          "schema": "d4da.substrate-inputs/v1",
+          "epochMs": 1700000000000,
+          "joinSeed": 20481,
+          "joinRowsPerSide": 100000,
+          "writeSeed": 20482,
+          "writeRows": 100000,
+          "persistenceSeed": 42,
+          "persistenceRows": 1000,
+          "canvasPoints": 100000,
+          "canvasWidth": 800,
+          "canvasHeight": 400,
+          "canvasDurationMs": 5000,
+          "canvasControlMs": 1000,
+          "canvasPan": "sin(frame*0.02)*width*0.1"
+        },
+        "environment": {
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/152.0.0.0 Safari/537.36",
+          "hardwareConcurrency": 8,
+          "crossOriginIsolated": false
+        },
+        "timestamp": "2026-09-06T15:13:38.288Z",
+        "allPassed": false,
+        "baselineAllPassed": false,
+        "results": [
+          {
+            "name": "OPFS Throughput (100k writes)",
+            "success": true,
+            "metrics": {
+              "durationMs": 341.2999999821186,
+              "rows": 100000,
+              "mismatches": 0
+            },
+            "error": null,
+            "baselineComparison": {
+              "passed": true,
+              "thresholds": [
+                {
+                  "description": "Write duration",
+                  "passed": true,
+                  "actual": 341.2999999821186,
+                  "threshold": 500,
+                  "direction": "lt",
+                  "unit": "ms"
+                },
+                {
+                  "description": "Row count",
+                  "passed": true,
+                  "actual": 100000,
+                  "threshold": 100000,
+                  "direction": "gte",
+                  "unit": "rows"
+                }
+              ]
+            }
+          },
+          {
+            "name": "OPFS Persistence Verification",
+            "success": true,
+            "metrics": {
+              "writeDurationMs": 83.89999997615814,
+              "reloadDurationMs": 432.7999999821186,
+              "newOwner": 1,
+              "verifyDurationMs": 33.400000005960464,
+              "retrievedRows": 1000,
+              "totalDurationMs": 1089.2000000178814
+            },
+            "error": null,
+            "baselineComparison": {
+              "passed": true,
+              "thresholds": [
+                {
+                  "description": "Retrieved rows",
+                  "passed": true,
+                  "actual": 1000,
+                  "threshold": 999,
+                  "direction": "gt",
+                  "unit": "rows"
+                },
+                {
+                  "description": "Total duration",
+                  "passed": true,
+                  "actual": 1089.2000000178814,
+                  "threshold": 5000,
+                  "direction": "lt",
+                  "unit": "ms"
+                }
+              ]
+            }
+          },
+          {
+            "name": "ASOF JOIN Latency (100k rows)",
+            "success": false,
+            "metrics": {
+              "durationMs": 55.70000001788139,
+              "rows": 100000,
+              "mismatches": 0,
+              "acquireMs": 0.09999999403953552,
+              "openMs": 7.199999988079071,
+              "actionMs": 42.30000001192093,
+              "checkpointMs": 0.4000000059604645,
+              "releaseMs": 5.5999999940395355,
+              "queryMs": 39.900000005960464,
+              "conversionMs": 2.4000000059604645
+            },
+            "error": "Time: 55.70ms, rows: 100000, mismatches: 0 (Limit: 50ms)",
+            "baselineComparison": {
+              "passed": false,
+              "thresholds": []
+            }
+          },
+          {
+            "name": "Canvas FPS (100k points)",
+            "success": true,
+            "metrics": {
+              "fps": 60.00199342170835,
+              "frames": 302,
+              "measuredIntervals": 301,
+              "sampleMs": 5016.500000000001,
+              "p99FrameMs": 16.800000000000182,
+              "p99DrawMs": 3.899999976158142,
+              "controlFps": 60.00393468424157,
+              "controlP99FrameMs": 16.800000000000182
+            },
+            "error": null,
+            "baselineComparison": {
+              "passed": true,
+              "thresholds": [
+                {
+                  "description": "Frames per second",
+                  "passed": true,
+                  "actual": 60.00199342170835,
+                  "threshold": 30,
+                  "direction": "gt",
+                  "unit": "fps"
+                },
+                {
+                  "description": "P99 frame time",
+                  "passed": true,
+                  "actual": 16.800000000000182,
+                  "threshold": 64,
+                  "direction": "lt",
+                  "unit": "ms"
+                }
+              ]
+            }
+          }
+        ],
+        "summary": {
+          "total": 4,
+          "passed": 3,
+          "failed": 1,
+          "baselinePassed": 3,
+          "baselineFailed": 1
+        }
+      }
+    },
+    {
+      "channel": "playwright-chromium",
+      "browser": "143.0.7499.4",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 65535,
+            "deviceId": 65535,
+            "vendorString": "Google Inc. (Google)",
+            "deviceString": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+            "driverVendor": "SwANGLE",
+            "driverVersion": "5.0.0"
+          }
+        ],
+        "featureStatus": {
+          "2d_canvas": "unavailable_software",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "disabled_software",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "disabled_off",
+          "rasterization": "disabled_software",
+          "raw_draw": "disabled_off_ok",
+          "skia_graphite": "disabled_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "disabled_software",
+          "video_encode": "disabled_software",
+          "webgl": "unavailable_software",
+          "webgpu": "unavailable_software",
+          "webnn": "unavailable_software"
+        },
+        "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver-5.0.0)",
+        "glVendor": "Google Inc. (Google)"
+      },
+      "phases": [
+        "ASOF_DIAGNOSTIC {\"clocksMs\":10.600000023841858,\"leftMs\":16.099999994039536,\"rightMs\":8.199999988079071,\"mergeMs\":3.300000011920929}"
+      ],
+      "results": {
+        "inputs": {
+          "schema": "d4da.substrate-inputs/v1",
+          "epochMs": 1700000000000,
+          "joinSeed": 20481,
+          "joinRowsPerSide": 100000,
+          "writeSeed": 20482,
+          "writeRows": 100000,
+          "persistenceSeed": 42,
+          "persistenceRows": 1000,
+          "canvasPoints": 100000,
+          "canvasWidth": 800,
+          "canvasHeight": 400,
+          "canvasDurationMs": 5000,
+          "canvasControlMs": 1000,
+          "canvasPan": "sin(frame*0.02)*width*0.1"
+        },
+        "environment": {
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/143.0.7499.4 Safari/537.36",
+          "hardwareConcurrency": 8,
+          "crossOriginIsolated": false
+        },
+        "timestamp": "2026-09-06T15:13:48.940Z",
+        "allPassed": false,
+        "baselineAllPassed": false,
+        "results": [
+          {
+            "name": "OPFS Throughput (100k writes)",
+            "success": true,
+            "metrics": {
+              "durationMs": 352.09999999403954,
+              "rows": 100000,
+              "mismatches": 0
+            },
+            "error": null,
+            "baselineComparison": {
+              "passed": true,
+              "thresholds": [
+                {
+                  "description": "Write duration",
+                  "passed": true,
+                  "actual": 352.09999999403954,
+                  "threshold": 500,
+                  "direction": "lt",
+                  "unit": "ms"
+                },
+                {
+                  "description": "Row count",
+                  "passed": true,
+                  "actual": 100000,
+                  "threshold": 100000,
+                  "direction": "gte",
+                  "unit": "rows"
+                }
+              ]
+            }
+          },
+          {
+            "name": "OPFS Persistence Verification",
+            "success": true,
+            "metrics": {
+              "writeDurationMs": 81.39999997615814,
+              "reloadDurationMs": 455.90000000596046,
+              "newOwner": 1,
+              "verifyDurationMs": 31.700000017881393,
+              "retrievedRows": 1000,
+              "totalDurationMs": 1150.300000011921
+            },
+            "error": null,
+            "baselineComparison": {
+              "passed": true,
+              "thresholds": [
+                {
+                  "description": "Retrieved rows",
+                  "passed": true,
+                  "actual": 1000,
+                  "threshold": 999,
+                  "direction": "gt",
+                  "unit": "rows"
+                },
+                {
+                  "description": "Total duration",
+                  "passed": true,
+                  "actual": 1150.300000011921,
+                  "threshold": 5000,
+                  "direction": "lt",
+                  "unit": "ms"
+                }
+              ]
+            }
+          },
+          {
+            "name": "ASOF JOIN Latency (100k rows)",
+            "success": false,
+            "metrics": {
+              "durationMs": 55.599999994039536,
+              "rows": 100000,
+              "mismatches": 0,
+              "acquireMs": 0.09999999403953552,
+              "openMs": 7.0999999940395355,
+              "actionMs": 42.099999994039536,
+              "checkpointMs": 0.5,
+              "releaseMs": 5.700000017881393,
+              "queryMs": 39.5,
+              "conversionMs": 2.5
+            },
+            "error": "Time: 55.60ms, rows: 100000, mismatches: 0 (Limit: 50ms)",
+            "baselineComparison": {
+              "passed": false,
+              "thresholds": []
+            }
+          },
+          {
+            "name": "Canvas FPS (100k points)",
+            "success": false,
+            "metrics": {
+              "fps": 32.78297669428384,
+              "frames": 166,
+              "measuredIntervals": 165,
+              "sampleMs": 5033.1,
+              "p99FrameMs": 50,
+              "p99DrawMs": 2.399999976158142,
+              "controlFps": 59.90415335463257,
+              "controlP99FrameMs": 18.5
+            },
+            "error": "FPS 32.8 / P99 50.0ms (Targets: 60fps, 32ms)",
+            "baselineComparison": {
+              "passed": false,
+              "thresholds": []
+            }
+          }
+        ],
+        "summary": {
+          "total": 4,
+          "passed": 2,
+          "failed": 2,
+          "baselinePassed": 2,
+          "baselineFailed": 2
+        }
+      }
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import { observeRoomWorkers } from './room-worker-evidence.mjs';
 const transport = process.argv.includes('--all-transports') ? 'any' : process.argv.includes('--tls') ? 'tls' : process.argv.includes('--tcp') ? 'tcp' : 'udp';
 const browserKind = process.argv.includes('--webkit') ? 'webkit' : 'chrome';
 const recovery = !process.argv.includes('--no-recovery');
+const restartPublicRelay = process.argv.includes('--restart-public-relay');
 const interruptTransfer = process.argv.includes('--interrupt-transfer');
 if (interruptTransfer && browserKind !== 'chrome') throw new Error('--interrupt-transfer requires the Chrome Pack episode');
 const publicOrigin = process.argv.find(value => value.startsWith('--origin='))?.slice('--origin='.length);
@@ -25,11 +26,14 @@ if (publicOrigin) {
   }
 }
 const origin = publicOrigin ? new URL(publicOrigin).origin + '/' : 'https://127.0.0.1:5192/';
+if (restartPublicRelay && (origin !== 'https://data.d4da.com/' || !recovery)) {
+  throw new Error('--restart-public-relay requires the owned data.d4da.com deployment and recovery checks');
+}
 const run = await startRun(process.cwd(), 'forecast-rooms', process.argv, {
   topology: publicOrigin
     ? 'Two isolated browser contexts on one Mac/operator, public Hosting and cloud TURN. Not independently operated browsers or physical phones.'
     : 'Two isolated browser contexts, one Mac/operator; loopback coturn. This is real relay protocol coverage, not independent NAT/mobile operators.',
-  transport, browserKind, recovery, origin, interruptTransfer, buildReceipt,
+  transport, browserKind, recovery, origin, interruptTransfer, buildReceipt, restartPublicRelay,
 });
 await fs.copyFile(new URL(import.meta.url), path.join(run.directory, 'qualification-harness.mjs'));
 const report = { status: 'running', checks: [], failures: [], consoleErrors: [], requestFailures: [], signalingEvents: [], transport, browserKind, recovery,
@@ -42,6 +46,32 @@ const report = { status: 'running', checks: [], failures: [], consoleErrors: [],
   sharedRelayRestarted: false };
 const children = new Set(), logs = [];
 let browser, turn, preview, startTurn;
+let publicRelayNeedsRestore = false;
+const restoreUnit = 'd4da-turn-qualification-restore-' + run.receipt.id.toLowerCase().replaceAll('.', '-');
+async function controlPublicRelay(action) {
+  // Explicit operator-only fault injection. A remote watchdog restores service
+  // even if this browser harness or its SSH connection disappears.
+  const commands = action === 'stop'
+    ? ['sudo systemctl is-active --quiet d4da-turn.service',
+      `sudo systemd-run --unit=${restoreUnit} --on-active=180s /usr/bin/systemctl start d4da-turn.service`,
+      'sudo systemctl stop d4da-turn.service',
+      '! sudo systemctl is-active --quiet d4da-turn.service']
+    : ['sudo systemctl start d4da-turn.service',
+      'sudo systemctl is-active --quiet d4da-turn.service',
+      `sudo systemctl stop ${restoreUnit}.timer`];
+  const args = ['compute', 'ssh', 'd4da-turn', '--project=binesc', '--zone=us-central1-a',
+    '--tunnel-through-iap', '--quiet', '--command=' + commands.join(' && ')];
+  const at = new Date().toISOString();
+  const child = spawn('gcloud', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+  const output = [];
+  for (const stream of [child.stdout, child.stderr]) stream.on('data', bytes => output.push(bytes));
+  const exitCode = await new Promise((resolve, reject) => { child.once('error', reject); child.once('exit', resolve); });
+  report.publicRelayControl ??= [];
+  report.publicRelayControl.push({ action, at, completedAt: new Date().toISOString(), exitCode,
+    command: ['gcloud', ...args], output: Buffer.concat(output).toString() });
+  if (exitCode !== 0) throw new Error('Public relay ' + action + ' failed; inspect retained control output');
+  if (action === 'start') { publicRelayNeedsRestore = false; report.sharedRelayRestarted = true; }
+}
 const secret = randomBytes(32).toString('hex');
 const endpointKey = Array.from(randomBytes(32));
 const privateConfig = path.join(run.directory, 'turn.private.conf');
@@ -332,14 +362,18 @@ try {
     }, 'Simultaneous ICE restart did not settle');
     report.concurrentRecovery = await Promise.all(pages.map(connectionEvidence)); requireRelays(report.concurrentRecovery);
     report.checks.push('Simultaneous reconnect requests settle one new ICE generation without replacing the existing room');
-    if (!publicOrigin) {
-    await stop(turn);
+    if (!publicOrigin || restartPublicRelay) {
+    if (restartPublicRelay) { publicRelayNeedsRestore = true; await controlPublicRelay('stop'); }
+    else await stop(turn);
     console.log(JSON.stringify({ stage: 'relay-stopped-awaiting-native-ice-failure', directory: run.directory }));
     await eventually(async () => (await Promise.all(pages.map(connectionEvidence))).some(records => records.some(record => ['disconnected', 'failed'].includes(record.ice))), 'Native ICE did not report the actual relay outage', 120000);
     report.outage = await Promise.all(pages.map(connectionEvidence));
-    turn = startTurn();
-    await eventually(async () => listenerEvidence(turn).qualified, 'Restarted coturn listener did not settle', 10000);
-    report.restartedListenerEvidence = listenerEvidence(turn);
+    if (restartPublicRelay) await controlPublicRelay('start');
+    else {
+      turn = startTurn();
+      await eventually(async () => listenerEvidence(turn).qualified, 'Restarted coturn listener did not settle', 10000);
+      report.restartedListenerEvidence = listenerEvidence(turn);
+    }
     await eventually(async () => {
       const current = await Promise.all(pages.map(connectionEvidence));
       return current.every((records, index) => records.some(record => record.state === 'connected' && record.generation !== report.concurrentRecovery[index].at(-1).generation));
@@ -347,7 +381,7 @@ try {
     report.afterOutage = await Promise.all(pages.map(connectionEvidence)); requireRelays(report.afterOutage);
     report.checks.push('Actual coturn process loss produces native ICE failure; restarted relay and signed renegotiation restore the connection automatically');
     } else {
-      report.checks.push('The shared public relay was not restarted; destructive relay-loss coverage remains the separately retained local episode');
+      report.checks.push('This case did not restart the shared public relay; actual relay-loss qualification has its own separate episode');
     }
     if (browserKind === 'chrome') {
       const cdp = await receiver.context().newCDPSession(receiver);
@@ -376,6 +410,10 @@ try {
     await fs.writeFile(path.join(run.directory, `peer-${index}.txt`), await page.locator('body').innerText().catch(() => 'Unavailable'));
   }
 } finally {
+  if (publicRelayNeedsRestore) {
+    try { await controlPublicRelay('start'); }
+    catch (error) { report.status = 'failed'; report.restoreFailure = String(error); process.exitCode = 1; }
+  }
   await browser?.close(); for (const child of [...children]) await stop(child);
   for (const [index, log] of logs.entries()) {
     const text = Buffer.concat(log.output).toString().replaceAll(secret, '[redacted]');

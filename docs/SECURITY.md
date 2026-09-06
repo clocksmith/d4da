@@ -58,6 +58,12 @@ TURN uses the unchanged retained Reploid credential issuer. The shared secret is
 server-only; the deployment command refers to a numeric Secret Manager version.
 The relay launcher requires a current hostname-matching TLS certificate and key,
 bounds allocation/port/bandwidth quotas, and rejects private peer address ranges.
+The dedicated NATed relay allows its exact private address only behind a
+mandatory nftables rule limiting its Unix identity to the UDP allocation range;
+actual self-SSH and TURN-control packet attempts are rejected. Other private
+addresses remain denied. The running coturn 4.17.2 executable is checked against
+its retained source-build receipt. [Hosting surfaces](hosting-surfaces.md)
+owns the firewall, certificate, versioned secret and quota settings.
 Local qualification explicitly enables loopback peer traffic in its separate
 test configuration. This permission is absent from the production launcher.
 

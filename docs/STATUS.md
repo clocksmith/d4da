@@ -2,14 +2,105 @@
 
 Updated 2026-09-06 UTC. The original inspected baseline was
 `13697f72f14c7e9bf9eb9ac1ab1e4f67bde29613`; the records below identify each later
-source/package/build separately. Changes from this work have not been deployed.
+source/package/build separately. The app, room service and dedicated relay are
+deployed; the public checks below do not establish a fully qualified release for
+independent networks or physical phones.
 
 The approved direction is shared forecasting rooms, financial research first,
 with a general time-series core. [SPEC](SPEC.md) owns the contracts. Current
 implementation evidence follows; the original audit remains below as historical
 adverse evidence.
 
-## Current repair evidence: 2026-09-06
+## Public deployment evidence: 2026-09-06
+
+The deployed application is [data.d4da.com](https://data.d4da.com). Hosting version
+`08b845d04d0bc91f` pins Cloud Run revision `d4da-room-source-00004-fmt` through
+`fh-08b845d04d0bc91f`. Its browser output identity is
+`sha256:b248617ba6d8f06b0d0a30f78ba39688b3a826f9cae2865c7c224543e9121fc0`;
+the [captured build](status/2026-09-06-public-release/2026-09-06T14-39-07.300Z-8c792ced-build.json)
+records source `sha256:c8c978d453b8a29a8c392339cf44b3bb9dfb720aa12fe323dafea92bb229e959`.
+Later relay and qualification-script changes have their own receipts; they are
+not retroactively included in this browser source capture. The separate world
+site was not part of this deployment.
+
+| Class | Evidence | Result and limit |
+| --- | --- | --- |
+| Deployed source and routes | [Hosting](status/2026-09-06-public-release/2026-09-06T14-42-30.621Z-f5fdc202-hosting-live.json), [Cloud Run](status/2026-09-06-public-release/2026-09-06T14-42-30.621Z-f5fdc202-service-live.json), [source comparison](status/2026-09-06-public-release/2026-09-06T14-42-30.621Z-f5fdc202-service-source-comparison.json), [public API](status/2026-09-06-public-release/2026-09-06T14-43-14.027Z-b9276419.json) | Eleven allowlisted service files and the exact package receipt match the captured deployed source. Public EIA retrieval and valid signed requests work; unsigned, expired, replayed and tampered requests are rejected. Single-instance in-memory signaling remains an operating limit. |
+| Passing application checks | [Tests](status/2026-09-06-public-release/2026-09-06T14-37-51.108Z-0a56fcc2-tests.txt), [check](status/2026-09-06-public-release/2026-09-06T14-37-51.108Z-0a56fcc2-check.txt) | 86 files; 2,843 passed, seven skipped. Type checking passed; zero lint errors, 512 warnings. Includes the ICE candidate-generation regressions. Later relay/harness changes have actual operating checks, not a claim that this suite tested the VM. |
+| Reproducible distribution | [Clean build comparison](status/2026-09-06-public-release/release-2026-09-06T14-46-01.678Z-384f3df0.json) | Fresh installation from the captured source and retained packages reproduces the same source inventory and all 110 distribution outputs. Same Mac/Node toolchain. Source/distribution archives and rollback identities are indexed in the manifest. |
+| Operating relay | [Upgrade](status/2026-09-06-public-release/2026-09-06T14-37-51.264Z-3543d9d0-upgrade.log), [running process](status/2026-09-06-public-release/2026-09-06T14-54-01.978Z-06e15995-relay-live.json), [packet restrictions](status/2026-09-06-public-release/2026-09-06T14-54-01.978Z-06e15995-firewall-packets.json) | Dedicated `turn.d4da.com`, reserved `34.134.127.183`, coturn 4.17.2 from the pinned archive. `make check` and 15 upstream unit-test targets pass. The actual executable hash matches its build receipt. The certificate is publicly trusted; the exact self-IP exception remains limited to UDP allocation ports by a required firewall service. |
+| Public Chrome transports | [Serial matrix](status/2026-09-06-public-release/release-2026-09-06T14-58-21.202Z-e489f719.json), [UDP](status/2026-09-06-public-release/2026-09-06T14-58-21.449Z-50bf1cab.json), [TCP](status/2026-09-06-public-release/2026-09-06T14-59-41.546Z-86bff0d3.json), [TLS](status/2026-09-06-public-release/2026-09-06T15-01-15.762Z-94c4d7d3.json) | All three pass consecutively without relay resets between cases. Each accepts 37,061,684 artifact bytes and 65 transfers, including the exact signed Pack and four forecast results with origin retrieval blocked. Reconnect and source updates preserve prior runs; TLS also cancels and resumes an incomplete transfer. Two contexts on one Mac/operator, not independent clients. |
+| Actual public relay outage | [Unfiltered configuration and outage](status/2026-09-06-public-release/2026-09-06T14-55-15.575Z-6fecca03.json) | All issued transports remain available; the selected path is UDP. The real systemd relay stops, native ICE reports failure, and signed renegotiation restores room operation after restart. A later source version is accepted without changing earlier forecasts. Stop/start commands and their exit statuses are retained. |
+| Credential lifetime | [Final-quota ten-minute expiry](status/2026-09-06-public-release/2026-09-06T14-58-22.559Z-68f5d6b8.json) | coturn 4.17.2 rejects the expired credentials with zero candidates and two 401 errors. Refreshed credentials produce two TLS relay candidates with no errors. This final-quota run spans no relay restart; the earlier expiry run with a quota error on refresh remains retained separately. |
+| Infrastructure usage | [Observed VM counters](status/2026-09-06-public-release/release-2026-09-06T14-59-48.528Z-3f1cc661.json) | Monitoring returns 382,176,837 received bytes and 228,696,389 sent bytes through its latest 14:57 sample. These totals include provisioning/downloads and test traffic. Billed cost is unknown; traffic and configured limits are not an invoice or a per-job cost. |
+| External adoption | No new admitted evidence | No independently operated browser/phone episode, returning researcher, paid use or recurring revenue is established. Free voluntary retention still counts. |
+
+The original relay ran vulnerable coturn 4.6.1. The pinned upstream installation
+addresses [CVE-2026-73215](https://security-tracker.debian.org/tracker/CVE-2026-73215).
+Its first build failed on a missing unit-test dependency; the metadata runner
+nevertheless returned zero. The original report is preserved with a separate
+[failed-outcome correction](status/2026-09-06-public-release/release-2026-09-06T14-37-51.113Z-1b543af2.json).
+Direct startup execution now propagates failures, and a live process check is
+required. A later probe initially missed systemd's private `/tmp` namespace;
+reading through the process mount namespace established the actual configuration.
+
+The [earlier TLS statistics failure](status/2026-09-06-public-release/2026-09-06T14-08-06.635Z-729ea1d3.json)
+remains failed. Selected pairs can change before their counters settle. The
+qualification now retains bounded successive samples under the same endpoint,
+protocol and counter checks; missing fields and zero counters remain visible.
+A separate application bug published an empty new SDP while ICE still reported
+the previous generation complete. The mesh now waits for actual candidates and
+releases failed attempts so a fresh connection can recover.
+
+The [post-upgrade TCP failure](status/2026-09-06-public-release/2026-09-06T14-48-54.292Z-2c05bd4e.json)
+exhausted its attempts with allocation error 486. The previous 10 MB/s per-session
+reservation consumed the 50 MB/s aggregate allowance in five allocations.
+The relay now caps each session at 1 MB/s, permitting 50 full-bandwidth
+reservations under the same aggregate ceiling; allocation-count limits remain
+eight per username and 128 total. Peak per-session speed is lower. Multiple
+interfaces, transports and overlapping generations still consume allocations,
+and candidate errors remain visible in passing episodes. This is a bounded
+two-client proof, not a 50-client capacity result.
+
+The [public evidence manifest](status/2026-09-06-public-release/manifest.json)
+indexes original and retained hashes, including rejected comparisons, allocation
+failures, source/build mismatches and rollback records. Machine-local home paths
+are removed only in the documentation copies; original artifacts are unchanged.
+Public operation does not reverse the history-selection null result, local
+execution's latency victory, or the performance failures recorded below.
+
+Fresh benchmarks against this exact public build still fail: Chrome's join is
+**53.5 ms**, and pinned Chromium's join is **53.3 ms**, against the unchanged
+**50 ms** limit. Both return all 100,000 expected rows with zero mismatches.
+Chrome meets the canvas target; pinned Chromium records **32.7 fps** and
+**50.7 ms** P99, missing the unchanged **60 fps / 32 ms** benchmark thresholds.
+The [Chrome](status/2026-09-06-public-release/benchmark-2026-09-06T15-04-40.488Z-9c307855.json)
+and [Chromium](status/2026-09-06-public-release/benchmark-2026-09-06T15-07-12.037Z-61698090.json)
+reports retain those failures; deployment did not repair them.
+
+Subsequent isolated query candidates also missed the 50 ms target: overlapping
+the two input reads took **53.7 ms**, always folding revisions without the
+preliminary scan took **75.4 ms**, and a combined ordered scan took **62.7 ms**.
+All retained exact row agreement. The candidates were rejected; the original
+query source remains unchanged and the local distribution was restored to the
+captured public build. The phase diagnostic measured about 11 ms for revision
+classification and 25 ms for the two input reads. Its browser capability capture
+reports Metal in Chrome and software rendering in pinned Chromium; this is
+diagnostic context, not a repair or permission to relax the canvas target.
+The [attempt records](status/2026-09-06-public-release/manifest.json) retain these
+losses alongside the public network passes.
+
+The [final live check](status/2026-09-06-public-release/release-2026-09-06T15-28-55.342Z-ef85cc45.json)
+rechecks the published build receipt, Hosting version/tag, Cloud Run revision,
+and actual coturn executable after all public transport and expiry episodes.
+
+Remaining release acceptance includes physical phones, independent networks and
+operators, broader browser disposal/eviction, and observed returning use. Private
+sharing remains disabled. The model qualification expires on **2026-10-05**;
+the next maintained signed release remains outstanding. The six implementation
+gates are unchanged.
+
+## Historical local repair evidence: 2026-09-06, before deployment
 
 | Class | Evidence | Result and limit |
 | --- | --- | --- |
@@ -95,7 +186,7 @@ the first TLS probe used an unsupported local OpenSSL option. Their raw
 followed by a canonical-request and actual Node TLS verification pass. They were
 harness failures, not proved deployment failures.
 
-### Remaining acceptance
+### Remaining acceptance at that earlier checkpoint
 
 Public relay operation, the configured cloud source/signaling service and its
 Hosting rewrites still require deployment verification. The reviewed commands,

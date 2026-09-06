@@ -56,7 +56,8 @@ const instance = ensure(['compute', 'instances', 'describe', 'd4da-turn', '--zon
     '--service-account', account, '--scopes', 'cloud-platform', '--tags', 'd4da-turn',
     '--image-family', 'debian-12', '--image-project', 'debian-cloud', '--boot-disk-size', '10GB',
     '--metadata', 'd4da-turn-host=' + host + ',d4da-turn-secret-version=' + version,
-    '--metadata-from-file', 'startup-script=' + path.resolve('scripts/room-turn-startup.sh') + ',d4da-turn-launcher=' + path.resolve('scripts/run-room-turn.mjs')]);
+    '--metadata-from-file', 'startup-script=' + path.resolve('scripts/room-turn-startup.sh') +
+      ',d4da-turn-launcher=' + path.resolve('scripts/run-room-turn.mjs') + ',d4da-turn-installer=' + path.resolve('scripts/install-room-turn.sh')]);
 console.log(JSON.stringify({ project, region, zone, instance: instance.name, address: address.address, host,
   secretResource: 'projects/binesc/secrets/' + secret, secretVersion: version,
   status: 'Provisioned infrastructure; DNS, certificate, actual listeners and browser allocation require verification' }));

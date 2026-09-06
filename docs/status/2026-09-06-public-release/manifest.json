@@ -1,0 +1,674 @@
+{
+  "schema": "d4da.retained-evidence/v1",
+  "recordedAt": "2026-09-06T14:55:03.662Z",
+  "files": [
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-36-39.091Z-3284eab8/report.json",
+      "retained": "2026-09-06T13-36-39.091Z-3284eab8.json",
+      "sourceSha256": "ae43323ecad646757191d7b6158040f1cb4555ee47724a07a310c9c64c82db59",
+      "sha256": "f5d99577ead105396da00a184ebe73df9d2300306ffa736df0abf876d365d7ff",
+      "sizeBytes": 3182,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-37-49.377Z-9001c641/report.json",
+      "retained": "2026-09-06T13-37-49.377Z-9001c641.json",
+      "sourceSha256": "a6e1762a9f2d3703a15b0be82f06cec980bc13a664bf23686e07b273a6e48590",
+      "sha256": "565bd0bfec71940a2e30a448c6a258927af999c018c345b613ca81474703a468",
+      "sizeBytes": 92653,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-39-17.091Z-18ba659b/report.json",
+      "retained": "2026-09-06T13-39-17.091Z-18ba659b.json",
+      "sourceSha256": "2586cc622cdbd8d8838dd69786c9e9ec8666e609ae0939e137c23f9fe622a1a7",
+      "sha256": "3b90a4430be4191a0e8bebb9e13e0f3a8920d689962e013fb98075bf0d8f28db",
+      "sizeBytes": 84643,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-41-59.537Z-a3af9283/report.json",
+      "retained": "2026-09-06T13-41-59.537Z-a3af9283.json",
+      "sourceSha256": "65a146106cc68eb4e89b3741e7203f7ca14bdbc031c40cf6a24d741df060160d",
+      "sha256": "c92fb1265dc4791494fed836cedb81b8980063675d74ca9f9d589c16ff7aedf1",
+      "sizeBytes": 3182,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-41-59.694Z-f2de271a/report.json",
+      "retained": "2026-09-06T13-41-59.694Z-f2de271a.json",
+      "sourceSha256": "24bc43e5cfb0770004b69097f4ddf0adc8fd32354c58782ebf01fc53af8ceb24",
+      "sha256": "4cc7e6a3f9a3fae04d267c1be8d8470e9816ce45be0e2518e31b4dfb1d06f55d",
+      "sizeBytes": 96395,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-45-38.951Z-27d5bd14/report.json",
+      "retained": "2026-09-06T13-45-38.951Z-27d5bd14.json",
+      "sourceSha256": "d27663bffc582ecee524779a2cbbc45d453b05f628611f16fc5f5b6e89a29d9c",
+      "sha256": "12753a4305c9fa62c4fd8a750199ef296be89e0129f785e4b3e145f528e76b1b",
+      "sizeBytes": 98268,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-48-25.180Z-c278bacc/report.json",
+      "retained": "2026-09-06T13-48-25.180Z-c278bacc.json",
+      "sourceSha256": "574f0f6bb4ed409b83c304b25cd8385dcb899df65ecbf8468f803d62980653b8",
+      "sha256": "acfd8ee084e93ad489fe1b7d64c67f53a79449669432fb69c301b68c961a8b68",
+      "sizeBytes": 97093,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-51-14.006Z-1ee18d53/report.json",
+      "retained": "2026-09-06T13-51-14.006Z-1ee18d53.json",
+      "sourceSha256": "982ed0495f519b807fe63552aeb7bb8c245ce5dea5fc4a5e2e9c80db434d63fe",
+      "sha256": "9a98f4b9400c3c04ed40381bcb80881a0a3be3df269373bcc7ea44e422c6b588",
+      "sizeBytes": 99007,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-55-27.363Z-b6999bb7/report.json",
+      "retained": "2026-09-06T13-55-27.363Z-b6999bb7.json",
+      "sourceSha256": "6b86c31bbf86285f60ae266214bc6e22a3f8d0cabfd7408c5b95ec819dda726b",
+      "sha256": "6b86c31bbf86285f60ae266214bc6e22a3f8d0cabfd7408c5b95ec819dda726b",
+      "sizeBytes": 83696,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-57-05.514Z-23c31f46/report.json",
+      "retained": "2026-09-06T13-57-05.514Z-23c31f46.json",
+      "sourceSha256": "19d1c6c69e27c25c836dcd4db21ab5b59668c598923e90aaf4d58b4e6c408a02",
+      "sha256": "b51c88d6af9662eaf51e521b2f2658491e1b7aded0a7ab60b4cbd212ff9757a0",
+      "sizeBytes": 3284,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-57-21.569Z-2c076798/report.json",
+      "retained": "2026-09-06T13-57-21.569Z-2c076798.json",
+      "sourceSha256": "92cdfad1b55ce2aadb17031b5ef028015d0fecd271e75fc5f29b79c9cf96cf22",
+      "sha256": "92cdfad1b55ce2aadb17031b5ef028015d0fecd271e75fc5f29b79c9cf96cf22",
+      "sizeBytes": 83667,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-57-52.130Z-2ee4d3e2/report.json",
+      "retained": "2026-09-06T13-57-52.130Z-2ee4d3e2.json",
+      "sourceSha256": "183ce0740e57ea25db735a5956e54457d3ac47abda177d68a3c04320639e715e",
+      "sha256": "5a75cd372ec4c82c0ece098fa4709869141345f88bda3fce22b8ac61c90cf91a",
+      "sizeBytes": 3216,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-57-53.320Z-ae733851/report.json",
+      "retained": "2026-09-06T13-57-53.320Z-ae733851.json",
+      "sourceSha256": "d1aa11ba14859f5e0f8f81246acb221264684a4601714c21e37acb8157378272",
+      "sha256": "829f4daa07ca6a844e79971a58bc2f64a4d927147a9d48ec0450f647574b7fda",
+      "sizeBytes": 84699,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T13-58-00.897Z-96df0361/report.json",
+      "retained": "2026-09-06T13-58-00.897Z-96df0361.json",
+      "sourceSha256": "9fc5e981d135b22d58dc8e84f726b6772202d6010ac7894b768d0e68c2f176e5",
+      "sha256": "9763743792ec7393d43409eae7e48156b29cc6ca3947a66cbc90d3334d2b303d",
+      "sizeBytes": 93500,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-05-29.344Z-f4e9840f/report.json",
+      "retained": "2026-09-06T14-05-29.344Z-f4e9840f.json",
+      "sourceSha256": "4caf2b995b61aeb9d6162ac18f592f10d357bf6017d93f6f74bd548b2675be95",
+      "sha256": "4caf2b995b61aeb9d6162ac18f592f10d357bf6017d93f6f74bd548b2675be95",
+      "sizeBytes": 83673,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-06-22.519Z-77e1cc78/report.json",
+      "retained": "2026-09-06T14-06-22.519Z-77e1cc78.json",
+      "sourceSha256": "e53e812a70c751c0b681469ecbde5eb0998dd93ab7faed152014dac2c6562e74",
+      "sha256": "f419a57d1ab76cfeec7e56c37cd5743db2a7265e02f208ad1f40de42d4ad5cb4",
+      "sizeBytes": 85090,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-08-06.635Z-729ea1d3/report.json",
+      "retained": "2026-09-06T14-08-06.635Z-729ea1d3.json",
+      "sourceSha256": "0d3b0b1e324a8c8f2a5355fa7e85f93685a9c20bfc2aef2331f98c19b84708ae",
+      "sha256": "49c28f150de92e08bac245f634a449484063b7c8b655733d5f0f6be789293fa2",
+      "sizeBytes": 100672,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-09-28.492Z-08121f8a/report.json",
+      "retained": "2026-09-06T14-09-28.492Z-08121f8a.json",
+      "sourceSha256": "95c1fa8dacbd666d57ecad5acd9a9953509584a6d077ba824ae6eb930adbf169",
+      "sha256": "67cce559d6224b0c75f0a7e45dbb818109209d9c2c003093709bd233a70372e3",
+      "sizeBytes": 90317,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-09-28.492Z-8666210e/report.json",
+      "retained": "2026-09-06T14-09-28.492Z-8666210e.json",
+      "sourceSha256": "1b81ff659e6ab3932fb0366a8780980c4aabfa604aad164455f57d18ad1cd048",
+      "sha256": "3b7ff700f821847ab57231c4d4c49c65143eccd4e8c8e7c70eabeaeb53b350ca",
+      "sizeBytes": 97442,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-12-38.389Z-73477ec5/report.json",
+      "retained": "2026-09-06T14-12-38.389Z-73477ec5.json",
+      "sourceSha256": "4dcd0b8d41259516f2c30939d5b43a690a5b5b482c1786ff7ddd90b13a929099",
+      "sha256": "6320bcc898f745a1d86e9860ea78eb6d2d2792695715cb79c3c2def6cd3d29b3",
+      "sizeBytes": 89545,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-15-34.824Z-b3ad613f/report.json",
+      "retained": "2026-09-06T14-15-34.824Z-b3ad613f.json",
+      "sourceSha256": "67323cff6b8616780bed688eca8f7e4dc3eedd457e456d73209c7b4d28fb89c3",
+      "sha256": "7f478472cd02b7f112c3547b18f8febf7e269a9bd6b3366af629f9933160d467",
+      "sizeBytes": 84228,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-18-35.181Z-83c065d8/report.json",
+      "retained": "2026-09-06T14-18-35.181Z-83c065d8.json",
+      "sourceSha256": "fae66124abb6ef412354834312786c0aaf30fa05dcfafe1ec4a2045aa88e4187",
+      "sha256": "7317cbd538341387749f4cae93191666e5fa1b1d9c724b71bc6834bd9e157e3c",
+      "sizeBytes": 116468,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-43-14.027Z-b9276419/report.json",
+      "retained": "2026-09-06T14-43-14.027Z-b9276419.json",
+      "sourceSha256": "28091f07245a6b7c3904598ac28aa95b18b0b194550fa9068dd9ed884fffb448",
+      "sha256": "d1e5053a188d66dacd3c227031f216733da709fe0056df414e453937266e9d57",
+      "sizeBytes": 3186,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-43-14.119Z-21cb35d7/report.json",
+      "retained": "2026-09-06T14-43-14.119Z-21cb35d7.json",
+      "sourceSha256": "dfd9ee60d8893bb431950c15ff1c4044e0850dd13b4612deea1ec6af96fb1d62",
+      "sha256": "e5640295c47c0d5788797e2746483abf27148769399f4d59e7f72f83a3e82ddd",
+      "sizeBytes": 84945,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-44-03.765Z-892deaa5/report.json",
+      "retained": "2026-09-06T14-44-03.765Z-892deaa5.json",
+      "sourceSha256": "7c4df230309b5b68b434288b081d1d659b5171ed2b692d1c4927901448cfecdc",
+      "sha256": "8253a171a86ce1a12fe08120319a09ef721d25befbba0dc9d9cdadbac83f9169",
+      "sizeBytes": 215790,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-46-58.940Z-443f0819/report.json",
+      "retained": "2026-09-06T14-46-58.940Z-443f0819.json",
+      "sourceSha256": "e091ea7e46de415119cbb029f355f0e49af3b07a09a1290f66bb25d62eb93c8e",
+      "sha256": "f9f47d18f532a6fe8be5833f51a3a577edcc76ce2c3fa4cfca5f154570ca40bc",
+      "sizeBytes": 121013,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-48-54.292Z-2c05bd4e/report.json",
+      "retained": "2026-09-06T14-48-54.292Z-2c05bd4e.json",
+      "sourceSha256": "e7493b796c84faf1404c0e1e181a8a222eeb75896ba4412d8e7014b446e86242",
+      "sha256": "b615c9f5d79348a2d55337b7ba12b2a4ade1f7fce7f8ce83f3f2b611fa548f26",
+      "sizeBytes": 120148,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-26-25.708Z-92465fb7/report.json",
+      "retained": "release-2026-09-06T14-26-25.708Z-92465fb7.json",
+      "sourceSha256": "814f0b52b42effbfe7c08cd8af998525183fb70f8cad3267a6d35815717d3a6d",
+      "sha256": "814f0b52b42effbfe7c08cd8af998525183fb70f8cad3267a6d35815717d3a6d",
+      "sizeBytes": 83911,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-37-51.108Z-0a56fcc2/report.json",
+      "retained": "release-2026-09-06T14-37-51.108Z-0a56fcc2.json",
+      "sourceSha256": "6c6e55cf63f3520c9f1e5c1c835c80b300e004f974456cfadb310ffcce76d9cf",
+      "sha256": "6c6e55cf63f3520c9f1e5c1c835c80b300e004f974456cfadb310ffcce76d9cf",
+      "sizeBytes": 83711,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-37-51.113Z-1b543af2/report.json",
+      "retained": "release-2026-09-06T14-37-51.113Z-1b543af2.json",
+      "sourceSha256": "7497ebaf3ff0842c5f116c6c134860b11f61c28a711cbca1c384b1b02bf042a4",
+      "sha256": "7497ebaf3ff0842c5f116c6c134860b11f61c28a711cbca1c384b1b02bf042a4",
+      "sizeBytes": 84027,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-37-51.264Z-3543d9d0/report.json",
+      "retained": "release-2026-09-06T14-37-51.264Z-3543d9d0.json",
+      "sourceSha256": "306e58b30c38f494507d9c8f891663601189773162c6c4631ebddd2a0bb407b8",
+      "sha256": "306e58b30c38f494507d9c8f891663601189773162c6c4631ebddd2a0bb407b8",
+      "sizeBytes": 84264,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-39-07.300Z-8c792ced/report.json",
+      "retained": "release-2026-09-06T14-39-07.300Z-8c792ced.json",
+      "sourceSha256": "5cd8fe3092d502d7e2e6d7bdec8e5bf50f496d660815d4236fad749e888eec2f",
+      "sha256": "5cd8fe3092d502d7e2e6d7bdec8e5bf50f496d660815d4236fad749e888eec2f",
+      "sizeBytes": 83940,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-39-41.472Z-69048cea/report.json",
+      "retained": "release-2026-09-06T14-39-41.472Z-69048cea.json",
+      "sourceSha256": "1853acb8205ad156545170275ce6d2e3bae5e1ac70f486138f71cdc19e7f7f12",
+      "sha256": "1853acb8205ad156545170275ce6d2e3bae5e1ac70f486138f71cdc19e7f7f12",
+      "sizeBytes": 84210,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-40-39.915Z-81e78887/report.json",
+      "retained": "release-2026-09-06T14-40-39.915Z-81e78887.json",
+      "sourceSha256": "3128bb98a1a2f05ebccada0df30a2a86a4802533294b0cc0fe36f951bce541a8",
+      "sha256": "3128bb98a1a2f05ebccada0df30a2a86a4802533294b0cc0fe36f951bce541a8",
+      "sizeBytes": 84110,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-40-39.919Z-08a517c5/report.json",
+      "retained": "release-2026-09-06T14-40-39.919Z-08a517c5.json",
+      "sourceSha256": "dde409d0620d7a9d83dcff43de0a288cdc4dd3865bd19e39a3c27f1356aa3504",
+      "sha256": "dde409d0620d7a9d83dcff43de0a288cdc4dd3865bd19e39a3c27f1356aa3504",
+      "sizeBytes": 84768,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-42-30.621Z-f5fdc202/report.json",
+      "retained": "release-2026-09-06T14-42-30.621Z-f5fdc202.json",
+      "sourceSha256": "53f6401a360ebdaf1437e251e5e75e28e9f1d729a7035fe41b369e076e23f329",
+      "sha256": "4ace89ddfa7e48d416b2b5f3d811821f9ec33b18d17eb5f8f78edd864247563e",
+      "sizeBytes": 84314,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-46-01.678Z-384f3df0/report.json",
+      "retained": "release-2026-09-06T14-46-01.678Z-384f3df0.json",
+      "sourceSha256": "e3d4dc89f73aeec7fdc56f567aef6f9e285da7a51d1798ac5337bfd592e35c18",
+      "sha256": "b26834ec9c6faa7aa039aa946ef085e55f673e942fb3ef1c47173ad8b8ad4bf7",
+      "sizeBytes": 84144,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-54-01.978Z-06e15995/report.json",
+      "retained": "release-2026-09-06T14-54-01.978Z-06e15995.json",
+      "sourceSha256": "0d0db52d1a230b2d5c900fbd5b8344f028a964bf0f368d3db1446b3d5d9fe0df",
+      "sha256": "0d0db52d1a230b2d5c900fbd5b8344f028a964bf0f368d3db1446b3d5d9fe0df",
+      "sizeBytes": 84248,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-37-51.108Z-0a56fcc2/tests.txt",
+      "retained": "2026-09-06T14-37-51.108Z-0a56fcc2-tests.txt",
+      "sourceSha256": "953712ba63ba70f5a9e3d87df068e3f4aeb2c4e0fa4026c8dc79df357a03f496",
+      "sha256": "5e636163398f8441830a4953072c3ca8088c2489f633666ca038c2d75cdea009",
+      "sizeBytes": 255,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-37-51.108Z-0a56fcc2/check.txt",
+      "retained": "2026-09-06T14-37-51.108Z-0a56fcc2-check.txt",
+      "sourceSha256": "a5f312426fd818f6c677c87078153c14c15659e5808633cabcbf50f6340652fa",
+      "sha256": "ed1556a50a8d3a23f94ae50bb763aa4e07784d1622c87c6db20ca4968c496314",
+      "sizeBytes": 66432,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-37-51.264Z-3543d9d0/upgrade.log",
+      "retained": "2026-09-06T14-37-51.264Z-3543d9d0-upgrade.log",
+      "sourceSha256": "1b404c22f8895d563608a0d34a9c1d9f7dd117c093c915342cce28670c3e5a96",
+      "sha256": "1b404c22f8895d563608a0d34a9c1d9f7dd117c093c915342cce28670c3e5a96",
+      "sizeBytes": 41628,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-39-07.300Z-8c792ced/build.json",
+      "retained": "2026-09-06T14-39-07.300Z-8c792ced-build.json",
+      "sourceSha256": "c12086dbecd730796fb28a8503e5adddf07c886ce94f399c917e12c75007396a",
+      "sha256": "c12086dbecd730796fb28a8503e5adddf07c886ce94f399c917e12c75007396a",
+      "sizeBytes": 103066,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-39-07.300Z-8c792ced/build.log",
+      "retained": "2026-09-06T14-39-07.300Z-8c792ced-build.log",
+      "sourceSha256": "ee97a040ecf14a84bb153de43fa141513b3b3037fe66aee2761345daed5d765d",
+      "sha256": "8ea4ea3e143bc10e63874770951ea6c3f75a8dbe549c084c4d5a7deb3e5e59b1",
+      "sizeBytes": 7525,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-42-30.621Z-f5fdc202/rollback-cloud-run.json",
+      "retained": "2026-09-06T14-42-30.621Z-f5fdc202-rollback-cloud-run.json",
+      "sourceSha256": "6dbcce3ed3590ce0778331f380873e74cc6d3f5c1e6b0557ae7a80c6c5be805e",
+      "sha256": "6dbcce3ed3590ce0778331f380873e74cc6d3f5c1e6b0557ae7a80c6c5be805e",
+      "sizeBytes": 5441,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-42-30.621Z-f5fdc202/rollback-hosting.json",
+      "retained": "2026-09-06T14-42-30.621Z-f5fdc202-rollback-hosting.json",
+      "sourceSha256": "38252128c27faf17556a27d330be8fa5bfa182e11e8d6ae114c7c4fadf863af6",
+      "sha256": "38252128c27faf17556a27d330be8fa5bfa182e11e8d6ae114c7c4fadf863af6",
+      "sizeBytes": 3545,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-42-30.621Z-f5fdc202/hosting-live.json",
+      "retained": "2026-09-06T14-42-30.621Z-f5fdc202-hosting-live.json",
+      "sourceSha256": "9f51530837a9cc148b295e9c0b3a06de27a42aee3bc4c694a787f114608aab42",
+      "sha256": "9f51530837a9cc148b295e9c0b3a06de27a42aee3bc4c694a787f114608aab42",
+      "sizeBytes": 3473,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-42-30.621Z-f5fdc202/service-live.json",
+      "retained": "2026-09-06T14-42-30.621Z-f5fdc202-service-live.json",
+      "sourceSha256": "cbbe0893f2715027324c732cc616c239055bfa7f9b2de4b76f587aa248f740d1",
+      "sha256": "cbbe0893f2715027324c732cc616c239055bfa7f9b2de4b76f587aa248f740d1",
+      "sizeBytes": 5676,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-42-30.621Z-f5fdc202/service-source-comparison.json",
+      "retained": "2026-09-06T14-42-30.621Z-f5fdc202-service-source-comparison.json",
+      "sourceSha256": "c2110a2e36fa3e739908b341e6b5d13fe3943e529be70a45b6a3f9bc33960f38",
+      "sha256": "c2110a2e36fa3e739908b341e6b5d13fe3943e529be70a45b6a3f9bc33960f38",
+      "sizeBytes": 2970,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-42-30.621Z-f5fdc202/published-build.json",
+      "retained": "2026-09-06T14-42-30.621Z-f5fdc202-published-build.json",
+      "sourceSha256": "c12086dbecd730796fb28a8503e5adddf07c886ce94f399c917e12c75007396a",
+      "sha256": "c12086dbecd730796fb28a8503e5adddf07c886ce94f399c917e12c75007396a",
+      "sizeBytes": 103066,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-46-01.678Z-384f3df0/install.log",
+      "retained": "2026-09-06T14-46-01.678Z-384f3df0-install.log",
+      "sourceSha256": "9c07e385b66d9011792fa428a22032d9bfda8b04f9d3a59cc0e950fdf37006fd",
+      "sha256": "6a6825a23823cd61feda841db28087cbf8b78e68f875e72439a4534430a3223f",
+      "sizeBytes": 723,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-46-01.678Z-384f3df0/build.log",
+      "retained": "2026-09-06T14-46-01.678Z-384f3df0-build.log",
+      "sourceSha256": "34e1d40fab70ff311a380529ab6d11c246e05a4c7dd0881a15713bc9f52a9a5e",
+      "sha256": "39b8e256ab86c5b8c4114bae2b2b94e0250465b86c89d8e73042eabc68df728a",
+      "sizeBytes": 9703,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-46-01.678Z-384f3df0/clean-build.json",
+      "retained": "2026-09-06T14-46-01.678Z-384f3df0-clean-build.json",
+      "sourceSha256": "3206daa433d1ea2ed7136f0098867a583f91f99c55763fcc251d382f493fa0a4",
+      "sha256": "3206daa433d1ea2ed7136f0098867a583f91f99c55763fcc251d382f493fa0a4",
+      "sizeBytes": 103066,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-54-01.978Z-06e15995/relay-live.json",
+      "retained": "2026-09-06T14-54-01.978Z-06e15995-relay-live.json",
+      "sourceSha256": "0c4774ec0844804761ec901e010cb2667f55bf0cf65bbf7e0c10971576acf34f",
+      "sha256": "0c4774ec0844804761ec901e010cb2667f55bf0cf65bbf7e0c10971576acf34f",
+      "sizeBytes": 5983,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-54-01.978Z-06e15995/firewall-packets.json",
+      "retained": "2026-09-06T14-54-01.978Z-06e15995-firewall-packets.json",
+      "sourceSha256": "cc23f303b0bbc390f3cf0e4cf1f84b8396edb9e25089f2cb3b7f69d389e847c3",
+      "sha256": "cc23f303b0bbc390f3cf0e4cf1f84b8396edb9e25089f2cb3b7f69d389e847c3",
+      "sizeBytes": 3238,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T13-27-29.484Z-d7091a2d/coturn-upgrade-source.json",
+      "retained": "2026-09-06T13-27-29.484Z-d7091a2d-coturn-upgrade-source.json",
+      "sourceSha256": "538eb450bbca7738726ccf43d5b92b69f77140d75aa83597283b3d46df19c86c",
+      "sha256": "538eb450bbca7738726ccf43d5b92b69f77140d75aa83597283b3d46df19c86c",
+      "sizeBytes": 616,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T13-27-29.484Z-d7091a2d/relay-certificate-renewal-check.txt",
+      "retained": "2026-09-06T13-27-29.484Z-d7091a2d-relay-certificate-renewal-check.txt",
+      "sourceSha256": "4b058f58cc5cadf3e8008645e8654ac5117890beb9cb80064c1fbfaff85eabf2",
+      "sha256": "4b058f58cc5cadf3e8008645e8654ac5117890beb9cb80064c1fbfaff85eabf2",
+      "sizeBytes": 632,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-55-15.575Z-6fecca03/report.json",
+      "retained": "2026-09-06T14-55-15.575Z-6fecca03.json",
+      "sourceSha256": "b39f6f55beb62260b0348831e4a343b191d8bd4122eadd7775588358467a88f7",
+      "sha256": "c3f62bb11e8b8706332eda39e416958bf7056824e850894f6d85e37ddf9dd622",
+      "sizeBytes": 146909,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-58-21.449Z-50bf1cab/report.json",
+      "retained": "2026-09-06T14-58-21.449Z-50bf1cab.json",
+      "sourceSha256": "ec30cdcd6f45cd855d30cb0606febb28ec048a81fb6dd91b432712ba2ef45abb",
+      "sha256": "68c31e03aaf243c39e29520b6f16ee1e43013751041cd711932a189a9343fe8c",
+      "sizeBytes": 120621,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-58-22.559Z-68f5d6b8/report.json",
+      "retained": "2026-09-06T14-58-22.559Z-68f5d6b8.json",
+      "sourceSha256": "31930d30b73e90f3da68503dddbeb56e6545d85bdc5b07a553f280ac7efc9641",
+      "sha256": "944b2c29aef7a8b992a7a3037c449f3d2a72734b94499610632dd7b510a3f470",
+      "sizeBytes": 84895,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T14-59-41.546Z-86bff0d3/report.json",
+      "retained": "2026-09-06T14-59-41.546Z-86bff0d3.json",
+      "sourceSha256": "92faa45dd62ebea19bd66be5262d662145aeb3ac9fa8f6060ab77ef1786c40af",
+      "sha256": "0e80b8740c50d858c28ef2624d7e9c4e0c58d0a7b14cde5b1c29b20fd70dacc5",
+      "sizeBytes": 117822,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/forecast-rooms/2026-09-06T15-01-15.762Z-94c4d7d3/report.json",
+      "retained": "2026-09-06T15-01-15.762Z-94c4d7d3.json",
+      "sourceSha256": "dd169253bc1ad9638a6f09626be5eb3f1d66b4f99e916ad594066d47d538339d",
+      "sha256": "2570396bdb19da9267357a1e240f5f5b155161311667314487c38b9db54d8848",
+      "sizeBytes": 117414,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-58-21.202Z-e489f719/report.json",
+      "retained": "release-2026-09-06T14-58-21.202Z-e489f719.json",
+      "sourceSha256": "90275a20b7930fbcca3463c5bbd671eb5836f7a96a744415f4c778c97752a6ef",
+      "sha256": "c4b36565cc8d69a21a583006a13927852e97f8d1f643815827c4c491a9b469bc",
+      "sizeBytes": 84343,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-59-48.528Z-3f1cc661/report.json",
+      "retained": "release-2026-09-06T14-59-48.528Z-3f1cc661.json",
+      "sourceSha256": "9148e0c08d374fcffeec85c33174109aa3a126ec2037f4bb650d1289de069024",
+      "sha256": "9148e0c08d374fcffeec85c33174109aa3a126ec2037f4bb650d1289de069024",
+      "sizeBytes": 84712,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-04-40.488Z-9c307855/report.json",
+      "retained": "benchmark-2026-09-06T15-04-40.488Z-9c307855.json",
+      "sourceSha256": "984120a5c38b0658a454fd6eca0dedd93067d4b26fb9b4190cf3ac340cb36333",
+      "sha256": "8735d2eae2be862af101462162540682b61f8ac721b669eaec4d283b3df0d53f",
+      "sizeBytes": 207685,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-07-12.037Z-61698090/report.json",
+      "retained": "benchmark-2026-09-06T15-07-12.037Z-61698090.json",
+      "sourceSha256": "049c34775d06448fa0654142877e8ad395d56675736dfecadead151b9effcbf4",
+      "sha256": "d66fdd5ac5bb1373e40e19a9a88a72043faa6dc1317bbd6feddf2a10fdfc1650",
+      "sizeBytes": 206996,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T15-28-54.965Z-204c7a4f/report.json",
+      "retained": "release-2026-09-06T15-28-54.965Z-204c7a4f.json",
+      "sourceSha256": "c9c3d6991c23ad852968d8b72aececd9d0d66b4d4fcc49352d46dd56430123d5",
+      "sha256": "9db78b9dcb30dd4035e31b4388d5a082ed665f57c16b4db8ee5793bac0193f8e",
+      "sizeBytes": 84035,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T15-28-55.342Z-ef85cc45/report.json",
+      "retained": "release-2026-09-06T15-28-55.342Z-ef85cc45.json",
+      "sourceSha256": "db08b1c37fa0cb93a362d90dc35400712d3bcf47f41dfcb3e2d03b5b85adebfa",
+      "sha256": "db08b1c37fa0cb93a362d90dc35400712d3bcf47f41dfcb3e2d03b5b85adebfa",
+      "sizeBytes": 84225,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-12-28.545Z-67092341/report.json",
+      "retained": "benchmark-2026-09-06T15-12-28.545Z-67092341.json",
+      "sourceSha256": "e4863a90c274167ae2a5dbb8186971222828d055fef3d70e80818a186fc169a8",
+      "sha256": "e4863a90c274167ae2a5dbb8186971222828d055fef3d70e80818a186fc169a8",
+      "sizeBytes": 84284,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-16-25.222Z-5e14fb71/report.json",
+      "retained": "benchmark-2026-09-06T15-16-25.222Z-5e14fb71.json",
+      "sourceSha256": "b0d1207101697c517b02fb18f1f27fe92722ce4736cb68b19bc3e9edd2bc0c39",
+      "sha256": "b0d1207101697c517b02fb18f1f27fe92722ce4736cb68b19bc3e9edd2bc0c39",
+      "sizeBytes": 83782,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-18-37.201Z-ac148fb6/report.json",
+      "retained": "benchmark-2026-09-06T15-18-37.201Z-ac148fb6.json",
+      "sourceSha256": "2ec0722c9a9876bb988f46163b6d8e898c77c844c7d18673d3a2ff52901952a6",
+      "sha256": "ca8666c45f16bfd29d6e38e9d6606a2f7814d06096fe63433bd017a4de714567",
+      "sizeBytes": 207708,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-21-24.282Z-5c3c70ab/report.json",
+      "retained": "benchmark-2026-09-06T15-21-24.282Z-5c3c70ab.json",
+      "sourceSha256": "16e50431b8d5591ff90af247832715aaeacc1c7ca1e4f3c5d7299bef826a3712",
+      "sha256": "7fe85e108ba42a0e992ae401ab1504fefd8bfb3eda393ed7fe71385d691424e8",
+      "sizeBytes": 207887,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-24-36.384Z-0fc4ddb5/report.json",
+      "retained": "benchmark-2026-09-06T15-24-36.384Z-0fc4ddb5.json",
+      "sourceSha256": "854b1ac1676a266ea34f3ff0f7ea61acf7cee5cd6fcaa7fbb5476fed6a106bb5",
+      "sha256": "c81a96186aae864e2ea58784c76b7015846b77588083474e95cc15dc631c4b8f",
+      "sizeBytes": 207889,
+      "transformation": "machine-local workspace/home paths replaced; original retained under source"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-12-28.545Z-67092341/diagnostic.json",
+      "retained": "diagnostic-diagnostic.json",
+      "sourceSha256": "7cca3a9d6fa633c109e57d1a3965788162cf955e5df998d9764157583e4714b0",
+      "sha256": "7cca3a9d6fa633c109e57d1a3965788162cf955e5df998d9764157583e4714b0",
+      "sizeBytes": 12667,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-12-28.545Z-67092341/phase-db_internal.ts",
+      "retained": "diagnostic-phase-db_internal.ts",
+      "sourceSha256": "3193506382ad1dc6539960736ed46ab991ed32cb03172173dd5f62383278921b",
+      "sha256": "3193506382ad1dc6539960736ed46ab991ed32cb03172173dd5f62383278921b",
+      "sizeBytes": 35812,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-12-28.545Z-67092341/phase-build.json",
+      "retained": "diagnostic-phase-build.json",
+      "sourceSha256": "b41ac9cff235da8ad2885248dc728eab0137c0cbc08e8dd15af63cec159c36b0",
+      "sha256": "b41ac9cff235da8ad2885248dc728eab0137c0cbc08e8dd15af63cec159c36b0",
+      "sizeBytes": 103066,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-12-28.545Z-67092341/aggregate-candidate-db_internal.ts",
+      "retained": "diagnostic-aggregate-candidate-db_internal.ts",
+      "sourceSha256": "d0f15e02425fbf3626b71bb66e541f05a782c4f4204fdc2320d3e9d99b769636",
+      "sha256": "d0f15e02425fbf3626b71bb66e541f05a782c4f4204fdc2320d3e9d99b769636",
+      "sizeBytes": 35019,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-12-28.545Z-67092341/aggregate-build.json",
+      "retained": "diagnostic-aggregate-build.json",
+      "sourceSha256": "ad5c5541de518a2d66f1a65c4870e844d976be0e0d65907a078ecdf784e28e54",
+      "sha256": "ad5c5541de518a2d66f1a65c4870e844d976be0e0d65907a078ecdf784e28e54",
+      "sizeBytes": 103066,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-12-28.545Z-67092341/combined-candidate-db_internal.ts",
+      "retained": "diagnostic-combined-candidate-db_internal.ts",
+      "sourceSha256": "6d33448a11d099c122b681138178a47b14cf2b3f0946427afca34a84c42f509e",
+      "sha256": "6d33448a11d099c122b681138178a47b14cf2b3f0946427afca34a84c42f509e",
+      "sizeBytes": 36723,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-12-28.545Z-67092341/combined-build.json",
+      "retained": "diagnostic-combined-build.json",
+      "sourceSha256": "fd475e9f64ddd15e2b45335fd43481fa37b81a9dea193609e3bc5ee8a8a97127",
+      "sha256": "fd475e9f64ddd15e2b45335fd43481fa37b81a9dea193609e3bc5ee8a8a97127",
+      "sizeBytes": 103066,
+      "transformation": "none"
+    },
+    {
+      "source": "artifacts/benchmarks/2026-09-06T15-16-25.222Z-5e14fb71/candidate-db_internal.ts",
+      "retained": "rejected-overlap-db_internal.ts",
+      "sourceSha256": "89641524298661a7c27555e9c5e75df56716a794a35c73d5917ef4bb036cfec9",
+      "sha256": "89641524298661a7c27555e9c5e75df56716a794a35c73d5917ef4bb036cfec9",
+      "sizeBytes": 35950,
+      "transformation": "none"
+    }
+  ],
+  "archives": [
+    {
+      "source": "artifacts/room-release/2026-09-06T14-39-07.300Z-8c792ced/source.tar.gz",
+      "sha256": "a13e953aed4515135b319acff2d2b3668855dd05477e7d2bb17102475bb457e0",
+      "sizeBytes": 94100845,
+      "retention": "Original local artifact; not duplicated into documentation"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-39-07.300Z-8c792ced/dist.tar.gz",
+      "sha256": "c597560a8e808497b75cc704ce52bd1e140511b82852241bdbe59da1228b96b7",
+      "sizeBytes": 57847546,
+      "retention": "Original local artifact; not duplicated into documentation"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T14-40-39.919Z-08a517c5/deployed-source.zip",
+      "sha256": "8c0a4f703727507a45134112a9efc12039d3c6b0b5ea155f96c83bc3b07c457d",
+      "sizeBytes": 16829,
+      "retention": "Original local artifact; not duplicated into documentation"
+    },
+    {
+      "source": "artifacts/room-release/2026-09-06T13-27-29.484Z-d7091a2d/coturn-4.17.2.tar.gz",
+      "sha256": "645a1beaeeba2684139d9b342d30320ac57a415577b6356dad9df20025cf5315",
+      "sizeBytes": 812942,
+      "retention": "Original local artifact; not duplicated into documentation"
+    }
+  ],
+  "scope": "Public release attempts are separate from earlier local qualification and external adoption. Original artifacts are unchanged; retained text replaces only machine-local absolute workspace paths.",
+  "updatedAt": "2026-09-06T15:30:27.131Z"
+}

@@ -1,0 +1,13 @@
+
+> d4da-app@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.0 <repository>
+
+
+ Test Files  86 passed (86)
+      Tests  2843 passed | 7 skipped (2850)
+   Start at  10:37:51
+   Duration  5.21s (transform 5.61s, setup 0ms, import 11.34s, tests 16.41s, environment 4ms)
+

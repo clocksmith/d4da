@@ -30,13 +30,22 @@ const positive = (name, fallback, maximum) => {
 const listeningPort = positive('D4DA_TURN_PORT', 3478, 65535), tlsPort = positive('D4DA_TURN_TLS_PORT', 443, 65535);
 const minimum = positive('D4DA_TURN_MIN_PORT', 49160, 65535), maximum = positive('D4DA_TURN_MAX_PORT', 49359, 65535);
 if (minimum > maximum || maximum - minimum > 4096 || listeningPort === tlsPort) throw new Error('Invalid TURN port bounds');
+const quotas = {
+  allocationsPerUsername: positive('D4DA_TURN_USER_QUOTA', 8, 32),
+  totalAllocations: positive('D4DA_TURN_TOTAL_QUOTA', 128, 1024),
+  // Coturn reserves the per-session allowance at allocation, even while idle.
+  // Leave room for multiple interfaces/transports, reconnect overlap and leases
+  // left by abruptly closed peers without increasing the aggregate ceiling.
+  sessionBytesPerSecond: positive('D4DA_TURN_SESSION_BYTES_PER_SECOND', 1000000, 100000000),
+  totalBytesPerSecond: positive('D4DA_TURN_TOTAL_BYTES_PER_SECOND', 50000000, 1000000000),
+};
+if (quotas.sessionBytesPerSecond > quotas.totalBytesPerSecond) throw new Error('Session bandwidth exceeds total relay capacity');
 const lines = [`realm=${host}`, 'use-auth-secret', 'static-auth-secret=' + secret, 'fingerprint',
   `listening-port=${listeningPort}`, `tls-listening-port=${tlsPort}`, `min-port=${minimum}`, `max-port=${maximum}`,
   'cert=' + certificateFile, 'pkey=' + keyFile, 'no-tlsv1', 'no-tlsv1_1', 'no-dtls', 'no-cli',
   'no-multicast-peers', 'no-tcp-relay', 'stale-nonce=600', 'max-allocate-lifetime=600',
-  'user-quota=' + positive('D4DA_TURN_USER_QUOTA', 8, 32), 'total-quota=' + positive('D4DA_TURN_TOTAL_QUOTA', 128, 1024),
-  'max-bps=' + positive('D4DA_TURN_SESSION_BYTES_PER_SECOND', 10000000, 100000000),
-  'bps-capacity=' + positive('D4DA_TURN_TOTAL_BYTES_PER_SECOND', 50000000, 1000000000),
+  'user-quota=' + quotas.allocationsPerUsername, 'total-quota=' + quotas.totalAllocations,
+  'max-bps=' + quotas.sessionBytesPerSecond, 'bps-capacity=' + quotas.totalBytesPerSecond,
   'denied-peer-ip=0.0.0.0-0.255.255.255', 'denied-peer-ip=10.0.0.0-10.255.255.255',
   'denied-peer-ip=127.0.0.0-127.255.255.255', 'denied-peer-ip=169.254.0.0-169.254.255.255',
   'denied-peer-ip=172.16.0.0-172.31.255.255', 'denied-peer-ip=192.168.0.0-192.168.255.255',
@@ -56,6 +65,7 @@ if (env.D4DA_TURN_ALLOW_SELF_RELAY === '1') {
   lines.push('allowed-peer-ip=' + env.D4DA_TURN_RELAY_IP);
 }
 const publicConfig = { host, tlsCertificateFingerprint: certificate.fingerprint256, certificateExpiresAt: certificate.validTo,
+  quotas,
   urls: [`turn:${host}:${listeningPort}?transport=udp`, `turn:${host}:${listeningPort}?transport=tcp`, `turns:${host}:${tlsPort}?transport=tcp`],
   relayPorts: { minimum, maximum }, selfRelayIp: env.D4DA_TURN_ALLOW_SELF_RELAY === '1' ? env.D4DA_TURN_RELAY_IP : null,
   secret: 'server environment only' };

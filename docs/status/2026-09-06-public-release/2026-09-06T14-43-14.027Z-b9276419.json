@@ -1,0 +1,103 @@
+{
+  "schema": "d4da.command-run/v1",
+  "id": "2026-09-06T14-43-14.027Z-b9276419",
+  "startedAt": "2026-09-06T14:43:14.027Z",
+  "command": [
+    "<user-home>/.nvm/versions/node/v22.20.0/bin/node",
+    "<repository>/scripts/qualify-room-service.mjs"
+  ],
+  "inputs": {
+    "origin": "https://data.d4da.com",
+    "topology": "One operator, real public HTTP service"
+  },
+  "source": {
+    "releaseName": "Weekly Natural Gas Storage Report",
+    "releaseDate": "2026-Sep-03 00:00:00",
+    "currentWeek": "2026-08-28"
+  },
+  "environment": {
+    "node": "v22.20.0",
+    "platform": "darwin",
+    "architecture": "arm64",
+    "osRelease": "25.6.0",
+    "cpu": "Apple M3",
+    "logicalCpus": 8,
+    "totalMemoryBytes": 25769803776
+  },
+  "completedAt": "2026-09-06T14:43:15.369Z",
+  "status": "passed",
+  "cases": [
+    {
+      "name": "unsigned GET rejected",
+      "status": 405,
+      "expectedStatus": 405,
+      "elapsedMs": 184.084958,
+      "contentType": "application/json",
+      "sizeBytes": 39,
+      "responseHash": "sha256:02494b6b54b0c82dafcae6e3e36d575830b9f1ef36371babb467385b95db3413"
+    },
+    {
+      "name": "unsigned POST rejected",
+      "status": 400,
+      "expectedStatus": 400,
+      "elapsedMs": 151.46833299999997,
+      "contentType": "application/json",
+      "sizeBytes": 47,
+      "responseHash": "sha256:bb5748b7bfa7be78aefb9181409434b026583e48da311594c2ecdddf9ccd49a1"
+    },
+    {
+      "name": "expired signed request rejected",
+      "status": 400,
+      "expectedStatus": 400,
+      "elapsedMs": 117.324791,
+      "contentType": "application/json",
+      "sizeBytes": 46,
+      "responseHash": "sha256:21004b507c5553b4506177581581427041b92441a8efd9efbe3d193f5ef06773"
+    },
+    {
+      "name": "signed RTC credentials issued",
+      "status": 200,
+      "expectedStatus": 200,
+      "elapsedMs": 99.78037499999994,
+      "contentType": "application/json",
+      "sizeBytes": 512,
+      "responseHash": "sha256:4b266e336df7d17796203506f84ea024a96c3c59aebf7918d5ad123f4908c9fb"
+    },
+    {
+      "name": "signed request replay rejected",
+      "status": 400,
+      "expectedStatus": 400,
+      "elapsedMs": 100.09020899999996,
+      "contentType": "application/json",
+      "sizeBytes": 36,
+      "responseHash": "sha256:546c0331995b67ce9144577724467357fd5a9e7522f0bbe4146144066b41dd2c"
+    },
+    {
+      "name": "tampered signed request rejected",
+      "status": 400,
+      "expectedStatus": 400,
+      "elapsedMs": 100.56345799999997,
+      "contentType": "application/json",
+      "sizeBytes": 45,
+      "responseHash": "sha256:c7d3e1c6b1b815c011f26be70087fcd63fc8d53d2d5973397d0283f5e38d0005"
+    },
+    {
+      "name": "fixed EIA source",
+      "status": 200,
+      "expectedStatus": 200,
+      "elapsedMs": 428.09787499999993,
+      "contentType": "application/json",
+      "sizeBytes": 7197,
+      "responseHash": "sha256:9d33dffca018c43d682012f617b7a2f91d0209e0b16e458e7ddebcef8c45ef88"
+    }
+  ],
+  "rtc": {
+    "configured": true,
+    "expiresAt": "2026-09-06T14:53:14.000Z",
+    "urls": [
+      "turn:turn.d4da.com:3478?transport=udp",
+      "turn:turn.d4da.com:3478?transport=tcp",
+      "turns:turn.d4da.com:443?transport=tcp"
+    ]
+  }
+}

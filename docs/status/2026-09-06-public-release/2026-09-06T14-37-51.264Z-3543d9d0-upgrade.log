@@ -1,0 +1,485 @@
+Get:1 file:/etc/apt/mirrors/debian.list Mirrorlist [30 B]
+Get:4 file:/etc/apt/mirrors/debian-security.list Mirrorlist [39 B]
+Hit:7 https://packages.cloud.google.com/apt google-compute-engine-bookworm-stable InRelease
+Hit:2 https://deb.debian.org/debian bookworm InRelease
+Hit:3 https://deb.debian.org/debian bookworm-updates InRelease
+Hit:8 https://packages.cloud.google.com/apt cloud-sdk-bookworm InRelease
+Hit:5 https://deb.debian.org/debian bookworm-backports InRelease
+Hit:6 https://deb.debian.org/debian-security bookworm-security InRelease
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+coturn is already the newest version (4.6.1-1).
+nodejs is already the newest version (18.20.4+dfsg-1~deb12u2).
+python3 is already the newest version (3.11.2-1+b1).
+certbot is already the newest version (2.1.0-4).
+curl is already the newest version (7.88.1-10+deb12u15).
+nftables is already the newest version (1.0.6-2+deb12u2).
+0 upgraded, 0 newly installed, 0 to remove and 2 not upgraded.
+Synchronizing state of coturn.service with SysV service script with /lib/systemd/systemd-sysv-install.
+Executing: /lib/systemd/systemd-sysv-install disable coturn
+Get:1 file:/etc/apt/mirrors/debian.list Mirrorlist [30 B]
+Get:5 file:/etc/apt/mirrors/debian-security.list Mirrorlist [39 B]
+Hit:7 https://packages.cloud.google.com/apt google-compute-engine-bookworm-stable InRelease
+Hit:2 https://deb.debian.org/debian bookworm InRelease
+Hit:3 https://deb.debian.org/debian bookworm-updates InRelease
+Hit:4 https://deb.debian.org/debian bookworm-backports InRelease
+Hit:8 https://packages.cloud.google.com/apt cloud-sdk-bookworm InRelease
+Hit:6 https://deb.debian.org/debian-security bookworm-security InRelease
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+build-essential is already the newest version (12.9).
+pkg-config is already the newest version (1.8.1-1).
+cmake is already the newest version (3.25.1-1).
+git is already the newest version (1:2.39.5-0+deb12u3).
+libssl-dev is already the newest version (3.0.20-1~deb12u2).
+libevent-dev is already the newest version (2.1.12-stable-8).
+libsqlite3-dev is already the newest version (3.40.1-2+deb12u2).
+The following additional packages will be installed:
+  libgmp-dev libgmpxx4ldbl libgnutls-openssl27 libgnutls28-dev libgnutlsxx30
+  libidn2-dev libmicrohttpd12 libp11-kit-dev libtasn1-6-dev libtasn1-doc
+  nettle-dev
+Suggested packages:
+  gmp-doc libgmp10-doc libmpfr-dev gnutls-bin gnutls-doc p11-kit-doc
+The following NEW packages will be installed:
+  libgmp-dev libgmpxx4ldbl libgnutls-openssl27 libgnutls28-dev libgnutlsxx30
+  libidn2-dev libmicrohttpd-dev libmicrohttpd12 libp11-kit-dev libtasn1-6-dev
+  libtasn1-doc nettle-dev
+0 upgraded, 12 newly installed, 0 to remove and 2 not upgraded.
+Need to get 5127 kB of archives.
+After this operation, 13.6 MB of additional disk space will be used.
+Get:1 file:/etc/apt/mirrors/debian.list Mirrorlist [30 B]
+Get:2 https://deb.debian.org/debian bookworm/main amd64 libgmpxx4ldbl amd64 2:6.2.1+dfsg1-1.1 [338 kB]
+Get:3 https://deb.debian.org/debian bookworm/main amd64 libgmp-dev amd64 2:6.2.1+dfsg1-1.1 [641 kB]
+Get:4 https://deb.debian.org/debian bookworm/main amd64 libgnutls-openssl27 amd64 3.7.9-2+deb12u7 [407 kB]
+Get:5 https://deb.debian.org/debian bookworm/main amd64 libgnutlsxx30 amd64 3.7.9-2+deb12u7 [14.4 kB]
+Get:6 https://deb.debian.org/debian bookworm/main amd64 libidn2-dev amd64 2.3.3-1+b1 [122 kB]
+Get:7 https://deb.debian.org/debian bookworm/main amd64 libp11-kit-dev amd64 0.24.1-2 [172 kB]
+Get:8 https://deb.debian.org/debian bookworm/main amd64 libtasn1-6-dev amd64 4.19.0-2+deb12u1 [98.0 kB]
+Get:9 https://deb.debian.org/debian bookworm/main amd64 nettle-dev amd64 3.8.1-2 [1239 kB]
+Get:10 https://deb.debian.org/debian bookworm/main amd64 libgnutls28-dev amd64 3.7.9-2+deb12u7 [1357 kB]
+Get:11 https://deb.debian.org/debian bookworm/main amd64 libmicrohttpd12 amd64 0.9.75-6 [119 kB]
+Get:12 https://deb.debian.org/debian bookworm/main amd64 libmicrohttpd-dev amd64 0.9.75-6 [291 kB]
+Get:13 https://deb.debian.org/debian bookworm/main amd64 libtasn1-doc all 4.19.0-2+deb12u1 [328 kB]
+Fetched 5127 kB in 0s (20.2 MB/s)
+Selecting previously unselected package libgmpxx4ldbl:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 73071 files and directories currently installed.)
+Preparing to unpack .../00-libgmpxx4ldbl_2%3a6.2.1+dfsg1-1.1_amd64.deb ...
+Unpacking libgmpxx4ldbl:amd64 (2:6.2.1+dfsg1-1.1) ...
+Selecting previously unselected package libgmp-dev:amd64.
+Preparing to unpack .../01-libgmp-dev_2%3a6.2.1+dfsg1-1.1_amd64.deb ...
+Unpacking libgmp-dev:amd64 (2:6.2.1+dfsg1-1.1) ...
+Selecting previously unselected package libgnutls-openssl27:amd64.
+Preparing to unpack .../02-libgnutls-openssl27_3.7.9-2+deb12u7_amd64.deb ...
+Unpacking libgnutls-openssl27:amd64 (3.7.9-2+deb12u7) ...
+Selecting previously unselected package libgnutlsxx30:amd64.
+Preparing to unpack .../03-libgnutlsxx30_3.7.9-2+deb12u7_amd64.deb ...
+Unpacking libgnutlsxx30:amd64 (3.7.9-2+deb12u7) ...
+Selecting previously unselected package libidn2-dev:amd64.
+Preparing to unpack .../04-libidn2-dev_2.3.3-1+b1_amd64.deb ...
+Unpacking libidn2-dev:amd64 (2.3.3-1+b1) ...
+Selecting previously unselected package libp11-kit-dev:amd64.
+Preparing to unpack .../05-libp11-kit-dev_0.24.1-2_amd64.deb ...
+Unpacking libp11-kit-dev:amd64 (0.24.1-2) ...
+Selecting previously unselected package libtasn1-6-dev:amd64.
+Preparing to unpack .../06-libtasn1-6-dev_4.19.0-2+deb12u1_amd64.deb ...
+Unpacking libtasn1-6-dev:amd64 (4.19.0-2+deb12u1) ...
+Selecting previously unselected package nettle-dev:amd64.
+Preparing to unpack .../07-nettle-dev_3.8.1-2_amd64.deb ...
+Unpacking nettle-dev:amd64 (3.8.1-2) ...
+Selecting previously unselected package libgnutls28-dev:amd64.
+Preparing to unpack .../08-libgnutls28-dev_3.7.9-2+deb12u7_amd64.deb ...
+Unpacking libgnutls28-dev:amd64 (3.7.9-2+deb12u7) ...
+Selecting previously unselected package libmicrohttpd12:amd64.
+Preparing to unpack .../09-libmicrohttpd12_0.9.75-6_amd64.deb ...
+Unpacking libmicrohttpd12:amd64 (0.9.75-6) ...
+Selecting previously unselected package libmicrohttpd-dev:amd64.
+Preparing to unpack .../10-libmicrohttpd-dev_0.9.75-6_amd64.deb ...
+Unpacking libmicrohttpd-dev:amd64 (0.9.75-6) ...
+Selecting previously unselected package libtasn1-doc.
+Preparing to unpack .../11-libtasn1-doc_4.19.0-2+deb12u1_all.deb ...
+Unpacking libtasn1-doc (4.19.0-2+deb12u1) ...
+Setting up libgnutls-openssl27:amd64 (3.7.9-2+deb12u7) ...
+Setting up libtasn1-doc (4.19.0-2+deb12u1) ...
+Setting up libmicrohttpd12:amd64 (0.9.75-6) ...
+Setting up libgmpxx4ldbl:amd64 (2:6.2.1+dfsg1-1.1) ...
+Setting up libgnutlsxx30:amd64 (3.7.9-2+deb12u7) ...
+Setting up libidn2-dev:amd64 (2.3.3-1+b1) ...
+Setting up libtasn1-6-dev:amd64 (4.19.0-2+deb12u1) ...
+Setting up libp11-kit-dev:amd64 (0.24.1-2) ...
+Setting up libgmp-dev:amd64 (2:6.2.1+dfsg1-1.1) ...
+Setting up nettle-dev:amd64 (3.8.1-2) ...
+Setting up libgnutls28-dev:amd64 (3.7.9-2+deb12u7) ...
+Setting up libmicrohttpd-dev:amd64 (0.9.75-6) ...
+Processing triggers for man-db (2.11.2-2) ...
+Processing triggers for libc-bin (2.36-9+deb12u14) ...
+/opt/d4da-turn/builds/4.17.2/source.tar.gz: OK
+install is /usr/bin/install
+pkill is /usr/bin/pkill
+sqlite3 is /usr/bin/sqlite3
+Use TMP dir /var/tmp
+Compiler: cc
+pkgconf is /usr/bin/pkgconf
+pkg-config: pkgconf
+Library option -lsocket cannot be used
+Library option -lwldap32 cannot be used
+Library option -lwldap64 cannot be used
+WARNING: trial compilation failed: src/client/ns_turn_ioaddr.c
+Ignore IP_RECVERR
+OpenSSL Crypto lib found.
+OpenSSL lib found.
+Libevent2 runtime found.
+Microhttpd lib found; using vendored Prometheus client.
+Systemd library not found. Building without systemd support.
+SQLite3 library found.
+PostgreSQL not found. Building without PostgreSQL support.
+./configure: 54: mysql_config: not found
+./configure: 55: mysql_config: not found
+MySQL not found. Building without MySQL support.
+MongoDB not found. Building without MongoDB support.
+Hiredis not found. Building without hiredis support.
+PREFIX=/opt/d4da-turn/coturn/4.17.2 LOCALSTATEDIR=/opt/d4da-turn/coturn/4.17.2/var OSLIBS= -lrt -lnsl -lresolv -lcrypto  -lssl  -levent_core -levent_extra -levent_openssl -levent_pthreads -levent  -lmicrohttpd  -latomic  -Wl,-rpath,/usr/local/lib DBLIBS= -lsqlite3   OSCFLAGS=-g  -Wall -Wno-deprecated-declarations -Wextra -Wformat-security -Wnested-externs -Wstrict-prototypes  -Wmissing-prototypes -Wpointer-arith -Wcast-qual  -D_GNU_SOURCE -DLIBEV_OK -DTURN_HAS_DAEMON    -I/usr/include/p11-kit-1  -Isrc/prometheus -DTURN_NO_SCTP      -DINSTALL_PREFIX=/opt/d4da-turn/coturn/4.17.2 -DTURNDB=/opt/d4da-turn/coturn/4.17.2/var/db/turndb  DBCFLAGS=   --prefix=/opt/d4da-turn/coturn/4.17.2
+Makefile created: success.
+mkdir -p build/obj
+mkdir -p build/obj
+cc  -g  -Wall -Wno-deprecated-declarations -Wextra -Wformat-security -Wnested-externs -Wstrict-prototypes  -Wmissing-prototypes -Wpointer-arith -Wcast-qual  -D_GNU_SOURCE -DLIBEV_OK -DTURN_HAS_DAEMON    -I/usr/include/p11-kit-1  -Isrc/prometheus -DTURN_NO_SCTP      -DINSTALL_PREFIX=/opt/d4da-turn/coturn/4.17.2 -DTURNDB=/opt/d4da-turn/coturn/4.17.2/var/db/turndb  -Isrc -Isrc/apps/common -Isrc/server -Isrc/client -Isrc/client++ -I/opt/d4da-turn/coturn/4.17.2/include/ -I/usr/local/include/ -c src/client/ns_turn_msg_addr.c -o build/obj/ns_turn_msg_addr.o
+cc  -g  -Wall -Wno-deprecated-declarations -Wextra -Wformat-security -Wnested-externs -Wstrict-prototypes  -Wmissing-prototypes -Wpointer-arith -Wcast-qual  -D_GNU_SOURCE -DLIBEV_OK -DTURN_HAS_DAEMON    -I/usr/include/p11-kit-1  -Isrc/prometheus -DTURN_NO_SCTP      -DINSTALL_PREFIX=/opt/d4da-turn/coturn/4.17.2 -DTURNDB=/opt/d4da-turn/coturn/4.17.2/var/db/turndb  -Isrc -Isrc/apps/common -Isrc/server -Isrc/client -Isrc/client++ -I/opt/d4da-turn/coturn/4.17.2/include/ -I/usr/local/include/ -c src/client/ns_turn_ioaddr.c -o build/obj/ns_turn_ioaddr.o
+mkdir -p build/obj
+cc  -g  -Wall -Wno-deprecated-declarations -Wextra -Wformat-security -Wnested-externs -Wstrict-prototypes  -Wmissing-prototypes -Wpointer-arith -Wcast-qual  -D_GNU_SOURCE -DLIBEV_OK -DTURN_HAS_DAEMON    -I/usr/include/p11-kit-1  -Isrc/prometheus -DTURN_NO_SCTP      -DINSTALL_PREFIX=/opt/d4da-turn/coturn/4.17.2 -DTURNDB=/opt/d4da-turn/coturn/4.17.2/var/db/turndb  -Isrc -Isrc/apps/common -Isrc/server -Isrc/client -Isrc/client++ -I/opt/d4da-turn/coturn/4.17.2/include/ -I/usr/local/include/ -c src/client/ns_turn_msg.c -o build/obj/ns_turn_msg.o
+mkdir -p lib
+ar -r lib/libturnclient.a build/obj/ns_turn_ioaddr.o build/obj/ns_turn_msg_addr.o build/obj/ns_turn_msg.o
+pwd
+pwd
+/opt/d4da-turn/builds/4.17.2/coturn-4.17.2
+mkdir -p bin
+/opt/d4da-turn/builds/4.17.2/coturn-4.17.2
+mkdir -p bin
+cc  -g  -Wall -Wno-deprecated-declarations -Wextra -Wformat-security -Wnested-externs -Wstrict-prototypes  -Wmissing-prototypes -Wpointer-arith -Wcast-qual  -D_GNU_SOURCE -DLIBEV_OK -DTURN_HAS_DAEMON    -I/usr/include/p11-kit-1  -Isrc/prometheus -DTURN_NO_SCTP      -DINSTALL_PREFIX=/opt/d4da-turn/coturn/4.17.2 -DTURNDB=/opt/d4da-turn/coturn/4.17.2/var/db/turndb  -Isrc -Isrc/apps/common -Isrc/server -Isrc/client -Isrc/client++ -I/opt/d4da-turn/coturn/4.17.2/include/ -I/usr/local/include/ src/apps/oauth/oauth.c src/apps/common/apputils.c src/apps/common/ns_turn_utils.c src/apps/common/stun_buffer.c -o bin/turnutils_oauth -Llib -lturnclient -Llib -lrt -lnsl -lresolv -lcrypto  -lssl  -levent_core -levent_extra -levent_openssl -levent_pthreads -levent  -lmicrohttpd  -latomic  -Wl,-rpath,/usr/local/lib
+cc  -g  -Wall -Wno-deprecated-declarations -Wextra -Wformat-security -Wnested-externs -Wstrict-prototypes  -Wmissing-prototypes -Wpointer-arith -Wcast-qual  -D_GNU_SOURCE -DLIBEV_OK -DTURN_HAS_DAEMON    -I/usr/include/p11-kit-1  -Isrc/prometheus -DTURN_NO_SCTP      -DINSTALL_PREFIX=/opt/d4da-turn/coturn/4.17.2 -DTURNDB=/opt/d4da-turn/coturn/4.17.2/var/db/turndb  -Isrc -Isrc/apps/common -Isrc/server -Isrc/client -Isrc/client++ -I/opt/d4da-turn/coturn/4.17.2/include/ -I/usr/local/include/ src/apps/natdiscovery/natdiscovery.c src/apps/common/apputils.c src/apps/common/ns_turn_utils.c src/apps/common/stun_buffer.c -o bin/turnutils_natdiscovery -Llib -lturnclient -Llib -lrt -lnsl -lresolv -lcrypto  -lssl  -levent_core -levent_extra -levent_openssl -levent_pthreads -levent  -lmicrohttpd  -latomic  -Wl,-rpath,/usr/local/lib
+pwd
+pwd
+/opt/d4da-turn/builds/4.17.2/coturn-4.17.2
+mkdir -p bin
+/opt/d4da-turn/builds/4.17.2/coturn-4.17.2
+mkdir -p bin
+cc  -g  -Wall -Wno-deprecated-declarations -Wextra -Wformat-security -Wnested-externs -Wstrict-prototypes  -Wmissing-prototypes -Wpointer-arith -Wcast-qual  -D_GNU_SOURCE -DLIBEV_OK -DTURN_HAS_DAEMON    -I/usr/include/p11-kit-1  -Isrc/prometheus -DTURN_NO_SCTP      -DINSTALL_PREFIX=/opt/d4da-turn/coturn/4.17.2 -DTURNDB=/opt/d4da-turn/coturn/4.17.2/var/db/turndb  -Isrc -Isrc/apps/common -Isrc/server -Isrc/client -Isrc/client++ -I/opt/d4da-turn/coturn/4.17.2/include/ -I/usr/local/include/ src/apps/stunclient/stunclient.c src/apps/common/apputils.c src/apps/common/ns_turn_utils.c src/apps/common/stun_buffer.c -o bin/turnutils_stunclient -Llib -lturnclient -Llib -lrt -lnsl -lresolv -lcrypto  -lssl  -levent_core -levent_extra -levent_openssl -levent_pthreads -levent  -lmicrohttpd  -latomic  -Wl,-rpath,/usr/local/lib
+cc  -g  -Wall -Wno-deprecated-declarations -Wextra -Wformat-security -Wnested-externs -Wstrict-prototypes  -Wmissing-prototypes -Wpointer-arith -Wcast-qual  -D_GNU_SOURCE -DLIBEV_OK -DTURN_HAS_DAEMON    -I/usr/include/p11-kit-1  -Isrc/prometheus -DTURN_NO_SCTP      -DINSTALL_PREFIX=/opt/d4da-turn/coturn/4.17.2 -DTURNDB=/opt/d4da-turn/coturn/4.17.2/var/db/turndb  -Isrc -Isrc/apps/common -Isrc/server -Isrc/client -Isrc/client++ -I/opt/d4da-turn/coturn/4.17.2/include/ -I/usr/local/include/ src/apps/rfc5769/rfc5769check.c src/apps/common/apputils.c src/apps/common/ns_turn_utils.c src/apps/common/stun_buffer.c -o bin/turnutils_rfc5769check -Llib -lturnclient -Llib -lrt -lnsl -lresolv -lcrypto  -lssl  -levent_core -levent_extra -levent_openssl -levent_pthreads -levent  -lmicrohttpd  -latomic  -Wl,-rpath,/usr/local/lib
+mkdir -p bin
+mkdir -p bin
+cc  -g  -Wall -Wno-deprecated-declarations -Wextra -Wformat-security -Wnested-externs -Wstrict-prototypes  -Wmissing-prototypes -Wpointer-arith -Wcast-qual  -D_GNU_SOURCE -DLIBEV_OK -DTURN_HAS_DAEMON    -I/usr/include/p11-kit-1  -Isrc/prometheus -DTURN_NO_SCTP      -DINSTALL_PREFIX=/opt/d4da-turn/coturn/4.17.2 -DTURNDB=/opt/d4da-turn/coturn/4.17.2/var/db/turndb  -Isrc -Isrc/apps/common -Isrc/server -Isrc/client -Isrc/client++ -I/opt/d4da-turn/coturn/4.17.2/include/ -I/usr/local/include/ src/apps/uclient/uclient.c src/apps/uclient/startuclient.c src/apps/uclient/mainuclient.c src/apps/common/apputils.c src/apps/common/ns_turn_utils.c src/apps/common/stun_buffer.c -o bin/turnutils_uclient -Llib -lturnclient -Llib -lrt -lnsl -lresolv -lcrypto  -lssl  -levent_core -levent_extra -levent_openssl -levent_pthreads -levent  -lmicrohttpd  -latomic  -Wl,-rpath,/usr/local/lib
+rm -rf bin/turnadmin
+cc  -g  -Wall -Wno-deprecated-declarations -Wextra -Wformat-security -Wnested-externs -Wstrict-prototypes  -Wmissing-prototypes -Wpointer-arith -Wcast-qual  -D_GNU_SOURCE -DLIBEV_OK -DTURN_HAS_DAEMON    -I/usr/include/p11-kit-1  -Isrc/prometheus -DTURN_NO_SCTP      -DINSTALL_PREFIX=/opt/d4da-turn/coturn/4.17.2 -DTURNDB=/opt/d4da-turn/coturn/4.17.2/var/db/turndb  -Isrc -Isrc/apps/common -Isrc/server -Isrc/client -Isrc/client++ -I/opt/d4da-turn/coturn/4.17.2/include/ -I/usr/local/include/ -DTURN_NO_PQ -DTURN_NO_MYSQL  -DTURN_NO_MONGO -DTURN_NO_HIREDIS  -DTURN_NO_SYSTEMD src/apps/relay/ns_ioalib_engine_impl.c src/apps/relay/mp_peer_table.c src/apps/relay/turn_ports.c src/apps/relay/http_server.c src/apps/relay/http_buffer.c src/apps/relay/acme.c -Ilib src/apps/relay/mainrelay.c src/apps/relay/netengine.c src/apps/relay/libtelnet.c src/apps/relay/turn_admin_server.c src/apps/relay/userdb.c src/apps/relay/tls_listener.c src/apps/relay/dtls_listener.c src/apps/relay/prom_server.c src/prometheus/prom.c src/apps/relay/hiredis_libevent2.c src/apps/relay/dbdrivers/dbdriver.c src/apps/relay/dbdrivers/dbd_sqlite.c src/apps/relay/dbdrivers/dbd_pgsql.c src/apps/relay/dbdrivers/dbd_mysql.c src/apps/relay/dbdrivers/dbd_mongo.c src/apps/relay/dbdrivers/dbd_redis.c src/apps/relay/dbdrivers/dbd_redis_conninfo.c src/apps/common/apputils.c src/apps/common/ns_turn_utils.c src/apps/common/stun_buffer.c src/client/ns_turn_ioaddr.c src/client/ns_turn_msg_addr.c src/client/ns_turn_msg.c src/server/ns_turn_allocation.c src/server/ns_turn_maps_rtcp.c src/server/ns_turn_maps.c src/server/ns_turn_server.c src/server/ns_turn_ratelimit.c -o bin/turnserver -lsqlite3   -lrt -lnsl -lresolv -lcrypto  -lssl  -levent_core -levent_extra -levent_openssl -levent_pthreads -levent  -lmicrohttpd  -latomic  -Wl,-rpath,/usr/local/lib
+mkdir -p bin
+cc  -g  -Wall -Wno-deprecated-declarations -Wextra -Wformat-security -Wnested-externs -Wstrict-prototypes  -Wmissing-prototypes -Wpointer-arith -Wcast-qual  -D_GNU_SOURCE -DLIBEV_OK -DTURN_HAS_DAEMON    -I/usr/include/p11-kit-1  -Isrc/prometheus -DTURN_NO_SCTP      -DINSTALL_PREFIX=/opt/d4da-turn/coturn/4.17.2 -DTURNDB=/opt/d4da-turn/coturn/4.17.2/var/db/turndb  -Isrc -Isrc/apps/common -Isrc/server -Isrc/client -Isrc/client++ -I/opt/d4da-turn/coturn/4.17.2/include/ -I/usr/local/include/ src/apps/peer/mainudpserver.c src/apps/peer/udpserver.c src/apps/common/apputils.c src/apps/common/ns_turn_utils.c src/apps/common/stun_buffer.c -o bin/turnutils_peer -Llib -lturnclient -Llib -lrt -lnsl -lresolv -lcrypto  -lssl  -levent_core -levent_extra -levent_openssl -levent_pthreads -levent  -lmicrohttpd  -latomic  -Wl,-rpath,/usr/local/lib  
+cd bin; ln -s turnserver turnadmin
+bin/turnutils_rfc5769check
+RFC 5769 message fingerprint test(0) result: success
+RFC 5769 simple request short-term credentials and integrity test result: success
+RFC 5769 NEGATIVE fingerprint test(0) result: success
+RFC 5769 message structure, long-term credentials and integrity test result: success
+RFC 5769 message encoding test result: success
+RFC 5769 NEGATIVE long-term credentials test result: success
+RFC 5769 message fingerprint test(1) result: success
+RFC 5769 IPv4 response short-term credentials and integrity test result: success
+RFC 5769 NEGATIVE fingerprint test(1) result: success
+RFC 5769 IPv4 encoding result: success
+RFC 5769 message fingerprint test(2) result: success
+RFC 5769 IPv6 response short-term credentials and integrity test result: success
+RFC 5769 NEGATIVE fingerprint test(2) result: success
+RFC 5769 IPv6 encoding result: success
+oauth token A128GCM:OK
+oauth token A256GCM:OK
+install -d build/unit-tests
+cd build/unit-tests && cmake -DBUILD_TESTING=ON /opt/d4da-turn/builds/4.17.2/coturn-4.17.2 && make check
+BUILD_VERSION:4.17.2;
+-- Could NOT find Libevent (missing: Libevent_DIR)
+COMMON_LIBS:OpenSSL::SSL;OpenSSL::Crypto;Threads::Threads;/usr/lib/x86_64-linux-gnu/libevent_core.so;/usr/lib/x86_64-linux-gnu/libevent_extra.so;/usr/lib/x86_64-linux-gnu/libevent_openssl.so;/usr/lib/x86_64-linux-gnu/libevent_pthreads.so;/usr/lib/x86_64-linux-gnu/libevent.so
+-- PostgreSQL not found, try -DPostgreSQL_DIR=<path> (missing: PostgreSQL_INCLUDE_DIR PostgreSQL_LIBRARY) 
+-- MySQL not found, try -DMySQL_DIR=<path> (missing: MySQL_INCLUDE_DIR MySQL_LIBRARY) 
+CMake Warning at src/apps/relay/CMakeLists.txt:123 (find_package):
+  By not providing "Findmongo.cmake" in CMAKE_MODULE_PATH this project has
+  asked CMake to find a package configuration file provided by "mongo", but
+  CMake did not find one.
+
+  Could not find a package configuration file provided by "mongo" with any of
+  the following names:
+
+    mongoConfig.cmake
+    mongo-config.cmake
+
+  Add the installation prefix of "mongo" to CMAKE_PREFIX_PATH or set
+  "mongo_DIR" to a directory containing one of the above files.  If "mongo"
+  provides a separate development package or SDK, be sure it has been
+  installed.
+
+
+-- Checking for module 'hiredis'
+--   Package 'hiredis', required by 'virtual:world', not found
+CMake Warning at src/apps/relay/CMakeLists.txt:149 (find_package):
+  By not providing "Findlibsystemd.cmake" in CMAKE_MODULE_PATH this project
+  has asked CMake to find a package configuration file provided by
+  "libsystemd", but CMake did not find one.
+
+  Could not find a package configuration file provided by "libsystemd" with
+  any of the following names:
+
+    libsystemdConfig.cmake
+    libsystemd-config.cmake
+
+  Add the installation prefix of "libsystemd" to CMAKE_PREFIX_PATH or set
+  "libsystemd_DIR" to a directory containing one of the above files.  If
+  "libsystemd" provides a separate development package or SDK, be sure it has
+  been installed.
+
+
+-- Found MicroHTTPD: /usr/lib/x86_64-linux-gnu/libmicrohttpd.so  
+turnserver_LIBS:SQLite::sqlite;/usr/lib/x86_64-linux-gnu/libmicrohttpd.so
+-- libpq headers not found; skipping test_pgsql_dbd
+-- MySQL headers not found; skipping test_mysql_dbd
+-- hiredis/libevent headers not found; skipping test_redis_format
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests
+make[1]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[2]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[3]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[  3%] Building C object _deps/unity-build/CMakeFiles/unity.dir/src/unity.c.o
+[  3%] Building C object src/apps/common/CMakeFiles/turncommon.dir/apputils.c.o
+[  5%] Building C object src/apps/common/CMakeFiles/turncommon.dir/ns_turn_utils.c.o
+[  7%] Linking C static library libunity.a
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[  7%] Built target unity
+[  9%] Building C object src/apps/common/CMakeFiles/turncommon.dir/stun_buffer.c.o
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 10%] Building C object tests/CMakeFiles/test_prometheus.dir/test_prometheus.c.o
+[ 12%] Linking C static library ../../../lib/libturncommon.a
+[ 14%] Building C object tests/CMakeFiles/test_prometheus.dir/__/src/prometheus/prom.c.o
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 14%] Built target turncommon
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 16%] Building C object src/client/CMakeFiles/turnclient.dir/ns_turn_ioaddr.c.o
+[ 18%] Linking C executable test_prometheus
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 18%] Built target test_prometheus
+[ 20%] Building C object src/client/CMakeFiles/turnclient.dir/ns_turn_msg_addr.c.o
+[ 21%] Building C object src/client/CMakeFiles/turnclient.dir/ns_turn_msg.c.o
+[ 23%] Linking C static library ../../lib/libturnclient.a
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 23%] Built target turnclient
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 27%] Building C object tests/CMakeFiles/test_stun_msg.dir/test_stun_msg.c.o
+[ 27%] Building C object tests/CMakeFiles/test_ioaddr.dir/test_ioaddr.c.o
+[ 29%] Linking C executable test_ioaddr
+[ 30%] Linking C executable test_stun_msg
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 30%] Built target test_ioaddr
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 32%] Building C object tests/CMakeFiles/test_stateless_nonce.dir/test_stateless_nonce.c.o
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 32%] Built target test_stun_msg
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 34%] Building C object tests/CMakeFiles/test_base64.dir/test_base64.c.o
+[ 36%] Linking C executable test_stateless_nonce
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 36%] Built target test_stateless_nonce
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 38%] Building C object tests/CMakeFiles/test_http_server.dir/test_http_server.c.o
+[ 40%] Linking C executable test_base64
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 40%] Built target test_base64
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 41%] Building C object tests/CMakeFiles/test_acme.dir/test_acme.c.o
+[ 43%] Building C object tests/CMakeFiles/test_http_server.dir/__/src/apps/relay/http_buffer.c.o
+[ 45%] Building C object tests/CMakeFiles/test_acme.dir/__/src/apps/relay/acme.c.o
+[ 47%] Linking C executable test_http_server
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 47%] Built target test_http_server
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 49%] Building C object tests/CMakeFiles/test_redis_conninfo.dir/test_redis_conninfo.c.o
+[ 50%] Linking C executable test_acme
+[ 52%] Building C object tests/CMakeFiles/test_redis_conninfo.dir/__/src/apps/relay/dbdrivers/dbd_redis_conninfo.c.o
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 52%] Built target test_acme
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 54%] Building C object tests/CMakeFiles/test_log_min_level.dir/test_log_min_level.c.o
+[ 56%] Linking C executable test_redis_conninfo
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 58%] Linking C executable test_log_min_level
+[ 58%] Built target test_redis_conninfo
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 60%] Building C object tests/CMakeFiles/test_ratelimit.dir/test_ratelimit.c.o
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 60%] Built target test_log_min_level
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 61%] Building C object tests/CMakeFiles/test_mp_peer_table.dir/test_mp_peer_table.c.o
+[ 63%] Building C object tests/CMakeFiles/test_ratelimit.dir/__/src/server/ns_turn_ratelimit.c.o
+[ 65%] Building C object tests/CMakeFiles/test_mp_peer_table.dir/__/src/apps/relay/mp_peer_table.c.o
+[ 67%] Linking C executable test_ratelimit
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 67%] Built target test_ratelimit
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 69%] Building C object tests/CMakeFiles/test_mp_peer_table.dir/__/src/server/ns_turn_maps.c.o
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 70%] Building C object tests/CMakeFiles/test_alt_server_list.dir/test_alt_server_list.c.o
+[ 72%] Linking C executable test_mp_peer_table
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 72%] Built target test_mp_peer_table
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 74%] Building C object tests/CMakeFiles/test_turn_server_send.dir/test_turn_server_send.c.o
+[ 76%] Building C object tests/CMakeFiles/test_alt_server_list.dir/test_alt_server_stubs.c.o
+[ 78%] Linking C executable test_alt_server_list
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 78%] Built target test_alt_server_list
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 80%] Building C object tests/CMakeFiles/test_turn_ports.dir/test_turn_ports.c.o
+[ 81%] Linking C executable test_turn_ports
+[ 83%] Building C object tests/CMakeFiles/test_turn_server_send.dir/test_turn_server_stubs.c.o
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 83%] Built target test_turn_ports
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 85%] Building C object tests/CMakeFiles/test_sqlite_dbd.dir/test_sqlite_dbd.c.o
+[ 87%] Building C object tests/CMakeFiles/test_turn_server_send.dir/__/src/server/ns_turn_allocation.c.o
+[ 89%] Building C object tests/CMakeFiles/test_turn_server_send.dir/__/src/server/ns_turn_maps.c.o
+[ 90%] Building C object tests/CMakeFiles/test_sqlite_dbd.dir/test_sqlite_support.c.o
+[ 92%] Building C object tests/CMakeFiles/test_turn_server_send.dir/__/src/server/ns_turn_maps_rtcp.c.o
+[ 94%] Building C object tests/CMakeFiles/test_turn_server_send.dir/__/src/server/ns_turn_ratelimit.c.o
+[ 96%] Building C object tests/CMakeFiles/test_sqlite_dbd.dir/__/src/apps/relay/dbdrivers/dbd_sqlite.c.o
+[ 98%] Linking C executable test_turn_server_send
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[ 98%] Built target test_turn_server_send
+[100%] Linking C executable test_sqlite_dbd
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[100%] Built target test_sqlite_dbd
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[4]: Entering directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+Test project /opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests
+      Start  1: test_ioaddr
+ 1/15 Test  #1: test_ioaddr ......................   Passed    0.06 sec
+      Start  2: test_stun_msg
+ 2/15 Test  #2: test_stun_msg ....................   Passed    0.01 sec
+      Start  3: test_stateless_nonce
+ 3/15 Test  #3: test_stateless_nonce .............   Passed    0.01 sec
+      Start  4: test_base64
+ 4/15 Test  #4: test_base64 ......................   Passed    0.00 sec
+      Start  5: test_http_server
+ 5/15 Test  #5: test_http_server .................   Passed    0.00 sec
+      Start  6: test_acme
+ 6/15 Test  #6: test_acme ........................   Passed    0.00 sec
+      Start  7: test_redis_conninfo
+ 7/15 Test  #7: test_redis_conninfo ..............   Passed    0.00 sec
+      Start  8: test_log_min_level
+ 8/15 Test  #8: test_log_min_level ...............   Passed    0.00 sec
+      Start  9: test_ratelimit
+ 9/15 Test  #9: test_ratelimit ...................   Passed    0.01 sec
+      Start 10: test_mp_peer_table
+10/15 Test #10: test_mp_peer_table ...............   Passed    0.00 sec
+      Start 11: test_alt_server_list
+11/15 Test #11: test_alt_server_list .............   Passed    0.01 sec
+      Start 12: test_turn_server_send
+12/15 Test #12: test_turn_server_send ............   Passed    0.01 sec
+      Start 13: test_turn_ports
+13/15 Test #13: test_turn_ports ..................   Passed    0.02 sec
+      Start 14: test_sqlite_dbd
+14/15 Test #14: test_sqlite_dbd ..................   Passed    0.32 sec
+      Start 15: test_prometheus
+15/15 Test #15: test_prometheus ..................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 15
+
+Total Test time (real) =   0.54 sec
+make[4]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+[100%] Built target check
+make[3]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[2]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+make[1]: Leaving directory '/opt/d4da-turn/builds/4.17.2/coturn-4.17.2/build/unit-tests'
+install -d /opt/d4da-turn/coturn/4.17.2
+install -d /opt/d4da-turn/coturn/4.17.2/bin
+install -d /opt/d4da-turn/coturn/4.17.2/var/db
+install -d /opt/d4da-turn/coturn/4.17.2/man/man1
+install -d /opt/d4da-turn/coturn/4.17.2/etc
+install -d /opt/d4da-turn/coturn/4.17.2/lib
+install -d /opt/d4da-turn/coturn/4.17.2/share/examples/turnserver
+install -d /opt/d4da-turn/coturn/4.17.2/share/doc/turnserver
+install -d /opt/d4da-turn/coturn/4.17.2/share/turnserver
+install -d /opt/d4da-turn/coturn/4.17.2/include/turn
+install -p bin/turnserver /opt/d4da-turn/coturn/4.17.2/bin
+install -p bin/turnadmin /opt/d4da-turn/coturn/4.17.2/bin
+install -p bin/turnutils_uclient /opt/d4da-turn/coturn/4.17.2/bin
+install -p bin/turnutils_peer /opt/d4da-turn/coturn/4.17.2/bin
+install -p bin/turnutils_stunclient /opt/d4da-turn/coturn/4.17.2/bin
+install -p bin/turnutils_oauth /opt/d4da-turn/coturn/4.17.2/bin
+install -p bin/turnutils_natdiscovery /opt/d4da-turn/coturn/4.17.2/bin
+install -p -m 0644 man/man1/turnserver.1 /opt/d4da-turn/coturn/4.17.2/man/man1/
+install -p -m 0644 man/man1/turnadmin.1 /opt/d4da-turn/coturn/4.17.2/man/man1/
+install -p -m 0644 man/man1/turnutils.1 /opt/d4da-turn/coturn/4.17.2/man/man1/
+install -p -m 0644 man/man1/turnutils_uclient.1 /opt/d4da-turn/coturn/4.17.2/man/man1/
+install -p -m 0644 man/man1/turnutils_stunclient.1 /opt/d4da-turn/coturn/4.17.2/man/man1/
+install -p -m 0644 man/man1/turnutils_oauth.1 /opt/d4da-turn/coturn/4.17.2/man/man1/
+install -p -m 0644 man/man1/turnutils_natdiscovery.1 /opt/d4da-turn/coturn/4.17.2/man/man1/
+install -p -m 0644 man/man1/turnutils_peer.1 /opt/d4da-turn/coturn/4.17.2/man/man1/
+install -p -m 0644 man/man1/coturn.1 /opt/d4da-turn/coturn/4.17.2/man/man1/
+install -p lib/libturnclient.a /opt/d4da-turn/coturn/4.17.2/lib
+install -p -m 0644 LICENSE /opt/d4da-turn/coturn/4.17.2/share/doc/turnserver
+install -p -m 0644 README.turnserver /opt/d4da-turn/coturn/4.17.2/share/doc/turnserver
+install -p -m 0644 README.turnadmin /opt/d4da-turn/coturn/4.17.2/share/doc/turnserver
+install -p -m 0644 README.turnutils /opt/d4da-turn/coturn/4.17.2/share/doc/turnserver
+install -p -m 0644 INSTALL /opt/d4da-turn/coturn/4.17.2/share/doc/turnserver
+install -p -m 0644 postinstall.txt /opt/d4da-turn/coturn/4.17.2/share/doc/turnserver
+install -p -m 0644 turndb/schema.sql /opt/d4da-turn/coturn/4.17.2/share/turnserver
+install -p -m 0644 turndb/schema.mongo.sh /opt/d4da-turn/coturn/4.17.2/share/turnserver
+install -p -m 0644 turndb/testredisdbsetup.sh /opt/d4da-turn/coturn/4.17.2/share/turnserver
+install -p -m 0644 turndb/testmongosetup.sh /opt/d4da-turn/coturn/4.17.2/share/turnserver
+install -p -m 0644 turndb/testsqldbsetup.sql /opt/d4da-turn/coturn/4.17.2/share/turnserver
+install -p -m 0644 turndb/schema.userdb.redis /opt/d4da-turn/coturn/4.17.2/share/turnserver
+install -p -m 0644 turndb/schema.stats.redis /opt/d4da-turn/coturn/4.17.2/share/turnserver
+if [ -f sqlite/turndb ] ; then install -p -m 0644 sqlite/turndb /opt/d4da-turn/coturn/4.17.2/var/db/turndb; fi
+install -p -m 0644 examples/etc/turnserver.conf /opt/d4da-turn/coturn/4.17.2/etc/turnserver.conf.default
+cp -rpf examples/etc /opt/d4da-turn/coturn/4.17.2/share/examples/turnserver
+cp -rpf examples/scripts /opt/d4da-turn/coturn/4.17.2/share/examples/turnserver
+rm -rf /opt/d4da-turn/coturn/4.17.2/share/examples/turnserver/scripts/rfc5769.sh
+cp -rpf include/turn/client /opt/d4da-turn/coturn/4.17.2/include/turn
+install -p -m 0644 include/turn/ns_turn_defs.h /opt/d4da-turn/coturn/4.17.2/include/turn
+cat /opt/d4da-turn/coturn/4.17.2/share/doc/turnserver/postinstall.txt
+See docs folder or go to https://github.com/coturn/coturn/docs/PostInstall.md{"version": "4.17.2", "sourceSha256": "645a1beaeeba2684139d9b342d30320ac57a415577b6356dad9df20025cf5315", "binarySha256": "b0819dee070f8fe063f90cbae48c2448254ed2e80e46850c03dae2426f195df3", "installedAt": "2026-09-06T14:38:29.548862+00:00", "architecture": "x86_64", "compiler": "cc (Debian 12.2.0-14+deb12u1) 12.2.0\nCopyright (C) 2022 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n", "libraries": "\tlinux-vdso.so.1 (0x00007ffe7d7c2000)\n\tlibsqlite3.so.0 => /lib/x86_64-linux-gnu/libsqlite3.so.0 (0x00007fcc43b3e000)\n\tlibcrypto.so.3 => /lib/x86_64-linux-gnu/libcrypto.so.3 (0x00007fcc43600000)\n\tlibssl.so.3 => /lib/x86_64-linux-gnu/libssl.so.3 (0x00007fcc43a95000)\n\tlibevent_core-2.1.so.7 => /lib/x86_64-linux-gnu/libevent_core-2.1.so.7 (0x00007fcc435ca000)\n\tlibevent_extra-2.1.so.7 => /lib/x86_64-linux-gnu/libevent_extra-2.1.so.7 (0x00007fcc435a5000)\n\tlibevent_openssl-2.1.so.7 => /lib/x86_64-linux-gnu/libevent_openssl-2.1.so.7 (0x00007fcc43a8b000)\n\tlibevent_pthreads-2.1.so.7 => /lib/x86_64-linux-gnu/libevent_pthreads-2.1.so.7 (0x00007fcc435a0000)\n\tlibmicrohttpd.so.12 => /lib/x86_64-linux-gnu/libmicrohttpd.so.12 (0x00007fcc43577000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007fcc43395000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007fcc432b5000)\n\tlibgnutls.so.30 => /lib/x86_64-linux-gnu/libgnutls.so.30 (0x00007fcc43000000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007fcc43d7a000)\n\tlibp11-kit.so.0 => /lib/x86_64-linux-gnu/libp11-kit.so.0 (0x00007fcc42ecc000)\n\tlibidn2.so.0 => /lib/x86_64-linux-gnu/libidn2.so.0 (0x00007fcc43284000)\n\tlibunistring.so.2 => /lib/x86_64-linux-gnu/libunistring.so.2 (0x00007fcc42d16000)\n\tlibtasn1.so.6 => /lib/x86_64-linux-gnu/libtasn1.so.6 (0x00007fcc4326f000)\n\tlibnettle.so.8 => /lib/x86_64-linux-gnu/libnettle.so.8 (0x00007fcc43221000)\n\tlibhogweed.so.6 => /lib/x86_64-linux-gnu/libhogweed.so.6 (0x00007fcc42ccd000)\n\tlibgmp.so.10 => /lib/x86_64-linux-gnu/libgmp.so.10 (0x00007fcc42c4c000)\n\tlibffi.so.8 => /lib/x86_64-linux-gnu/libffi.so.8 (0x00007fcc42c40000)\n", "unityCommit": "860062d51b2e8a75d150337b63ca2a472840d13c", "checks": ["make check", "make -j2 unit-tests"]}

@@ -1,0 +1,11 @@
+{
+  "downloadedAt": "2026-09-06T14:10:18.613Z",
+  "url": "https://github.com/coturn/coturn/archive/refs/tags/4.17.2.tar.gz",
+  "version": "4.17.2",
+  "sizeBytes": 812942,
+  "sha256": "645a1beaeeba2684139d9b342d30320ac57a415577b6356dad9df20025cf5315",
+  "installedVersion": "4.6.1-1",
+  "reason": "CVE-2026-73215 permits authenticated EVEN-PORT requests to leak relay ports on versions before 4.17.0; current users can obtain short-lived credentials",
+  "advisory": "https://github.com/coturn/coturn/security/advisories/GHSA-847g-qmc6-6m4r",
+  "debian": "https://security-tracker.debian.org/tracker/CVE-2026-73215"
+}

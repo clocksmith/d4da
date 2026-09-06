@@ -66,11 +66,17 @@ configuration on exit. Required server environment:
 | `D4DA_TURN_PORT`, `D4DA_TURN_TLS_PORT` | Defaults: UDP/TCP 3478 and TLS/TCP 443 |
 | `D4DA_TURN_MIN_PORT`, `D4DA_TURN_MAX_PORT` | Default relay allocation range: 49160–49359 |
 | `D4DA_TURN_ALLOW_SELF_RELAY` | Optional `1` for the exact NATed IPv4 relay address, only with a host firewall restricting that exception to UDP allocation ports |
+| `D4DA_TURNSERVER` | Explicit coturn executable; the dedicated VM selects `/opt/d4da-turn/coturn/4.17.2/bin/turnserver` |
 
 The launcher validates certificate hostname, lifetime and key match. Its default
-quotas are eight allocations per TURN username, 128 total, 10,000,000 bytes/second
+quotas are eight allocations per TURN username, 128 total, 1,000,000 bytes/second
 per session and 50,000,000 bytes/second overall. Optional quota settings are in
-`scripts/run-room-turn.mjs`. It denies private/loopback peer address ranges and
+`scripts/run-room-turn.mjs`. Coturn reserves `max-bps` from `bps-capacity` per
+allocation; these bandwidth settings therefore admit 50 concurrent full-bandwidth
+allocations, even though the separate allocation-count ceiling is 128. Multiple
+interfaces, transports and overlapping ICE generations consume allocations.
+Retain quota error 486 and retry behavior; the count ceiling is not demonstrated
+room capacity. It denies private/loopback peer address ranges and
 multicast; it does not enable the local harness's loopback test exception. The
 supervisor/operator owns certificate renewal, process restart, firewall rules,
 public DNS, secrets and bandwidth spending. A certificate passing the local
@@ -86,10 +92,30 @@ For an intentional launcher/startup update, use the same repository files:
 
 ~~~sh
 gcloud compute instances add-metadata d4da-turn --project=binesc --zone=us-central1-a \
-  --metadata-from-file=startup-script=scripts/room-turn-startup.sh,d4da-turn-launcher=scripts/run-room-turn.mjs
+  --metadata-from-file=startup-script=scripts/room-turn-startup.sh,d4da-turn-launcher=scripts/run-room-turn.mjs,d4da-turn-installer=scripts/install-room-turn.sh
 gcloud compute ssh d4da-turn --project=binesc --zone=us-central1-a --tunnel-through-iap \
-  --command='sudo google_metadata_script_runner startup'
+  --command='sudo bash -c "curl --fail --silent --show-error -H \"Metadata-Flavor: Google\" http://metadata.google.internal/computeMetadata/v1/instance/attributes/startup-script -o /opt/d4da-turn/startup.sh && bash /opt/d4da-turn/startup.sh"'
 ~~~
+
+Direct execution propagates startup failures. The metadata runner returned zero
+for a retained failed build, so its exit code alone must not establish an upgrade.
+The installer verifies the pinned upstream archive, runs `make check` and the
+upstream unit tests, installs to a versioned prefix, and records source/binary
+hashes, compiler, libraries and the fetched test dependency commit. Verify the
+running process executable against that receipt after startup; installation alone
+does not establish which binary systemd runs. Its private temporary configuration
+is visible to a root inspection through `/proc/<coturn-pid>/root/tmp/`, because
+the unit enables `PrivateTmp`. Never retain its shared-secret line.
+
+The dedicated relay now runs 4.17.2. Debian 12's retained 4.6.1 package supplies
+the Unix identity but is not the selected executable. The versioned upstream
+installation addresses [CVE-2026-73215](https://security-tracker.debian.org/tracker/CVE-2026-73215);
+the original vulnerable deployment and failed upgrade attempt remain evidence.
+The earlier 10,000,000-byte session allowance admitted only five allocations and
+exhausted a later public TCP attempt. Reducing that allowance preserves the
+50,000,000-byte aggregate ceiling and allocation-count limits while trading peak
+per-session speed for connection headroom. This is distinct from the patched
+port-exhaustion defect; the TCP failure remains retained.
 
 The startup script obtains the pinned secret through the VM identity, waits for
 DNS to match its reserved address, obtains a publicly trusted certificate, and
@@ -172,6 +198,18 @@ rejections. `npm run qualify:rooms:credentials -- --tls` allocates, waits for th
 real credential expiry, requires rejection, then allocates with fresh credentials.
 `--allocation-only` is a narrower diagnostic and makes no expiry or application
 transfer claim. All attempts, including failures, receive separate receipts.
+
+`--all-transports` leaves the issued application RTC configuration unchanged and
+records the selected relay protocol. `--restart-public-relay` is an explicit
+operator fault-injection option restricted to `https://data.d4da.com` with
+recovery enabled. It stops the dedicated relay, waits for native ICE failure,
+starts it, and requires automatic room recovery and later accepted updates.
+It requires the operator's existing IAP/cloud authority and affects every relay
+user. A remote systemd watchdog restores service after 180 seconds if the harness
+disappears; normal completion and failure cleanup restore it sooner. The report
+retains the actual stop/start commands and distinguishes this case from ordinary
+browser reconnect. Run transport qualifications serially to avoid adding
+unrelated allocations to the measured episode.
 
 ### `d4da-21169`
 

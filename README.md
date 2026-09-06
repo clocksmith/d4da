@@ -21,9 +21,13 @@ and retain original signed results, comparisons and explicit outcome reviews.
 The connected browser checks cover origin-disabled recovery, later source
 updates, peer execution and rejection of corrupt contributions. They use browser
 contexts on one Mac. Typed forecast streams, conditional scenarios and bounded
-subscriptions now execute through the room controls. Automatic signed signaling,
-expiring TURN credentials and ICE recovery have local UDP/TCP relay checks;
-public relay deployment and independent networks remain separate requirements.
+subscriptions now execute through the room controls. The application is deployed
+at [data.d4da.com](https://data.d4da.com), with public signed signaling, bounded
+EIA retrieval and the dedicated `turn.d4da.com` relay. Public UDP, TCP and TLS
+episodes pass on the captured release, including Pack recovery, reconnect and
+preserved updates. A separate controlled public relay outage recovers automatically.
+These are two browser contexts on one Mac; physical phones and independently
+operated networks remain unqualified.
 Independent operators, forecast skill and improved decisions from history remain
 unproved. [STATUS](docs/STATUS.md) retains passing checks, earlier
 failures, cost comparisons and the exact limits of each result.
@@ -89,6 +93,15 @@ with a mobile viewport after `npx playwright install webkit`. The default Chrome
 episode reconstructs the real Pack through a forced relay, restarts that relay
 and resumes a frozen page. Ephemeral test secrets and TLS keys are removed after
 the episode. Physical phones and public networks require their own evidence.
+
+Use `npm run qualify:rooms:network -- --origin=https://data.d4da.com` to exercise
+the deployed room over public TURN/UDP. Add `--tcp` or `--tls` to require that
+transport, or `--all-transports` to keep the issued server list unchanged.
+`--interrupt-transfer` checks cancellation and persisted Pack resume.
+The [hosting procedure](docs/hosting-surfaces.md#room-service-and-turn-deployment)
+documents build pinning, real credential-expiry checks, and the explicit operator
+option for a controlled public relay outage. Ordinary public checks do not restart
+the relay. Every attempt retains its build identity and failures.
 
 The custody fault harness imports source modules from a dev server on port 5184:
 `npm run qualify:rooms:peers -- <complete-room-export.json>`. It retains corrupted

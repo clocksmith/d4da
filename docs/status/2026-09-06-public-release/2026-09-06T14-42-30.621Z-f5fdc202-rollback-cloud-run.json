@@ -1,0 +1,155 @@
+{
+  "apiVersion": "serving.knative.dev/v1",
+  "kind": "Service",
+  "metadata": {
+    "annotations": {
+      "run.googleapis.com/build-base-image": "us-central1-docker.pkg.dev/serverless-runtimes/google-24/run/universal:public-image-next",
+      "run.googleapis.com/build-enable-automatic-updates": "false",
+      "run.googleapis.com/build-id": "b3a4c478-f239-4b55-a069-5a1d615d20ef",
+      "run.googleapis.com/build-image-uri": "us-central1-docker.pkg.dev/binesc/cloud-run-source-deploy/d4da-room-source",
+      "run.googleapis.com/build-name": "projects/240347047289/locations/us-central1/builds/b3a4c478-f239-4b55-a069-5a1d615d20ef",
+      "run.googleapis.com/build-source-location": "gs://run-sources-binesc-us-central1/services/d4da-room-source/1788703133.387519-47ddcff698b44fcca134a0b8128666a8.zip#1788703133536757",
+      "run.googleapis.com/client-name": "gcloud",
+      "run.googleapis.com/client-version": "566.0.0",
+      "run.googleapis.com/ingress": "all",
+      "run.googleapis.com/ingress-status": "all",
+      "run.googleapis.com/invoker-iam-disabled": "true",
+      "run.googleapis.com/maxScale": "1",
+      "run.googleapis.com/minScale": "1",
+      "run.googleapis.com/operation-id": "a9d348b8-cead-4231-855e-62877d272fca",
+      "run.googleapis.com/urls": "[\"https://d4da-room-source-240347047289.us-central1.run.app\",\"https://d4da-room-source-tinaejptsa-uc.a.run.app\"]"
+    },
+    "creationTimestamp": "2026-09-06T01:13:03.453589Z",
+    "generation": 7,
+    "labels": {
+      "cloud.googleapis.com/location": "us-central1"
+    },
+    "name": "d4da-room-source",
+    "namespace": "240347047289",
+    "resourceVersion": "AAZa0OnBZGs",
+    "selfLink": "/apis/serving.knative.dev/v1/namespaces/240347047289/services/d4da-room-source",
+    "uid": "8591d34a-d8bf-44db-a36a-d310a23e0833"
+  },
+  "spec": {
+    "template": {
+      "metadata": {
+        "annotations": {
+          "autoscaling.knative.dev/maxScale": "1",
+          "run.googleapis.com/client-name": "gcloud",
+          "run.googleapis.com/client-version": "566.0.0",
+          "run.googleapis.com/startup-cpu-boost": "true"
+        },
+        "labels": {
+          "client.knative.dev/nonce": "rsmgzffcip",
+          "run.googleapis.com/startupProbeType": "Default"
+        }
+      },
+      "spec": {
+        "containerConcurrency": 20,
+        "containers": [
+          {
+            "env": [
+              {
+                "name": "D4DA_TURN_HOST",
+                "value": "turn.d4da.com"
+              },
+              {
+                "name": "D4DA_TURN_URLS",
+                "value": "turn:turn.d4da.com:3478?transport=udp,turn:turn.d4da.com:3478?transport=tcp,turns:turn.d4da.com:443?transport=tcp"
+              },
+              {
+                "name": "D4DA_TURN_SHARED_SECRET",
+                "valueFrom": {
+                  "secretKeyRef": {
+                    "key": "1",
+                    "name": "d4da-turn-shared-secret"
+                  }
+                }
+              }
+            ],
+            "image": "us-central1-docker.pkg.dev/binesc/cloud-run-source-deploy/d4da-room-source@sha256:9d3465cbb87dbd02dd67457a4e91483bdcccbfc9e06f95abb087a781bf2d34b9",
+            "ports": [
+              {
+                "containerPort": 8080,
+                "name": "http1"
+              }
+            ],
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "memory": "256Mi"
+              }
+            },
+            "startupProbe": {
+              "failureThreshold": 1,
+              "periodSeconds": 240,
+              "tcpSocket": {
+                "port": 8080
+              },
+              "timeoutSeconds": 240
+            }
+          }
+        ],
+        "serviceAccountName": "d4da-room-source@binesc.iam.gserviceaccount.com",
+        "timeoutSeconds": 20
+      }
+    },
+    "traffic": [
+      {
+        "latestRevision": true,
+        "percent": 100
+      },
+      {
+        "revisionName": "d4da-room-source-00002-dqn",
+        "tag": "fh-931f92f15177213d"
+      },
+      {
+        "revisionName": "d4da-room-source-00003-dtc",
+        "tag": "fh-620317db4155ff08"
+      }
+    ]
+  },
+  "status": {
+    "address": {
+      "url": "https://d4da-room-source-tinaejptsa-uc.a.run.app"
+    },
+    "conditions": [
+      {
+        "lastTransitionTime": "2026-09-06T13:59:41.726827Z",
+        "status": "True",
+        "type": "Ready"
+      },
+      {
+        "lastTransitionTime": "2026-09-06T13:59:33.319446Z",
+        "status": "True",
+        "type": "ConfigurationsReady"
+      },
+      {
+        "lastTransitionTime": "2026-09-06T13:59:41.674486Z",
+        "status": "True",
+        "type": "RoutesReady"
+      }
+    ],
+    "latestCreatedRevisionName": "d4da-room-source-00004-fmt",
+    "latestReadyRevisionName": "d4da-room-source-00004-fmt",
+    "observedGeneration": 7,
+    "traffic": [
+      {
+        "revisionName": "d4da-room-source-00002-dqn",
+        "tag": "fh-931f92f15177213d",
+        "url": "https://fh-931f92f15177213d---d4da-room-source-tinaejptsa-uc.a.run.app"
+      },
+      {
+        "revisionName": "d4da-room-source-00003-dtc",
+        "tag": "fh-620317db4155ff08",
+        "url": "https://fh-620317db4155ff08---d4da-room-source-tinaejptsa-uc.a.run.app"
+      },
+      {
+        "latestRevision": true,
+        "percent": 100,
+        "revisionName": "d4da-room-source-00004-fmt"
+      }
+    ],
+    "url": "https://d4da-room-source-tinaejptsa-uc.a.run.app"
+  }
+}

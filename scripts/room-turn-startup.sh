@@ -11,6 +11,11 @@ curl --fail --silent --show-error -H 'Metadata-Flavor: Google' \
   http://metadata.google.internal/computeMetadata/v1/instance/attributes/d4da-turn-launcher \
   -o /opt/d4da-turn/run-room-turn.mjs
 chmod 644 /opt/d4da-turn/run-room-turn.mjs
+curl --fail --silent --show-error -H 'Metadata-Flavor: Google' \
+  http://metadata.google.internal/computeMetadata/v1/instance/attributes/d4da-turn-installer \
+  -o /opt/d4da-turn/install-room-turn.sh
+chmod 750 /opt/d4da-turn/install-room-turn.sh
+/opt/d4da-turn/install-room-turn.sh
 
 # Fetch only the pinned secret with this VM's dedicated service identity.
 # Secret bytes never appear in metadata, process arguments or command output.
@@ -34,7 +39,8 @@ values = {'D4DA_TURN_HOST': host, 'D4DA_TURN_SHARED_SECRET': secret,
     'D4DA_TURN_RELAY_IP': metadata('instance/network-interfaces/0/ip'),
     'D4DA_TURN_PUBLIC_IP': metadata('instance/network-interfaces/0/access-configs/0/external-ip'),
     'D4DA_TURN_CERT_FILE': '/etc/d4da-turn/tls/fullchain.pem', 'D4DA_TURN_KEY_FILE': '/etc/d4da-turn/tls/privkey.pem',
-    'D4DA_TURN_ALLOW_SELF_RELAY': '1'}
+    'D4DA_TURN_ALLOW_SELF_RELAY': '1',
+    'D4DA_TURNSERVER': '/opt/d4da-turn/coturn/4.17.2/bin/turnserver'}
 relay_ip = str(ipaddress.IPv4Address(values['D4DA_TURN_RELAY_IP']))
 relay_uid = pwd.getpwnam('turnserver').pw_uid
 # Limit the exact-address coturn exception to this host's UDP allocation ports.

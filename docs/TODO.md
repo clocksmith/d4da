@@ -109,9 +109,13 @@ Owned deltas:
   Public-data sharing is qualified first; private sharing requires its own
   reviewed encryption/key lifecycle before enablement.
   Selected ICE statistics, expiring TURN credentials, signed automatic signaling
-  and reconnect are implemented. Actual local TURN/UDP and TURN/TCP transfers,
-  relay restart and Chrome freeze/resume pass. WebKit has a narrower room-transfer
-  check. Public NAT, physical phones and independent operators remain unqualified.
+  and reconnect are implemented. The captured public deployment passes serial
+  TURN/UDP, TCP and TLS Pack transfers, simultaneous reconnect and Chrome
+  freeze/resume. An explicit public relay outage also recovers automatically.
+  Exact source/build/service/relay records, the coturn upgrade and quota failures
+  are retained in STATUS. WebKit has a narrower local room-transfer check.
+  These checks use one Mac/operator; broader NATs, physical phones and independent
+  operators remain unqualified.
 - [x] Extend the artifact contract to permitted model bytes only when the model
   package, rights, and execution interface are qualified.
 

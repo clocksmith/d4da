@@ -296,7 +296,7 @@ export class MeshSignaling {
       await pc.setLocalDescription(await pc.createOffer());
       await this.waitForIceGathering(pc);
       return pc.localDescription!.toJSON();
-    } catch (error) { pc.close(); this.pendingConnections.delete(to); throw error; }
+    } catch (error) { this.disconnectPeer(to, pc); throw error; }
   }
 
   async acceptDirectOffer(from: PeerId, offer: RTCSessionDescriptionInit, restart = false): Promise<RTCSessionDescriptionInit> {
@@ -315,7 +315,7 @@ export class MeshSignaling {
       await pc.setLocalDescription(await pc.createAnswer());
       await this.waitForIceGathering(pc);
       return pc.localDescription!.toJSON();
-    } catch (error) { if (!existing) this.disconnectPeer(from, pc); throw error; }
+    } catch (error) { this.disconnectPeer(from, pc); throw error; }
   }
 
   async restartDirectOffer(to: PeerId): Promise<RTCSessionDescriptionInit> {
@@ -323,10 +323,12 @@ export class MeshSignaling {
     if (!pc || pc.signalingState === 'closed') return this.createDirectOffer(to);
     if (pc.signalingState !== 'stable') throw new Error('Connection negotiation is already pending');
     pc.setConfiguration(await this.rtcConfigProvider(true));
-    await pc.setLocalDescription(await pc.createOffer({ iceRestart: true }));
-    this.pendingConnections.set(to, pc); this.armConnectionTimeout(to, pc);
-    await this.waitForIceGathering(pc);
-    return pc.localDescription!.toJSON();
+    try {
+      await pc.setLocalDescription(await pc.createOffer({ iceRestart: true }));
+      this.pendingConnections.set(to, pc); this.armConnectionTimeout(to, pc);
+      await this.waitForIceGathering(pc);
+      return pc.localDescription!.toJSON();
+    } catch (error) { this.disconnectPeer(to, pc); throw error; }
   }
 
   async acceptDirectAnswer(from: PeerId, answer: RTCSessionDescriptionInit): Promise<void> {
@@ -938,8 +940,11 @@ export class MeshSignaling {
   }
 
   private waitForIceGathering(pc: RTCPeerConnection, timeout = 10000): Promise<void> {
-    return new Promise((resolve) => {
-      if (pc.iceGatheringState === 'complete') {
+    return new Promise((resolve, reject) => {
+      const hasCandidates = () => /^a=candidate:/m.test(pc.localDescription?.sdp ?? '');
+      // A restart can retain the previous generation's "complete" state until
+      // the browser begins gathering for the newly installed, empty SDP.
+      if (pc.iceGatheringState === 'complete' && hasCandidates()) {
         resolve();
         return;
       }
@@ -949,7 +954,8 @@ export class MeshSignaling {
         if (!resolved) {
           resolved = true;
           pc.removeEventListener('icegatheringstatechange', handler);
-          resolve();
+          if (hasCandidates()) resolve();
+          else reject(new Error('ICE gathering produced no candidates; check relay availability and allocation limits'));
         }
       }, timeout);
 
@@ -958,7 +964,8 @@ export class MeshSignaling {
           resolved = true;
           clearTimeout(timer);
           pc.removeEventListener('icegatheringstatechange', handler);
-          resolve();
+          if (hasCandidates()) resolve();
+          else reject(new Error('ICE gathering produced no candidates; check relay availability and allocation limits'));
         }
       };
 
