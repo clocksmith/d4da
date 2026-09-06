@@ -65,6 +65,7 @@ configuration on exit. Required server environment:
 | `D4DA_TURN_LISTENING_IP`, `D4DA_TURN_RELAY_IP`, `D4DA_TURN_PUBLIC_IP` | Optional explicit address mapping for the actual host |
 | `D4DA_TURN_PORT`, `D4DA_TURN_TLS_PORT` | Defaults: UDP/TCP 3478 and TLS/TCP 443 |
 | `D4DA_TURN_MIN_PORT`, `D4DA_TURN_MAX_PORT` | Default relay allocation range: 49160–49359 |
+| `D4DA_TURN_ALLOW_SELF_RELAY` | Optional `1` for the exact NATed IPv4 relay address, only with a host firewall restricting that exception to UDP allocation ports |
 
 The launcher validates certificate hostname, lifetime and key match. Its default
 quotas are eight allocations per TURN username, 128 total, 10,000,000 bytes/second
@@ -74,6 +75,40 @@ multicast; it does not enable the local harness's loopback test exception. The
 supervisor/operator owns certificate renewal, process restart, firewall rules,
 public DNS, secrets and bandwidth spending. A certificate passing the local
 launcher is not proof that browsers trust its public chain.
+
+The dedicated deployment is `d4da-turn` in `binesc`, zone `us-central1-a`, with
+reserved IPv4 `34.134.127.183` and `turn.d4da.com` (A-record TTL 3,600 seconds).
+`D4DA_TURN_HOST=turn.d4da.com npm run provision:turn` creates the dedicated VPC,
+subnet, ingress rules, VM, runtime identity and pinned Secret Manager version.
+It grants that identity secret access and log-writing permission. Existing
+resources are reused; the command does not reconcile changed VM metadata.
+For an intentional launcher/startup update, use the same repository files:
+
+~~~sh
+gcloud compute instances add-metadata d4da-turn --project=binesc --zone=us-central1-a \
+  --metadata-from-file=startup-script=scripts/room-turn-startup.sh,d4da-turn-launcher=scripts/run-room-turn.mjs
+gcloud compute ssh d4da-turn --project=binesc --zone=us-central1-a --tunnel-through-iap \
+  --command='sudo google_metadata_script_runner startup'
+~~~
+
+The startup script obtains the pinned secret through the VM identity, waits for
+DNS to match its reserved address, obtains a publicly trusted certificate, and
+installs certbot renewal and supervised coturn. Port 80 serves certificate
+challenges; 3478 serves UDP/TCP; 443 serves TLS; UDP 49160–49359 serves allocations.
+SSH ingress is restricted to IAP. The shared secret and TLS private key never
+enter the application build or command arguments.
+
+Coturn translates same-host public relay destinations to its private address
+before checking permissions, as described in its [upstream report](https://github.com/coturn/coturn/issues/584).
+The original private-range rule rejected this real application path. The VM
+now allows only its own relay address in coturn and requires
+`d4da-turn-firewall.service` before starting the relay. Its nftables rule limits
+traffic from the relay's Unix identity to that address's UDP allocation ports;
+SSH, DNS and the TURN control listener remain unavailable through the exception.
+The firewall replaces only its own table. Other private peer ranges stay denied.
+The retained host probe verifies blocked TCP 22 and UDP 3478, separately from
+successful application transfers. Do not enable the exception on another host
+without equivalent port restrictions.
 
 After an operating relay is available, prepare the room service with these
 non-secret deployment settings:
@@ -107,9 +142,9 @@ rejections in the deployment evidence.
 
 `npm run deploy:app` builds the app, deploys that service, then publishes only
 the `app` Hosting target. `deploy:world` retains its separate route/sync contract.
-The September 6 local verification did not publish either target or provision
-a public relay. Its evidence covers local coturn UDP/TCP, a local TLS handshake,
-standalone service startup and browser recovery; see [STATUS](STATUS.md).
+The September 6 deployment published `data.d4da.com`, its signed room service
+and the dedicated relay. [STATUS](STATUS.md) records exact revisions, retained
+failures and the limits of the public browser checks.
 
 After publication, verify both API routes return their expected bounded protocol
 responses instead of the SPA, then retain a forced-relay transfer with origin
@@ -126,6 +161,17 @@ their endpoints or credentials. It never restarts the shared public relay.
 Browser contexts still run on one machine; physical phones and independently
 operated browser networks are separate cases. A plain TCP listener on port 443
 is not TLS and must not be advertised as `turns:`.
+
+Add `--tls` to require TURN/TLS and `--interrupt-transfer` to cancel and resume
+a partial Pack transfer. `--build-receipt=PATH` pins an archived build receipt
+when local development has produced a newer build; both its source identity and
+all output hashes must match the published release. It does not relax the
+browser's certificate verification or replace server-issued relay credentials.
+`npm run qualify:rooms:service` checks the actual public source and signed API
+rejections. `npm run qualify:rooms:credentials -- --tls` allocates, waits for the
+real credential expiry, requires rejection, then allocates with fresh credentials.
+`--allocation-only` is a narrower diagnostic and makes no expiry or application
+transfer claim. All attempts, including failures, receive separate receipts.
 
 ### `d4da-21169`
 
