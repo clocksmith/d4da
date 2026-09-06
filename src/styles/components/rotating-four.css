@@ -30,6 +30,11 @@
 .d4-four-c { animation: d4-fourC 4.444s ease-in-out infinite; }
 .d4-four-d { animation: d4-fourD 4.444s ease-in-out infinite; }
 
+@media (prefers-reduced-motion: reduce) {
+  .d4-four-a, .d4-four-b, .d4-four-c, .d4-four-d { animation: none; will-change: auto; }
+  .d4-four-b, .d4-four-c, .d4-four-d { display: none; }
+}
+
 /* 4 positions rotating: center(big) -> top-left -> top-right -> bottom-center -> center */
 @keyframes d4-fourA {
   0%, 3% { transform: scale(1) translate(0px, 0px); opacity: 1; }

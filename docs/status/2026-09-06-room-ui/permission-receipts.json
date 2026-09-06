@@ -1,0 +1,38 @@
+[
+  {
+    "source": "https://www.eia.gov/about/copyrights_reuse.php",
+    "path": "eia-permission.html",
+    "sha256": "72b33b17f2f6f645df00181b818636b416a085684e693c6c9c68fe2eb94c101a",
+    "bytes": 52295
+  },
+  {
+    "source": "https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html",
+    "path": "ecb-permission.html",
+    "sha256": "97b42421d72bfb2a08f64744d081ccb3826c1d3458359dd00ea86001fccd19a1",
+    "bytes": 107583
+  },
+  {
+    "source": "https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/documentation/access-policy.html",
+    "path": "wikimedia-permission.html",
+    "sha256": "de2a7958f406616431ced22f4472ea38b08ece06e08c8c9ad855da2d464b9d71",
+    "bytes": 27946
+  },
+  {
+    "source": "https://open-meteo.com/en/terms",
+    "path": "openmeteo-permission.html",
+    "sha256": "e7a03dcfba0580c70225a9d4235efd02219b304aac44736fe7370308765fac0c",
+    "bytes": 37878
+  },
+  {
+    "source": "https://fred.stlouisfed.org/series/DFF",
+    "path": "dff-permission.html",
+    "sha256": "4a7d611db5995af896e098907d8e7e3c0480f69f2592be076a7b0d082e72b7bd",
+    "bytes": 90212
+  },
+  {
+    "source": "https://fred.stlouisfed.org/series/DCOILWTICO",
+    "path": "wti-permission.html",
+    "sha256": "bbdca666ed87b2c1b72b4b2f1d490e12b3fac86028618077c2bb035eab0f7b28",
+    "bytes": 79981
+  }
+]

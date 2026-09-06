@@ -1,0 +1,13 @@
+{
+  "schema": "d4da.clean-ui-build/v1",
+  "status": "passed",
+  "sourceHash": "sha256:e2d36325a79c498fd8120b5bdc7d1b95354f3787c58f45e11cc241cd6854b797",
+  "outputHash": "sha256:f0728257946683a29d741f433ac6198dfed66106355b70064dd42073a606f416",
+  "outputs": 124,
+  "node": "v22.20.0",
+  "commands": [
+    "npm ci --no-audit --no-fund",
+    "npm run build"
+  ],
+  "scope": "Fresh extraction and clean dependency installation on the same Mac and Node toolchain"
+}

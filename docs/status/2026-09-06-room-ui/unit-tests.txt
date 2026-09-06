@@ -1,0 +1,13 @@
+
+> d4da-app@0.1.0 test
+> vitest run
+
+
+ RUN  v4.1.0 /workspace/deco/d4da
+
+
+ Test Files  87 passed (87)
+      Tests  2851 passed | 7 skipped (2858)
+   Start at  14:40:53
+   Duration  6.83s (transform 8.47s, setup 0ms, import 17.15s, tests 18.71s, environment 7ms)
+

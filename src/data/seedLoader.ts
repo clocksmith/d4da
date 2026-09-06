@@ -5,7 +5,9 @@
  * bundled at build time. Transparent to the rest of the app — series IDs
  * are the sole dedup key, decoupled from how data was obtained.
  *
- * Run `npm run seed:generate` to regenerate public/data/seed.json.
+ * The room capture catalog supplies the release examples.
+ * Run `npm run prepare:starters` to reconstruct public/data/seed.json offline.
+ * The broader seed:generate command remains a separate origin acquisition tool.
  */
 
 import type { DatabaseService } from '../lib/db';
@@ -18,6 +20,9 @@ export interface SeedEntry {
   t: number[];
   /** Parallel value array. */
   v: number[];
+  sourceHash?: string;
+  attribution?: string;
+  licenseUrl?: string;
 }
 
 interface SeedFile {

@@ -1,0 +1,6 @@
+{
+  "status": "interrupted",
+  "at": "2026-09-06T18:37:13.463245+00:00",
+  "reason": "UI diagnostic reached explorer checks but an unbounded wait did not complete. Parent process terminated; preceding screenshots/export do not establish a pass. The harness now bounds every page wait and retains stage output.",
+  "command": "D4DA_QUALIFICATION_ORIGIN=http://127.0.0.1:5187 node scripts/qualify-room-ui.mjs"
+}

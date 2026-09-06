@@ -1,0 +1,18 @@
+{
+  "schema": "d4da.ui-release-capture/v1",
+  "capturedAt": "2026-09-06T18:41:50.933Z",
+  "sourceHash": "sha256:e2d36325a79c498fd8120b5bdc7d1b95354f3787c58f45e11cc241cd6854b797",
+  "outputHash": "sha256:f0728257946683a29d741f433ac6198dfed66106355b70064dd42073a606f416",
+  "archives": [
+    {
+      "name": "source.tar.gz",
+      "bytes": 94198898,
+      "hash": "sha256:e560e821c603a259d0a06fb489ea5c27ea65bdaf1a694a3f68c7f3319014b413"
+    },
+    {
+      "name": "dist.tar.gz",
+      "bytes": 57923004,
+      "hash": "sha256:155d46f981dca93d9fdba5d23923c11b9111eb6f75708f265d4c259ae4df7ace"
+    }
+  ]
+}

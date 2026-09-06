@@ -17,7 +17,7 @@ are separate evidence.
 | 3. Storage | [Room store](../src/rooms/store.ts), [versions/snapshots](../src/rooms/room.ts), [portable validation](../src/rooms/portable.ts), [DuckDB worker](../src/lib/db_internal.ts) | Signed chronology is not a trusted external clock. The legacy explorer and room store have distinct persistence contracts. |
 | 4. Execution | [Forecasts](../src/rooms/forecast.ts), [Doppler worker](../src/rooms/forecast-worker.ts), [experiments](../src/rooms/experiments.ts), [updates](../src/rooms/updates.ts), [complete jobs](../src/rooms/jobs.ts), [selection](../src/rooms/selection.ts), [reviews](../src/rooms/review.ts) | Typed subscriptions and domain selection execute; improved held-out decisions and history-based provider routing require separate evidence. |
 | 5. Transport | [Room frames](../src/rooms/peer-wire.ts), original Poolday envelopes, [Arrow bridge](../src/lib/bridge.ts), transferable worker buffers | Bounded controls and byte reconstruction are implemented; total relay/framing/energy costs are not fully measured. |
-| 6. Presentation | [RoomApp](../src/app/rooms/RoomApp.tsx), existing [explorer controller](../src/app/main/controller.ts), [renderer](../src/lib/renderer.ts), [plugins](../src/plugins/host.ts) | Four room actions work in the qualified browser. Returning external room owners remain an adoption test. |
+| 6. Presentation | [RoomApp](../src/app/rooms/RoomApp.tsx), existing [explorer controller](../src/app/main/controller.ts), [room chart](../src/app/rooms/ForecastChart.tsx), [GPU/Canvas renderer](../src/lib/webgpu-renderer.ts), [plugins](../src/plugins/host.ts) | Four room actions work in the qualified browser. Returning external room owners remain an adoption test. |
 
 The legacy explorer delegates acceptance to `series-exchange.ts`. Its composition
 regressions exercise the real mesh handler, request binding, signed-payload
@@ -230,3 +230,35 @@ narrative mixed proposed APIs with implemented surfaces and described stronger
 readiness than the inspected code/checks support. Its exact prior contents
 remain in Git at `13697f72f14c7e9bf9eb9ac1ab1e4f67bde29613`.
 Implementation claims now require the dated evidence in [STATUS](STATUS.md).
+
+## Captured starter rooms and visual execution
+
+`src/rooms/starter-catalog.json` pins six additional source captures; the existing
+EIA descriptor/fixture remains the owner of natural-gas history. `starters.ts`
+verifies source and transformed byte digests before publishing through
+`RoomService`. Weekly oil and currency values are the last reported observation
+in each completed Friday-ending week. Missing weeks are rejected, not filled.
+Unknown historical release instants remain unknown. Weather is reanalysis;
+Bitcoin attention is Wikipedia traffic, not a price series.
+
+`npm run prepare:starters` reconstructs explorer examples offline from the same
+captured source bytes. Build and clean-install preparation validate those
+captures. `scripts/prepare-room-starters.mjs` without flags explicitly derives
+normalized room assets after a maintainer updates a source capture and its pin.
+The separate `seed:generate` command fetches a broader catalog; its output is
+not the authority for these release examples.
+
+`StarterRooms` previews these captures before room creation. `ForecastChart`
+uses WebGPU for observed lines and a separate Canvas overlay for axes, hover,
+forecast medians and intervals. Canvas 2D handles unsupported/failed GPU setup;
+a lost device triggers a separate fallback canvas because a canvas cannot change
+context types. Float64 source values remain unchanged; GPU uploads subtract
+local origins before Float32 conversion. The renderer honors line width through
+instanced triangle segments, and the chart culls to the visible date range.
+
+Advanced model, provenance, automation and connection controls remain available
+through disclosures. The sharing and automation components retain their mounted
+lifetime across room tabs. Local room loading completes before the starter
+preview is mounted, preventing incidental source fetches on a stored-room reload.
+`npm run qualify:rooms:ui` exercises the composed UI; peer and typed-stream
+qualification retains its separate workload and acceptance records.

@@ -1,6 +1,8 @@
+import { revealRoomAutomation } from './room-browser-fixtures.mjs';
 /** Extend the existing real-browser episode through the same shipped controls. */
 export async function qualifyTypedStreams(owner, receiver, exported, report) {
   await owner.getByRole('button', { name: '2 · Compare forecasts' }).click();
+  await revealRoomAutomation(owner);
   await owner.getByLabel('Refresh selected forecasts when accepted target data changes').uncheck();
   await owner.locator('.room-experiments summary').click();
   const before = await exported(owner, 'typed-before.d4da.json');
@@ -9,6 +11,7 @@ export async function qualifyTypedStreams(owner, receiver, exported, report) {
     run.recordHash === result.payload.runHash && run.payload.model === 'seasonal-regression' && !run.payload.conditioning));
   if (!ordinary) throw new Error('Missing unchanged baseline comparator');
   await owner.getByRole('button', { name: '2 · Compare forecasts' }).click();
+  await revealRoomAutomation(owner);
   await owner.getByLabel('Saved forecast', { exact: true }).selectOption(ordinary.recordHash);
   await owner.getByRole('button', { name: 'Publish as forecast stream', exact: true }).click();
   await owner.getByLabel('Future input', { exact: true }).locator('option').nth(1).waitFor({ state: 'attached' });
@@ -43,6 +46,7 @@ export async function qualifyTypedStreams(owner, receiver, exported, report) {
     buffer: Buffer.from('date,value\n2026-09-02,45\n') });
   await owner.getByText('Stream version saved.', { exact: false }).waitFor();
   await owner.getByRole('button', { name: '2 · Compare forecasts' }).click();
+  await revealRoomAutomation(owner);
   await control.getByText('seasonal-regression · 2/32 saved attempts', { exact: true }).waitFor();
   await control.getByText('idle', { exact: true }).waitFor();
   await owner.getByLabel('Update this forecast stream on this device', { exact: true }).uncheck();
@@ -64,6 +68,7 @@ export async function qualifyTypedStreams(owner, receiver, exported, report) {
   report.workerBeforeTypedReload = await owner.evaluate(() => window.__roomWorkerEvidence);
   await owner.reload();
   await owner.getByRole('button', { name: '2 · Compare forecasts' }).click();
+  await revealRoomAutomation(owner);
   await owner.locator('.room-experiments summary').click();
   if (await owner.getByLabel('Update this forecast stream on this device', { exact: true }).isChecked()) throw new Error('Reload silently resumed execution');
   await owner.getByLabel('Update this forecast stream on this device', { exact: true }).check();
@@ -71,6 +76,7 @@ export async function qualifyTypedStreams(owner, receiver, exported, report) {
   const afterReload = await exported(owner, 'typed-reloaded.d4da.json');
   if (afterReload.state.runs.length !== second.state.runs.length) throw new Error('Restart spent another attempt on unchanged input heads');
   await owner.getByRole('button', { name: '2 · Compare forecasts' }).click();
+  await revealRoomAutomation(owner);
   await owner.getByLabel('Update this forecast stream on this device', { exact: true }).uncheck();
   await owner.evaluate(() => {
     const put = IDBObjectStore.prototype.put;

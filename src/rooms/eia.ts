@@ -20,7 +20,7 @@ export async function createEiaRoom(service: RoomService) {
     target: { streamId: EIA_STREAM, unit: 'Bcf', horizon: 1, stepMs: 7 * 86400000, season: 52, outcomeRule: 'first-published' } });
 }
 
-async function boundedFetch(url: string, maxBytes: number, signal?: AbortSignal): Promise<Uint8Array> {
+export async function boundedFetch(url: string, maxBytes: number, signal?: AbortSignal): Promise<Uint8Array> {
   const response = await fetch(url, { signal, credentials: 'omit', cache: 'no-store' });
   if (!response.ok) throw new Error('Source returned HTTP ' + response.status);
   if (Number(response.headers.get('Content-Length')) > maxBytes || !response.body) throw new Error('Source size/body rejected');
@@ -44,7 +44,7 @@ async function boundedFetch(url: string, maxBytes: number, signal?: AbortSignal)
   return result;
 }
 
-export async function loadEiaHistory(service: RoomService, roomId: string, signal?: AbortSignal) {
+export async function loadEiaSource(signal?: AbortSignal) {
   const bytes = await boundedFetch(fixture.path, 500_000, signal);
   if (await digestBytes(bytes) !== fixture.hash) throw new Error('EIA transformed history differs from the qualified fixture');
   const history = JSON.parse(new TextDecoder().decode(bytes)) as {
@@ -56,8 +56,13 @@ export async function loadEiaHistory(service: RoomService, roomId: string, signa
   }
   const raw = await boundedFetch(history.sourceArtifactUrl, 2_000_000, signal);
   if (history.sourceArtifactHash !== fixture.sourceArtifactHash || await digestBytes(raw) !== fixture.sourceArtifactHash) throw new Error('EIA source artifact digest mismatch');
-  return service.publish(roomId, EIA_DESCRIPTOR, history.rows, { via: 'source', sourceArtifact: raw,
-    sourceReleaseLabel: history.releaseLabel, chunkBytes: 16 * 1024 });
+  return { rows: history.rows, raw, label: history.releaseLabel };
+}
+
+export async function loadEiaHistory(service: RoomService, roomId: string, signal?: AbortSignal) {
+  const history = await loadEiaSource(signal);
+  return service.publish(roomId, EIA_DESCRIPTOR, history.rows, { via: 'source', sourceArtifact: history.raw,
+    sourceReleaseLabel: history.label, chunkBytes: 16 * 1024 });
 }
 
 export function parseEiaRelease(bytes: Uint8Array): { rows: Omit<ObservationRevision, 'id' | 'supersedes'>[]; label: string } {

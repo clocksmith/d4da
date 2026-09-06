@@ -8,6 +8,8 @@ import { render } from 'preact';
 import { MainApp } from './app/main/MainApp';
 import { lazy, Suspense } from 'preact/compat';
 import { useEffect, useState } from 'preact/hooks';
+import { LoadingFour } from './components/RotatingFour';
+import './styles/components/rotating-four.css';
 
 const Rooms = lazy(() => import('./app/rooms/RoomApp').then(module => ({ default: module.RoomApp })));
 function App() {
@@ -16,6 +18,6 @@ function App() {
     const change = () => setExplorer(location.hash === '#explorer');
     addEventListener('hashchange', change); return () => removeEventListener('hashchange', change);
   }, []);
-  return explorer ? <MainApp /> : <Suspense fallback={<p>Opening rooms…</p>}><Rooms /></Suspense>;
+  return explorer ? <MainApp /> : <Suspense fallback={<div className="room-boot" role="status"><LoadingFour label="Opening rooms" /></div>}><Rooms /></Suspense>;
 }
 render(<App />, document.getElementById('app')!);

@@ -1,3 +1,4 @@
+import { revealRoomConnectionOptions, revealRoomAutomation } from './room-browser-fixtures.mjs';
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -53,7 +54,7 @@ try {
     const page = await context.newPage(); page.setDefaultTimeout(120000);
     await observeRoomWorkers(page);
     page.on('pageerror', error => report.failures.push({ peer: i, error: String(error) }));
-    await page.goto(origin); pages.push(page);
+    await page.goto(origin); await page.locator('#room-join').waitFor(); await revealRoomConnectionOptions(page); pages.push(page);
   }
   const [owner, seed, receiver] = pages;
   await owner.getByRole('button', { name: 'Add a CSV stream', exact: true }).click();
@@ -63,8 +64,9 @@ try {
   await owner.locator('input[type=file][accept=".csv,text/csv"]').setInputFiles({ name: 'qualification-signal.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await owner.getByRole('heading', { name: 'qualification-signal', exact: true }).waitFor();
   await owner.getByRole('button', { name: '2 · Compare forecasts' }).click();
+  await revealRoomAutomation(owner);
   await owner.getByRole('button', { name: 'Compare forecasts', exact: true }).click();
-  await owner.getByText('Forecasts saved with their input cutoffs.', { exact: false }).waitFor();
+  await owner.getByText('Forecasts saved.', { exact: true }).waitFor();
   if (await owner.locator('tbody tr').count() !== 4) throw new Error('Initial four-model comparison did not complete');
   await owner.getByRole('button', { name: '3 · Share / fork' }).click();
   await owner.getByRole('button', { name: 'Permit public sharing', exact: true }).click();
@@ -110,7 +112,8 @@ try {
   report.checks.push('The shipped connection inspector records selected ICE candidate types and transport byte counters without exporting IP addresses');
   console.log(JSON.stringify({ stage: 'two-peer-recovery', output }));
   await owner.getByRole('button', { name: '2 · Compare forecasts' }).click();
-  await owner.getByLabel('Include Chronos-Bolt through Doppler', { exact: false }).uncheck();
+  await revealRoomAutomation(owner);
+  await owner.getByLabel('Include Chronos-Bolt', { exact: false }).uncheck();
   await owner.getByLabel('Refresh selected forecasts when accepted target data changes').check();
   await owner.getByRole('button', { name: '1 · Add streams' }).click();
   await owner.getByRole('button', { name: 'Add or update a stream', exact: true }).click();
@@ -120,6 +123,7 @@ try {
     buffer: Buffer.from('date,value\n2026-09-03,34\n') });
   await owner.getByText('Stream version saved.', { exact: false }).waitFor();
   await owner.getByRole('button', { name: '2 · Compare forecasts' }).click();
+  await revealRoomAutomation(owner);
   await owner.getByText('Automatic forecasts: idle · 1/32', { exact: false }).waitFor();
   await owner.locator('.room-review summary').click();
   await owner.getByLabel('Forecast', { exact: true }).selectOption(before.state.results[0].recordHash);

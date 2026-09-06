@@ -38,7 +38,7 @@ try {
   await page.reload();
   await page.getByRole('button', { name: '2 · Compare forecasts' }).click();
   await page.getByRole('button', { name: 'Compare forecasts', exact: true }).click();
-  await page.getByText('Forecasts saved with their input cutoffs.', { exact: false }).waitFor({ timeout: 60000 });
+  await page.getByText('Forecasts saved.', { exact: true }).waitFor({ timeout: 60000 });
   report.checks.push('Reload and repeat execution with the model origin disabled');
   await page.getByRole('button', { name: '3 · Share / fork' }).click();
   await page.getByRole('button', { name: 'Permit public sharing' }).click();

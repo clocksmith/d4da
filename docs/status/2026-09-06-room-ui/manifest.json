@@ -1,0 +1,98 @@
+[
+  {
+    "path": "ui-final.json",
+    "originalPath": "artifacts/room-release/2026-09-06T18-40-46-179Z-ui/report.json",
+    "originalSha256": "d03959ff9d1661885990839d3013919ec9f4a5cd6e70876740ea5da36d98d227",
+    "retainedSha256": "d03959ff9d1661885990839d3013919ec9f4a5cd6e70876740ea5da36d98d227"
+  },
+  {
+    "path": "ui-reload-failure.json",
+    "originalPath": "artifacts/room-release/2026-09-06T18-31-34-859Z-ui/report.json",
+    "originalSha256": "51b5e07aab4d33ab5d7bc672d435d7c5df151cc6d1a40bcf29d9d7de829b8e0e",
+    "retainedSha256": "a9b37acac255084349bcb893ddb4f2ca1e0a55045371b7207e1acd06cb31672c"
+  },
+  {
+    "path": "ui-interrupted.json",
+    "originalPath": "artifacts/room-release/2026-09-06T18-33-42-916Z-ui/interrupted-run.json",
+    "originalSha256": "dd18681f12608b564bc9cad79cd8741058487fa3a7cedeec4b3da9dfe103b8dc",
+    "retainedSha256": "dd18681f12608b564bc9cad79cd8741058487fa3a7cedeec4b3da9dfe103b8dc"
+  },
+  {
+    "path": "peer-controls-failure.json",
+    "originalPath": "artifacts/forecast-rooms/room-collaboration-2026-09-06T18-33-41-759Z/report.json",
+    "originalSha256": "2ec94b3ca1b098ed9f94dd04bc4577d4166bde4ac1aebbcc289c553a70039cd4",
+    "retainedSha256": "f0bcb85c69c397f2590a81ad2d6991e769b543d32d0ee79b1e9eb80f93d35873"
+  },
+  {
+    "path": "peer-controls-pass.json",
+    "originalPath": "artifacts/forecast-rooms/room-collaboration-2026-09-06T18-37-14-724Z/report.json",
+    "originalSha256": "e4657997d17d816fab07065af8a1d7922edaec2731630fa1fa5079719b47139b",
+    "retainedSha256": "e4657997d17d816fab07065af8a1d7922edaec2731630fa1fa5079719b47139b"
+  },
+  {
+    "path": "renderer-final.json",
+    "originalPath": "artifacts/room-release/2026-09-06-ui-starters/renderer-final.json",
+    "originalSha256": "fc2ebcce514da6439a3d2801f371c734935ea54362558cc6af99e5597cdef357",
+    "retainedSha256": "fc2ebcce514da6439a3d2801f371c734935ea54362558cc6af99e5597cdef357"
+  },
+  {
+    "path": "build.json",
+    "originalPath": "artifacts/room-release/2026-09-06-ui-starters/release/room-build.json",
+    "originalSha256": "6d230a399a3e978c2052cbbf919315c7127f4d66ee3f966726f416305378fabe",
+    "retainedSha256": "6d230a399a3e978c2052cbbf919315c7127f4d66ee3f966726f416305378fabe"
+  },
+  {
+    "path": "capture.json",
+    "originalPath": "artifacts/room-release/2026-09-06-ui-starters/release/capture.json",
+    "originalSha256": "a3adc3dd7f4200269412310970535da3ca80b5dc23e88c6b7865f385e6fdcdd0",
+    "retainedSha256": "a3adc3dd7f4200269412310970535da3ca80b5dc23e88c6b7865f385e6fdcdd0"
+  },
+  {
+    "path": "permission-receipts.json",
+    "originalPath": "artifacts/room-release/2026-09-06-ui-starters/source-review/permission-receipts.json",
+    "originalSha256": "db4f4d030c6d5c7cfd106befca0343d81773194e1fc0ae676277f810a38e6b49",
+    "retainedSha256": "db4f4d030c6d5c7cfd106befca0343d81773194e1fc0ae676277f810a38e6b49"
+  },
+  {
+    "path": "checks.txt",
+    "originalPath": "artifacts/room-release/2026-09-06-ui-starters/check-final.txt",
+    "originalSha256": "4b00f785d95d4a6d4644a077c9889c711196da94545c13d978b8ed87dcf1eba1",
+    "retainedSha256": "ee44c7073a89e8797db6595694c691104d2c3a611f434b1ca34401d71b610aaf"
+  },
+  {
+    "path": "unit-tests.txt",
+    "originalPath": "artifacts/room-release/2026-09-06-ui-starters/tests-final.txt",
+    "originalSha256": "75d1b620d6fd7f96b9b7c18af0d374af9736b838afa00636f0c581420223f761",
+    "retainedSha256": "602b08e6f859373bbb5dd73e800c316cdd369271647a6f7c02634b9760c82010"
+  },
+  {
+    "path": "live-release.json",
+    "originalPath": "artifacts/room-release/2026-09-06-ui-starters/live-release.json",
+    "originalSha256": "0455df92d7a99495b65766dedebeedfc5949d0361876688bd6df7d52c9ab4cc5",
+    "retainedSha256": "0455df92d7a99495b65766dedebeedfc5949d0361876688bd6df7d52c9ab4cc5"
+  },
+  {
+    "path": "clean-build.json",
+    "originalPath": "artifacts/room-release/2026-09-06-ui-starters/clean-build-comparison.json",
+    "originalSha256": "fd0ac4656769c643f8e45a8103b5fb8595cb321496fe67e61c5780b4a37672ce",
+    "retainedSha256": "fd0ac4656769c643f8e45a8103b5fb8595cb321496fe67e61c5780b4a37672ce"
+  },
+  {
+    "path": "ui-public.json",
+    "originalPath": "artifacts/room-release/2026-09-06T18-45-10-463Z-ui/report.json",
+    "originalSha256": "1c7477a2b7650737f08552e4245908ba2c19d02d81fc38d4c70a4faac555597d",
+    "retainedSha256": "1c7477a2b7650737f08552e4245908ba2c19d02d81fc38d4c70a4faac555597d"
+  },
+  {
+    "path": "peer-controls-final.json",
+    "originalPath": "artifacts/forecast-rooms/room-collaboration-2026-09-06T18-42-46-673Z/report.json",
+    "originalSha256": "30c77221ba2b254d562cb322ae29094603c370f64390ad22004aeae659623695",
+    "retainedSha256": "30c77221ba2b254d562cb322ae29094603c370f64390ad22004aeae659623695"
+  },
+  {
+    "path": "tls-public.json",
+    "originalPath": "artifacts/forecast-rooms/2026-09-06T18-45-10.463Z-fa04625f/report.json",
+    "originalSha256": "fbb86f743a407ed2032c7deaa0ba7e538f7587c36c2c76a7e239659982348477",
+    "retainedSha256": "feef1fd7affaeb9bc87626a68dc0db2d264fe493a808b6b2aa76d2b9c3ab75b3"
+  }
+]

@@ -14,12 +14,19 @@ export async function createSyntheticRoom(page, forecasts = true) {
   if (forecasts) {
     await page.getByRole('button', { name: '2 · Compare forecasts' }).click();
     await page.getByRole('button', { name: 'Compare forecasts', exact: true }).click();
-    await page.getByText('Forecasts saved with their input cutoffs.', { exact: false }).waitFor();
+    await page.getByText('Forecasts saved.', { exact: true }).waitFor();
     if (await page.locator('tbody tr').count() !== 4) throw new Error('Initial four-model comparison did not complete');
   }
   await page.getByRole('button', { name: '3 · Share / fork' }).click();
   await page.getByRole('button', { name: 'Permit public sharing', exact: true }).click();
   await page.getByText('Public sharing permission saved.', { exact: true }).waitFor();
+}
+
+export async function revealRoomConnectionOptions(page) {
+  const join = page.locator('#room-join');
+  if (await join.isVisible() && !await join.evaluate(element => element.open)) await join.locator(':scope > summary').click();
+  const options = page.locator('.room-connection-options');
+  if (await options.isVisible() && !await options.evaluate(element => element.open)) await options.locator(':scope > summary').click();
 }
 
 export async function exportRoom(page, directory, filename) {
@@ -36,4 +43,9 @@ export async function updateSyntheticRoom(page, streamId, csv = 'date,value\n202
   await page.getByLabel('Destination', { exact: true }).selectOption(streamId);
   await page.locator('input[type=file][accept=".csv,text/csv"]').setInputFiles({ name: 'qualification-outcome.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await page.getByText('Stream version saved.', { exact: false }).waitFor();
+}
+
+export async function revealRoomAutomation(page) {
+  const panel = page.locator('details.room-card');
+  if (await panel.isVisible() && !await panel.evaluate(element => element.open)) await panel.locator(':scope > summary').click();
 }

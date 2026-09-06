@@ -60,5 +60,6 @@ for (const name of workerFiles) {
 }
 if (JSON.stringify((await fs.readdir(path.join(root, 'public/duckdb'))).sort()) !== JSON.stringify(workerFiles.sort())) throw new Error('Unexpected files beside the packaged DuckDB assets');
 execFileSync(process.execPath, ['scripts/prepare-doppler-room.mjs'], { cwd: root, stdio: 'inherit' });
+execFileSync(process.execPath, ['scripts/prepare-room-starters.mjs', checkOnly ? '--check' : '--prepare-seed'], { cwd: root, stdio: 'inherit' });
 process.stdout.write(JSON.stringify({ modelFiles: pin.files.length, archiveHash: pin.sha256,
   duckdbFiles: workerFiles.length, authority: pin.authority, releaseExpiresAt: pin.releaseExpiresAt }) + '\n');

@@ -993,9 +993,7 @@ export function useMainController() {
         continue;
       }
 
-      // Fallback: pick any supported source for that provider so the UI always maps to chips.
-      const fallback = dataSources.find((s) => s.provider === ds.provider && s.supported) ?? null;
-      if (fallback) resolved.push(fallback);
+
     }
 
     // De-dupe by id while preserving order.
@@ -1007,16 +1005,6 @@ export function useMainController() {
       uniq.push(s);
     }
 
-    // Guarantee at least 2 mapped sources for the UI.
-    if (uniq.length < 2) {
-      for (const s of dataSources) {
-        if (!s.supported) continue;
-        if (seen.has(s.id)) continue;
-        uniq.push(s);
-        seen.add(s.id);
-        if (uniq.length >= 2) break;
-      }
-    }
 
     return uniq;
   }, [dataSources, findMatchingSource]);
@@ -1091,7 +1079,8 @@ export function useMainController() {
               license,
               pointCount: snapshot.t.length,
               loadedAt: Date.now(),
-              note: 'Bundled example snapshot; not retrieved from the origin for this run.',
+              note: 'Captured snapshot through ' + new Date(snapshot.t.at(-1)!).toISOString().slice(0, 10) +
+                '; not a live retrieval. ' + (snapshot.attribution ?? '') + (snapshot.licenseUrl ? ' · ' + snapshot.licenseUrl : ''),
             });
           }
         } catch { /* skip missing */ }

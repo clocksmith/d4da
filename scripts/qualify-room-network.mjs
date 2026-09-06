@@ -1,3 +1,4 @@
+import { revealRoomConnectionOptions } from './room-browser-fixtures.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
@@ -311,7 +312,7 @@ try {
   const [owner, receiver] = pages;
   await createSyntheticRoom(owner, browserKind === 'chrome');
   const before = await exportRoom(owner, run.directory, 'before.d4da.json');
-  for (const page of pages) await page.getByLabel('Require a relay for new connections').check();
+  for (const page of pages) { await revealRoomConnectionOptions(page); await page.getByLabel('Require a relay for new connections').check(); }
   await owner.getByRole('button', { name: 'Seed room / create invitation', exact: true }).click();
   await owner.getByText('Serving permitted room bytes.', { exact: false }).waitFor();
   await receiver.getByLabel('Invitation or connection message', { exact: true }).fill(await owner.locator('textarea[readonly]').inputValue());

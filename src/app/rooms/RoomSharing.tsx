@@ -102,8 +102,8 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
     setMessage('');
   }
 
-  return <section className="room-card" hidden={!visible}><h2>Share a room with peers</h2>
-    <p>Consenting peers can keep permitted data and model bytes available. A connected tab must remain open to serve them.</p>
+  return <section className="room-card" hidden={!visible}><h2>{room ? 'Connect a peer' : 'Join an investigation'}</h2>
+    <p>Exchange an invitation. Keep the serving tab open.</p>
     {room && <>
       <label>Seed for<select aria-label="Seed for" value={seedMinutes} onChange={event => setSeedMinutes(Number(event.currentTarget.value))}>
         <option value={15}>15 minutes</option><option value={60}>1 hour</option><option value={240}>4 hours</option></select></label>
@@ -128,11 +128,13 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
     </>}
     <label>Invitation or connection message<textarea rows={3} value={message} placeholder="Paste the message from the other participant"
       onInput={event => setMessage(event.currentTarget.value)} /></label>
-    <label><input type="checkbox" checked={relayOnly} disabled={busy} onChange={event => {
-      const value = event.currentTarget.checked; setRelayOnly(value); session?.connection.network?.setRelayOnly(value);
-    }} /> Require a relay for new connections</label>
-    <button disabled={busy || !message} onClick={() => action('Connecting peer', () => acceptMessage(true))}>Connect automatically</button>
-    <button disabled={busy || !message} onClick={() => action('Connecting peer', () => acceptMessage())}>Accept connection message</button>
+    <button className="room-primary" disabled={busy || !message} onClick={() => action('Connecting peer', () => acceptMessage(true))}>Connect automatically</button>
+    <details className="room-connection-options"><summary>Manual connection and relay options</summary>
+      <label><input type="checkbox" checked={relayOnly} disabled={busy} onChange={event => {
+        const value = event.currentTarget.checked; setRelayOnly(value); session?.connection.network?.setRelayOnly(value);
+      }} /> Require a relay for new connections</label>
+      <button disabled={busy || !message} onClick={() => action('Connecting peer', () => acceptMessage())}>Accept connection message</button>
+    </details>
     {reply && <label>Send this reply<textarea readOnly rows={3} value={reply} onFocus={event => event.currentTarget.select()} />
       <button onClick={() => action('Copying connection reply', async () => navigator.clipboard.writeText(reply))}>Copy reply</button></label>}
     <button disabled={busy || !session} onClick={() => action('Receiving room history', synchronize)}>Receive / sync</button>

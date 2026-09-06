@@ -1,0 +1,248 @@
+{
+  "schema": "d4da.room-collaboration-qualification/v1",
+  "startedAt": "2026-09-06T18:42:46.673Z",
+  "status": "passed",
+  "checks": [
+    "Shipped UI creates a permitted synthetic room and runs four models, including the real signed Doppler Pack",
+    "Origin-disabled recovery uses the invitation UI, two actual peer connections, and durable receipts from both provider keys",
+    "The shipped connection inspector records selected ICE candidate types and transport byte counters without exporting IP addresses",
+    "A later source observation triggers a new comparison while the original run remains byte-equivalent",
+    "An explicit retrospective outcome review is retained and synchronized to the other participant",
+    "Shipped controls publish a forecast stream, declare a scenario, and execute a numerically different conditional subscription",
+    "An observation correction triggers a second immutable subscription result and typed lineage survives real peer synchronization",
+    "Reload preserves the attempt budget, requires explicit local restart, and does not recompute unchanged input heads",
+    "An injected abort of the real IndexedDB room write leaves no partial version after reload; the next ordinary write succeeds"
+  ],
+  "failures": [],
+  "topology": "Three isolated Chrome contexts on one machine, one operator, actual WebRTC channels, manual SDP exchange through the shipped UI",
+  "input": "Synthetic daily signal; this test establishes application composition, not financial forecasting skill or independent adoption",
+  "build": {
+    "sourceHash": "sha256:e2d36325a79c498fd8120b5bdc7d1b95354f3787c58f45e11cc241cd6854b797",
+    "outputHash": "sha256:f0728257946683a29d741f433ac6198dfed66106355b70064dd42073a606f416",
+    "receiptHash": "6d230a399a3e978c2052cbbf919315c7127f4d66ee3f966726f416305378fabe"
+  },
+  "connectionMeasurement": "aaa293fcfa43 · host to host · udp · sent 427,501 bytes · received 18,500,223 bytes\n\n69b43f303780 · host to host · udp · sent 497,068 bytes · received 20,534,995 bytes\n\nSelected connection counters include transport overhead. Unknown counters are not zero; these measurements do not establish independent operation.",
+  "records": {
+    "roomRoot": "sha256:2511df8aa91f73410254f1458b646357e4447fddf89dd5b904b28b4c36ed5977",
+    "versions": 2,
+    "runs": 7,
+    "results": 7,
+    "reviews": 1,
+    "transfers": 69,
+    "seedHash": "3d9dc275c1c8c044dbda993248b634cd471ca3e5bbe1431aa9c5d5bd27302dbe"
+  },
+  "workerBeforeTypedReload": {
+    "adapters": [
+      {
+        "worker": "http://127.0.0.1:5187/assets/forecast-worker-B4AWfj-D.js",
+        "__d4daWorkerAdapter": true,
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false,
+          "features": [
+            "depth32float-stencil8",
+            "chromium-experimental-subgroup-matrix",
+            "rg11b10ufloat-renderable",
+            "texture-formats-tier1",
+            "bgra8unorm-storage",
+            "texture-compression-bc",
+            "dual-source-blending",
+            "core-features-and-limits",
+            "float32-filterable",
+            "indirect-first-instance",
+            "texture-compression-astc-sliced-3d",
+            "float32-blendable",
+            "subgroup-size-control",
+            "texture-compression-unaligned",
+            "texture-compression-astc",
+            "texture-compression-etc2",
+            "depth-clip-control",
+            "texture-compression-bc-sliced-3d",
+            "timestamp-query",
+            "texture-formats-tier2",
+            "shader-f16",
+            "clip-distances",
+            "primitive-index",
+            "texture-component-swizzle",
+            "subgroups"
+          ],
+          "maxBufferSize": 4294967292
+        },
+        "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/152.0.0.0 Safari/537.36"
+      }
+    ],
+    "errors": [],
+    "workers": [
+      {
+        "url": "http://127.0.0.1:5187/assets/forecast-worker-B4AWfj-D.js",
+        "observed": true
+      },
+      {
+        "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+        "observed": true
+      },
+      {
+        "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+        "observed": true
+      },
+      {
+        "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+        "observed": true
+      },
+      {
+        "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+        "observed": true
+      }
+    ]
+  },
+  "typed": {
+    "experimentHash": "sha256:6e5a6b650fd1ae89727bfa8a3cd2c1c9cf5aca9b80408285890db7468f4d867e",
+    "initialRun": "sha256:9e7d1816dbe9c5bc6faf58e8a469c8cd5a6620ea1456a691fed4f0e4e07b252c",
+    "nextRun": "sha256:090bea9e6e2571cc088bade6a7d74217e5619bccf7159a9d7dd6a4ad85fb3461",
+    "ordinaryMedian": 34.910115885764725,
+    "conditionalMedian": 66.11614873984581,
+    "streamKinds": [
+      "observation",
+      "forecast",
+      "scenario"
+    ],
+    "receivedVersions": 7,
+    "transactionAbort": {
+      "abortReason": "InvalidStateError: Failed to execute 'objectStore' on 'IDBTransaction': The transaction has finished.",
+      "recoveredVersions": 8
+    }
+  },
+  "browser": "152.0.7977.76",
+  "workerEvidence": [
+    {
+      "peer": 0,
+      "document": "before the explicit persistence reload",
+      "adapters": [
+        {
+          "worker": "http://127.0.0.1:5187/assets/forecast-worker-B4AWfj-D.js",
+          "__d4daWorkerAdapter": true,
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": "",
+            "isFallbackAdapter": false,
+            "features": [
+              "depth32float-stencil8",
+              "chromium-experimental-subgroup-matrix",
+              "rg11b10ufloat-renderable",
+              "texture-formats-tier1",
+              "bgra8unorm-storage",
+              "texture-compression-bc",
+              "dual-source-blending",
+              "core-features-and-limits",
+              "float32-filterable",
+              "indirect-first-instance",
+              "texture-compression-astc-sliced-3d",
+              "float32-blendable",
+              "subgroup-size-control",
+              "texture-compression-unaligned",
+              "texture-compression-astc",
+              "texture-compression-etc2",
+              "depth-clip-control",
+              "texture-compression-bc-sliced-3d",
+              "timestamp-query",
+              "texture-formats-tier2",
+              "shader-f16",
+              "clip-distances",
+              "primitive-index",
+              "texture-component-swizzle",
+              "subgroups"
+            ],
+            "maxBufferSize": 4294967292
+          },
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/152.0.0.0 Safari/537.36"
+        }
+      ],
+      "errors": [],
+      "workers": [
+        {
+          "url": "http://127.0.0.1:5187/assets/forecast-worker-B4AWfj-D.js",
+          "observed": true
+        },
+        {
+          "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+          "observed": true
+        },
+        {
+          "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+          "observed": true
+        },
+        {
+          "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+          "observed": true
+        },
+        {
+          "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+          "observed": true
+        }
+      ]
+    },
+    {
+      "peer": 1,
+      "adapters": [],
+      "errors": [],
+      "workers": [
+        {
+          "url": "http://127.0.0.1:5187/assets/forecast-worker-B4AWfj-D.js",
+          "observed": true
+        },
+        {
+          "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+          "observed": true
+        }
+      ]
+    },
+    {
+      "peer": 2,
+      "adapters": [],
+      "errors": [],
+      "workers": [
+        {
+          "url": "http://127.0.0.1:5187/assets/forecast-worker-B4AWfj-D.js",
+          "observed": true
+        },
+        {
+          "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+          "observed": true
+        },
+        {
+          "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+          "observed": true
+        },
+        {
+          "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+          "observed": true
+        }
+      ]
+    }
+  ],
+  "workerAfterTypedReload": {
+    "peer": 0,
+    "adapters": [],
+    "errors": [],
+    "workers": [
+      {
+        "url": "http://127.0.0.1:5187/assets/forecast-worker-B4AWfj-D.js",
+        "observed": true
+      },
+      {
+        "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+        "observed": true
+      },
+      {
+        "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+        "observed": true
+      }
+    ]
+  },
+  "completedAt": "2026-09-06T18:43:35.935Z"
+}

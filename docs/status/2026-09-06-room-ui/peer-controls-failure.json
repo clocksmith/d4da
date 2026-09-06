@@ -1,0 +1,109 @@
+{
+  "schema": "d4da.room-collaboration-qualification/v1",
+  "startedAt": "2026-09-06T18:33:41.759Z",
+  "status": "failed",
+  "checks": [
+    "Shipped UI creates a permitted synthetic room and runs four models, including the real signed Doppler Pack",
+    "Origin-disabled recovery uses the invitation UI, two actual peer connections, and durable receipts from both provider keys",
+    "The shipped connection inspector records selected ICE candidate types and transport byte counters without exporting IP addresses"
+  ],
+  "failures": [],
+  "topology": "Three isolated Chrome contexts on one machine, one operator, actual WebRTC channels, manual SDP exchange through the shipped UI",
+  "input": "Synthetic daily signal; this test establishes application composition, not financial forecasting skill or independent adoption",
+  "build": {
+    "sourceHash": "sha256:c0142a95a557a0fd0cdc84dccb12b182fe198bbc61be31235b434aba96c7057b",
+    "outputHash": "sha256:f2e8f4943a2aa258e92bd526b2085987980c7f9987d207b0f407ff1641bc670d",
+    "receiptHash": "f2a54a5d3ba20fcb09aa2545fc667db5ed399318ef2d018a6ee1d0b0eb439c53"
+  },
+  "connectionMeasurement": "1204b853de64 · host to host · udp · sent 499,519 bytes · received 20,541,575 bytes\n\n5f4fc30aa24e · host to host · udp · sent 424,044 bytes · received 18,493,450 bytes\n\nSelected connection counters include transport overhead. Unknown counters are not zero; these measurements do not establish independent operation.",
+  "failure": "locator.uncheck: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByLabel('Include Chronos-Bolt through Doppler')\u001b[22m\n\n    at /workspace/deco/d4da/scripts/qualify-room-collaboration.mjs:116:84",
+  "workerEvidence": [
+    {
+      "peer": 0,
+      "adapters": [
+        {
+          "worker": "http://127.0.0.1:5187/assets/forecast-worker-B4AWfj-D.js",
+          "__d4daWorkerAdapter": true,
+          "adapter": {
+            "vendor": "apple",
+            "architecture": "metal-3",
+            "device": "",
+            "description": "",
+            "isFallbackAdapter": false,
+            "features": [
+              "depth32float-stencil8",
+              "chromium-experimental-subgroup-matrix",
+              "rg11b10ufloat-renderable",
+              "texture-formats-tier1",
+              "bgra8unorm-storage",
+              "texture-compression-bc",
+              "dual-source-blending",
+              "core-features-and-limits",
+              "float32-filterable",
+              "indirect-first-instance",
+              "texture-compression-astc-sliced-3d",
+              "float32-blendable",
+              "subgroup-size-control",
+              "texture-compression-unaligned",
+              "texture-compression-astc",
+              "texture-compression-etc2",
+              "depth-clip-control",
+              "texture-compression-bc-sliced-3d",
+              "timestamp-query",
+              "texture-formats-tier2",
+              "shader-f16",
+              "clip-distances",
+              "primitive-index",
+              "texture-component-swizzle",
+              "subgroups"
+            ],
+            "maxBufferSize": 4294967292
+          },
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/152.0.0.0 Safari/537.36"
+        }
+      ],
+      "errors": [],
+      "workers": [
+        {
+          "url": "http://127.0.0.1:5187/assets/forecast-worker-B4AWfj-D.js",
+          "observed": true
+        },
+        {
+          "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+          "observed": true
+        }
+      ]
+    },
+    {
+      "peer": 1,
+      "adapters": [],
+      "errors": [],
+      "workers": [
+        {
+          "url": "http://127.0.0.1:5187/assets/forecast-worker-B4AWfj-D.js",
+          "observed": true
+        },
+        {
+          "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+          "observed": true
+        }
+      ]
+    },
+    {
+      "peer": 2,
+      "adapters": [],
+      "errors": [],
+      "workers": [
+        {
+          "url": "http://127.0.0.1:5187/assets/forecast-worker-B4AWfj-D.js",
+          "observed": true
+        },
+        {
+          "url": "http://127.0.0.1:5187/assets/portable-worker-DGaeDQgw.js",
+          "observed": true
+        }
+      ]
+    }
+  ],
+  "completedAt": "2026-09-06T18:36:15.486Z"
+}

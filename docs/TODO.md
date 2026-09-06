@@ -75,6 +75,9 @@ Owned deltas:
   lifecycle, memory/startup, and output acceptance checks.
 - [x] Distinguish observed, forecast, and scenario inputs; pin preprocessing and
   model/runtime identities. Add cancellation and explicit unsupported states.
+- [x] Restore working captured starter rooms, rotating-4 motion, interactive
+  WebGPU/Canvas charts, and progressive disclosure without removing invitation
+  entry, exact provenance, or the independent explorer.
 - [x] Implement permitted full/metadata-only export and independent import.
   Importing an artifact must not execute its code or contact unapproved URLs.
 

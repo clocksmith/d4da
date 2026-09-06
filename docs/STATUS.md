@@ -11,7 +11,84 @@ with a general time-series core. [SPEC](SPEC.md) owns the contracts. Current
 implementation evidence follows; the original audit remains below as historical
 adverse evidence.
 
-## Public deployment evidence: 2026-09-06
+## Rooms UI restoration: 2026-09-06
+
+The new room experience restores the rotating 4, an interactive WebGPU graph,
+and seven captured starters. The compact default controls retain model options,
+provenance, outcome review, automation and manual connections behind disclosures.
+Joining remains possible before creating a room. The independent explorer now
+loads four two-series examples from the same captured source bytes.
+
+| Starter | Observations | Cadence and last captured period |
+| --- | ---: | --- |
+| Natural gas storage | 585 | Weekly, 2026-08-28 |
+| Effective federal funds rate | 1,099 | Daily, 2026-09-03 |
+| WTI spot price | 157 | Weekly closing observation, 2026-08-28 |
+| EUR/USD reference rate | 158 | Weekly closing observation, 2026-09-04 |
+| New York temperature reanalysis | 730 | Daily, 2026-08-31 |
+| AI Wikipedia attention | 734 | Daily, 2026-09-04 |
+| Bitcoin Wikipedia attention | 734 | Daily, 2026-09-04 |
+
+These are captured histories, not live quotes. Week labels do not establish
+release instants. Weather values are estimates; Bitcoin attention is not its
+price. Original source bytes, transformation rules, digests, attribution and
+permission URLs are retained in the [catalog](../src/rooms/starter-catalog.json)
+and existing EIA fixture. [Permission capture receipts](status/2026-09-06-room-ui/permission-receipts.json)
+identify the consulted primary sources. Missing calendar periods fail validation.
+
+The [actual built-UI episode](status/2026-09-06-room-ui/ui-final.json) executes
+all seven starters through three baselines and the signed Doppler Chronos Pack;
+reload, re-execution and complete export succeed with data/model origins blocked.
+It also checks date/value inspection, keyboard controls, viewport culling,
+390px layout, reduced motion, Canvas fallback and all four explorer examples.
+Chrome reports Apple/Metal. The measured CPU chart-frame work remains below
+16 ms in that workload; this is not a GPU elapsed-time or broad-device claim.
+[Pixel checks](status/2026-09-06-room-ui/renderer-final.json) verify one-second
+epoch spacing, trillion-scale values and vertical offset against expected
+positions in both WebGPU and Canvas. The old uniform-buffer overflow and
+absolute Float32 precision loss are repaired. Line width now uses instanced
+segments. The 100,000-point comparison records CPU submission time separately.
+
+[Unit tests](status/2026-09-06-room-ui/unit-tests.txt): 2,851 pass, seven skip.
+[Type checking and lint](status/2026-09-06-room-ui/checks.txt): no errors,
+512 existing warnings. [Peer/typed-stream composition](status/2026-09-06-room-ui/peer-controls-final.json)
+preserves multi-peer Pack recovery, immutable updates, admitted review,
+conditional subscriptions and transaction-abort recovery through the disclosed
+controls. That episode uses the final application build. Neither check establishes
+independent participation.
+
+Adverse records remain: the first [UI episode](status/2026-09-06-room-ui/ui-reload-failure.json)
+rejected an incidental origin request during local-room loading; the application
+now waits for its local room snapshot before mounting a starter preview. An
+[interrupted diagnostic](status/2026-09-06-room-ui/ui-interrupted.json) had an
+unbounded explorer wait. The [peer-control attempt](status/2026-09-06-room-ui/peer-controls-failure.json)
+failed on an obsolete checkbox label after earlier transfer steps passed.
+The updated harnesses retain their acceptance oracles and bounded waits.
+The earlier join/render benchmark failures and independent-network/phone gaps
+below remain unresolved by this UI work.
+
+The [build receipt](status/2026-09-06-room-ui/build.json),
+[captured source/distribution archives](status/2026-09-06-room-ui/capture.json)
+and [evidence manifest](status/2026-09-06-room-ui/manifest.json) identify the
+reviewed release. A [fresh installation](status/2026-09-06-room-ui/clean-build.json)
+reproduces all 124 distribution outputs and the source inventory exactly on the
+same Mac/Node toolchain.
+
+[Published](status/2026-09-06-room-ui/live-release.json) at **data.d4da.com**,
+Hosting version `ec6d7715a5fb393c`, 2026-09-06 18:44:44 UTC. Output identity:
+`sha256:f0728257946683a29d741f433ac6198dfed66106355b70064dd42073a606f416`.
+The existing `fh-08b845d04d0bc91f` tag still pins service revision
+`d4da-room-source-00004-fmt`; this UI publication reuses that service.
+The [public UI episode](status/2026-09-06-room-ui/ui-public.json) passes all
+seven starters, local Doppler execution, reload/export, fallback, mobile layout
+and four explorer comparisons. The [public TLS episode](status/2026-09-06-room-ui/tls-public.json)
+verifies all deployed distribution files and API routes, then transfers
+37,061,684 accepted artifact bytes with origins blocked. Cancellation/resume,
+simultaneous reconnect and Chrome freeze/resume pass while earlier forecasts
+remain exact. The shared relay was not restarted. This is still one Mac/operator;
+physical phones and independently operated networks remain separate proof.
+
+## Earlier public deployment evidence: 2026-09-06
 
 The deployed application is [data.d4da.com](https://data.d4da.com). Hosting version
 `08b845d04d0bc91f` pins Cloud Run revision `d4da-room-source-00004-fmt` through

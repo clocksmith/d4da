@@ -14,80 +14,36 @@ export const EXAMPLE_QUESTIONS: Array<{
   description: string;
   datasets: { id: string; label: string; provider: string; params: Record<string, unknown> }[];
 }> = [
-  // --- Free sources (no API key needed), 3 sources each ---
-  // First 4 = autoplay demo rotation
   {
-    question: 'Compare AI attention with broad equity prices',
-    description: 'Explore aligned Wikipedia interest, OpenAI SDK adoption, and S&P 500 history without implying a causal relationship.',
+    question: 'How do energy prices and interest rates move?',
+    description: 'Compare WTI spot prices with the effective federal funds rate.',
     datasets: [
-      { id: 'ai_interest_wikipedia', label: 'AI Wikipedia Views', provider: 'wikipedia', params: { article: 'Artificial intelligence', days: 90 } },
-      { id: 'npm_downloads_openai_sdk', label: 'OpenAI SDK Downloads', provider: 'npm', params: { packageName: 'openai' } },
-      { id: 's_p_500_index_yahoo_finance', label: 'S&P 500 (Yahoo)', provider: 'yahoo', params: { symbol: '^GSPC', days: 365 } },
+      { id: 'wti_crude_oil_price_fred', label: 'WTI spot price', provider: 'fred', params: { seriesId: 'DCOILWTICO' } },
+      { id: 'federal_funds_effective_rate_fr', label: 'Federal funds rate', provider: 'fred', params: { seriesId: 'DFF' } },
     ],
   },
   {
-    question: 'Compare geomagnetic activity with safe-haven assets',
-    description: 'Explore aligned Kp index, gold futures, and JPY/USD history for shifted associations.',
+    question: 'What changes with the weather?',
+    description: 'Explore New York temperature reanalysis beside WTI spot prices.',
     datasets: [
-      { id: 'kp_geomagnetic_index_gfz_potsd', label: 'Kp Index (GFZ)', provider: 'kpindex', params: { years: 5 } },
-      { id: 'gold_futures_yahoo_finance', label: 'Gold Futures (Yahoo)', provider: 'yahoo', params: { symbol: 'GC=F', days: 365 } },
-      { id: 'jpy_usd_exchange_rate_ecb', label: 'JPY/USD (ECB)', provider: 'frankfurter', params: { currency: 'JPY', days: 365 } },
+      { id: 'nyc_daily_temperature_open_met', label: 'NYC temperature', provider: 'openmeteo', params: { location: { lat: 40.7128, lon: -74.006, name: 'New York City' }, days: 365 } },
+      { id: 'wti_crude_oil_price_fred', label: 'WTI spot price', provider: 'fred', params: { seriesId: 'DCOILWTICO' } },
     ],
   },
   {
-    question: 'Compare commuter flows with market-risk measures',
-    description: 'Explore aligned NYC subway ridership, VIX volatility, and EUR/USD history.',
+    question: 'When does attention to AI change?',
+    description: 'Compare public AI pageviews and interest-rate history. Association does not establish a cause.',
     datasets: [
-      { id: 'nyc_subway_daily_ridership_mta', label: 'NYC Subway (MTA)', provider: 'mta', params: { series: 'subway' } },
-      { id: 'cboe_vix_volatility_index_yaho', label: 'VIX (Yahoo)', provider: 'yahoo', params: { symbol: '^VIX', days: 365 } },
-      { id: 'eur_usd_exchange_rate_ecb', label: 'EUR/USD (ECB)', provider: 'frankfurter', params: { currency: 'EUR', days: 365 } },
+      { id: 'ai_interest_wikipedia', label: 'AI pageviews', provider: 'wikipedia', params: { article: 'Artificial intelligence', days: 90 } },
+      { id: 'federal_funds_effective_rate_fr', label: 'Federal funds rate', provider: 'fred', params: { seriesId: 'DFF' } },
     ],
   },
   {
-    question: 'Compare weather anomalies with traded assets',
-    description: 'Explore aligned NYC temperature, crude oil futures, and GBP/USD history.',
+    question: 'Which patterns are seasonal?',
+    description: 'Explore daily temperature and AI pageviews with different rhythms.',
     datasets: [
-      { id: 'nyc_daily_temperature_open_met', label: 'NYC Temp (Open-Meteo)', provider: 'openmeteo', params: { location: { lat: 40.7128, lon: -74.006, name: 'New York City' }, days: 365 } },
-      { id: 'wti_crude_oil_futures_yahoo_fi', label: 'WTI Oil (Yahoo)', provider: 'yahoo', params: { symbol: 'CL=F', days: 365 } },
-      { id: 'gbp_usd_exchange_rate_ecb', label: 'GBP/USD (ECB)', provider: 'frankfurter', params: { currency: 'GBP', days: 365 } },
-    ],
-  },
-  // --- Free but not autoplay ---
-  {
-    question: 'Compare research and builder signals with equity prices',
-    description: 'Explore aligned arXiv CS.AI papers, PyTorch downloads, and S&P 500 history.',
-    datasets: [
-      { id: 'arxiv_monthly_papers_cs_ai', label: 'arXiv CS.AI Papers', provider: 'arxiv', params: { category: 'cs.AI' } },
-      { id: 'pypi_downloads_pytorch', label: 'PyTorch Downloads (PyPI)', provider: 'pypi', params: { packageName: 'torch' } },
-      { id: 's_p_500_index_yahoo_finance', label: 'S&P 500 (Yahoo)', provider: 'yahoo', params: { symbol: '^GSPC', days: 365 } },
-    ],
-  },
-  {
-    question: 'Compare food-price stress with currencies and commodities',
-    description: 'Explore aligned FAO wheat prices, EUR/USD, and crude oil history.',
-    datasets: [
-      { id: 'wheat_producer_prices_fao_faos', label: 'Wheat Price (FAO)', provider: 'fao', params: { commodity: 'wheat' } },
-      { id: 'eur_usd_exchange_rate_ecb', label: 'EUR/USD (ECB)', provider: 'frankfurter', params: { currency: 'EUR', days: 365 } },
-      { id: 'wti_crude_oil_futures_yahoo_fi', label: 'WTI Oil (Yahoo)', provider: 'yahoo', params: { symbol: 'CL=F', days: 365 } },
-    ],
-  },
-  // --- Key-required ---
-  {
-    question: 'Compare heat, power generation, and inflation history',
-    description: 'Explore aligned NOAA temperature, EIA energy generation, and FRED CPI observations.',
-    datasets: [
-      { id: 'nyc_daily_temperature_noaa', label: 'NYC Temp (NOAA)', provider: 'noaa', params: { queryType: 'temperature', stationId: 'USW00094728' } },
-      { id: 'us_solar_electricity_generatio', label: 'US Solar Gen (EIA)', provider: 'eia', params: { fuelType: 'solar' } },
-      { id: 'consumer_price_index_fred', label: 'CPI (FRED)', provider: 'fred', params: { seriesId: 'CPIAUCSL' } },
-    ],
-  },
-  {
-    question: 'Compare labor, policy, and equity histories',
-    description: 'Explore aligned BLS unemployment, Fed Funds Rate, and S&P 500 observations.',
-    datasets: [
-      { id: 'unemployment_rate_bls', label: 'Unemployment (BLS)', provider: 'bls', params: { seriesId: 'LNS14000000' } },
-      { id: 'federal_funds_effective_rate_f', label: 'Fed Funds Rate (FRED)', provider: 'fred', params: { seriesId: 'DFF' } },
-      { id: 's_p_500_index_yahoo_finance', label: 'S&P 500 (Yahoo)', provider: 'yahoo', params: { symbol: '^GSPC', days: 365 } },
+      { id: 'nyc_daily_temperature_open_met', label: 'NYC temperature', provider: 'openmeteo', params: { location: { lat: 40.7128, lon: -74.006, name: 'New York City' }, days: 365 } },
+      { id: 'ai_interest_wikipedia', label: 'AI pageviews', provider: 'wikipedia', params: { article: 'Artificial intelligence', days: 90 } },
     ],
   },
 ];

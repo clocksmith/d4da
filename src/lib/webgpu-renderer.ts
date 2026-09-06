@@ -1,12 +1,8 @@
 /**
  * WebGPU Time-Series Renderer
  *
- * Hardware-accelerated rendering for millions of data points:
- * - Compute shaders for point layout
- * - Instanced rendering for efficiency
- * - Automatic fallback to Canvas 2D
- *
- * @see TODO.md Section 1.5 "Add WebGPU renderer"
+ * Instanced line segments with relative Float32 coordinates. Canvas 2D supplies
+ * the same viewport transform when WebGPU cannot initialize.
  */
 
 // =============================================================================
@@ -36,6 +32,8 @@ export interface RenderViewport {
   zoom: number;
   width: number;
   height: number;
+  timeRange?: [number, number];
+  valueRange?: [number, number];
 }
 
 /** Render statistics. */
@@ -66,7 +64,7 @@ export interface TimeSeriesRenderer {
 /** WebGPU shader source for line rendering. */
 const SHADER_SOURCE = `
 struct Uniforms {
-  viewport: vec4<f32>,  // offsetX, offsetY, zoom, _padding
+  viewport: vec4<f32>,  // offsetX, offsetY, zoom, lineWidth
   size: vec2<f32>,      // width, height
   color: vec4<f32>,     // line color
   timeRange: vec2<f32>, // tMin, tMax
@@ -82,21 +80,25 @@ struct VertexOutput {
   @location(0) color: vec4<f32>,
 }
 
-@vertex
-fn vertexMain(@builtin(vertex_index) vertexIndex: u32) -> VertexOutput {
-  let t = timestamps[vertexIndex];
-  let v = values[vertexIndex];
-
-  // Map to normalized device coordinates
+fn position(t: f32, v: f32) -> vec2<f32> {
   let tNorm = (t - uniforms.timeRange.x) / (uniforms.timeRange.y - uniforms.timeRange.x);
   let vNorm = (v - uniforms.valueRange.x) / (uniforms.valueRange.y - uniforms.valueRange.x);
-
-  // Apply viewport transform
   let x = (tNorm * uniforms.size.x * uniforms.viewport.z + uniforms.viewport.x) / uniforms.size.x * 2.0 - 1.0;
-  let y = (vNorm * uniforms.size.y + uniforms.viewport.y) / uniforms.size.y * 2.0 - 1.0;
+  let y = (vNorm * uniforms.size.y - uniforms.viewport.y) / uniforms.size.y * 2.0 - 1.0;
+  return vec2<f32>(x, y);
+}
+
+@vertex
+fn vertexMain(@builtin(vertex_index) vertexIndex: u32, @builtin(instance_index) segment: u32) -> VertexOutput {
+  let a = position(timestamps[segment], values[segment]);
+  let b = position(timestamps[segment + 1u], values[segment + 1u]);
+  let delta = (b - a) * uniforms.size;
+  let normal = vec2<f32>(-delta.y, delta.x) / max(length(delta), 0.000001);
+  let offset = normal * uniforms.viewport.w / uniforms.size;
+  let vertices = array<vec2<f32>, 6>(a - offset, b - offset, a + offset, a + offset, b - offset, b + offset);
 
   var output: VertexOutput;
-  output.position = vec4<f32>(x, y, 0.0, 1.0);
+  output.position = vec4<f32>(vertices[vertexIndex], 0.0, 1.0);
   output.color = uniforms.color;
   return output;
 }
@@ -129,6 +131,8 @@ class WebGPURenderer implements TimeSeriesRenderer {
   private timeMax = 1;
   private valueMin = 0;
   private valueMax = 1;
+  private timeOrigin = 0;
+  private valueOrigin = 0;
 
   constructor(canvas: HTMLCanvasElement, config: RendererConfig = {}) {
     this.canvas = canvas;
@@ -142,7 +146,7 @@ class WebGPURenderer implements TimeSeriesRenderer {
     };
   }
 
-  async initialize(): Promise<boolean> {
+  async initialize(onLost?: () => void): Promise<boolean> {
     const gpu = globalThis.navigator?.gpu;
     if (!gpu) {
       console.warn('WebGPU not supported');
@@ -157,6 +161,10 @@ class WebGPURenderer implements TimeSeriesRenderer {
       }
 
       this.device = await adapter.requestDevice();
+      void this.device.lost.then(info => {
+        this.ready = false;
+        if (info.reason !== 'destroyed') onLost?.();
+      });
       this.context = this.canvas.getContext('webgpu');
 
       if (!this.context) {
@@ -177,7 +185,7 @@ class WebGPURenderer implements TimeSeriesRenderer {
       });
 
       // Create pipeline
-      this.pipeline = this.device.createRenderPipeline({
+      this.pipeline = await this.device.createRenderPipelineAsync({
         layout: 'auto',
         vertex: {
           module: shaderModule,
@@ -189,7 +197,7 @@ class WebGPURenderer implements TimeSeriesRenderer {
           targets: [{ format }],
         },
         primitive: {
-          topology: 'line-strip',
+          topology: 'triangle-list',
         },
       });
 
@@ -238,15 +246,23 @@ class WebGPURenderer implements TimeSeriesRenderer {
       const t = timestamps[i];
       const v = values[i];
 
-      timestamps32[i] = t;
-      values32[i] = v;
-
       // Track min/max for shader uniforms
       if (t < this.timeMin) this.timeMin = t;
       if (t > this.timeMax) this.timeMax = t;
       if (v < this.valueMin) this.valueMin = v;
       if (v > this.valueMax) this.valueMax = v;
     }
+
+    // Subtract in Float64 before conversion. Absolute millisecond epochs lose
+    // closely spaced samples when stored directly as Float32.
+    this.timeOrigin = this.timeMin;
+    this.valueOrigin = this.valueMin;
+    for (let i = 0; i < count; i++) {
+      timestamps32[i] = timestamps[i] - this.timeOrigin;
+      values32[i] = values[i] - this.valueOrigin;
+    }
+    this.timeMax -= this.timeOrigin; this.timeMin = 0;
+    this.valueMax -= this.valueOrigin; this.valueMin = 0;
 
     // Ensure non-zero range to avoid division by zero in shader
     if (this.timeMax === this.timeMin) this.timeMax = this.timeMin + 1;
@@ -284,17 +300,17 @@ class WebGPURenderer implements TimeSeriesRenderer {
   render(viewport: RenderViewport): RenderStats {
     const startTime = performance.now();
 
-    if (!this.device || !this.context || !this.pipeline || !this.bindGroup) {
+    if (!this.ready || !this.device || !this.context || !this.pipeline || !this.bindGroup) {
       return { renderedPoints: 0, renderTimeMs: 0, isWebGPU: false };
     }
 
     // Update uniforms with actual data ranges
     const uniforms = new Float32Array([
-      viewport.offsetX, viewport.offsetY, viewport.zoom, 0, // viewport
+      viewport.offsetX, viewport.offsetY, viewport.zoom, this.config.lineWidth,
       viewport.width, viewport.height, 0, 0, // size
       ...this.config.lineColor, // color
-      this.timeMin, this.timeMax, 0, 0, // timeRange (from actual data)
-      this.valueMin, this.valueMax, 0, 0, // valueRange (from actual data)
+      ...(viewport.timeRange?.map(t => t - this.timeOrigin) ?? [this.timeMin, this.timeMax]),
+      ...(viewport.valueRange?.map(v => v - this.valueOrigin) ?? [this.valueMin, this.valueMax]),
     ]);
     this.device.queue.writeBuffer(this.uniformBuffer!, 0, uniforms);
 
@@ -318,13 +334,13 @@ class WebGPURenderer implements TimeSeriesRenderer {
 
     renderPass.setPipeline(this.pipeline);
     renderPass.setBindGroup(0, this.bindGroup);
-    renderPass.draw(this.pointCount);
+    if (this.config.drawLines && this.pointCount > 1) renderPass.draw(6, this.pointCount - 1);
     renderPass.end();
 
     this.device.queue.submit([commandEncoder.finish()]);
 
     return {
-      renderedPoints: this.pointCount,
+      renderedPoints: this.config.drawLines ? this.pointCount : 0,
       renderTimeMs: performance.now() - startTime,
       isWebGPU: true,
     };
@@ -338,6 +354,7 @@ class WebGPURenderer implements TimeSeriesRenderer {
     this.timestampBuffer?.destroy();
     this.valueBuffer?.destroy();
     this.uniformBuffer?.destroy();
+    this.context?.unconfigure();
     this.device?.destroy();
     this.ready = false;
   }
@@ -397,8 +414,8 @@ class Canvas2DRenderer implements TimeSeriesRenderer {
     ctx.fillRect(0, 0, width, height);
 
     // Calculate scales
-    const tMin = this.timestamps[0];
-    const tMax = this.timestamps[this.timestamps.length - 1];
+    const tMin = viewport.timeRange?.[0] ?? this.timestamps[0];
+    const tMax = viewport.timeRange?.[1] ?? this.timestamps[this.timestamps.length - 1];
     const tRange = tMax - tMin || 1;
 
     let vMin = Infinity, vMax = -Infinity;
@@ -407,6 +424,7 @@ class Canvas2DRenderer implements TimeSeriesRenderer {
       if (v < vMin) vMin = v;
       if (v > vMax) vMax = v;
     }
+    if (viewport.valueRange) [vMin, vMax] = viewport.valueRange;
     const vRange = vMax - vMin || 1;
 
     // Apply zoom
@@ -473,25 +491,33 @@ class Canvas2DRenderer implements TimeSeriesRenderer {
  */
 export async function createRenderer(
   canvas: HTMLCanvasElement,
-  config: RendererConfig = {}
+  config: RendererConfig = {},
+  fallbackCanvas: HTMLCanvasElement = canvas,
+  onLost?: () => void,
 ): Promise<TimeSeriesRenderer> {
   // Try WebGPU first
   const webgpuRenderer = new WebGPURenderer(canvas, config);
-  const initialized = await webgpuRenderer.initialize();
+  const initialized = await webgpuRenderer.initialize(onLost);
 
   if (initialized) {
     console.log('Using WebGPU renderer');
     return webgpuRenderer;
   }
 
+  webgpuRenderer.destroy();
+
   // Fall back to Canvas 2D
   console.log('Using Canvas 2D renderer (WebGPU not available)');
-  return new Canvas2DRenderer(canvas, config);
+  return new Canvas2DRenderer(fallbackCanvas, config);
 }
 
 /**
  * Check if WebGPU is available.
  */
+export function createCanvasRenderer(canvas: HTMLCanvasElement, config: RendererConfig = {}): TimeSeriesRenderer {
+  return new Canvas2DRenderer(canvas, config);
+}
+
 export function isWebGPUSupported(): boolean {
   const secureContext =
     typeof window === 'undefined' || typeof window.isSecureContext === 'undefined' || window.isSecureContext;
