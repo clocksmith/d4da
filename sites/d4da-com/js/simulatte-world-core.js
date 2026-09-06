@@ -973,7 +973,9 @@ function createProgram(vs, fs) {
 }
 
 function resize() {
-  dpr = window.devicePixelRatio || 1;
+  // Bound both canvas buffers on touch devices while preserving CSS coordinates.
+  const pixelRatioLimit = window.matchMedia('(pointer: coarse)').matches ? 2 : Infinity;
+  dpr = Math.min(window.devicePixelRatio || 1, pixelRatioLimit);
   canvas.width = Math.round(innerWidth * dpr);
   canvas.height = Math.round(innerHeight * dpr);
   overlayCanvas.width = canvas.width;

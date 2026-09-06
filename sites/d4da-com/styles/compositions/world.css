@@ -16,8 +16,11 @@
 
   .world-canvas,
   .overlay-canvas {
-    position: absolute;
-    min-height: 100vh;
+    position: fixed;
+  }
+
+  .geo-hud {
+    display: none;
   }
 
   .card-shimmer {
@@ -26,8 +29,27 @@
 
   .shell {
     min-height: 100vh;
+    min-height: 100dvh;
     padding: 12px;
     gap: 12px;
+  }
+
+  .hero {
+    width: 100%;
+    max-height: 52vh;
+    max-height: 52svh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .tree-subtitle-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .tree-leaves {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .arrival-detail {
@@ -39,5 +61,45 @@
   .shell-fallback {
     right: 12px;
     bottom: 12px;
+  }
+}
+
+@media (pointer: coarse) {
+  .world-canvas {
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .tree-leaf {
+    font-size: 11px;
+  }
+
+  .tree-node,
+  .tree-leaf,
+  .contact-link,
+  .contact-pill-copy,
+  .contact-pill-mailto,
+  .advanced-controls summary,
+  .advanced-controls button,
+  .detail-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .detail-destinations a {
+    min-height: 44px;
+  }
+
+  .contact-pill-copy {
+    max-width: 8em;
+    padding: 0 12px;
+    opacity: 1;
+  }
+
+  .contact-pill-divider {
+    max-width: 1px;
+    opacity: 1;
   }
 }

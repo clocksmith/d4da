@@ -102,8 +102,8 @@
   function syncSize(card) {
     const dpr = Math.min(global.devicePixelRatio || 1, 2);
     const rect = card.host.getBoundingClientRect();
-    const layoutW = card.host.offsetWidth || card.host.clientWidth || rect.width;
-    const layoutH = card.host.offsetHeight || card.host.clientHeight || rect.height;
+    const layoutW = card.host.clientWidth || rect.width;
+    const layoutH = card.host.clientHeight || rect.height;
     const w = Math.max(1, Math.floor(layoutW));
     const h = Math.max(1, Math.floor(layoutH));
     if (w === card.w && h === card.h) return;
