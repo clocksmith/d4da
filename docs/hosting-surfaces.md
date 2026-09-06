@@ -37,7 +37,9 @@ Notes:
 
 ### Room service and TURN deployment
 
-The checked-in API rewrites precede the app fallback and use `pinTag: true`.
+One exact regex rewrite covers both API paths before the app fallback and uses
+`pinTag: true`. Keeping one entry for their shared service avoids concurrent
+Cloud Run tag updates from duplicate rewrites; neither public route changes.
 `server/room-source-server.mjs` owns both signed connection signaling/expiring
 TURN credentials and the fixed public EIA request. It accepts no arbitrary source
 URL. `npm run source:start` starts the HTTP service with Node 22, default port

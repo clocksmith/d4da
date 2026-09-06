@@ -80,15 +80,7 @@
       ],
       "rewrites": [
         {
-          "source": "/api/room-network",
-          "run": {
-            "serviceId": "d4da-room-source",
-            "region": "us-central1",
-            "pinTag": true
-          }
-        },
-        {
-          "source": "/api/room-sources/eia-storage",
+          "regex": "^/api/(room-network|room-sources/eia-storage)$",
           "run": {
             "serviceId": "d4da-room-source",
             "region": "us-central1",
