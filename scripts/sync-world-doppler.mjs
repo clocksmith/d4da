@@ -240,15 +240,22 @@ function buildWorldDemoShellManifestReplacements() {
 }
 
 function main() {
+  const args = process.argv.slice(2);
+  if (args.some((arg) => arg !== '--demo-only')) throw new Error('Only --demo-only is supported.');
+  const demoOnly = args.includes('--demo-only');
   ensureExists(dopplerRoot);
-  ensureExists(doeRoot);
   ensureExists(dopplerTargetRoot);
-  resetTarget(doeTargetRoot);
-  mkdirSync(doeTargetRoot, { recursive: true });
+  if (!demoOnly) {
+    ensureExists(doeRoot);
+    resetTarget(doeTargetRoot);
+    mkdirSync(doeTargetRoot, { recursive: true });
+  }
 
   syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'demo', 'demo', { excludeTopLevel: ['archive'] });
-  syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'src', 'src');
-  syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'benchmarks/vendors', 'benchmarks/vendors');
+  if (!demoOnly) {
+    syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'src', 'src');
+    syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'benchmarks/vendors', 'benchmarks/vendors');
+  }
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'index.html', WORLD_DEMO_HTML_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'demo/index.html', WORLD_DEMO_HTML_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa.js', 'demo/pwa.js', WORLD_DEMO_PWA_REPLACEMENTS);
@@ -259,14 +266,28 @@ function main() {
     'demo/sw.js',
     buildWorldDemoServiceWorkerReplacements(),
   );
-  syncTextFileWithReplacements(
-    dopplerRoot,
-    dopplerTargetRoot,
-    'demo/generated-shell-manifest.js',
-    'demo/generated-shell-manifest.js',
-    buildWorldDemoShellManifestReplacements(),
-  );
+  if (!demoOnly) {
+    syncTextFileWithReplacements(
+      dopplerRoot,
+      dopplerTargetRoot,
+      'demo/generated-shell-manifest.js',
+      'demo/generated-shell-manifest.js',
+      buildWorldDemoShellManifestReplacements(),
+    );
+  }
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa-manifest.json', 'demo/pwa-manifest.json', WORLD_DEMO_PWA_REPLACEMENTS);
+  if (demoOnly) {
+    // Resolve the refreshed UI against the runtime actually retained in this copy.
+    // Missing imports fail here rather than silently upgrading the hosted runtime.
+    sanitizePublishedPaths(path.resolve(dopplerTargetRoot, 'demo'));
+    execFileSync(process.execPath, [
+      path.resolve(dopplerRoot, 'tools/generate-demo-shell-manifest.js'),
+      '--root', dopplerTargetRoot,
+      '--url-prefix', '/doppler',
+      '--cache-prefix', 'doppler-world-shell-',
+    ], { cwd: repoRoot, stdio: 'inherit' });
+    return;
+  }
   syncFile(dopplerRoot, dopplerTargetRoot, 'demo/models.js', 'demo/models.js');
   syncFile(dopplerRoot, dopplerTargetRoot, 'models/catalog.json', 'models/catalog.json');
   syncFile(dopplerRoot, dopplerTargetRoot, 'LICENSE', 'LICENSE');

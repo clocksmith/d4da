@@ -327,6 +327,14 @@ The sync script excludes hidden files and the `demo/archive/` folder so
 repo-local Firebase state and old demo snapshots do not leak into the world
 deploy surface.
 
+For a demo UI change, `npm run sync:world:doppler -- --demo-only` refreshes the
+demo and wrapper while retaining the hosted runtime, catalog, benchmarks and Doe.
+It resolves the updated module graph against that retained runtime and regenerates
+the shell manifest and byte budget from the actual hosted files. Missing imports
+fail the refresh. Run `npm run check:world:doppler` and the demo browser contract
+against `/doppler/` before publication. This command does not deploy; the normal
+world deployment still performs the full sibling synchronization above.
+
 ## Doe world sync
 
 The `d4da.com/doe` surface is a direct copy of the current Fawn HTML demos from
