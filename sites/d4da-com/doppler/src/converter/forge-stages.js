@@ -218,7 +218,9 @@ export async function stageInspect(input) {
       qualificationEvidence: Array.isArray(input.qualificationEvidence) ? input.qualificationEvidence : [],
       modelIR: input.modelIR ?? null,
       modelIREvidence: input.modelIREvidence ?? null,
-      initialExecutionIdentity: input.initialExecutionIdentity ?? null, release: requireObject(input.release, 'Capsule release contract'),
+      initialExecutionIdentity: input.initialExecutionIdentity ?? null,
+      ...(input.adapterExecution !== undefined ? { adapterExecution: input.adapterExecution } : {}),
+      release: requireObject(input.release, 'Capsule release contract'),
     },
   };
 }
@@ -335,6 +337,7 @@ export function stageAnalyze(normalized) {
   assertModelTopologyRepresentable(manifest);
   const architecture = requireObject(manifest.architecture, 'manifest.architecture');
   const inference = requireObject(manifest.inference, 'manifest.inference');
+  const isSequence = inference.supportsSequence === true;
   const attention = requireObject(inference.attention, 'manifest.inference.attention');
   const normalization = requireObject(inference.normalization, 'manifest.inference.normalization');
   const ffn = requireObject(inference.ffn, 'manifest.inference.ffn');
@@ -397,16 +400,17 @@ export function stageAnalyze(normalized) {
       intermediateSize: requirePositiveInteger(architecture.intermediateSize, 'manifest.architecture.intermediateSize'),
     },
     outputTopology: {
-      headType: manifest.modelType === 'embedding' ? 'text-embedding'
-        : inference.supportsSequence === true ? 'sequence-encoder' : 'causal-lm',
+      headType: isSequence ? 'sequence-encoder'
+        : manifest.modelType === 'embedding' ? 'text-embedding' : 'causal-lm',
       tieWeights: output.tieWordEmbeddings === true,
       ...(inference.supportsRerank === true
         ? { rerank: structuredClone(requireObject(inference.rerank, 'manifest.inference.rerank')) }
         : {}),
-      ...(inference.supportsSequence === true
+      ...(isSequence
         ? { sequence: structuredClone(requireObject(inference.sequence, 'manifest.inference.sequence')) }
         : {}),
-      ...(manifest.modelType === 'embedding' || inference.supportsEmbedding === true
+      ...(!isSequence
+        && (manifest.modelType === 'embedding' || inference.supportsEmbedding === true)
         ? { embedding: resolveCapsuleEmbeddingContract(manifest) }
         : {}),
     },
@@ -651,8 +655,10 @@ export function stageSpecialize(lowered) {
     targetPlan = createTargetPlanV2({
       ...targetPlanFields,
       initialExecutionIdentity: normalized.initialExecutionIdentity,
+      ...(normalized.adapterExecution !== undefined ? { adapterExecution: normalized.adapterExecution } : {}),
     });
   } else {
+    if (normalized.adapterExecution !== undefined) throw new Error('Adapter execution requires an exact initial execution identity.');
     targetPlan = createTargetPlan(targetPlanFields);
   }
   return {

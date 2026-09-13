@@ -61,3 +61,37 @@
 @media(prefers-reduced-motion:reduce){.room-graph{animation:none}.room-app .starter-card{transition:none}}
 
 .room-graph[data-loading=true] canvas{opacity:0}.graph-loading{position:absolute;inset:64px 0 30px;display:grid;place-items:center}.starter-feature .graph-surface{height:230px}
+
+/* Comparison rooms and reusable local data, within the existing room palette. */
+.room-app .comparison-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:28px 0 36px}
+.room-app .comparison-preset{display:flex;flex-direction:column;align-items:flex-start;padding:24px;border:1px solid var(--room-border);border-radius:12px;background:radial-gradient(ellipse at top right,#26312655,transparent 65%),#101712}
+.room-app .comparison-preset h2{font-size:25px;line-height:1.12;letter-spacing:-.6px;margin:12px 0}
+.room-app .comparison-preset>p{color:var(--room-muted)}
+.room-app .comparison-preset>button{margin-top:auto}
+.room-app .preset-streams{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.room-app .preset-streams span{border-left:3px solid;padding:3px 8px;background:#ffffff06;font-size:12px}
+.room-app .comparison-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.room-app .comparison-heading h2{margin:5px 0 10px}
+.room-app .library-note{font-size:12px;color:var(--room-muted);overflow-wrap:anywhere}
+.room-app .library-search{display:flex;flex-direction:column;gap:7px;margin:20px 0 12px}
+.room-app .library-search input{width:100%;box-sizing:border-box;padding:12px;background:#0c110f;color:inherit;border:1px solid #526553;border-radius:6px;font:inherit}
+.room-app .library-filters,.room-app .library-footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.room-app .library-filters button[aria-pressed=true]{background:#daf902;color:#101712;border-color:#daf902}
+.room-app .library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 24px}
+.room-app .library-item{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px;border:1px solid var(--room-border);border-radius:8px;min-width:0;overflow-wrap:anywhere}
+.room-app .library-item h4{font-size:18px;margin:0}
+.room-app .library-item p{margin:0;color:var(--room-muted)}
+.room-app .library-item small{display:block;margin-bottom:8px;color:var(--room-muted)}
+.room-app .library-item button{margin-top:auto}
+.room-app .library-footer{border-top:1px solid var(--room-border);padding-top:18px;gap:16px}
+.room-app .comparison-series{padding:20px 0;border-top:1px solid var(--room-border)}
+.room-app .comparison-series-label{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.room-app .comparison-series-label h3{font-size:16px;margin:0}
+.room-app .comparison-series-label span,.room-app .comparison-series small{font-size:12px;color:var(--room-muted)}
+.room-app .comparison-plot{position:relative;padding-left:64px;margin-top:12px;height:140px}
+.room-app .comparison-plot svg{width:100%;height:140px;display:block;overflow:visible}
+.room-app .comparison-plot>span{position:absolute;left:0;top:12px;font-size:11px;color:var(--room-muted);max-width:60px;overflow-wrap:anywhere}
+.room-app .comparison-plot>span:last-child{top:auto;bottom:12px}
+.room-app .comparison-dates{display:flex;justify-content:space-between;padding-left:64px;font-size:11px;color:var(--room-muted);margin-bottom:8px}
+@media(max-width:1000px){.room-app .comparison-presets{grid-template-columns:1fr}.room-app .comparison-preset h2{font-size:27px}}
+@media(max-width:600px){.room-app .library-grid{grid-template-columns:1fr}.room-app .comparison-preset{padding:20px}.room-app .comparison-plot{padding-left:48px}.room-app .comparison-plot>span{max-width:44px}.room-app .comparison-dates{padding-left:48px}.room-app .library-filters button{padding:8px;font-size:12px}}

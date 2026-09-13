@@ -11,10 +11,12 @@ function arraysEqual(left, right) {
 function toPipelineOptions(options, signal) {
   return {
     maxTokens: options.maxTokens,
+    maxSeqLen: options.maxSeqLen,
     temperature: options.temperature,
     topP: options.topP,
     topK: options.topK,
     repetitionPenalty: options.repetitionPenalty,
+    presencePenalty: options.presencePenalty,
     repetitionPenaltyWindow: options.repetitionPenaltyWindow,
     ...(Number.isFinite(options.seed) ? { seed: options.seed } : {}),
     suppressSpecialTokens: options.suppressSpecialTokens,
@@ -43,6 +45,20 @@ export function createCapsuleProgramAdapter(modelHandle, capsule, targetPlan) {
 
   return {
     executionGraphHash: capsule.program.executionGraphHash,
+
+    getActiveAdapterIdentity() { return modelHandle.activeLoRAIdentity; },
+
+    async loadAdapter(manifest, { bytes, signal, weightsLayout }) {
+      const read = async path => {
+        signal.throwIfAborted();
+        if (path !== manifest.weightsPath) throw new Error('Adapter loader requested an undeclared artifact.');
+        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+      };
+      if (weightsLayout === undefined) throw new Error('Capsule adapter requires its resolved weight layout.');
+      await modelHandle.loadLoRA(manifest, { readFile: read, readOPFS: read, fetchUrl: read, skipVerify: false, weightsLayout });
+    },
+
+    async unloadAdapter() { await modelHandle.unloadLoRA(); },
 
     getInitialExecutionIdentity() {
       return observeInitialExecutionIdentity(modelHandle.advanced.getResolvedRuntimeSession());

@@ -1,0 +1,29 @@
+[
+  {
+    "id": "rates-oil-dollar",
+    "title": "Rates, oil, and the dollar",
+    "category": "Macro / Energy",
+    "question": "How have oil prices moved alongside interest rates and the dollar?",
+    "description": "Compare three markets on a shared timeline, without mixing their units or assuming causation.",
+    "target": "wti",
+    "streams": ["wti", "fed-rate", "eur-usd"]
+  },
+  {
+    "id": "attention-economy",
+    "title": "AI versus Bitcoin attention",
+    "category": "Technology / Crypto",
+    "question": "When does public attention shift between AI and Bitcoin?",
+    "description": "Compare daily page views. These measure attention, not adoption, revenue, or asset prices.",
+    "target": "ai-attention",
+    "streams": ["ai-attention", "bitcoin-attention"]
+  },
+  {
+    "id": "energy-seasonality",
+    "title": "Energy through the seasons",
+    "category": "Energy / Climate",
+    "question": "What seasonal patterns appear in gas storage, oil prices, and New York temperature?",
+    "description": "Put energy and weather histories side by side. One city's temperature is not a national demand measure.",
+    "target": "eia",
+    "streams": ["eia", "wti", "weather"]
+  }
+]

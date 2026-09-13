@@ -22,6 +22,7 @@ export type DopplerEvidenceStats = Omit<PipelineStats, 'gpuTimePrefillMs' | 'gpu
 };
 
 export interface DopplerGenerationConfigEvidence {
+  logitMaskIdentity?: { id: string; contentDigest: string };
   maxTokens: number;
   temperature: number;
   topP: number;
@@ -210,6 +211,7 @@ export interface DopplerModelHandle {
   }>;
   unloadLoRA(): Promise<void>;
   unload(): Promise<void>;
+  readonly activeLoRAIdentity: Readonly<Record<string, unknown>> | null;
   readonly activeLoRA: string | null;
   readonly loaded: boolean;
   readonly modelId: string;

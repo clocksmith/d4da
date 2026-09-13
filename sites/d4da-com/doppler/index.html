@@ -133,6 +133,7 @@
       "imports": {
         "doppler-gpu": "/doppler/src/index-browser.js",
         "doppler-gpu/compat": "/doppler/src/index-browser.js",
+        "doppler-gpu/tooling": "/doppler/src/tooling-exports.browser.js",
         "doppler-gpu/tooling/runtime": "/doppler/src/tooling-exports/runtime.js",
         "doppler-gpu/tooling/evidence": "/doppler/src/tooling-exports/evidence.js"
       }
@@ -460,6 +461,18 @@
 
   <script data-world-doppler-bootstrap>
 (() => {
+  // Registration must not depend on the application module graph: a stale
+  // import can fail before initPwa runs. Re-register the exact Doppler scope
+  // as a module; the browser can replace a classic worker without unregistering.
+  if (window.isSecureContext && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/doppler/demo/sw.js', {
+      scope: '/doppler/',
+      type: 'module',
+      updateViaCache: 'none',
+    }).catch((error) => {
+      console.warn('Doppler bootstrap: module worker registration failed', error);
+    });
+  }
   const retryKey = 'doppler-world-module-retry';
   const maxRetries = 2;
   const script = document.createElement('script');

@@ -15,6 +15,9 @@ import { RoomPeers } from '../../rooms/peers';
 import type { InputSnapshot, ModelId, RoomState } from '../../rooms/types';
 import { ForecastChart } from './ForecastChart';
 import { StarterRooms } from './StarterRooms';
+import { DataPicker } from './DataPicker';
+import { StreamComparison } from './StreamComparison';
+import { addLibraryData, openComparisonRoom, type ComparisonRoom, type DataChoice } from '../../rooms/data-library';
 import { openStarterRoom, type StarterRoom } from '../../rooms/starters';
 import { RotatingFour, LoadingFour } from '../../components/RotatingFour';
 import { RoomSharing, type RoomPeerSession } from './RoomSharing';
@@ -49,6 +52,7 @@ export function RoomApp() {
   const [license, setLicense] = useState('');
   const [shareData, setShareData] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
   const [csvTarget, setCsvTarget] = useState('new');
   const [correctMetadata, setCorrectMetadata] = useState(false);
   const [peerSession, setPeerSession] = useState<RoomPeerSession | null>(null);
@@ -184,7 +188,11 @@ export function RoomApp() {
         {error && <div role="alert" className="room-error">{error}</div>}
         {notice && <div role="status" className="room-notice">{notice}</div>}
         <Fragment key="room-content">{!loaded ? <div role="status"><LoadingFour label="Opening your rooms" /></div> : !room ? <>
-          <StarterRooms open={starter => { void newStarter(starter); }} busy={!service || !!busy} />
+          <StarterRooms open={starter => { void newStarter(starter); }} busy={!service || !!busy}
+            compare={(preset: ComparisonRoom) => { if (service) void action('Opening comparison room', async signal => {
+              const created = await openComparisonRoom(service, preset, signal);
+              setTab('streams'); setDataOpen(false); open(created.room.payload.id);
+            }); }} />
           <div className="room-import-row"><span>Your own question?</span>
             <button disabled={!!busy} onClick={() => { setCsvTarget('new'); setCsvOpen(!csvOpen); }}>Add a CSV stream</button>
             <button disabled={!!busy || !service} onClick={() => importRoom.current?.click()}>Import a room</button>
@@ -198,10 +206,18 @@ export function RoomApp() {
             <button aria-pressed={tab === 'forecasts'} onClick={() => setTab('forecasts')}>2 · Compare forecasts</button>
             <button aria-pressed={tab === 'share'} onClick={() => setTab('share')}>3 · Share / fork</button>
           </nav>
-          <ForecastChart input={input} results={latestResults.map(r => ({ ...r.result.payload, label: r.model.label }))} unit={room.room.payload.target.unit} />
+          {tab === 'streams' && service ? <StreamComparison key={room.room.payload.id} room={room} service={service} />
+            : <ForecastChart input={input} results={latestResults.map(r => ({ ...r.result.payload, label: r.model.label }))} unit={room.room.payload.target.unit} />}
+          {tab === 'streams' && dataOpen && service && <DataPicker key={room.room.payload.id} room={room} rooms={rooms} keyId={service.identity.keyId} busy={!!busy}
+            close={() => setDataOpen(false)} csv={() => { setDataOpen(false); setCsvTarget('append'); setCsvOpen(true); }}
+            pick={(choice: DataChoice) => { void action('Adding existing data', async signal => {
+              await addLibraryData(service, room.room.payload.id, choice, signal);
+              setNotice('Stream added with its source metadata. Forecasts still use the labeled target.');
+            }); }} />}
           {tab === 'streams' && <section className="room-card"><h2>Observation history</h2>
             <p>{input?.values.length ?? 0} eligible observations · {room.room.payload.target.unit} · {room.versions.length} immutable versions</p>
-            <button disabled={!!busy || !service || !allowed(room, service.identity.keyId, 'contribute')} onClick={() => { setCsvTarget('append'); setCsvOpen(true); }}>Add or update a stream</button>
+            <button disabled={!!busy || !service || !allowed(room, service.identity.keyId, 'contribute')} onClick={() => { setCsvOpen(false); setDataOpen(true); }}>Add data</button>
+            <button disabled={!!busy || !service || !allowed(room, service.identity.keyId, 'contribute')} onClick={() => { setCsvTarget('append'); setCsvOpen(true); }}>Import or update CSV</button>
 
             {roomSource(room) && <>
               <button disabled={!!busy || !service || !allowed(room, service.identity.keyId, 'contribute')} onClick={() => action('Checking source', async signal => {

@@ -10,7 +10,6 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -117,25 +116,6 @@ function sanitizePublishedPaths(targetPath) {
   );
 }
 
-function buildTrackedContentHash(sourceRoot, sourceRelatives) {
-  const trackedFiles = execFileSync(
-    'git',
-    ['-C', sourceRoot, 'ls-files', '-z', '--', ...sourceRelatives],
-    { encoding: 'utf8' },
-  ).split('\0').filter(Boolean).sort();
-  const hash = createHash('sha256');
-  for (const repoRelative of trackedFiles) {
-    const sourceFile = path.resolve(sourceRoot, repoRelative);
-    hash.update(repoRelative);
-    hash.update('\0');
-    hash.update(lstatSync(sourceFile).isSymbolicLink()
-      ? readlinkSync(sourceFile)
-      : readFileSync(sourceFile));
-    hash.update('\0');
-  }
-  return hash.digest('hex');
-}
-
 const WORLD_DEMO_HTML_REPLACEMENTS = [
   ['/demo/', '/doppler/demo/'],
   ['/src/', '/doppler/src/'],
@@ -143,6 +123,18 @@ const WORLD_DEMO_HTML_REPLACEMENTS = [
     '<script type="module" src="/doppler/demo/demo.js"></script>',
     `<script data-world-doppler-bootstrap>
 (() => {
+  // Registration must not depend on the application module graph: a stale
+  // import can fail before initPwa runs. Re-register the exact Doppler scope
+  // as a module; the browser can replace a classic worker without unregistering.
+  if (window.isSecureContext && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/doppler/demo/sw.js', {
+      scope: '/doppler/',
+      type: 'module',
+      updateViaCache: 'none',
+    }).catch((error) => {
+      console.warn('Doppler bootstrap: module worker registration failed', error);
+    });
+  }
   const retryKey = 'doppler-world-module-retry';
   const maxRetries = 2;
   const script = document.createElement('script');
@@ -223,22 +215,6 @@ function buildWorldDemoServiceWorkerReplacements() {
   ];
 }
 
-function buildWorldDemoShellManifestReplacements() {
-  const shellHash = buildTrackedContentHash(dopplerRoot, ['demo', 'src']);
-  return [
-    [
-      /export const SHELL_MANIFEST_DIGEST = 'sha256:[0-9a-f]+';/g,
-      `export const SHELL_MANIFEST_DIGEST = 'sha256:${shellHash}';`,
-    ],
-    [
-      /export const CACHE_NAME = 'doppler-demo-shell-[0-9a-f]+';/g,
-      `export const CACHE_NAME = 'doppler-world-shell-${shellHash.slice(0, 16)}';`,
-    ],
-    ['/demo/', '/doppler/demo/'],
-    ['/src/', '/doppler/src/'],
-  ];
-}
-
 function main() {
   const args = process.argv.slice(2);
   if (args.some((arg) => arg !== '--demo-only')) throw new Error('Only --demo-only is supported.');
@@ -266,15 +242,6 @@ function main() {
     'demo/sw.js',
     buildWorldDemoServiceWorkerReplacements(),
   );
-  if (!demoOnly) {
-    syncTextFileWithReplacements(
-      dopplerRoot,
-      dopplerTargetRoot,
-      'demo/generated-shell-manifest.js',
-      'demo/generated-shell-manifest.js',
-      buildWorldDemoShellManifestReplacements(),
-    );
-  }
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa-manifest.json', 'demo/pwa-manifest.json', WORLD_DEMO_PWA_REPLACEMENTS);
   if (demoOnly) {
     // Resolve the refreshed UI against the runtime actually retained in this copy.
@@ -299,6 +266,14 @@ function main() {
   syncFile(doeRoot, doeTargetRoot, 'fawn-prismatic-fluids.html', 'fawn-prismatic-fluids.html');
 
   sanitizePublishedPaths(dopplerTargetRoot);
+  // Hash the hosted bytes after path rewriting and sanitization. The worker's
+  // embedded shell, ESM manifest and budget receipt must describe one generation.
+  execFileSync(process.execPath, [
+    path.resolve(dopplerRoot, 'tools/generate-demo-shell-manifest.js'),
+    '--root', dopplerTargetRoot,
+    '--url-prefix', '/doppler',
+    '--cache-prefix', 'doppler-world-shell-',
+  ], { cwd: repoRoot, stdio: 'inherit' });
 }
 
 main();

@@ -1,7 +1,7 @@
 import { getDevice, setTrackSubmits } from '../../../../gpu/device.js';
 import { releaseBuffer, readBuffer } from '../../../../memory/buffer-pool.js';
 import { recordArgmax, recordGPUSample, isGPUSamplingAvailable } from '../../../../gpu/kernels/sample.js';
-import { recordRepPenalty } from '../../../../gpu/kernels/rep-penalty.js';
+import { recordHistoryPenalties } from '../../../../gpu/kernels/rep-penalty.js';
 import { recordCheckStop } from '../../../../gpu/kernels/check-stop.js';
 import { recordCheckHotVocabStop } from '../../../../gpu/kernels/check-hot-vocab-stop.js';
 import { resetSubmitStats, logSubmitStats } from '../../../../gpu/submit-tracker.js';
@@ -15,7 +15,7 @@ import {
   isDecodeRecorderEnabled,
   isProfileDecodeRecorderEnabled,
 } from '../execution-plan.js';
-import { sample, applyRepetitionPenalty, logitsSanity, getTopK } from '../sampling.js';
+import { sample, applyRepetitionPenalty, applyPresencePenalty, logitsSanity, getTopK } from '../sampling.js';
 import { isStopToken } from '../init.js';
 import { embed } from '../embed.js';
 import { resolvePerLayerInputsSession } from './session-context.js';
@@ -198,6 +198,7 @@ export async function readSampledTokenFromStagingBuffer(stagingBuffer, options =
     cleanupCompleted = true;
     const copyStart = performance.now();
     const mappedWords = new Uint32Array(stagingBuffer.getMappedRange());
+    if (mappedWords[0] === 0xFFFFFFFF) throw new Error('[Sampling] No finite candidate logits.');
     const result = {
       nextToken: mappedWords[0],
       finitenessStatus: hasFinitenessBuffer
@@ -532,7 +533,7 @@ export async function decodeStep(state, currentIds, opts, helpers) {
   const useFusedDecode = shouldUseFusedDecodeSampling({
     recorderEnabled: Boolean(recorder),
     gpuSamplingEnabled: useGPUSampling,
-    fusedDecodeDisabled: state.disableFusedDecode,
+    fusedDecodeDisabled: state.disableFusedDecode || opts.suppressTokenIds.length > 0 || typeof opts.logitMaskFn === 'function',
     layerTypes: config.layerTypes,
   });
 
@@ -561,6 +562,7 @@ export async function decodeStep(state, currentIds, opts, helpers) {
     );
 
     const ringTokensBuffer = ringSlot?.tokens ?? null;
+    await recordHistoryPenalties(recorder, logitsBuffer, currentIds, { ...opts, vocabSize, logitsDtype });
     const sampleOutputBuffer = opts.temperature < samplingDefaults.greedyThreshold
       ? await recordArgmax(recorder, logitsBuffer, vocabSize, {
         padTokenId,
@@ -572,6 +574,7 @@ export async function decodeStep(state, currentIds, opts, helpers) {
       : await recordGPUSample(recorder, logitsBuffer, vocabSize, {
         temperature: opts.temperature,
         topK: opts.topK,
+        topP: opts.topP,
         padTokenId,
         logitSoftcap,
         logitsDtype,
@@ -723,7 +726,10 @@ export async function decodeStep(state, currentIds, opts, helpers) {
         null,
         state.operatorDiagnostics
       );
-      applyRepetitionPenalty(fallbackLogits, currentIds, opts.repetitionPenalty);
+      applyRepetitionPenalty(fallbackLogits, currentIds, opts.repetitionPenalty, opts.repetitionPenaltyWindow);
+      if (opts.presencePenalty) {
+        applyPresencePenalty(fallbackLogits, currentIds, opts.presencePenalty, opts.repetitionPenaltyWindow);
+      }
       const fallbackToken = sample(fallbackLogits, {
         temperature: opts.temperature,
         topP: opts.topP,
@@ -800,7 +806,10 @@ export async function decodeStep(state, currentIds, opts, helpers) {
       const rawLogits = decodeReadback(logitsData, logitsDtype);
       const sampledLogits = extractLastPositionLogits(rawLogits, numTokens, config.vocabSize);
 
-      applyRepetitionPenalty(sampledLogits, currentIds, opts.repetitionPenalty);
+      applyRepetitionPenalty(sampledLogits, currentIds, opts.repetitionPenalty, opts.repetitionPenaltyWindow);
+      if (opts.presencePenalty) {
+        applyPresencePenalty(sampledLogits, currentIds, opts.presencePenalty, opts.repetitionPenaltyWindow);
+      }
       const nextToken = sample(sampledLogits, {
         temperature: opts.temperature,
         topP: opts.topP,
@@ -854,7 +863,10 @@ export async function decodeStep(state, currentIds, opts, helpers) {
     logitsSanity(logits, `Decode[${state.decodeStepCount}]`, opts.decode);
   }
 
-  applyRepetitionPenalty(logits, currentIds, opts.repetitionPenalty);
+  applyRepetitionPenalty(logits, currentIds, opts.repetitionPenalty, opts.repetitionPenaltyWindow);
+  if (opts.presencePenalty) {
+    applyPresencePenalty(logits, currentIds, opts.presencePenalty, opts.repetitionPenaltyWindow);
+  }
   const nextToken = sample(logits, {
     temperature: opts.temperature,
     topP: opts.topP,

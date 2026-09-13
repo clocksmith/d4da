@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:f36cffb4601e52163ec87bde97805fadb1529bb28616c77c3a5fd72bebad3f2f';
-export const CACHE_NAME = 'doppler-world-shell-f36cffb4601e5216';
+export const SHELL_MANIFEST_DIGEST = 'sha256:fcba1b4ec8b2909fa7d96aa3d20c1e4c37b0ccc6743b3557874381b4d5cf8537';
+export const CACHE_NAME = 'doppler-world-shell-fcba1b4ec8b2909f';
 export const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/pwa/icon-192.png",
   "/doppler/demo/assets/pwa/icon-512.png",
@@ -42,6 +42,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/client/model-host/model-evidence.js",
   "/doppler/src/client/model-host/model-session.js",
   "/doppler/src/client/runtime/capsule-acquisition.js",
+  "/doppler/src/client/runtime/capsule-adapter-execution.js",
   "/doppler/src/client/runtime/capsule-artifact-source.js",
   "/doppler/src/client/runtime/capsule-embedding.js",
   "/doppler/src/client/runtime/capsule-forecast-program.js",
@@ -51,6 +52,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/client/runtime/capsule-program-adapter.js",
   "/doppler/src/client/runtime/capsule-release-authorization.js",
   "/doppler/src/client/runtime/capsule-rerank.js",
+  "/doppler/src/client/runtime/capsule-session-execution.js",
   "/doppler/src/client/runtime/command-executor.js",
   "/doppler/src/client/runtime/composition-root.js",
   "/doppler/src/client/runtime/fetch-capsule-artifact-store.js",
@@ -67,6 +69,9 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/client/runtime/target-selector.js",
   "/doppler/src/client/runtime/verified-capsule-artifact-store.js",
   "/doppler/src/config/backward-registry-loader.js",
+  "/doppler/src/config/capsule-adapter-policy.js",
+  "/doppler/src/config/capsule-adapters.js",
+  "/doppler/src/config/capsule-adapters.json",
   "/doppler/src/config/capsule-loading.js",
   "/doppler/src/config/capsule-loading.schema.json",
   "/doppler/src/config/capsule-operation.js",
@@ -84,6 +89,8 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/config/embedding-reference.js",
   "/doppler/src/config/execution-contract-check.js",
   "/doppler/src/config/forecast-manifest.js",
+  "/doppler/src/config/generation-contract.js",
+  "/doppler/src/config/generation-contract.json",
   "/doppler/src/config/heterogeneous-attention-contract.js",
   "/doppler/src/config/index.js",
   "/doppler/src/config/initial-execution-identity.js",
@@ -93,6 +100,8 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/config/kernels/backward-registry.json",
   "/doppler/src/config/kernels/registry.js",
   "/doppler/src/config/kernels/registry.json",
+  "/doppler/src/config/lora-layouts.js",
+  "/doppler/src/config/lora-layouts.json",
   "/doppler/src/config/manifest-inference-validation.js",
   "/doppler/src/config/merge.js",
   "/doppler/src/config/merge/execution-patches.js",
@@ -572,6 +581,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/inference/runtime-model.js",
   "/doppler/src/inference/speculative.js",
   "/doppler/src/inference/test-harness.js",
+  "/doppler/src/inference/token-sampling.js",
   "/doppler/src/inference/tokenizer.js",
   "/doppler/src/inference/tokenizers/base.js",
   "/doppler/src/inference/tokenizers/behavior-flags.js",

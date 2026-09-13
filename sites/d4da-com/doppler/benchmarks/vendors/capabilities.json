@@ -196,7 +196,9 @@
         "src/tooling/source-runtime-bundle.js",
         "src/tooling/node-source-runtime.js",
         "docs/operations.md",
-        "tools/compare-engines.js"
+        "tools/compare-engines.js",
+        "tools/qualify-installed-reranker-browser.js",
+        "benchmarks/vendors/harnesses/doppler-rerank-reference.json"
       ]
     },
     {
@@ -426,6 +428,8 @@
       "evidence": [
         "benchmarks/runners/transformersjs-bench.js",
         "benchmarks/runners/transformersjs-runner.html",
+        "tools/qualify-transformersjs-reranker.js",
+        "benchmarks/vendors/harnesses/transformersjs-rerank-reference.json",
         "benchmarks/vendors/harnesses/transformersjs.json",
         "tools/compare-engines.js"
       ]

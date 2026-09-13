@@ -1,4 +1,5 @@
 import { readBuffer } from '../../../memory/buffer-pool.js';
+import { resolveSamplingConfig } from './sampling-config.js';
 import { isGpuBufferInstance, isWeightBuffer, isCpuWeightBuffer, getBufferDtype } from '../../../gpu/weight-buffer.js';
 import { decodeReadback } from './debug-utils/index.js';
 import { resolveExecutionSessionPlan } from './execution-plan.js';
@@ -160,24 +161,18 @@ function resolveChatTemplateEnabled(state, options) {
 
 export function resolveStepOptions(state, options = {}) {
   const runtimeDefaults = state.runtimeConfig.inference;
-  const samplingDefaults = runtimeDefaults.sampling;
   const executionPlan = resolveExecutionSessionPlan(state, options);
 
   return {
+    logitMaskFn: resolveLogitMask(options),
+    promptTokenCount: 0,
     seed: resolveConfiguredValue(
       options.seed,
       undefined,
       'options.seed',
       (value) => Number.isFinite(value) && value >= 0
     ),
-    temperature: resolveConfiguredValue(options.temperature, samplingDefaults.temperature, 'options.temperature'),
-    topP: resolveConfiguredValue(options.topP, samplingDefaults.topP, 'options.topP'),
-    topK: resolveConfiguredValue(options.topK, samplingDefaults.topK, 'options.topK'),
-    repetitionPenalty: resolveConfiguredValue(
-      options.repetitionPenalty,
-      samplingDefaults.repetitionPenalty,
-      'options.repetitionPenalty'
-    ),
+    ...resolveSamplingConfig(options, state.runtimeConfig),
     debug: resolveConfiguredValue(options.debug, state.debug, 'options.debug', (value) => typeof value === 'boolean'),
     debugLayers: options.debugLayers,
     profile: resolveConfiguredValue(options.profile, runtimeDefaults.generation.profile, 'options.profile'),
@@ -195,11 +190,16 @@ export function resolveStepOptions(state, options = {}) {
 
 export function resolveGenerateOptions(state, options = {}) {
   const runtimeDefaults = state.runtimeConfig.inference;
-  const samplingDefaults = runtimeDefaults.sampling;
   const generationDefaults = runtimeDefaults.generation;
   const executionPlan = resolveExecutionSessionPlan(state, options);
+  const logitMaskFn = resolveLogitMask(options);
+  const speculation = resolveSpeculationConfig(state, options);
+  if (logitMaskFn && (speculation || (options.useSpeculative ?? generationDefaults.useSpeculative))) {
+    throw new Error('[Pipeline] logitMaskFn is incompatible with speculative decoding.');
+  }
 
   return {
+    logitMaskFn,
     seed: resolveConfiguredValue(
       options.seed,
       undefined,
@@ -207,14 +207,7 @@ export function resolveGenerateOptions(state, options = {}) {
       (value) => Number.isFinite(value) && value >= 0
     ),
     maxTokens: executionPlan.maxTokens,
-    temperature: resolveConfiguredValue(options.temperature, samplingDefaults.temperature, 'options.temperature'),
-    topP: resolveConfiguredValue(options.topP, samplingDefaults.topP, 'options.topP'),
-    topK: resolveConfiguredValue(options.topK, samplingDefaults.topK, 'options.topK'),
-    repetitionPenalty: resolveConfiguredValue(
-      options.repetitionPenalty,
-      samplingDefaults.repetitionPenalty,
-      'options.repetitionPenalty'
-    ),
+    ...resolveSamplingConfig(options, state.runtimeConfig),
     stopSequences: resolveConfiguredValue(options.stopSequences, [], 'options.stopSequences', Array.isArray),
     useSpeculative: resolveConfiguredValue(
       options.useSpeculative,
@@ -233,12 +226,18 @@ export function resolveGenerateOptions(state, options = {}) {
     stopCheckMode: executionPlan.stopCheckMode,
     executionPlan,
     images: options.images ?? null,
-    speculation: resolveSpeculationConfig(state, options),
+    speculation,
     inputIds: resolveExplicitInputIds(options.inputIds, 'options.inputIds'),
     embeddingOverrides: options.embeddingOverrides ?? null,
     embeddingInputSpan: options.__internalEmbeddingInputSpan ?? null,
     multimodalBidirectionalSpan: options.__internalMultimodalBidirectionalSpan ?? null,
   };
+}
+
+function resolveLogitMask(options) {
+  if (options.logitMaskFn == null) return null;
+  if (typeof options.logitMaskFn !== 'function') throw new Error('[Pipeline] logitMaskFn must be a synchronous function or null.');
+  return options.logitMaskFn;
 }
 
 function resolveSpeculationConfig(state, options) {

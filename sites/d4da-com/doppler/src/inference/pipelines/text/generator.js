@@ -28,7 +28,7 @@ import { validateCallTimeOptions } from '../../../config/param-validator.js';
 import { selectRuleValue } from '../../../rules/rule-registry.js';
 
 // Pipeline sub-modules
-import { sample, applyRepetitionPenalty, logitsSanity, getTopK } from './sampling.js';
+import { sample, applyRepetitionPenalty, applyPresencePenalty, logitsSanity, getTopK } from './sampling.js';
 import { createKVCache, isStopToken } from './init.js';
 import { embed } from './embed.js';
 import { processLayer } from './layer.js';
@@ -359,20 +359,26 @@ export class PipelineGenerator {
 
   _sampleNextTokenFromLogits(logits, generatedIds, opts) {
     const sampledLogits = Float32Array.from(logits);
-    applyRepetitionPenalty(sampledLogits, generatedIds, opts.repetitionPenalty);
+    applyRepetitionPenalty(sampledLogits, generatedIds, opts.repetitionPenalty, opts.repetitionPenaltyWindow);
+    if (opts.presencePenalty) {
+      applyPresencePenalty(sampledLogits, generatedIds, opts.presencePenalty, opts.repetitionPenaltyWindow);
+    }
     // Optional pre-sample logit mask. Callers pass `opts.logitMaskFn` to
     // implement grammar/schema-constrained decoding. The hook receives the
     // mutable logit buffer (after repetition penalty) plus the running token
     // sequence so it can track parse state across decode steps.
     if (typeof opts?.logitMaskFn === "function") {
-      try {
-        opts.logitMaskFn(sampledLogits, {
-          generatedIds,
-          tokenizer: this._state.tokenizer ?? null,
-          vocabSize: this._state.modelConfig?.vocabSize ?? sampledLogits.length,
-        });
-      } catch (maskError) {
-        log.warn("Pipeline", `logitMaskFn threw; continuing without mask: ${maskError}`);
+      if (!Number.isSafeInteger(opts.promptTokenCount) || opts.promptTokenCount < 0 || opts.promptTokenCount > generatedIds.length) {
+        throw new Error('[Pipeline] logitMaskFn requires an explicit prompt token boundary.');
+      }
+      const result = opts.logitMaskFn(sampledLogits, {
+        generatedIds: generatedIds.slice(opts.promptTokenCount),
+        tokenizer: this._state.tokenizer ?? null,
+        vocabSize: this._state.modelConfig?.vocabSize ?? sampledLogits.length,
+      });
+      if (result && typeof result.then === 'function') {
+        Promise.resolve(result).catch(() => {});
+        throw new Error('[Pipeline] logitMaskFn must be synchronous.');
       }
     }
     const padTokenId = this._state.tokenizer?.getSpecialTokens?.()?.pad;

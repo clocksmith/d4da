@@ -27,6 +27,21 @@ node tools/compare-embeddings.js --model-id google-embeddinggemma-300m-q4k-ehf16
 node tools/compare-embeddings.js --model-id qwen-3-embedding-0-6b-q4k-ehf16-af32 --save --json
 ```
 
+## Reranker comparison scope gates
+
+New `tools/compare-rerankers.js` receipts use fairness schema version 2. Both
+timed engines and the Doppler verification lane must pass the shared semantic
+fixture and expected ranking. Observed browser surface/build, WebGPU hardware,
+cache/load mode and run counts must match; missing scope, failed runs, and vendor
+fallback make the result non-claimable. Requested settings alone are not evidence
+that the engines executed comparable work. The raw environments and individual
+scope gates remain in the receipt.
+
+These gates establish the declared semantic-fixture comparison. They do not
+substitute for frozen source-logit equivalence, startup/memory definitions, or
+cancellation/recovery evidence when a broader comparison requires those checks.
+Historical receipts retain their original contract and are not rewritten.
+
 ## Purpose
 
 - Track vendor targets in one machine-readable registry.
@@ -252,6 +267,19 @@ Canonical Transformers.js compare metadata comes from [models/catalog.json](../.
 - `vendorBenchmark.transformersjs.repoId` is the canonical repo mapping fallback when a compare profile omits `defaultTjsModelId`
 - `vendorBenchmark.transformersjs.dtype` is the canonical default `--tjs-dtype` for claim lanes unless the caller overrides it explicitly
 
+The local runner accepts explicit `fp32`, `fp16`, `q8`, `q4`, and `q4f16`
+artifacts. Unknown dtype values fail before loading; they never select a different
+precision silently. Each artifact must pass the unchanged source-reference gate
+before its startup, inference, or memory measurements enter a comparison.
+
+`tools/observe-reranker-browser-lifecycle.js` consumes a pinned, passing source
+qualification. It observes cancellation after actual queue submission, verifies
+unchanged outputs afterward, destroys the submitted device, and measures fresh
+browser recovery under an explicit budget. Observation completion is separate
+from capability: a fulfilled request after abort is recorded as cancellation
+unsupported. The Transformers.js forward path is not wrapped in synthetic
+cancellation. Lifecycle observations remain separate from startup and warm timing.
+
 Embedding compare metadata lives in [embedding-compare.config.json](./embedding-compare.config.json).
 It uses the same split: shared prompt/run/cache policy at the root, model-specific
 Doppler engine overlays and embedding call semantics in each profile, catalog-owned
@@ -419,3 +447,43 @@ Add or rename a compare metric:
 - Ensure harness path mappings are present in both Doppler and Transformers.js harness files.
 - Run `node tools/compare-engines.js --help` sanity checks and a sample compare run.
 - Regenerate chart artifacts if metric display is expected in committed visuals.
+
+The repository-only `tools/qualify-transformersjs-reranker.js` entrypoint consumes
+an explicit pinned local ONNX acquisition receipt and frozen source references.
+It calls `__runRerankReference` in the existing browser runner, reusing its exact
+loader, prompt formatter and score computation. This observation path retains
+full input token IDs and unrounded logits for the same numerical oracle used by
+installed Doppler qualification. It records model load, per-input duration,
+renderer RSS, exact browser identity, and fallback state. These qualification
+measurements do not establish a paired speed claim or cancellation/recovery
+coverage. The timed benchmark contract and its fairness gate remain separate.
+
+The corresponding `tools/qualify-installed-reranker-browser.js` probe opens an
+installed signed Capsule under its retained application approval and copies its
+checkpoint ledger into the new attempt. Browser checkpoint callbacks delegate
+persistence to the qualification host; model execution stays in the browser's
+installed Doppler modules. It observes the same full source oracle and renderer
+RSS definition as the Transformers.js reference probe. Its raw receipts remain
+qualification evidence until a paired timing and fairness contract passes.
+
+Both reference probes accept optional explicit `sampling` with `warmupRuns` and
+`timedRuns`. Without that object, observations are labeled `reference` and cannot
+form a timed population. With it, the same expanded schedule applies to both
+engines and every warmup/timed result must pass the full source oracle. Missing,
+duplicated or relabeled samples fail the shared coverage contract. The receipt
+pins that contract and the memory sampler. Sampling does not itself authorize a
+paired performance claim; observed identity, cache/load, browser, hardware and
+lifecycle requirements still need the comparison gate.
+
+`tools/compare-reranker-reference-runs.js <doppler-receipt>
+<transformersjs-receipt> <new-output.json>` recomputes the unchanged source oracle
+from both raw receipts and checks their observed device, browser, provider,
+sampling and measurement contracts. It retains failed checks and keeps a single
+pair non-claimable. Reference-only observations remain visible but cannot pass
+the timed-population gate. Both probes record browser launch through model
+readiness and first result separately from model loading; local artifact
+verification and server setup are explicitly outside that startup timer.
+For a timed pair, each probe uses `repeatRuns: 1` and declares `cachePolicy` as
+`{"browser":"fresh-profile","model":"first-open","transport":"local-http","operatingSystem":"uncontrolled"}`.
+Separate fresh browser launches must be interleaved by the retained experiment
+plan. A new browser profile does not imply a cold operating-system file cache.
