@@ -217,11 +217,15 @@ function buildWorldDemoServiceWorkerReplacements() {
 
 function main() {
   const args = process.argv.slice(2);
-  if (args.some((arg) => arg !== '--demo-only')) throw new Error('Only --demo-only is supported.');
+  if (args.some((arg) => !['--demo-only', '--doppler-only'].includes(arg))) {
+    throw new Error('Supported options: --demo-only or --doppler-only.');
+  }
   const demoOnly = args.includes('--demo-only');
+  const dopplerOnly = args.includes('--doppler-only');
+  if (demoOnly && dopplerOnly) throw new Error('Choose --demo-only or --doppler-only, not both.');
   ensureExists(dopplerRoot);
   ensureExists(dopplerTargetRoot);
-  if (!demoOnly) {
+  if (!demoOnly && !dopplerOnly) {
     ensureExists(doeRoot);
     resetTarget(doeTargetRoot);
     mkdirSync(doeTargetRoot, { recursive: true });
@@ -260,10 +264,12 @@ function main() {
   syncFile(dopplerRoot, dopplerTargetRoot, 'LICENSE', 'LICENSE');
   syncFile(dopplerRoot, dopplerTargetRoot, 'NOTICE', 'NOTICE');
 
-  syncFile(doeRoot, doeTargetRoot, 'fawn-start.html', 'fawn-start.html');
-  syncFile(doeRoot, doeTargetRoot, 'fawn-heavy-particles.html', 'fawn-heavy-particles.html');
-  syncFile(doeRoot, doeTargetRoot, 'fawn-magnetic-fluids.html', 'fawn-magnetic-fluids.html');
-  syncFile(doeRoot, doeTargetRoot, 'fawn-prismatic-fluids.html', 'fawn-prismatic-fluids.html');
+  if (!dopplerOnly) {
+    syncFile(doeRoot, doeTargetRoot, 'fawn-start.html', 'fawn-start.html');
+    syncFile(doeRoot, doeTargetRoot, 'fawn-heavy-particles.html', 'fawn-heavy-particles.html');
+    syncFile(doeRoot, doeTargetRoot, 'fawn-magnetic-fluids.html', 'fawn-magnetic-fluids.html');
+    syncFile(doeRoot, doeTargetRoot, 'fawn-prismatic-fluids.html', 'fawn-prismatic-fluids.html');
+  }
 
   sanitizePublishedPaths(dopplerTargetRoot);
   // Hash the hosted bytes after path rewriting and sanitization. The worker's
