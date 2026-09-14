@@ -2,8 +2,8 @@
 // a module. An older registration must be able to update without booting the app.
 // BEGIN GENERATED DEMO SHELL
 const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-const SHELL_MANIFEST_DIGEST = 'sha256:fcba1b4ec8b2909fa7d96aa3d20c1e4c37b0ccc6743b3557874381b4d5cf8537';
-const CACHE_NAME = 'doppler-world-shell-fcba1b4ec8b2909f';
+const SHELL_MANIFEST_DIGEST = 'sha256:d625accbb54afb2dcff39c3ce69348bfdcd9e4500d5bfcf95c21a351c7b10535';
+const CACHE_NAME = 'doppler-world-shell-d625accbb54afb2d';
 const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/pwa/icon-192.png",
   "/doppler/demo/assets/pwa/icon-512.png",
@@ -790,7 +790,8 @@ async function staleWhileRevalidate(request) {
       return response;
     })
     .catch(() => null);
-  // Prefer fresh executable assets; keep the captured shell for offline use.
+  // A new document must not receive yesterday's JavaScript or runtime policy
+  // merely because an older shell cached the same unversioned URL.
   const pathname = new URL(request.url).pathname;
   if (request.destination === 'script' || /\.(?:js|mjs|json|wgsl)$/.test(pathname)) {
     return (await networkFetch) ?? cached ?? Response.error();
