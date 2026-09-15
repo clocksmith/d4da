@@ -1,14 +1,6 @@
-const meshVertexStride =
-  window.SimulatteWorldRendererFactory && window.SimulatteWorldRendererFactory.meshVertexStride
-    ? window.SimulatteWorldRendererFactory.meshVertexStride
-    : 8;
-const webgpuMeshVertexBytes =
-  window.SimulatteWorldRendererFactory && window.SimulatteWorldRendererFactory.webgpuMeshVertexBytes
-    ? window.SimulatteWorldRendererFactory.webgpuMeshVertexBytes
-    : 16;
-const paletteSize = 64;
-const halfScratchF32 = new Float32Array(1);
-const halfScratchU32 = new Uint32Array(halfScratchF32.buffer);
+const rendererContract = window.SimulatteWorldRendererFactory;
+const meshVertexStride = rendererContract.meshVertexStride;
+const paletteSize = rendererContract.paletteSize;
 
 let sceneRenderer = null;
 let sceneRendererCapability = null;
@@ -16,40 +8,11 @@ let simulatteWorldStarted = false;
 let simulatteWorldStartPromise = null;
 const rendererPreferenceStorageKey = 'd4da-renderer-preference';
 let sceneRendererPreference = 'auto';
+let sceneRendererTransition = Promise.resolve();
+let sceneRendererRecoveryAttempts = 0;
 const shellFallbackEl = document.getElementById('shell-fallback');
 let canvasCapabilitySnapshot = null;
 let nodeSurfaceLabelsPurged = false;
-
-function float32ToFloat16Bits(value) {
-  const finite = Number.isFinite(value) ? value : 0;
-  const clamped = Math.max(-65504, Math.min(65504, finite));
-  halfScratchF32[0] = clamped;
-  const bits = halfScratchU32[0];
-  const sign = (bits >>> 16) & 0x8000;
-  let exponent = ((bits >>> 23) & 0xff) - 127 + 15;
-  let mantissa = bits & 0x7fffff;
-
-  if (exponent <= 0) {
-    if (exponent < -10) return sign;
-    mantissa = (mantissa | 0x800000) >>> (1 - exponent);
-    return sign | ((mantissa + 0x1000) >>> 13);
-  }
-
-  if (exponent >= 31) return sign | 0x7bff;
-
-  let halfMantissa = (mantissa + 0x1000) >>> 13;
-  if (halfMantissa === 0x400) {
-    halfMantissa = 0;
-    exponent += 1;
-    if (exponent >= 31) return sign | 0x7bff;
-  }
-
-  return sign | (exponent << 10) | halfMantissa;
-}
-
-function packFloat16Pair(a, b) {
-  return (float32ToFloat16Bits(a) | (float32ToFloat16Bits(b) << 16)) >>> 0;
-}
 
 const htmlCanvasLabelLayer = {
   active: false,
@@ -173,10 +136,7 @@ const htmlCanvasLabelLayer = {
 };
 
 function rendererModeAvailable(mode, caps) {
-  if (!caps) return true;
-  if (mode === 'webgpu') return Boolean(caps.webgpuDevice && caps.webgpuContext);
-  if (mode === 'webgl') return Boolean(caps.webgl);
-  return true;
+  return rendererContract.modeAvailable(mode, caps);
 }
 
 function loadRendererPreference() {
@@ -203,7 +163,7 @@ function syncRendererModeButtons(preference) {
     button.disabled = !available;
     button.setAttribute('aria-disabled', String(!available));
     if (!available) {
-      button.title = `${mode.toUpperCase()} is unavailable in this browser; Auto will use the best supported renderer.`;
+      button.title = `${rendererContract.backendLabel(mode)} is unavailable in this browser; Auto will use the best supported renderer.`;
     } else {
       button.removeAttribute('title');
     }
@@ -242,37 +202,93 @@ function attachCanvasInteractionListeners(targetCanvas) {
   targetCanvas.addEventListener('pointerout', handlePointerCancel, { passive: false });
 }
 
-function replaceFieldCanvas() {
+async function replaceFieldCanvas() {
+  await sceneRenderer?.dispose?.();
+  sceneRenderer = null;
+  sceneRendererCapability = null;
   const nextCanvas = canvas.cloneNode(false);
   nextCanvas.width = canvas.width;
   nextCanvas.height = canvas.height;
   nextCanvas.className = canvas.className;
   nextCanvas.id = canvas.id;
   nextCanvas.setAttribute('aria-label', canvas.getAttribute('aria-label') || 'D4DA world field');
-  if (canvas.dataset && canvas.dataset.renderer) {
-    delete canvas.dataset.renderer;
-  }
+  delete nextCanvas.dataset.renderer;
   canvas.replaceWith(nextCanvas);
   setPrimaryCanvas(nextCanvas);
   attachCanvasInteractionListeners(nextCanvas);
   return nextCanvas;
 }
 
-async function initializeSceneRenderer() {
-  sceneRenderer = await window.SimulatteWorldRendererFactory.createSceneRenderer({
+async function initializeSceneRenderer(preferredCapability = sceneRendererPreference) {
+  sceneRenderer = await rendererContract.createSceneRenderer({
     canvas,
     geometry: getMeshGeometry(),
-    preferredCapability: sceneRendererPreference,
+    preferredCapability,
+    replaceCanvas: replaceFieldCanvas,
   });
+  const renderer = sceneRenderer;
+  renderer.onLoss = (info) => {
+    if (sceneRenderer !== renderer) return;
+    const recovery = sceneRendererTransition.then(() => recoverSceneRenderer(renderer, info));
+    sceneRendererTransition = recovery.catch((error) => {
+      console.error('[d4da.com] Renderer recovery failed.', error);
+    });
+  };
   sceneRenderer.resize(canvas.width, canvas.height);
   sceneRendererCapability = sceneRenderer.capability;
   canvas.dataset.renderer = sceneRendererCapability;
   if (shellFallbackEl) {
     shellFallbackEl.hidden = sceneRendererCapability !== 'fallback';
   }
+  if (renderer.lossInfo) renderer.onLoss(renderer.lossInfo);
 }
 
-async function setSceneRendererPreference(preference) {
+async function rebuildSceneRenderer(preferredCapability) {
+  await replaceFieldCanvas();
+  resize();
+  await initializeSceneRenderer(preferredCapability);
+}
+
+async function recoverSceneRenderer(renderer, info) {
+  if (sceneRenderer !== renderer) return;
+  const label = rendererContract.backendLabel(renderer.capability);
+  console.warn(`[d4da.com] ${label} renderer lost.`, info.message);
+  setStatusText(`${label} renderer lost. Restoring the scene.`);
+  const modes = rendererContract.recoveryModes(renderer.capability, sceneRendererRecoveryAttempts++);
+  let lastError;
+  for (const mode of modes) {
+    if (!rendererModeAvailable(mode, canvasCapabilitySnapshot)) continue;
+    try {
+      await rebuildSceneRenderer(mode);
+      sceneRendererPreference = mode === 'fallback' ? 'auto' : mode;
+      persistRendererPreference(sceneRendererPreference);
+      syncRendererModeButtons(sceneRendererPreference);
+      setStatusText(mode === 'fallback'
+        ? 'Graphics recovery failed. Showing the limited Canvas2D fallback; retry a renderer in Advanced controls.'
+        : `Scene restored using ${rendererContract.backendLabel(sceneRendererCapability)}.`);
+      return;
+    } catch (error) {
+      lastError = error;
+      console.warn(`[d4da.com] ${rendererContract.backendLabel(mode)} recovery failed.`, error);
+    }
+  }
+  await sceneRenderer?.dispose?.();
+  sceneRenderer = null;
+  sceneRendererCapability = null;
+  delete canvas.dataset.renderer;
+  setStatusText('Renderer recovery failed. Select a renderer in Advanced controls or reload.');
+  if (shellFallbackEl) shellFallbackEl.hidden = false;
+  throw lastError || new Error('No renderer is available.');
+}
+
+function setSceneRendererPreference(preference) {
+  const transition = sceneRendererTransition.then(() => applySceneRendererPreference(preference));
+  // A failed transition must not prevent the next selection from running.
+  sceneRendererTransition = transition.catch(() => {});
+  return transition;
+}
+
+async function applySceneRendererPreference(preference) {
   if (preference !== 'auto' && preference !== 'webgpu' && preference !== 'webgl') {
     return;
   }
@@ -286,6 +302,7 @@ async function setSceneRendererPreference(preference) {
   }
 
   const previousPreference = sceneRendererPreference;
+  sceneRendererRecoveryAttempts = 0;
   sceneRendererPreference = preference;
   persistRendererPreference(sceneRendererPreference);
   syncRendererModeButtons(sceneRendererPreference);
@@ -295,16 +312,12 @@ async function setSceneRendererPreference(preference) {
   }
 
   try {
-    replaceFieldCanvas();
-    resize();
-    await initializeSceneRenderer();
+    await rebuildSceneRenderer(sceneRendererPreference);
   } catch (error) {
     sceneRendererPreference = previousPreference;
     persistRendererPreference(sceneRendererPreference);
     syncRendererModeButtons(sceneRendererPreference);
-    replaceFieldCanvas();
-    resize();
-    await initializeSceneRenderer();
+    await rebuildSceneRenderer(sceneRendererPreference);
     throw error;
   }
 }
@@ -320,9 +333,6 @@ function initMeshFrameData() {
   meshRender.vertexStride = meshVertexStride;
   meshRender.worldPositions = new Float32Array(meshRender.count * meshRender.count * 2);
   meshRender.vertices = new Float32Array(meshRender.count * meshRender.count * meshVertexStride);
-  meshRender.webgpuVertexBuffer = new ArrayBuffer(meshRender.count * meshRender.count * webgpuMeshVertexBytes);
-  meshRender.webgpuVertexFloats = new Float32Array(meshRender.webgpuVertexBuffer);
-  meshRender.webgpuVertexWords = new Uint32Array(meshRender.webgpuVertexBuffer);
   meshRender.heights = new Float32Array(meshRender.count * meshRender.count);
   meshRender.baseHeights = new Float32Array(meshRender.count * meshRender.count);
   meshRender.centralMultipliers = new Float32Array(meshRender.count * meshRender.count);
@@ -376,17 +386,13 @@ function getMeshGeometry() {
   initMeshFrameData();
   return {
     vertexCapacity: meshRender.vertices.length,
-    webgpuVertexByteLength: meshRender.webgpuVertexBuffer.byteLength,
     triangleIndices: meshRender.triangleIndices,
     lineIndices: meshRender.lineIndices,
   };
 }
 
-function toRendererDepth(depth) {
-  const clampedDepth = clamp(depth, 0, 0.995);
-  return sceneRendererCapability === 'webgpu'
-    ? clampedDepth
-    : clamp(2 * clampedDepth - 1, -1, 0.995);
+function clampSceneDepth(depth) {
+  return clamp(depth, 0, 0.995);
 }
 
 function buildPalette(atmosphereVisual) {
@@ -414,7 +420,6 @@ function updateMeshFrame(nowMs) {
   const widthCss = Math.max(width(), 1);
   const heightCss = Math.max(height(), 1);
   const inv2s = 0.5 / meshRender.step;
-  const useWebGPUCompactVertices = sceneRendererCapability === 'webgpu';
   const includePeaks = hasActivePeaks();
   let hMin = Infinity;
   let hMax = -Infinity;
@@ -436,7 +441,7 @@ function updateMeshFrame(nowMs) {
         }
       );
       meshRender.heights[vertexIndex] = h;
-      if (!useWebGPUCompactVertices) {
+      {
         const terms = projectScreenTerms(
           x,
           z,
@@ -451,7 +456,7 @@ function updateMeshFrame(nowMs) {
         const vertexOffset = vertexIndex * meshVertexStride;
         meshRender.vertices[vertexOffset] = (sx / widthCss) * 2 - 1;
         meshRender.vertices[vertexOffset + 1] = 1 - (sy / heightCss) * 2;
-        meshRender.vertices[vertexOffset + 2] = toRendererDepth(terms.depth);
+        meshRender.vertices[vertexOffset + 2] = clampSceneDepth(terms.depth);
         meshRender.vertices[vertexOffset + 3] = h;
         meshRender.vertices[vertexOffset + 4] = 0;
         meshRender.vertices[vertexOffset + 5] = meshRender.horizonFades[vertexIndex];
@@ -474,17 +479,7 @@ function updateMeshFrame(nowMs) {
         (hRight - hLeft) * inv2s,
         (hUp - hDown) * inv2s
       );
-      if (!useWebGPUCompactVertices) {
-        meshRender.vertices[vertexIndex * meshVertexStride + 4] = slope;
-      }
-      if (useWebGPUCompactVertices) {
-        const worldIndex = vertexIndex * 2;
-        const wordOffset = vertexIndex * 4;
-        meshRender.webgpuVertexFloats[wordOffset] = meshRender.worldPositions[worldIndex];
-        meshRender.webgpuVertexFloats[wordOffset + 1] = meshRender.worldPositions[worldIndex + 1];
-        meshRender.webgpuVertexWords[wordOffset + 2] = packFloat16Pair(meshRender.heights[vertexIndex], slope);
-        meshRender.webgpuVertexWords[wordOffset + 3] = packFloat16Pair(meshRender.horizonFades[vertexIndex], 0);
-      }
+      meshRender.vertices[vertexIndex * meshVertexStride + 4] = slope;
     }
   }
 
@@ -507,7 +502,6 @@ function updateMeshFrame(nowMs) {
     clearColor: theme.baseDark,
     mesh: {
       vertexData: meshRender.vertices,
-      webgpuVertexData: meshRender.webgpuVertexWords,
       heightMin: meshRender.heightMin,
       heightMax: meshRender.heightMax,
       tint: atmosphereVisual ? atmosphereVisual.tint : theme.accent,
@@ -518,21 +512,53 @@ function updateMeshFrame(nowMs) {
       paletteColors: meshRender.paletteColors,
       glowCenter: meshRender.glowCenter,
       glowStrength: hoverPoint ? 1.0 : 0.0,
-      viewport: [widthCss, heightCss],
-      projection: [
-        state.rotation,
-        state.pitch,
-        worldProjection.cameraScale,
-        worldProjection.ySlopeScale,
-        worldProjection.xScale,
-        worldProjection.yScale,
-        worldProjection.xOffset,
-        worldProjection.yOffset,
-      ],
       tileAlpha: renderSettings.tileAlpha,
       lineAlpha: renderSettings.lineAlpha * renderSettings.tileAlpha,
       timeSec: nowMs * 0.001,
     },
+  };
+}
+
+// Keep integration and trail sampling independent of the display refresh rate.
+const marblePhysicsStep = 1 / 60;
+const marblePhysicsFrame = {
+  accumulator: 0,
+  previousX: 0,
+  previousZ: 0,
+  currentX: NaN,
+  currentZ: NaN,
+};
+
+function advanceMarblePhysics(dt) {
+  const frame = marblePhysicsFrame;
+  if (state.phase !== 'field' || frame.currentX !== state.x || frame.currentZ !== state.z) {
+    // A reset or navigation transition must not interpolate from an old position.
+    frame.accumulator = 0;
+    frame.previousX = frame.currentX = state.x;
+    frame.previousZ = frame.currentZ = state.z;
+  }
+  if (state.phase !== 'field') return;
+
+  frame.accumulator += dt;
+  while (frame.accumulator >= marblePhysicsStep) {
+    frame.previousX = state.x;
+    frame.previousZ = state.z;
+    stepPhysics(marblePhysicsStep);
+    frame.accumulator -= marblePhysicsStep;
+  }
+  frame.currentX = state.x;
+  frame.currentZ = state.z;
+}
+
+function getInterpolatedMarblePoint() {
+  const frame = marblePhysicsFrame;
+  if (state.phase !== 'field' || frame.currentX !== state.x || frame.currentZ !== state.z) {
+    return { x: state.x, z: state.z };
+  }
+  const blend = frame.accumulator / marblePhysicsStep;
+  return {
+    x: frame.previousX + (frame.currentX - frame.previousX) * blend,
+    z: frame.previousZ + (frame.currentZ - frame.previousZ) * blend,
   };
 }
 
@@ -546,7 +572,7 @@ function getMarbleOverlayState() {
     ? { x: dropSample.x, z: dropSample.z }
     : portalPoint
     ? { x: portalPoint.x, z: portalPoint.z }
-    : { x: state.x, z: state.z };
+    : getInterpolatedMarblePoint();
 
   const h =
     dropSample && Number.isFinite(dropSample.h)
@@ -560,7 +586,7 @@ function getMarbleOverlayState() {
   const slope = isPortal
     ? rawSlope
     : (() => {
-        const normalBlend = clamp01(state.frameDt * dynamics.normalSmoothing);
+        const normalBlend = 1 - Math.exp(-state.frameDt * dynamics.normalSmoothing);
         state.marbleSlopeX += (rawSlope.x - state.marbleSlopeX) * normalBlend;
         state.marbleSlopeZ += (rawSlope.z - state.marbleSlopeZ) * normalBlend;
         return { x: state.marbleSlopeX, z: state.marbleSlopeZ };
@@ -580,7 +606,7 @@ function getMarbleOverlayState() {
   const targetScreenX = (width() * 0.5 + worldProjection.xOffset + marbleTerms.xTerm) * dpr;
   const targetScreenY =
     (height() * worldProjection.yOffset + marbleTerms.yTerm + (dropSample?.screenSink || 0)) * dpr;
-  const renderBlend = isPortal || dropSample ? 1 : clamp01(state.frameDt * dynamics.renderSmoothing);
+  const renderBlend = isPortal || dropSample ? 1 : 1 - Math.exp(-state.frameDt * dynamics.renderSmoothing);
 
   if (!Number.isFinite(state.marbleRenderX)) {
     state.marbleRenderX = targetScreenX;
@@ -613,12 +639,12 @@ function buildMarbleFrameState(marbleVisual) {
     centerX: marbleVisual.screenXDevice,
     centerY: marbleVisual.screenYDevice,
     radius: marbleVisual.radiusDevice,
-    depth: toRendererDepth(marbleVisual.depth),
+    depth: clampSceneDepth(marbleVisual.depth),
     shadowCenterX: marbleVisual.screenXDevice,
     shadowCenterY: marbleVisual.screenYDevice + marbleVisual.radiusDevice * 0.18,
     shadowRadiusX: marbleVisual.shadowRadiusDevice,
     shadowRadiusY: marbleVisual.shadowRadiusDevice * 0.42,
-    shadowDepth: toRendererDepth(Math.min(0.995, marbleVisual.depth + 0.002)),
+    shadowDepth: clampSceneDepth(marbleVisual.depth + 0.002),
     slopeX: marbleVisual.slope.x,
     slopeZ: marbleVisual.slope.z,
     opacity: marbleVisual.opacity,
@@ -1041,7 +1067,7 @@ function updateGeoHud() {
 function tick(now) {
   const frameStart = performance.now();
   const rawDt = (now - state.lastT) / 1000 || 0.016;
-  const dt = Math.min(0.05, rawDt);
+  const dt = Math.max(0, Math.min(0.05, rawDt));
   state.lastT = now;
   state.frameDt = dt;
   const displayFps = 1 / Math.max(rawDt, 1e-6);
@@ -1072,9 +1098,8 @@ function tick(now) {
     updateAnchorSpreads(dt);
   }
 
-  if (state.phase === 'field') {
-    stepPhysics(dt);
-  } else if (state.phase === 'portal') {
+  advanceMarblePhysics(dt);
+  if (state.phase === 'portal') {
     if (state.portalFlight) {
       updatePortalFlight(dt);
     } else {
@@ -1176,9 +1201,9 @@ window.SimulatteWorldRuntime = {
       ? sceneRenderer.getProfile()
       : {
           capability: sceneRendererCapability || 'unknown',
-          compactTerrainVertices: sceneRendererCapability === 'webgpu',
-          packedTerrainScalars: sceneRendererCapability === 'webgpu',
-          gpuProjection: sceneRendererCapability === 'webgpu',
+          compactTerrainVertices: false,
+          packedTerrainScalars: false,
+          gpuProjection: false,
           gpuDrivenDrawLists: false,
           indirectDraw: false,
         },

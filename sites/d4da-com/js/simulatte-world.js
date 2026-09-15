@@ -37,7 +37,7 @@
 
     await loadScript(CAPABILITIES_SRC);
     await loadScript(CORE_SRC);
-    await loadScript(BACKEND_SRC);
+    await import(BACKEND_SRC);
     await loadScript(RENDER_SRC);
 
     if (!window.SimulatteWorldRuntime || typeof window.SimulatteWorldRuntime.start !== 'function') {

@@ -37,7 +37,7 @@
     "privacy:fix:world": "node scripts/check-publication-hygiene.mjs --write sites/d4da-com",
     "privacy:check": "node scripts/check-publication-hygiene.mjs",
     "privacy:check:world": "node scripts/check-publication-hygiene.mjs sites/d4da-com",
-    "deploy:world": "npm run sync:world:doppler && npm run check:world:doppler && npm run sync:world:dream && npm run check:world:dream && npm run sync:world:grid && npm run privacy:fix:world && npm run privacy:check:world && firebase deploy --only hosting:world --project d4da-21169",
+    "deploy:world": "npm run sync:world:three && npm run sync:world:doppler && npm run check:world:doppler && npm run sync:world:dream && npm run check:world:dream && npm run sync:world:grid && npm run privacy:fix:world && npm run privacy:check:world && firebase deploy --only hosting:world --project d4da-21169",
     "deploy:all": "npm run deploy:app && npm run deploy:world",
     "seed:generate": "tsx scripts/generate-seed.ts",
     "signaling": "tsx server/signaling.ts",
@@ -61,13 +61,15 @@
     "qualify:rooms:credentials": "node --experimental-strip-types scripts/qualify-room-credentials.mjs",
     "qualify:rooms:ui": "node scripts/qualify-room-ui.mjs",
     "prepare:starters": "node scripts/prepare-room-starters.mjs --prepare-seed",
-    "qualify:rooms:sources": "node scripts/qualify-room-sources.mjs"
+    "qualify:rooms:sources": "node scripts/qualify-room-sources.mjs",
+    "sync:world:three": "node scripts/sync-world-three.mjs"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.29.0",
     "@reploid/poolday-forecast": "file:vendor/reploid-poolday-forecast-0.1.0-3e275ca35d21.tgz",
     "doppler-gpu": "file:vendor/doppler-gpu-0.5.1.tgz",
     "preact": "^10.27.2",
+    "three": "0.186.0",
     "viem": "^2.40.3"
   },
   "devDependencies": {

@@ -2568,7 +2568,7 @@ function stepPhysics(dt) {
   const force = clipForce(rawForce, energyDynamics.gradientClip);
   const proximityDampBoost = getProximityDampBoost(state.x, state.z);
   const effectiveDamping = dynamics.damping + proximityDampBoost;
-  const momentum = clamp(1 - dt * effectiveDamping, 0, 0.98);
+  const momentum = Math.exp(-dt * effectiveDamping);
   const temperature = updateReasoningTemperature(dt);
   const localCooling = 1 / (1 + proximityDampBoost * 0.75);
   const thermalScale =
