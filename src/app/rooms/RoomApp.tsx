@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Fragment } from 'preact';
 import { getSigningIdentity } from '../../lib/signed-record';
 import { RoomService, snapshot, utcNow } from '../../rooms/room';
 import { IndexedRoomStore } from '../../rooms/store';
@@ -25,6 +24,7 @@ import { RoomJobs } from '../../rooms/jobs';
 import { RoomReview } from './RoomReview';
 import { RoomAutomation } from './RoomAutomation';
 import { RoomExperiments } from './RoomExperiments';
+import { RoomDialog } from './RoomDialog';
 import './rooms.css';
 import './room-journeys.css';
 
@@ -33,6 +33,7 @@ const MODELS: { id: ModelId; label: string }[] = [
   { id: 'seasonal-regression', label: 'Seasonal regression' }, { id: 'chronos-bolt-tiny', label: 'Chronos-Bolt · Doppler' },
 ];
 const selectedRoom = () => decodeURIComponent((location.hash.split('/')[1] ?? '').split('?')[0]);
+type Panel = 'new' | 'data' | 'csv' | 'share' | 'join' | 'history' | 'settings' | 'automation' | 'review' | 'more' | null;
 
 export function RoomApp() {
   const [loaded, setLoaded] = useState(false);
@@ -40,7 +41,9 @@ export function RoomApp() {
   const [rooms, setRooms] = useState<RoomState[]>([]);
   const [room, setRoom] = useState<RoomState | null>(null);
   const [input, setInput] = useState<InputSnapshot | null>(null);
-  const [tab, setTab] = useState<'streams' | 'forecasts' | 'share'>('streams');
+  const [tab, setTab] = useState<'streams' | 'forecasts'>('streams');
+  const [panel, setPanel] = useState<Panel>(null);
+  const [shareConfirmed, setShareConfirmed] = useState(false);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -52,8 +55,6 @@ export function RoomApp() {
   const [horizon, setHorizon] = useState('1');
   const [license, setLicense] = useState('');
   const [shareData, setShareData] = useState(false);
-  const [csvOpen, setCsvOpen] = useState(false);
-  const [dataOpen, setDataOpen] = useState(false);
   const [csvTarget, setCsvTarget] = useState('new');
   const [correctMetadata, setCorrectMetadata] = useState(false);
   const [peerSession, setPeerSession] = useState<RoomPeerSession | null>(null);
@@ -97,7 +98,8 @@ export function RoomApp() {
   }, [service]);
 
   useEffect(() => {
-    setTab('streams'); setDataOpen(false); setCsvOpen(false);
+    setTab('streams'); setPanel(null); setShareConfirmed(false);
+    setUseModel(true); setSelection('all');
   }, [room?.room.payload.id]);
 
   async function action(label: string, work: (signal: AbortSignal) => Promise<void>) {
@@ -108,15 +110,16 @@ export function RoomApp() {
     finally { setBusy(''); abort.current = null; }
   }
   const open = (id: string) => {
-    setTab('streams'); setDataOpen(false); setCsvOpen(false);
+    setTab('streams'); setPanel(null);
     location.hash = 'rooms/' + encodeURIComponent(id);
   };
   function chooseTab(next: typeof tab) {
-    setTab(next); setDataOpen(false); setCsvOpen(false);
+    setTab(next); setPanel(null);
   }
   function beginCsv(destination: string) {
     const descriptor = room?.versions.filter(v => v.payload.descriptor.id === destination).at(-1)?.payload.descriptor;
-    setCsvTarget(destination); setDataOpen(false); setCsvOpen(true); setCorrectMetadata(false);
+    setCsvTarget(destination); setPanel('csv'); setCorrectMetadata(false);
+    setSeason('7'); setHorizon('1');
     setUnit(descriptor?.unit ?? 'value');
     setDays(String((descriptor?.stepMs ?? 86400000) / 86400000));
     setLicense(descriptor?.rights.licenseUrl ?? ''); setShareData(descriptor?.rights.share ?? false);
@@ -156,6 +159,13 @@ export function RoomApp() {
       setNotice('Forecasts saved.');
     });
   }
+  async function newComparison(preset: ComparisonRoom) {
+    if (!service) return;
+    await action('Opening comparison room', async signal => {
+      const created = await openComparisonRoom(service, preset, signal);
+      open(created.room.payload.id);
+    });
+  }
   async function saveBundle() {
     if (!service || !room) return;
     await action('Exporting room', async signal => {
@@ -180,7 +190,7 @@ export function RoomApp() {
       const version = await service.publish(destination.room.payload.id, descriptor, rows, {
         sourceArtifact: new Uint8Array(await file.arrayBuffer()), correctReleaseMetadata: Boolean(existing) && correctMetadata });
       setNotice(version ? 'Stream version saved. Earlier forecasts keep their original inputs.' : 'The imported observations are unchanged.');
-      setCsvOpen(false); open(destination.room.payload.id);
+      setPanel(null); open(destination.room.payload.id);
     });
   }
   const latestResults = room ? MODELS.flatMap(model => {
@@ -194,13 +204,11 @@ export function RoomApp() {
   const targetDescriptor = room?.versions.filter(v => v.payload.descriptor.id === room.room.payload.target.streamId).at(-1)?.payload.descriptor;
   const targetName = targetDescriptor?.name ?? room?.room.payload.title ?? 'Target series';
   const canContribute = Boolean(room && service && allowed(room, service.identity.keyId, 'contribute'));
-  const observationCount = room ? new Set(room.versions.filter(v => v.payload.descriptor.kind === 'observation').map(v => v.payload.descriptor.id)).size : 0;
   const csvCreatesRoom = !room || csvTarget === 'new';
   const csvExisting = !csvCreatesRoom && csvTarget !== 'append'
     ? room.versions.filter(v => v.payload.descriptor.id === csvTarget).at(-1)?.payload.descriptor : undefined;
-  const csvForm = csvOpen && <form className="room-card room-csv room-csv-inline" onSubmit={e => { e.preventDefault(); upload.current?.click(); }}>
-    <div className="room-row"><h2>{csvCreatesRoom ? 'Start a room from CSV' : csvExisting ? 'Update ' + csvExisting.name : 'Add a comparison series'}</h2>
-      <button type="button" onClick={() => setCsvOpen(false)}>Cancel</button></div>
+  const csvForm = panel === 'csv' && <form className="room-csv" onSubmit={e => { e.preventDefault(); upload.current?.click(); }}>
+    <fieldset disabled={!!busy}>
     <p>CSV columns: <code>date,value</code>, optionally <code>source_release</code>. Missing values remain explicit.</p>
     {room && <label>Use this file to<select aria-label="Destination" value={csvTarget} onChange={e => beginCsv(e.currentTarget.value)}>
       <option value="new">Start a new room with this as its forecast target</option>
@@ -224,136 +232,186 @@ export function RoomApp() {
     {csvExisting && <details><summary>Release metadata correction</summary>
       <label><input type="checkbox" checked={correctMetadata} onChange={e => setCorrectMetadata(e.currentTarget.checked)} /> Correct release metadata even when values are unchanged</label>
     </details>}
-    <button type="submit" className="room-primary" disabled={!!busy || !service || (!csvCreatesRoom && !canContribute)}>Choose CSV and import</button>
+    </fieldset><button type="submit" className="room-primary" disabled={!!busy || !service || (!csvCreatesRoom && !canContribute)}>Choose CSV and import</button>
   </form>;
 
+  const feedback = <>
+    {busy && <div role="status" className="room-status"><span>{busy}</span><button onClick={() => abort.current?.abort()}>Cancel</button></div>}
+    {error && <div role="alert" className="room-error">{error}</div>}
+    {notice && <div role="status" className="room-notice">{notice}<button className="room-quiet" aria-label="Dismiss notice" onClick={() => setNotice('')}>Dismiss</button></div>}
+  </>;
+  const panelTitles: Record<Exclude<Panel, null>, string> = {
+    new: 'New room', data: 'Add data', csv: csvCreatesRoom ? 'New room from CSV' : csvExisting ? 'Update ' + csvExisting.name : 'Add CSV data',
+    share: 'Share room', join: 'Join a room', history: 'Sources and history', settings: 'Forecast settings',
+    automation: 'Automation and experiments', review: 'Forecast records', more: 'Room options',
+  };
+  const isPublic = !!room && currentPolicy(room).payload.visibility === 'public';
+  const closePanel = () => setPanel(null);
+  const plainPanel = panel !== null && panel !== 'share' && panel !== 'join' && panel !== 'automation';
+
   return <main className="room-app">
-    <header className="room-header"><a href="#rooms" className="room-brand" aria-label="D4DA rooms"><span aria-hidden="true">d<RotatingFour size={0.85} />da</span><small>rooms</small></a>
-      <details className="room-other-tools"><summary>More tools</summary><div>
-        <a href="#explorer">Data Explorer</a><p>A separate data browser. Your room comparisons and forecasts stay here.</p>
-      </div></details><span className="room-local">Stored on this device</span></header>
-    <div className={"room-layout" + (!rooms.length ? " room-layout-empty" : "")}>
-      <aside className="room-sidebar" hidden={!rooms.length}><p className="room-eyebrow">YOUR WORKROOMS</p>
-        {rooms.map(item => <button className={room?.room.payload.id === item.room.payload.id ? 'selected' : ''}
-          onClick={() => open(item.room.payload.id)} key={item.room.payload.id}>{item.room.payload.title}<small>{item.versions.length} versions · {item.results.length} forecasts</small></button>)}
-        <button onClick={() => { setCsvOpen(false); setDataOpen(false); location.hash = 'rooms'; }} className="room-outline">+ Open a room</button>
-      </aside>
-      <section className="room-workspace">
-        {busy && <div role="status" className="room-status"><span className="room-loading-mark" aria-hidden="true"><RotatingFour size={0.6} /></span><span>{busy}</span><button onClick={() => abort.current?.abort()}>Cancel</button></div>}
-        {error && <div role="alert" className="room-error">{error}</div>}
-        {notice && <div role="status" className="room-notice">{notice}</div>}
-        <Fragment key="room-content">{!loaded ? <div role="status"><LoadingFour label="Opening your rooms" /></div> : !room ? <>
-          <ol className="room-journey-map" aria-label="Room workflow"><li>Open a question</li><li>Add and explore data</li><li>Compare forecasts</li><li>Share or fork</li></ol>
-          <StarterRooms open={starter => { void newStarter(starter); }} busy={!service || !!busy}
-            compare={(preset: ComparisonRoom) => { if (service) void action('Opening comparison room', async signal => {
-              const created = await openComparisonRoom(service, preset, signal);
-              setTab('streams'); setDataOpen(false); open(created.room.payload.id);
-            }); }} />
-          <div className="room-import-row"><span>Your own question?</span>
-            <button disabled={!!busy || !service} onClick={() => csvOpen ? setCsvOpen(false) : beginCsv('new')}>Start from CSV</button>
-            <button disabled={!!busy || !service} onClick={() => importRoom.current?.click()}>Import a room</button>
-            <button onClick={() => { const join = document.getElementById('room-join'); if (join instanceof HTMLDetailsElement) { join.open = true; join.scrollIntoView({ block: 'center' }); join.querySelector('textarea')?.focus(); } }}>Join a room</button>
-          </div>
-          {csvForm}
-        </> : <>
-          <p className="room-eyebrow">{currentPolicy(room).payload.visibility === 'local' ? 'LOCAL ROOM' : 'PUBLIC SHARING PERMITTED'}</p>
-          <h1>{room.room.payload.title}</h1><p className="room-intro">{room.room.payload.question}</p>
-          <nav className="room-tabs" aria-label="Room actions">
-            <button aria-pressed={tab === 'streams'} onClick={() => chooseTab('streams')}>Explore data</button>
-            <button aria-pressed={tab === 'forecasts'} onClick={() => chooseTab('forecasts')}>Forecasts</button>
-            <button aria-pressed={tab === 'share'} onClick={() => chooseTab('share')}>Share / keep a copy</button>
-          </nav>
-          {tab === 'streams' && <section className="room-journey-actions" aria-label="Explore recorded data">
-            <div><h2>Compare recorded histories</h2><p>{observationCount} observation {observationCount === 1 ? 'series' : 'series'} in this room. Add data to overlay it on the chart.</p></div>
-            <div className="room-journey-buttons"><button className="room-primary" disabled={!!busy || !canContribute}
-              onClick={() => { setCsvOpen(false); setDataOpen(!dataOpen); }}>{dataOpen ? 'Close data library' : 'Add data'}</button>
-              {roomSource(room) && <button disabled={!!busy || !canContribute} onClick={() => action('Checking target data', async signal => {
-                const version = await refreshRoomSource(service!, room.room.payload.id, signal);
-                setNotice(version ? 'New target observations saved. Existing forecasts keep their earlier inputs; run forecasts again to use the update.' : 'The target source has no changed observations in this release.');
-              })}>Check target for updates</button>}
-            </div>
-          </section>}
-          {tab === 'streams' && dataOpen && service && <DataPicker key={room.room.payload.id} room={room} rooms={rooms} keyId={service.identity.keyId} busy={!!busy}
-            close={() => setDataOpen(false)} csv={() => beginCsv('append')}
-            pick={(choice: DataChoice) => { void action('Adding existing data', async signal => {
-              await addLibraryData(service, room.room.payload.id, choice, signal);
-              setDataOpen(false);
-              setNotice('Data added to the chart. The forecast target is still ' + targetName + '.');
-            }); }} />}
-          {tab === 'streams' && csvForm}
-          {tab === 'streams' && service && <StreamComparison key={room.room.payload.id} room={room} service={service} />}
-          {tab === 'streams' && <>
-            <div className="room-next-step"><div><strong>Want to look ahead?</strong><p>Forecasts predict <strong>{targetName}</strong>. The other lines are comparison context, not automatic forecast inputs.</p></div>
-              <button onClick={() => chooseTab('forecasts')}>Go to forecasts</button></div>
-            <details className="room-card room-provenance"><summary>Data history and sources <small>{room.versions.length} saved versions</small></summary>
-            <p>Target: {targetName} / {input?.values.length ?? 0} eligible observations / {room.room.payload.target.unit}.</p>
-            <button disabled={!!busy || !canContribute || !targetDescriptor} onClick={() => beginCsv(room.room.payload.target.streamId)}>Update an existing series from CSV</button>
-            <p>Earlier forecasts retain their exact inputs. Historical release instants may be unknown.</p>{room.versions.map(v => <p key={v.recordHash}><strong>Version {v.payload.sequence}</strong> · {v.payload.publishedAt}<br />
-              {v.payload.sourceReleaseLabel ?? v.payload.descriptor.name}<br /><a href={v.payload.descriptor.rights.sourceUrl} target="_blank" rel="noreferrer">{v.payload.descriptor.rights.attribution}</a> · <a href={v.payload.descriptor.rights.licenseUrl} target="_blank" rel="noreferrer">Permission</a><br /><code>{v.recordHash}</code></p>)}</details>
+    <header className="room-header">
+      <a href="#rooms" className="room-brand" aria-label="D4DA rooms" onClick={event => { if (busy) event.preventDefault(); }}>
+        <span aria-hidden="true">d<RotatingFour size={0.85} />da</span></a>
+      <a href="#rooms" className="room-home-link" onClick={event => { if (busy) event.preventDefault(); }}>Rooms</a>
+      <span className="room-local">On this device</span>
+      <a className="room-explorer-link" href="#explorer" onClick={event => { if (busy) event.preventDefault(); }}>Data Explorer</a>
+    </header>
+    <div className="room-layout room-layout-empty"><section className="room-workspace">
+      {panel === null && feedback}
+      {!loaded ? <div role="status"><LoadingFour label="Opening your rooms" /></div> : !room ? <>
+        <div className="room-titlebar"><div><h1>Rooms</h1><p className="room-muted">{rooms.length ? 'Your saved investigations.' : 'Start with data. Compare what happens next.'}</p></div>
+          <button className="room-primary" disabled={!!busy || !service} onClick={() => setPanel('new')}>New room</button></div>
+        {rooms.length > 0 && <div className="saved-room-list" aria-label="Saved rooms">{rooms.map(item => <button key={item.room.payload.id}
+          disabled={!!busy} onClick={() => open(item.room.payload.id)}>
+          <span><strong>{item.room.payload.title}</strong><small>{item.room.payload.question}</small></span>
+          <span className="saved-room-meta">{item.results.length} forecasts<small>{item.versions.length} saved versions</small></span>
+          <span aria-hidden="true">/</span>
+        </button>)}</div>}
+        <StarterRooms open={starter => { void newStarter(starter); }} compare={preset => { void newComparison(preset); }} busy={!service || !!busy} />
+        <div className="room-home-secondary"><button className="room-quiet" disabled={!!busy || !service} onClick={() => importRoom.current?.click()}>Import room</button>
+          <button className="room-quiet" disabled={!!busy || !service} onClick={() => setPanel('join')}>Join with invitation</button></div>
+      </> : <>
+        <div className="room-titlebar"><div><h1>{room.room.payload.title}</h1><p className="room-question">{room.room.payload.question}</p></div>
+          <div className="room-title-actions"><button className="room-quiet" disabled={!!busy} onClick={() => setPanel('share')}>Share</button>
+            <button className="room-quiet" disabled={!!busy} onClick={() => setPanel('more')} aria-label="More room options">More</button></div></div>
+        <div className="room-viewbar"><nav className="room-tabs" aria-label="Room views">
+          <button aria-pressed={tab === 'streams'} disabled={!!busy} onClick={() => chooseTab('streams')}>History</button>
+          <button aria-pressed={tab === 'forecasts'} disabled={!!busy} onClick={() => chooseTab('forecasts')}>Forecasts</button>
+        </nav>
+          {tab === 'streams'
+            ? <button className="room-primary" disabled={!!busy || !canContribute} onClick={() => setPanel('data')}>Add data</button>
+            : <button className="room-primary" disabled={!!busy || !input || !canContribute} onClick={compare}>Run forecast</button>}
+        </div>
+        {!canContribute && <p className="room-muted">Read-only room. Fork it from More to make your own changes.</p>}
+        {tab === 'streams' && service && <StreamComparison key={room.room.payload.id} room={room} service={service} />}
+        {tab === 'forecasts' && <section className="room-forecast-workspace" aria-label="Forecast comparison">
+          <div className="room-forecast-config"><span>Target <strong>{targetName}</strong></span>
+            <span>Next <strong>{room.room.payload.target.horizon} {room.room.payload.target.horizon === 1 ? 'observation' : 'observations'}</strong></span>
+            <button className="room-quiet" disabled={!!busy} onClick={() => setPanel('settings')}>{useModel ? '3 baselines + Chronos-Bolt' : '3 baselines'} / Settings</button></div>
+          {selection !== 'all' && <p className="room-muted">Model selection: {selection}. Open Settings to change the selection rule.</p>}
+          <p className="room-chart-note">Target history only; other series are context. Chronos-Bolt{useModel ? ': 37 MB first download.' : ' is off.'}</p>
+          {latestResults.some(result => result.outdated) && <p className="room-forecast-stale">New target data is available. Run again to update the comparison.</p>}
+          {!input && <p role="status" className="room-empty-note">No eligible target history. Add or update its data in History before running a forecast.</p>}
+          {latestResults.length
+            ? <ForecastChart input={input} results={latestResults.map(r => ({ ...r.result.payload, label: r.model.label }))} unit={room.room.payload.target.unit} />
+            : input && <div className="room-forecast-empty"><strong>Ready to forecast {targetName}</strong><p>Choose Run forecast to compare the models.</p></div>}
+          {latestResults.length > 0 && <>
+            <p className="room-chart-note">10-90% intervals are estimates, not guarantees.</p>
+            <div className="room-table-wrap"><table><caption className="room-sr-only">Latest saved forecast from each model</caption><thead><tr><th>Model</th><th>Next period</th><th>Median</th><th>10-90% interval</th></tr></thead><tbody>
+              {latestResults.map(({ model, result, outdated }) => <tr key={result.recordHash}><td>{model.label}{outdated && <small className="room-stale-label">Earlier inputs</small>}</td>
+                <td>{result.payload.output.timestamps[0].slice(0, 10)}</td><td>{result.payload.output.point[0].toFixed(2)}</td>
+                <td>{result.payload.output.quantiles[0][0].toFixed(2)} to {result.payload.output.quantiles[0].at(-1)!.toFixed(2)}</td></tr>)}
+            </tbody></table></div>
           </>}
-          {tab === 'forecasts' && <section className="room-card room-forecast-workspace"><div className="room-row"><div><p className="room-eyebrow">PREDICTIONS / ONE TARGET</p><h2>Forecast {targetName}</h2></div>
-            <button className="room-primary" disabled={!!busy || !input || !canContribute} onClick={compare}>Run forecasts</button></div>
-            <p>Predict the next {room.room.payload.target.horizon} {room.room.payload.target.horizon === 1 ? 'observation' : 'observations'} in {room.room.payload.target.unit} using this target's recorded history. Opening this tab does not start a run.</p>
-            <p className="room-muted">Other series on the exploration chart are context only. They are not inputs to this standard forecast comparison.</p>
-            {latestResults.some(result => result.outdated) && <p className="room-forecast-stale">Newer target data is available. Run forecasts again to use it; the earlier results remain saved.</p>}
-            {!input && <p>No eligible target history is available. <button onClick={() => chooseTab('streams')}>Go to data</button></p>}
-            <label className="room-model-toggle"><input type="checkbox" checked={useModel} onChange={e => setUseModel(e.currentTarget.checked)} /> Include Chronos-Bolt · 37 MB first download</label>
-            <details className="room-advanced"><summary>Model and evaluation options</summary><p>Chronos-Bolt runs locally through Doppler. All models receive the same frozen input series.</p><label>Model choice<select aria-label="Model choice" value={selection} onChange={event => {
-              const value = event.currentTarget.value;
-              if (value === 'all' || value === 'fixed' || value === 'rolling' || value === 'admitted' || value === 'analog') setSelection(value);
-            }}><option value="all">Compare every selected model</option><option value="fixed">Pinned first model · no history</option>
-              <option value="rolling">Lowest recent error · rolling control</option><option value="admitted">Lowest reviewed error</option>
-              <option value="analog">Reviewed cases with similar recent history</option></select></label>
-            {selection !== 'all' && <p className="room-muted">Selection uses up to 24 paired prospective outcomes, with at least four required. Otherwise it uses the first selected model. Each decision retains its eligible evidence and reason.</p>}
-            </details><p className="room-muted">10–90% intervals are estimates, not guarantees.</p>
-            {latestResults.length ? <ForecastChart input={input} results={latestResults.map(r => ({ ...r.result.payload, label: r.model.label }))} unit={room.room.payload.target.unit} />
-              : input && <div className="room-forecast-empty"><strong>No predictions yet</strong><p>Run forecasts to compare the selected methods on the same saved target history. Nothing runs until you ask.</p></div>}
-            {latestResults.length > 0 && <div className="room-table-wrap"><table><thead><tr><th>Model</th><th>Next period</th><th>Median</th><th>10–90% interval</th><th>Execution</th></tr></thead><tbody>
-              {latestResults.map(({ model, result, outdated }) => <tr key={result.recordHash}><td>{model.label}{outdated && <small>Earlier inputs · newer observations available</small>}</td><td>{result.payload.output.timestamps[0].slice(0, 10)}</td>
-                <td>{result.payload.output.point[0].toFixed(2)}</td><td>{result.payload.output.quantiles[0][0].toFixed(2)} to {result.payload.output.quantiles[0].at(-1)!.toFixed(2)}</td>
-                <td>{result.payload.execution} · {Math.round(result.payload.costs.durationMs)} ms</td></tr>)}</tbody></table></div>}
-            <details><summary>Retained runs and failures ({room.runs.length} / {room.failures.length})</summary>
-              {room.runs.map(r => <p key={r.recordHash}>{r.payload.model} · cutoff {r.payload.snapshot.cutoff}
-                {r.payload.selection && <> · {r.payload.selection.policy.mode} · {r.payload.selection.cases.length} paired outcomes · {r.payload.selection.reason}</>}
-                <br /><code>{r.recordHash}</code></p>)}
-              {room.failures.map((failure, i) => <p key={i}>{failure.at} · {failure.reason}</p>)}</details>
-            {service && <RoomReview room={room} service={service} action={action} busy={!!busy} />}
-          </section>}
-          {tab === 'share' && <section className="room-card"><h2>Keep a copy or share the investigation</h2>
-            <p>This room is stored on this device. Export a portable copy, branch your work, or explicitly permit collaboration below.</p>
-            <div className="room-portable-choices"><article><h3>Keep a portable copy</h3><p>Download the permitted data, forecasts and retained history together. Use Import a room on the home screen to reopen the file.</p>
-            <button disabled={!!busy} onClick={saveBundle}>Export complete room</button></article>
-            <article><h3>Try a different investigation</h3><p>Fork a separate room while preserving the original investigation.</p>
-            <button disabled={!!busy} onClick={() => action('Forking room', async signal => {
-              const fork = await portableRoomAction({ kind: 'fork', roomId: room.room.payload.id }, signal);
-              if ('roomId' in fork) open(fork.roomId);
-            })}>Fork room</button></article></div>
-            <h3>Choose who may receive the data</h3>
-            <p className="room-muted">Peer contribution is optional. Public sharing applies only to data and models with redistribution permission.</p>
-            <button disabled={!!busy || room.room.payload.owner !== service?.identity.keyId} onClick={() => action('Updating sharing permission', async () => {
+        </section>}
+        <footer className="room-workspace-footer"><button className="room-quiet" onClick={() => setPanel('history')}>Sources and history</button>
+          {tab === 'forecasts' && <button className="room-quiet" onClick={() => setPanel('review')}>Runs and reviews{room.failures.length ? ' / ' + room.failures.length + ' failures' : ''}</button>}
+          <span className="room-muted">{isPublic ? 'Public sharing permitted' : 'Local room'}</span></footer>
+      </>}
+
+      <RoomDialog open={plainPanel} title={panel ? panelTitles[panel] : 'Room options'} close={closePanel}>
+        {feedback}
+        {panel === 'new' && <>
+          <p className="room-muted">Choose a captured series as your forecast target, or bring a CSV.</p>
+          <StarterRooms mode="series" open={starter => { void newStarter(starter); }} compare={preset => { void newComparison(preset); }} busy={!service || !!busy} />
+          <div className="room-dialog-actions"><button disabled={!!busy || !service} onClick={() => beginCsv('new')}>Start from CSV</button></div>
+        </>}
+        {panel === 'csv' && csvForm}
+        {panel === 'data' && room && service && <DataPicker key={room.room.payload.id} room={room} rooms={rooms} keyId={service.identity.keyId} busy={!!busy}
+          csv={() => beginCsv('append')} pick={choices => { void action('Adding data', async signal => {
+            for (const choice of choices) {
+              signal.throwIfAborted();
+              await addLibraryData(service, room.room.payload.id, choice, signal);
+            }
+            setPanel(null); setNotice('Data added. Forecast target: ' + targetName + '.');
+          }); }} />}
+        {panel === 'settings' && room && <fieldset disabled={!!busy}>
+          <p>All selected models receive the same frozen target history.</p>
+          <label className="room-model-toggle"><input type="checkbox" checked={useModel} onChange={event => setUseModel(event.currentTarget.checked)} />
+            Include Chronos-Bolt / 37 MB first download</label>
+          <p className="room-muted">Three baselines are always included. Chronos-Bolt runs locally through Doppler.</p>
+          <label>Model choice<select aria-label="Model choice" value={selection} onChange={event => {
+            const value = event.currentTarget.value;
+            if (value === 'all' || value === 'fixed' || value === 'rolling' || value === 'admitted' || value === 'analog') setSelection(value);
+          }}><option value="all">Compare every selected model</option><option value="fixed">Pinned first model / no history</option>
+            <option value="rolling">Lowest recent error</option><option value="admitted">Lowest reviewed error</option>
+            <option value="analog">Similar reviewed cases</option></select></label>
+          {selection !== 'all' && <p className="room-muted">Uses up to 24 paired prospective outcomes, with at least four required. Otherwise it uses the first selected model. Each decision retains its evidence and reason.</p>}
+        </fieldset>}
+        {panel === 'history' && room && <>
+          <p>Target: <strong>{targetName}</strong> / {input?.values.length ?? 0} eligible observations / {room.room.payload.target.unit}.</p>
+          <div className="room-dialog-actions">
+            {roomSource(room) && <button disabled={!!busy || !canContribute} onClick={() => action('Checking target data', async signal => {
+              const version = await refreshRoomSource(service!, room.room.payload.id, signal);
+              setNotice(version ? 'New target observations saved. Run a new forecast to use them.' : 'No changed observations in this release.');
+            })}>Check source for updates</button>}
+            <button disabled={!!busy || !canContribute || !targetDescriptor} onClick={() => beginCsv(room.room.payload.target.streamId)}>Update from CSV</button>
+          </div>
+          <p className="room-muted">Earlier forecasts retain their exact inputs. Historical release instants may be unknown.</p>
+          {room.versions.map(version => <details key={version.recordHash}><summary>{version.payload.descriptor.name} / version {version.payload.sequence}</summary>
+            <p>{version.payload.publishedAt}<br />{version.payload.sourceReleaseLabel}</p>
+            <p>{version.payload.descriptor.unit} / {version.payload.descriptor.calendar}</p>
+            <p><a href={version.payload.descriptor.rights.sourceUrl} target="_blank" rel="noreferrer">{version.payload.descriptor.rights.attribution}</a>
+              {' / '}<a href={version.payload.descriptor.rights.licenseUrl} target="_blank" rel="noreferrer">Permission</a></p><code>{version.recordHash}</code></details>)}
+        </>}
+        {panel === 'review' && room && service && <>
+          <details open><summary>Runs and failures ({room.runs.length} / {room.failures.length})</summary>
+            {room.runs.map(run => <p key={run.recordHash}>{run.payload.model} / cutoff {run.payload.snapshot.cutoff}
+              {run.payload.selection && <> / {run.payload.selection.policy.mode} / {run.payload.selection.cases.length} paired outcomes / {run.payload.selection.reason}</>}
+              <br /><code>{run.recordHash}</code></p>)}
+            {room.failures.map((failure, index) => <p className="room-error" key={index}>{failure.at} / {failure.reason}</p>)}
+            {!room.runs.length && <p className="room-muted">No saved runs yet.</p>}
+          </details>
+          <details><summary>Execution details</summary>{latestResults.map(({ model, result }) => <p key={result.recordHash}>{model.label} / {result.payload.execution} / {Math.round(result.payload.costs.durationMs)} ms<br /><code>{result.recordHash}</code></p>)}</details>
+          <RoomReview room={room} service={service} action={action} busy={!!busy} />
+        </>}
+        {panel === 'more' && room && <div className="room-option-list">
+          <button disabled={!!busy} onClick={() => { setPanel(null); void saveBundle(); }}>Export room<span>Download permitted data, forecasts, and history.</span></button>
+          <button disabled={!!busy} onClick={() => action('Forking room', async signal => {
+            const fork = await portableRoomAction({ kind: 'fork', roomId: room.room.payload.id }, signal);
+            if ('roomId' in fork) open(fork.roomId);
+          })}>Fork room<span>Continue in a separate investigation.</span></button>
+          <button disabled={!!busy} onClick={() => setPanel('automation')}>Automation and experiments<span>Source updates, forecast streams, and scenarios.</span></button>
+          <button onClick={() => setPanel('review')}>Runs and reviews<span>Retained results, failures, and observed outcomes.</span></button>
+        </div>}
+      </RoomDialog>
+
+      {room && service && executor.current && <RoomDialog open={panel === 'automation'} title="Automation and experiments" close={closePanel}>
+        {feedback}
+        <RoomAutomation key={room.room.recordHash} room={room} service={service} executor={executor.current}
+          models={MODELS.filter(model => useModel || model.id !== 'chronos-bolt-tiny').map(model => model.id)} peers={peerSession?.peers} />
+        <RoomExperiments key={'experiments:' + room.room.recordHash} room={room} service={service} executor={executor.current} action={action} busy={!!busy} />
+      </RoomDialog>}
+
+      {service && <RoomDialog open={panel === 'share' || panel === 'join'} title={room ? 'Share room' : 'Join a room'} close={closePanel}>
+        {feedback}
+        {room && <details className="room-sharing-permission" open={!isPublic}><summary>{isPublic ? 'Public sharing is permitted' : 'Sharing is off'}</summary>
+          <p>Only redistributable data and models may be served. Sharing is optional; keep this tab open to serve an invitation.</p>
+          {!isPublic && <label className="room-model-toggle"><input type="checkbox" disabled={!!busy || room.room.payload.owner !== service.identity.keyId}
+            checked={shareConfirmed} onChange={event => setShareConfirmed(event.currentTarget.checked)} /> I permit public sharing of eligible room data.</label>}
+          <button disabled={!!busy || room.room.payload.owner !== service.identity.keyId || (!isPublic && !shareConfirmed)}
+            onClick={() => action('Updating sharing permission', async () => {
               const policy = currentPolicy(room).payload; const enable = policy.visibility === 'local';
-              await service!.setPolicy(room.room.payload.id, { visibility: enable ? 'public' : 'local', publicRead: enable,
+              await service.setPolicy(room.room.payload.id, { visibility: enable ? 'public' : 'local', publicRead: enable,
                 publicServe: enable, allowJobs: false, members: policy.members });
               if (!enable) peerRef.current?.peers.disable(room.room.payload.id);
+              setShareConfirmed(false);
               setNotice(enable ? 'Public sharing permission saved.' : 'Future public sharing disabled on this device.');
-            })}>{currentPolicy(room).payload.visibility === 'local' ? 'Permit public sharing' : 'Stop public sharing'}</button>
-          </section>}
-        </>}</Fragment>
-        {room && service && executor.current && <details key="room-automation" className="room-card" hidden={tab !== 'forecasts'}><summary>Continuous updates and experiments</summary>
-          <RoomAutomation key={room.room.recordHash} room={room} service={service} executor={executor.current}
-            models={MODELS.filter(m => useModel || m.id !== 'chronos-bolt-tiny').map(m => m.id)} peers={peerSession?.peers} />
-          <RoomExperiments key={'experiments:' + room.room.recordHash} room={room} service={service} executor={executor.current} action={action} busy={!!busy} />
+            })}>{isPublic ? 'Stop public sharing' : 'Enable public sharing'}</button>
+          {room.room.payload.owner !== service.identity.keyId && <p className="room-muted">Only the room owner can change sharing permission.</p>}
         </details>}
-        {service && <details id="room-join" className="room-sharing-disclosure" open={!!room} hidden={!!room && tab !== 'share'}><summary>{room ? 'Connect with another room participant' : 'Have an invitation? Join a room'}</summary><RoomSharing key="room-sharing" room={room} service={service} session={peerSession} start={startPeers} action={action}
-          busy={!!busy} visible={!room || tab === 'share'} /></details>}
-        <input hidden type="file" ref={upload} accept=".csv,text/csv" onChange={e => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (file) void readCsv(file); }} />
-        <input hidden type="file" ref={importRoom} accept=".json,application/json" onChange={e => {
-          const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (!file || !service) return;
-          void action('Importing room', async signal => {
-            const imported = await portableRoomAction({ kind: 'import', file }, signal); if ('roomId' in imported) open(imported.roomId);
-          });
-        }} />
-      </section>
-    </div>
+        <RoomSharing key="room-sharing" room={room} service={service} session={peerSession} start={startPeers} action={action}
+          busy={!!busy} visible={panel === 'share' || panel === 'join'} />
+      </RoomDialog>}
+
+      <input hidden type="file" ref={upload} accept=".csv,text/csv" onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) void readCsv(file); }} />
+      <input hidden type="file" ref={importRoom} accept=".json,application/json" onChange={event => {
+        const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (!file || !service) return;
+        void action('Importing room', async signal => {
+          const imported = await portableRoomAction({ kind: 'import', file }, signal); if ('roomId' in imported) open(imported.roomId);
+        });
+      }} />
+    </section></div>
   </main>;
 }

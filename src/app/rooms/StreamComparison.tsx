@@ -193,22 +193,6 @@ function ComparisonPlot({ streams, target }: { streams: PlotStream[]; target: st
   const disabled = noOverlap || !active.length;
 
   return <>
-    <div className="comparison-overlay-toolbar">
-      <div className="library-filters" aria-label="Comparison history">
-        <button type="button" aria-pressed={window === 'overlap'} onClick={() => setWindow('overlap')}>Overlapping dates</button>
-        <button type="button" aria-pressed={window === 'all'} onClick={() => setWindow('all')}>All history</button>
-      </div>
-      <div className="library-filters" aria-label="Vertical scale">
-        <button type="button" aria-pressed={standardized} onClick={() => setScale('standardized')}>Standardized</button>
-        <button type="button" aria-pressed={!standardized} disabled={sharedUnit === null}
-          title={sharedUnit === null ? 'Original-unit overlays require visible streams with the same unit.' : 'Use a shared axis in ' + sharedUnit}
-          onClick={() => setScale('original')}>Original units</button>
-      </div>
-    </div>
-    <p className="comparison-overlay-explanation">{standardized
-      ? 'Standardized per stream: 0 is its mean; 1 is one standard deviation. The reference is its full loaded history and stays fixed while you pan or zoom.'
-      : 'One shared vertical axis in ' + sharedUnit + '. Values are not normalized.'}
-      {' '}Lines connect recorded observations; no values are filled in. Readouts always show original units.</p>
     <div className="comparison-overlay-legend" aria-label="Visible observation streams">
       {streams.map(stream => <button type="button" key={stream.descriptor.id} aria-pressed={!hidden.has(stream.descriptor.id)}
         onClick={() => setHidden(previous => {
@@ -221,15 +205,23 @@ function ComparisonPlot({ streams, target }: { streams: PlotStream[]; target: st
         {stream.descriptor.id === target && <small>Target</small>}
       </button>)}
     </div>
-    <div className="comparison-overlay-controls">
-      <span>{standardized ? 'Standard deviations' : sharedUnit} <small>/ UTC</small></span>
-      <div>
-        <button type="button" disabled={disabled || bounds[0] <= domain[0]} onClick={() => pan(-0.2)} aria-label="Pan to earlier dates">Earlier</button>
-        <button type="button" disabled={disabled || bounds[1] >= domain[1]} onClick={() => pan(0.2)} aria-label="Pan to later dates">Later</button>
-        <button type="button" disabled={disabled} onClick={() => zoom(0.65)} aria-label="Zoom in">+</button>
-        <button type="button" disabled={disabled} onClick={() => zoom(1.5)} aria-label="Zoom out">-</button>
-        <button type="button" disabled={disabled} onClick={reset}>Reset view</button>
-      </div>
+    <div className="comparison-overlay-toolbar">
+      <label>Dates<select aria-label="Comparison history" value={window} onChange={event => setWindow(event.currentTarget.value === 'all' ? 'all' : 'overlap')}>
+        <option value="overlap">Overlapping dates</option><option value="all">All history</option>
+      </select></label>
+      <label>Scale<select aria-label="Vertical scale" value={standardized ? 'standardized' : 'original'}
+        onChange={event => setScale(event.currentTarget.value === 'original' ? 'original' : 'standardized')}>
+        <option value="standardized">Standardized</option><option value="original" disabled={sharedUnit === null}>Original units</option>
+      </select></label>
+      <button type="button" className="room-quiet" disabled={disabled} onClick={reset}>Reset view</button>
+      <details className="comparison-chart-help"><summary>Chart help</summary>
+        <div><p>{standardized
+          ? 'Standardized: 0 is each series mean; 1 is one standard deviation. The full loaded history is the reference, even when you zoom.'
+          : 'Shared vertical axis in ' + sharedUnit + '. Values are not normalized.'}</p>
+          {sharedUnit === null && <p>Original units require visible series with matching units.</p>}
+          <p>Lines connect recorded observations; readouts use original units. Comparing histories does not establish causation.</p>
+          <p>Drag to pan; scroll or pinch to zoom. Keyboard: arrows pan, + and - zoom, Home resets.</p></div>
+      </details>
     </div>
     <div ref={surface} className="comparison-overlay-surface" data-dragging={dragging} tabIndex={0} role="group"
       aria-label="Interactive comparison. Drag to pan; scroll or pinch to zoom. Arrow keys pan, plus and minus zoom, Home resets."
@@ -319,16 +311,24 @@ function ComparisonPlot({ streams, target }: { streams: PlotStream[]; target: st
         </>}
       </svg>
     </div>
-    <p className="comparison-overlay-help">Drag to pan. Scroll or pinch to zoom. Shift-scroll moves through time. Double-click resets.
-      <span>{new Date(bounds[0]).toISOString().slice(0, 10)} to {new Date(bounds[1]).toISOString().slice(0, 10)} / UTC</span></p>
-    {!noOverlap && <div className="comparison-overlay-readings" aria-live="off">
-      {readings.map(({ stream, point, start, end }) => <div key={stream.descriptor.id}>
-        <span className="comparison-overlay-reading-name"><i style={{ backgroundColor: stream.color }} />{stream.descriptor.name}</span>
-        <strong>{point ? number.format(point.value) : 'No observations'} <small>{point ? stream.descriptor.unit : ''}</small></strong>
-        <span>{point ? new Date(point.time).toISOString().replace('T', ' ').replace('.000Z', ' UTC') : 'in this window'}</span>
-        <small>{hover === null ? 'Latest visible' : 'Nearest recorded observation'} / {(end - start).toLocaleString()} in view</small>
-      </div>)}
-    </div>}
+    <div className="comparison-overlay-help">
+      <span>{new Date(bounds[0]).toISOString().slice(0, 10)} to {new Date(bounds[1]).toISOString().slice(0, 10)} / UTC</span>
+      <details className="comparison-navigation"><summary>Chart controls</summary><div className="comparison-overlay-controls">
+        <button type="button" disabled={disabled || bounds[0] <= domain[0]} onClick={() => pan(-0.2)} aria-label="Pan to earlier dates">Earlier</button>
+        <button type="button" disabled={disabled || bounds[1] >= domain[1]} onClick={() => pan(0.2)} aria-label="Pan to later dates">Later</button>
+        <button type="button" disabled={disabled} onClick={() => zoom(0.65)} aria-label="Zoom in">+</button>
+        <button type="button" disabled={disabled} onClick={() => zoom(1.5)} aria-label="Zoom out">-</button>
+      </div></details>
+    </div>
+    {!noOverlap && <div className="room-table-wrap"><table className="comparison-readings" aria-live="off">
+      <caption>{hover === null ? 'Latest visible observations' : 'Nearest recorded observations'}</caption>
+      <thead><tr><th>Series</th><th>Value</th><th>Observed (UTC)</th></tr></thead>
+      <tbody>{readings.map(({ stream, point }) => <tr key={stream.descriptor.id}>
+        <td><span className="comparison-overlay-reading-name"><i style={{ backgroundColor: stream.color }} />{stream.descriptor.name}</span></td>
+        <td>{point ? number.format(point.value) : 'No observations'} <small>{point ? stream.descriptor.unit : ''}</small></td>
+        <td>{point ? <time dateTime={new Date(point.time).toISOString()}>{new Date(point.time).toISOString().replace('T', ' ').replace('.000Z', '')}</time> : 'In this window'}</td>
+      </tr>)}</tbody>
+    </table></div>}
   </>;
 }
 
@@ -360,19 +360,16 @@ export function StreamComparison({ room, service }: { room: RoomState; service: 
   }), [loaded]);
   const target = room.room.payload.target.streamId;
   return <section className="room-card stream-comparison" aria-label="Observation stream comparison">
-    <div className="comparison-heading"><div><p className="room-eyebrow">OBSERVATIONS / {observationStreams(room).length} STREAMS</p>
-      <h2>The same dates. Different signals.</h2></div></div>
     {!loaded && <p role="status">Loading locally stored observations...</p>}
     {loaded && !available.length && <p>No eligible observations are available yet. Add a stream to begin.</p>}
     {available.length > 0 && <ComparisonPlot streams={available} target={target} />}
-    <div className="comparison-overlay-sources">{available.map(entry => <details key={entry.descriptor.id}>
+    <details className="comparison-source-notes"><summary>Series details</summary><div className="comparison-overlay-sources">{available.map(entry => <details key={entry.descriptor.id}>
       <summary>{entry.descriptor.name} / Source and cadence</summary>
       <p>{entry.descriptor.unit} / {entry.descriptor.id === target ? 'Forecast target' : 'Context only'}</p>
       <p>{entry.descriptor.calendar}</p><p>{entry.descriptor.rights.attribution}</p>
       <p>Recorded cadence: {entry.descriptor.stepMs ? entry.descriptor.stepMs / DAY + ' days' : 'irregular'}.</p>
       <p>{entry.descriptor.rights.sourceUrl}</p>
-    </details>)}</div>
+    </details>)}</div></details>
     {loaded?.filter(entry => entry.error).map(entry => <p className="room-error" key={entry.descriptor.id}>{entry.descriptor.name}: {entry.error}</p>)}
-    <p className="library-note">Comparing histories does not establish causation. The standard forecast comparison uses only the labeled target, not every stream shown here.</p>
   </section>;
 }

@@ -1,53 +1,61 @@
 import { useState } from 'preact/hooks';
 import { localReuseProblem, observationStreams, type DataChoice } from '../../rooms/data-library';
 import { STARTER_ROOMS } from '../../rooms/starters';
-import type { RoomState } from '../../rooms/types';
+import type { RoomState, StreamDescriptor } from '../../rooms/types';
 
-export function DataPicker({ room, rooms, keyId, busy, pick, csv, close }: {
+type Choice = { key: string; choice: DataChoice; descriptor: StreamDescriptor; origin: string; problem: string | null };
+
+export function DataPicker({ room, rooms, keyId, busy, pick, csv }: {
   room: RoomState; rooms: RoomState[]; keyId: string; busy: boolean;
-  pick: (choice: DataChoice) => void; csv: () => void; close: () => void;
+  pick: (choices: DataChoice[]) => void; csv: () => void;
 }) {
   const [search, setSearch] = useState('');
   const [scope, setScope] = useState<'all' | 'captured' | 'local'>('all');
-  const query = search.trim().toLocaleLowerCase();
+  const [selected, setSelected] = useState<Map<string, Choice>>(new Map());
   const existing = new Set(room.versions.map(version => version.payload.descriptor.id));
-  const matches = (...parts: string[]) => parts.join(' ').toLocaleLowerCase().includes(query);
-  const captured = scope === 'local' ? [] : STARTER_ROOMS.filter(entry => matches(entry.title, entry.category, entry.descriptor.unit, entry.descriptor.rights.attribution));
-  const local = scope === 'captured' ? [] : rooms.filter(origin => origin.room.payload.id !== room.room.payload.id)
-    .flatMap(origin => observationStreams(origin).map(descriptor => ({ origin, descriptor })))
-    .filter(({ origin, descriptor }) => matches(descriptor.name, descriptor.unit, origin.room.payload.title, descriptor.rights.attribution));
-  return <section className="room-card data-library" aria-label="Add existing data">
-    <div className="comparison-heading"><div><p className="room-eyebrow">DATA LIBRARY</p><h2>Add data, not another upload</h2></div>
-      <button onClick={close}>Close library</button></div>
-    <p>Keep the source's units, cadence, permissions, and release metadata. Adding data does not start a forecast or share it with peers.</p>
-    <label className="library-search">Search data<input type="search" value={search} placeholder="Oil, temperature, page views, a room name..."
-      onInput={event => setSearch(event.currentTarget.value)} /></label>
-    <div className="library-filters" aria-label="Data location">
-      <button aria-pressed={scope === 'all'} onClick={() => setScope('all')}>All available</button>
-      <button aria-pressed={scope === 'captured'} onClick={() => setScope('captured')}>Captured starters</button>
-      <button aria-pressed={scope === 'local'} onClick={() => setScope('local')}>On this device</button>
-    </div>
-    {captured.length > 0 && <><h3>Captured history</h3><p>Bundled snapshots, not live feeds. No API key required.</p>
-      <div className="library-grid">{captured.map(starter => <article className="library-item" key={'starter:' + starter.id}>
-        <span className="room-eyebrow">{starter.category} / {starter.descriptor.unit}</span><h4>{starter.title}</h4>
-        <p>{starter.description}</p><small>{starter.descriptor.rights.attribution}</small>
-        <button disabled={busy || existing.has(starter.descriptor.id)} onClick={() => pick({ kind: 'starter', starter })}>
-          {existing.has(starter.descriptor.id) ? 'Already in this room' : 'Add captured history'}</button>
-      </article>)}</div></>}
-    {local.length > 0 && <><h3>Streams already on this device</h3><p>Copies retain available revisions. This room records a new acquisition time; it does not inherit an earlier forecasting cutoff.</p>
-      <div className="library-grid">{local.map(({ origin, descriptor }) => {
-        const problem = localReuseProblem(origin, descriptor, keyId);
-        return <article className="library-item" key={origin.room.payload.id + ':' + descriptor.id}>
-          <span className="room-eyebrow">LOCAL / {descriptor.unit}</span><h4>{descriptor.name}</h4>
-          <p>From {origin.room.payload.title}</p><small>{descriptor.rights.attribution}</small>
-          {problem && <p role="note">{problem}</p>}
-          <button disabled={busy || !!problem || existing.has(descriptor.id)} onClick={() => pick({ kind: 'local', roomId: origin.room.payload.id, streamId: descriptor.id })}>
-            {existing.has(descriptor.id) ? 'Already in this room' : 'Reuse local stream'}</button>
-        </article>;
-      })}</div></>}
-    {!captured.length && !local.length && <p role="status">No matching streams. Try a source name or import a CSV.</p>}
-    <div className="library-footer"><button disabled={busy} onClick={csv}>Import or update CSV</button>
-      <a href="#explorer">Browse the wider source catalog</a></div>
-    <p className="library-note">Explorer has a separate cache. Its cached series are not yet included here; catalog listings alone do not establish available data or reuse permission.</p>
-  </section>;
+  const choices: Choice[] = [
+    ...STARTER_ROOMS.map(starter => ({ key: 'starter:' + starter.id, choice: { kind: 'starter' as const, starter },
+      descriptor: starter.descriptor, origin: 'Captured / ' + starter.category, problem: null })),
+    ...rooms.filter(origin => origin.room.payload.id !== room.room.payload.id).flatMap(origin => observationStreams(origin).map(descriptor => ({
+      key: origin.room.payload.id + ':' + descriptor.id,
+      choice: { kind: 'local' as const, roomId: origin.room.payload.id, streamId: descriptor.id },
+      descriptor, origin: 'Local / ' + origin.room.payload.title, problem: localReuseProblem(origin, descriptor, keyId),
+    }))),
+  ];
+  const query = search.trim().toLocaleLowerCase();
+  const visible = choices.filter(entry => (scope === 'all' || (scope === 'captured') === (entry.choice.kind === 'starter')) &&
+    [entry.descriptor.name, entry.descriptor.unit, entry.origin, entry.descriptor.rights.attribution].join(' ').toLocaleLowerCase().includes(query));
+  // After a partial import, exclude streams already committed to the room.
+  const pending = [...selected.values()].filter(entry => !existing.has(entry.descriptor.id) &&
+    choices.some(current => current.key === entry.key && !current.problem));
+  return <form className="data-library" onSubmit={event => { event.preventDefault(); if (pending.length && !busy) pick(pending.map(entry => entry.choice)); }}>
+    <fieldset disabled={busy}>
+      <div className="library-search-row"><label>Search data<input type="search" value={search} placeholder="Name, source, or room"
+        onInput={event => setSearch(event.currentTarget.value)} /></label>
+        <label>Location<select value={scope} onChange={event => {
+          const value = event.currentTarget.value;
+          if (value === 'all' || value === 'captured' || value === 'local') setScope(value);
+        }}><option value="all">All data</option><option value="captured">Captured</option><option value="local">On this device</option></select></label></div>
+      <p className="room-muted">Captured data is a saved snapshot, not a live feed. Your forecast target stays unchanged.</p>
+      <div className="library-list">{visible.map(entry => {
+        const reason = existing.has(entry.descriptor.id) ? 'Already in room' : entry.problem;
+        return <label className="library-choice" key={entry.key} data-disabled={!!reason}>
+          <input type="checkbox" disabled={!!reason} checked={!reason && selected.get(entry.descriptor.id)?.key === entry.key}
+            onChange={() => setSelected(previous => {
+              const next = new Map(previous);
+              if (next.get(entry.descriptor.id)?.key === entry.key) next.delete(entry.descriptor.id);
+              else next.set(entry.descriptor.id, entry);
+              return next;
+            })} />
+          <span><strong>{entry.descriptor.name}</strong><small>{entry.origin} / {entry.descriptor.unit}</small>
+            <small>{reason ?? entry.descriptor.rights.attribution}</small></span>
+        </label>;
+      })}</div>
+      {!visible.length && <p role="status" className="room-empty-note">No matching data. Try another search or import a CSV.</p>}
+    </fieldset>
+    <div className="room-dialog-actions"><button type="button" disabled={busy} onClick={csv}>Import CSV</button>
+      <button type="submit" className="room-primary" disabled={busy || !pending.length}>Add selected{pending.length ? ' (' + pending.length + ')' : ''}</button></div>
+    <details><summary>Sources and reuse</summary><p>Units, permissions and revisions are preserved. Local copies record a new acquisition time, not an earlier forecasting cutoff.</p>
+      <a href="#explorer">Open Data Explorer</a><p>Explorer has a separate cache; its cached series are not included in this list.</p></details>
+  </form>;
 }

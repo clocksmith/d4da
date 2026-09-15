@@ -102,61 +102,69 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
     setMessage('');
   }
 
-  return <section className="room-card" hidden={!visible}><h2>{room ? 'Connect a peer' : 'Join an investigation'}</h2>
-    <p>Exchange an invitation. Keep the serving tab open.</p>
+  return <section className="room-sharing-content" hidden={!visible}>
     {room && <>
-      <label>Seed for<select aria-label="Seed for" value={seedMinutes} onChange={event => setSeedMinutes(Number(event.currentTarget.value))}>
+      <div className="room-invite-actions"><label>Invitation stays available for<select aria-label="Seed for" value={seedMinutes} disabled={busy}
+        onChange={event => setSeedMinutes(Number(event.currentTarget.value))}>
         <option value={15}>15 minutes</option><option value={60}>1 hour</option><option value={240}>4 hours</option></select></label>
-      <button disabled={busy || currentPolicy(room).payload.visibility !== 'public'} onClick={() => action('Preparing room invitation', async () => {
-        const active = start(); await active.peers.enable(room.room.payload.id, new Date(Date.now() + seedMinutes * 60000).toISOString());
-        active.connection.network?.setRelayOnly(relayOnly);
-        const rendezvous = active.connection.invitation(room.room.payload.id, active.peers.retention(room.room.payload.id)!,
-          () => !!active.peers.retention(room.room.payload.id));
-        setReply(canonicalize({ schema: 'd4da.room-connect/v1', kind: 'invitation', roomId: room.room.payload.id,
-          root: room.room.recordHash, from: active.connection.transport.peerId, to: null, sdp: null, rendezvous } satisfies ConnectionMessage));
-        setStatus('Serving permitted room bytes. Send the invitation to a consenting participant.');
-      })}>Seed room / create invitation</button>
+        <button className="room-primary" disabled={busy || currentPolicy(room).payload.visibility !== 'public'}
+          onClick={() => action('Preparing room invitation', async () => {
+            const active = start(); await active.peers.enable(room.room.payload.id, new Date(Date.now() + seedMinutes * 60000).toISOString());
+            active.connection.network?.setRelayOnly(relayOnly);
+            const rendezvous = active.connection.invitation(room.room.payload.id, active.peers.retention(room.room.payload.id)!,
+              () => !!active.peers.retention(room.room.payload.id));
+            setReply(canonicalize({ schema: 'd4da.room-connect/v1', kind: 'invitation', roomId: room.room.payload.id,
+              root: room.room.recordHash, from: active.connection.transport.peerId, to: null, sdp: null, rendezvous } satisfies ConnectionMessage));
+            setStatus('Serving permitted room bytes. Send the invitation to a consenting participant.');
+          })}>Create invitation</button></div>
+      {currentPolicy(room).payload.visibility !== 'public' && <p className="room-muted">Enable public sharing above before creating an invitation.</p>}
+    </>}
+    {reply && <label className="room-connection-reply">Send this message<textarea readOnly rows={3} value={reply} onFocus={event => event.currentTarget.select()} />
+      <button onClick={() => action('Copying connection reply', async () => navigator.clipboard.writeText(reply))}>Copy message</button></label>}
+    <details className="room-incoming" open={!room}><summary>{room ? 'Use an invitation or connection reply' : 'Invitation'}</summary>
+      <label>Invitation or connection message<textarea rows={4} value={message} placeholder="Paste the message from the other participant"
+        onInput={event => setMessage(event.currentTarget.value)} /></label>
+      <button className={room ? '' : 'room-primary'} disabled={busy || !message} onClick={() => action('Connecting peer', () => acceptMessage(true))}>Connect</button>
+      <details className="room-connection-options"><summary>Manual connection and relay options</summary>
+        <label><input type="checkbox" checked={relayOnly} disabled={busy} onChange={event => {
+          const value = event.currentTarget.checked; setRelayOnly(value); session?.connection.network?.setRelayOnly(value);
+        }} /> Require a relay for new connections</label>
+        <button disabled={busy || !message} onClick={() => action('Connecting peer', () => acceptMessage())}>Accept connection message</button>
+      </details>
+    </details>
+    {session && <div className="room-sync-actions">
+      <button disabled={busy} onClick={() => action('Receiving room history', synchronize)}>Receive / sync</button>
+      <label><input type="checkbox" checked={follow} onChange={event => setFollow(event.currentTarget.checked)} /> Follow connected updates</label>
+    </div>}
+    <p role="status" className="room-muted">{status} {session ? session.connection.transport.peers().length + ' connected peers.' : ''}</p>
+    {room && <details><summary>Serving and local storage</summary>
+      <p>{session?.peers.retention(room.room.payload.id) ? 'Seeding ends at ' + session.peers.retention(room.room.payload.id) : 'Seeding is off.'} Closing this tab also stops serving.</p>
       <button disabled={!session || busy} onClick={() => { session?.peers.disable(room.room.payload.id);
         session?.connection.stopInvitation(room.room.payload.id); setStatus('Serving stopped on this device.'); }}>Stop seeding</button>
-      <p>{session?.peers.retention(room.room.payload.id) ? 'Seeding ends at ' + session.peers.retention(room.room.payload.id) : 'Seeding is off.'} Closing this tab also stops serving.</p>
       <button disabled={busy || !navigator.storage?.persist} onClick={() => action('Requesting durable local storage', async () => {
         const persistent = await navigator.storage.persist(); const estimate = await navigator.storage.estimate();
         setStorage({ persistent, used: estimate.usage ?? null, quota: estimate.quota ?? null });
       })}>Keep local data between visits</button>
       {storage && <p>{storage.persistent ? 'Browser persistence granted.' : 'Browser persistence was not granted.'}
         {' Stored ' + (storage.used?.toLocaleString() ?? 'unknown') + ' bytes; quota ' + (storage.quota?.toLocaleString() ?? 'unknown') + ' bytes.'}</p>}
-    </>}
-    <label>Invitation or connection message<textarea rows={3} value={message} placeholder="Paste the message from the other participant"
-      onInput={event => setMessage(event.currentTarget.value)} /></label>
-    <button className="room-primary" disabled={busy || !message} onClick={() => action('Connecting peer', () => acceptMessage(true))}>Connect automatically</button>
-    <details className="room-connection-options"><summary>Manual connection and relay options</summary>
-      <label><input type="checkbox" checked={relayOnly} disabled={busy} onChange={event => {
-        const value = event.currentTarget.checked; setRelayOnly(value); session?.connection.network?.setRelayOnly(value);
-      }} /> Require a relay for new connections</label>
-      <button disabled={busy || !message} onClick={() => action('Connecting peer', () => acceptMessage())}>Accept connection message</button>
-    </details>
-    {reply && <label>Send this reply<textarea readOnly rows={3} value={reply} onFocus={event => event.currentTarget.select()} />
-      <button onClick={() => action('Copying connection reply', async () => navigator.clipboard.writeText(reply))}>Copy reply</button></label>}
-    <button disabled={busy || !session} onClick={() => action('Receiving room history', synchronize)}>Receive / sync</button>
-    <label><input type="checkbox" checked={follow} onChange={event => setFollow(event.currentTarget.checked)} /> Follow connected updates while this room is open</label>
-    <p role="status" className="room-muted">{status} {session ? session.connection.transport.peers().length + ' connected peers.' : ''}</p>
-    {session && <details><summary>Transfer records and connection options</summary>
-      <p>{session.peers.metrics.acceptedBytes.toLocaleString()} verified bytes received · {session.peers.metrics.rejectedContributions} corrupt contributions rejected · {session.peers.metrics.retries} retries</p>
+    </details>}
+    {session && <details><summary>Connection diagnostics</summary>
+      <p>{session.peers.metrics.acceptedBytes.toLocaleString()} verified bytes received / {session.peers.metrics.rejectedContributions} corrupt contributions rejected / {session.peers.metrics.retries} retries</p>
       <p>Connection code: <code>{session.connection.transport.peerId}</code></p>
       <p>{session.connection.network?.status.configured ? 'TURN fallback is configured with expiring credentials.' : 'Direct ICE is available. The relay service has not supplied TURN credentials.'}
         {' Signaling: ' + (session.connection.network?.status.signaling ?? 'off') + '.'}</p>
-      <p>This option requires a configured TURN service. Existing connections change transport only when reconnected.</p>
+      <p>Relay-only connections require a configured TURN service. Existing connections change transport only when reconnected.</p>
       {session.connection.status.error && <p role="status">{session.connection.status.error}</p>}
       {session.connection.network?.status.error && <p role="status">{session.connection.network.status.error}</p>}
       {session.connection.transport.peers().map(peer => <button key={peer} disabled={busy}
         onClick={() => action('Reconnecting peer', () => session.connection.reconnect(peer))}>Reconnect {peer.slice(0, 12)}</button>)}
       <button disabled={busy} onClick={() => action('Measuring peer connections', async () => setConnections(await session.connection.mesh.connectionStats()))}>Measure connections</button>
       {connections && <div className="room-connection-stats">{connections.map(connection => <p key={connection.peerId}>
-        {connection.peerId.slice(0, 12)} · {connection.localType ?? 'unknown'} to {connection.remoteType ?? 'unknown'} · {connection.protocol ?? 'unknown protocol'}
-        {' · sent ' + (connection.bytesSent?.toLocaleString() ?? 'unknown') + ' bytes · received ' + (connection.bytesReceived?.toLocaleString() ?? 'unknown') + ' bytes'}
-        {connection.error && ' · ' + connection.error}</p>)}<p>Selected connection counters include transport overhead. Unknown counters are not zero; these measurements do not establish independent operation.</p></div>}
-      {session.peers.failures.slice(-10).map((failure, i) => <p key={i}>{failure.at} · {failure.reason}</p>)}
+        {connection.peerId.slice(0, 12)} / {connection.localType ?? 'unknown'} to {connection.remoteType ?? 'unknown'} / {connection.protocol ?? 'unknown protocol'}
+        {' / sent ' + (connection.bytesSent?.toLocaleString() ?? 'unknown') + ' bytes / received ' + (connection.bytesReceived?.toLocaleString() ?? 'unknown') + ' bytes'}
+        {connection.error && ' / ' + connection.error}</p>)}<p>Connection counters include transport overhead. Unknown counters are not zero; these measurements do not establish independent operation.</p></div>}
+      {session.peers.failures.slice(-10).map((failure, index) => <p key={index}>{failure.at} / {failure.reason}</p>)}
     </details>}
-    {session && room && <RoomJobControls key={room.room.recordHash} room={room} service={service} jobs={session.jobs} action={action} busy={busy} />}
+    {session && room && <details><summary>Shared compute</summary><RoomJobControls key={room.room.recordHash} room={room} service={service} jobs={session.jobs} action={action} busy={busy} /></details>}
   </section>;
 }
