@@ -25,5 +25,50 @@
     "description": "Put energy and weather histories side by side. One city's temperature is not a national demand measure.",
     "target": "eia",
     "streams": ["eia", "wti", "weather"]
+  },
+  {
+    "id": "oil-and-euro",
+    "title": "Oil and the euro",
+    "category": "Energy / Currencies",
+    "question": "When have oil prices and the euro moved together or apart?",
+    "description": "Compare weekly oil prices and dollars per euro. A shared pattern does not establish a cause.",
+    "target": "wti",
+    "streams": ["wti", "eur-usd"]
+  },
+  {
+    "id": "rates-and-euro",
+    "title": "Interest rates and the euro",
+    "category": "Macro / Currencies",
+    "question": "How has the euro moved around changes in U.S. interest rates?",
+    "description": "Put daily effective rates beside weekly exchange rates. Their observation schedules remain separate.",
+    "target": "eur-usd",
+    "streams": ["eur-usd", "fed-rate"]
+  },
+  {
+    "id": "oil-and-rates",
+    "title": "Oil and borrowing costs",
+    "category": "Energy / Macro",
+    "question": "What happened to oil prices while U.S. interest rates rose, held, or fell?",
+    "description": "Use the effective federal funds rate as monetary-policy context, not as a consumer or business loan rate.",
+    "target": "wti",
+    "streams": ["wti", "fed-rate"]
+  },
+  {
+    "id": "gas-and-weather",
+    "title": "Gas storage and New York weather",
+    "category": "Energy / Climate",
+    "question": "How do weekly gas storage changes line up with New York's seasons?",
+    "description": "Compare Lower 48 storage changes with local temperature estimates. New York weather does not represent national demand.",
+    "target": "eia",
+    "streams": ["eia", "weather"]
+  },
+  {
+    "id": "oil-and-gas-storage",
+    "title": "Oil prices and gas storage",
+    "category": "Energy",
+    "question": "When have oil prices and natural gas storage changes followed different paths?",
+    "description": "Compare two weekly energy histories. Gas storage change is a volume, not a natural gas price.",
+    "target": "eia",
+    "streams": ["eia", "wti"]
   }
 ]

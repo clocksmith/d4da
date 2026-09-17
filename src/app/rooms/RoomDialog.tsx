@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 
 /** Native modal focus/inertness, with mounted children for ongoing room tasks. */
-export function RoomDialog({ open, title, close, children }: {
-  open: boolean; title: string; close: () => void; children: ComponentChildren;
+export function RoomDialog({ open, title, close, children, className = '' }: {
+  open: boolean; title: string; close: () => void; children: ComponentChildren; className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -19,7 +19,7 @@ export function RoomDialog({ open, title, close, children }: {
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
     };
   }, [open]);
-  return <dialog ref={ref} className="room-dialog" aria-label={title}
+  return <dialog ref={ref} className={'room-dialog ' + className} aria-label={title}
     onCancel={event => { event.preventDefault(); close(); }}>
     <header className="room-dialog-header"><h2>{title}</h2>
       <button type="button" className="room-quiet" onClick={close} aria-label={'Close ' + title}>Close</button></header>

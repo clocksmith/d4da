@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getSigningIdentity } from '../../lib/signed-record';
 import { RoomService, snapshot, utcNow } from '../../rooms/room';
 import { IndexedRoomStore } from '../../rooms/store';
@@ -33,12 +33,16 @@ const MODELS: { id: ModelId; label: string }[] = [
   { id: 'seasonal-regression', label: 'Seasonal regression' }, { id: 'chronos-bolt-tiny', label: 'Chronos-Bolt · Doppler' },
 ];
 const selectedRoom = () => decodeURIComponent((location.hash.split('/')[1] ?? '').split('?')[0]);
+const ROOM_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 type Panel = 'new' | 'data' | 'csv' | 'share' | 'join' | 'history' | 'settings' | 'automation' | 'review' | 'more' | null;
 
 export function RoomApp() {
   const [loaded, setLoaded] = useState(false);
   const [service, setService] = useState<RoomService | null>(null);
   const [rooms, setRooms] = useState<RoomState[]>([]);
+  const [roomQuery, setRoomQuery] = useState('');
+  const [roomFilter, setRoomFilter] = useState<'all' | 'mine' | 'others'>('all');
+  const [roomSort, setRoomSort] = useState<'newest' | 'name'>('newest');
   const [room, setRoom] = useState<RoomState | null>(null);
   const [input, setInput] = useState<InputSnapshot | null>(null);
   const [tab, setTab] = useState<'streams' | 'forecasts'>('streams');
@@ -64,6 +68,21 @@ export function RoomApp() {
   const abort = useRef<AbortController | null>(null);
   const upload = useRef<HTMLInputElement>(null);
   const importRoom = useRef<HTMLInputElement>(null);
+  const roomLibrary = useMemo(() => rooms.map(state => {
+    const streams = [...new Map(state.versions.map(version => [version.payload.descriptor.id, version.payload.descriptor])).values()];
+    return { state, streams, createdLabel: ROOM_DATE.format(new Date(state.room.payload.createdAt)),
+      search: [state.room.payload.title, state.room.payload.question, state.room.payload.id, ...streams.map(stream => stream.name)].join(' ').toLowerCase() };
+  }), [rooms]);
+  const visibleRooms = useMemo(() => {
+    const query = roomQuery.trim().toLowerCase();
+    return roomLibrary.filter(entry => entry.search.includes(query) && (roomFilter === 'all' ||
+      (roomFilter === 'mine' ? entry.state.room.payload.owner === service?.identity.keyId : entry.state.room.payload.owner !== service?.identity.keyId)))
+      .sort((left, right) => roomSort === 'name'
+        ? left.state.room.payload.title.localeCompare(right.state.room.payload.title)
+        : right.state.room.payload.createdAt.localeCompare(left.state.room.payload.createdAt));
+  }, [roomLibrary, roomQuery, roomFilter, roomSort, service?.identity.keyId]);
+  const ownedRoomCount = useMemo(() => rooms.filter(item => item.room.payload.owner === service?.identity.keyId).length,
+    [rooms, service?.identity.keyId]);
 
   useEffect(() => {
     let disposed = false;
@@ -136,7 +155,7 @@ export function RoomApp() {
   }
   async function newStarter(starter: StarterRoom) {
     if (!service) return;
-    await action('Opening ' + starter.title, async signal => {
+    await action('Creating room from ' + starter.title, async signal => {
       const created = await openStarterRoom(service, starter, signal);
       setTab('streams'); open(created.room.payload.id);
     });
@@ -161,7 +180,7 @@ export function RoomApp() {
   }
   async function newComparison(preset: ComparisonRoom) {
     if (!service) return;
-    await action('Opening comparison room', async signal => {
+    await action('Creating comparison room', async signal => {
       const created = await openComparisonRoom(service, preset, signal);
       open(created.room.payload.id);
     });
@@ -241,7 +260,7 @@ export function RoomApp() {
     {notice && <div role="status" className="room-notice">{notice}<button className="room-quiet" aria-label="Dismiss notice" onClick={() => setNotice('')}>Dismiss</button></div>}
   </>;
   const panelTitles: Record<Exclude<Panel, null>, string> = {
-    new: 'New room', data: 'Add data', csv: csvCreatesRoom ? 'New room from CSV' : csvExisting ? 'Update ' + csvExisting.name : 'Add CSV data',
+    new: 'Start a new room', data: 'Add data', csv: csvCreatesRoom ? 'New room from CSV' : csvExisting ? 'Update ' + csvExisting.name : 'Add CSV data',
     share: 'Share room', join: 'Join a room', history: 'Sources and history', settings: 'Forecast settings',
     automation: 'Automation and experiments', review: 'Forecast records', more: 'Room options',
   };
@@ -253,24 +272,57 @@ export function RoomApp() {
     <header className="room-header">
       <a href="#rooms" className="room-brand" aria-label="D4DA rooms" onClick={event => { if (busy) event.preventDefault(); }}>
         <span aria-hidden="true">d<RotatingFour size={0.85} />da</span></a>
-      <a href="#rooms" className="room-home-link" onClick={event => { if (busy) event.preventDefault(); }}>Rooms</a>
-      <span className="room-local">On this device</span>
+      <a href="#rooms" className="room-home-link" onClick={event => { if (busy) event.preventDefault(); }}>Your rooms</a>
+      <span className="room-local">Saved in this browser</span>
       <a className="room-explorer-link" href="#explorer" onClick={event => { if (busy) event.preventDefault(); }}>Data Explorer</a>
     </header>
     <div className="room-layout room-layout-empty"><section className="room-workspace">
       {panel === null && feedback}
       {!loaded ? <div role="status"><LoadingFour label="Opening your rooms" /></div> : !room ? <>
-        <div className="room-titlebar"><div><h1>Rooms</h1><p className="room-muted">{rooms.length ? 'Your saved investigations.' : 'Start with data. Compare what happens next.'}</p></div>
-          <button className="room-primary" disabled={!!busy || !service} onClick={() => setPanel('new')}>New room</button></div>
-        {rooms.length > 0 && <div className="saved-room-list" aria-label="Saved rooms">{rooms.map(item => <button key={item.room.payload.id}
-          disabled={!!busy} onClick={() => open(item.room.payload.id)}>
-          <span><strong>{item.room.payload.title}</strong><small>{item.room.payload.question}</small></span>
-          <span className="saved-room-meta">{item.results.length} forecasts<small>{item.versions.length} saved versions</small></span>
-          <span aria-hidden="true">/</span>
-        </button>)}</div>}
-        <StarterRooms open={starter => { void newStarter(starter); }} compare={preset => { void newComparison(preset); }} busy={!service || !!busy} />
-        <div className="room-home-secondary"><button className="room-quiet" disabled={!!busy || !service} onClick={() => importRoom.current?.click()}>Import room</button>
-          <button className="room-quiet" disabled={!!busy || !service} onClick={() => setPanel('join')}>Join with invitation</button></div>
+        <div className="room-titlebar room-library-titlebar"><div><span className="room-eyebrow">Workspace</span>
+          <h1>Your rooms <span className="room-saved-count">{rooms.length}</span></h1>
+          <p className="room-muted">Your saved work, ready to reopen. Start something separate from a template or CSV.</p></div>
+          <button className="room-primary room-new-button" disabled={!!busy || !service} onClick={() => setPanel('new')}>
+            <span aria-hidden="true">+</span> Start a new room</button></div>
+        {rooms.length > 0 ? <>
+          <div className="room-library-tools">
+            <label className="room-search-field"><span className="room-sr-only">Search saved rooms</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" /></svg>
+              <input type="search" placeholder="Search your rooms or data..." value={roomQuery} onInput={event => setRoomQuery(event.currentTarget.value)} />
+            </label>
+            <label className="room-library-sort"><span className="room-sr-only">Sort saved rooms</span>
+              <select value={roomSort} onChange={event => setRoomSort(event.currentTarget.value === 'name' ? 'name' : 'newest')}>
+                <option value="newest">Newest first</option><option value="name">Name A to Z</option>
+              </select></label>
+          </div>
+          <div className="room-library-filterbar"><div className="room-segmented" role="group" aria-label="Filter saved rooms">
+            <button aria-pressed={roomFilter === 'all'} onClick={() => setRoomFilter('all')}>All rooms <span>{rooms.length}</span></button>
+            <button aria-pressed={roomFilter === 'mine'} onClick={() => setRoomFilter('mine')}>Created by you <span>{ownedRoomCount}</span></button>
+            <button aria-pressed={roomFilter === 'others'} onClick={() => setRoomFilter('others')}>From others <span>{rooms.length - ownedRoomCount}</span></button>
+          </div><span role="status" className="room-library-count">{visibleRooms.length} {visibleRooms.length === 1 ? 'room' : 'rooms'}</span></div>
+          {visibleRooms.length ? <div className="saved-room-list room-library-list" aria-label="Your saved rooms">{visibleRooms.map(({ state: item, streams, createdLabel }) =>
+            <button className="room-library-row" key={item.room.payload.id} disabled={!!busy} onClick={() => open(item.room.payload.id)}
+              title={item.room.payload.question} aria-label={'Open ' + item.room.payload.title + ', room ' + item.room.payload.id.slice(0, 8)}>
+              <span className="room-library-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4v16h16M7 14l4-5 4 3 5-7" /></svg></span>
+              <span className="room-library-info"><strong>{item.room.payload.title}</strong>
+                <small className="room-library-series">{streams.length ? streams.slice(0, 3).map(stream => stream.name).join(' / ') : 'No data added yet'}{streams.length > 3 ? ' / +' + (streams.length - 3) + ' more' : ''}</small>
+                <small className="room-saved-identity">{item.room.payload.owner === service?.identity.keyId ? 'Created by you' : 'From another owner'}
+                  {' / '}<time dateTime={item.room.payload.createdAt}>{createdLabel}</time>
+                  {' / '}<code title={item.room.payload.id}>{item.room.payload.id.slice(0, 8)}</code></small></span>
+              <span className="saved-room-meta"><strong>{item.results.length}</strong> {item.results.length === 1 ? 'forecast' : 'forecasts'}<small>{streams.length} series</small></span>
+              <span className="room-saved-open">Open <span aria-hidden="true">&rarr;</span></span>
+            </button>)}</div> : <div className="room-library-no-results"><strong>No rooms match this search</strong>
+              <p>Your saved rooms are unchanged.</p><button className="room-quiet" onClick={() => { setRoomQuery(''); setRoomFilter('all'); }}>Reset filters</button></div>}
+        </> : <section className="room-saved-empty" aria-label="No saved rooms">
+            <h2>No rooms saved here yet</h2>
+            <p>Choose Start a new room to browse comparison and single-series templates, or bring a CSV. A room only appears here after you create, join, or import it.</p>
+          </section>}
+        <section className="room-home-secondary" aria-label="Open an existing room">
+          <span className="room-muted">Have an existing room?</span>
+          <button className="room-quiet" disabled={!!busy || !service} onClick={() => setPanel('join')}>Join with invitation</button>
+          <button className="room-quiet" disabled={!!busy || !service} onClick={() => importRoom.current?.click()}>Import room file</button>
+        </section>
       </> : <>
         <div className="room-titlebar"><div><h1>{room.room.payload.title}</h1><p className="room-question">{room.room.payload.question}</p></div>
           <div className="room-title-actions"><button className="room-quiet" disabled={!!busy} onClick={() => setPanel('share')}>Share</button>
@@ -310,12 +362,14 @@ export function RoomApp() {
           <span className="room-muted">{isPublic ? 'Public sharing permitted' : 'Local room'}</span></footer>
       </>}
 
-      <RoomDialog open={plainPanel} title={panel ? panelTitles[panel] : 'Room options'} close={closePanel}>
+      <RoomDialog open={plainPanel} title={panel ? panelTitles[panel] : 'Room options'} close={closePanel}
+        className={panel === 'new' ? 'room-dialog-templates' : ''}>
         {feedback}
         {panel === 'new' && <>
-          <p className="room-muted">Choose a captured series as your forecast target, or bring a CSV.</p>
-          <StarterRooms mode="series" open={starter => { void newStarter(starter); }} compare={preset => { void newComparison(preset); }} busy={!service || !!busy} />
-          <div className="room-dialog-actions"><button disabled={!!busy || !service} onClick={() => beginCsv('new')}>Start from CSV</button></div>
+          <div className="room-template-intro"><p>Choose the question you want to explore. Each template creates a separate room.</p>
+            <button className="room-outline" disabled={!!busy || !service} onClick={() => beginCsv('new')}>Use your own CSV <span aria-hidden="true">&rarr;</span></button></div>
+          <StarterRooms mode="all" rooms={rooms} resume={open} open={starter => { void newStarter(starter); }}
+            compare={preset => { void newComparison(preset); }} busy={!service || !!busy} />
         </>}
         {panel === 'csv' && csvForm}
         {panel === 'data' && room && service && <DataPicker key={room.room.payload.id} room={room} rooms={rooms} keyId={service.identity.keyId} busy={!!busy}
