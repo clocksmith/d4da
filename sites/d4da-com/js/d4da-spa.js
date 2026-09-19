@@ -650,14 +650,14 @@
     cursor.textContent = '|';
     typewriterEl.appendChild(cursor);
 
-    var charTimer = null;
+    var textFrame = null;
     var plainText = '';
-    var TRANSITION_MS = 1200;
-    var CYCLE_MS = 4444;
+    var TRANSITION_MS = config.atmosphereTiming.transitionMs;
+    var CYCLE_MS = config.atmosphereTiming.cycleMs;
 
-    // Build shuffled order of indices 1..N-1 (skip 0 = rest)
+    // Include every atmosphere, including the neutral starting world.
     var shuffledOrder = [];
-    for (var si = 1; si < atmos.length; si++) shuffledOrder.push(si);
+    for (var si = 0; si < atmos.length; si++) shuffledOrder.push(si);
     for (var si = shuffledOrder.length - 1; si > 0; si--) {
       var ri = Math.floor(Math.random() * (si + 1));
       var tmp = shuffledOrder[si];
@@ -696,38 +696,27 @@
       textSpan.appendChild(frag);
     }
 
-    function typeText(text, msPerChar, onDone) {
-      var ci = 0;
-      plainText = text;
-      if (!text.length) { if (onDone) onDone(); return; }
-      charTimer = global.setInterval(function() {
-        ci++;
-        renderStyledText(text, ci);
-        if (ci >= text.length) {
-          global.clearInterval(charTimer);
-          charTimer = null;
-          if (onDone) onDone();
-        }
-      }, msPerChar);
-    }
-
-    function eraseText(msPerChar, onDone) {
-      var len = plainText.length;
-      if (!len) { if (onDone) onDone(); return; }
-      charTimer = global.setInterval(function() {
-        len--;
-        if (len > 0) {
-          renderStyledText(plainText, len);
+    function transitionText(nextText) {
+      if (textFrame !== null) global.cancelAnimationFrame(textFrame);
+      var previousText = plainText;
+      var totalChars = previousText.length + nextText.length || 1;
+      var startedAt = performance.now();
+      plainText = nextText;
+      function drawText(now) {
+        var progress = Math.min(1, Math.max(0, (now - startedAt) / TRANSITION_MS));
+        var completedChars = Math.floor(progress * totalChars);
+        if (completedChars < previousText.length) {
+          renderStyledText(previousText, previousText.length - completedChars);
         } else {
-          textSpan.textContent = '';
-          plainText = '';
+          renderStyledText(nextText, completedChars - previousText.length);
         }
-        if (len <= 0) {
-          global.clearInterval(charTimer);
-          charTimer = null;
-          if (onDone) onDone();
+        if (progress < 1) {
+          textFrame = global.requestAnimationFrame(drawText);
+        } else {
+          textFrame = null;
         }
-      }, msPerChar);
+      }
+      textFrame = global.requestAnimationFrame(drawText);
     }
 
     function nextIndex() {
@@ -747,27 +736,15 @@
 
     function cycle() {
       var idx = nextIndex();
-      var nextTagline = atmos[idx].tagline;
-      var eraseLen = plainText.length;
-      var typeLen = nextTagline.length;
-      var totalChars = eraseLen + typeLen || 1;
-      var eraseTime = Math.round(TRANSITION_MS * (eraseLen / totalChars));
-      var typeTime = TRANSITION_MS - eraseTime;
-      var eraseSpeed = eraseLen > 0 ? Math.max(8, Math.round(eraseTime / eraseLen)) : 0;
-      var typeSpeed = typeLen > 0 ? Math.max(8, Math.round(typeTime / typeLen)) : 0;
-
       if (global.SimulatteWorldRuntime && global.SimulatteWorldRuntime.setAtmosphere) {
         global.SimulatteWorldRuntime.setAtmosphere(idx);
       }
-
-      eraseText(eraseSpeed, function() {
-        typeText(nextTagline, typeSpeed, function() {
-          global.setTimeout(cycle, CYCLE_MS - TRANSITION_MS);
-        });
-      });
+      transitionText(atmos[idx].tagline);
+      // Schedule the world independently of character count or typing callbacks.
+      global.setTimeout(cycle, CYCLE_MS);
     }
 
-    global.setTimeout(cycle, 2000);
+    global.setTimeout(cycle, CYCLE_MS - TRANSITION_MS);
   }
 
   // Watch the arrival-detail card for visibility transitions; if a FLIP

@@ -12,28 +12,6 @@
     <canvas id="field" class="world-canvas" aria-label="D4DA world field"></canvas>
     <canvas id="field-overlay" class="overlay-canvas" aria-hidden="true"></canvas>
 
-    <div class="geo-hud" id="geo-hud" aria-hidden="true">
-      <div class="geo-col geo-col-atmo">
-        <span class="geo-row"><span class="geo-val atmo-val" id="atmo-tint">0.00</span><span class="geo-label">t</span></span>
-        <span class="geo-row"><span class="geo-val atmo-val" id="atmo-pal">0</span><span class="geo-label">p</span></span>
-        <span class="geo-row"><span class="geo-val atmo-val" id="atmo-str">0.00</span><span class="geo-label">&alpha;</span></span>
-        <span class="geo-row"><span class="geo-val atmo-val" id="atmo-rail">0.00</span><span class="geo-label">r</span></span>
-        <span class="geo-row"><span class="geo-val atmo-val" id="atmo-rep">0.00</span><span class="geo-label">x</span></span>
-        <span class="geo-row"><span class="geo-val atmo-val" id="atmo-str2">0.00</span><span class="geo-label">z</span></span>
-        <span class="geo-row"><span class="geo-val atmo-val" id="atmo-pulse">0.00</span><span class="geo-label">&sim;</span></span>
-      </div>
-      <div class="geo-col">
-        <span class="geo-row"><span class="geo-label">h</span><span class="geo-val" id="geo-h">0.000</span></span>
-        <span class="geo-row"><span class="geo-label">&nabla;</span><span class="geo-val" id="geo-grad">0.000</span></span>
-        <span class="geo-row"><span class="geo-label">fps</span><span class="geo-val" id="geo-fps">0.0</span></span>
-        <span class="geo-row"><span class="geo-label">max</span><span class="geo-val" id="geo-fps-max">0.0</span></span>
-        <span class="geo-row"><span class="geo-label">v</span><span class="geo-val" id="geo-v">0.00</span></span>
-        <span class="geo-row"><span class="geo-label">&theta;</span><span class="geo-val" id="geo-theta">0.0&deg;</span></span>
-        <span class="geo-row"><span class="geo-label">&phi;</span><span class="geo-val" id="geo-phi">0.0&deg;</span></span>
-        <span class="geo-row"><span class="geo-label">s</span><span class="geo-val" id="geo-scale">0.00</span></span>
-        <span class="geo-row"><span class="geo-label">d</span><span class="geo-val" id="geo-dist">0.00</span></span>
-      </div>
-    </div>
 
     <div class="shell">
       <main class="panel hero">
@@ -64,7 +42,7 @@
             </div>
 
             <div class="secondary-controls">
-              <button id="jitter" type="button">Jitter</button>
+              <button id="jitter" type="button">Nudge marble</button>
               <button id="reset-energy" type="button">Reset</button>
             </div>
           </div>

@@ -12,128 +12,6 @@ let sceneRendererTransition = Promise.resolve();
 let sceneRendererRecoveryAttempts = 0;
 const shellFallbackEl = document.getElementById('shell-fallback');
 let canvasCapabilitySnapshot = null;
-let nodeSurfaceLabelsPurged = false;
-
-const htmlCanvasLabelLayer = {
-  active: false,
-  snapshotReady: false,
-  paintPending: false,
-  failCount: 0,
-  labels: new Map(),
-
-  init(caps) {
-    if (!caps?.htmlInCanvas2D || !overlayCanvas || !ctx) {
-      return false;
-    }
-    this.active = true;
-    overlayCanvas.setAttribute('layoutsubtree', '');
-    overlayCanvas.dataset.htmlInCanvas = 'labels';
-    overlayCanvas.addEventListener('paint', () => {
-      this.snapshotReady = true;
-      this.paintPending = false;
-    });
-    try {
-      overlayCanvas.layoutSubtree = true;
-    } catch {
-      // Attribute support is enough for current Chromium origin-trial builds.
-    }
-    this.requestSnapshot();
-    return true;
-  },
-
-  requestSnapshot() {
-    if (!this.active || this.paintPending || typeof overlayCanvas.requestPaint !== 'function') {
-      return;
-    }
-    this.paintPending = true;
-    overlayCanvas.requestPaint();
-  },
-
-  getLabel(key, text, kind, variant) {
-    let element = this.labels.get(key);
-    if (!element) {
-      element = document.createElement('span');
-      element.className = `html-canvas-label html-canvas-label-${kind}`;
-      element.setAttribute('aria-hidden', 'true');
-      element.style.transform = 'translate3d(-10000px, -10000px, 0)';
-      overlayCanvas.appendChild(element);
-      this.labels.set(key, element);
-      this.requestSnapshot();
-    }
-    if (element.textContent !== text) {
-      element.textContent = text;
-      this.requestSnapshot();
-    }
-    if (element.dataset.variant !== variant) {
-      element.dataset.variant = variant;
-      this.requestSnapshot();
-    }
-    return element;
-  },
-
-  draw(key, text, kind, variant, centerX, centerY) {
-    if (!this.active || !Number.isFinite(centerX) || !Number.isFinite(centerY)) {
-      return false;
-    }
-    const element = this.getLabel(key, text, kind, variant);
-    if (!this.snapshotReady || typeof ctx.drawElementImage !== 'function') {
-      this.requestSnapshot();
-      return false;
-    }
-
-    try {
-      const rect = element.getBoundingClientRect();
-      const elementWidth = element.offsetWidth || rect.width || 1;
-      const elementHeight = element.offsetHeight || rect.height || 1;
-      const transform = ctx.drawElementImage(
-        element,
-        centerX - elementWidth * 0.5,
-        centerY - elementHeight * 0.5
-      );
-      if (transform) {
-        element.style.transform = transform.toString();
-      }
-      this.failCount = 0;
-      return true;
-    } catch (error) {
-      this.snapshotReady = false;
-      this.requestSnapshot();
-      this.failCount += 1;
-      if (this.failCount > 8) {
-        this.disable(error);
-      }
-      return false;
-    }
-  },
-
-  removeByPrefix(prefix) {
-    for (const [key, element] of this.labels.entries()) {
-      if (!key.startsWith(prefix)) continue;
-      element.remove();
-      this.labels.delete(key);
-      this.requestSnapshot();
-    }
-  },
-
-  disable(error) {
-    if (!this.active) return;
-    console.warn('[d4da.com] HTML-in-Canvas labels disabled; using canvas overlay labels.', error);
-    this.active = false;
-    this.snapshotReady = false;
-    this.paintPending = false;
-    overlayCanvas.removeAttribute('layoutsubtree');
-    delete overlayCanvas.dataset.htmlInCanvas;
-    try {
-      overlayCanvas.layoutSubtree = false;
-    } catch {
-      // ignore
-    }
-    for (const element of this.labels.values()) {
-      element.remove();
-    }
-    this.labels.clear();
-  },
-};
 
 function rendererModeAvailable(mode, caps) {
   return rendererContract.modeAvailable(mode, caps);
@@ -341,11 +219,11 @@ function initMeshFrameData() {
   meshRender.glowCenter = new Float32Array(2);
 
   for (let ix = 0; ix < meshRender.count; ix += 1) {
-    const x = meshRender.min + ix * meshRender.step;
+    const x = mesh.horizonHalfRange * Math.sinh((2 * ix / (meshRender.count - 1) - 1) * 2.1) / Math.sinh(2.1);
     for (let iz = 0; iz < meshRender.count; iz += 1) {
       const vertexIndex = ix * meshRender.count + iz;
       const worldIndex = vertexIndex * 2;
-      const z = meshRender.min + iz * meshRender.step;
+      const z = mesh.horizonHalfRange * Math.sinh((2 * iz / (meshRender.count - 1) - 1) * 2.1) / Math.sinh(2.1);
       const centralMultiplier = terrainCentralMultiplierAt(x, z);
       meshRender.worldPositions[worldIndex] = x;
       meshRender.worldPositions[worldIndex + 1] = z;
@@ -417,110 +295,68 @@ function buildPalette(atmosphereVisual) {
 
 function updateMeshFrame(nowMs) {
   initMeshFrameData();
-  const widthCss = Math.max(width(), 1);
-  const heightCss = Math.max(height(), 1);
-  const inv2s = 0.5 / meshRender.step;
-  const includePeaks = hasActivePeaks();
-  let hMin = Infinity;
-  let hMax = -Infinity;
-
-  for (let ix = 0; ix < meshRender.count; ix += 1) {
-    for (let iz = 0; iz < meshRender.count; iz += 1) {
-      const vertexIndex = ix * meshRender.count + iz;
-      const worldIndex = vertexIndex * 2;
-      const x = meshRender.worldPositions[worldIndex];
-      const z = meshRender.worldPositions[worldIndex + 1];
-      const h = energyField(
-        x,
-        z,
-        {
-          modeAware: true,
-          includePeaks,
-          baseHeight: meshRender.baseHeights[vertexIndex],
-          centralMultiplier: meshRender.centralMultipliers[vertexIndex],
-        }
-      );
-      meshRender.heights[vertexIndex] = h;
-      {
-        const terms = projectScreenTerms(
-          x,
-          z,
-          h,
-          state.rotation,
-          state.pitch,
-          worldProjection.cameraScale,
-          worldProjection.ySlopeScale
-        );
-        const sx = widthCss * 0.5 + worldProjection.xOffset + terms.x;
-        const sy = heightCss * worldProjection.yOffset + terms.y;
-        const vertexOffset = vertexIndex * meshVertexStride;
-        meshRender.vertices[vertexOffset] = (sx / widthCss) * 2 - 1;
-        meshRender.vertices[vertexOffset + 1] = 1 - (sy / heightCss) * 2;
-        meshRender.vertices[vertexOffset + 2] = clampSceneDepth(terms.depth);
-        meshRender.vertices[vertexOffset + 3] = h;
-        meshRender.vertices[vertexOffset + 4] = 0;
-        meshRender.vertices[vertexOffset + 5] = meshRender.horizonFades[vertexIndex];
-        meshRender.vertices[vertexOffset + 6] = x;
-        meshRender.vertices[vertexOffset + 7] = z;
+  const widthCss = Math.max(width(), 1), heightCss = Math.max(height(), 1);
+  const routeVisual = getRouteVisual(), atmosphere = getAtmosphereVisual();
+  const drop = state.navigationDrop;
+  const heightKey = JSON.stringify([routeVisual.mesh, atmosphere, state.modeWeights, state.anchorSpreads,
+    state.peakLevels, state.selectedAnchor, state.arrivalRouteId, drop ? [drop.seed, drop.entered, navigationDropBuildT(drop)] : null]);
+  const count = meshRender.count;
+  if (meshRender.heightKey !== heightKey) {
+    const includePeaks = hasActivePeaks();
+    for (let i = 0; i < count * count; i += 1) {
+      const h = energyField(meshRender.worldPositions[i * 2], meshRender.worldPositions[i * 2 + 1], {
+        modeAware: true, includePeaks, baseHeight: meshRender.baseHeights[i], centralMultiplier: meshRender.centralMultipliers[i] });
+      meshRender.heights[i] = h;
+      const offset = i * meshVertexStride;
+      meshRender.vertices[offset + 3] = h;
+      meshRender.vertices[offset + 5] = meshRender.horizonFades[i];
+      meshRender.vertices[offset + 6] = meshRender.worldPositions[i * 2];
+      meshRender.vertices[offset + 7] = meshRender.worldPositions[i * 2 + 1];
+    }
+    for (let ix = 0; ix < count; ix += 1) {
+      for (let iz = 0; iz < count; iz += 1) {
+        const left = Math.max(0, ix - 1) * count + iz, right = Math.min(count - 1, ix + 1) * count + iz;
+        const down = ix * count + Math.max(0, iz - 1), up = ix * count + Math.min(count - 1, iz + 1);
+        const dx = (meshRender.heights[right] - meshRender.heights[left]) /
+          (meshRender.worldPositions[right * 2] - meshRender.worldPositions[left * 2]);
+        const dz = (meshRender.heights[up] - meshRender.heights[down]) /
+          (meshRender.worldPositions[up * 2 + 1] - meshRender.worldPositions[down * 2 + 1]);
+        const length = Math.hypot(dx, 1, dz), offset = (ix * count + iz) * meshVertexStride;
+        meshRender.vertices[offset + 4] = Math.hypot(dx, dz);
+        meshRender.vertices[offset + 8] = -dx / length;
+        meshRender.vertices[offset + 9] = 1 / length;
+        meshRender.vertices[offset + 10] = -dz / length;
       }
-      if (h < hMin) hMin = h;
-      if (h > hMax) hMax = h;
     }
+    meshRender.heightKey = heightKey;
   }
-
-  for (let ix = 0; ix < meshRender.count; ix += 1) {
-    for (let iz = 0; iz < meshRender.count; iz += 1) {
-      const vertexIndex = ix * meshRender.count + iz;
-      const hLeft = meshRender.heights[(ix > 0 ? ix - 1 : ix) * meshRender.count + iz];
-      const hRight = meshRender.heights[(ix < meshRender.count - 1 ? ix + 1 : ix) * meshRender.count + iz];
-      const hDown = meshRender.heights[ix * meshRender.count + (iz > 0 ? iz - 1 : iz)];
-      const hUp = meshRender.heights[ix * meshRender.count + (iz < meshRender.count - 1 ? iz + 1 : iz)];
-      const slope = Math.hypot(
-        (hRight - hLeft) * inv2s,
-        (hUp - hDown) * inv2s
-      );
-      meshRender.vertices[vertexIndex * meshVertexStride + 4] = slope;
-    }
+  const p = projectionBasis(state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale);
+  for (let i = 0; i < count * count; i += 1) {
+    const terms = projectScreenTerms(meshRender.worldPositions[i * 2], meshRender.worldPositions[i * 2 + 1], meshRender.heights[i],
+      state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale, p);
+    const sx = widthCss * 0.5 + worldProjection.xOffset + terms.x;
+    const sy = heightCss * worldProjection.yOffset + terms.y;
+    const offset = i * meshVertexStride;
+    meshRender.vertices[offset] = sx / widthCss * 2 - 1;
+    meshRender.vertices[offset + 1] = 1 - sy / heightCss * 2;
+    meshRender.vertices[offset + 2] = clampSceneDepth(terms.depth);
   }
-
-  meshRender.heightMin = hMin;
-  meshRender.heightMax = hMax;
-
-  const routeVisual = getRouteVisual();
   const theme = routeVisual.theme;
-  const atmosphereVisual = getAtmosphereVisual();
-  const paletteCount = buildPalette(atmosphereVisual);
-  const focusNodePoint =
-    state.selectedNodeId && worldNodes[state.selectedNodeId]
-      ? worldNodes[state.selectedNodeId].point
-      : null;
-  const hoverPoint = focusNodePoint || (state.hoverAnchor ? anchorPoints[state.hoverAnchor] : null);
-  meshRender.glowCenter[0] = hoverPoint ? hoverPoint.x : 0;
-  meshRender.glowCenter[1] = hoverPoint ? hoverPoint.z : 0;
-
-  return {
-    clearColor: theme.baseDark,
-    mesh: {
-      vertexData: meshRender.vertices,
-      heightMin: meshRender.heightMin,
-      heightMax: meshRender.heightMax,
-      tint: atmosphereVisual ? atmosphereVisual.tint : theme.accent,
-      lineTint: theme.line,
-      tintStrength: atmosphereVisual ? atmosphereVisual.tintStrength : routeVisual.mesh.tintStrength,
-      paletteStrength: atmosphereVisual ? atmosphereVisual.paletteStrength || 0 : 0,
-      paletteCount,
-      paletteColors: meshRender.paletteColors,
-      glowCenter: meshRender.glowCenter,
-      glowStrength: hoverPoint ? 1.0 : 0.0,
-      tileAlpha: renderSettings.tileAlpha,
-      lineAlpha: renderSettings.lineAlpha * renderSettings.tileAlpha,
-      timeSec: nowMs * 0.001,
-    },
-  };
+  const focus = state.selectedAnchor ? anchorPoints[state.selectedAnchor] : state.hoverAnchor ? anchorPoints[state.hoverAnchor] : null;
+  meshRender.glowCenter[0] = focus?.x || 0; meshRender.glowCenter[1] = focus?.z || 0;
+  return { clearColor: theme.baseDark.map(value => value * 0.3), mesh: {
+    vertexData: meshRender.vertices, heightMin: -9, heightMax: 2,
+    tint: atmosphere ? atmosphere.tint : theme.accent, lineTint: theme.line,
+    tintStrength: atmosphere ? atmosphere.tintStrength : routeVisual.mesh.tintStrength,
+    paletteStrength: atmosphere?.paletteStrength || 0, paletteCount: buildPalette(atmosphere), paletteColors: meshRender.paletteColors,
+    glowCenter: meshRender.glowCenter, glowStrength: focus ? 0.5 : 0,
+    tileAlpha: renderSettings.tileAlpha, lineAlpha: renderSettings.lineAlpha * renderSettings.tileAlpha,
+    holes: Object.values(anchorPoints), holeRadius: navigationDropConfig.openingRadius, timeSec: nowMs * 0.001,
+  } };
 }
 
 // Keep integration and trail sampling independent of the display refresh rate.
-const marblePhysicsStep = 1 / 60;
+const marblePhysicsStep = 1 / 120;
 const marblePhysicsFrame = {
   accumulator: 0,
   previousX: 0,
@@ -531,23 +367,21 @@ const marblePhysicsFrame = {
 
 function advanceMarblePhysics(dt) {
   const frame = marblePhysicsFrame;
-  if (state.phase !== 'field' || frame.currentX !== state.x || frame.currentZ !== state.z) {
-    // A reset or navigation transition must not interpolate from an old position.
+  const held = state.paused;
+  if (frame.currentX !== state.x || frame.currentZ !== state.z || held) {
     frame.accumulator = 0;
     frame.previousX = frame.currentX = state.x;
     frame.previousZ = frame.currentZ = state.z;
   }
-  if (state.phase !== 'field') return;
-
-  frame.accumulator += dt;
+  if (held) return;
+  frame.accumulator += Math.min(dt, 0.05);
   while (frame.accumulator >= marblePhysicsStep) {
-    frame.previousX = state.x;
-    frame.previousZ = state.z;
-    stepPhysics(marblePhysicsStep);
+    frame.previousX = state.x; frame.previousZ = state.z;
+    if (state.phase === 'drop') updateNavigationDrop(marblePhysicsStep);
+    else stepPhysics(marblePhysicsStep);
     frame.accumulator -= marblePhysicsStep;
   }
-  frame.currentX = state.x;
-  frame.currentZ = state.z;
+  frame.currentX = state.x; frame.currentZ = state.z;
 }
 
 function getInterpolatedMarblePoint() {
@@ -563,97 +397,39 @@ function getInterpolatedMarblePoint() {
 }
 
 function getMarbleOverlayState() {
-  const isPortal = state.phase === 'portal';
-  const dropSample = state.phase === 'drop' ? getNavigationDropSample(state.navigationDrop) : null;
-  if (state.phase === 'drop' && !dropSample) return null;
-  const portalPoint = isPortal ? state.portalSettlePoint || state.portalTarget : null;
-  const metrics = isPortal ? state.portalTargetMetrics : null;
-  const marblePoint = dropSample
-    ? { x: dropSample.x, z: dropSample.z }
-    : portalPoint
-    ? { x: portalPoint.x, z: portalPoint.z }
-    : getInterpolatedMarblePoint();
-
-  const h =
-    dropSample && Number.isFinite(dropSample.h)
-      ? dropSample.h
-      : metrics && Number.isFinite(metrics.h) ? metrics.h : fieldHeightStatic(marblePoint.x, marblePoint.z);
-  const rawSlope =
-    metrics && Number.isFinite(metrics.slopeX) && Number.isFinite(metrics.slopeZ)
-      ? { x: metrics.slopeX, z: metrics.slopeZ }
-      : staticHeightGradient(marblePoint.x, marblePoint.z, dynamics.normalSampleEps);
-
-  const slope = isPortal
-    ? rawSlope
-    : (() => {
-        const normalBlend = 1 - Math.exp(-state.frameDt * dynamics.normalSmoothing);
-        state.marbleSlopeX += (rawSlope.x - state.marbleSlopeX) * normalBlend;
-        state.marbleSlopeZ += (rawSlope.z - state.marbleSlopeZ) * normalBlend;
-        return { x: state.marbleSlopeX, z: state.marbleSlopeZ };
-      })();
-
-  const marbleTerms = projectMarbleScreenTerms(
-    marblePoint.x,
-    marblePoint.z,
-    h,
-    state.rotation,
-    state.pitch,
-    worldProjection.cameraScale,
-    worldProjection.ySlopeScale,
-    null
-  );
-
-  const targetScreenX = (width() * 0.5 + worldProjection.xOffset + marbleTerms.xTerm) * dpr;
-  const targetScreenY =
-    (height() * worldProjection.yOffset + marbleTerms.yTerm + (dropSample?.screenSink || 0)) * dpr;
-  const renderBlend = isPortal || dropSample ? 1 : 1 - Math.exp(-state.frameDt * dynamics.renderSmoothing);
-
-  if (!Number.isFinite(state.marbleRenderX)) {
-    state.marbleRenderX = targetScreenX;
-    state.marbleRenderY = targetScreenY;
-    state.marbleRenderDepth = marbleTerms.depth;
-  } else {
-    state.marbleRenderX += (targetScreenX - state.marbleRenderX) * renderBlend;
-    state.marbleRenderY += (targetScreenY - state.marbleRenderY) * renderBlend;
-    state.marbleRenderDepth += (marbleTerms.depth - state.marbleRenderDepth) * renderBlend;
-  }
-
-  return {
-    screenXDevice: state.marbleRenderX,
-    screenYDevice: state.marbleRenderY,
-    screenX: state.marbleRenderX / Math.max(dpr, 1e-6),
-    screenY: state.marbleRenderY / Math.max(dpr, 1e-6),
-    radiusDevice: marbleTerms.radius * (dropSample?.radiusScale || 1),
-    radius: (marbleTerms.radius * (dropSample?.radiusScale || 1)) / Math.max(dpr, 1e-6),
-    shadowRadiusDevice: marbleTerms.radius * 1.4 * (dropSample?.radiusScale || 1),
-    shadowRadius: (marbleTerms.radius * 1.4 * (dropSample?.radiusScale || 1)) / Math.max(dpr, 1e-6),
-    depth: state.marbleRenderDepth,
-    slope,
-    opacity: dropSample?.opacity ?? 1,
-  };
+  const drop = state.phase === 'drop' ? getNavigationDropSample(state.navigationDrop) : null;
+  if (state.phase === 'drop' && !drop) return null;
+  const point = drop || getInterpolatedMarblePoint();
+  const h = drop ? drop.h : fieldHeightStatic(point.x, point.z);
+  const slope = energyGradient(point.x, point.z, dynamics.normalSampleEps);
+  const terms = projectMarbleScreenTerms(point.x, point.z, h, state.rotation, state.pitch,
+    worldProjection.cameraScale, worldProjection.ySlopeScale, null);
+  const contact = toScreen(point.x, point.z, fieldHeightStatic(point.x, point.z));
+  const contactDepth = projectScreenTerms(point.x, point.z, fieldHeightStatic(point.x, point.z),
+    state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale).depth;
+  return { screenX: width() * 0.5 + worldProjection.xOffset + terms.xTerm,
+    screenY: height() * worldProjection.yOffset + terms.yTerm,
+    radius: terms.radius / dpr, radiusDevice: terms.radius, depth: terms.depth, slope, opacity: 1,
+    shadowX: contact.x, shadowY: contact.y, shadowDepth: contactDepth - 0.000004,
+    shadowRadius: terms.radius / dpr * 1.15, shadowRadiusDevice: terms.radius * 1.15,
+    falling: state.navigationDrop?.capturedAt != null };
 }
 
-function buildMarbleFrameState(marbleVisual) {
-  if (!marbleVisual) return null;
-  return {
-    centerX: marbleVisual.screenXDevice,
-    centerY: marbleVisual.screenYDevice,
-    radius: marbleVisual.radiusDevice,
-    depth: clampSceneDepth(marbleVisual.depth),
-    shadowCenterX: marbleVisual.screenXDevice,
-    shadowCenterY: marbleVisual.screenYDevice + marbleVisual.radiusDevice * 0.18,
-    shadowRadiusX: marbleVisual.shadowRadiusDevice,
-    shadowRadiusY: marbleVisual.shadowRadiusDevice * 0.42,
-    shadowDepth: clampSceneDepth(marbleVisual.depth + 0.002),
-    slopeX: marbleVisual.slope.x,
-    slopeZ: marbleVisual.slope.z,
-    opacity: marbleVisual.opacity,
-  };
+function buildMarbleFrameState(visual) {
+  if (!visual) return null;
+  const p = projectionBasis(state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale);
+  return { centerX: visual.screenX * dpr, centerY: visual.screenY * dpr, radius: visual.radiusDevice,
+    depth: clampSceneDepth(visual.depth), shadowCenterX: visual.shadowX * dpr, shadowCenterY: visual.shadowY * dpr,
+    shadowRadiusX: visual.shadowRadiusDevice, shadowRadiusY: visual.shadowRadiusDevice * p.se,
+    shadowDepth: clampSceneDepth(visual.shadowDepth), shadowOpacity: visual.falling ? 0 : 1,
+    slopeX: visual.slope.x, slopeZ: visual.slope.z, opacity: visual.opacity, orientation: state.orientation,
+    cameraRight: [p.cos, 0, -p.sin], cameraUp: [p.sin * p.se, p.ce, p.cos * p.se],
+    cameraOut: [-p.sin * p.ce, p.se, -p.cos * p.ce] };
 }
 
 function drawMarbleShadowOverlay(marbleVisual) {
   ctx.save();
-  ctx.translate(marbleVisual.screenX, marbleVisual.screenY + marbleVisual.radius * 0.18);
+  ctx.translate(marbleVisual.shadowX, marbleVisual.shadowY);
   ctx.scale(1, 0.42);
   const shadowGradient = ctx.createRadialGradient(
     0,
@@ -810,23 +586,7 @@ function handlePointerCancel(event) {
   endRotation(event);
 }
 
-function drawContourRing(cx, cz, radius, samples, alpha, lineW) {
-  ctx.beginPath();
-  for (let index = 0; index <= samples; index += 1) {
-    const theta = (index / samples) * Math.PI * 2;
-    const rx = cx + radius * Math.cos(theta);
-    const rz = cz + radius * Math.sin(theta);
-    const h = fieldHeightStatic(rx, rz);
-    const point = toScreen(rx, rz, h);
-    if (index === 0) ctx.moveTo(point.x, point.y);
-    else ctx.lineTo(point.x, point.y);
-  }
-  ctx.closePath();
-  ctx.globalAlpha = alpha;
-  ctx.lineWidth = lineW || 0.8;
-  ctx.stroke();
-  ctx.globalAlpha = 1;
-}
+
 
 function drawMarbleTrail() {
   const trail = state.marbleTrail;
@@ -849,98 +609,24 @@ function drawMarbleTrail() {
   }
 }
 
-function drawNavigationDropHoles() {
-  const drop = state.navigationDrop;
-  if (!drop) return;
-  const sample = getNavigationDropSample(drop);
-  const buildT = navigationDropBuildT(drop);
-  const raw = sample ? sample.raw : 0;
-  const holes = drop.holes && drop.holes.length ? drop.holes : [{ x: drop.targetX, z: drop.targetZ, selected: true }];
 
-  for (const hole of holes) {
-    const h = fieldHeightStatic(hole.x, hole.z);
-    const center = toScreen(hole.x, hole.z, h);
-    const selected = hole.selected || hole.id === drop.routeId;
-    const radius = (selected ? 14 : 10) + buildT * (selected ? 13 : 8) + raw * (selected ? 7 : 2);
-    const inner = Math.max(4, radius * 0.4);
-    const alpha = buildT * (selected ? 1 : 0.58);
-
-    ctx.save();
-    ctx.translate(center.x, center.y + buildT * 2 + raw * 2);
-    ctx.scale(1.25, 0.54);
-
-    const glow = ctx.createRadialGradient(0, 0, inner, 0, 0, radius * 1.55);
-    glow.addColorStop(0, `rgba(0, 0, 0, ${alpha * (selected ? 0.7 : 0.42)})`);
-    glow.addColorStop(0.48, `rgba(255, 255, 255, ${alpha * (selected ? 0.2 : 0.1)})`);
-    glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius * 1.55, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = `rgba(0, 0, 0, ${alpha * (selected ? 0.72 : 0.46)})`;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * (selected ? 0.46 : 0.24)})`;
-    ctx.lineWidth = selected ? 1.5 : 1.0;
-    ctx.beginPath();
-    ctx.arc(0, 0, radius * 0.88, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-}
 
 function drawAnchors() {
-  const routeVisual = getRouteVisual();
-  const routeMesh = routeVisual.mesh;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  if (!nodeSurfaceLabelsPurged) {
-    htmlCanvasLabelLayer.removeByPrefix('node:');
-    nodeSurfaceLabelsPurged = true;
-  }
-
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const anchor of Object.values(anchors)) {
-    const marker = holeCenters[anchor.id] || anchor.point;
-    const isSelected = state.selectedAnchor === anchor.id || state.arrivalRouteId === anchor.id;
-
-    const bias =
-      (routeMesh.anchorBias[anchor.id] || 0) +
-      (routeMesh.focusAnchor === anchor.id ? 0.08 : 0) +
-      (isSelected ? anchorInteraction.selectedDepthGain : 0) +
-      (state.dwellBias[anchor.id] || 0);
-    const effectiveDepth = anchor.depth * (1 + bias) * mesh.anchorScale;
-    const ringCount = Math.max(2, Math.min(6, Math.round(effectiveDepth * 0.8)));
-
-    ctx.strokeStyle = isSelected ? 'rgba(255, 255, 255, 0.7)' : 'rgba(255, 255, 255, 0.35)';
-
-    for (let ring = 1; ring <= ringCount; ring += 1) {
-      const ringRadius = anchor.spread * (ring / ringCount) * 1.6;
-      const ringAlpha = isSelected
-        ? 0.18 + 0.4 * (1 - ring / ringCount)
-        : 0.08 + 0.18 * (1 - ring / ringCount);
-      drawContourRing(marker.x, marker.z, ringRadius, 28, ringAlpha, isSelected ? 1.2 : 0.7);
-    }
-
-    const center = toScreen(marker.x, marker.z, fieldHeightStatic(marker.x, marker.z));
-    if (
-      !htmlCanvasLabelLayer.draw(
-        `anchor:${anchor.id}`,
-        anchor.label.toUpperCase(),
-        'anchor',
-        isSelected ? 'selected' : 'idle',
-        center.x,
-        center.y - 2
-      )
-    ) {
-      ctx.font = '10px "SF Mono", "Menlo", "Consolas", monospace';
-      ctx.fillStyle = isSelected ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 255, 255, 0.46)';
-      ctx.fillText(anchor.label.toUpperCase(), center.x, center.y - 2);
-    }
+    const selected = state.selectedAnchor === anchor.id || state.arrivalRouteId === anchor.id;
+    const center = toScreen(anchor.point.x, anchor.point.z, fieldHeightStatic(anchor.point.x, anchor.point.z));
+    const labelY = center.y - 32;
+    ctx.save();
+    ctx.strokeStyle = selected ? 'rgba(225,235,250,0.6)' : 'rgba(210,220,236,0.3)';
+    ctx.beginPath(); ctx.moveTo(center.x, labelY + 10); ctx.lineTo(center.x, center.y - 7); ctx.stroke();
+    ctx.font = '10px "IBM Plex Mono", "SF Mono", monospace';
+    const label = anchor.label.toUpperCase();
+    const w = ctx.measureText(label).width + 16;
+    ctx.fillStyle = 'rgba(7,11,18,0.86)'; ctx.fillRect(center.x - w / 2, labelY - 10, w, 20);
+    ctx.fillStyle = selected ? '#f2f6fc' : '#b0bece'; ctx.fillText(label, center.x, labelY);
+    ctx.restore();
   }
-
 }
 
 function render(nowMs) {
@@ -952,16 +638,12 @@ function render(nowMs) {
 
   ctx.clearRect(0, 0, width(), height());
   drawMarbleTrail();
-  drawNavigationDropHoles();
   drawAnchors();
-  if (state.phase === 'drop' && marbleVisual) {
+  if (sceneRendererCapability === 'fallback' && marbleVisual) {
     drawMarbleShadowOverlay(marbleVisual);
     drawMarbleOverlay(marbleVisual);
   }
 
-  if (state.phase === 'portal' || !detailEl.hidden) {
-    syncArrivalDetailPosition();
-  }
 }
 
 const geoHudEls = {
@@ -1017,7 +699,13 @@ function setAtmoEl(el, text, color, intensity) {
 
 function updateGeoHud() {
   geoHudFrame += 1;
-  if (geoHudFrame % 3 !== 0) return;
+  if (geoHudFrame % 6 !== 0) return;
+  const readout = document.getElementById('field-readout');
+  if (readout) {
+    const slope = energyGradient(state.x, state.z);
+    const speed = Math.hypot(state.vx, state.vz, slope.x * state.vx + slope.z * state.vz);
+    readout.textContent = 'Height ' + fieldHeightStatic(state.x, state.z).toFixed(2) + ' / Speed ' + speed.toFixed(2) + ' units/s';
+  }
   if (
     !geoHudEls.h ||
     !geoHudEls.grad ||
@@ -1032,7 +720,7 @@ function updateGeoHud() {
     return;
   }
   const h = fieldHeightStatic(state.x, state.z);
-  const gradient = staticHeightGradient(state.x, state.z);
+  const gradient = energyGradient(state.x, state.z);
   const gradMag = Math.hypot(gradient.x, gradient.z);
   const speed = Math.hypot(state.vx, state.vz);
   const theta = ((state.rotation * 180) / Math.PI) % 360;
@@ -1068,66 +756,24 @@ function tick(now) {
   const frameStart = performance.now();
   const rawDt = (now - state.lastT) / 1000 || 0.016;
   const dt = Math.max(0, Math.min(0.05, rawDt));
-  state.lastT = now;
-  state.frameDt = dt;
-  const displayFps = 1 / Math.max(rawDt, 1e-6);
-  fpsStats.displaySmooth = fpsStats.displaySmooth > 0
-    ? fpsStats.displaySmooth * 0.88 + displayFps * 0.12
-    : displayFps;
-  const nowSec = now * 0.001;
-  terrainPerturbationTimeSec = nowSec;
-  updateRouteVisual(now);
-  updateAtmosphereVisual(now);
-
-  if (state.hoverAnchor && state.dwellBias) {
-    const dwellKey = state.hoverAnchor;
-    const dwellRate = 0.03;
-    const dwellMax = 0.3;
-    if (state.dwellBias[dwellKey] != null) {
-      state.dwellBias[dwellKey] = Math.min(dwellMax, state.dwellBias[dwellKey] + dt * dwellRate);
-    }
-  }
-
-  const hasPortalTravel = Boolean(state.portalFlight);
-  const isPortalPhase = state.phase === 'portal';
-  const isDropPhase = state.phase === 'drop';
-
-  if ((!isPortalPhase && !isDropPhase) || hasPortalTravel) {
-    updatePeaks(dt);
-    updateModeDynamics(dt);
-    updateAnchorSpreads(dt);
-  }
-
+  state.lastT = now; state.frameDt = dt;
+  const fps = 1 / Math.max(rawDt, 1e-6);
+  fpsStats.displaySmooth = fpsStats.displaySmooth > 0 ? fpsStats.displaySmooth * 0.88 + fps * 0.12 : fps;
+  updateRouteVisual(now); updateAtmosphereVisual(now);
+  if (state.phase === 'field' && !state.paused) { updatePeaks(dt); updateModeDynamics(dt); updateAnchorSpreads(dt); }
   advanceMarblePhysics(dt);
-  if (state.phase === 'portal') {
-    if (state.portalFlight) {
-      updatePortalFlight(dt);
-    } else {
-      recenterPortalCameraToMarble();
-    }
-  } else if (state.phase === 'drop') {
-    updateNavigationDrop(dt);
-    applyNavigationDropCamera(dt);
-  }
-
-  if (!isPortalPhase && !isDropPhase) {
-    applyRouteCamera(dt);
-  }
-
-  updateIdleCinematic(nowSec, dt);
+  if (state.phase === 'drop') applyNavigationDropCamera(dt);
+  else applyRouteCamera(dt);
+  updateIdleCinematic(now * 0.001, dt);
   render(now);
-  const workDt = Math.max((performance.now() - frameStart) / 1000, 1e-6);
-  const workFps = 1 / workDt;
-  fpsStats.workSmooth = fpsStats.workSmooth > 0
-    ? fpsStats.workSmooth * 0.88 + workFps * 0.12
-    : workFps;
+  const workFps = 1000 / Math.max(performance.now() - frameStart, 0.001);
+  fpsStats.workSmooth = fpsStats.workSmooth > 0 ? fpsStats.workSmooth * 0.88 + workFps * 0.12 : workFps;
   updateGeoHud();
   requestAnimationFrame(tick);
 }
 
 function handleWindowResize() {
   resize();
-  htmlCanvasLabelLayer.requestSnapshot();
   if (sceneRenderer) {
     sceneRenderer.resize(canvas.width, canvas.height);
   }
@@ -1163,6 +809,10 @@ async function startSimulatteWorld() {
 
     attachCanvasInteractionListeners(canvas);
 
+    motionModeButtons.forEach(button => button.addEventListener('click', () => setMotionMode(button.dataset.motionMode)));
+    pauseMotionBtn?.addEventListener('click', toggleMotionPause);
+    openDestinationBtn?.addEventListener('click', () => { if (state.navigationDrop) commitNavigationDrop(state.navigationDrop); });
+    setMotionMode(state.motionMode);
     jitterBtn.addEventListener('click', jitter);
     resetBtn.addEventListener('click', reset);
     mainResetBtn.addEventListener('click', reset);
@@ -1170,14 +820,12 @@ async function startSimulatteWorld() {
     window.addEventListener('resize', handleWindowResize);
 
     resize();
-    htmlCanvasLabelLayer.init(canvasCapabilitySnapshot);
     initMeshFrameData();
     await initializeSceneRenderer();
     setTileAlphaMode(renderSettings.tileAlpha);
 
     const initialRouteId = routeRuntime.currentId || 'home';
     setRoute(initialRouteId, { instant: true });
-    state.marbleRenderX = NaN;
     requestAnimationFrame(tick);
     simulatteWorldStarted = true;
   })();
@@ -1220,4 +868,5 @@ window.SimulatteWorldRuntime = {
   navigateToNodeDestination,
   startNavigationDrop,
   setAtmosphere,
+  setMotionMode,
 };

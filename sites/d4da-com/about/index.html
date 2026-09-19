@@ -1,164 +1,83 @@
 <!doctype html>
-<html lang="en" data-d4-page="about">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>D4DA | About</title>
-  <meta name="description" content="D4DA builds the local-first AI runtime, training, evaluation, and inference stack behind multiple privacy-sensitive AI products.">
+  <title>About | D4DA</title>
+  <meta name="description" content="D4DA builds AI infrastructure and applications: Doe, Doppler, Reploid, and Valera.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/styles/about.css">
 </head>
-<body>
-  <div class="page">
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="D4DA home">D4DA</a>
-      <nav class="nav" aria-label="Site navigation">
-        <a href="/research/">Research</a>
-        <a href="/systems/">Systems</a>
-        <a href="/infra/">Infrastructure</a>
-        <a href="/about/" aria-current="page">About</a>
+<body class="about-page">
+  <main class="panel about-panel">
+    <header class="about-header">
+      <a class="tree-root" href="/" aria-label="D4DA home"><span class="tree-root-hex" aria-hidden="true">0x</span>D4DA</a>
+      <nav class="about-nav" aria-label="Site navigation">
+        <a class="contact-link" href="/">Home</a>
+        <a class="contact-link" href="/research/">Research</a>
+        <a class="contact-link" href="/systems/">Systems</a>
+        <a class="contact-link" href="/infra/">Infrastructure</a>
+        <a class="contact-link" href="/about/" aria-current="page">About</a>
       </nav>
     </header>
 
-    <main>
-      <section class="hero" aria-labelledby="about-title">
-        <div>
-          <h1 id="about-title">
-            <span>We build the local-first AI runtime behind multiple products.</span>
-          </h1>
-          <p class="hero-copy">
-            D4DA builds sovereign, browser-native AI software. Our core technology is a local-first training, evaluation, and inference stack designed for privacy-sensitive workflows.
-          </p>
-        </div>
-      </section>
+    <section class="about-intro" aria-labelledby="about-title">
+      <h1 id="about-title">AI software, built from the GPU up.</h1>
+      <p>D4DA is an AI infrastructure company. We build GPU runtimes, model inference, and browser agents. Valera brings local AI to legal document review.</p>
+    </section>
 
-      <section class="band" aria-labelledby="business-title">
-        <div class="section-grid">
-          <div>
-            <h2 id="business-title">Core infrastructure</h2>
-          </div>
-          <div class="items">
-            <a class="item" href="/infra/">
-              <span class="item-label">Core platform</span>
-              <span class="item-title">D4DA runtime</span>
-              <p>
-                Local-first training, evaluation, distillation, benchmark, inference, and deployment stack for
-                privacy-sensitive AI products.
-              </p>
-            </a>
-            <a class="item" href="https://www.npmjs.com/package/doppler-gpu">
-              <span class="item-label">NPM package</span>
-              <span class="item-title">Doppler</span>
-              <p>
-                Browser-native WebGPU inference engine used across D4DA's local-first AI stack.
-              </p>
-            </a>
-            <a class="item" href="https://www.npmjs.com/package/doe-gpu">
-              <span class="item-label">NPM package</span>
-              <span class="item-title">Doe</span>
-              <p>
-                Zig-first WebGPU runtime for Node.js, Bun, Deno, and hardware-oriented execution paths.
-              </p>
-            </a>
-            <a class="item" href="/c/">
-              <span class="item-label">Cerebras checks</span>
-              <span class="item-title">CSL receipts</span>
-              <p>
-                Browser-to-Cerebras verification receipts using Gemma 4 and Qwen evidence.
-              </p>
-            </a>
-          </div>
+    <section class="about-projects" aria-label="Our projects">
+      <article class="about-project">
+        <div class="about-project-heading">
+          <h2><a href="https://www.npmjs.com/package/doe-gpu">Doe</a></h2>
+          <span>GPU runtime</span>
         </div>
-      </section>
+        <p>A WGSL compiler and GPU runtime written in Zig. Makes GPU execution inspectable, with tools to check and replay results.</p>
+      </article>
+      <article class="about-project">
+        <div class="about-project-heading">
+          <h2><a href="/doppler/">Doppler</a></h2>
+          <span>Model inference</span>
+        </div>
+        <p>Runs models on WebGPU using JavaScript and WGSL. Handles quantized kernels, model loading, and model-package validation.</p>
+      </article>
+      <article class="about-project">
+        <div class="about-project-heading">
+          <h2><a href="https://replo.id">Reploid</a></h2>
+          <span>Browser agents</span>
+        </div>
+        <p>Browser-based agents with Doppler inference, tools, and WebRTC collaboration. Work on self-improvement keeps proposed changes separate from evaluation and approval.</p>
+      </article>
+      <article class="about-project">
+        <div class="about-project-heading">
+          <h2><a href="https://valera.systems">Valera</a></h2>
+          <span>Legal document review</span>
+        </div>
+        <p>Local review of legal packets before sharing. Findings link to source passages; reviewers approve redactions before export.</p>
+      </article>
+    </section>
 
-      <section class="band" aria-labelledby="products-title">
-        <div class="section-grid">
+    <footer class="about-team" aria-labelledby="team-title">
+      <h2 id="team-title">Founders</h2>
+      <div class="about-people">
+        <article class="about-person">
+          <img src="/assets/team/anthony-robledo.jpg" alt="" width="52" height="52" loading="lazy">
           <div>
-            <h2 id="products-title">Public products</h2>
+            <h3>Anthony Robledo</h3>
+            <p>Founder / Engineer</p>
+            <a href="mailto:anthony@d4da.com">anthony@d4da.com</a>
           </div>
-          <div class="items">
-            <a class="item" href="https://valera.systems">
-              <span class="item-label">Legal review</span>
-              <span class="item-title">Valera</span>
-              <p>Legal review application built on D4DA's local-first AI runtime.</p>
-            </a>
-            <a class="item" href="https://m3t4.ai">
-              <span class="item-label">Verified compute</span>
-              <span class="item-title">m3t4.ai</span>
-              <p>Public-facing arena and receipt surface for verified WebGPU compute.</p>
-            </a>
-            <a class="item" href="https://gamma-web-game.web.app/">
-              <span class="item-label">Model behavior</span>
-              <span class="item-title">Gamma</span>
-              <p>Browser game and comparison surface for model behavior experiments.</p>
-            </a>
-            <a class="item" href="https://replo.id">
-              <span class="item-label">Agent system</span>
-              <span class="item-title">Reploid</span>
-              <p>Browser agent system with explicit state and tool use.</p>
-            </a>
-            <a class="item" href="https://data.d4da.com">
-              <span class="item-label">Data memory</span>
-              <span class="item-title">data.d4da.com</span>
-              <p>Durable data comparison and memory surface.</p>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section class="band" aria-labelledby="deployment-title">
-        <div class="section-grid">
+        </article>
+        <article class="about-person">
+          <img src="/assets/team/hailey-robledo.jpg" alt="" width="52" height="52" loading="lazy">
           <div>
-            <h2 id="deployment-title">Local deployment</h2>
+            <h3>Hailey Robledo</h3>
+            <p>Founder / Engineer</p>
+            <a href="mailto:hailey@d4da.com">hailey@d4da.com</a>
           </div>
-          <div class="section-copy">
-            <p>
-              D4DA products are designed to run local-first in privacy-sensitive environments. By executing inference, training, and evaluation entirely on the user's device, we ensure that sensitive data never leaves local custody. Cloud-based execution options are available only when explicitly permitted by user policy.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section class="band" aria-labelledby="team-title">
-        <div class="section-grid">
-          <div>
-            <h2 id="team-title">Team and contact</h2>
-          </div>
-          <div>
-            <div class="team-grid">
-              <article class="person">
-                <div
-                  class="person-photo-shell"
-                  style="--person-photo: url('/assets/team/anthony-robledo.jpg'); --person-photo-opacity: 1;"
-                  aria-hidden="true"
-                >
-                  <span class="person-initials">AR</span>
-                </div>
-                <div class="person-body">
-                  <span class="person-name">Anthony Robledo</span>
-                  <span class="role">Founder / Engineer</span>
-                  <a class="person-email" href="mailto:anthony@d4da.com">anthony@d4da.com</a>
-                </div>
-              </article>
-              <article class="person">
-                <div
-                  class="person-photo-shell"
-                  style="--person-photo: url('/assets/team/hailey-robledo.jpg'); --person-photo-opacity: 1;"
-                  aria-hidden="true"
-                >
-                  <span class="person-initials">HR</span>
-                </div>
-                <div class="person-body">
-                  <span class="person-name">Hailey Robledo</span>
-                  <span class="role">Founder / Engineer</span>
-                  <a class="person-email" href="mailto:hailey@d4da.com">hailey@d4da.com</a>
-                </div>
-              </article>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
+        </article>
+      </div>
+    </footer>
+  </main>
 </body>
 </html>

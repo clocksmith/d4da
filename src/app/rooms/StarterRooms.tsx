@@ -83,7 +83,7 @@ export function StarterRooms({ open, compare, busy, mode = 'all', rooms = EMPTY_
       if (!entries.length) return null;
       return <section key={group} className="room-template-group" aria-label={group === 'comparisons' ? 'Comparison templates' : 'Single-series templates'}>
         <div className="room-section-heading"><h3>{group === 'comparisons' ? 'Compare several series' : 'Start with one series'}</h3>
-          <span>{entries.length} templates</span></div>
+          <span>{entries.length} {entries.length === 1 ? 'template' : 'templates'}</span></div>
         <div className="room-template-grid">{entries.map(template => {
           const matches = resume ? matchesByTemplate.get(template.id) ?? EMPTY_ROOMS : EMPTY_ROOMS;
           const target = template.target;

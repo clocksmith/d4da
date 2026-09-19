@@ -1,6 +1,5 @@
 let canvas = document.getElementById('field');
 const overlayCanvas = document.getElementById('field-overlay');
-let gl = null;
 const ctx = overlayCanvas.getContext('2d');
 
 const statusEl = document.getElementById('status');
@@ -14,6 +13,10 @@ const rendererModeButtons = Array.from(document.querySelectorAll('[data-renderer
 const jitterBtn = document.getElementById('jitter');
 const resetBtn = document.getElementById('detailReset');
 const mainResetBtn = document.getElementById('reset-energy');
+const motionModeButtons = Array.from(document.querySelectorAll('[data-motion-mode]'));
+const pauseMotionBtn = document.getElementById('field-pause');
+const openDestinationBtn = document.getElementById('field-open');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const routeConfig = window.D4DARouteConfig || {
   getRoute: () => ({
     id: 'home',
@@ -186,8 +189,7 @@ const mesh = {
   settleDist: 0.12,
   settleSpeed: 0.05,
   baseModeBoost: 1,
-  modeAttract: 0.04,
-  lines: 128,
+  lines: 112,
   horizonHalfRange: 28,
   horizonFade: 4.5,
   clipMode: true,
@@ -218,7 +220,7 @@ const terrain = {
 
 const idleCinematicConfig = {
   enabled: true,
-  idleDelaySec: 0.0,
+  idleDelaySec: 6.0,
   blendInSec: 1.0,
   blendOutSec: 0.8,
   rotAmpRad: 4.0 * (Math.PI / 180),
@@ -231,43 +233,17 @@ const idleCinematicConfig = {
   scaleFreqA: 0.04,
 };
 
-const terrainPerturbationConfig = {
-  enabled: true,
-  amp: 0.16,
-  spaceFreqA: 0.08,
-  spaceFreqB: 0.1,
-  timeFreqA: 0.12,
-  timeFreqB: 0.17,
-  boundaryFadeStart: 2.8,
-  boundaryFadeWidth: 4.5,
-  protectRadius: 2.4,
-};
-
+// Model units, seconds. A solid sphere has I/(m r^2) = 2/5.
+// Contact is constrained to the height field; this is not a general rigid-body solver.
 const dynamics = {
-  damping: 1.55,
-  speedScale: 1.8,
-  forceScale: 4.0,
+  gravity: 9.81,
+  rollingInertia: 2 / 5,
+  rollingDrag: 0.85,
+  radius: 0.32,
+  descentRate: 3.2,
   modeLerp: 6.4,
-  jitterMag: 0.58,
-  jitterFade: 0.02,
-  jitterPush: 0.7,
-  maxSpeed: 1.6,
-  normalSampleEps: 0.02,
-  normalSmoothing: 12,
-  renderSmoothing: 18,
-};
-
-const energyDynamics = {
-  gradientClip: 1.4,
-  minTemperature: 0.004,
-  idleTemperature: 0.012,
-  routeKickTemperature: 0.072,
-  focusKickTemperature: 0.13,
-  coolingRate: 2.2,
-  thermalKick: 0.45,
-  tensionFloor: 0.38,
-  tensionCeil: 1.35,
-  settleGradient: 0.08,
+  jitterMag: 1.4,
+  normalSampleEps: 0.025,
 };
 
 const anchorInteraction = {
@@ -279,6 +255,9 @@ const defaultStatusText = '';
 const state = {
   x: 0,
   z: 0,
+  motionMode: 'rolling',
+  paused: false,
+  orientation: [0, 0, 0, 1],
   vx: 0,
   vz: 0,
   rotation: 0.6,
@@ -291,31 +270,17 @@ const state = {
   rotationPointerY: 0,
   mode: 'neutral',
   modeWeights: {},
-  jitterTimer: 0,
-  jitterDir: { x: 0, z: 0 },
   lastT: 0,
   phase: 'field',
   arrivalRouteId: null,
-  portalTarget: null,
-  portalSettlePoint: null,
-  portalTargetMetrics: null,
-  portalFlight: null,
-  portalRevealTimeout: null,
   navigationDrop: null,
-  marbleRenderX: NaN,
-  marbleRenderY: NaN,
-  marbleRenderDepth: NaN,
-  marbleSlopeX: 0,
-  marbleSlopeZ: 0,
   hoverAnchor: null,
-  dwellBias: { research: 0, systems: 0, infra: 0 },
   marbleTrail: [],
   pulseRingAnchor: null,
   pulseRingStartMs: 0,
   frameDt: 0.016,
   selectedAnchor: null,
   selectedNodeId: null,
-  reasoningTemperature: 0,
   peakLevels: Object.fromEntries(antiPatternKeys.map((name) => [name, 0])),
   peakTargets: Object.fromEntries(antiPatternKeys.map((name) => [name, 0])),
   anchorSpreadTargets: Object.fromEntries(Object.keys(anchors).map((name) => [name, 1])),
@@ -334,36 +299,16 @@ const idleCinematic = {
   baseCameraScale: defaultCameraScale,
 };
 
-const portalFlightConfig = {
-  duration: 1.2,
-  finalPitch: 0.12,
-  finalCameraScale: 0.2,
-  finalSlopeScale: 58,
-  revealDelayMs: 200,
-};
-
 const navigationDropConfig = {
-  terrainPrecomputeDuration: 0,
-  holeRevealDuration: 1.0,
-  preDropHoldDuration: 0,
-  rollDuration: 2.0,
-  cameraDuration: 1.0,
+  holeRevealDuration: 0.55,
+  cameraDuration: 0.65,
   releaseDistanceMin: 5.15,
   releaseDistanceMax: 6.1,
-  releaseLateralMax: 1.6,
-  initialLift: 0.72,
-  selectedHoleAmp: 0.95,
-  idleHoleAmp: 0.3,
-  holeSpread: 1.34,
-  releaseHillAmp: 0.92,
-  releaseHillSpread: 1.18,
-  catchRadius: 0.28,
-  catchDelay: 1.72,
-  sinkDuration: 0.34,
-  screenSinkPx: 18,
+  releaseLateralMax: 0.6,
+  openingRadius: 0.54,
+  basinDepth: 7.2,
+  basinSpread: 4.3,
 };
-
-let terrainPerturbationTimeSec = performance.now() * 0.001;
 
 let dpr = window.devicePixelRatio || 1;
 const worldProjection = {
@@ -385,7 +330,7 @@ const routeRuntime = {
       ? window.D4DARouteShell.getCurrentRouteId()
       : routeConfig.getRouteIdFromPath(window.location.pathname)) || 'home',
   transitionStartMs: performance.now(),
-  transitionMs: 320,
+  transitionMs: routeConfig.atmosphereTiming.transitionMs,
   visual: null,
 };
 
@@ -393,7 +338,7 @@ const atmosphereRuntime = {
   fromIndex: 0,
   toIndex: 0,
   transitionStartMs: performance.now(),
-  transitionMs: 320,
+  transitionMs: routeConfig.atmosphereTiming.transitionMs,
   visual: null,
 };
 
@@ -405,12 +350,9 @@ const initialTileAlpha = initialAlphaModeBtn
 
 const renderSettings = {
   tileAlpha: clamp(Number.isFinite(initialTileAlpha) ? initialTileAlpha : 1.0, 0, 1),
-  lineAlpha: 0.6,
+  lineAlpha: 0.19,
 };
 
-const meshShader = { program: null, loc: {} };
-const marbleShader = { program: null, loc: {} };
-const marbleShadowShader = { program: null, loc: {}, buffer: null, data: null };
 const meshRender = {
   count: 0,
   min: 0,
@@ -419,11 +361,6 @@ const meshRender = {
   heightMax: 1,
   vertices: null,
   heights: null,
-  vertexBuffer: null,
-  triIndexBuffer: null,
-  lineIndexBuffer: null,
-  triIndexCount: 0,
-  lineIndexCount: 0,
 };
 
 function width() {
@@ -446,13 +383,7 @@ function lerp(from, to, t) {
   return from + (to - from) * t;
 }
 
-function randomNormal() {
-  let u = 0;
-  let v = 0;
-  while (u <= Number.EPSILON) u = Math.random();
-  while (v <= Number.EPSILON) v = Math.random();
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(Math.PI * 2 * v);
-}
+
 
 function hashString32(text) {
   let hash = 2166136261;
@@ -527,18 +458,7 @@ function blendAnchorBias(fromBias, toBias, t) {
   return next;
 }
 
-function clipForce(force, maxNorm) {
-  const norm = Math.hypot(force.fx, force.fz);
-  if (norm < 1e-6 || norm <= maxNorm) {
-    return { fx: force.fx, fz: force.fz, norm };
-  }
-  const scale = maxNorm / norm;
-  return {
-    fx: force.fx * scale,
-    fz: force.fz * scale,
-    norm: maxNorm,
-  };
-}
+
 
 function getRoute(routeId) {
   return routeConfig.getRoute(routeId || 'home');
@@ -653,41 +573,13 @@ function getNavigationTargetPoint(routeId, nodeId, fallbackPoint) {
   return { x: state.x, z: state.z };
 }
 
-function getRouteNodeTension() {
-  const routeVisual = getRouteVisual();
-  const raw = routeVisual?.mesh?.nodeTension;
-  return clamp(
-    Number.isFinite(raw) ? raw : 0.56,
-    energyDynamics.tensionFloor,
-    energyDynamics.tensionCeil
-  );
-}
 
-function baseReasoningTemperature() {
-  return clamp(
-    energyDynamics.idleTemperature / getRouteNodeTension(),
-    energyDynamics.minTemperature,
-    energyDynamics.focusKickTemperature
-  );
-}
 
-function updateReasoningTemperature(dt) {
-  const target = state.phase === 'portal' || state.phase === 'drop' ? 0 : baseReasoningTemperature();
-  const blend = Math.min(1, dt * energyDynamics.coolingRate);
-  state.reasoningTemperature += (target - state.reasoningTemperature) * blend;
-  return state.reasoningTemperature;
-}
 
-function primeReasoningSearch(kind = 'route') {
-  const sourceKick =
-    kind === 'focus' ? energyDynamics.focusKickTemperature : energyDynamics.routeKickTemperature;
-  const kick = clamp(
-    sourceKick / Math.sqrt(getRouteNodeTension()),
-    energyDynamics.minTemperature,
-    energyDynamics.focusKickTemperature
-  );
-  state.reasoningTemperature = Math.max(state.reasoningTemperature, kick);
-}
+
+
+
+
 
 function getRouteTransitionVisual(nowMs) {
   const fromRoute = getRoute(routeRuntime.fromId);
@@ -780,7 +672,6 @@ function setRoute(routeId, options = {}) {
   const nextRoute = getRoute(routeId);
   const currentVisual = getRouteVisual();
   const currentResolvedRoute = currentVisual ? currentVisual.toRoute || currentVisual.route : getCurrentRoute();
-  const wasPortal = state.phase === 'portal';
   const preserveNodeId =
     options.preserveNodeId && getRouteForNode(options.preserveNodeId)?.id === nextRoute.id
       ? options.preserveNodeId
@@ -792,13 +683,8 @@ function setRoute(routeId, options = {}) {
   if (options.instant) {
     routeRuntime.fromId = nextRoute.id;
   }
-  cancelPortalReveal();
   state.phase = 'field';
   state.arrivalRouteId = null;
-  state.portalTarget = null;
-  state.portalSettlePoint = null;
-  state.portalTargetMetrics = null;
-  state.portalFlight = null;
   clearNavigationDropState();
   state.selectedAnchor = nextRoute.mesh.focusAnchor || null;
   state.selectedNodeId = preserveNodeId || null;
@@ -811,18 +697,11 @@ function setRoute(routeId, options = {}) {
   if (window.D4DARouteShell && typeof window.D4DARouteShell.setActiveSelection === 'function') {
     window.D4DARouteShell.setActiveSelection(nextRoute.id, preserveNodeId, { silent: true });
   }
-  primeReasoningSearch(preserveNodeId ? 'focus' : 'route');
 
-  // Reset marble to center so it can roll fresh toward the new well
-  state.x = 0;
-  state.z = 0;
-  state.vx = 0;
-  state.vz = 0;
-  state.marbleTrail = [];
-  state.marbleRenderX = NaN;
+  // Preserve position and momentum across route changes.
 
   // Snap or lerp camera to target route
-  if (options.instant || wasPortal) {
+  if (options.instant) {
     const targetMesh = nextRoute.mesh;
     const snap = options.instant ? 1.0 : 0.5;
     state.pitch = lerp(state.pitch, targetMesh.pitch, snap);
@@ -852,7 +731,7 @@ function getAtmospherePreset(index) {
 function updateAtmosphereVisual(nowMs) {
   const atmos = routeConfig.atmospheres;
   if (!atmos || !atmos.length) { atmosphereRuntime.visual = null; return null; }
-  const from = getAtmospherePreset(atmosphereRuntime.fromIndex);
+  const from = atmosphereRuntime.fromVisual || getAtmospherePreset(atmosphereRuntime.fromIndex);
   const to = getAtmospherePreset(atmosphereRuntime.toIndex);
   if (!from || !to) { atmosphereRuntime.visual = null; return null; }
   if (atmosphereRuntime.fromIndex === atmosphereRuntime.toIndex) {
@@ -861,27 +740,24 @@ function updateAtmosphereVisual(nowMs) {
   }
   const raw = clamp01((nowMs - atmosphereRuntime.transitionStartMs) / atmosphereRuntime.transitionMs);
   const eased = easeInOutCubic(raw);
+  updateTerrainTransition(eased);
   if (raw >= 1) {
     atmosphereRuntime.fromIndex = atmosphereRuntime.toIndex;
     atmosphereRuntime.visual = to;
     return to;
   }
-  // Blend palette arrays: interpolate per-entry, pad shorter with black
-  var fromPal = from.palette || [];
-  var toPal = to.palette || [];
-  var blendLen = Math.max(fromPal.length, toPal.length);
-  var blendedPalette = [];
-  for (var pi = 0; pi < blendLen; pi++) {
-    var fc = pi < fromPal.length ? fromPal[pi] : [0, 0, 0];
-    var tc = pi < toPal.length ? toPal[pi] : [0, 0, 0];
-    blendedPalette.push(mixArray(fc, tc, eased));
-  }
+  // Presets have six validated colors; interpolate corresponding slots directly.
+  const blendedPalette = from.palette.map((color, index) =>
+    mixArray(color, to.palette[index], eased));
   atmosphereRuntime.visual = {
     tagline: to.tagline,
     tint: mixArray(from.tint, to.tint, eased),
     tintStrength: lerp(from.tintStrength, to.tintStrength, eased),
     palette: blendedPalette,
     paletteStrength: lerp(from.paletteStrength || 0, to.paletteStrength || 0, eased),
+    baseRelief: lerp(from.baseRelief, to.baseRelief, eased),
+    relief: Object.fromEntries(Object.keys(from.relief).map(key =>
+      [key, lerp(from.relief[key], to.relief[key], eased)])),
     rails: lerp(from.rails, to.rails, eased),
     replication: lerp(from.replication, to.replication, eased),
     strata: lerp(from.strata, to.strata, eased),
@@ -900,16 +776,115 @@ function getAtmosphereVisual() {
   return atmosphereRuntime.visual || updateAtmosphereVisual(performance.now());
 }
 
+// Fixed world-space samples preserve the actual surface near the marble.
+// Retain each local result after a morph; releasing it would cause a jump.
+const terrainShapeKeys = [
+  'baseRelief', 'rails', 'replication', 'strata', 'shafts', 'pulse',
+  'flowFreq', 'ringFreq', 'railFreq', 'layerFreq', 'pulseSpeed',
+];
+const terrainReliefKeys = [
+  'branches', 'terraces', 'honeycomb', 'ripples', 'dunes', 'saddles', 'crystals',
+];
+const terrainTransition = {
+  step: 1,
+  count: Math.ceil(mesh.horizonHalfRange * 2) + 1,
+  values: null,
+  target: null,
+  progress: null,
+  contactRadius: 2.5,
+  blendRadius: 5,
+};
+
+function packTerrainAtmosphere(atmosphere) {
+  return [
+    ...terrainShapeKeys.map(key => atmosphere[key]),
+    ...terrainReliefKeys.map(key => atmosphere.relief[key]),
+  ];
+}
+
+function beginTerrainTransition(from, to) {
+  const grid = terrainTransition;
+  const source = packTerrainAtmosphere(from);
+  const nodes = grid.count * grid.count;
+  if (!grid.values) {
+    grid.values = new Float64Array(nodes * source.length);
+    for (let node = 0; node < nodes; node += 1) {
+      grid.values.set(source, node * source.length);
+    }
+    grid.progress = new Float64Array(nodes);
+  }
+  grid.target = packTerrainAtmosphere(to);
+  grid.progress.fill(0);
+}
+
+function smoothTerrainBlend(t) {
+  return t * t * t * (t * (t * 6 - 15) + 10);
+}
+
+function updateTerrainTransition(eased) {
+  const grid = terrainTransition;
+  if (!grid.values || !grid.target) return;
+  const stride = grid.target.length;
+  for (let row = 0; row < grid.count; row += 1) {
+    const z = row * grid.step - mesh.horizonHalfRange;
+    for (let column = 0; column < grid.count; column += 1) {
+      const x = column * grid.step - mesh.horizonHalfRange;
+      const distance = Math.hypot(x - state.x, z - state.z);
+      const spatialBlend = smoothTerrainBlend(clamp01(
+        (distance - grid.contactRadius) / (grid.blendRadius - grid.contactRadius)));
+      const node = row * grid.count + column;
+      const previous = grid.progress[node];
+      const next = Math.max(previous, eased * spatialBlend);
+      if (next <= previous) continue;
+      const fraction = (next - previous) / (1 - previous);
+      for (let key = 0; key < stride; key += 1) {
+        const offset = node * stride + key;
+        grid.values[offset] = lerp(grid.values[offset], grid.target[key], fraction);
+      }
+      grid.progress[node] = next;
+    }
+  }
+}
+
+function terrainAtmosphereAt(x, z) {
+  const atmosphere = getAtmosphereVisual();
+  const grid = terrainTransition;
+  if (!grid.values || !atmosphere) return atmosphere;
+  const gx = clamp((x + mesh.horizonHalfRange) / grid.step, 0, grid.count - 1);
+  const gz = clamp((z + mesh.horizonHalfRange) / grid.step, 0, grid.count - 1);
+  const column = Math.min(Math.floor(gx), grid.count - 2);
+  const row = Math.min(Math.floor(gz), grid.count - 2);
+  // Continuous height, slope, and curvature across lattice cell boundaries.
+  const tx = smoothTerrainBlend(gx - column), tz = smoothTerrainBlend(gz - row);
+  const stride = terrainShapeKeys.length + terrainReliefKeys.length;
+  const a = (row * grid.count + column) * stride;
+  const b = a + stride, c = a + grid.count * stride, d = c + stride;
+  const sample = key => lerp(
+    lerp(grid.values[a + key], grid.values[b + key], tx),
+    lerp(grid.values[c + key], grid.values[d + key], tx), tz);
+  const result = { ...atmosphere, relief: {} };
+  for (let key = 0; key < terrainShapeKeys.length; key += 1) {
+    result[terrainShapeKeys[key]] = sample(key);
+  }
+  for (let key = 0; key < terrainReliefKeys.length; key += 1) {
+    result.relief[terrainReliefKeys[key]] = sample(terrainShapeKeys.length + key);
+  }
+  return result;
+}
+
 function setAtmosphere(index) {
+  const target = getAtmospherePreset(index);
+  if (!target) return;
+  atmosphereRuntime.fromVisual = getAtmosphereVisual();
+  beginTerrainTransition(atmosphereRuntime.fromVisual, target);
   atmosphereRuntime.fromIndex = atmosphereRuntime.toIndex;
   atmosphereRuntime.toIndex = index;
   atmosphereRuntime.transitionStartMs = performance.now();
   updateAtmosphereVisual(atmosphereRuntime.transitionStartMs);
 }
 
-function routeFieldChannels(x, z, timeSec) {
+function routeFieldChannels(x, z, timeSec, atmo = getAtmosphereVisual()) {
   const routeVisual = getRouteVisual();
-  const atmo = getAtmosphereVisual();
   const meshVisual = atmo || routeVisual.mesh;
   const flow =
     Math.sin((x * meshVisual.flowFreq + z * meshVisual.flowFreq * 0.74) - timeSec * meshVisual.pulseSpeed * 0.9) *
@@ -951,30 +926,13 @@ function setStatusText(text) {
   }
 }
 
-function createShader(type, source) {
-  const shader = gl.createShader(type);
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    throw new Error(gl.getShaderInfoLog(shader) || 'shader compile failed');
-  }
-  return shader;
-}
 
-function createProgram(vs, fs) {
-  const program = gl.createProgram();
-  gl.attachShader(program, createShader(gl.VERTEX_SHADER, vs));
-  gl.attachShader(program, createShader(gl.FRAGMENT_SHADER, fs));
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    throw new Error(gl.getProgramInfoLog(program) || 'program link failed');
-  }
-  return program;
-}
+
+
 
 function resize() {
   // Bound both canvas buffers on touch devices while preserving CSS coordinates.
-  const pixelRatioLimit = window.matchMedia('(pointer: coarse)').matches ? 2 : Infinity;
+  const pixelRatioLimit = 2;
   dpr = Math.min(window.devicePixelRatio || 1, pixelRatioLimit);
   canvas.width = Math.round(innerWidth * dpr);
   canvas.height = Math.round(innerHeight * dpr);
@@ -998,9 +956,9 @@ function markUserInteraction(nowMs = performance.now()) {
 }
 
 function updateIdleCinematic(nowSec, dt) {
-  if (!idleCinematicConfig.enabled) return;
+  if (!idleCinematicConfig.enabled || reducedMotion.matches || state.paused) return;
 
-  const canRun = state.phase === 'field' && !state.portalFlight && !state.isRotating;
+  const canRun = state.phase === 'field' && !state.isRotating;
   if (!canRun) {
     markUserInteraction(nowSec * 1000);
     return;
@@ -1211,40 +1169,13 @@ function updateModeDynamics(dt) {
   updateAnchorSpreadTargets();
 }
 
-function getDestinationModeKeys() {
-  return Object.keys(state.modeWeights).filter((key) => (state.modeWeights[key] || 0) > 1e-6);
-}
+
 
 function hasActivePeaks() {
   return Object.values(state.peakLevels).some((value) => value > 0.01);
 }
 
-function getModeControlForce() {
-  if (state.mode === 'neutral') return { fx: 0, fz: 0 };
-  const active = getDestinationModeKeys();
-  if (!active.length) return { fx: 0, fz: 0 };
 
-  let fx = 0;
-  let fz = 0;
-  for (const key of active) {
-    const anchor = anchors[key];
-    if (!anchor) continue;
-    const level = state.modeWeights[key] || 0;
-    if (!level) continue;
-    const sign = level < 0 ? -1 : 1;
-    const dx = anchor.point.x - state.x;
-    const dz = anchor.point.z - state.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist < 1e-6) continue;
-    const weight = (Math.abs(level) / (0.35 + dist)) * sign;
-    fx += (dx / dist) * weight;
-    fz += (dz / dist) * weight;
-  }
-
-  const mag = Math.hypot(fx, fz);
-  if (mag < 1e-6) return { fx: 0, fz: 0 };
-  return { fx: (fx / mag) * mesh.modeAttract, fz: (fz / mag) * mesh.modeAttract };
-}
 
 function neutralModeLevels() {
   return Object.fromEntries(Object.keys(modes).map((name) => [name, modeBaseline]));
@@ -1272,18 +1203,12 @@ function applyDestinationMode(routeId) {
   state.mode = activeCount ? 'destination' : 'neutral';
 }
 
-function cancelPortalReveal() {
-  if (state.portalRevealTimeout) {
-    clearTimeout(state.portalRevealTimeout);
-    state.portalRevealTimeout = null;
-  }
-}
+
 
 function clearNavigationDropState() {
   state.navigationDrop = null;
-  if (state.phase === 'drop') {
-    state.phase = 'field';
-  }
+  if (openDestinationBtn) openDestinationBtn.hidden = true;
+  if (state.phase === 'drop') state.phase = 'field';
 }
 
 function updateAlphaModeButtons() {
@@ -1319,29 +1244,19 @@ function reset() {
   state.z = 0;
   state.vx = 0;
   state.vz = 0;
+  state.orientation = [0, 0, 0, 1];
   state.rotation = homeRoute.mesh.rotation;
   state.pitch = homeRoute.mesh.pitch;
   state.orbitRotationOffset = 0;
   state.orbitPitchOffset = 0;
   state.mode = 'neutral';
   state.modeWeights = {};
-  state.jitterTimer = 0;
   state.arrivalRouteId = null;
   state.phase = 'field';
-  state.portalTarget = null;
-  state.portalSettlePoint = null;
-  state.portalTargetMetrics = null;
-  state.portalFlight = null;
   clearNavigationDropState();
-  state.marbleRenderX = NaN;
-  state.marbleRenderY = NaN;
-  state.marbleRenderDepth = NaN;
-  state.marbleSlopeX = 0;
-  state.marbleSlopeZ = 0;
   state.hoverAnchor = null;
   state.selectedAnchor = null;
   state.selectedNodeId = null;
-  state.reasoningTemperature = 0;
   state.marbleTrail = [];
   state.pulseRingAnchor = null;
   state.pulseRingStartMs = 0;
@@ -1353,7 +1268,6 @@ function reset() {
   state.modeVisualLevels = Object.fromEntries(Object.keys(modes).map((name) => [name, modeBaseline]));
   state.modeLevels = Object.fromEntries(Object.keys(modes).map((name) => [name, modeBaseline]));
 
-  cancelPortalReveal();
   worldProjection.cameraScale = baseWorldProjection.cameraScale * homeRoute.mesh.cameraScaleMul;
   worldProjection.ySlopeScale = homeRoute.mesh.ySlopeScale;
   worldProjection.xOffset = homeRoute.mesh.xOffset;
@@ -1537,16 +1451,9 @@ function hideDetailEntry() {
   }
 }
 
-function showDetailEntry(entry) {
-  if (!entry) return;
-  detailTitleEl.textContent = entry.label;
-  detailCopyEl.textContent = entry.deck || entry.copy || '';
-  renderDetailDestinations(entry);
-  detailEl.hidden = false;
-  requestAnimationFrame(function() {
-    detailEl.classList.add('visible');
-  });
-  syncArrivalDetailPosition();
+function showDetailEntry() {
+  // Destinations are available in the primary navigation; no second panel.
+  hideDetailEntry();
 }
 
 function updatePeaks(dt) {
@@ -1558,20 +1465,38 @@ function updatePeaks(dt) {
   }
 }
 
+
 function jitter() {
+  if (state.phase !== 'field') return;
   markUserInteraction();
   const angle = Math.random() * Math.PI * 2;
-  const mag = dynamics.jitterMag * (0.7 + Math.random() * 0.3);
-  state.vx += Math.cos(angle) * mag;
-  state.vz += Math.sin(angle) * mag;
-  state.jitterTimer = 1;
-  state.jitterDir = { x: Math.cos(angle), z: Math.sin(angle) };
-  primeReasoningSearch('focus');
-  setStatusText(
-    state.mode === 'neutral'
-      ? 'Jitter fired. The marble receives a random perturbation.'
-      : `Jitter fired during ${state.mode.toUpperCase()}.`
-  );
+  if (state.motionMode === 'descent') {
+    state.x += Math.cos(angle) * 0.7;
+    state.z += Math.sin(angle) * 0.7;
+    state.marbleTrail = [];
+  } else {
+    state.vx += Math.cos(angle) * dynamics.jitterMag;
+    state.vz += Math.sin(angle) * dynamics.jitterMag;
+  }
+  setStatusText(state.motionMode === 'descent' ? 'Starting point perturbed. Downhill steps resume.' : 'One impulse applied. No continuous random force.');
+}
+
+function setMotionMode(mode) {
+  if (mode !== 'rolling' && mode !== 'descent') return;
+  state.motionMode = mode;
+  state.vx = 0; state.vz = 0;
+  state.marbleTrail = [];
+  motionModeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.motionMode === mode)));
+  const description = document.getElementById('field-motion-description');
+  if (description) description.textContent = mode === 'rolling'
+    ? 'Gravity, inertia and friction. The marble can coast uphill before turning back.'
+    : 'Downhill-only steps, without momentum. A local minimum can stop the descent.';
+}
+
+function toggleMotionPause() {
+  state.paused = !state.paused;
+  if (pauseMotionBtn) { pauseMotionBtn.textContent = state.paused ? 'Resume' : 'Pause'; pauseMotionBtn.setAttribute('aria-pressed', String(state.paused)); }
+  markUserInteraction();
 }
 
 function triSign(px, pz, ax, az, bx, bz) {
@@ -1625,199 +1550,56 @@ function normalizeVector(x, z) {
 }
 
 function navigationDropAnchorPoint(routeId) {
-  const anchor = routeId ? anchorPoints[routeId] : null;
-  if (!anchor) return { x: 0, z: 0 };
-  return {
-    x: anchor.x * 0.72,
-    z: anchor.z * 0.72,
-  };
+  const anchor = anchorPoints[routeId];
+  return anchor ? { ...anchor } : { x: 0, z: 0 };
 }
 
 function buildNavigationDropTerrain(routeId, nodeId, href, target) {
   const seed = hashString32(`${routeId || ''}:${nodeId || ''}:${href || ''}`);
   const random = seededRandom(seed);
-  const holes = routeIds.map((id) => {
-    const point = navigationDropAnchorPoint(id);
-    const selected = id === routeId;
-    return {
-      id,
-      x: point.x,
-      z: point.z,
-      selected,
-      spread: navigationDropConfig.holeSpread * (selected ? 1.08 : 0.9),
-      amp: selected ? navigationDropConfig.selectedHoleAmp : navigationDropConfig.idleHoleAmp,
-    };
-  });
-  const radial = Math.hypot(target.x, target.z) > 1e-4
-    ? normalizeVector(target.x, target.z)
-    : { x: 0, z: -1 };
-  const tangent = { x: -radial.z, z: radial.x };
-  const releaseDistance = lerp(
-    navigationDropConfig.releaseDistanceMin,
-    navigationDropConfig.releaseDistanceMax,
-    random()
-  );
-  const releaseLateral = (random() * 2 - 1) * navigationDropConfig.releaseLateralMax;
-  const release = {
-    x: target.x - radial.x * releaseDistance + tangent.x * releaseLateral,
-    z: target.z - radial.z * releaseDistance + tangent.z * releaseLateral,
-  };
-  const releaseRadial = Math.hypot(release.x, release.z);
-  const maxReleaseRadial = mesh.horizonHalfRange * 0.36;
-  if (releaseRadial > maxReleaseRadial) {
-    const pull = maxReleaseRadial / releaseRadial;
-    release.x *= pull;
-    release.z *= pull;
-  }
-
-  const pathWells = [];
-  const pathCurve = (random() * 2 - 1) * 1.12;
-  for (let index = 1; index <= 5; index += 1) {
-    const t = index / 6;
-    const side = Math.sin(t * Math.PI) * pathCurve * (0.78 + random() * 0.42);
-    pathWells.push({
-      x: lerp(release.x, target.x, t) + tangent.x * side,
-      z: lerp(release.z, target.z, t) + tangent.z * side,
-      spread: 0.82 + random() * 0.46,
-      amp: 0.32 + random() * 0.28,
-    });
-  }
-
-  const mountains = [];
-  for (let index = 0; index < 8; index += 1) {
-    const t = 0.12 + random() * 0.76;
-    const sideSign = random() < 0.5 ? -1 : 1;
-    const side = sideSign * (0.86 + random() * 1.46);
-    const alongJitter = (random() * 2 - 1) * 0.26;
-    mountains.push({
-      x: lerp(release.x, target.x, clamp01(t + alongJitter)) + tangent.x * side,
-      z: lerp(release.z, target.z, clamp01(t + alongJitter)) + tangent.z * side,
-      spread: 0.54 + random() * 0.62,
-      amp: 0.24 + random() * 0.58,
-    });
-  }
-
-  return { seed, release, holes, pathWells, mountains };
+  const radial = Math.hypot(target.x, target.z) > 1e-4 ? normalizeVector(target.x, target.z) : { x: 0, z: -1 };
+  const distance = lerp(navigationDropConfig.releaseDistanceMin, navigationDropConfig.releaseDistanceMax, random());
+  const side = (random() * 2 - 1) * navigationDropConfig.releaseLateralMax;
+  return { seed, release: { x: target.x - radial.x * distance - radial.z * side,
+    z: target.z - radial.z * distance + radial.x * side } };
 }
 
-function navigationDropRevealElapsed(drop) {
-  if (!drop) return 0;
-  return Math.max(0, drop.elapsed - navigationDropConfig.terrainPrecomputeDuration);
-}
+
 
 function navigationDropBuildT(drop) {
-  if (!drop) return 0;
-  return easeInOutCubic(
-    clamp01(navigationDropRevealElapsed(drop) / Math.max(navigationDropConfig.holeRevealDuration, 0.001))
-  );
+  return drop ? easeInOutCubic(clamp01(drop.elapsed / navigationDropConfig.holeRevealDuration)) : 0;
 }
 
 function navigationDropReleaseDelay() {
-  return (
-    navigationDropConfig.terrainPrecomputeDuration +
-    navigationDropConfig.holeRevealDuration +
-    navigationDropConfig.preDropHoldDuration
-  );
+  return navigationDropConfig.holeRevealDuration;
 }
 
-function navigationDropMotionElapsed(drop) {
-  return Math.max(0, drop.elapsed - navigationDropReleaseDelay());
-}
 
-function navigationDropMotionRaw(drop) {
-  return clamp01(navigationDropMotionElapsed(drop) / Math.max(navigationDropConfig.rollDuration, 0.001));
-}
 
-function navigationDropCameraDelay() {
-  return navigationDropReleaseDelay() + navigationDropConfig.rollDuration;
-}
 
-function navigationDropCameraElapsed(drop) {
-  if (!drop) return 0;
-  return Math.max(0, drop.elapsed - navigationDropCameraDelay());
-}
+
+
+
+
 
 function navigationDropCameraRaw(drop) {
-  return clamp01(navigationDropCameraElapsed(drop) / Math.max(navigationDropConfig.cameraDuration, 0.001));
+  return drop && drop.capturedAt !== null
+    ? clamp01((drop.elapsed - drop.capturedAt) / navigationDropConfig.cameraDuration) : 0;
 }
 
-function navigationDropGuidePoint(drop, raw) {
-  if (!drop) return null;
-  const points = [
-    { x: drop.releaseX, z: drop.releaseZ },
-    ...(drop.pathWells || []).map((well) => ({ x: well.x, z: well.z })),
-    { x: drop.targetX, z: drop.targetZ },
-  ];
-  if (points.length < 2) return { x: drop.targetX, z: drop.targetZ };
-  const scaled = clamp01(raw) * (points.length - 1);
-  const index = Math.min(points.length - 2, Math.floor(scaled));
-  const local = easeInOutCubic(scaled - index);
-  const from = points[index];
-  const to = points[index + 1];
-  return {
-    x: lerp(from.x, to.x, local),
-    z: lerp(from.z, to.z, local),
-  };
-}
+
 
 function navigationDropTerrainDelta(x, z, drop) {
-  if (!drop) return 0;
-  const morph = navigationDropBuildT(drop);
-  if (morph <= 0.0001) return 0;
-
-  let total = 0;
-  for (const hole of drop.holes || []) {
-    total -= hole.amp * gaussian(hole.x, hole.z, x, z, hole.spread);
-  }
-
-  total +=
-    navigationDropConfig.releaseHillAmp *
-    gaussian(drop.releaseX, drop.releaseZ, x, z, navigationDropConfig.releaseHillSpread);
-
-  for (const well of drop.pathWells || []) {
-    total -= well.amp * gaussian(well.x, well.z, x, z, well.spread);
-  }
-
-  for (const mountain of drop.mountains || []) {
-    total += mountain.amp * gaussian(mountain.x, mountain.z, x, z, mountain.spread);
-  }
-
-  return total * morph;
+  // A single continuous basin, not a string of hidden guide points or local traps.
+  const distance = Math.hypot(x - drop.targetX, z - drop.targetZ);
+  const basin = -navigationDropConfig.basinDepth * gaussian(drop.targetX, drop.targetZ, x, z, navigationDropConfig.basinSpread);
+  // Preserve the other basins outside the selected catchment.
+  const blend = easeInOutCubic(clamp01((distance - 8) / 3));
+  return lerp(basin, fieldBaseHeightStatic(x, z) - Object.values(anchors).reduce((sum, anchor) =>
+    sum + anchor.depth * mesh.anchorScale * gaussian(anchor.point.x, anchor.point.z, x, z, anchor.spread), 0), blend);
 }
 
-function terrainPerturbationDelta(x, z) {
-  if (!terrainPerturbationConfig.enabled) return 0;
-  const radial = Math.hypot(x, z);
-  const edge01 = clamp01(
-    (radial - terrainPerturbationConfig.boundaryFadeStart) /
-      terrainPerturbationConfig.boundaryFadeWidth
-  );
-  const edgeMask = edge01 * edge01 * (3 - 2 * edge01);
-  const centerGuard = clamp01(1 - radial / terrainPerturbationConfig.protectRadius);
-  let anchorGuard = 0;
-  for (const point of Object.values(anchorPoints)) {
-    const dist = Math.hypot(x - point.x, z - point.z);
-    anchorGuard = Math.max(anchorGuard, clamp01(1 - dist / terrainPerturbationConfig.protectRadius));
-  }
-  const mask = edgeMask * (1 - Math.max(centerGuard, anchorGuard));
-  if (mask <= 0.0001) return 0;
 
-  const t = terrainPerturbationTimeSec;
-  const tau = Math.PI * 2;
-  const waveA = Math.sin(
-    tau *
-      (x * terrainPerturbationConfig.spaceFreqA +
-        z * terrainPerturbationConfig.spaceFreqB +
-        t * terrainPerturbationConfig.timeFreqA)
-  );
-  const waveB = Math.cos(
-    tau *
-      (x * terrainPerturbationConfig.spaceFreqB -
-        z * terrainPerturbationConfig.spaceFreqA -
-        t * terrainPerturbationConfig.timeFreqB)
-  );
-  return terrainPerturbationConfig.amp * mask * (0.72 * waveA + 0.28 * waveB);
-}
 
 function outsideTriangleNoise(x, z) {
   if (isInsideMainTriangle(x, z)) return 0;
@@ -1860,6 +1642,46 @@ function fieldBaseHeightStatic(x, z, centralMultiplier) {
   return terrainBias(x, z) * mesh.terrainScale * multiplier;
 }
 
+function sampleAtmosphereRelief(x, z, relief) {
+  if (!relief) return 0;
+  let height = 0;
+  // Smooth analytic patterns keep height and normals continuous between cells.
+  if (relief.branches) {
+    const trunk = Math.sin(x * 0.38) * 1.6;
+    const fork = 1.6 * (1 + Math.tanh(x * 0.35));
+    const left = z - trunk - fork, right = z - trunk + fork;
+    height += relief.branches * (0.6 - 2.4 *
+      (Math.exp(-left * left * 0.45) + Math.exp(-right * right * 0.45)));
+  }
+  if (relief.terraces) {
+    const level = 1.7 * Math.sin(x * 0.42 + z * 0.16) + 0.5 * Math.sin(z * 0.26);
+    height += relief.terraces * 0.65 * (Math.tanh((level + 0.9) * 2.6) +
+      Math.tanh(level * 2.6) + Math.tanh((level - 0.9) * 2.6));
+  }
+  if (relief.honeycomb) {
+    const u = x * 0.95, v = (x * 0.5 + z * Math.sqrt(3) * 0.5) * 0.95;
+    const lattice = (Math.cos(u) + Math.cos(v) + Math.cos(v - u)) / 3;
+    height += relief.honeycomb * (0.5 - 2.5 * Math.exp((lattice - 1) * 2.8));
+  }
+  if (relief.ripples) {
+    const radius = Math.sqrt(x * x + z * z + 1);
+    height += relief.ripples * 1.8 * Math.cos(radius * 1.1) / (1 + radius * 0.025);
+  }
+  if (relief.dunes) {
+    const phase = z * 0.62 + Math.sin(x * 0.18) * 0.7;
+    height += relief.dunes * (1.7 * Math.sin(phase) + 0.4 * Math.sin(phase * 2));
+  }
+  if (relief.saddles) {
+    height += relief.saddles * 2 * Math.sin(x * 0.5) * Math.sin(z * 0.5);
+  }
+  if (relief.crystals) {
+    const u = Math.sin((x + z) * 0.45), v = Math.sin((x - z) * 0.45);
+    height += relief.crystals * 2.2 * (Math.sqrt(u * u + 0.05) +
+      Math.sqrt(v * v + 0.05) - 1.3);
+  }
+  return height;
+}
+
 function energyField(
   x,
   z,
@@ -1873,13 +1695,10 @@ function energyField(
   let h = Number.isFinite(baseHeight)
     ? baseHeight
     : fieldBaseHeightStatic(x, z, resolvedCentralMultiplier);
-  h += terrainPerturbationDelta(x, z);
-  if (state.phase === 'drop' && state.navigationDrop) {
-    h += navigationDropTerrainDelta(x, z, state.navigationDrop);
-  }
-
-  const channels = routeFieldChannels(x, z, terrainPerturbationTimeSec);
-  const channelAmps = getAtmosphereVisual() || routeMesh;
+  // The current atmosphere drives the same height function for rendering and physics.
+  const channelAmps = terrainAtmosphereAt(x, z) || routeMesh;
+  const channels = routeFieldChannels(x, z, 0, channelAmps);
+  h = h * (channelAmps.baseRelief ?? 1) + sampleAtmosphereRelief(x, z, channelAmps.relief);
   h +=
     channelAmps.rails * channels.rails +
     channelAmps.replication * channels.replication +
@@ -1888,7 +1707,7 @@ function energyField(
     channelAmps.pulse * channels.world;
 
   for (const [key, value] of Object.entries(anchors)) {
-    const selectedForEnergy = state.phase !== 'drop' &&
+    const selectedForEnergy = (state.phase !== 'drop' || state.navigationDrop?.entered) &&
       (state.selectedAnchor === key || state.arrivalRouteId === key);
     const modeBoost = modeAware ? (state.modeWeights[key] || 0) * mesh.baseModeBoost : 0;
     let depthScale = 1 + modeBoost * mesh.modeDepthGain;
@@ -1901,8 +1720,7 @@ function energyField(
     const interactionBoost =
       (selectedForEnergy ? anchorInteraction.selectedDepthGain : 0) +
       (routeMesh.anchorBias[key] || 0) +
-      (routeMesh.focusAnchor === key ? 0.08 : 0) +
-      (state.dwellBias[key] || 0);
+      (routeMesh.focusAnchor === key ? 0.08 : 0);
     const totalDepth =
       value.depth * depthScale * (1 + interactionBoost) * mesh.anchorScale * resolvedCentralMultiplier;
     const selectedSpreadMul = selectedForEnergy ? 2.0 : 1.0;
@@ -1921,12 +1739,14 @@ function energyField(
         gaussian(config.point.x, config.point.z, x, z, config.spread);
     }
   }
+  const drop = state.navigationDrop;
+  if (state.phase === 'drop' && drop && !drop.entered) {
+    h = lerp(h, navigationDropTerrainDelta(x, z, drop), navigationDropBuildT(drop));
+  }
   return h;
 }
 
-function fieldLandscapeCore(x, z, options) {
-  return energyField(x, z, options);
-}
+
 
 function fieldHeightStatic(x, z) {
   return energyField(x, z, { modeAware: true, includePeaks: hasActivePeaks() });
@@ -1944,9 +1764,7 @@ function energyGradient(x, z, overrideEps) {
   };
 }
 
-function staticHeightGradient(x, z, overrideEps) {
-  return energyGradient(x, z, overrideEps);
-}
+
 
 function horizonFade(x, z) {
   const dist = Math.hypot(x, z);
@@ -1956,81 +1774,33 @@ function horizonFade(x, z) {
   return 1 - (dist - inner) / mesh.horizonFade;
 }
 
-function fieldGradient(x, z) {
-  const slope = energyGradient(x, z);
-  let fx = -slope.x;
-  let fz = -slope.z;
 
-  const modeForce = getModeControlForce();
-  fx += modeForce.fx;
-  fz += modeForce.fz;
 
-  if (state.jitterTimer > 0) {
-    const fade = state.jitterTimer;
-    fx += state.jitterDir.x * fade * dynamics.jitterPush;
-    fz += state.jitterDir.z * fade * dynamics.jitterPush;
-    state.jitterTimer = Math.max(0, state.jitterTimer - dynamics.jitterFade);
-  }
-  return { fx, fz };
+function projectionBasis(rotation, pitch, cameraScale, slopeScale) {
+  const elevation = clamp(Math.atan2(slopeScale, worldProjection.yScale) + pitch + 0.18, 0.28, 1.15);
+  return { cos: Math.cos(rotation), sin: Math.sin(rotation), ce: Math.cos(elevation), se: Math.sin(elevation),
+    unit: worldProjection.xScale * cameraScale, distance: 48, near: 1, far: 160 };
 }
 
-function projectScreenTerms(x, z, h, rotation, pitch, cameraScale, slopeScale) {
-  const cx = x * Math.cos(rotation) - z * Math.sin(rotation);
-  const cy = x * Math.sin(rotation) + z * Math.cos(rotation);
-  const cp = Math.cos(pitch);
-  const sp = Math.sin(pitch);
-  const cyTilted = cy * cp - h * sp;
-  const hTilted = h * cp + cy * sp;
-
-  const perspective = 1 / Math.max(1 + 0.06 * cyTilted + 0.05, 0.28);
-  const xTerm = cx * worldProjection.xScale * cameraScale * perspective;
-  const yTerm =
-    -hTilted * worldProjection.yScale * cameraScale +
-    (-cyTilted * slopeScale * cameraScale) * perspective;
-  const depth = 0.5 + cyTilted * 0.012;
-  return { x: xTerm, y: yTerm, scale: perspective, depth };
+function projectScreenTerms(x, z, h, rotation, pitch, cameraScale, slopeScale, basis) {
+  const p = basis || projectionBasis(rotation, pitch, cameraScale, slopeScale);
+  const side = x * p.cos - z * p.sin;
+  const groundDepth = x * p.sin + z * p.cos;
+  const viewDepth = Math.max(p.near, p.distance + groundDepth * p.ce - h * p.se);
+  const scale = p.distance / viewDepth;
+  return { x: side * p.unit * scale, y: -(h * p.ce + groundDepth * p.se) * p.unit * scale,
+    scale, depth: p.far / (p.far - p.near) - p.far * p.near / ((p.far - p.near) * viewDepth) };
 }
 
-function projectMarbleScreenTerms(
-  x,
-  z,
-  h,
-  rotation,
-  pitch,
-  cameraScale,
-  slopeScale,
-  radiusOverride
-) {
-  const contactTerms = projectScreenTerms(x, z, h, rotation, pitch, cameraScale, slopeScale);
-  const cameraScaleRatio = Math.max(0.12, cameraScale / baseWorldProjection.cameraScale);
-
-  let radius = 6.7 * contactTerms.scale * cameraScaleRatio * 3;
-  if (Number.isFinite(radiusOverride)) {
-    radius = radiusOverride;
-  }
-
-  const liftProbe = 0.25;
-  const liftedTerms = projectScreenTerms(
-    x,
-    z,
-    h + liftProbe,
-    rotation,
-    pitch,
-    cameraScale,
-    slopeScale
-  );
-  const liftDx = liftedTerms.x - contactTerms.x;
-  const liftDy = liftedTerms.y - contactTerms.y;
-  const liftLen = Math.hypot(liftDx, liftDy);
-  const radiusCss = radius / Math.max(dpr, 1e-6);
-  const liftScale = liftLen > 1e-6 ? radiusCss / liftLen : 0;
-
-  return {
-    xTerm: contactTerms.x + liftDx * liftScale,
-    yTerm: contactTerms.y + liftDy * liftScale,
-    radius,
-    depth: clamp(liftedTerms.depth - 0.0011, 0.0, 0.995),
-  };
+function projectMarbleScreenTerms(x, z, h, rotation, pitch, cameraScale, slopeScale, radiusOverride) {
+  const slope = energyGradient(x, z, dynamics.normalSampleEps);
+  const normalLength = Math.hypot(slope.x, 1, slope.z);
+  const lift = dynamics.radius / normalLength;
+  const center = projectScreenTerms(x - slope.x * lift, z - slope.z * lift, h + lift,
+    rotation, pitch, cameraScale, slopeScale);
+  return { xTerm: center.x, yTerm: center.y,
+    radius: Number.isFinite(radiusOverride) ? radiusOverride : dynamics.radius * worldProjection.xScale * cameraScale * center.scale * dpr,
+    depth: center.depth };
 }
 
 function centeredOffsetsForMarble(
@@ -2075,7 +1845,7 @@ function toScreen(x, z, h) {
 }
 
 function startRotation(event) {
-  if (state.phase === 'portal' || state.phase === 'drop' || state.isRotating) return;
+  if (state.phase === 'drop' || state.isRotating) return;
   if (event.cancelable) event.preventDefault();
   markUserInteraction();
 
@@ -2116,36 +1886,17 @@ function endRotation(event) {
   }
 }
 
-function easeInCubic(t) {
-  return t * t * t;
-}
+
 
 function getNavigationDropSample(drop) {
-  if (!drop) return null;
-  if (drop.elapsed < navigationDropReleaseDelay()) return null;
-  const raw = navigationDropMotionRaw(drop);
-  const cameraRaw = navigationDropCameraRaw(drop);
-  const liftT = easeOutCubic(clamp01(raw / 0.16));
-  const sinkT = easeInCubic(cameraRaw);
-  return {
-    raw,
-    cameraRaw,
-    sinkT,
-    x: state.x,
-    z: state.z,
-    h:
-      fieldHeightStatic(state.x, state.z) +
-      (1 - liftT) * navigationDropConfig.initialLift -
-      sinkT * 0.82,
-    screenSink: sinkT * navigationDropConfig.screenSinkPx,
-    radiusScale: Math.max(0.12, 1 - sinkT * 0.82),
-    opacity: Math.max(0, 1 - sinkT * 0.9),
-  };
+  if (!drop || (!drop.entered && drop.elapsed < navigationDropReleaseDelay())) return null;
+  const fallTime = drop.capturedAt === null ? 0 : drop.elapsed - drop.capturedAt;
+  return { x: state.x, z: state.z,
+    h: (drop.capturedAt === null ? fieldHeightStatic(state.x, state.z) : drop.captureHeight) - 0.5 * dynamics.gravity * fallTime * fallTime };
 }
 
 function commitNavigationDrop(drop) {
   clearNavigationDropState();
-  state.reasoningTemperature = energyDynamics.minTemperature;
 
   const href = drop.href || '';
   if (href) {
@@ -2184,126 +1935,65 @@ function updateNavigationDrop(dt) {
   const drop = state.navigationDrop;
   if (!drop) return;
   drop.elapsed += dt;
-  if (drop.elapsed < navigationDropReleaseDelay()) return;
-
-  const raw = navigationDropMotionRaw(drop);
-  const cameraRaw = navigationDropCameraRaw(drop);
-  const toTargetX = drop.targetX - state.x;
-  const toTargetZ = drop.targetZ - state.z;
-  const dist = Math.hypot(toTargetX, toTargetZ);
-
-  if (navigationDropMotionElapsed(drop) >= navigationDropConfig.rollDuration) {
-    const pin = clamp01(dt * 12);
-    state.x += toTargetX * pin;
-    state.z += toTargetZ * pin;
-    state.vx *= Math.max(0, 1 - dt * 16);
-    state.vz *= Math.max(0, 1 - dt * 16);
+  if (!drop.entered && drop.elapsed < navigationDropReleaseDelay()) return;
+  const clearance = navigationDropConfig.openingRadius - dynamics.radius;
+  if (drop.capturedAt === null) {
+    stepPhysics(dt);
+    if (Math.hypot(state.x - drop.targetX, state.z - drop.targetZ) <= clearance) {
+      drop.capturedAt = drop.elapsed;
+      drop.captureHeight = fieldHeightStatic(state.x, state.z);
+    }
   } else {
-    const previousX = state.x;
-    const previousZ = state.z;
-    const pathT = Math.pow(raw, 1.45);
-    const guide = navigationDropGuidePoint(drop, pathT);
-    const slope = energyGradient(guide.x, guide.z, dynamics.normalSampleEps);
-    const downhill = normalizeVector(-slope.x, -slope.z);
-    const slip = Math.sin(Math.PI * raw) * 0.18;
-    const nextX = guide.x + downhill.x * slip;
-    const nextZ = guide.z + downhill.z * slip;
-    const follow = clamp01(dt * 22);
-
-    state.x = lerp(state.x, nextX, follow);
-    state.z = lerp(state.z, nextZ, follow);
-    state.vx = (state.x - previousX) / Math.max(dt, 1e-6);
-    state.vz = (state.z - previousZ) / Math.max(dt, 1e-6);
-
-    state.marbleTrail.push({ x: state.x, z: state.z, h: fieldHeightStatic(state.x, state.z) });
-    if (state.marbleTrail.length > 96) state.marbleTrail.shift();
-
-    const nextDist = Math.hypot(drop.targetX - state.x, drop.targetZ - state.z);
-    if (
-      navigationDropMotionElapsed(drop) >= navigationDropConfig.catchDelay &&
-      nextDist <= navigationDropConfig.catchRadius
-    ) {
-      state.x += (drop.targetX - state.x) * 0.08;
-      state.z += (drop.targetZ - state.z) * 0.08;
-      state.vx = 0;
-      state.vz = 0;
+    // Free fall through a cylindrical throat, with inelastic side-wall contact.
+    state.x += state.vx * dt;
+    state.z += state.vz * dt;
+    const dx = state.x - drop.targetX, dz = state.z - drop.targetZ;
+    const distance = Math.hypot(dx, dz);
+    if (distance > clearance) {
+      const nx = dx / distance, nz = dz / distance;
+      state.x = drop.targetX + nx * clearance;
+      state.z = drop.targetZ + nz * clearance;
+      const outward = state.vx * nx + state.vz * nz;
+      if (outward > 0) { state.vx -= 1.15 * outward * nx; state.vz -= 1.15 * outward * nz; }
     }
   }
-
-  if (cameraRaw >= 1 && !drop.completed) {
+  if (navigationDropCameraRaw(drop) >= 1 && !drop.completed) {
     drop.completed = true;
     commitNavigationDrop(drop);
   }
 }
 
 function startNavigationDrop(options = {}) {
-  const routeId =
-    options.routeId ||
-    (options.nodeId && getRouteForNode(options.nodeId)
-      ? getRouteForNode(options.nodeId).id
-      : null);
+  const routeId = options.routeId || (options.nodeId && getRouteForNode(options.nodeId)?.id) || null;
   const nodeId = options.nodeId && getNode(options.nodeId) ? options.nodeId : null;
   const target = getNavigationTargetPoint(routeId, nodeId, options.point);
-  const terrainPlan = buildNavigationDropTerrain(routeId, nodeId, options.href || '', target);
-  const label =
-    options.label ||
-    (nodeId ? getNode(nodeId)?.label : null) ||
-    (routeId ? getRoute(routeId).titleLong : null) ||
-    'destination';
-
-  applyDestinationMode(routeId);
-
-  const routeForDrop = routeId ? getRoute(routeId) : null;
-  if (routeForDrop && routeRuntime.currentId !== routeForDrop.id) {
-    const currentVisual = getRouteVisual();
-    const currentResolvedRoute = currentVisual ? currentVisual.toRoute || currentVisual.route : getCurrentRoute();
-    routeRuntime.fromId = currentResolvedRoute.id;
-    routeRuntime.currentId = routeForDrop.id;
-    routeRuntime.transitionStartMs = performance.now();
-    updateRouteVisual(routeRuntime.transitionStartMs);
+  const plan = buildNavigationDropTerrain(routeId, nodeId, options.href || '', target);
+  const label = options.label || (nodeId ? getNode(nodeId)?.label : getRoute(routeId).titleLong) || 'destination';
+  const entered = Boolean(options.captured);
+  const captureHeight = entered ? fieldHeightStatic(state.x, state.z) : null;
+  if (!entered) {
+    applyDestinationMode(routeId);
+    if (routeId && routeRuntime.currentId !== routeId) {
+      routeRuntime.fromId = routeRuntime.currentId;
+      routeRuntime.currentId = routeId;
+      routeRuntime.transitionStartMs = performance.now();
+      updateRouteVisual(routeRuntime.transitionStartMs);
+    }
+    state.x = plan.release.x; state.z = plan.release.z;
+    state.vx = 0; state.vz = 0;
+    state.selectedAnchor = routeId;
+    state.selectedNodeId = nodeId;
+    state.arrivalRouteId = routeId;
   }
-
   state.phase = 'drop';
-  state.navigationDrop = {
-    routeId,
-    nodeId,
-    href: options.href || '',
-    external: options.href ? isExternalNavigationHref(options.href) : false,
-    label,
-    seed: terrainPlan.seed,
-    releaseX: terrainPlan.release.x,
-    releaseZ: terrainPlan.release.z,
-    targetX: target.x,
-    targetZ: target.z,
-    targetH: 0,
-    holes: terrainPlan.holes,
-    pathWells: terrainPlan.pathWells,
-    mountains: terrainPlan.mountains,
-    elapsed: 0,
-    duration:
-      navigationDropCameraDelay() +
-      navigationDropConfig.cameraDuration,
-    completed: false,
-  };
-  state.navigationDrop.targetH = fieldHeightStatic(target.x, target.z);
-  state.x = terrainPlan.release.x;
-  state.z = terrainPlan.release.z;
-  state.selectedAnchor = routeId || null;
-  state.selectedNodeId = nodeId || null;
-  state.arrivalRouteId = routeId || null;
-  state.portalTarget = null;
-  state.portalSettlePoint = null;
-  state.portalTargetMetrics = null;
-  state.portalFlight = null;
-  state.vx = 0;
-  state.vz = 0;
+  state.navigationDrop = { routeId, nodeId, href: options.href || '', label, seed: plan.seed,
+    releaseX: state.x, releaseZ: state.z, targetX: target.x, targetZ: target.z,
+    elapsed: 0, entered, capturedAt: entered ? 0 : null, captureHeight, completed: false };
   state.marbleTrail = [];
-  state.marbleRenderX = NaN;
-  state.reasoningTemperature = energyDynamics.minTemperature;
-  cancelPortalReveal();
   hideDetailEntry();
-
-  setStatusText(`Opening ${label}.`);
+  if (openDestinationBtn) { openDestinationBtn.hidden = false; openDestinationBtn.textContent = 'Open ' + label + ' now'; }
+  setStatusText('Following the surface to ' + label + '.');
+  if (reducedMotion.matches || state.paused) commitNavigationDrop(state.navigationDrop);
   return true;
 }
 
@@ -2335,129 +2025,15 @@ function navigateToRoute(routeId) {
   });
 }
 
-function getPortalFocusPoint(fallbackPoint) {
-  const arrivalRoute = getRoute(state.arrivalRouteId);
-  const candidate =
-    state.portalSettlePoint ||
-    state.portalTarget ||
-    fallbackPoint ||
-    anchorPoints[arrivalRoute?.id] ||
-    { x: state.x, z: state.z };
 
-  const x = Number.isFinite(candidate.x) ? candidate.x : state.x;
-  const z = Number.isFinite(candidate.z) ? candidate.z : state.z;
-  const h =
-    state.portalTargetMetrics && Number.isFinite(state.portalTargetMetrics.h)
-      ? state.portalTargetMetrics.h
-      : fieldHeightStatic(x, z);
 
-  return { x, z, h };
-}
 
-function beginPortalTravel(key, targetPoint) {
-  const route = getRoute(key);
-  const marker =
-    targetPoint && Number.isFinite(targetPoint.x) && Number.isFinite(targetPoint.z)
-      ? targetPoint
-      : anchorPoints[route?.id] || { x: state.x, z: state.z };
 
-  state.vx = 0;
-  state.vz = 0;
 
-  const targetScale = portalFlightConfig.finalCameraScale;
-  const targetSlopeScale = portalFlightConfig.finalSlopeScale;
-  const targetPitch = portalFlightConfig.finalPitch;
-  const targetRotation = normalizeAngle(Math.atan2(marker.x, marker.z));
-  const focus = getPortalFocusPoint(marker);
-  const finalOffsets = centeredOffsetsForMarble(
-    focus.x,
-    focus.z,
-    focus.h,
-    targetRotation,
-    targetPitch,
-    targetScale,
-    targetSlopeScale,
-    null
-  );
 
-  state.portalFlight = {
-    targetX: marker.x,
-    targetZ: marker.z,
-    targetHeight: focus.h,
-    fromRotation: state.rotation,
-    fromPitch: state.pitch,
-    fromCameraScale: worldProjection.cameraScale,
-    fromSlopeScale: worldProjection.ySlopeScale,
-    fromXOffset: worldProjection.xOffset,
-    fromYOffset: worldProjection.yOffset,
-    finalRotation: targetRotation,
-    finalXOffset: finalOffsets.xOffset,
-    finalYOffset: finalOffsets.yOffset,
-    elapsed: 0,
-  };
-}
 
-function recenterPortalCameraToMarble() {
-  if (state.phase !== 'portal') {
-    return;
-  }
-  const focus = getPortalFocusPoint();
-  const offsets = centeredOffsetsForMarble(
-    focus.x,
-    focus.z,
-    focus.h,
-    state.rotation,
-    state.pitch,
-    worldProjection.cameraScale,
-    worldProjection.ySlopeScale,
-    null
-  );
-  worldProjection.xOffset = offsets.xOffset;
-  worldProjection.yOffset = offsets.yOffset;
-}
 
-function updatePortalFlight(dt) {
-  const flight = state.portalFlight;
-  if (!flight) return;
 
-  flight.elapsed += dt;
-  const t = clamp01(flight.elapsed / portalFlightConfig.duration);
-  const travelEase = easeOutCubic(t);
-
-  state.rotation = lerpAngle(flight.fromRotation, flight.finalRotation, travelEase);
-  state.pitch = lerp(flight.fromPitch, portalFlightConfig.finalPitch, travelEase);
-  worldProjection.cameraScale = lerp(
-    flight.fromCameraScale,
-    portalFlightConfig.finalCameraScale,
-    travelEase
-  );
-  worldProjection.ySlopeScale = lerp(
-    flight.fromSlopeScale,
-    portalFlightConfig.finalSlopeScale,
-    travelEase
-  );
-  worldProjection.xOffset = lerp(flight.fromXOffset, flight.finalXOffset, travelEase);
-  worldProjection.yOffset = lerp(flight.fromYOffset, flight.finalYOffset, travelEase);
-
-  if (t >= 1) {
-    state.portalFlight = null;
-    worldProjection.cameraScale = portalFlightConfig.finalCameraScale;
-    worldProjection.ySlopeScale = portalFlightConfig.finalSlopeScale;
-    state.rotation = flight.finalRotation;
-    state.pitch = portalFlightConfig.finalPitch;
-    recenterPortalCameraToMarble();
-
-    cancelPortalReveal();
-    state.portalRevealTimeout = setTimeout(() => {
-      if (state.phase !== 'portal' || !state.arrivalRouteId) return;
-      showDetailEntry(getRouteDetailEntry(state.arrivalRouteId));
-    }, portalFlightConfig.revealDelayMs);
-  }
-}
-
-function syncArrivalDetailPosition() {
-  // Panel is now CSS-positioned (fixed bottom-right), no JS tracking needed
-}
 
 function engageArrival(key, point) {
   const route = getRoute(key);
@@ -2504,7 +2080,7 @@ function focusNode(nodeId, options = {}) {
     window.D4DARouteShell.navigate(node.routeId, { skipRuntime: true });
   }
 
-  if (routeRuntime.currentId !== node.routeId || state.phase === 'portal') {
+  if (routeRuntime.currentId !== node.routeId) {
     setRoute(node.routeId, {
       instant: Boolean(options.instant),
       preserveNodeId: node.id,
@@ -2530,8 +2106,7 @@ function focusNode(nodeId, options = {}) {
 
   state.pulseRingAnchor = node.id;
   state.pulseRingStartMs = performance.now();
-  primeReasoningSearch('focus');
-  setStatusText(`Reasoning over ${node.label}. Energy basin retargeted.`);
+  setStatusText(`Selected ${node.label}.`);
 }
 
 function focusProduct(anchorKey, actionIndex) {
@@ -2540,58 +2115,80 @@ function focusProduct(anchorKey, actionIndex) {
   focusNode(routeNodes[actionIndex].id);
 }
 
-function getProximityDampBoost(x, z) {
-  let proximityDampBoost = 0;
-  for (const anchor of Object.values(anchors)) {
-    const anchorDist = Math.hypot(x - anchor.point.x, z - anchor.point.z);
-    if (anchorDist < anchor.spread * 2) {
-      proximityDampBoost = Math.max(
-        proximityDampBoost,
-        (1 - anchorDist / (anchor.spread * 2)) * 3.0
-      );
-    }
+
+
+function surfaceAcceleration(x, z, vx, vz) {
+  const slope = energyGradient(x, z, dynamics.normalSampleEps);
+  const speed = Math.hypot(vx, vz);
+  let curvature = 0;
+  if (speed > 1e-7) {
+    const eps = dynamics.normalSampleEps;
+    const dx = eps * vx / speed, dz = eps * vz / speed;
+    curvature = (fieldHeightStatic(x + dx, z + dz) - 2 * fieldHeightStatic(x, z) +
+      fieldHeightStatic(x - dx, z - dz)) * speed * speed / (eps * eps);
   }
-  for (const node of Object.values(worldNodes)) {
-    const nodeDist = Math.hypot(x - node.point.x, z - node.point.z);
-    if (nodeDist < node.spread * 2) {
-      proximityDampBoost = Math.max(
-        proximityDampBoost,
-        (1 - nodeDist / (node.spread * 2)) * 2.2
-      );
-    }
-  }
-  return proximityDampBoost;
+  // Graph metric: horizontal acceleration is not simply -g * slope.
+  const factor = -(dynamics.gravity / (1 + dynamics.rollingInertia) + curvature) /
+    (1 + slope.x * slope.x + slope.z * slope.z);
+  return { x: factor * slope.x, z: factor * slope.z };
+}
+
+function rollOrientation(dx, dz, x, z) {
+  if (state.motionMode !== 'rolling') return;
+  const slope = energyGradient(x, z, dynamics.normalSampleEps);
+  const length = Math.hypot(slope.x, 1, slope.z);
+  const nx = -slope.x / length, ny = 1 / length, nz = -slope.z / length;
+  const dy = slope.x * dx + slope.z * dz;
+  const distance = Math.hypot(dx, dy, dz);
+  if (distance < 1e-10) return;
+  const angle = distance / dynamics.radius;
+  const scale = Math.sin(angle * 0.5) / distance;
+  const ax = (ny * dz - nz * dy) * scale, ay = (nz * dx - nx * dz) * scale, az = (nx * dy - ny * dx) * scale;
+  const aw = Math.cos(angle * 0.5), [qx, qy, qz, qw] = state.orientation;
+  const q = [aw * qx + ax * qw + ay * qz - az * qy, aw * qy - ax * qz + ay * qw + az * qx,
+    aw * qz + ax * qy - ay * qx + az * qw, aw * qw - ax * qx - ay * qy - az * qz];
+  const norm = Math.hypot(...q);
+  state.orientation = q.map(value => value / norm);
 }
 
 function stepPhysics(dt) {
-  const rawForce = fieldGradient(state.x, state.z);
-  const force = clipForce(rawForce, energyDynamics.gradientClip);
-  const proximityDampBoost = getProximityDampBoost(state.x, state.z);
-  const effectiveDamping = dynamics.damping + proximityDampBoost;
-  const momentum = Math.exp(-dt * effectiveDamping);
-  const temperature = updateReasoningTemperature(dt);
-  const localCooling = 1 / (1 + proximityDampBoost * 0.75);
-  const thermalScale =
-    temperature *
-    localCooling *
-    Math.sqrt(Math.max(dt, 1e-6)) *
-    dynamics.forceScale *
-    energyDynamics.thermalKick;
-
-  // Underdamped Langevin-style descent: follow -∇E with momentum and annealed noise.
-  state.vx = state.vx * momentum + force.fx * dt * dynamics.forceScale + randomNormal() * thermalScale;
-  state.vz = state.vz * momentum + force.fz * dt * dynamics.forceScale + randomNormal() * thermalScale;
-
-  const speed = Math.hypot(state.vx, state.vz);
-  if (speed > dynamics.maxSpeed) {
-    const scale = dynamics.maxSpeed / speed;
-    state.vx *= scale;
-    state.vz *= scale;
+  const x = state.x, z = state.z;
+  if (state.motionMode === 'descent') {
+    const slope = energyGradient(x, z, dynamics.normalSampleEps);
+    const norm2 = slope.x * slope.x + slope.z * slope.z;
+    const height = fieldHeightStatic(x, z);
+    let step = dt * dynamics.descentRate / (1 + norm2);
+    state.vx = 0; state.vz = 0;
+    // Armijo backtracking prevents an optimizer step from jumping uphill.
+    for (let attempt = 0; attempt < 14 && norm2 > 1e-12; attempt += 1) {
+      const nx = x - step * slope.x, nz = z - step * slope.z;
+      if (fieldHeightStatic(nx, nz) <= height - 0.0001 * step * norm2) {
+        state.x = nx; state.z = nz;
+        state.vx = (nx - x) / dt; state.vz = (nz - z) / dt;
+        break;
+      }
+      step *= 0.5;
+    }
+  } else {
+    const damping = Math.exp(-dynamics.rollingDrag * dt * 0.5);
+    let vx = state.vx * damping, vz = state.vz * damping;
+    const start = surfaceAcceleration(x, z, vx, vz);
+    vx += start.x * dt * 0.5; vz += start.z * dt * 0.5;
+    state.x += vx * dt; state.z += vz * dt;
+    const end = surfaceAcceleration(state.x, state.z, vx, vz);
+    state.vx = (vx + end.x * dt * 0.5) * damping;
+    state.vz = (vz + end.z * dt * 0.5) * damping;
   }
-
-  state.x += state.vx * dt * dynamics.speedScale;
-  state.z += state.vz * dt * dynamics.speedScale;
-
-  state.marbleTrail.push({ x: state.x, z: state.z, h: fieldHeightStatic(state.x, state.z) });
-  if (state.marbleTrail.length > 120) state.marbleTrail.shift();
+  const dx = state.x - x, dz = state.z - z;
+  rollOrientation(dx, dz, (x + state.x) * 0.5, (z + state.z) * 0.5);
+  const last = state.marbleTrail.at(-1);
+  if (!last || Math.hypot(state.x - last.x, state.z - last.z) > 0.025) {
+    state.marbleTrail.push({ x: state.x, z: state.z, h: fieldHeightStatic(state.x, state.z) });
+    if (state.marbleTrail.length > 120) state.marbleTrail.shift();
+  }
+  if (state.phase === 'field') {
+    const opening = Object.values(anchors).find(anchor => Math.hypot(state.x - anchor.point.x, state.z - anchor.point.z)
+      <= navigationDropConfig.openingRadius - dynamics.radius);
+    if (opening) startNavigationDrop({ routeId: opening.id, captured: true });
+  }
 }

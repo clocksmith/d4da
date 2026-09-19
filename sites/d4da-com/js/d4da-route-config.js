@@ -117,10 +117,10 @@
       colorwayLabel: 'Editorial slate',
       defaultNodeId: 'research-blog',
       nodes: Object.freeze([
-        node('research-blog', '256.one / Blog', {
+        node('research-blog', 'Blog', {
           deck: 'Canonical archive of essays and public research.',
           destinations: Object.freeze([
-            destination('Archive', '256.one / Blog', 'https://256.one/blog/', {
+            destination('Archive', 'Blog', 'https://256.one/blog/', {
               note: 'Canonical archive of essays and public research.',
             }),
           ]),
@@ -133,7 +133,7 @@
             }),
           ]),
         }),
-        node('research-gpu-bounds', 'GPU Bounds Elision', {
+        node('research-gpu-bounds', 'GPU Bounds', {
           deck: 'Lean proofs made operational inside a Zig WebGPU implementation.',
           destinations: Object.freeze([
             destination('Essay', 'Zero-cost GPU bounds elision with Lean 4 and Zig', 'https://256.one/zero-cost-gpu-bounds-elision.html', {
@@ -146,6 +146,14 @@
           destinations: Object.freeze([
             destination('Receipt', 'CSL', '/c/', {
               note: 'Selected-logit splice receipt with browser and hardware evidence.',
+            }),
+          ]),
+        }),
+        node('research-m3t4', 'm3t4.ai', {
+          deck: 'Instance of verified WebGPU compute through arena receipts.',
+          destinations: Object.freeze([
+            destination('Instance', 'm3t4.ai', 'https://m3t4.ai', {
+              note: 'Receipt-backed WebGPU compute through arena workloads.',
             }),
           ]),
         }),
@@ -303,14 +311,6 @@
             }),
           ]),
         }),
-        node('infra-m3t4', 'm3t4.ai', {
-          deck: 'Instance of verified WebGPU compute through arena receipts.',
-          destinations: Object.freeze([
-            destination('Instance', 'm3t4.ai', 'https://m3t4.ai', {
-              note: 'Receipt-backed WebGPU compute through arena workloads.',
-            }),
-          ]),
-        }),
       ]),
       theme: Object.freeze({
         background: '#06070b',
@@ -394,125 +394,75 @@
     return ROUTE_ORDER.some((routeId) => ROUTES[routeId].path === normalized);
   }
 
-  const ATMOSPHERES = Object.freeze([
-    Object.freeze({
+  const ATMOSPHERE_PALETTE_SIZE = 6;
+  const RELIEF_ZERO = Object.freeze({
+    branches: 0, terraces: 0, honeycomb: 0, ripples: 0, dunes: 0, saddles: 0, crystals: 0,
+  });
+  const NEUTRAL_ATMOSPHERE = Object.freeze({
       tagline: '',
       tint: rgb(0.78, 0.82, 0.94),
       tintStrength: 0.12,
-      palette: [],
+      palette: Object.freeze([rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94)]),
       paletteStrength: 0.0,
       rails: 0.0, replication: 0.0, strata: 0.0, shafts: 0.0, pulse: 0.18,
       flowFreq: 0.62, ringFreq: 1.95, railFreq: 1.45, layerFreq: 1.18, pulseSpeed: 0.42,
-    }),
-    Object.freeze({
-      tagline: 'Design 4 Decentralized Agents',
-      tint: rgb(0.14, 0.88, 0.44),
-      tintStrength: 0.32,
-      palette: [rgb(0.08, 0.94, 0.36), rgb(0.22, 0.68, 0.92), rgb(0.42, 0.18, 0.84), rgb(0.06, 0.82, 0.62)],
-      paletteStrength: 0.22,
-      rails: 0.05, replication: 1.4, strata: 0.1, shafts: 0.0, pulse: 0.3,
-      flowFreq: 0.78, ringFreq: 2.4, railFreq: 1.62, layerFreq: 1.44, pulseSpeed: 0.56,
-    }),
-    Object.freeze({
-      tagline: 'Deploy 4 Deterministic Architectures',
-      tint: rgb(0.92, 0.12, 0.14),
-      tintStrength: 0.36,
-      palette: [rgb(0.96, 0.08, 0.08), rgb(0.94, 0.38, 0.04), rgb(0.72, 0.04, 0.28)],
-      paletteStrength: 0.18,
-      rails: 1.8, replication: 0.0, strata: 0.0, shafts: 0.25, pulse: 0.2,
-      flowFreq: 0.54, ringFreq: 1.8, railFreq: 1.96, layerFreq: 0.92, pulseSpeed: 0.62,
-    }),
-    Object.freeze({
-      tagline: 'Distill 4 Distributed Autonomy',
-      tint: rgb(0.48, 0.1, 0.9),
-      tintStrength: 0.34,
-      palette: [rgb(0.64, 0.04, 0.96), rgb(0.22, 0.08, 0.92), rgb(0.86, 0.22, 0.6), rgb(0.38, 0.14, 0.98), rgb(0.7, 0.32, 0.84)],
-      paletteStrength: 0.24,
-      rails: 0.1, replication: 0.12, strata: 0.0, shafts: 1.8, pulse: 0.15,
-      flowFreq: 0.86, ringFreq: 2.65, railFreq: 2.28, layerFreq: 1.56, pulseSpeed: 0.48,
-    }),
-    Object.freeze({
-      tagline: 'Derive 4 Differentiable Abstractions',
-      tint: rgb(0.08, 0.78, 0.82),
-      tintStrength: 0.30,
-      palette: [rgb(0.04, 0.88, 0.84), rgb(0.16, 0.48, 0.92), rgb(0.1, 0.9, 0.58)],
-      paletteStrength: 0.20,
-      rails: 0.0, replication: 0.08, strata: 1.6, shafts: 0.0, pulse: 0.22,
-      flowFreq: 0.74, ringFreq: 2.18, railFreq: 1.68, layerFreq: 1.52, pulseSpeed: 0.46,
-    }),
-    Object.freeze({
-      tagline: 'Data 4 Durable Attestation',
-      tint: rgb(0.92, 0.66, 0.08),
-      tintStrength: 0.32,
-      palette: [rgb(0.96, 0.72, 0.04), rgb(0.88, 0.46, 0.08), rgb(0.72, 0.36, 0.12)],
-      paletteStrength: 0.16,
-      rails: 0.0, replication: 0.9, strata: 1.2, shafts: 0.0, pulse: 0.18,
-      flowFreq: 0.66, ringFreq: 2.08, railFreq: 1.52, layerFreq: 1.36, pulseSpeed: 0.34,
-    }),
-    Object.freeze({
-      tagline: 'Decode 4 Deep Alignment',
-      tint: rgb(0.86, 0.14, 0.52),
-      tintStrength: 0.34,
-      palette: [rgb(0.94, 0.08, 0.42), rgb(0.1, 0.82, 0.92), rgb(0.96, 0.58, 0.06), rgb(0.36, 0.14, 0.96), rgb(0.06, 0.92, 0.48), rgb(0.98, 0.26, 0.72)],
-      paletteStrength: 0.28,
-      rails: 0.8, replication: 0.8, strata: 0.6, shafts: 0.6, pulse: 0.9,
-      flowFreq: 0.72, ringFreq: 2.12, railFreq: 1.78, layerFreq: 1.28, pulseSpeed: 0.58,
-    }),
-    Object.freeze({
-      tagline: 'Direct 4 Dynamic Agency',
-      tint: rgb(0.52, 0.92, 0.12),
-      tintStrength: 0.28,
-      palette: [rgb(0.46, 0.96, 0.08), rgb(0.22, 0.82, 0.32), rgb(0.64, 0.88, 0.16), rgb(0.34, 0.94, 0.52)],
-      paletteStrength: 0.20,
-      rails: 0.0, replication: 1.2, strata: 0.0, shafts: 0.0, pulse: 1.4,
-      flowFreq: 0.56, ringFreq: 1.86, railFreq: 1.42, layerFreq: 1.08, pulseSpeed: 0.68,
-    }),
-    Object.freeze({
-      tagline: 'Discover 4 Decoupled Authority',
-      tint: rgb(0.6, 0.28, 0.82),
-      tintStrength: 0.30,
-      palette: [rgb(0.68, 0.22, 0.88), rgb(0.46, 0.36, 0.94), rgb(0.82, 0.42, 0.7), rgb(0.52, 0.18, 0.96)],
-      paletteStrength: 0.20,
-      rails: 0.0, replication: 0.0, strata: 1.2, shafts: 1.2, pulse: 0.12,
-      flowFreq: 0.76, ringFreq: 2.38, railFreq: 1.72, layerFreq: 1.48, pulseSpeed: 0.46,
-    }),
-    Object.freeze({
-      tagline: 'Define 4 Dependable Assurance',
-      tint: rgb(0.94, 0.86, 0.64),
-      tintStrength: 0.26,
-      palette: [rgb(0.96, 0.88, 0.68), rgb(0.88, 0.74, 0.54)],
-      paletteStrength: 0.12,
-      rails: 0.0, replication: 0.0, strata: 1.6, shafts: 0.0, pulse: 0.1,
-      flowFreq: 0.52, ringFreq: 1.98, railFreq: 1.56, layerFreq: 1.32, pulseSpeed: 0.32,
-    }),
-    Object.freeze({
-      tagline: 'Descent 4 Dimensional Arrivals',
-      tint: rgb(0.04, 0.26, 0.92),
-      tintStrength: 0.36,
-      palette: [rgb(0.02, 0.38, 0.96), rgb(0.06, 0.12, 0.82), rgb(0.22, 0.46, 0.94), rgb(0.04, 0.2, 0.7), rgb(0.14, 0.56, 0.98)],
-      paletteStrength: 0.22,
-      rails: 1.4, replication: 0.0, strata: 0.0, shafts: 0.0, pulse: 1.6,
-      flowFreq: 0.58, ringFreq: 2.32, railFreq: 2.44, layerFreq: 1.02, pulseSpeed: 0.42,
-    }),
-    Object.freeze({
-      tagline: 'D4DA 4 D4DA Always',
-      tint: rgb(0.92, 0.94, 0.98),
-      tintStrength: 0.22,
-      palette: [rgb(0.96, 0.96, 0.98), rgb(0.66, 0.72, 0.96), rgb(0.88, 0.84, 0.96)],
-      paletteStrength: 0.24,
-      rails: 0.4, replication: 0.4, strata: 0.4, shafts: 0.4, pulse: 0.4,
-      flowFreq: 0.82, ringFreq: 2.52, railFreq: 1.88, layerFreq: 1.42, pulseSpeed: 0.44,
-    }),
-    Object.freeze({
-      tagline: 'Dream 4 Dream Again',
-      tint: rgb(0.74, 0.22, 0.54),
-      tintStrength: 0.32,
-      palette: [rgb(0.82, 0.28, 0.64), rgb(0.52, 0.12, 0.84), rgb(0.94, 0.42, 0.5), rgb(0.68, 0.18, 0.72)],
-      paletteStrength: 0.24,
-      rails: 0.0, replication: 1.8, strata: 0.08, shafts: 0.0, pulse: 0.3,
-      flowFreq: 0.48, ringFreq: 1.72, railFreq: 1.34, layerFreq: 1.62, pulseSpeed: 0.58,
-    }),
+      name: 'Neutral',
+      baseRelief: 1,
+      relief: RELIEF_ZERO,
+  });
+
+  function atmospherePreset(name, tagline, tint, palette, relief) {
+    return Object.freeze({
+      ...NEUTRAL_ATMOSPHERE,
+      name, tagline, tint,
+      tintStrength: 0.68,
+      palette: Object.freeze(palette),
+      paletteStrength: 0.75,
+      pulse: 0,
+      baseRelief: 0.18,
+      relief: Object.freeze({ ...RELIEF_ZERO, ...relief }),
+    });
+  }
+
+  const ATMOSPHERES = Object.freeze([
+    NEUTRAL_ATMOSPHERE,
+    atmospherePreset('Branches', 'Design 4 Decentralized Agents', rgb(0.1, 0.72, 0.38), [
+      rgb(0.08, 0.25, 0.16), rgb(0.1, 0.48, 0.25), rgb(0.16, 0.78, 0.4),
+      rgb(0.54, 0.92, 0.65), rgb(0.19, 0.66, 0.44), rgb(0.08, 0.39, 0.27),
+    ], { branches: 1 }),
+    atmospherePreset('Terraces', 'Deploy 4 Deterministic Architectures', rgb(0.94, 0.32, 0.12), [
+      rgb(0.35, 0.1, 0.05), rgb(0.64, 0.19, 0.08), rgb(0.93, 0.38, 0.14),
+      rgb(1, 0.7, 0.43), rgb(0.81, 0.38, 0.22), rgb(0.49, 0.17, 0.1),
+    ], { terraces: 1 }),
+    atmospherePreset('Honeycomb', 'Data 4 Direct Analysis', rgb(0.08, 0.79, 0.87), [
+      rgb(0.05, 0.3, 0.37), rgb(0.06, 0.59, 0.68), rgb(0.19, 0.85, 0.9),
+      rgb(0.77, 0.98, 1), rgb(0.3, 0.74, 0.84), rgb(0.1, 0.44, 0.57),
+    ], { honeycomb: 1 }),
+    atmospherePreset('Ripples', 'Descent 4 Dimensional Arrivals', rgb(0.12, 0.29, 0.96), [
+      rgb(0.05, 0.1, 0.36), rgb(0.08, 0.2, 0.67), rgb(0.18, 0.39, 0.98),
+      rgb(0.55, 0.7, 1), rgb(0.25, 0.4, 0.81), rgb(0.09, 0.19, 0.49),
+    ], { ripples: 1 }),
+    atmospherePreset('Dunes', 'Define 4 Dependable Assurance', rgb(0.96, 0.86, 0.66), [
+      rgb(0.44, 0.36, 0.22), rgb(0.67, 0.56, 0.36), rgb(0.87, 0.77, 0.55),
+      rgb(1, 0.96, 0.81), rgb(0.88, 0.82, 0.66), rgb(0.65, 0.56, 0.4),
+    ], { dunes: 1 }),
+    atmospherePreset('Saddles', 'Decode 4 Deep Alignment', rgb(0.91, 0.13, 0.57), [
+      rgb(0.35, 0.06, 0.21), rgb(0.64, 0.09, 0.39), rgb(0.95, 0.22, 0.64),
+      rgb(1, 0.68, 0.87), rgb(0.79, 0.35, 0.6), rgb(0.49, 0.12, 0.32),
+    ], { saddles: 1 }),
+    atmospherePreset('Crystals', 'D4DA 4 D4DA Always', rgb(0.8, 0.8, 0.8), [
+      rgb(0.12, 0.12, 0.12), rgb(0.3, 0.3, 0.3), rgb(0.64, 0.64, 0.64),
+      rgb(0.98, 0.98, 0.98), rgb(0.73, 0.73, 0.73), rgb(0.38, 0.38, 0.38),
+    ], { crystals: 1 }),
   ]);
+
+  for (const preset of ATMOSPHERES) {
+    if (preset.palette.length !== ATMOSPHERE_PALETTE_SIZE ||
+        preset.palette.some(color => !Array.isArray(color) || color.length !== 3 ||
+          color.some(channel => !Number.isFinite(channel) || channel < 0 || channel > 1))) {
+      throw new Error('Each atmosphere requires six complete RGB colors with channels between 0 and 1.');
+    }
+  }
 
   global.D4DARouteConfig = {
     routeOrder: ROUTE_ORDER,
@@ -520,6 +470,7 @@
     worldNodeOrder: WORLD_NODE_ORDER,
     worldNodes: WORLD_NODES,
     atmospheres: ATMOSPHERES,
+    atmosphereTiming: Object.freeze({ cycleMs: 4000, transitionMs: 500 }),
     getRoute,
     getNode,
     getNodesForRoute,

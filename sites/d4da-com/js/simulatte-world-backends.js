@@ -1,13 +1,13 @@
 import * as THREE from '../vendor/three/three.webgpu.js';
 
 const { Fn, If, Discard, attribute, varying, uniform, texture, float, vec2, vec3, vec4,
-  abs, clamp, dot, exp, floor, fract, max, mix, normalize, pow, reflect, sin, smoothstep, sqrt } = THREE.TSL;
+  abs, clamp, cross, dot, exp, floor, fract, fwidth, max, min, mix, normalize, pow, reflect, sin, smoothstep, sqrt } = THREE.TSL;
 
 // The only scene/rendering contract. Vertices are Float32 values:
-// [clipX, clipY, depth01, height, slope, fade, fieldX, fieldZ].
+// [clipX, clipY, depth01, height, slope, fade, fieldX, fieldZ, nx, ny, nz].
 // Sprite centers/radii use device pixels; all depths are in [0, 1].
 // The existing camera projects the scene once; Three maps depth to each API.
-const MESH_VERTEX_STRIDE = 8;
+const MESH_VERTEX_STRIDE = 11;
 const PALETTE_SIZE = 64;
 const LABELS = Object.freeze({ auto: 'Auto', webgpu: 'WebGPU', webgl: 'WebGL2', fallback: 'Canvas2D' });
 
@@ -36,15 +36,17 @@ function createTerrainMaterial(u, palette) {
   const slopeValue = varying(attribute('terrainSlope', 'float'));
   const fadeValue = varying(attribute('terrainFade', 'float'));
   const field = varying(attribute('fieldPosition', 'vec2'));
+  const surfaceNormal = varying(attribute('terrainNormal', 'vec3'));
   const position = attribute('position', 'vec3');
   const fragment = Fn(() => {
     const fade = clamp(fadeValue, 0, 1);
+    const d0 = field.sub(u.hole0), d1 = field.sub(u.hole1), d2 = field.sub(u.hole2);
+    const openingDistance = sqrt(min(dot(d0, d0), min(dot(d1, d1), dot(d2, d2))));
+    If(openingDistance.lessThan(u.holeRadius), () => { Discard(); });
     const depth = clamp(height.sub(u.heightMin).div(max(u.heightMax.sub(u.heightMin), 0.0001)), 0, 1);
     const slope = clamp(slopeValue.mul(0.65), 0, 1);
-    const broad = smoothstep(0, 0.82, depth);
-    const peakLift = smoothstep(0.82, 1, depth).mul(0.1);
-    const slopeAttenuation = slope.mul(0.08).mul(float(1).sub(smoothstep(0.9, 1, depth)));
-    const tone = clamp(mix(0.1, 0.9, broad).add(peakLift).sub(slopeAttenuation), 0.1, 1);
+    const illumination = clamp(dot(normalize(surfaceNormal), normalize(vec3(-0.45, 0.82, -0.35))), 0, 1);
+    const tone = mix(0.12, 0.78, smoothstep(0, 1, depth)).mul(illumination.mul(0.7).add(0.3));
     const tinted = mix(vec3(tone), u.tint.mul(tone), u.tintStrength).toVar();
     const paletteMask = u.paletteStrength.mul(smoothstep(0.18, 0.9, depth)).mul(float(1).sub(slope.mul(0.28)));
     If(u.paletteCount.greaterThan(0.5).and(paletteMask.greaterThan(0.001)), () => {
@@ -65,8 +67,9 @@ function createTerrainMaterial(u, palette) {
     const delta = field.sub(u.glowCenter);
     const glow = exp(dot(delta, delta).div(-8)).mul(u.glowStrength)
       .mul(sin(u.time.mul(2.8)).mul(0.4).add(0.6));
-    const color = tinted.add(vec3(0.12, 0.14, 0.22).mul(glow));
-    const alpha = clamp(mix(1.44, 0.48, depth.mul(depth)), 0, 1).mul(u.tileAlpha).mul(fade);
+    const lip = float(1).sub(smoothstep(u.holeRadius, u.holeRadius.add(0.09), openingDistance));
+    const color = tinted.add(vec3(0.12, 0.14, 0.22).mul(glow)).add(vec3(0.2).mul(lip));
+    const alpha = u.tileAlpha.mul(fade);
     return vec4(color, alpha);
   })();
   return configureMaterial(new THREE.MeshBasicNodeMaterial(), vec3(position.xy, position.z.negate()), fragment, true);
@@ -75,9 +78,14 @@ function createTerrainMaterial(u, palette) {
 function createLineMaterial(u) {
   const position = attribute('position', 'vec3');
   const fade = varying(attribute('terrainFade', 'float'));
+  const field = varying(attribute('fieldPosition', 'vec2'));
+  const fragment = Fn(() => {
+    const a = field.sub(u.hole0), b = field.sub(u.hole1), c = field.sub(u.hole2);
+    If(min(dot(a, a), min(dot(b, b), dot(c, c))).lessThan(u.holeRadius.mul(u.holeRadius)), () => { Discard(); });
+    return vec4(u.lineTint, u.lineAlpha.mul(clamp(fade, 0, 1)));
+  })();
   return configureMaterial(new THREE.LineBasicNodeMaterial(),
-    vec3(position.xy, position.z.negate()),
-    vec4(u.lineTint, u.lineAlpha.mul(clamp(fade, 0, 1))), false);
+    vec3(position.xy, position.z.sub(0.000004).negate()), fragment, false);
 }
 
 function createSpriteMaterial(viewport, shadow) {
@@ -85,6 +93,10 @@ function createSpriteMaterial(viewport, shadow) {
     center: uniform(new THREE.Vector2()),
     radius: uniform(new THREE.Vector2(1, 1)),
     slope: uniform(new THREE.Vector2()),
+    orientation: uniform(new THREE.Vector4(0, 0, 0, 1)),
+    cameraRight: uniform(new THREE.Vector3(1, 0, 0)),
+    cameraUp: uniform(new THREE.Vector3(0, 1, 0)),
+    cameraOut: uniform(new THREE.Vector3(0, 0, 1)),
     depth: uniform(0.5),
     opacity: uniform(1),
   };
@@ -105,12 +117,38 @@ function createSpriteMaterial(viewport, shadow) {
     const coverage = float(1).sub(smoothstep(float(1).sub(edge), float(1).add(edge), r2));
     If(coverage.lessThanEqual(0), () => { Discard(); });
     const normal = normalize(vec3(corner.x, corner.y.negate(), sqrt(max(float(1).sub(r2), 0))));
-    const light = normalize(vec3(u.slope.x.mul(-0.18).sub(0.34), u.slope.y.mul(0.12).add(0.46), 0.88));
+    const worldLight = normalize(vec3(-0.45, 0.82, -0.35));
+    const light = vec3(dot(worldLight, u.cameraRight), dot(worldLight, u.cameraUp), dot(worldLight, u.cameraOut));
+    const worldNormal = u.cameraRight.mul(normal.x).add(u.cameraUp.mul(normal.y)).add(u.cameraOut.mul(normal.z));
+    const q = u.orientation.xyz.negate();
+    const localNormal = worldNormal.add(cross(q, cross(q, worldNormal).add(worldNormal.mul(u.orientation.w))).mul(2));
+    // Embedded metallic flakes stay attached to the rotating ball, not the screen.
+    const grain = localNormal.mul(14);
+    const cell = floor(grain);
+    const seed = vec3(
+      fract(sin(dot(cell, vec3(127.1, 311.7, 74.7))).mul(43758.5453)),
+      fract(sin(dot(cell, vec3(269.5, 183.3, 246.1))).mul(43758.5453)),
+      fract(sin(dot(cell, vec3(113.5, 271.9, 124.6))).mul(43758.5453))
+    );
+    const offset = fract(grain).sub(seed.mul(0.5).add(0.25));
+    const footprint = max(fwidth(grain.x), max(fwidth(grain.y), fwidth(grain.z)));
+    const detail = float(1).sub(smoothstep(0.8, 2.5, footprint));
+    const fleck = float(1).sub(smoothstep(0.035, 0.16, dot(offset, offset)))
+      .mul(smoothstep(0.12, 0.4, seed.x)).mul(detail);
+    const flakeNormal = normalize(localNormal.add(seed.sub(0.5).mul(0.9)));
+    const rotation = u.orientation.xyz;
+    const worldFlake = flakeNormal.add(cross(rotation,
+      cross(rotation, flakeNormal).add(flakeNormal.mul(u.orientation.w))).mul(2));
+    const halfLight = normalize(worldLight.add(u.cameraOut));
+    const sparkle = pow(max(dot(worldFlake, halfLight), 0), 48).mul(fleck);
     const diffuse = clamp(dot(normal, light), 0, 1);
-    const rim = pow(float(1).sub(clamp(normal.z, 0, 1)), 2);
-    const specular = pow(max(dot(reflect(light.negate(), normal), vec3(0, 0, 1)), 0), 24);
-    const base = mix(vec3(0.07, 0.075, 0.09), vec3(0.24, 0.26, 0.3), diffuse);
-    return vec4(base.add(vec3(specular.mul(0.62))).add(vec3(rim.mul(0.04))), u.opacity.mul(coverage));
+    const rim = pow(float(1).sub(clamp(normal.z, 0, 1)), 3);
+    const specular = pow(max(dot(reflect(light.negate(), normal), vec3(0, 0, 1)), 0), 64);
+    const resin = mix(vec3(0.003), vec3(0.026), diffuse);
+    const metallic = mix(vec3(0.65), vec3(1), seed.z);
+    const base = mix(resin, metallic.mul(diffuse.mul(0.5).add(0.5)), fleck.mul(0.92));
+    return vec4(base.add(vec3(sparkle.mul(2.4).add(specular.mul(0.95))))
+      .add(vec3(rim.mul(0.08))), u.opacity.mul(coverage));
   })();
   return {
     uniforms: u,
@@ -164,6 +202,7 @@ class ThreeSceneRenderer {
       heightMin: uniform(0), heightMax: uniform(1), tileAlpha: uniform(1), lineAlpha: uniform(1),
       tintStrength: uniform(0), paletteStrength: uniform(0), paletteCount: uniform(0),
       glowStrength: uniform(0), time: uniform(0), tint: uniform(new THREE.Vector3()),
+      hole0: uniform(new THREE.Vector2()), hole1: uniform(new THREE.Vector2()), hole2: uniform(new THREE.Vector2()), holeRadius: uniform(0.54),
       lineTint: uniform(new THREE.Vector3()), glowCenter: uniform(new THREE.Vector2()),
     };
     this.paletteBytes = new Uint8Array(PALETTE_SIZE * 4);
@@ -181,6 +220,7 @@ class ThreeSceneRenderer {
       terrainSlope: new THREE.InterleavedBufferAttribute(this.vertices, 1, 4),
       terrainFade: new THREE.InterleavedBufferAttribute(this.vertices, 1, 5),
       fieldPosition: new THREE.InterleavedBufferAttribute(this.vertices, 2, 6),
+      terrainNormal: new THREE.InterleavedBufferAttribute(this.vertices, 3, 8),
     };
     const terrainGeometry = this.own(new THREE.BufferGeometry());
     const lineGeometry = this.own(new THREE.BufferGeometry());
@@ -232,6 +272,10 @@ class ThreeSceneRenderer {
     target.slope.value.set(sprite.slopeX, sprite.slopeZ);
     target.depth.value = depth;
     target.opacity.value = sprite.opacity;
+    target.orientation.value.fromArray(sprite.orientation);
+    target.cameraRight.value.fromArray(sprite.cameraRight);
+    target.cameraUp.value.fromArray(sprite.cameraUp);
+    target.cameraOut.value.fromArray(sprite.cameraOut);
   }
 
   draw(frame) {
@@ -242,20 +286,28 @@ class ThreeSceneRenderer {
     for (const key of ['heightMin', 'heightMax', 'tileAlpha', 'lineAlpha', 'tintStrength', 'paletteStrength', 'glowStrength']) {
       this.uniforms[key].value = mesh[key];
     }
+    for (let i = 0; i < 3; i += 1) {
+      const hole = mesh.holes[i];
+      this.uniforms['hole' + i].value.set(hole?.x ?? 10000, hole?.z ?? 10000);
+    }
+    this.uniforms.holeRadius.value = mesh.holeRadius;
     this.uniforms.paletteCount.value = Math.min(PALETTE_SIZE, Math.max(0, mesh.paletteCount));
     this.uniforms.time.value = mesh.timeSec;
     this.uniforms.tint.value.fromArray(mesh.tint);
     this.uniforms.lineTint.value.fromArray(mesh.lineTint);
     this.uniforms.glowCenter.value.fromArray(mesh.glowCenter);
+    let paletteChanged = false;
     for (let i = 0; i < this.paletteBytes.length; i += 1) {
-      this.paletteBytes[i] = Math.round(Math.max(0, Math.min(1, mesh.paletteColors[i] || 0)) * 255);
+      const value = Math.round(Math.max(0, Math.min(1, mesh.paletteColors[i] || 0)) * 255);
+      if (this.paletteBytes[i] !== value) { this.paletteBytes[i] = value; paletteChanged = true; }
     }
-    this.palette.needsUpdate = true;
+    if (paletteChanged) this.palette.needsUpdate = true;
     this.shadowMesh.visible = this.marbleMesh.visible = Boolean(frame.marble);
     if (frame.marble) {
       const sprite = frame.marble;
       this.updateSprite(this.shadow.uniforms, sprite.shadowCenterX, sprite.shadowCenterY,
         sprite.shadowRadiusX, sprite.shadowRadiusY, sprite.shadowDepth, sprite);
+      this.shadow.uniforms.opacity.value = sprite.shadowOpacity;
       this.updateSprite(this.marble.uniforms, sprite.centerX, sprite.centerY,
         sprite.radius, sprite.radius, sprite.depth, sprite);
     }
