@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:d5eddde3273050553a9b2877c4297d249b7c4c92c35b8d04bd41307287a9ab1a';
-export const CACHE_NAME = 'doppler-world-shell-d5eddde327305055';
+export const SHELL_MANIFEST_DIGEST = 'sha256:f59a50357e00553f596a5308f1a6bb06f01f17c727bd17b4334b108dfa6e85c9';
+export const CACHE_NAME = 'doppler-world-shell-f59a50357e00553f';
 export const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/pwa/icon-192.png",
   "/doppler/demo/assets/pwa/icon-512.png",
@@ -11,6 +11,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/demo/boot.js",
   "/doppler/demo/conversation.js",
   "/doppler/demo/core.js",
+  "/doppler/demo/data/sample-inspection.js",
   "/doppler/demo/demo.js",
   "/doppler/demo/examples.json",
   "/doppler/demo/favicon.svg",
@@ -32,6 +33,8 @@ export const APP_SHELL = Object.freeze([
   "/doppler/demo/ui/precision-replay/index.js",
   "/doppler/demo/ui/state.js",
   "/doppler/demo/ui/styles/app.css",
+  "/doppler/demo/ui/token-inspector/index.js",
+  "/doppler/demo/ui/token-inspector/styles.css",
   "/doppler/demo/ui/word-quality/styles.css",
   "/doppler/demo/ui/xray/index.js",
   "/doppler/demo/ui/xray/styles.css",
