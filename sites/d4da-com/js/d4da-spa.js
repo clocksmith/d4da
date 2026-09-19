@@ -5,6 +5,16 @@
   }
 
   const doc = document;
+  const brandModule = import('./d4da-brand.js?v=prism-20260919b');
+  let aboutViewPromise = null;
+  let navigationRequest = 0;
+  let activeViewTransition = null;
+  let routeFeedback = [];
+  const reducedRouteMotion = global.matchMedia('(prefers-reduced-motion: reduce)');
+  const aboutScrim = doc.createElement('div');
+  aboutScrim.id = 'about-scrim';
+  aboutScrim.setAttribute('aria-hidden', 'true');
+  doc.body.appendChild(aboutScrim);
   const shell = {
     tree: doc.getElementById('hero-tree'),
     fallback: doc.getElementById('shell-fallback'),
@@ -15,7 +25,10 @@
 
   const state = {
     currentRouteId: config.getRouteIdFromPath(global.location.pathname),
+    worldRouteId: config.getRouteIdFromPath(global.location.pathname) === 'about'
+      ? 'home' : config.getRouteIdFromPath(global.location.pathname),
     activeNodeId: null,
+    landedBasinId: null,
     heroTransitionTimer: null,
     lastHeroTransitionMs: 0,
   };
@@ -26,11 +39,6 @@
   global.D4DARouteState = state;
 
   var typewriterEl = null;
-
-  var aRotation = { angle: 0, spinning: false, el: null, raf: null };
-  var A_SPIN_SPEED = 360; // degrees per second
-
-  var fourSupState = { left: false }; // alternates exponent position each hover
 
   function clampNumber(value, min, max) {
     if (value < min) return min;
@@ -186,47 +194,6 @@
     return r;
   }
 
-  function tickARotation(now) {
-    if (!aRotation.el) return;
-    if (!aRotation._lastTime) aRotation._lastTime = now;
-    var dt = (now - aRotation._lastTime) / 1000;
-    aRotation._lastTime = now;
-
-    if (aRotation.spinning) {
-      aRotation.angle += A_SPIN_SPEED * dt;
-    } else {
-      // Rotate back toward 0 (nearest full turn or 0)
-      var target = Math.round(aRotation.angle / 360) * 360;
-      if (target === aRotation.angle) target = 0;
-      // Find shortest path to a resting position (multiple of 360 or 0)
-      var nearest = Math.round(aRotation.angle / 360) * 360;
-      var diff = nearest - aRotation.angle;
-      if (Math.abs(diff) < 0.5) {
-        aRotation.angle = 0;
-        aRotation.el.style.transform = 'rotateY(0deg)';
-        aRotation.raf = null;
-        aRotation._lastTime = 0;
-        return;
-      }
-      aRotation.angle += diff * Math.min(1, dt * 4);
-    }
-
-    aRotation.el.style.transform = 'rotateY(' + aRotation.angle + 'deg)';
-    aRotation.raf = global.requestAnimationFrame(tickARotation);
-  }
-
-  function startARotation() {
-    aRotation.spinning = true;
-    if (!aRotation.raf) {
-      aRotation._lastTime = 0;
-      aRotation.raf = global.requestAnimationFrame(tickARotation);
-    }
-  }
-
-  function stopARotation() {
-    aRotation.spinning = false;
-  }
-
   function rgbArrayToCss(rgb) {
     return `rgb(${Math.round(rgb[0] * 255)}, ${Math.round(rgb[1] * 255)}, ${Math.round(rgb[2] * 255)})`;
   }
@@ -319,7 +286,10 @@
     var activeNode = nodeId ? config.getNode(nodeId) : null;
 
     doc.querySelectorAll('.tree-node[data-route-id]').forEach(function(nodeEl) {
-      nodeEl.classList.toggle('is-active', nodeEl.dataset.routeId === routeId);
+      const selected = nodeEl.dataset.routeId === routeId;
+      nodeEl.classList.toggle('is-active', selected);
+      if (selected) nodeEl.setAttribute('aria-current', 'page');
+      else nodeEl.removeAttribute('aria-current');
     });
 
     doc.querySelectorAll('.tree-leaf[data-node-id]').forEach(function(leafEl) {
@@ -373,7 +343,7 @@
     state.currentRouteId = nextRouteId;
     state.activeNodeId = nextNodeId;
     syncSelectionUi();
-    if (changed && !(options && options.silent)) {
+    if (changed && !(options && (options.silent || options.skipAnimation))) {
       triggerHeroTransition(
         (options && options.kind) || (nextNodeId ? 'node' : 'route'),
         options
@@ -403,44 +373,11 @@
     root.href = '/';
     root.className = 'tree-root';
 
-    var prefix = doc.createElement('span');
-    prefix.className = 'tree-root-hex';
-    prefix.textContent = '0x';
-    root.appendChild(prefix);
-
-    var spanD1 = doc.createElement('span');
-    spanD1.className = 'tree-root-d tree-root-d1';
-    spanD1.textContent = 'D';
-    root.appendChild(spanD1);
-
-    var fourWrap = doc.createElement('span');
-    fourWrap.className = 'tree-root-four';
-    var fourBase = doc.createElement('span');
-    fourBase.className = 'tree-root-four-base';
-    fourBase.textContent = '4';
-    var fourSup = doc.createElement('span');
-    fourSup.className = 'tree-root-four-sup';
-    fourSup.textContent = '4';
-    fourWrap.appendChild(fourBase);
-    fourWrap.appendChild(fourSup);
-    fourWrap.addEventListener('mouseenter', function() {
-      fourSupState.left = !fourSupState.left;
-      fourSup.classList.toggle('is-left', fourSupState.left);
+    root.textContent = '0xD4DA';
+    root.setAttribute('aria-label', 'D4DA home');
+    brandModule.then(({ mountBrand }) => {
+      if (root.isConnected) mountBrand(root);
     });
-    root.appendChild(fourWrap);
-
-    var spanD2 = doc.createElement('span');
-    spanD2.className = 'tree-root-d tree-root-d2';
-    spanD2.textContent = 'D';
-    root.appendChild(spanD2);
-
-    var spanA = doc.createElement('span');
-    spanA.className = 'tree-root-a';
-    spanA.textContent = 'A';
-    aRotation.el = spanA;
-    spanA.addEventListener('mouseenter', startARotation);
-    spanA.addEventListener('mouseleave', stopARotation);
-    root.appendChild(spanA);
 
     shell.tree.appendChild(root);
 
@@ -460,6 +397,8 @@
       var routeData = config.getRoute(routeId);
       var branch = doc.createElement('div');
       branch.className = 'tree-branch';
+      branch.dataset.basinId = routeData.id;
+      branch.classList.toggle('is-basin-landed', state.landedBasinId === routeData.id);
 
       var node = doc.createElement('a');
       node.className = 'tree-node';
@@ -531,11 +470,122 @@
     doc.documentElement.style.setProperty('--fg-muted', rgbaArrayToCss(route.theme.baseLight, 0.52));
   }
 
+  function ensureAboutView() {
+    if (aboutViewPromise) return aboutViewPromise;
+    const sheet = doc.createElement('link');
+    sheet.id = 'about-styles';
+    sheet.rel = 'stylesheet';
+    sheet.href = '/styles/about.css?v=route-motion-20260919';
+    const stylesReady = new Promise((resolve, reject) => {
+      sheet.onload = resolve;
+      sheet.onerror = () => reject(new Error('About stylesheet failed to load'));
+    });
+    doc.head.appendChild(sheet);
+    aboutViewPromise = Promise.all([
+      import('./d4da-about-view.js?v=route-motion-20260919'),
+      stylesReady,
+    ]).then(([module]) => module.mountAboutView()).catch(error => {
+      sheet.remove();
+      aboutViewPromise = null;
+      throw error;
+    });
+    return aboutViewPromise;
+  }
+
+  function syncAboutView(route, options) {
+    const active = route.id === 'about';
+    global.scrollTo(0, 0);
+    doc.body.classList.toggle('is-about', active);
+    const worldShell = doc.querySelector('.shell');
+    if (worldShell) {
+      worldShell.hidden = active;
+      worldShell.inert = active;
+    }
+    const existing = doc.getElementById('about-view');
+    if (existing) existing.hidden = !active;
+    if (!active) return Promise.resolve();
+    return ensureAboutView().then(view => {
+      const stillActive = state.currentRouteId === 'about';
+      view.hidden = !stillActive;
+      if (stillActive && !(options && options.silent)) {
+        doc.getElementById('about-title').focus({ preventScroll: true });
+      }
+    }).catch(error => {
+      console.error('[d4da.com] About failed to load', error);
+      if (state.currentRouteId !== 'about') return;
+      if (worldShell) { worldShell.hidden = false; worldShell.inert = false; }
+      doc.body.classList.remove('is-about');
+    });
+  }
+
+  function animateSectionLinks(routeId) {
+    routeFeedback.forEach(animation => animation.cancel());
+    routeFeedback = [];
+    if (reducedRouteMotion.matches) return;
+    const row = doc.querySelector('.tree-branch[data-basin-id="' + routeId + '"]');
+    if (!row || doc.querySelector('.shell')?.hidden) return;
+    routeFeedback = Array.from(row.querySelectorAll('.tree-leaf')).map((leaf, index) =>
+      leaf.animate([
+        { opacity: 0.35, transform: 'translateX(8px)' },
+        { opacity: 1, transform: 'translateX(0)' },
+      ], { duration: 360, delay: index * 28, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }));
+  }
+
+  async function navigateWithTransition(routeId, options = {}) {
+    const request = ++navigationRequest;
+    activeViewTransition?.skipTransition();
+    routeFeedback.forEach(animation => animation.cancel());
+    try {
+      await brandModule;
+      if (routeId === 'about' || state.currentRouteId === 'about') await ensureAboutView();
+      if (request !== navigationRequest) return;
+      const commit = async () => {
+        if (request !== navigationRequest) return;
+        await applyRoute(routeId, { ...options, suppressHeroTransition: true });
+      };
+      if (reducedRouteMotion.matches) {
+        await commit();
+      } else if (typeof doc.startViewTransition === 'function') {
+        const transition = doc.startViewTransition(commit);
+        activeViewTransition = transition;
+        try {
+          await transition.updateCallbackDone;
+          await transition.finished;
+        } finally {
+          if (activeViewTransition === transition) activeViewTransition = null;
+        }
+      } else {
+        // Older browsers keep a two-way fade without cloning the live canvas.
+        const previous = doc.querySelector('#about-view:not([hidden])') ||
+          doc.querySelector('.panel.hero');
+        if (previous?.animate) {
+          await previous.animate([{ opacity: 1 }, { opacity: 0.12 }],
+            { duration: 160, easing: 'ease-out' }).finished.catch(() => {});
+        }
+        if (request !== navigationRequest) return;
+        await commit();
+        const current = doc.querySelector('#about-view:not([hidden])') ||
+          doc.querySelector('.panel.hero');
+        current?.animate?.([
+          { opacity: 0.12, transform: 'translateY(6px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ], { duration: 540, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+      }
+      if (request === navigationRequest) animateSectionLinks(routeId);
+    } catch (error) {
+      console.error('[d4da.com] Route transition failed', error);
+    }
+  }
+
   function applyRoute(routeId, options) {
     const replace = Boolean(options && options.replace);
     const silent = Boolean(options && options.silent);
     const skipRuntime = Boolean(options && options.skipRuntime);
     const route = config.getRoute(routeId);
+    const leavingAbout = state.currentRouteId === 'about';
+    const preserveWorld = route.id === 'about' ||
+      (leavingAbout && route.id === state.worldRouteId);
+    if (route.id !== 'about') state.worldRouteId = route.id;
     const requestedNodeId =
       options && Object.prototype.hasOwnProperty.call(options, 'activeNodeId')
         ? options.activeNodeId
@@ -546,7 +596,11 @@
     commitSelection(route.id, nextNodeId, {
       silent,
       kind: nextNodeId ? 'node' : 'route',
+      skipAnimation: Boolean(options && options.suppressHeroTransition),
     });
+    const aboutReady = syncAboutView(route, options);
+    const description = doc.querySelector('meta[name="description"]');
+    if (description) description.content = route.deck;
 
     if (!silent) {
       const currentNormalized = config.normalizePath(global.location.pathname);
@@ -558,6 +612,7 @@
 
     if (
       !skipRuntime &&
+      !preserveWorld &&
       global.SimulatteWorldRuntime &&
       typeof global.SimulatteWorldRuntime.setRoute === 'function'
     ) {
@@ -566,49 +621,22 @@
         preserveNodeId: nextNodeId,
       });
     }
+    return aboutReady;
   }
 
   function installNavigation() {
-    doc.addEventListener('click', (event) => {
+    doc.addEventListener('click', event => {
       const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
-      if (!anchor) return;
-      if (anchor.target === '_blank' || anchor.dataset.external === 'true') return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-
+      if (!anchor || anchor.target === '_blank' || anchor.dataset.external === 'true') return;
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const target = sameOriginRouteHref(anchor.href);
       if (!target) return;
-
       event.preventDefault();
-      const sourceRow = resolveSourceRow(anchor);
-      const canRuntimeDropRoute =
-        global.SimulatteWorldRuntime &&
-        typeof global.SimulatteWorldRuntime.navigateToRoute === 'function' &&
-        target.routeId !== state.currentRouteId;
-      if (sourceRow && !canRuntimeDropRoute) {
-        stashFlipSource(sourceRow);
-        // Route clicks rebuild the tree, so detach the reciprocal row
-        // class by passing the rect instead of the live element.
-        const r = sourceRow.getBoundingClientRect();
-        triggerHeroTransition('route', {
-          sourceRect: { left: r.left, top: r.top, width: r.width, height: r.height },
-        });
-      }
-      if (canRuntimeDropRoute) {
-        global.SimulatteWorldRuntime.navigateToRoute(target.routeId);
-        return;
-      }
-      applyRoute(target.routeId);
+      void navigateWithTransition(target.routeId);
     });
 
     global.addEventListener('popstate', () => {
-      const routeId = config.getRouteIdFromPath(global.location.pathname);
-      applyRoute(routeId, { silent: true });
-      if (
-        global.SimulatteWorldRuntime &&
-        typeof global.SimulatteWorldRuntime.setRoute === 'function'
-      ) {
-        global.SimulatteWorldRuntime.setRoute(routeId);
-      }
+      void navigateWithTransition(config.getRouteIdFromPath(global.location.pathname), { silent: true });
     });
   }
 
@@ -655,16 +683,8 @@
     var TRANSITION_MS = config.atmosphereTiming.transitionMs;
     var CYCLE_MS = config.atmosphereTiming.cycleMs;
 
-    // Include every atmosphere, including the neutral starting world.
-    var shuffledOrder = [];
-    for (var si = 0; si < atmos.length; si++) shuffledOrder.push(si);
-    for (var si = shuffledOrder.length - 1; si > 0; si--) {
-      var ri = Math.floor(Math.random() * (si + 1));
-      var tmp = shuffledOrder[si];
-      shuffledOrder[si] = shuffledOrder[ri];
-      shuffledOrder[ri] = tmp;
-    }
-    var shufflePos = 0;
+    // Neutral is already displayed. Visit each preset in its declared order.
+    var atmosphereIndex = 0;
 
     // Find D_4_D_A initial positions: first char of each word
     function getAccentIndices(text) {
@@ -720,21 +740,15 @@
     }
 
     function nextIndex() {
-      var idx = shuffledOrder[shufflePos];
-      shufflePos = (shufflePos + 1) % shuffledOrder.length;
-      // Re-shuffle when we've gone through all
-      if (shufflePos === 0) {
-        for (var si = shuffledOrder.length - 1; si > 0; si--) {
-          var ri = Math.floor(Math.random() * (si + 1));
-          var tmp = shuffledOrder[si];
-          shuffledOrder[si] = shuffledOrder[ri];
-          shuffledOrder[ri] = tmp;
-        }
-      }
-      return idx;
+      atmosphereIndex = (atmosphereIndex + 1) % atmos.length;
+      return atmosphereIndex;
     }
 
     function cycle() {
+      if (state.currentRouteId === 'about' || global.SimulatteWorldRuntime?.isWormholeActive?.()) {
+        global.setTimeout(cycle, CYCLE_MS);
+        return;
+      }
       var idx = nextIndex();
       if (global.SimulatteWorldRuntime && global.SimulatteWorldRuntime.setAtmosphere) {
         global.SimulatteWorldRuntime.setAtmosphere(idx);
@@ -775,6 +789,19 @@
     observer.observe(shell.detail, { attributes: true, attributeFilter: ['class', 'hidden'] });
   }
 
+  global.addEventListener('d4da:basinlanding', event => {
+    const routeId = event.detail?.routeId || null;
+    state.landedBasinId = routeId;
+    doc.querySelectorAll('.tree-branch[data-basin-id]').forEach(branch => {
+      branch.classList.remove('is-basin-landed');
+      if (branch.dataset.basinId === routeId) {
+        // Restart a finite glint only on a new physical entry, never on each frame.
+        void branch.offsetWidth;
+        branch.classList.add('is-basin-landed');
+      }
+    });
+  });
+
   installNavigation();
   installEmailCopy();
   installTypewriter();
@@ -785,8 +812,11 @@
     applyRoute,
     navigate: applyRoute,
     getCurrentRouteId: () => state.currentRouteId,
+    getWorldRouteId: () => state.worldRouteId,
     getActiveNodeId: () => state.activeNodeId,
     setActiveSelection: (routeId, nodeId, options) => {
+      // Runtime startup and background selection must not dismiss About.
+      if (state.currentRouteId === 'about') return;
       if (routeId && routeId !== state.currentRouteId) {
         const route = config.getRoute(routeId);
         applyTheme(route);

@@ -119,9 +119,9 @@ body::before {
   position: relative;
   z-index: 3;
   min-height: 100vh;
-  padding: 18px;
+  padding: var(--site-edge);
   display: grid;
-  grid-template-columns: minmax(320px, 520px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--site-panel-width)) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
   pointer-events: none;
@@ -150,9 +150,10 @@ body::before {
 
 .hero {
   align-self: start;
-  padding: 18px;
+  box-sizing: border-box;
+  padding: var(--site-panel-padding);
   min-height: 0;
-  width: min(520px, calc(100vw - 36px));
+  width: min(var(--site-panel-width), calc(100vw - 2 * var(--site-edge)));
 }
 
 .hero-tree {
@@ -285,14 +286,15 @@ body::before {
 
 .tree-branches {
   display: grid;
-  gap: 4px;
+  gap: 8px;
 }
 
 .tree-branch {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 10px;
+  display: grid;
+  grid-template-columns: 18ch minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 12px;
+  font: 13px/1.4 var(--font-ui);
 }
 
 .tree-node {
@@ -320,18 +322,27 @@ body::before {
 }
 
 .tree-leaves {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  align-items: stretch;
   flex-wrap: wrap;
   gap: 5px;
 }
 
 .tree-leaf {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-align: center;
+  white-space: nowrap;
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 4px 7px;
+  padding: 6px 10px;
   background: var(--world-paint-rgba-255-255-255-0-035);
-  color: var(--fg-muted);
+  color: var(--fg-dim);
   font-family: var(--font-ui);
   font-size: 9px;
   line-height: 1.2;
@@ -342,6 +353,11 @@ body::before {
     border-color 180ms ease,
     background-color 180ms ease,
     color 180ms ease;
+}
+
+@media (max-width: 680px) {
+  .tree-branch { grid-template-columns: minmax(0, 1fr); }
+  .tree-node { padding-bottom: 0; }
 }
 
 .tree-leaf:hover,
@@ -497,14 +513,17 @@ body::before {
 
 .advanced-controls {
   margin-top: 16px;
-  border: 1px solid var(--line);
-  background: var(--world-paint-rgba-255-255-255-0-03);
+  border: 0;
+  background: transparent;
 }
 
 .advanced-controls summary {
   cursor: pointer;
   list-style: none;
-  padding: 12px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
   font-family: var(--font-ui);
   font-size: 11px;
   letter-spacing: 0.12em;
@@ -517,13 +536,36 @@ body::before {
   display: none;
 }
 
+.advanced-controls summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: rotate(-45deg);
+}
+
+.advanced-controls[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.advanced-controls summary:hover {
+  color: var(--fg);
+}
+
+.advanced-controls summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
 .advanced-controls[open] summary {
-  border-bottom: 1px solid var(--line);
   color: var(--fg);
 }
 
 .advanced-controls-body {
-  padding: 14px;
+  padding: 8px 0 0;
   display: grid;
   gap: 14px;
 }

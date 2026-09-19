@@ -1,8 +1,8 @@
 (() => {
   const CAPABILITIES_SRC = '/js/d4da-canvas-capabilities.js';
-  const CORE_SRC = '/js/simulatte-world-core.js';
-  const BACKEND_SRC = '/js/simulatte-world-backends.js';
-  const RENDER_SRC = '/js/simulatte-world-rendering.js';
+  const CORE_SRC = '/js/simulatte-world-core.js?v=about-spa-20260919b';
+  const BACKEND_SRC = '/js/simulatte-world-backends.js?v=geometry-basins-20260919';
+  const RENDER_SRC = '/js/simulatte-world-rendering.js?v=about-spa-20260919b';
 
   function scriptAlreadyPresent(src) {
     const needle = src.replace('./', '/');

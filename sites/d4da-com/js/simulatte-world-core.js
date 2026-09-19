@@ -242,7 +242,7 @@ const dynamics = {
   radius: 0.32,
   descentRate: 3.2,
   modeLerp: 6.4,
-  jitterMag: 1.4,
+  jitterMag: 4.8,
   normalSampleEps: 0.025,
 };
 
@@ -257,6 +257,11 @@ const state = {
   z: 0,
   motionMode: 'rolling',
   paused: false,
+  resetDrop: null,
+  wormhole: null,
+  wormholeReadyAt: 0,
+  kickRemaining: 0,
+  cameraInitialized: false,
   orientation: [0, 0, 0, 1],
   vx: 0,
   vz: 0,
@@ -320,14 +325,15 @@ const worldProjection = {
   xOffset: 0,
 };
 const baseWorldProjection = { ...worldProjection };
+const ambientCamera = { resumeAt: 0, blend: 0 };
 const routeRuntime = {
   currentId:
-    (window.D4DARouteShell && typeof window.D4DARouteShell.getCurrentRouteId === 'function'
-      ? window.D4DARouteShell.getCurrentRouteId()
+    (window.D4DARouteShell && typeof window.D4DARouteShell.getWorldRouteId === 'function'
+      ? window.D4DARouteShell.getWorldRouteId()
       : routeConfig.getRouteIdFromPath(window.location.pathname)) || 'home',
   fromId:
-    (window.D4DARouteShell && typeof window.D4DARouteShell.getCurrentRouteId === 'function'
-      ? window.D4DARouteShell.getCurrentRouteId()
+    (window.D4DARouteShell && typeof window.D4DARouteShell.getWorldRouteId === 'function'
+      ? window.D4DARouteShell.getWorldRouteId()
       : routeConfig.getRouteIdFromPath(window.location.pathname)) || 'home',
   transitionStartMs: performance.now(),
   transitionMs: routeConfig.atmosphereTiming.transitionMs,
@@ -669,6 +675,7 @@ function getRouteVisual() {
 }
 
 function setRoute(routeId, options = {}) {
+  if (state.wormhole) finishWormhole();
   const nextRoute = getRoute(routeId);
   const currentVisual = getRouteVisual();
   const currentResolvedRoute = currentVisual ? currentVisual.toRoute || currentVisual.route : getCurrentRoute();
@@ -700,8 +707,9 @@ function setRoute(routeId, options = {}) {
 
   // Preserve position and momentum across route changes.
 
-  // Snap or lerp camera to target route
-  if (options.instant) {
+  // Establish the initial view once; only dragging or Reset moves it afterward.
+  if (!state.cameraInitialized) {
+    state.cameraInitialized = true;
     const targetMesh = nextRoute.mesh;
     const snap = options.instant ? 1.0 : 0.5;
     state.pitch = lerp(state.pitch, targetMesh.pitch, snap);
@@ -758,6 +766,8 @@ function updateAtmosphereVisual(nowMs) {
     baseRelief: lerp(from.baseRelief, to.baseRelief, eased),
     relief: Object.fromEntries(Object.keys(from.relief).map(key =>
       [key, lerp(from.relief[key], to.relief[key], eased)])),
+    motion: Object.fromEntries(Object.keys(from.motion).map(key =>
+      [key, lerp(from.motion[key], to.motion[key], eased)])),
     rails: lerp(from.rails, to.rails, eased),
     replication: lerp(from.replication, to.replication, eased),
     strata: lerp(from.strata, to.strata, eased),
@@ -783,7 +793,7 @@ const terrainShapeKeys = [
   'flowFreq', 'ringFreq', 'railFreq', 'layerFreq', 'pulseSpeed',
 ];
 const terrainReliefKeys = [
-  'branches', 'terraces', 'honeycomb', 'ripples', 'dunes', 'saddles', 'crystals',
+  'ravines', 'terraces', 'road', 'craters', 'dunes', 'saddles', 'crystals',
 ];
 const terrainTransition = {
   step: 1,
@@ -953,6 +963,34 @@ function markUserInteraction(nowMs = performance.now()) {
   idleCinematic.baseRotation = state.rotation;
   idleCinematic.basePitch = state.pitch;
   idleCinematic.baseCameraScale = worldProjection.cameraScale;
+}
+
+function updateAmbientCamera(nowMs, dt) {
+  if (reducedMotion.matches || state.paused || state.isRotating ||
+      state.wormhole || state.resetDrop || state.phase !== 'field' ||
+      nowMs < ambientCamera.resumeAt) {
+    ambientCamera.blend = 0;
+    return;
+  }
+  // One revolution in twelve minutes, easing in from the user's current view.
+  ambientCamera.blend = Math.min(1, ambientCamera.blend + dt / 6);
+  const blend = smoothTerrainBlend(ambientCamera.blend);
+  state.rotation = normalizeAngle(state.rotation + Math.PI * 2 / 720 * dt * blend);
+
+  const viewportWidth = Math.max(1, width()), viewportHeight = Math.max(1, height());
+  const marble = projectMarbleScreenTerms(state.x, state.z,
+    fieldHeightStatic(state.x, state.z), state.rotation, state.pitch,
+    worldProjection.cameraScale, worldProjection.ySlopeScale, null);
+  const dx = worldProjection.xOffset + marble.xTerm;
+  const dy = viewportHeight * (worldProjection.yOffset - 0.5) + marble.yTerm;
+  // A dead zone avoids chasing every roll or ripple. Pan speed is explicitly bounded.
+  const errorX = dx - clamp(dx, -viewportWidth * 0.08, viewportWidth * 0.08);
+  const errorY = dy - clamp(dy, -viewportHeight * 0.07, viewportHeight * 0.07);
+  const error = Math.hypot(errorX, errorY);
+  if (error < 0.001) return;
+  const travel = Math.min(24 * dt * blend, error * (1 - Math.exp(-dt * 0.3 * blend)));
+  worldProjection.xOffset -= errorX / error * travel;
+  worldProjection.yOffset -= errorY / error * travel / viewportHeight;
 }
 
 function updateIdleCinematic(nowSec, dt) {
@@ -1205,6 +1243,9 @@ function applyDestinationMode(routeId) {
 
 
 
+// A basin landing must leave its opening before its row can shimmer again.
+const navigationCaptureBlocked = new Set();
+
 function clearNavigationDropState() {
   state.navigationDrop = null;
   if (openDestinationBtn) openDestinationBtn.hidden = true;
@@ -1227,6 +1268,9 @@ function setTileAlphaMode(next) {
 }
 
 function reset() {
+  if (state.wormhole) finishWormhole();
+  state.wormholeReadyAt = performance.now() + 1200;
+  state.kickRemaining = 0;
   // Navigate SPA to home
   if (window.D4DARouteShell && typeof window.D4DARouteShell.navigate === 'function') {
     window.D4DARouteShell.navigate('home', { skipRuntime: true });
@@ -1261,6 +1305,19 @@ function reset() {
   state.pulseRingAnchor = null;
   state.pulseRingStartMs = 0;
   state.lastT = performance.now();
+  state.paused = false;
+  if (pauseMotionBtn) {
+    pauseMotionBtn.textContent = 'Pause';
+    pauseMotionBtn.setAttribute('aria-pressed', 'false');
+  }
+  navigationCaptureBlocked.clear();
+  surfaceRipples.length = 0;
+  state.resetDrop = reducedMotion.matches ? null : {
+    height: fieldHeightStatic(state.x, state.z) + 3,
+    velocity: 0,
+    bounces: 0,
+  };
+  window.dispatchEvent(new CustomEvent('d4da:basinlanding', { detail: { routeId: null } }));
   state.peakLevels = Object.fromEntries(antiPatternKeys.map((name) => [name, 0]));
   state.peakTargets = Object.fromEntries(antiPatternKeys.map((name) => [name, 0]));
   state.anchorSpreadTargets = Object.fromEntries(Object.keys(anchors).map((name) => [name, 1]));
@@ -1467,18 +1524,16 @@ function updatePeaks(dt) {
 
 
 function jitter() {
-  if (state.phase !== 'field') return;
+  if (state.phase !== 'field' || state.resetDrop || state.wormhole) return;
   markUserInteraction();
   const angle = Math.random() * Math.PI * 2;
-  if (state.motionMode === 'descent') {
-    state.x += Math.cos(angle) * 0.7;
-    state.z += Math.sin(angle) * 0.7;
-    state.marbleTrail = [];
-  } else {
-    state.vx += Math.cos(angle) * dynamics.jitterMag;
-    state.vz += Math.sin(angle) * dynamics.jitterMag;
-  }
-  setStatusText(state.motionMode === 'descent' ? 'Starting point perturbed. Downhill steps resume.' : 'One impulse applied. No continuous random force.');
+  state.vx += Math.cos(angle) * dynamics.jitterMag;
+  state.vz += Math.sin(angle) * dynamics.jitterMag;
+  const speed = Math.hypot(state.vx, state.vz);
+  if (speed > 9) { state.vx *= 9 / speed; state.vz *= 9 / speed; }
+  // A click is a visible physical kick, even when downhill-only mode is selected.
+  state.kickRemaining = 1.2;
+  setStatusText('Marble nudged.');
 }
 
 function setMotionMode(mode) {
@@ -1642,45 +1697,138 @@ function fieldBaseHeightStatic(x, z, centralMultiplier) {
   return terrainBias(x, z) * mesh.terrainScale * multiplier;
 }
 
-function sampleAtmosphereRelief(x, z, relief) {
-  if (!relief) return 0;
+// One bounded animation clock for both the contact field and rendered mesh.
+const surfaceMotion = { time: 0, contactX: 0, contactZ: 0 };
+const surfaceRipples = [];
+
+function addSurfaceRipple(x, z) {
+  if (reducedMotion.matches) return;
+  if (surfaceRipples.length >= 4) surfaceRipples.shift();
+  surfaceRipples.push({ x, z, age: 0 });
+}
+
+function sampleClickRipples(x, z) {
+  if (reducedMotion.matches || !surfaceRipples.length) return 0;
   let height = 0;
-  // Smooth analytic patterns keep height and normals continuous between cells.
-  if (relief.branches) {
-    const trunk = Math.sin(x * 0.38) * 1.6;
-    const fork = 1.6 * (1 + Math.tanh(x * 0.35));
-    const left = z - trunk - fork, right = z - trunk + fork;
-    height += relief.branches * (0.6 - 2.4 *
-      (Math.exp(-left * left * 0.45) + Math.exp(-right * right * 0.45)));
-  }
-  if (relief.terraces) {
-    const level = 1.7 * Math.sin(x * 0.42 + z * 0.16) + 0.5 * Math.sin(z * 0.26);
-    height += relief.terraces * 0.65 * (Math.tanh((level + 0.9) * 2.6) +
-      Math.tanh(level * 2.6) + Math.tanh((level - 0.9) * 2.6));
-  }
-  if (relief.honeycomb) {
-    const u = x * 0.95, v = (x * 0.5 + z * Math.sqrt(3) * 0.5) * 0.95;
-    const lattice = (Math.cos(u) + Math.cos(v) + Math.cos(v - u)) / 3;
-    height += relief.honeycomb * (0.5 - 2.5 * Math.exp((lattice - 1) * 2.8));
-  }
-  if (relief.ripples) {
-    const radius = Math.sqrt(x * x + z * z + 1);
-    height += relief.ripples * 1.8 * Math.cos(radius * 1.1) / (1 + radius * 0.025);
-  }
-  if (relief.dunes) {
-    const phase = z * 0.62 + Math.sin(x * 0.18) * 0.7;
-    height += relief.dunes * (1.7 * Math.sin(phase) + 0.4 * Math.sin(phase * 2));
-  }
-  if (relief.saddles) {
-    height += relief.saddles * 2 * Math.sin(x * 0.5) * Math.sin(z * 0.5);
-  }
-  if (relief.crystals) {
-    const u = Math.sin((x + z) * 0.45), v = Math.sin((x - z) * 0.45);
-    height += relief.crystals * 2.2 * (Math.sqrt(u * u + 0.05) +
-      Math.sqrt(v * v + 0.05) - 1.3);
+  for (const ripple of surfaceRipples) {
+    const radius = Math.hypot(x - ripple.x, z - ripple.z);
+    const front = radius - ripple.age * 3;
+    const fade = smoothTerrainBlend(clamp01(ripple.age / 0.18)) *
+      (1 - smoothTerrainBlend(clamp01(ripple.age / 2.8)));
+    height += 0.08 * fade * Math.cos(front * 3.5) *
+      Math.exp(-front * front / 2.5) / Math.sqrt(1 + radius);
   }
   return height;
 }
+
+function updateSurfaceMotion(dt) {
+  for (let i = surfaceRipples.length - 1; i >= 0; i -= 1) {
+    if (!state.paused) surfaceRipples[i].age += dt;
+    if (surfaceRipples[i].age >= 2.8 || reducedMotion.matches) surfaceRipples.splice(i, 1);
+  }
+  if (!state.paused && !reducedMotion.matches) {
+    surfaceMotion.time += dt * (document.body.dataset.route === 'about' ? 0.2 : 1);
+  }
+  surfaceMotion.contactX = state.x;
+  surfaceMotion.contactZ = state.z;
+}
+
+function sampleSurfaceMotion(x, z, atmosphere) {
+  const motion = atmosphere?.motion;
+  if (!motion || reducedMotion.matches ||
+      !(motion.swell || motion.snake || motion.ripple || motion.quake)) return 0;
+  // Keep the contact neighborhood and hole mouths calm, with a smooth taper.
+  let envelope = smoothTerrainBlend(clamp01(
+    (Math.hypot(x - surfaceMotion.contactX, z - surfaceMotion.contactZ) - 1.5) / 2.5));
+  for (const anchor of Object.values(anchorPoints)) {
+    envelope *= smoothTerrainBlend(clamp01(
+      (Math.hypot(x - anchor.x, z - anchor.z) - 0.8) / 1.6));
+  }
+  if (envelope === 0) return 0;
+  const t = surfaceMotion.time;
+  let displacement = 0;
+  if (motion.swell) {
+    let swell = 0.7 * Math.sin(x * 0.55 - t * 1.25 + 0.45 * Math.sin(z * 0.2)) +
+      0.3 * Math.sin(z * 0.38 - t * 0.8);
+    const road = atmosphere.relief?.road || 0;
+    if (road) {
+      const center = 3.6 * Math.sin(x * 0.22) + 0.7 * Math.sin(x * 0.55);
+      const ribbon = Math.exp(-Math.pow((z - center) / 3, 4));
+      swell *= lerp(1, ribbon, road);
+    }
+    displacement += motion.swell * swell;
+  }
+  if (motion.snake) {
+    const left = z - 2.1 * Math.sin(x * 0.4 - t * 0.85);
+    const right = z + 1.6 * Math.sin(x * 0.35 - t * 0.7) + 3;
+    displacement += motion.snake * (Math.exp(-left * left * 0.7) -
+      0.55 * Math.exp(-right * right * 0.4));
+  }
+  if (motion.ripple) {
+    const radius = Math.sqrt((x - 4) ** 2 + (z + 2) ** 2 + 0.5);
+    displacement += motion.ripple * Math.cos(radius * 1.3 - t * 2.1) /
+      Math.sqrt(1 + radius * 0.06);
+  }
+  if (motion.quake) {
+    displacement += motion.quake * Math.sin(x * 0.74 + z * 0.18 - t * 1.7) *
+      Math.sin(x * 0.25 - z * 0.61 + t * 1.2);
+  }
+  return displacement * envelope;
+}
+
+function sampleAtmosphereRelief(x, z, relief) {
+  if (!relief) return 0;
+  let height = 0;
+  // Smooth height fields share the renderer and rolling-contact calculation.
+  if (relief.road) {
+    const center = 3.6 * Math.sin(x * 0.22) + 0.7 * Math.sin(x * 0.55);
+    const offset = z - center;
+    const ribbon = Math.exp(-Math.pow(offset / 2.3, 4));
+    const bank = 0.45 * Math.sin(x * 0.22) * offset;
+    height += relief.road * (-2.4 + ribbon *
+      (4.8 + 1.1 * Math.sin(x * 0.3) + bank + 0.12 * offset * offset));
+  }
+  if (relief.ravines) {
+    const trunk = 1.8 * Math.sin(x * 0.32);
+    const fork = 2.4 * (1 + Math.tanh(x * 0.28));
+    const left = z - trunk - fork, right = z - trunk + fork;
+    const channels = Math.exp(-left * left * 0.32) + Math.exp(-right * right * 0.32);
+    height += relief.ravines * (1.8 - 5.4 * (1 - Math.exp(-channels)));
+  }
+  if (relief.terraces) {
+    const meander = z - 2.8 * Math.sin(x * 0.24);
+    const level = 2.2 * Math.sin(meander * 0.35) + 0.65 * Math.cos(x * 0.3);
+    height += relief.terraces * 1.15 * (Math.tanh((level + 1.35) * 3.2) +
+      Math.tanh(level * 3.2) + Math.tanh((level - 1.35) * 3.2));
+  }
+  if (relief.craters) {
+    // Broad floors and raised annular rims, rather than concentric sine waves.
+    const centers = [[-6, -3, 3.8], [4, 5, 4.8], [8, -7, 3.2], [-8, 9, 4]];
+    let craters = 0;
+    for (const [cx, cz, radius] of centers) {
+      const r = Math.sqrt((x - cx) ** 2 + (z - cz) ** 2 + 0.04);
+      craters += 2.5 * Math.exp(-Math.pow((r - radius) / 0.85, 2)) -
+        3.8 * Math.exp(-Math.pow(r / (radius * 0.83), 4));
+    }
+    height += relief.craters * craters;
+  }
+  if (relief.dunes) {
+    const phase = z * 0.5 + Math.sin(x * 0.2) * 1.3;
+    height += relief.dunes * (2.8 * Math.sin(phase) +
+      0.85 * Math.sin(2 * phase + 0.7) + 0.22 * Math.sin(3 * phase + 1.4));
+  }
+  if (relief.saddles) {
+    height += relief.saddles * 3.5 * Math.sin(x * 0.43) * Math.sin(z * 0.43);
+  }
+  if (relief.crystals) {
+    const u = Math.sin((x + z) * 0.38), v = Math.sin((x - z) * 0.38);
+    const facets = Math.sqrt(u * u + 0.015) + Math.sqrt(v * v + 0.015);
+    height += relief.crystals * (4.1 * (facets - 1.2) +
+      0.55 * Math.cos(x * 0.19 + z * 0.27));
+  }
+  return height;
+}
+
 
 function energyField(
   x,
@@ -1699,6 +1847,7 @@ function energyField(
   const channelAmps = terrainAtmosphereAt(x, z) || routeMesh;
   const channels = routeFieldChannels(x, z, 0, channelAmps);
   h = h * (channelAmps.baseRelief ?? 1) + sampleAtmosphereRelief(x, z, channelAmps.relief);
+  h += sampleSurfaceMotion(x, z, channelAmps);
   h +=
     channelAmps.rails * channels.rails +
     channelAmps.replication * channels.replication +
@@ -1707,8 +1856,6 @@ function energyField(
     channelAmps.pulse * channels.world;
 
   for (const [key, value] of Object.entries(anchors)) {
-    const selectedForEnergy = (state.phase !== 'drop' || state.navigationDrop?.entered) &&
-      (state.selectedAnchor === key || state.arrivalRouteId === key);
     const modeBoost = modeAware ? (state.modeWeights[key] || 0) * mesh.baseModeBoost : 0;
     let depthScale = 1 + modeBoost * mesh.modeDepthGain;
     if (modeBoost < -2) {
@@ -1717,14 +1864,11 @@ function energyField(
     } else {
       depthScale = Math.max(0, depthScale);
     }
-    const interactionBoost =
-      (selectedForEnergy ? anchorInteraction.selectedDepthGain : 0) +
-      (routeMesh.anchorBias[key] || 0) +
-      (routeMesh.focusAnchor === key ? 0.08 : 0);
+    // Page selection does not change basin geometry. Explicit navigation
+    // uses the separate drop terrain below.
     const totalDepth =
-      value.depth * depthScale * (1 + interactionBoost) * mesh.anchorScale * resolvedCentralMultiplier;
-    const selectedSpreadMul = selectedForEnergy ? 2.0 : 1.0;
-    const spread = value.spread * (state.anchorSpreads[key] || 1) * selectedSpreadMul;
+      value.depth * depthScale * mesh.anchorScale * resolvedCentralMultiplier;
+    const spread = value.spread * (state.anchorSpreads[key] || 1);
     h -= totalDepth * gaussian(value.point.x, value.point.z, x, z, spread);
   }
 
@@ -1743,7 +1887,7 @@ function energyField(
   if (state.phase === 'drop' && drop && !drop.entered) {
     h = lerp(h, navigationDropTerrainDelta(x, z, drop), navigationDropBuildT(drop));
   }
-  return h;
+  return h + sampleClickRipples(x, z);
 }
 
 
@@ -1845,7 +1989,7 @@ function toScreen(x, z, h) {
 }
 
 function startRotation(event) {
-  if (state.phase === 'drop' || state.isRotating) return;
+  if (state.phase !== 'field' || state.isRotating || state.wormhole) return;
   if (event.cancelable) event.preventDefault();
   markUserInteraction();
 
@@ -1866,6 +2010,8 @@ function updateRotation(event) {
   const dy = event.clientY - state.rotationPointerY;
   state.rotationPointerX = event.clientX;
   state.rotationPointerY = event.clientY;
+  ambientCamera.resumeAt = performance.now() + 10000;
+  ambientCamera.blend = 0;
 
   state.orbitRotationOffset = normalizeAngle(state.orbitRotationOffset + -dx * 0.004);
   state.orbitPitchOffset = clamp(state.orbitPitchOffset + dy * 0.004, -0.22, 0.22);
@@ -1896,6 +2042,9 @@ function getNavigationDropSample(drop) {
 }
 
 function commitNavigationDrop(drop) {
+  if (!drop || drop !== state.navigationDrop || drop.completed) return;
+  drop.completed = true;
+  if (drop.routeId) navigationCaptureBlocked.add(drop.routeId);
   clearNavigationDropState();
 
   const href = drop.href || '';
@@ -1958,7 +2107,6 @@ function updateNavigationDrop(dt) {
     }
   }
   if (navigationDropCameraRaw(drop) >= 1 && !drop.completed) {
-    drop.completed = true;
     commitNavigationDrop(drop);
   }
 }
@@ -2001,28 +2149,21 @@ function navigateToNodeDestination(nodeId) {
   const node = getNode(nodeId);
   if (!node) return false;
   const destination = getPrimaryDestinationForNode(node.id);
-  if (!destination || !destination.url) {
+  if (!destination?.url) {
     focusNode(node.id);
     return true;
   }
-  return startNavigationDrop({
-    routeId: node.routeId,
-    nodeId: node.id,
-    href: destination.url,
-    label: node.label,
-  });
+  const routeId = resolveNavigationRouteIdForHref(destination.url);
+  if (routeId) window.D4DARouteShell?.navigate(routeId, { activeNodeId: node.id });
+  else window.location.assign(destination.url);
+  return true;
 }
 
 function navigateToRoute(routeId) {
   const route = getRoute(routeId);
-  if (!route || route.id === 'home') {
-    reset();
-    return true;
-  }
-  return startNavigationDrop({
-    routeId: route.id,
-    label: route.titleLong,
-  });
+  if (!route) return false;
+  window.D4DARouteShell?.navigate(route.id);
+  return true;
 }
 
 
@@ -2151,9 +2292,112 @@ function rollOrientation(dx, dz, x, z) {
   state.orientation = q.map(value => value / norm);
 }
 
+// A finite visual excursion, independent of routes and browser history.
+function startWormhole(anchor) {
+  if (state.wormhole) return;
+  endRotation();
+  state.wormhole = {
+    startedAt: performance.now(), durationMs: 3600, progress: 0,
+    anchor: { ...anchor.point }, released: false,
+    rotation: state.rotation, pitch: state.pitch,
+    projection: { ...worldProjection }, visual: null,
+  };
+  state.phase = 'wormhole';
+  state.vx = 0; state.vz = 0;
+  state.marbleTrail = [];
+  if (reducedMotion.matches) finishWormhole();
+}
+
+function releaseWormholeMarble(wormhole) {
+  if (wormhole.released) return;
+  wormhole.released = true;
+  // Always return to the central plateau, without a kick toward another basin.
+  state.x = 0; state.z = 0;
+  state.vx = 0; state.vz = 0;
+  state.kickRemaining = 0;
+  state.marbleTrail = [];
+  state.resetDrop = reducedMotion.matches ? null : {
+    height: fieldHeightStatic(0, 0) + 0.45, velocity: 0, bounces: 0,
+  };
+}
+
+function finishWormhole() {
+  const wormhole = state.wormhole;
+  if (!wormhole) return;
+  releaseWormholeMarble(wormhole);
+  state.rotation = wormhole.rotation;
+  state.pitch = wormhole.pitch;
+  Object.assign(worldProjection, wormhole.projection);
+  state.wormhole = null;
+  state.phase = 'field';
+  state.wormholeReadyAt = performance.now() + 12000;
+  markUserInteraction();
+}
+
+function updateWormhole(nowMs) {
+  const wormhole = state.wormhole;
+  if (!wormhole) return;
+  const t = clamp01((nowMs - wormhole.startedAt) / wormhole.durationMs);
+  wormhole.progress = t;
+  if (t >= 0.5) releaseWormholeMarble(wormhole);
+  if (t >= 1 || reducedMotion.matches) { finishWormhole(); return; }
+  const envelope = Math.sin(Math.PI * t) ** 2;
+  const dive = smoothTerrainBlend(clamp01(t / 0.38)) *
+    (1 - smoothTerrainBlend(clamp01((t - 0.55) / 0.45)));
+  state.rotation = wormhole.rotation + envelope * 0.18;
+  state.pitch = wormhole.pitch + envelope * 0.08;
+  worldProjection.cameraScale = wormhole.projection.cameraScale * (1 + dive * 0.7);
+  const target = projectScreenTerms(wormhole.anchor.x, wormhole.anchor.z,
+    fieldHeightStatic(wormhole.anchor.x, wormhole.anchor.z),
+    state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale);
+  worldProjection.xOffset = lerp(wormhole.projection.xOffset, -target.x, dive);
+  worldProjection.yOffset = lerp(wormhole.projection.yOffset,
+    0.5 - target.y / Math.max(1, height()), dive);
+  wormhole.visual = {
+    x: width() * 0.5 + worldProjection.xOffset + target.x,
+    y: height() * worldProjection.yOffset + target.y,
+    scale: Math.max(0.0005, Math.pow(Math.abs(Math.cos(Math.PI * t)), 1.6)),
+    turn: Math.PI * 2 * smoothTerrainBlend(t),
+    envelope,
+  };
+}
+
+function warpWormholePoint(x, y) {
+  const visual = state.wormhole?.visual;
+  if (!visual) return { x, y, scale: 1 };
+  const dx = x - visual.x, dy = y - visual.y;
+  const radius = Math.hypot(dx, dy);
+  const twist = visual.turn + visual.envelope * 0.35 *
+    Math.exp(-radius / Math.max(1, Math.min(width(), height()) * 0.65));
+  const cos = Math.cos(twist), sin = Math.sin(twist);
+  return {
+    x: visual.x + (dx * cos - dy * sin) * visual.scale,
+    y: visual.y + (dx * sin + dy * cos) * visual.scale,
+    scale: visual.scale,
+  };
+}
+
+function stepResetDrop(dt) {
+  const drop = state.resetDrop;
+  if (!drop) return;
+  const surface = fieldHeightStatic(state.x, state.z);
+  drop.velocity -= dynamics.gravity * dt;
+  drop.height += drop.velocity * dt;
+  if (drop.height > surface && !reducedMotion.matches) return;
+  drop.height = surface;
+  if (!reducedMotion.matches && drop.bounces === 0 && drop.velocity < -0.5) {
+    drop.velocity = -drop.velocity * 0.24;
+    drop.bounces += 1;
+    addSurfaceRipple(state.x, state.z);
+  } else {
+    state.resetDrop = null;
+  }
+}
+
 function stepPhysics(dt) {
   const x = state.x, z = state.z;
-  if (state.motionMode === 'descent') {
+  state.kickRemaining = Math.max(0, state.kickRemaining - dt);
+  if (state.motionMode === 'descent' && state.kickRemaining === 0) {
     const slope = energyGradient(x, z, dynamics.normalSampleEps);
     const norm2 = slope.x * slope.x + slope.z * slope.z;
     const height = fieldHeightStatic(x, z);
@@ -2187,8 +2431,25 @@ function stepPhysics(dt) {
     if (state.marbleTrail.length > 120) state.marbleTrail.shift();
   }
   if (state.phase === 'field') {
-    const opening = Object.values(anchors).find(anchor => Math.hypot(state.x - anchor.point.x, state.z - anchor.point.z)
-      <= navigationDropConfig.openingRadius - dynamics.radius);
-    if (opening) startNavigationDrop({ routeId: opening.id, captured: true });
+    // Rearm only after leaving the basin, so resting inside it cannot pulse forever.
+    for (const id of navigationCaptureBlocked) {
+      const anchor = anchors[id];
+      if (!anchor || Math.hypot(state.x - anchor.point.x, state.z - anchor.point.z) >
+          navigationDropConfig.openingRadius + dynamics.radius) {
+        navigationCaptureBlocked.delete(id);
+      }
+    }
+    const opening = performance.now() >= state.wormholeReadyAt &&
+      Object.values(anchors).find(anchor =>
+        !navigationCaptureBlocked.has(anchor.id) &&
+        Math.hypot(state.x - anchor.point.x, state.z - anchor.point.z) <=
+          Math.max(navigationDropConfig.openingRadius, anchor.spread * 0.7));
+    if (opening) {
+      navigationCaptureBlocked.add(opening.id);
+      window.dispatchEvent(new CustomEvent('d4da:basinlanding', {
+        detail: { routeId: opening.id },
+      }));
+      startWormhole(opening);
+    }
   }
 }

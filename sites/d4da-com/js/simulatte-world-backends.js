@@ -40,19 +40,21 @@ function createTerrainMaterial(u, palette) {
   const position = attribute('position', 'vec3');
   const fragment = Fn(() => {
     const fade = clamp(fadeValue, 0, 1);
-    const d0 = field.sub(u.hole0), d1 = field.sub(u.hole1), d2 = field.sub(u.hole2);
-    const openingDistance = sqrt(min(dot(d0, d0), min(dot(d1, d1), dot(d2, d2))));
-    If(openingDistance.lessThan(u.holeRadius), () => { Discard(); });
+    // Basin depth comes from the height field and normals, not circular cutouts.
     const depth = clamp(height.sub(u.heightMin).div(max(u.heightMax.sub(u.heightMin), 0.0001)), 0, 1);
     const slope = clamp(slopeValue.mul(0.65), 0, 1);
     const illumination = clamp(dot(normalize(surfaceNormal), normalize(vec3(-0.45, 0.82, -0.35))), 0, 1);
     const tone = mix(0.12, 0.78, smoothstep(0, 1, depth)).mul(illumination.mul(0.7).add(0.3));
     const tinted = mix(vec3(tone), u.tint.mul(tone), u.tintStrength).toVar();
-    const paletteMask = u.paletteStrength.mul(smoothstep(0.18, 0.9, depth)).mul(float(1).sub(slope.mul(0.28)));
+    const paletteMask = u.paletteStrength.mul(mix(0.72, 1, depth)).mul(float(1).sub(slope.mul(0.12)));
     If(u.paletteCount.greaterThan(0.5).and(paletteMask.greaterThan(0.001)), () => {
       const waveA = sin(field.x.mul(0.34).add(field.y.mul(0.21)).add(u.time.mul(0.46))).mul(0.5).add(0.5);
       const waveB = sin(field.x.mul(0.18).sub(field.y.mul(0.31)).sub(u.time.mul(0.37)).add(1.7)).mul(0.5).add(0.5);
-      const phase = fract(waveA.mul(0.6).add(waveB.mul(0.4)));
+      const flowingPhase = fract(waveA.mul(0.6).add(waveB.mul(0.4)));
+      // Match the CPU ribbon centerline. Animate the finish, not contact geometry.
+      const roadCenter = sin(field.x.mul(0.22)).mul(3.6).add(sin(field.x.mul(0.55)).mul(0.7));
+      const roadPhase = fract(field.y.sub(roadCenter).div(4.6).add(0.5).sub(u.time.mul(0.1)));
+      const phase = mix(flowingPhase, roadPhase, u.roadBlend);
       const count = max(u.paletteCount, 1);
       const scaled = phase.mul(count);
       const index = floor(scaled);
@@ -62,13 +64,18 @@ function createTerrainMaterial(u, palette) {
       const c0 = texture(palette, vec2(u0, 0.5)).level(0).rgb;
       const c1 = texture(palette, vec2(u1, 0.5)).level(0).rgb;
       const color = mix(c0, c1, smoothstep(0, 1, scaled.sub(index)));
-      tinted.assign(mix(tinted, color.mul(tone), paletteMask.mul(0.65)));
+      const colorLight = illumination.mul(0.6).add(0.42);
+      const roadSweep = pow(
+        sin(field.x.mul(0.85).sub(u.time.mul(2.4))).mul(0.5).add(0.5), 10);
+      const roadOffset = field.y.sub(roadCenter).div(2.3);
+      const roadMask = exp(pow(abs(roadOffset), 4).negate());
+      const roadLift = u.roadBlend.mul(roadMask).mul(roadSweep.mul(0.3).add(0.16));
+      tinted.assign(mix(tinted, color.mul(colorLight.add(roadLift)), paletteMask));
     });
     const delta = field.sub(u.glowCenter);
     const glow = exp(dot(delta, delta).div(-8)).mul(u.glowStrength)
       .mul(sin(u.time.mul(2.8)).mul(0.4).add(0.6));
-    const lip = float(1).sub(smoothstep(u.holeRadius, u.holeRadius.add(0.09), openingDistance));
-    const color = tinted.add(vec3(0.12, 0.14, 0.22).mul(glow)).add(vec3(0.2).mul(lip));
+    const color = tinted.add(vec3(0.12, 0.14, 0.22).mul(glow));
     const alpha = u.tileAlpha.mul(fade);
     return vec4(color, alpha);
   })();
@@ -78,10 +85,7 @@ function createTerrainMaterial(u, palette) {
 function createLineMaterial(u) {
   const position = attribute('position', 'vec3');
   const fade = varying(attribute('terrainFade', 'float'));
-  const field = varying(attribute('fieldPosition', 'vec2'));
   const fragment = Fn(() => {
-    const a = field.sub(u.hole0), b = field.sub(u.hole1), c = field.sub(u.hole2);
-    If(min(dot(a, a), min(dot(b, b), dot(c, c))).lessThan(u.holeRadius.mul(u.holeRadius)), () => { Discard(); });
     return vec4(u.lineTint, u.lineAlpha.mul(clamp(fade, 0, 1)));
   })();
   return configureMaterial(new THREE.LineBasicNodeMaterial(),
@@ -200,9 +204,8 @@ class ThreeSceneRenderer {
     this.viewport = uniform(new THREE.Vector2(Math.max(1, this.canvas.width), Math.max(1, this.canvas.height)));
     this.uniforms = {
       heightMin: uniform(0), heightMax: uniform(1), tileAlpha: uniform(1), lineAlpha: uniform(1),
-      tintStrength: uniform(0), paletteStrength: uniform(0), paletteCount: uniform(0),
+      tintStrength: uniform(0), paletteStrength: uniform(0), paletteCount: uniform(0), roadBlend: uniform(0),
       glowStrength: uniform(0), time: uniform(0), tint: uniform(new THREE.Vector3()),
-      hole0: uniform(new THREE.Vector2()), hole1: uniform(new THREE.Vector2()), hole2: uniform(new THREE.Vector2()), holeRadius: uniform(0.54),
       lineTint: uniform(new THREE.Vector3()), glowCenter: uniform(new THREE.Vector2()),
     };
     this.paletteBytes = new Uint8Array(PALETTE_SIZE * 4);
@@ -283,14 +286,9 @@ class ThreeSceneRenderer {
     const mesh = frame.mesh;
     this.vertices.array.set(mesh.vertexData);
     this.vertices.needsUpdate = true;
-    for (const key of ['heightMin', 'heightMax', 'tileAlpha', 'lineAlpha', 'tintStrength', 'paletteStrength', 'glowStrength']) {
+    for (const key of ['heightMin', 'heightMax', 'tileAlpha', 'lineAlpha', 'tintStrength', 'paletteStrength', 'glowStrength', 'roadBlend']) {
       this.uniforms[key].value = mesh[key];
     }
-    for (let i = 0; i < 3; i += 1) {
-      const hole = mesh.holes[i];
-      this.uniforms['hole' + i].value.set(hole?.x ?? 10000, hole?.z ?? 10000);
-    }
-    this.uniforms.holeRadius.value = mesh.holeRadius;
     this.uniforms.paletteCount.value = Math.min(PALETTE_SIZE, Math.max(0, mesh.paletteCount));
     this.uniforms.time.value = mesh.timeSec;
     this.uniforms.tint.value.fromArray(mesh.tint);

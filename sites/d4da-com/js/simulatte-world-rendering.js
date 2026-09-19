@@ -298,7 +298,11 @@ function updateMeshFrame(nowMs) {
   const widthCss = Math.max(width(), 1), heightCss = Math.max(height(), 1);
   const routeVisual = getRouteVisual(), atmosphere = getAtmosphereVisual();
   const drop = state.navigationDrop;
-  const heightKey = JSON.stringify([routeVisual.mesh, atmosphere, state.modeWeights, state.anchorSpreads,
+  const hasSurfaceMotion = !reducedMotion.matches &&
+    Object.values(atmosphere?.motion || {}).some(amplitude => amplitude > 0);
+  const motionKey = hasSurfaceMotion
+    ? [surfaceMotion.time, surfaceMotion.contactX, surfaceMotion.contactZ] : null;
+  const heightKey = JSON.stringify([motionKey, surfaceRipples, routeVisual.mesh, atmosphere, state.modeWeights, state.anchorSpreads,
     state.peakLevels, state.selectedAnchor, state.arrivalRouteId, drop ? [drop.seed, drop.entered, navigationDropBuildT(drop)] : null]);
   const count = meshRender.count;
   if (meshRender.heightKey !== heightKey) {
@@ -334,8 +338,9 @@ function updateMeshFrame(nowMs) {
   for (let i = 0; i < count * count; i += 1) {
     const terms = projectScreenTerms(meshRender.worldPositions[i * 2], meshRender.worldPositions[i * 2 + 1], meshRender.heights[i],
       state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale, p);
-    const sx = widthCss * 0.5 + worldProjection.xOffset + terms.x;
-    const sy = heightCss * worldProjection.yOffset + terms.y;
+    const warped = warpWormholePoint(widthCss * 0.5 + worldProjection.xOffset + terms.x,
+      heightCss * worldProjection.yOffset + terms.y);
+    const sx = warped.x, sy = warped.y;
     const offset = i * meshVertexStride;
     meshRender.vertices[offset] = sx / widthCss * 2 - 1;
     meshRender.vertices[offset + 1] = 1 - sy / heightCss * 2;
@@ -349,9 +354,10 @@ function updateMeshFrame(nowMs) {
     tint: atmosphere ? atmosphere.tint : theme.accent, lineTint: theme.line,
     tintStrength: atmosphere ? atmosphere.tintStrength : routeVisual.mesh.tintStrength,
     paletteStrength: atmosphere?.paletteStrength || 0, paletteCount: buildPalette(atmosphere), paletteColors: meshRender.paletteColors,
+    roadBlend: atmosphere?.relief?.road || 0,
     glowCenter: meshRender.glowCenter, glowStrength: focus ? 0.5 : 0,
     tileAlpha: renderSettings.tileAlpha, lineAlpha: renderSettings.lineAlpha * renderSettings.tileAlpha,
-    holes: Object.values(anchorPoints), holeRadius: navigationDropConfig.openingRadius, timeSec: nowMs * 0.001,
+    timeSec: nowMs * 0.001,
   } };
 }
 
@@ -367,7 +373,7 @@ const marblePhysicsFrame = {
 
 function advanceMarblePhysics(dt) {
   const frame = marblePhysicsFrame;
-  const held = state.paused;
+  const held = state.paused || Boolean(state.wormhole);
   if (frame.currentX !== state.x || frame.currentZ !== state.z || held) {
     frame.accumulator = 0;
     frame.previousX = frame.currentX = state.x;
@@ -377,9 +383,11 @@ function advanceMarblePhysics(dt) {
   frame.accumulator += Math.min(dt, 0.05);
   while (frame.accumulator >= marblePhysicsStep) {
     frame.previousX = state.x; frame.previousZ = state.z;
-    if (state.phase === 'drop') updateNavigationDrop(marblePhysicsStep);
+    if (state.resetDrop) stepResetDrop(marblePhysicsStep);
+    else if (state.phase === 'drop') updateNavigationDrop(marblePhysicsStep);
     else stepPhysics(marblePhysicsStep);
     frame.accumulator -= marblePhysicsStep;
+    if (state.wormhole) { frame.accumulator = 0; break; }
   }
   frame.currentX = state.x; frame.currentZ = state.z;
 }
@@ -397,7 +405,9 @@ function getInterpolatedMarblePoint() {
 }
 
 function getMarbleOverlayState() {
-  const drop = state.phase === 'drop' ? getNavigationDropSample(state.navigationDrop) : null;
+  const drop = state.resetDrop
+    ? { x: state.x, z: state.z, h: state.resetDrop.height }
+    : state.phase === 'drop' ? getNavigationDropSample(state.navigationDrop) : null;
   if (state.phase === 'drop' && !drop) return null;
   const point = drop || getInterpolatedMarblePoint();
   const h = drop ? drop.h : fieldHeightStatic(point.x, point.z);
@@ -407,12 +417,21 @@ function getMarbleOverlayState() {
   const contact = toScreen(point.x, point.z, fieldHeightStatic(point.x, point.z));
   const contactDepth = projectScreenTerms(point.x, point.z, fieldHeightStatic(point.x, point.z),
     state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale).depth;
-  return { screenX: width() * 0.5 + worldProjection.xOffset + terms.xTerm,
-    screenY: height() * worldProjection.yOffset + terms.yTerm,
-    radius: terms.radius / dpr, radiusDevice: terms.radius, depth: terms.depth, slope, opacity: 1,
+  const warped = warpWormholePoint(width() * 0.5 + worldProjection.xOffset + terms.xTerm,
+    height() * worldProjection.yOffset + terms.yTerm);
+  const progress = state.wormhole?.progress || 0;
+  const opacity = !state.wormhole ? 1 : progress < 0.5
+    ? 1 - smoothTerrainBlend(clamp01(progress / 0.4))
+    : smoothTerrainBlend(clamp01((progress - 0.68) / 0.32));
+  return { screenX: warped.x, screenY: warped.y,
+    radius: terms.radius / dpr * warped.scale, radiusDevice: terms.radius * warped.scale,
+    depth: terms.depth, slope, opacity,
     shadowX: contact.x, shadowY: contact.y, shadowDepth: contactDepth - 0.000004,
     shadowRadius: terms.radius / dpr * 1.15, shadowRadiusDevice: terms.radius * 1.15,
-    falling: state.navigationDrop?.capturedAt != null };
+    shadowOpacity: state.wormhole ? 0 : state.resetDrop
+      ? Math.exp(-Math.max(0, state.resetDrop.height - fieldHeightStatic(state.x, state.z)) * 0.6)
+      : state.navigationDrop?.capturedAt != null ? 0 : 1,
+    falling: Boolean(state.resetDrop) || state.navigationDrop?.capturedAt != null };
 }
 
 function buildMarbleFrameState(visual) {
@@ -421,7 +440,7 @@ function buildMarbleFrameState(visual) {
   return { centerX: visual.screenX * dpr, centerY: visual.screenY * dpr, radius: visual.radiusDevice,
     depth: clampSceneDepth(visual.depth), shadowCenterX: visual.shadowX * dpr, shadowCenterY: visual.shadowY * dpr,
     shadowRadiusX: visual.shadowRadiusDevice, shadowRadiusY: visual.shadowRadiusDevice * p.se,
-    shadowDepth: clampSceneDepth(visual.shadowDepth), shadowOpacity: visual.falling ? 0 : 1,
+    shadowDepth: clampSceneDepth(visual.shadowDepth), shadowOpacity: visual.shadowOpacity,
     slopeX: visual.slope.x, slopeZ: visual.slope.z, opacity: visual.opacity, orientation: state.orientation,
     cameraRight: [p.cos, 0, -p.sin], cameraUp: [p.sin * p.se, p.ce, p.cos * p.se],
     cameraOut: [-p.sin * p.ce, p.se, -p.cos * p.ce] };
@@ -502,6 +521,7 @@ function getAnchorHitFromClient(clientX, clientY) {
 const pointerInteraction = {
   pointerId: -1,
   anchorKey: null,
+  marble: false,
   startX: 0,
   startY: 0,
   tapCandidate: false,
@@ -528,64 +548,116 @@ function handleCanvasClick(event) {
 function clearPointerInteraction() {
   pointerInteraction.pointerId = -1;
   pointerInteraction.anchorKey = null;
+  pointerInteraction.marble = false;
   pointerInteraction.startX = 0;
   pointerInteraction.startY = 0;
   pointerInteraction.tapCandidate = false;
 }
 
-function handlePointerDown(event) {
-  const key = state.phase === 'field' ? getAnchorHitFromClient(event.clientX, event.clientY) : null;
-  if (key) {
-    if (event.cancelable) event.preventDefault();
-    markUserInteraction();
-    pointerInteraction.pointerId = event.pointerId;
-    pointerInteraction.anchorKey = key;
-    pointerInteraction.startX = event.clientX;
-    pointerInteraction.startY = event.clientY;
-    pointerInteraction.tapCandidate = true;
-    return;
+function marbleHitFromClient(clientX, clientY, pointerType) {
+  const marble = getMarbleOverlayState();
+  if (!marble || state.phase !== 'field') return false;
+  const rect = canvas.getBoundingClientRect();
+  const radius = Math.max(marble.radius + 4, pointerType === 'touch' ? 22 : 12);
+  return Math.hypot(clientX - rect.left - marble.screenX,
+    clientY - rect.top - marble.screenY) <= radius;
+}
+
+function rippleAtClient(clientX, clientY) {
+  if (!meshRender.worldPositions || reducedMotion.matches) return;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const sx = (clientX - rect.left) * width() / rect.width;
+  const sy = (clientY - rect.top) * height() / rect.height;
+  const basis = projectionBasis(state.rotation, state.pitch,
+    worldProjection.cameraScale, worldProjection.ySlopeScale);
+  const projected = new Array(meshRender.heights.length);
+  for (let i = 0; i < projected.length; i += 1) {
+    const point = projectScreenTerms(meshRender.worldPositions[i * 2],
+      meshRender.worldPositions[i * 2 + 1], meshRender.heights[i],
+      state.rotation, state.pitch, worldProjection.cameraScale,
+      worldProjection.ySlopeScale, basis);
+    projected[i] = {
+      x: width() * 0.5 + worldProjection.xOffset + point.x,
+      y: height() * worldProjection.yOffset + point.y,
+      scale: point.scale, depth: point.depth,
+    };
   }
 
+  // Hit the triangle's entire visible area, not a radius around its vertices.
+  let nearestDepth = Infinity, hit = null;
+  const indices = meshRender.triangleIndices;
+  for (let i = 0; i < indices.length; i += 3) {
+    const ai = indices[i], bi = indices[i + 1], ci = indices[i + 2];
+    const a = projected[ai], b = projected[bi], c = projected[ci];
+    const determinant = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+    if (Math.abs(determinant) < 1e-8) continue;
+    const u = ((b.y - c.y) * (sx - c.x) + (c.x - b.x) * (sy - c.y)) / determinant;
+    const v = ((c.y - a.y) * (sx - c.x) + (a.x - c.x) * (sy - c.y)) / determinant;
+    const w = 1 - u - v;
+    if (u < -1e-6 || v < -1e-6 || w < -1e-6) continue;
+    const depth = u * a.depth + v * b.depth + w * c.depth;
+    if (depth >= nearestDepth) continue;
+    // Perspective-correct interpolation locates the click on the rendered face.
+    const ua = u * a.scale, vb = v * b.scale, wc = w * c.scale;
+    const sum = ua + vb + wc;
+    if (!(sum > 0)) continue;
+    nearestDepth = depth;
+    hit = {
+      x: (ua * meshRender.worldPositions[ai * 2] +
+        vb * meshRender.worldPositions[bi * 2] + wc * meshRender.worldPositions[ci * 2]) / sum,
+      z: (ua * meshRender.worldPositions[ai * 2 + 1] +
+        vb * meshRender.worldPositions[bi * 2 + 1] + wc * meshRender.worldPositions[ci * 2 + 1]) / sum,
+    };
+  }
+  if (hit) addSurfaceRipple(hit.x, hit.z);
+}
+
+function handlePointerDown(event) {
+  if (event.isPrimary === false || event.button !== 0 || state.wormhole) return;
   clearPointerInteraction();
+  pointerInteraction.pointerId = event.pointerId;
+  pointerInteraction.marble = marbleHitFromClient(event.clientX, event.clientY, event.pointerType);
+  pointerInteraction.anchorKey = pointerInteraction.marble ? null :
+    getAnchorHitFromClient(event.clientX, event.clientY);
+  pointerInteraction.startX = event.clientX;
+  pointerInteraction.startY = event.clientY;
+  pointerInteraction.tapCandidate = true;
   startRotation(event);
+  // Ripples remain available while a navigation drop temporarily locks orbiting.
+  if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
 }
 
 function handlePointerMove(event) {
-  if (pointerInteraction.pointerId === event.pointerId && pointerInteraction.anchorKey) {
-    const distance = Math.hypot(
-      event.clientX - pointerInteraction.startX,
-      event.clientY - pointerInteraction.startY
-    );
-    if (distance > pointerTapMoveTolerance) {
-      pointerInteraction.tapCandidate = false;
-    }
-    return;
-  }
-
-  updateRotation(event);
+  if (pointerInteraction.pointerId !== event.pointerId) return;
+  const distance = Math.hypot(event.clientX - pointerInteraction.startX,
+    event.clientY - pointerInteraction.startY);
+  if (distance > pointerTapMoveTolerance) pointerInteraction.tapCandidate = false;
+  if (!pointerInteraction.tapCandidate) updateRotation(event);
 }
 
 function handlePointerUp(event) {
-  if (pointerInteraction.pointerId === event.pointerId && pointerInteraction.anchorKey) {
-    if (event.cancelable) event.preventDefault();
-    const key = getAnchorHitFromClient(event.clientX, event.clientY);
-    if (pointerInteraction.tapCandidate && key === pointerInteraction.anchorKey) {
-      handleCanvasClick(event);
+  if (pointerInteraction.pointerId !== event.pointerId) return;
+  if (event.cancelable) event.preventDefault();
+  const distance = Math.hypot(event.clientX - pointerInteraction.startX,
+    event.clientY - pointerInteraction.startY);
+  if (pointerInteraction.tapCandidate && distance <= pointerTapMoveTolerance) {
+    if (pointerInteraction.marble) {
+      addSurfaceRipple(state.x, state.z);
+      jitter();
+    } else {
+      rippleAtClient(event.clientX, event.clientY);
     }
-    clearPointerInteraction();
-    return;
   }
-
   endRotation(event);
+  clearPointerInteraction();
 }
 
 function handlePointerCancel(event) {
-  if (pointerInteraction.pointerId === event.pointerId) {
-    clearPointerInteraction();
-  }
+  if (pointerInteraction.pointerId !== event.pointerId) return;
   endRotation(event);
+  clearPointerInteraction();
 }
-
 
 
 function drawMarbleTrail() {
@@ -611,22 +683,48 @@ function drawMarbleTrail() {
 
 
 
-function drawAnchors() {
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const anchor of Object.values(anchors)) {
-    const selected = state.selectedAnchor === anchor.id || state.arrivalRouteId === anchor.id;
-    const center = toScreen(anchor.point.x, anchor.point.z, fieldHeightStatic(anchor.point.x, anchor.point.z));
-    const labelY = center.y - 32;
-    ctx.save();
-    ctx.strokeStyle = selected ? 'rgba(225,235,250,0.6)' : 'rgba(210,220,236,0.3)';
-    ctx.beginPath(); ctx.moveTo(center.x, labelY + 10); ctx.lineTo(center.x, center.y - 7); ctx.stroke();
-    ctx.font = '10px "IBM Plex Mono", "SF Mono", monospace';
-    const label = anchor.label.toUpperCase();
-    const w = ctx.measureText(label).width + 16;
-    ctx.fillStyle = 'rgba(7,11,18,0.86)'; ctx.fillRect(center.x - w / 2, labelY - 10, w, 20);
-    ctx.fillStyle = selected ? '#f2f6fc' : '#b0bece'; ctx.fillText(label, center.x, labelY);
-    ctx.restore();
+
+
+function drawWormholeLight() {
+  const wormhole = state.wormhole, visual = wormhole?.visual;
+  if (!visual || reducedMotion.matches) return;
+  const t = wormhole.progress, strength = visual.envelope;
+  const radius = 12 + Math.min(width(), height()) * 0.35 * visual.scale;
+  const colors = ['#8eefff', '#bed6ff', '#ffc7e7', '#ffe6b4', '#b9ffe8', '#f1fbff'];
+  ctx.save();
+  ctx.translate(visual.x, visual.y);
+  ctx.rotate(visual.turn);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineWidth = 0.8;
+  for (let i = 0; i < 6; i += 1) {
+    const ring = radius * (1 + i * 0.11);
+    ctx.globalAlpha = strength * (0.12 - i * 0.012);
+    ctx.strokeStyle = colors[i];
+    ctx.beginPath();
+    ctx.ellipse(0, 0, ring, ring * (0.48 + i * 0.035), i * 0.24, 0, Math.PI * 2);
+    ctx.stroke();
   }
+  for (let i = 0; i < 30; i += 1) {
+    const angle = i / 30 * Math.PI * 2;
+    const outer = radius * (1.5 + (i % 5) * 0.14);
+    ctx.globalAlpha = strength * 0.16;
+    ctx.strokeStyle = colors[i % colors.length];
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+    ctx.quadraticCurveTo(Math.cos(angle + 0.8) * radius,
+      Math.sin(angle + 0.8) * radius, Math.cos(angle + 1.4) * 5, Math.sin(angle + 1.4) * 5);
+    ctx.stroke();
+  }
+  const flare = Math.exp(-Math.pow((t - 0.5) / 0.14, 2));
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 90);
+  glow.addColorStop(0, 'rgba(235,250,255,0.35)');
+  glow.addColorStop(0.18, 'rgba(150,225,255,0.15)');
+  glow.addColorStop(0.55, 'rgba(255,190,225,0.05)');
+  glow.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.globalAlpha = flare;
+  ctx.fillStyle = glow;
+  ctx.fillRect(-90, -90, 180, 180);
+  ctx.restore();
 }
 
 function render(nowMs) {
@@ -637,8 +735,8 @@ function render(nowMs) {
   sceneRenderer.draw(frame);
 
   ctx.clearRect(0, 0, width(), height());
-  drawMarbleTrail();
-  drawAnchors();
+  if (!state.wormhole) drawMarbleTrail();
+  drawWormholeLight();
   if (sceneRendererCapability === 'fallback' && marbleVisual) {
     drawMarbleShadowOverlay(marbleVisual);
     drawMarbleOverlay(marbleVisual);
@@ -760,11 +858,11 @@ function tick(now) {
   const fps = 1 / Math.max(rawDt, 1e-6);
   fpsStats.displaySmooth = fpsStats.displaySmooth > 0 ? fpsStats.displaySmooth * 0.88 + fps * 0.12 : fps;
   updateRouteVisual(now); updateAtmosphereVisual(now);
+  updateSurfaceMotion(dt);
+  updateWormhole(now);
   if (state.phase === 'field' && !state.paused) { updatePeaks(dt); updateModeDynamics(dt); updateAnchorSpreads(dt); }
   advanceMarblePhysics(dt);
-  if (state.phase === 'drop') applyNavigationDropCamera(dt);
-  else applyRouteCamera(dt);
-  updateIdleCinematic(now * 0.001, dt);
+  updateAmbientCamera(now, dt);
   render(now);
   const workFps = 1000 / Math.max(performance.now() - frameStart, 0.001);
   fpsStats.workSmooth = fpsStats.workSmooth > 0 ? fpsStats.workSmooth * 0.88 + workFps * 0.12 : workFps;
@@ -843,6 +941,7 @@ window.SimulatteWorldRuntime = {
   isStarted: () => simulatteWorldStarted,
   setRoute,
   getRouteId: () => routeRuntime.currentId,
+  isWormholeActive: () => Boolean(state.wormhole),
   getRendererCapability: () => sceneRendererCapability,
   getRendererProfile: () =>
     sceneRenderer && typeof sceneRenderer.getProfile === 'function'

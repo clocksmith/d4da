@@ -122,3 +122,86 @@
   .field-guide button { min-height: 44px; }
   body:has(.arrival-detail:not([hidden])) .field-guide { display: none; }
 }
+
+/* Landing feedback stays on the lettering, never in a surrounding box. */
+.tree-branch.is-basin-landed .tree-node {
+  animation: basin-label-glint 1800ms ease-out both;
+}
+
+@keyframes basin-label-glint {
+  0%, 100% { text-shadow: none; }
+  35% { text-shadow: -1px 0 5px #8eefff99, 1px 0 5px #ffc7e799; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-branch.is-basin-landed .tree-node { animation: none; }
+}
+
+/* Shared navigation snapshots leave the live mesh outside the transition. */
+:root {
+  view-transition-name: none;
+  --route-motion-duration: 720ms;
+  --route-motion-easing: cubic-bezier(0.22, 0.75, 0.18, 1);
+}
+
+#about-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, rgba(7, 8, 13, 0.88) 0%,
+    rgba(7, 8, 13, 0.75) 48%, rgba(7, 8, 13, 0.32) 100%);
+  transition: opacity var(--route-motion-duration) var(--route-motion-easing);
+}
+body.is-about #about-scrim { opacity: 1; }
+
+.panel.hero, .about-view { view-transition-name: d4da-content; }
+.hero .tree-root, .about-header .tree-root { view-transition-name: d4da-brand; }
+.tree-node[data-route-id="research"], .about-nav a[href="/research/"] {
+  view-transition-name: d4da-nav-research;
+}
+.tree-node[data-route-id="systems"], .about-nav a[href="/systems/"] {
+  view-transition-name: d4da-nav-systems;
+}
+.tree-node[data-route-id="infra"], .about-nav a[href="/infra/"] {
+  view-transition-name: d4da-nav-infra;
+}
+.hero .contact-link[href="/about/"], .about-nav a[href="/about/"] {
+  view-transition-name: d4da-nav-about;
+}
+
+::view-transition-group(*) {
+  animation-duration: var(--route-motion-duration);
+  animation-timing-function: var(--route-motion-easing);
+}
+::view-transition-old(*), ::view-transition-new(*) { mix-blend-mode: normal; }
+::view-transition-old(d4da-content) { animation: route-content-out 260ms ease both; }
+::view-transition-new(d4da-content) {
+  animation: route-content-in 540ms 120ms var(--route-motion-easing) both;
+}
+@keyframes route-content-out { to { opacity: 0; } }
+@keyframes route-content-in { from { opacity: 0; } to { opacity: 1; } }
+
+.tree-node[aria-current="page"] {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+.tree-branch:has(.tree-node[aria-current="page"]) .tree-leaf {
+  color: var(--fg);
+  border-color: var(--line-strong);
+}
+
+@media (max-width: 600px) {
+  #about-scrim { background: rgba(7, 8, 13, 0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #about-scrim { transition: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation-duration: 0s;
+    animation-delay: 0s;
+  }
+}

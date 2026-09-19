@@ -1,5 +1,8 @@
 /* World palette, typography, and explicit page theme overrides. */
 :root {
+  --site-panel-width: 640px;
+  --site-edge: 18px;
+  --site-panel-padding: 18px;
   color-scheme: dark;
   --bg: #07080d;
   --bg-veil: rgba(7, 8, 13, 0.68);
@@ -61,6 +64,13 @@
   --world-paint-rgba-0-245-220-0-12: rgba(0, 245, 220, 0.12);
   --world-paint-rgba-223-255-242-0-18: rgba(223, 255, 242, 0.18);
   --world-paint-rgba-7-13-14-0-84: rgba(7, 13, 14, 0.84);
+}
+
+@media (max-width: 800px) {
+  :root {
+    --site-edge: 12px;
+    --site-panel-padding: 16px;
+  }
 }
 
 :root[data-d4-page="about"] {
