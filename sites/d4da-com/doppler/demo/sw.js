@@ -2,8 +2,8 @@
 // a module. An older registration must be able to update without booting the app.
 // BEGIN GENERATED DEMO SHELL
 const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-const SHELL_MANIFEST_DIGEST = 'sha256:5f56eae8b74336cab06fba107f5069bf43fafbfd2510b9f53b03eac6b61b959f';
-const CACHE_NAME = 'doppler-world-shell-5f56eae8b74336ca';
+const SHELL_MANIFEST_DIGEST = 'sha256:68bb28ee00b7dbe4aa1cf9f798313730f4a6b95699b6dfcca3351294c3b995f6';
+const CACHE_NAME = 'doppler-world-shell-68bb28ee00b7dbe4';
 const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/pwa/icon-192.png",
   "/doppler/demo/assets/pwa/icon-512.png",
