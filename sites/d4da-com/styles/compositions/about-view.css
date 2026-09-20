@@ -17,17 +17,17 @@ body.is-about .shell,
 .about-view {
   position: relative;
   z-index: 8;
-  width: min(var(--site-panel-width), calc(100% - 2 * var(--site-edge)));
+  width: min(var(--site-content-width), 100%);
   box-sizing: border-box;
-  margin: var(--site-edge);
-  padding: calc(var(--site-panel-padding) + 1px);
+  margin: 0;
+  padding: var(--site-content-inset);
   color: var(--fg);
 }
 
-.about-view .about-intro { padding: 30px 0; }
+.about-view .about-intro { padding: 28px 0 32px; }
 .about-view .about-intro p { max-width: 60ch; }
 .about-view .about-team { border: 0; padding: 0; }
-.about-view .about-people { grid-template-columns: 1fr; gap: 32px; }
+.about-view .about-people { grid-template-columns: 1fr; gap: 36px; }
 .about-view .about-person { gap: 22px; }
 .about-view .about-portrait { flex-basis: 88px; width: 88px; height: 88px; }
 .about-view .about-person h2 {
@@ -37,12 +37,24 @@ body.is-about .shell,
 .about-view .about-role {
   margin-bottom: 12px;
   font: 11px/1.5 var(--font-ui);
-  color: var(--fg-muted);
+  color: var(--fg-dim);
 }
-.about-view .about-bio { font-size: 14px; max-width: 60ch; }
+.about-view .about-bio {
+  font-size: var(--site-copy-size);
+  line-height: var(--site-copy-leading);
+  max-width: 60ch;
+}
 .about-view .about-superpower { margin-top: 12px; font-size: 13px; }
 .about-view .about-superpower a { font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.about-view .about-email { display: inline-block; margin-top: 10px; }
+.about-view .about-email {
+  display: inline-block;
+  margin-top: 12px;
+  font: var(--site-control-size)/1.6 var(--font-ui);
+  color: var(--fg-dim);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+}
 .about-view #about-title:focus { outline: none; }
 
 @media (max-width: 600px) {

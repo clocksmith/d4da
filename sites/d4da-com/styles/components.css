@@ -27,7 +27,7 @@ body::before {
       transparent 5px
     );
   mix-blend-mode: screen;
-  opacity: 0.42;
+  opacity: 0.22;
 }
 
 .world-shell {
@@ -286,7 +286,7 @@ body::before {
 
 .tree-branches {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-6);
 }
 
 .tree-branch {
@@ -298,13 +298,15 @@ body::before {
 }
 
 .tree-node {
-  display: inline-block;
-  padding: var(--space-4) 0 var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--site-control-height);
+  padding: var(--space-2) 0;
   font-family: var(--font-ui);
   font-size: 13px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--fg-muted);
+  color: var(--fg-dim);
   transition: color 180ms ease;
 }
 
@@ -340,11 +342,12 @@ body::before {
   white-space: nowrap;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
-  padding: var(--space-3) var(--space-5);
-  background: var(--world-paint-rgba-255-255-255-0-035);
+  min-height: var(--site-control-height);
+  padding: var(--space-3) var(--space-6);
+  background: var(--site-control-fill);
   color: var(--fg-dim);
   font-family: var(--font-ui);
-  font-size: 9px;
+  font-size: var(--site-control-size);
   line-height: 1.2;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -364,7 +367,7 @@ body::before {
 .tree-leaf:focus-visible,
 .tree-leaf.is-active {
   border-color: var(--accent);
-  background: var(--accent-soft);
+  background: var(--site-control-hover);
   color: var(--fg);
 }
 
@@ -398,18 +401,19 @@ body::before {
     background-color 180ms ease;
 }
 
-.contact-pill:hover {
+.contact-pill:hover,
+.contact-pill:focus-within {
   border-color: var(--accent);
 }
 
 .contact-link {
   display: inline-flex;
   align-items: center;
-  min-height: 30px;
-  padding: 0 11px;
+  min-height: var(--site-control-height);
+  padding: 0 var(--space-6);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
-  background: var(--world-paint-rgba-255-255-255-0-035);
+  background: var(--site-control-fill);
   color: var(--fg);
   text-decoration: none;
   transition:
@@ -421,8 +425,8 @@ body::before {
 .contact-link:hover,
 .contact-link:focus-visible {
   border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--site-control-hover);
+  color: var(--fg);
 }
 
 .contact-link:focus-visible {
@@ -454,7 +458,8 @@ body::before {
     color 180ms ease;
 }
 
-.contact-pill:hover .contact-pill-copy {
+.contact-pill:hover .contact-pill-copy,
+.contact-pill:focus-within .contact-pill-copy {
   max-width: 8em;
   padding: 0 12px 0 12px;
   opacity: 1;
@@ -476,7 +481,8 @@ body::before {
   transition: max-width 320ms ease, opacity 240ms ease;
 }
 
-.contact-pill:hover .contact-pill-divider {
+.contact-pill:hover .contact-pill-divider,
+.contact-pill:focus-within .contact-pill-divider {
   max-width: 1px;
   opacity: 1;
 }
@@ -505,7 +511,8 @@ body::before {
   transition: opacity 240ms ease, letter-spacing 320ms ease, font-size 320ms ease;
 }
 
-.contact-pill:hover .contact-pill-proto {
+.contact-pill:hover .contact-pill-proto,
+.contact-pill:focus-within .contact-pill-proto {
   opacity: 1;
   letter-spacing: inherit;
   font-size: inherit;

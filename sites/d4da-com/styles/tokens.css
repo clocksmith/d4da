@@ -3,6 +3,19 @@
   --site-panel-width: 640px;
   --site-edge: 18px;
   --site-panel-padding: 18px;
+  --site-content-width: calc(var(--site-panel-width) + 2 * var(--site-edge));
+  --site-content-inset: calc(var(--site-edge) + var(--site-panel-padding) + 1px);
+  --site-copy-size: 15px;
+  --site-copy-leading: 1.65;
+  --site-control-size: 11px;
+  --site-control-height: 32px;
+  --site-control-fill: rgba(243, 244, 248, 0.045);
+  --site-control-hover: rgba(243, 244, 248, 0.09);
+  --site-veil: rgba(10, 13, 20, 0.82);
+  --site-veil-blur: 18px;
+  --site-veil-mask: linear-gradient(135deg,
+    #000 0%, #000 22%, rgba(0, 0, 0, 0.88) 44%,
+    rgba(0, 0, 0, 0.55) 66%, rgba(0, 0, 0, 0.18) 84%, transparent 100%);
   color-scheme: dark;
   --bg: #07080d;
   --bg-veil: rgba(7, 8, 13, 0.68);
@@ -106,6 +119,10 @@
     --site-edge: 12px;
     --site-panel-padding: 16px;
   }
+}
+
+@media (pointer: coarse) {
+  :root { --site-control-height: 44px; }
 }
 
 :root[data-d4-page="about"] {
