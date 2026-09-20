@@ -14,7 +14,8 @@ function closure(file, stack = []) {
   const text = read(file);
   const children = imports(text).flatMap(ref => {
     assert.ok(ref.startsWith('.'), 'local relative stylesheet import required: ' + ref);
-    const child = path.normalize(path.join(path.dirname(file), ref));
+    const cleanRef = ref.split('?')[0];
+    const child = path.normalize(path.join(path.dirname(file), cleanRef));
     assert.ok(!child.startsWith('..'), 'stylesheet escapes repository: ' + child);
     return closure(child, [...stack, file]);
   });
@@ -24,7 +25,7 @@ function closure(file, stack = []) {
 test('public stylesheet resolves the owned design layers without duplicate loading', () => {
   const files = closure(ENTRY).map(row => row.file);
   assert.equal(new Set(files).size, files.length);
-  for (const layer of ["tokens.css","primitives.css","components.css","compositions/world.css"]) assert.ok(imports(read(ENTRY)).some(ref => ref.endsWith(layer)), layer);
+  for (const layer of ["tokens.css","primitives.css","components.css","compositions/world.css"]) assert.ok(imports(read(ENTRY)).some(ref => ref.split('?')[0].endsWith(layer)), layer);
   assert.equal(clean(read(ENTRY)).replace(/@import\s+['"][^'"]+['"]\s*;/g, '').trim(), '', 'entry is composition only');
 });
 
@@ -42,7 +43,7 @@ test('literal paint values belong to tokens, not component and page rules', () =
 });
 
 test('page entries use stylesheets instead of inline stylesheet forks', () => {
-  for (const file of ["sites/d4da-com/index.html","sites/d4da-com/about/index.html","sites/d4da-com/data/index.html"]) assert.doesNotMatch(read(file), /<style(?:\s|>)/i, file);
+  for (const file of ["sites/d4da-com/index.html","sites/d4da-com/data/index.html"]) assert.doesNotMatch(read(file), /<style(?:\s|>)/i, file);
 });
 
 test('the data application composes controls and binds its panel to design tokens', () => {

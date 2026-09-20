@@ -27,6 +27,25 @@
   --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, serif;
   --font-ui: "SF Mono", "IBM Plex Mono", "Roboto Mono", "Menlo", monospace;
   --font-body: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* Spacing system */
+  --space-0: 0;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-7: 14px;
+  --space-8: 16px;
+  --space-9: 18px;
+  --space-10: 20px;
+  --space-12: 24px;
+  --space-16: 32px;
+  /* Border radius tokens */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-pill: 999px;
   /* Literal paint values used by controls and artwork. Keep these separate from theme roles so extraction does not change dark-mode or illustration colors. */
   --world-paint-rgba-255-255-255-0-04: rgba(255, 255, 255, 0.04);
   --world-paint-rgba-255-255-255-0-03: rgba(255, 255, 255, 0.03);
@@ -64,6 +83,22 @@
   --world-paint-rgba-0-245-220-0-12: rgba(0, 245, 220, 0.12);
   --world-paint-rgba-223-255-242-0-18: rgba(223, 255, 242, 0.18);
   --world-paint-rgba-7-13-14-0-84: rgba(7, 13, 14, 0.84);
+  --world-paint-hex-8eefff99: #8eefff99;
+  --world-paint-hex-ffc7e799: #ffc7e799;
+  --world-paint-rgba-7-8-13-0-88: rgba(7, 8, 13, 0.88);
+  --world-paint-rgba-7-8-13-0-75: rgba(7, 8, 13, 0.75);
+  --world-paint-rgba-7-8-13-0-32: rgba(7, 8, 13, 0.32);
+  --world-paint-rgba-7-8-13-0-9: rgba(7, 8, 13, 0.9);
+  --world-paint-hex-ffffff20: #ffffff20;
+  --world-paint-hex-101218f5: #101218f5;
+  --world-paint-hex-00000040: #00000040;
+  --world-paint-hex-eef0f5: #eef0f5;
+  --world-paint-hex-000: #000;
+  --world-paint-rgba-0-0-0-0-95: rgba(0, 0, 0, 0.95);
+  --world-paint-rgba-0-0-0-0-82: rgba(0, 0, 0, 0.82);
+  --world-paint-rgba-0-0-0-0-58: rgba(0, 0, 0, 0.58);
+  --world-paint-rgba-0-0-0-0-24: rgba(0, 0, 0, 0.24);
+  --world-paint-rgba-14-18-26-0-82: rgba(14, 18, 26, 0.82);
 }
 
 @media (max-width: 800px) {

@@ -388,9 +388,7 @@
     var branches = doc.createElement('div');
     branches.className = 'tree-branches';
 
-    var branchRouteIds = config.routeOrder.filter(function(routeId) {
-      return routeId !== 'home';
-    });
+    var branchRouteIds = config.treeRouteOrder || ['systems', 'infra', 'research'];
 
     for (var i = 0; i < branchRouteIds.length; i++) {
       var routeId = branchRouteIds[i];

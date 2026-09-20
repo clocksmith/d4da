@@ -1,2 +1,3 @@
+@import './tokens.css';
 @import './compositions/about.css?v=about-spa-20260919b';
 @import './compositions/about-view.css?v=route-motion-20260919';

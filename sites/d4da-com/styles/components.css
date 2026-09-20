@@ -169,7 +169,7 @@ body::before {
   line-height: 0.9;
   letter-spacing: 0.04em;
   color: var(--fg);
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
   transition: color 180ms ease;
 }
 
@@ -254,7 +254,7 @@ body::before {
   display: flex;
   align-items: center;
   min-height: 1.6em;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
   font-family: var(--font-ui);
   font-size: 13px;
   letter-spacing: 0.1em;
@@ -286,20 +286,20 @@ body::before {
 
 .tree-branches {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .tree-branch {
   display: grid;
   grid-template-columns: 18ch minmax(0, 1fr);
   align-items: center;
-  gap: 6px 12px;
+  gap: var(--space-3) var(--space-6);
   font: 13px/1.4 var(--font-ui);
 }
 
 .tree-node {
   display: inline-block;
-  padding: 8px 0 2px;
+  padding: var(--space-4) 0 var(--space-1);
   font-family: var(--font-ui);
   font-size: 13px;
   letter-spacing: 0.12em;
@@ -327,7 +327,7 @@ body::before {
   width: 100%;
   align-items: stretch;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: var(--space-2);
 }
 
 .tree-leaf {
@@ -339,8 +339,8 @@ body::before {
   text-align: center;
   white-space: nowrap;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  padding: var(--space-3) var(--space-5);
   background: var(--world-paint-rgba-255-255-255-0-035);
   color: var(--fg-dim);
   font-family: var(--font-ui);
@@ -377,8 +377,8 @@ body::before {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
+  gap: var(--space-2);
+  margin-top: var(--space-7);
   font-family: var(--font-ui);
   font-size: 11px;
   letter-spacing: 0.08em;
@@ -390,7 +390,7 @@ body::before {
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--world-paint-rgba-255-255-255-0-04);
   overflow: hidden;
   transition:
@@ -408,7 +408,7 @@ body::before {
   min-height: 30px;
   padding: 0 11px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--world-paint-rgba-255-255-255-0-035);
   color: var(--fg);
   text-decoration: none;

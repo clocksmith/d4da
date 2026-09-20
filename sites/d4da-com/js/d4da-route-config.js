@@ -496,6 +496,7 @@
 
   global.D4DARouteConfig = {
     routeOrder: ROUTE_ORDER,
+    treeRouteOrder: Object.freeze(['systems', 'infra', 'research']),
     routes: ROUTES,
     worldNodeOrder: WORLD_NODE_ORDER,
     worldNodes: WORLD_NODES,
