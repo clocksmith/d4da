@@ -56,7 +56,7 @@ body {
   justify-content: center;
   gap: var(--space-md);
   text-align: center;
-  width: max-content;
+  width: min(560px, calc(100vw - 48px));
 }
 
 .boot-d4-loading {
@@ -110,6 +110,8 @@ body {
   text-transform: uppercase;
   opacity: var(--opacity-soft);
   padding-top: 2px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .boot-error {
@@ -171,16 +173,17 @@ body.pwa-window-controls .app-shell {
 
 .app-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-xl);
-  padding: 20px 28px;
-  overflow: hidden;
-  border: 1px solid var(--doppler-line);
-  border-radius: 16px;
-  background: #ffffff;
-  color: #0f172a;
-  box-shadow: var(--doppler-shadow);
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  padding: 8px 0 18px;
+  border: 0;
+  border-bottom: 1px solid var(--doppler-line);
+  border-radius: 0;
+  background: transparent;
+  color: #111111;
+  box-shadow: none;
 }
 
 .app-header-end {
@@ -203,8 +206,7 @@ body.pwa-window-controls .app-shell {
   gap: var(--space-sm);
 }
 
-.app-brand h1,
-.app-brand p {
+.app-brand h1 {
   margin: 0;
 }
 
@@ -221,27 +223,13 @@ body.pwa-window-controls .app-shell {
 }
 
 .app-brand-name {
-  font-size: var(--font-size-base);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #0f172a;
-}
-
-.app-brand h1 {
-  max-width: 680px;
-  font-size: clamp(22px, 2.8vw, 30px);
+  font-family: var(--font-mono);
+  font-size: 20px;
   font-weight: 700;
   line-height: 1.2;
-  letter-spacing: -0.03em;
-  color: #0f172a;
-}
-
-.app-brand p {
-  max-width: 680px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: #475569;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: inherit;
 }
 
 .app-proof-line {
@@ -269,18 +257,18 @@ body.pwa-window-controls .app-shell {
 }
 
 .app-links a {
-  color: #2563eb;
-  border-color: #2563eb;
+  color: #555555;
+  border-color: currentColor;
 }
 
 .app-header .status-chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  border-radius: 999px;
+  padding: 6px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
   font-size: 13px;
   font-weight: 600;
   color: #0f172a;
@@ -318,30 +306,6 @@ body.pwa-window-controls .app-shell {
 
 .flow-card {
   padding: 20px 24px;
-}
-
-.flow-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #64748b;
-}
-
-.flow-kicker > span {
-  display: inline-grid;
-  width: 20px;
-  height: 20px;
-  place-items: center;
-  border-radius: 50%;
-  background: #e2e8f0;
-  color: #334155;
-  font-size: 10px;
-  letter-spacing: 0;
 }
 
 .flow-title {
@@ -494,14 +458,6 @@ body.pwa-window-controls .desktop-titlebar:not([hidden]) {
   align-items: end;
   justify-content: space-between;
   gap: var(--space-md);
-}
-
-.model-picker-help {
-  max-width: 700px;
-  margin: var(--space-xs) 0 0;
-  font-size: var(--font-size-base);
-  line-height: var(--font-read-leading);
-  opacity: var(--opacity-soft);
 }
 
 .model-select-status {
@@ -1424,10 +1380,6 @@ body.pwa-window-controls .desktop-titlebar:not([hidden]) {
   flex-direction: column;
 }
 
-.inspection-workspace .flow-kicker {
-  margin-bottom: var(--space-xxs);
-}
-
 .inspection-workspace-summary {
   margin-left: auto;
   font-size: var(--font-size-sm);
@@ -1644,18 +1596,14 @@ body.pwa-window-controls .desktop-titlebar:not([hidden]) {
     gap: var(--space-sm);
   }
 
-  .app-header,
   .flow-card {
     padding: var(--space-md);
     border-radius: 14px;
   }
 
   .app-header {
-    flex-direction: column;
-  }
-
-  .app-brand h1 {
-    font-size: 30px;
+    gap: var(--space-sm);
+    padding: 8px 0 14px;
   }
 
   .app-proof-line {
@@ -1663,8 +1611,7 @@ body.pwa-window-controls .desktop-titlebar:not([hidden]) {
   }
 
   .app-header-end {
-    width: 100%;
-    justify-content: space-between;
+    margin-left: auto;
   }
 
   body.pwa-window-controls .app-shell {

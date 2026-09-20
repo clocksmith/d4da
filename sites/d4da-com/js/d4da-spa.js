@@ -424,19 +424,13 @@
           leaf.className = 'tree-leaf';
           leaf.dataset.routeId = routeData.id;
           leaf.dataset.nodeId = routeNode.id;
+          leaf.style.viewTransitionName = 'd4da-project-' + routeNode.id;
           leaf.setAttribute('aria-pressed', 'false');
           leaf.dataset.tooltip = routeNode.tooltip || routeNode.deck;
           const label = doc.createElement('span');
           label.className = 'project-label';
           label.textContent = routeNode.label;
           leaf.appendChild(label);
-          if (routeData.id === route.id) {
-            leaf.classList.add('is-project-detail');
-            const description = doc.createElement('span');
-            description.className = 'project-description';
-            description.textContent = routeNode.tooltip || routeNode.deck;
-            leaf.appendChild(description);
-          }
           leaf.addEventListener('click', function(event) {
             var sourceRow = resolveSourceRow(event.currentTarget);
             stashFlipSource(sourceRow);
@@ -457,7 +451,18 @@
             }
             applyRoute(routeData.id, { activeNodeId: routeNode.id });
           });
-          leaves.appendChild(leaf);
+          if (routeData.id === route.id) {
+            const summary = doc.createElement('div');
+            summary.className = 'project-summary';
+            summary.appendChild(leaf);
+            const description = doc.createElement('p');
+            description.className = 'project-description';
+            description.textContent = routeNode.tooltip || routeNode.deck;
+            summary.appendChild(description);
+            leaves.appendChild(summary);
+          } else {
+            leaves.appendChild(leaf);
+          }
         });
 
         branch.appendChild(leaves);
@@ -537,8 +542,10 @@
     activeViewTransition?.skipTransition();
     try {
       await brandModule;
-      if (routeId === 'about' || state.currentRouteId === 'about') await ensureAboutView();
+      const aboutTransition = routeId === 'about' || state.currentRouteId === 'about';
+      if (aboutTransition) await ensureAboutView();
       if (request !== navigationRequest) return;
+      doc.documentElement.dataset.routeTransition = aboutTransition ? 'about' : 'section';
       const commit = async () => {
         if (request !== navigationRequest) return;
         await applyRoute(routeId, { ...options, suppressHeroTransition: true });
@@ -554,6 +561,34 @@
         } finally {
           if (activeViewTransition === transition) activeViewTransition = null;
         }
+      } else if (!aboutTransition) {
+        // Position/size interpolation only: section changes never fade.
+        const panel = doc.querySelector('.panel.hero');
+        const beforeHeight = panel?.getBoundingClientRect().height;
+        const before = new Map();
+        doc.querySelectorAll('.tree-leaf[data-node-id], .tree-node[data-route-id]').forEach(element => {
+          before.set(element.dataset.nodeId || element.dataset.routeId, element.getBoundingClientRect());
+        });
+        await commit();
+        if (request !== navigationRequest) return;
+        const timing = { duration: 440, easing: 'cubic-bezier(0.22, 0.75, 0.18, 1)' };
+        if (panel && beforeHeight) {
+          panel.animate([
+            { height: beforeHeight + 'px' },
+            { height: panel.getBoundingClientRect().height + 'px' },
+          ], timing);
+        }
+        doc.querySelectorAll('.tree-leaf[data-node-id], .tree-node[data-route-id]').forEach(element => {
+          const previous = before.get(element.dataset.nodeId || element.dataset.routeId);
+          const current = element.getBoundingClientRect();
+          if (!previous || !current.width || !current.height) return;
+          element.animate([
+            { transformOrigin: 'top left', transform:
+              'translate(' + (previous.x - current.x) + 'px,' + (previous.y - current.y) +
+              'px) scale(' + previous.width / current.width + ',' + previous.height / current.height + ')' },
+            { transformOrigin: 'top left', transform: 'none' },
+          ], timing);
+        });
       } else {
         // Older browsers keep a two-way fade without cloning the live canvas.
         const previous = doc.querySelector('#about-view:not([hidden])') ||
@@ -573,6 +608,8 @@
       }
     } catch (error) {
       console.error('[d4da.com] Route transition failed', error);
+    } finally {
+      if (request === navigationRequest) delete doc.documentElement.dataset.routeTransition;
     }
   }
 

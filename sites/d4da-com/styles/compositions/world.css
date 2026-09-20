@@ -100,29 +100,6 @@
   }
 }
 
-/* The guide explains the geometry without covering the navigation tree. */
-.field-guide { position: fixed; z-index: 5; left: clamp(16px, 3vw, 44px); bottom: 24px; width: min(330px, calc(100vw - 32px)); box-sizing: border-box; padding: 16px; border: 1px solid #ffffff24; border-radius: 10px; background: #090d14ec; color: #dbe3ee; font: 12px/1.5 "IBM Plex Sans", sans-serif; }
-.field-guide-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.field-guide-head strong { font-weight: 500; font-size: 13px; }
-.field-guide p { margin: 10px 0; color: #a5b4c7; }
-.field-guide button { font: inherit; cursor: pointer; border: 1px solid #ffffff24; color: #bdc9d8; background: transparent; padding: 7px 10px; border-radius: 5px; }
-.field-guide button:focus-visible { outline: 2px solid #d3e4ff; outline-offset: 3px; }
-.field-guide button:hover { background: #ffffff0c; }
-.field-motion-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
-.field-motion-modes button[aria-pressed="true"] { background: #dbe3ee; color: #101722; border-color: #dbe3ee; }
-.field-height-key { display: flex; align-items: center; gap: 10px; color: #a5b4c7; font-size: 10px; }
-.field-height-key i { flex: 1; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #161c28, #687787, #c2cbd6); }
-#field-readout { display: block; font: 10px/1.6 "IBM Plex Mono", monospace; color: #8fa1b8; margin-top: 10px; font-variant-numeric: tabular-nums; }
-.field-guide #status:empty { display: none; }
-.field-guide #status { font-size: 11px; color: #c4d3e7; }
-.field-guide #field-open { width: 100%; margin-top: 8px; }
-.field-guide [hidden] { display: none; }
-@media (max-width: 800px) {
-  .field-guide { left: 12px; bottom: 12px; width: min(330px, calc(100vw - 24px)); padding: 12px; }
-  .field-guide button { min-height: 44px; }
-  body:has(.arrival-detail:not([hidden])) .field-guide { display: none; }
-}
-
 /* Landing feedback stays on the lettering, never in a surrounding box. */
 .tree-branch.is-basin-landed .tree-node {
   animation: basin-label-glint 1800ms ease-out both;
@@ -191,9 +168,19 @@ body.is-about #about-scrim { opacity: 1; }
   animation: none;
 }
 ::view-transition-old(d4da-brand) { display: none; }
-::view-transition-old(d4da-content) { animation: route-content-out 260ms ease both; }
-::view-transition-new(d4da-content) {
+html[data-route-transition="about"]::view-transition-old(d4da-content) {
+  animation: route-content-out 260ms ease both;
+}
+html[data-route-transition="about"]::view-transition-new(d4da-content) {
   animation: route-content-in 540ms 120ms var(--route-motion-easing) both;
+}
+html[data-route-transition="section"]::view-transition-old(*) { display: none; }
+html[data-route-transition="section"]::view-transition-new(*) {
+  animation: none;
+  opacity: 1;
+}
+html[data-route-transition="section"]::view-transition-group(*) {
+  animation-duration: 440ms;
 }
 @keyframes route-content-out { to { opacity: 0; } }
 @keyframes route-content-in { from { opacity: 0; } to { opacity: 1; } }
@@ -221,30 +208,28 @@ body.is-about #about-scrim { opacity: 1; }
   }
 }
 
-/* Category routes expand their own links inside the existing navigation. */
+/* Keep the pills; descriptions are ordinary readable text below them. */
 .tree-branch.is-section-expanded { align-items: start; }
 .tree-branch.is-section-expanded .tree-leaves {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 18px 20px;
 }
-.tree-leaf.is-project-detail {
+.project-summary {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   justify-items: start;
-  gap: 4px;
-  padding: 9px 10px;
-  border-color: transparent;
-  border-radius: 6px;
-  background: transparent;
-  text-align: left;
-  white-space: normal;
+  min-width: 0;
+  gap: 8px;
 }
-.tree-leaf.is-project-detail:hover,
-.tree-leaf.is-project-detail:focus-visible { background: #ffffff08; }
+.project-summary .tree-leaf {
+  flex: none;
+  max-width: 100%;
+}
 .project-description {
-  color: var(--fg-dim);
-  font: 12px/1.5 var(--font-body);
+  margin: 0;
+  color: var(--fg);
+  font: 14px/1.55 var(--font-body);
   letter-spacing: normal;
   text-transform: none;
 }
@@ -277,4 +262,42 @@ body.is-about #about-scrim { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .project-tooltip { transition: none; transform: none; }
+}
+/* A viewport-anchored veil has no card boundary or rectangular fade corner. */
+.panel.hero {
+  border: 0;
+  margin-top: calc(-1 * var(--site-edge));
+  margin-left: calc(-1 * var(--site-edge));
+  width: min(calc(var(--site-panel-width) + var(--site-edge)),
+    calc(100vw - var(--site-edge)));
+  max-height: none;
+  overflow: visible;
+  padding: calc(var(--site-panel-padding) + 1px);
+  padding-top: calc(var(--site-panel-padding) + var(--site-edge) + 1px);
+  padding-left: calc(var(--site-panel-padding) + var(--site-edge) + 1px);
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.panel.hero::before {
+  --hero-veil-mask: linear-gradient(135deg, #000 0%,
+    rgba(0, 0, 0, 0.95) 24%, rgba(0, 0, 0, 0.82) 43%,
+    rgba(0, 0, 0, 0.58) 62%, rgba(0, 0, 0, 0.24) 80%, transparent 100%);
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: rgba(14, 18, 26, 0.82);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  -webkit-mask-image: var(--hero-veil-mask);
+  mask-image: var(--hero-veil-mask);
+}
+.panel.hero::after { content: none; }
+.panel.hero > .card-shimmer {
+  opacity: 0.06;
+  -webkit-mask-image: linear-gradient(135deg, #000, transparent 85%);
+  mask-image: linear-gradient(135deg, #000, transparent 85%);
 }

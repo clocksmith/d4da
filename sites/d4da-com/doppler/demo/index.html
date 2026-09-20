@@ -38,7 +38,7 @@
       justify-content: center;
       gap: 16px;
       text-align: center;
-      width: max-content;
+      width: min(560px, calc(100vw - 48px));
     }
 
     .boot-d4-loading {
@@ -81,6 +81,8 @@
       text-transform: uppercase;
       opacity: 0.72;
       padding-top: 2px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
     }
 
     .boot-error {
@@ -157,7 +159,7 @@
         <span class="boot-d4-c">D</span>
         <span class="boot-d4-d">A</span>
       </span>
-      <div id="boot-status" class="boot-status">Checking WebGPU...</div>
+      <div id="boot-status" class="boot-status" role="status" aria-live="polite">Checking WebGPU...</div>
     </div>
     <div id="boot-error" class="boot-error" hidden></div>
   </div>
@@ -169,14 +171,12 @@
       <div class="app-brand">
         <div class="app-brand-line">
           <span class="app-brand-mark" aria-hidden="true">D</span>
-          <span class="app-brand-name">Doppler</span>
+          <h1 class="app-brand-name">Doppler</h1>
           <nav class="app-links" aria-label="Doppler project links">
             <a href="https://github.com/clocksmith/doppler">GitHub</a>
             <a href="https://www.npmjs.com/package/doppler-gpu">npm</a>
           </nav>
         </div>
-        <h1>Local AI you can inspect.</h1>
-        <p>Runs in this browser. Your prompts stay here.</p>
       </div>
       <div class="app-header-end">
         <button id="install-btn" class="btn btn-ghost" hidden>Install</button>
@@ -192,14 +192,12 @@
     <section id="model-picker" class="model-picker flow-card" aria-labelledby="model-picker-label">
       <div class="model-picker-heading">
         <div>
-          <div class="flow-kicker"><span>01</span> Setup</div>
-          <label id="model-picker-label" class="flow-title" for="model-select">Choose a model</label>
-          <p id="model-picker-help" class="model-picker-help">Download once. Reuse the verified cache.</p>
+          <label id="model-picker-label" class="flow-title" for="model-select">Model</label>
         </div>
         <span id="model-select-status" class="model-select-status" aria-live="polite">Loading catalog...</span>
       </div>
       <div class="model-select-row">
-        <select id="model-select" aria-describedby="model-picker-help" disabled>
+        <select id="model-select" disabled>
           <option value="">Loading models...</option>
         </select>
         <button id="model-select-action" class="btn" type="button" disabled>Load model</button>
@@ -221,8 +219,7 @@
     <section class="chat-workspace flow-card" aria-labelledby="chat-heading">
       <div class="chat-heading-row">
         <div>
-          <div class="flow-kicker"><span>02</span> Run</div>
-          <h2 id="chat-heading" class="flow-title chat-heading">Ask the model</h2>
+          <h2 id="chat-heading" class="flow-title chat-heading">Chat</h2>
         </div>
       </div>
       <div class="chat-toolbar">
@@ -372,10 +369,8 @@
     <details id="inspection-workspace" class="inspection-workspace">
       <summary>
         <span>
-          <span class="flow-kicker"><span>03</span> Evidence</span>
-          <strong>Inspect this run</strong>
+          <strong>Run details</strong>
         </span>
-        <span class="inspection-workspace-summary">Identity · timing · precision</span>
       </summary>
       <div class="inspection-workspace-body">
       <details id="xray-shell" class="xray-shell" hidden>
@@ -450,10 +445,6 @@
     </section>
       </div>
     </details>
-
-    <footer class="app-footer">
-      <span>WebGPU · Verified local models</span>
-    </footer>
 
   </div>
 

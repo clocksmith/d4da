@@ -218,28 +218,13 @@ const terrain = {
   },
 };
 
-const idleCinematicConfig = {
-  enabled: true,
-  idleDelaySec: 6.0,
-  blendInSec: 1.0,
-  blendOutSec: 0.8,
-  rotAmpRad: 4.0 * (Math.PI / 180),
-  pitchAmpRad: 0.5 * (Math.PI / 180),
-  scaleAmp: 0.02,
-  rotFreq: 0.04,
-  pitchFreq: 0.055,
-  rotPhase: 0.0,
-  pitchPhase: 0.33,
-  scaleFreqA: 0.04,
-};
-
 // Model units, seconds. A solid sphere has I/(m r^2) = 2/5.
 // Contact is constrained to the height field; this is not a general rigid-body solver.
 const dynamics = {
   gravity: 9.81,
   rollingInertia: 2 / 5,
   rollingDrag: 0.85,
-  radius: 0.32,
+  radius: 0.48,
   descentRate: 3.2,
   modeLerp: 6.4,
   jitterMag: 4.8,
@@ -292,16 +277,6 @@ const state = {
   anchorSpreads: Object.fromEntries(Object.keys(anchors).map((name) => [name, 1])),
   modeVisualLevels: Object.fromEntries(Object.keys(modes).map((name) => [name, modeBaseline])),
   modeLevels: Object.fromEntries(Object.keys(modes).map((name) => [name, modeBaseline])),
-};
-
-const idleCinematic = {
-  lastInputSec: performance.now() * 0.001,
-  active: true,
-  blend: 1,
-  elapsed: performance.now() * 0.001,
-  baseRotation: state.rotation,
-  basePitch: state.pitch,
-  baseCameraScale: defaultCameraScale,
 };
 
 const navigationDropConfig = {
@@ -412,10 +387,6 @@ function seededRandom(seed) {
   };
 }
 
-function easeOutCubic(t) {
-  return 1 - Math.pow(1 - t, 3);
-}
-
 function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
@@ -482,15 +453,6 @@ function getRouteForNode(nodeId) {
   return routeConfig.getRouteForNode ? routeConfig.getRouteForNode(nodeId) : null;
 }
 
-function getDefaultNodeIdForRoute(routeId) {
-  const route = getRoute(routeId);
-  if (route && route.defaultNodeId && getNode(route.defaultNodeId)) {
-    return route.defaultNodeId;
-  }
-  const routeNodes = getNodesForRoute(routeId);
-  return routeNodes[0] ? routeNodes[0].id : null;
-}
-
 function getCurrentRoute() {
   return getRoute(routeRuntime.currentId);
 }
@@ -516,18 +478,6 @@ function getRouteDetailEntry(routeId) {
   };
 }
 
-function getNodeDetailEntry(nodeId) {
-  const node = getNode(nodeId);
-  if (!node) return null;
-  return {
-    nodeId: node.id,
-    routeId: node.routeId,
-    label: node.label,
-    copy: node.deck || '',
-    destinations: node.destinations || [],
-  };
-}
-
 function getPrimaryDestinationForNode(nodeId) {
   const node = getNode(nodeId);
   return node && node.destinations && node.destinations.length ? node.destinations[0] : null;
@@ -545,23 +495,6 @@ function resolveNavigationRouteIdForHref(href) {
   } catch {
     return null;
   }
-}
-
-function isExternalNavigationHref(href) {
-  if (!href) return false;
-  try {
-    const target = new URL(href, window.location.href);
-    return target.origin !== window.location.origin;
-  } catch {
-    return /^(?:[a-z]+:)?\/\//i.test(href);
-  }
-}
-
-function shouldBypassDropNavigation(event, href) {
-  if (!event) return false;
-  if (event.defaultPrevented) return true;
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return true;
-  return typeof href === 'string' && href.startsWith('mailto:');
 }
 
 function getNavigationTargetPoint(routeId, nodeId, fallbackPoint) {
@@ -723,10 +656,6 @@ function setRoute(routeId, options = {}) {
     worldProjection.xOffset = lerp(worldProjection.xOffset, targetMesh.xOffset, snap);
     worldProjection.yOffset = lerp(worldProjection.yOffset, targetMesh.yOffset, snap);
 
-    // Sync idle cinematic base values so it doesn't fight the new camera
-    idleCinematic.baseRotation = state.rotation;
-    idleCinematic.basePitch = state.pitch;
-    idleCinematic.baseCameraScale = worldProjection.cameraScale;
   }
 }
 
@@ -954,17 +883,6 @@ function resize() {
   ctx.lineWidth = 1;
 }
 
-function markUserInteraction(nowMs = performance.now()) {
-  idleCinematic.lastInputSec = nowMs * 0.001;
-  if (!idleCinematic.active && idleCinematic.blend <= 0.0001) return;
-  idleCinematic.active = false;
-  idleCinematic.blend = 0;
-  idleCinematic.elapsed = 0;
-  idleCinematic.baseRotation = state.rotation;
-  idleCinematic.basePitch = state.pitch;
-  idleCinematic.baseCameraScale = worldProjection.cameraScale;
-}
-
 function updateAmbientCamera(nowMs, dt) {
   if (reducedMotion.matches || state.paused || state.isRotating ||
       state.wormhole || state.resetDrop || state.phase !== 'field' ||
@@ -993,134 +911,8 @@ function updateAmbientCamera(nowMs, dt) {
   worldProjection.yOffset -= errorY / error * travel / viewportHeight;
 }
 
-function updateIdleCinematic(nowSec, dt) {
-  if (!idleCinematicConfig.enabled || reducedMotion.matches || state.paused) return;
-
-  const canRun = state.phase === 'field' && !state.isRotating;
-  if (!canRun) {
-    markUserInteraction(nowSec * 1000);
-    return;
-  }
-
-  const idleFor = nowSec - idleCinematic.lastInputSec;
-  const shouldRun = idleFor >= idleCinematicConfig.idleDelaySec;
-
-  if (shouldRun && !idleCinematic.active) {
-    idleCinematic.active = true;
-    idleCinematic.elapsed = nowSec;
-    idleCinematic.baseRotation = state.rotation;
-    idleCinematic.basePitch = state.pitch;
-    idleCinematic.baseCameraScale = worldProjection.cameraScale;
-  }
-  if (!shouldRun && idleCinematic.active) {
-    idleCinematic.active = false;
-  }
-
-  if (shouldRun) {
-    idleCinematic.blend = Math.min(1, idleCinematic.blend + dt / idleCinematicConfig.blendInSec);
-    idleCinematic.elapsed += dt;
-  } else {
-    idleCinematic.blend = Math.max(0, idleCinematic.blend - dt / idleCinematicConfig.blendOutSec);
-  }
-
-  if (idleCinematic.blend <= 0.0001) return;
-
-  const tau = Math.PI * 2;
-  const t = idleCinematic.elapsed;
-  const rotWave = Math.sin(tau * (idleCinematicConfig.rotFreq * t + idleCinematicConfig.rotPhase));
-  const pitchWave = Math.sin(tau * (idleCinematicConfig.pitchFreq * t + idleCinematicConfig.pitchPhase));
-  const scaleWave = Math.sin(tau * (idleCinematicConfig.scaleFreqA * t + 0.41));
-
-  const activity = idleCinematic.blend * idleCinematic.blend * (3 - 2 * idleCinematic.blend);
-  const rotOffset = idleCinematicConfig.rotAmpRad * activity * rotWave;
-  const pitchOffset = idleCinematicConfig.pitchAmpRad * activity * pitchWave;
-  const scaleOffset = idleCinematicConfig.scaleAmp * activity * scaleWave;
-
-  const targetRotation = normalizeAngle(idleCinematic.baseRotation + rotOffset);
-  const targetPitch = clamp(idleCinematic.basePitch + pitchOffset, -Math.PI / 4, Math.PI / 4);
-  const targetScale = Math.max(0.06, idleCinematic.baseCameraScale * (1 + scaleOffset));
-  const follow = clamp01(dt * 2.2);
-
-  state.rotation = normalizeAngle(lerpAngle(state.rotation, targetRotation, follow));
-  state.pitch = lerp(state.pitch, targetPitch, follow);
-  worldProjection.cameraScale = lerp(worldProjection.cameraScale, targetScale, follow);
-}
-
-function applyRouteCamera(dt) {
-  const routeVisual = getRouteVisual();
-  const meshVisual = routeVisual.mesh;
-  // Cap dt to avoid jumps on dropped frames; use gentler follow rate
-  const cappedDt = Math.min(dt, 0.033);
-  const follow = clamp01(cappedDt * 1.2);
-  const targetRotation = normalizeAngle(meshVisual.rotation + state.orbitRotationOffset);
-  const targetPitch = clamp(meshVisual.pitch + state.orbitPitchOffset, -Math.PI / 4, Math.PI / 4);
-
-  if (state.phase === 'field' && !state.isRotating) {
-    state.rotation = normalizeAngle(lerpAngle(state.rotation, targetRotation, follow * 0.5));
-    state.pitch = lerp(state.pitch, targetPitch, follow * 0.45);
-  }
-
-  worldProjection.cameraScale = lerp(
-    worldProjection.cameraScale,
-    baseWorldProjection.cameraScale * meshVisual.cameraScaleMul,
-    follow
-  );
-  worldProjection.ySlopeScale = lerp(worldProjection.ySlopeScale, meshVisual.ySlopeScale, follow);
-  worldProjection.xOffset = lerp(worldProjection.xOffset, meshVisual.xOffset, follow);
-  worldProjection.yOffset = lerp(worldProjection.yOffset, meshVisual.yOffset, follow);
-}
-
-function applyNavigationDropCamera(dt) {
-  const drop = state.navigationDrop;
-  if (!drop) return;
-  const cameraRaw = navigationDropCameraRaw(drop);
-  if (cameraRaw <= 0) return;
-  const routeVisual = getRouteVisual();
-  const meshVisual = routeVisual.mesh;
-  const cameraT = easeInOutCubic(cameraRaw);
-  const finalRotation = normalizeAngle(Math.atan2(drop.targetX, drop.targetZ));
-  const targetRotation = lerpAngle(meshVisual.rotation, finalRotation, cameraT);
-  const targetPitch = lerp(meshVisual.pitch, 0.09, cameraT);
-  const targetScale = lerp(
-    baseWorldProjection.cameraScale * meshVisual.cameraScaleMul,
-    Math.max(0.17, baseWorldProjection.cameraScale * meshVisual.cameraScaleMul * 1.04),
-    cameraT
-  );
-  const targetSlopeScale = lerp(meshVisual.ySlopeScale, 66, cameraT);
-  const targetH = fieldHeightStatic(drop.targetX, drop.targetZ);
-  const centeredOffsets = centeredOffsetsForMarble(
-    drop.targetX,
-    drop.targetZ,
-    targetH,
-    targetRotation,
-    targetPitch,
-    targetScale,
-    targetSlopeScale,
-    null
-  );
-  const targetOffsets = {
-    xOffset: lerp(meshVisual.xOffset, centeredOffsets.xOffset, 0.68),
-    yOffset: clamp(lerp(meshVisual.yOffset, centeredOffsets.yOffset, 0.55), 0.48, 0.64),
-  };
-  const follow = cameraRaw >= 1 ? 1 : clamp01(dt * 4.8);
-
-  state.rotation = normalizeAngle(lerpAngle(state.rotation, targetRotation, follow));
-  state.pitch = lerp(state.pitch, targetPitch, follow);
-  worldProjection.cameraScale = lerp(worldProjection.cameraScale, targetScale, follow);
-  worldProjection.ySlopeScale = lerp(worldProjection.ySlopeScale, targetSlopeScale, follow);
-  worldProjection.xOffset = lerp(worldProjection.xOffset, targetOffsets.xOffset, follow);
-  worldProjection.yOffset = lerp(worldProjection.yOffset, targetOffsets.yOffset, follow);
-}
-
 function modeOffset(level) {
   return (level ?? modeBaseline) - modeBaseline;
-}
-
-function anchorStatusText(key) {
-  const anchor = anchors[key];
-  if (!anchor) return defaultStatusText;
-  const labels = getNodesForRoute(key).map((routeNode) => routeNode.label).join(', ');
-  return `${anchor.label}: ${labels}.`;
 }
 
 function setSelectedRoute(routeId) {
@@ -1261,7 +1053,6 @@ function updateAlphaModeButtons() {
 }
 
 function setTileAlphaMode(next) {
-  markUserInteraction();
   const parsed = Number(next);
   renderSettings.tileAlpha = Number.isFinite(parsed) ? clamp(parsed, 0, 1) : 1;
   updateAlphaModeButtons();
@@ -1333,132 +1124,6 @@ function reset() {
   hideDetailEntry();
 
   setStatusText(defaultStatusText);
-  markUserInteraction(state.lastT);
-}
-
-function installDestinationDropNavigation(linkEl, destination, entry) {
-  if (!linkEl || !destination || !destination.url) return;
-  linkEl.addEventListener('click', (event) => {
-    if (shouldBypassDropNavigation(event, destination.url)) return;
-    event.preventDefault();
-    startNavigationDrop({
-      routeId: destination.routeId || entry.routeId || null,
-      nodeId: destination.nodeId || entry.nodeId || null,
-      href: destination.url,
-      label: destination.label || entry.label || 'destination',
-    });
-  });
-}
-
-function renderDetailDestinations(entry) {
-  if (!detailDestinationsEl) return;
-  detailDestinationsEl.textContent = '';
-
-  if (entry.sections && entry.sections.length) {
-    for (const section of entry.sections) {
-      const sectionEl = document.createElement('section');
-      sectionEl.className = 'detail-section';
-
-      const headingEl = document.createElement('h3');
-      headingEl.className = 'detail-section-heading';
-      headingEl.textContent = section.label;
-      sectionEl.appendChild(headingEl);
-
-      if (section.copy) {
-        const copyEl = document.createElement('p');
-        copyEl.className = 'detail-section-copy';
-        copyEl.textContent = section.copy;
-        sectionEl.appendChild(copyEl);
-      }
-
-      const sectionDestinationsEl = document.createElement('div');
-      sectionDestinationsEl.className = 'detail-section-destinations';
-
-      for (const destination of section.destinations || []) {
-        const linkEl = document.createElement('a');
-        linkEl.className = 'detail-destination';
-        linkEl.href = destination.url;
-        linkEl.title = destination.url;
-
-        const isExternal =
-          destination.url.startsWith('http://') ||
-          destination.url.startsWith('https://') ||
-          destination.url.startsWith('mailto:');
-        if (isExternal) {
-          linkEl.target = '_blank';
-          linkEl.rel = 'noopener noreferrer';
-        }
-        installDestinationDropNavigation(linkEl, destination, entry);
-
-        const labelEl = document.createElement('span');
-        labelEl.className = 'detail-destination-label';
-        labelEl.textContent = destination.label;
-        linkEl.appendChild(labelEl);
-
-        if (destination.note) {
-          const noteEl = document.createElement('span');
-          noteEl.className = 'detail-destination-note';
-          noteEl.textContent = destination.note;
-          linkEl.appendChild(noteEl);
-        }
-
-        sectionDestinationsEl.appendChild(linkEl);
-      }
-
-      sectionEl.appendChild(sectionDestinationsEl);
-      detailDestinationsEl.appendChild(sectionEl);
-    }
-    return;
-  }
-
-  const destinations = entry.destinations || [];
-  for (const destination of destinations) {
-    const linkEl = document.createElement('a');
-    linkEl.className = 'detail-destination';
-    linkEl.href = destination.url;
-    linkEl.title = destination.url;
-    linkEl.dataset.nodeId = destination.nodeId || '';
-    linkEl.classList.toggle(
-      'is-active',
-      Boolean(destination.nodeId && state.selectedNodeId === destination.nodeId)
-    );
-
-    const isExternal =
-      destination.url.startsWith('http://') ||
-      destination.url.startsWith('https://') ||
-      destination.url.startsWith('mailto:');
-    if (isExternal) {
-      linkEl.target = '_blank';
-      linkEl.rel = 'noopener noreferrer';
-    }
-    installDestinationDropNavigation(linkEl, destination, entry);
-
-    if (destination.nodeId) {
-      const syncSelection = (event) => {
-        selectDetailNode(destination.nodeId, {
-          pulse: event.type === 'pointerdown',
-          dampen: event.type === 'pointerdown',
-        });
-      };
-      linkEl.addEventListener('mouseenter', syncSelection);
-      linkEl.addEventListener('focus', syncSelection);
-      linkEl.addEventListener('pointerdown', syncSelection);
-    }
-
-    const labelEl = document.createElement('span');
-    labelEl.className = 'detail-destination-label';
-    labelEl.textContent = destination.label;
-    linkEl.appendChild(labelEl);
-
-    if (destination.note) {
-      const noteEl = document.createElement('span');
-      noteEl.className = 'detail-destination-note';
-      noteEl.textContent = destination.note;
-      linkEl.appendChild(noteEl);
-    }
-
-    detailDestinationsEl.appendChild(linkEl);
-  }
 }
 
 function syncDetailNodeState() {
@@ -1472,30 +1137,6 @@ function syncDetailNodeState() {
       element.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     }
   });
-}
-
-function selectDetailNode(nodeId, options = {}) {
-  const node = getNode(nodeId);
-  if (!node) return;
-
-  setSelectedNode(node.id);
-  state.arrivalRouteId = null;
-  if (options.dampen) {
-    state.vx *= 0.35;
-    state.vz *= 0.35;
-  }
-  if (options.pulse) {
-    state.pulseRingAnchor = node.id;
-    state.pulseRingStartMs = performance.now();
-  }
-  syncDetailNodeState();
-
-  if (
-    window.D4DARouteShell &&
-    typeof window.D4DARouteShell.setActiveSelection === 'function'
-  ) {
-    window.D4DARouteShell.setActiveSelection(node.routeId, node.id, { silent: true });
-  }
 }
 
 function hideDetailEntry() {
@@ -1525,7 +1166,6 @@ function updatePeaks(dt) {
 
 function jitter() {
   if (state.phase !== 'field' || state.resetDrop || state.wormhole) return;
-  markUserInteraction();
   const angle = Math.random() * Math.PI * 2;
   state.vx += Math.cos(angle) * dynamics.jitterMag;
   state.vz += Math.sin(angle) * dynamics.jitterMag;
@@ -1551,7 +1191,6 @@ function setMotionMode(mode) {
 function toggleMotionPause() {
   state.paused = !state.paused;
   if (pauseMotionBtn) { pauseMotionBtn.textContent = state.paused ? 'Resume' : 'Pause'; pauseMotionBtn.setAttribute('aria-pressed', String(state.paused)); }
-  markUserInteraction();
 }
 
 function triSign(px, pz, ax, az, bx, bz) {
@@ -1940,9 +1579,10 @@ function projectMarbleScreenTerms(x, z, h, rotation, pitch, cameraScale, slopeSc
   const slope = energyGradient(x, z, dynamics.normalSampleEps);
   const normalLength = Math.hypot(slope.x, 1, slope.z);
   const lift = dynamics.radius / normalLength;
-  const center = projectScreenTerms(x - slope.x * lift, z - slope.z * lift, h + lift,
+  const worldCenter = [x - slope.x * lift, h + lift, z - slope.z * lift];
+  const center = projectScreenTerms(worldCenter[0], worldCenter[2], worldCenter[1],
     rotation, pitch, cameraScale, slopeScale);
-  return { xTerm: center.x, yTerm: center.y,
+  return { xTerm: center.x, yTerm: center.y, worldCenter,
     radius: Number.isFinite(radiusOverride) ? radiusOverride : dynamics.radius * worldProjection.xScale * cameraScale * center.scale * dpr,
     depth: center.depth };
 }
@@ -1991,7 +1631,6 @@ function toScreen(x, z, h) {
 function startRotation(event) {
   if (state.phase !== 'field' || state.isRotating || state.wormhole) return;
   if (event.cancelable) event.preventDefault();
-  markUserInteraction();
 
   state.isRotating = true;
   state.rotationPointerId = event.pointerId;
@@ -2176,16 +1815,6 @@ function navigateToRoute(routeId) {
 
 
 
-function engageArrival(key, point) {
-  const route = getRoute(key);
-  if (!route || route.id === 'home') return;
-  startNavigationDrop({
-    routeId: route.id,
-    point,
-    label: route.titleLong,
-  });
-}
-
 function flyToAnchor(key) {
   focusNode(key);
 }
@@ -2210,7 +1839,6 @@ function focusNode(nodeId, options = {}) {
             y: clamp(overlayRect.top + projected.y, 0, window.innerHeight),
           };
         })();
-  markUserInteraction();
 
   if (
     !options.skipShellSync &&
@@ -2331,7 +1959,6 @@ function finishWormhole() {
   state.wormhole = null;
   state.phase = 'field';
   state.wormholeReadyAt = performance.now() + 12000;
-  markUserInteraction();
 }
 
 function updateWormhole(nowMs) {

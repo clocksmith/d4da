@@ -415,8 +415,6 @@ function getMarbleOverlayState() {
   const terms = projectMarbleScreenTerms(point.x, point.z, h, state.rotation, state.pitch,
     worldProjection.cameraScale, worldProjection.ySlopeScale, null);
   const contact = toScreen(point.x, point.z, fieldHeightStatic(point.x, point.z));
-  const contactDepth = projectScreenTerms(point.x, point.z, fieldHeightStatic(point.x, point.z),
-    state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale).depth;
   const warped = warpWormholePoint(width() * 0.5 + worldProjection.xOffset + terms.xTerm,
     height() * worldProjection.yOffset + terms.yTerm);
   const progress = state.wormhole?.progress || 0;
@@ -425,12 +423,10 @@ function getMarbleOverlayState() {
     : smoothTerrainBlend(clamp01((progress - 0.68) / 0.32));
   return { screenX: warped.x, screenY: warped.y,
     radius: terms.radius / dpr * warped.scale, radiusDevice: terms.radius * warped.scale,
-    depth: terms.depth, slope, opacity,
-    shadowX: contact.x, shadowY: contact.y, shadowDepth: contactDepth - 0.000004,
-    shadowRadius: terms.radius / dpr * 1.15, shadowRadiusDevice: terms.radius * 1.15,
-    shadowOpacity: state.wormhole ? 0 : state.resetDrop
-      ? Math.exp(-Math.max(0, state.resetDrop.height - fieldHeightStatic(state.x, state.z)) * 0.6)
-      : state.navigationDrop?.capturedAt != null ? 0 : 1,
+    depth: terms.depth, slope, opacity, worldCenter: terms.worldCenter,
+    shadowX: contact.x, shadowY: contact.y,
+    shadowRadius: dynamics.radius * worldProjection.xScale * worldProjection.cameraScale * contact.scale * 1.15,
+    shadowOpacity: state.wormhole || state.navigationDrop?.capturedAt != null ? 0 : 1,
     falling: Boolean(state.resetDrop) || state.navigationDrop?.capturedAt != null };
 }
 
@@ -438,9 +434,8 @@ function buildMarbleFrameState(visual) {
   if (!visual) return null;
   const p = projectionBasis(state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale);
   return { centerX: visual.screenX * dpr, centerY: visual.screenY * dpr, radius: visual.radiusDevice,
-    depth: clampSceneDepth(visual.depth), shadowCenterX: visual.shadowX * dpr, shadowCenterY: visual.shadowY * dpr,
-    shadowRadiusX: visual.shadowRadiusDevice, shadowRadiusY: visual.shadowRadiusDevice * p.se,
-    shadowDepth: clampSceneDepth(visual.shadowDepth), shadowOpacity: visual.shadowOpacity,
+    depth: clampSceneDepth(visual.depth), worldCenter: visual.worldCenter,
+    worldRadius: dynamics.radius, shadowOpacity: visual.shadowOpacity,
     slopeX: visual.slope.x, slopeZ: visual.slope.z, opacity: visual.opacity, orientation: state.orientation,
     cameraRight: [p.cos, 0, -p.sin], cameraUp: [p.sin * p.se, p.ce, p.cos * p.se],
     cameraOut: [-p.sin * p.ce, p.se, -p.cos * p.ce] };
@@ -449,7 +444,10 @@ function buildMarbleFrameState(visual) {
 function drawMarbleShadowOverlay(marbleVisual) {
   ctx.save();
   ctx.translate(marbleVisual.shadowX, marbleVisual.shadowY);
-  ctx.scale(1, 0.42);
+  const basis = projectionBasis(state.rotation, state.pitch,
+    worldProjection.cameraScale, worldProjection.ySlopeScale);
+  ctx.scale(1, basis.se);
+  ctx.globalAlpha = marbleVisual.shadowOpacity;
   const shadowGradient = ctx.createRadialGradient(
     0,
     0,
@@ -458,8 +456,9 @@ function drawMarbleShadowOverlay(marbleVisual) {
     0,
     marbleVisual.shadowRadius
   );
-  shadowGradient.addColorStop(0, 'rgba(0, 0, 0, 0.28)');
-  shadowGradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  shadowGradient.addColorStop(0, 'rgba(90, 94, 100, 0.24)');
+  shadowGradient.addColorStop(0.4, 'rgba(90, 94, 100, 0.16)');
+  shadowGradient.addColorStop(1, 'rgba(90, 94, 100, 0)');
   ctx.fillStyle = shadowGradient;
   ctx.beginPath();
   ctx.arc(0, 0, marbleVisual.shadowRadius, 0, Math.PI * 2);
@@ -528,22 +527,6 @@ const pointerInteraction = {
 };
 
 const pointerTapMoveTolerance = 10;
-
-function handleCanvasClick(event) {
-  const key = getAnchorHitFromClient(event.clientX, event.clientY);
-  if (!key) {
-    if (state.phase === 'field') {
-      setSelectedRoute(getCurrentRoute().mesh.focusAnchor || null);
-      setSelectedNode(null);
-    }
-    detailEl.hidden = true;
-    detailEl.classList.remove('visible');
-    return;
-  }
-
-  markUserInteraction();
-  engageArrival(key, anchorPoints[key]);
-}
 
 function clearPointerInteraction() {
   pointerInteraction.pointerId = -1;

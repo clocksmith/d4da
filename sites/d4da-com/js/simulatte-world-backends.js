@@ -31,6 +31,18 @@ function configureMaterial(material, position, fragment, depthWrite) {
   return material;
 }
 
+// Cast the sphere's shadow onto each actual surface point, not a screen-space decal.
+function marbleShadow(u, surfacePoint) {
+  const light = normalize(vec3(-0.45, 0.82, -0.35));
+  const delta = u.marbleCenter.sub(surfacePoint);
+  const alongLight = dot(delta, light);
+  const distanceToRay = sqrt(max(dot(delta, delta).sub(alongLight.mul(alongLight)), 0));
+  const softness = u.marbleRadius.mul(0.45).add(max(alongLight, 0).mul(0.1));
+  const coverage = float(1).sub(smoothstep(
+    u.marbleRadius.sub(softness), u.marbleRadius.add(softness), distanceToRay));
+  return coverage.mul(smoothstep(0, 0.05, alongLight)).mul(u.marbleShadowOpacity);
+}
+
 function createTerrainMaterial(u, palette) {
   const height = varying(attribute('terrainHeight', 'float'));
   const slopeValue = varying(attribute('terrainSlope', 'float'));
@@ -75,7 +87,10 @@ function createTerrainMaterial(u, palette) {
     const delta = field.sub(u.glowCenter);
     const glow = exp(dot(delta, delta).div(-8)).mul(u.glowStrength)
       .mul(sin(u.time.mul(2.8)).mul(0.4).add(0.6));
-    const color = tinted.add(vec3(0.12, 0.14, 0.22).mul(glow));
+    const shadow = marbleShadow(u, vec3(field.x, height, field.y));
+    const shadowGray = min(tinted, vec3(0.24));
+    const color = mix(tinted, shadowGray, shadow.mul(0.42))
+      .add(vec3(0.12, 0.14, 0.22).mul(glow));
     const alpha = u.tileAlpha.mul(fade);
     return vec4(color, alpha);
   })();
@@ -85,14 +100,18 @@ function createTerrainMaterial(u, palette) {
 function createLineMaterial(u) {
   const position = attribute('position', 'vec3');
   const fade = varying(attribute('terrainFade', 'float'));
+  const field = varying(attribute('fieldPosition', 'vec2'));
+  const height = varying(attribute('terrainHeight', 'float'));
   const fragment = Fn(() => {
-    return vec4(u.lineTint, u.lineAlpha.mul(clamp(fade, 0, 1)));
+    const shadow = marbleShadow(u, vec3(field.x, height, field.y));
+    return vec4(mix(u.lineTint, min(u.lineTint, vec3(0.24)), shadow.mul(0.42)),
+      u.lineAlpha.mul(clamp(fade, 0, 1)));
   })();
   return configureMaterial(new THREE.LineBasicNodeMaterial(),
     vec3(position.xy, position.z.sub(0.000004).negate()), fragment, false);
 }
 
-function createSpriteMaterial(viewport, shadow) {
+function createSpriteMaterial(viewport) {
   const u = {
     center: uniform(new THREE.Vector2()),
     radius: uniform(new THREE.Vector2(1, 1)),
@@ -112,10 +131,6 @@ function createSpriteMaterial(viewport, shadow) {
   const clip = vec2(pixel.x.div(viewport.x).mul(2).sub(1), float(1).sub(pixel.y.div(viewport.y).mul(2)));
   const fragment = Fn(() => {
     const r2 = dot(corner, corner);
-    if (shadow) {
-      If(r2.greaterThan(1), () => { Discard(); });
-      return vec4(0, 0, 0, float(1).sub(smoothstep(0, 1, r2)).mul(0.28).mul(u.opacity));
-    }
     // One analytic pixel footprint on both APIs, including the silhouette padding.
     const edge = max(dot(abs(corner), vec2(1).div(max(u.radius, vec2(0.000001)))), 0.000001);
     const coverage = float(1).sub(smoothstep(float(1).sub(edge), float(1).add(edge), r2));
@@ -207,6 +222,8 @@ class ThreeSceneRenderer {
       tintStrength: uniform(0), paletteStrength: uniform(0), paletteCount: uniform(0), roadBlend: uniform(0),
       glowStrength: uniform(0), time: uniform(0), tint: uniform(new THREE.Vector3()),
       lineTint: uniform(new THREE.Vector3()), glowCenter: uniform(new THREE.Vector2()),
+      marbleCenter: uniform(new THREE.Vector3()), marbleRadius: uniform(0.48),
+      marbleShadowOpacity: uniform(0),
     };
     this.paletteBytes = new Uint8Array(PALETTE_SIZE * 4);
     this.palette = this.own(new THREE.DataTexture(this.paletteBytes, PALETTE_SIZE, 1, THREE.RGBAFormat, THREE.UnsignedByteType));
@@ -236,11 +253,9 @@ class ThreeSceneRenderer {
     this.scene.add(new THREE.Mesh(terrainGeometry, this.own(createTerrainMaterial(this.uniforms, this.palette))));
     this.scene.add(new THREE.LineSegments(lineGeometry, this.own(createLineMaterial(this.uniforms))));
     const spriteGeometry = this.own(new THREE.PlaneGeometry(2, 2));
-    this.shadow = createSpriteMaterial(this.viewport, true);
-    this.marble = createSpriteMaterial(this.viewport, false);
-    this.shadowMesh = new THREE.Mesh(spriteGeometry, this.own(this.shadow.material));
+    this.marble = createSpriteMaterial(this.viewport);
     this.marbleMesh = new THREE.Mesh(spriteGeometry, this.own(this.marble.material));
-    this.scene.add(this.shadowMesh, this.marbleMesh);
+    this.scene.add(this.marbleMesh);
     this.scene.children.forEach((object, index) => {
       object.frustumCulled = false;
       object.renderOrder = index;
@@ -300,12 +315,12 @@ class ThreeSceneRenderer {
       if (this.paletteBytes[i] !== value) { this.paletteBytes[i] = value; paletteChanged = true; }
     }
     if (paletteChanged) this.palette.needsUpdate = true;
-    this.shadowMesh.visible = this.marbleMesh.visible = Boolean(frame.marble);
+    this.marbleMesh.visible = Boolean(frame.marble);
+    this.uniforms.marbleShadowOpacity.value = frame.marble?.shadowOpacity || 0;
     if (frame.marble) {
       const sprite = frame.marble;
-      this.updateSprite(this.shadow.uniforms, sprite.shadowCenterX, sprite.shadowCenterY,
-        sprite.shadowRadiusX, sprite.shadowRadiusY, sprite.shadowDepth, sprite);
-      this.shadow.uniforms.opacity.value = sprite.shadowOpacity;
+      this.uniforms.marbleCenter.value.fromArray(sprite.worldCenter);
+      this.uniforms.marbleRadius.value = sprite.worldRadius;
       this.updateSprite(this.marble.uniforms, sprite.centerX, sprite.centerY,
         sprite.radius, sprite.radius, sprite.depth, sprite);
     }
