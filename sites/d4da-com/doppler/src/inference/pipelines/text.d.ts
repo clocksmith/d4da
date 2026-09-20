@@ -94,8 +94,11 @@ export declare class InferencePipeline extends PipelineState {
   ): Promise<{ tokenIds: number[]; stats: PipelineStats }>;
 
   resetToSeqLen(seqLen: number): void;
+  resetGenerationState(): void;
 
   decodeStepLogits(currentIds: number[], options?: GenerateOptions): Promise<LogitsStepResult>;
+  prefillWithToken(prompt: PromptInput, options: GenerateOptions, tokenContract: { padTokenId: number | null }): Promise<import('./text/generator/token-selection.js').SelectedTokenResult>;
+  decodeStepWithToken(currentIds: number[], options: GenerateOptions, tokenContract: { padTokenId: number | null }): Promise<import('./text/generator/token-selection.js').SelectedTokenResult>;
 
   advanceWithToken(tokenId: number, options?: GenerateOptions): Promise<void>;
 
@@ -195,6 +198,7 @@ export declare class InferencePipeline extends PipelineState {
 
   unload(): Promise<void>;
 
+  /** Rejects changes during generation or after unloading; retains revocation checks. */
   setLoRAAdapter(adapter: LoRAAdapter | null): void;
 
   getActiveLoRA(): LoRAAdapter | null;

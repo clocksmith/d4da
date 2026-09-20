@@ -1,6 +1,7 @@
 import type { InferencePipeline, KVCacheSnapshot, PromptInput } from '../../inference/pipelines/text.js';
 import type { ChatMessage } from '../../inference/pipelines/text/chat-format.js';
 import type { GenerateOptions } from '../../generation/index.js';
+import type { GenerationRequestEvidence } from '../../inference/pipelines/text/generation-request.js';
 import type { RDRRManifest } from '../../formats/rdrr/index.js';
 import type { LogitsStepResult, PipelineStats, PrefillResult, SequenceEncodeOptions, SequenceEncodeResult } from '../../inference/pipelines/text/types.d.ts';
 import type { LoRAManifest } from '../runtime/types.js';
@@ -21,22 +22,8 @@ export type DopplerEvidenceStats = Omit<PipelineStats, 'gpuTimePrefillMs' | 'gpu
   gpuTimeDecodeMs: number | null;
 };
 
-export interface DopplerGenerationConfigEvidence {
+export interface DopplerGenerationConfigEvidence extends GenerationRequestEvidence {
   logitMaskIdentity?: { id: string; contentDigest: string };
-  maxTokens: number;
-  temperature: number;
-  topP: number;
-  topK: number;
-  repetitionPenalty: number;
-  repetitionPenaltyWindow: number;
-  greedyThreshold: number;
-  suppressSpecialTokens: boolean;
-  suppressSpecialLikeTokens: boolean;
-  suppressTokenIds: number[];
-  stopSequences: string[];
-  useChatTemplate: boolean;
-  useSpeculative: boolean | null;
-  seed: number | null;
 }
 
 export interface DopplerGenerationBackendIdentity {
@@ -190,6 +177,7 @@ export interface DopplerModelHandle {
   ): Promise<DopplerRerankEvidence>;
   encodeSequence(sequence: string, options?: SequenceEncodeOptions): Promise<SequenceEncodeResult>;
   resetGenerationState(): void;
+  /** Exclusive with execution and resets; closing prevents late activation. */
   loadLoRA(adapter: LoRAManifest | RDRRManifest | string, loadOptions?: LoRALoadOptions): Promise<void>;
   activateLoRAFromTrainingOutput(
     trainingOutput:
@@ -210,6 +198,7 @@ export interface DopplerModelHandle {
     reason: string | null;
   }>;
   unloadLoRA(): Promise<void>;
+  /** Seal the owner immediately, drain active work, and share one cleanup outcome. */
   unload(): Promise<void>;
   readonly activeLoRAIdentity: Readonly<Record<string, unknown>> | null;
   readonly activeLoRA: string | null;
@@ -250,6 +239,7 @@ export interface DopplerModelHandle {
   readonly advanced: {
   tokenizeText(text: string): number[];
   tokenizePrompt(prompt: unknown, options?: { useChatTemplate?: boolean }): number[];
+    createIncrementalDecoder(): import('../../inference/tokenizers/bundled/incremental-decoder.js').IncrementalTokenDecoder;
     decodeTokenIds(tokenIds: number[]): string;
     getSpecialTokens(): Record<string, number | undefined>;
     getStopTokenIds(): number[];
@@ -288,6 +278,8 @@ export interface DopplerModelHandle {
       phase?: Record<string, unknown> | null;
     }>;
     decodeStepLogits(currentIds: number[], options?: DopplerGenerateOptions): Promise<LogitsStepResult>;
+    prefillWithToken(prompt: string, options: DopplerGenerateOptions, tokenContract: { padTokenId: number | null }): Promise<import('../../inference/pipelines/text/generator/token-selection.js').SelectedTokenResult>;
+    decodeStepWithToken(currentIds: number[], options: DopplerGenerateOptions, tokenContract: { padTokenId: number | null }): Promise<import('../../inference/pipelines/text/generator/token-selection.js').SelectedTokenResult>;
     generateWithPrefixKV(
       prefix: KVCacheSnapshot,
       prompt: string,

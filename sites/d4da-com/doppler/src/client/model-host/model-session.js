@@ -6,7 +6,8 @@ import {
 import { getKernelCapabilities } from '../../gpu/device.js';
 import { formatChatMessages } from '../../inference/pipelines/text/chat-format.js';
 import { applyChatTemplate } from '../../inference/pipelines/text/init-chat-templates.js';
-import { resolveSamplingConfig } from '../../inference/pipelines/text/sampling-config.js';
+import { resolveTextGenerationRequest, generationRequestEvidence } from '../../inference/pipelines/text/generation-request.js';
+import { scopePipelineShaders, runPipelineOperation } from '../../inference/pipelines/shader-scoped-pipeline.js';
 import { collectModelRerankScores } from '../runtime/model-rerank.js';
 import {
   MODEL_INSPECTION_RECEIPT_SCHEMA,
@@ -103,41 +104,7 @@ async function collectText(iterable) {
   return output;
 }
 
-function resolveUseChatTemplate(pipeline, options) {
-  if (typeof options.useChatTemplate === 'boolean') {
-    return options.useChatTemplate;
-  }
-  const runtimeValue = pipeline?.runtimeConfig?.inference?.chatTemplate?.enabled;
-  if (typeof runtimeValue === 'boolean') {
-    return runtimeValue;
-  }
-  const modelValue = pipeline?.modelConfig?.chatTemplateEnabled;
-  return typeof modelValue === 'boolean' ? modelValue : false;
-}
-
-function resolveGenerationConfigEvidence(pipeline, options) {
-  const runtimeConfig = pipeline?.runtimeConfig;
-  const generation = runtimeConfig?.inference?.generation;
-  if (!generation || typeof generation !== 'object' || Array.isArray(generation)) {
-    throw new Error('Loaded Doppler pipeline does not expose resolved generation config.');
-  }
-  const maxTokens = options.maxTokens ?? generation.maxTokens;
-  if (!Number.isInteger(maxTokens) || maxTokens <= 0) {
-    throw new Error('Resolved Doppler generation maxTokens must be a positive integer.');
-  }
-  const sampling = resolveSamplingConfig(options, runtimeConfig);
-  const stopSequences = options.stopSequences ?? [];
-  if (!Array.isArray(stopSequences) || stopSequences.some((value) => typeof value !== 'string')) {
-    throw new Error('Resolved Doppler stopSequences must be an array of strings.');
-  }
-  const useSpeculative = options.useSpeculative ?? generation.useSpeculative ?? null;
-  if (useSpeculative !== null && typeof useSpeculative !== 'boolean') {
-    throw new Error('Resolved Doppler useSpeculative must be a boolean or null.');
-  }
-  const seed = options.seed ?? null;
-  if (seed !== null && (!Number.isFinite(seed) || seed < 0)) {
-    throw new Error('Resolved Doppler seed must be null or a non-negative number.');
-  }
+function resolveGenerationConfigEvidence(request, options) {
   let logitMaskIdentity;
   if (options.logitMaskFn != null) {
     const identity = options.logitMaskIdentity;
@@ -149,23 +116,10 @@ function resolveGenerationConfigEvidence(pipeline, options) {
   } else if (options.logitMaskIdentity != null) {
     throw new Error('logitMaskIdentity requires an executed logitMaskFn.');
   }
-  return {
-    ...(logitMaskIdentity ? { logitMaskIdentity } : {}),
-    maxTokens,
-    temperature: sampling.temperature,
-    topP: sampling.topP,
-    topK: sampling.topK,
-    repetitionPenalty: sampling.repetitionPenalty,
-    repetitionPenaltyWindow: sampling.repetitionPenaltyWindow,
-    greedyThreshold: sampling.greedyThreshold,
-    suppressSpecialTokens: sampling.suppressSpecialTokens,
-    suppressSpecialLikeTokens: sampling.suppressSpecialLikeTokens,
-    suppressTokenIds: [...sampling.suppressTokenIds],
-    stopSequences: [...stopSequences],
-    useChatTemplate: resolveUseChatTemplate(pipeline, options),
-    useSpeculative,
-    seed,
-  };
+  return Object.freeze({
+    ...generationRequestEvidence(request),
+    ...(logitMaskIdentity ? { logitMaskIdentity: Object.freeze(logitMaskIdentity) } : {}),
+  });
 }
 
 function decodeGeneratedTokens(pipeline, tokenIds) {
@@ -220,6 +174,7 @@ function assertActiveAdapterUnchanged(pipeline, expected) {
 }
 
 export function createModelHandle(pipeline, resolved) {
+  pipeline = scopePipelineShaders(pipeline);
   const resolutionPolicy = resolveResolutionPolicy(resolved.resolutionPolicy);
   assertArtifactVariantAllowed(resolutionPolicy, resolved.manifestHash);
   const assertRaw = (apiName) => assertUnreceiptedExecutionAllowed(
@@ -228,105 +183,114 @@ export function createModelHandle(pipeline, resolved) {
   );
 
   async function generateWithEvidence(prompt, options = {}) {
-    assertExecutionMayStart(resolutionPolicy);
-    const activeAdapter = getActiveLoRAIdentityForPipeline(pipeline);
     assertSupportedGenerationOptions(options);
-    const generationConfig = resolveGenerationConfigEvidence(pipeline, options);
-    const result = await pipeline.generateTokenIds(prompt, options);
-    const tokenIds = Array.from(result?.tokenIds || [], Number);
-    const outputText = decodeGeneratedTokens(pipeline, tokenIds);
-    const stats = result?.stats || pipeline.getStats?.() || null;
-    const kernelCapabilities = typeof pipeline.getKernelCapabilities === 'function'
-      ? pipeline.getKernelCapabilities()
-      : getKernelCapabilities();
-    const backendIdentity = buildGenerationBackendIdentity({
-      deviceInfo: kernelCapabilities?.adapterInfo || null,
-      kernelCapabilities,
-      stats,
-    });
-    assertActiveAdapterUnchanged(pipeline, activeAdapter);
-    return buildGenerationEvidence({
-      outputText,
-      tokenIds,
-      generationConfig,
-      logicalModelId: resolved.logicalModelId ?? resolved.modelId,
-      modelId: resolved.modelId,
-      manifestHash: resolved.manifestHash || null,
-      resolvedRuntimeSessionId: pipeline.resolvedRuntimeSession?.id ?? null,
-      activeAdapter,
-      backendIdentity,
-      stats,
-      resolutionPolicy,
+    const executionOptions = resolveTextGenerationRequest(options, pipeline.runtimeConfig, pipeline.modelConfig);
+    const generationConfig = resolveGenerationConfigEvidence(executionOptions, options);
+    return runPipelineOperation(pipeline, async (pipeline) => {
+      assertExecutionMayStart(resolutionPolicy);
+      const activeAdapter = getActiveLoRAIdentityForPipeline(pipeline);
+      const result = await pipeline.generateTokenIds(prompt, executionOptions);
+      const tokenIds = Array.from(result?.tokenIds || [], Number);
+      const outputText = decodeGeneratedTokens(pipeline, tokenIds);
+      const stats = result?.stats || pipeline.getStats?.() || null;
+      const kernelCapabilities = typeof pipeline.getKernelCapabilities === 'function'
+        ? pipeline.getKernelCapabilities()
+        : getKernelCapabilities();
+      const backendIdentity = buildGenerationBackendIdentity({
+        deviceInfo: kernelCapabilities?.adapterInfo || null,
+        kernelCapabilities,
+        stats,
+      });
+      assertActiveAdapterUnchanged(pipeline, activeAdapter);
+      return buildGenerationEvidence({
+        outputText,
+        tokenIds,
+        generationConfig,
+        logicalModelId: resolved.logicalModelId ?? resolved.modelId,
+        modelId: resolved.modelId,
+        manifestHash: resolved.manifestHash || null,
+        resolvedRuntimeSessionId: pipeline.resolvedRuntimeSession?.id ?? null,
+        activeAdapter,
+        backendIdentity,
+        stats,
+        resolutionPolicy,
+      });
     });
   }
 
   async function embedWithEvidence(prompt, options = {}) {
-    assertExecutionMayStart(resolutionPolicy);
-    const activeAdapter = getActiveLoRAIdentityForPipeline(pipeline);
-    const result = await pipeline.embed(prompt, options);
-    const stats = pipeline.getStats?.() || null;
-    const kernelCapabilities = typeof pipeline.getKernelCapabilities === 'function'
-      ? pipeline.getKernelCapabilities()
-      : getKernelCapabilities();
-    const backendIdentity = buildGenerationBackendIdentity({
-      deviceInfo: kernelCapabilities?.adapterInfo || null,
-      kernelCapabilities,
-      stats,
-    });
-    assertActiveAdapterUnchanged(pipeline, activeAdapter);
-    return buildEmbeddingEvidence({
-      prompt,
-      result,
-      logicalModelId: resolved.logicalModelId ?? resolved.modelId,
-      modelId: resolved.modelId,
-      manifestHash: resolved.manifestHash || null,
-      resolvedRuntimeSessionId: pipeline.resolvedRuntimeSession?.id ?? null,
-      activeAdapter,
-      backendIdentity,
-      stats,
-      resolutionPolicy,
+    return runPipelineOperation(pipeline, async (pipeline) => {
+      assertExecutionMayStart(resolutionPolicy);
+      const activeAdapter = getActiveLoRAIdentityForPipeline(pipeline);
+      const result = await pipeline.embed(prompt, options);
+      const stats = pipeline.getStats?.() || null;
+      const kernelCapabilities = typeof pipeline.getKernelCapabilities === 'function'
+        ? pipeline.getKernelCapabilities()
+        : getKernelCapabilities();
+      const backendIdentity = buildGenerationBackendIdentity({
+        deviceInfo: kernelCapabilities?.adapterInfo || null,
+        kernelCapabilities,
+        stats,
+      });
+      assertActiveAdapterUnchanged(pipeline, activeAdapter);
+      return buildEmbeddingEvidence({
+        prompt,
+        result,
+        logicalModelId: resolved.logicalModelId ?? resolved.modelId,
+        modelId: resolved.modelId,
+        manifestHash: resolved.manifestHash || null,
+        resolvedRuntimeSessionId: pipeline.resolvedRuntimeSession?.id ?? null,
+        activeAdapter,
+        backendIdentity,
+        stats,
+        resolutionPolicy,
+      });
     });
   }
 
   async function rerankWithEvidence(query, documents, options = {}) {
-    assertExecutionMayStart(resolutionPolicy);
-    const activeAdapter = getActiveLoRAIdentityForPipeline(pipeline);
-    const { normalizedQuery, normalizedDocuments, scores, ranking } = await collectModelRerankScores(
-      pipeline, query, documents, options
-    );
-    const stats = pipeline.getStats?.() || null;
-    const kernelCapabilities = typeof pipeline.getKernelCapabilities === 'function'
-      ? pipeline.getKernelCapabilities()
-      : getKernelCapabilities();
-    const backendIdentity = buildGenerationBackendIdentity({
-      deviceInfo: kernelCapabilities?.adapterInfo || null,
-      kernelCapabilities,
-      stats,
+    documents = Array.isArray(documents) ? [...documents] : documents;
+    options = { ...options };
+    return runPipelineOperation(pipeline, async (pipeline) => {
+      assertExecutionMayStart(resolutionPolicy);
+      const activeAdapter = getActiveLoRAIdentityForPipeline(pipeline);
+      const { normalizedQuery, normalizedDocuments, scores, ranking } = await collectModelRerankScores(
+        pipeline, query, documents, options
+      );
+      const stats = pipeline.getStats?.() || null;
+      const kernelCapabilities = typeof pipeline.getKernelCapabilities === 'function'
+        ? pipeline.getKernelCapabilities()
+        : getKernelCapabilities();
+      const backendIdentity = buildGenerationBackendIdentity({
+        deviceInfo: kernelCapabilities?.adapterInfo || null,
+        kernelCapabilities,
+        stats,
+      });
+      assertActiveAdapterUnchanged(pipeline, activeAdapter);
+      const identity = await buildResolutionIdentity({
+        logicalModelId: resolved.logicalModelId ?? resolved.modelId,
+        modelId: resolved.modelId,
+        manifestHash: resolved.manifestHash || null,
+        resolvedRuntimeSessionId: pipeline.resolvedRuntimeSession?.id ?? null,
+        activeAdapter,
+        backendIdentity,
+        resolutionPolicy,
+      });
+      return {
+        schema: RERANK_EVIDENCE_SCHEMA,
+        query: normalizedQuery,
+        documents: normalizedDocuments,
+        scores,
+        ranking,
+        inputHash: hashEvidenceValue({ query: normalizedQuery, documents: normalizedDocuments }),
+        outputHash: hashEvidenceValue({ scores, ranking }),
+        resolution: identity.resolution,
+        executionIdentity: identity.executionIdentity,
+        backendIdentity,
+        backendIdentityHash: hashEvidenceValue(backendIdentity),
+        stats: snapshotModelEvidenceStats(stats),
+      };
     });
-    assertActiveAdapterUnchanged(pipeline, activeAdapter);
-    const identity = await buildResolutionIdentity({
-      logicalModelId: resolved.logicalModelId ?? resolved.modelId,
-      modelId: resolved.modelId,
-      manifestHash: resolved.manifestHash || null,
-      resolvedRuntimeSessionId: pipeline.resolvedRuntimeSession?.id ?? null,
-      activeAdapter,
-      backendIdentity,
-      resolutionPolicy,
-    });
-    return {
-      schema: RERANK_EVIDENCE_SCHEMA,
-      query: normalizedQuery,
-      documents: normalizedDocuments,
-      scores,
-      ranking,
-      inputHash: hashEvidenceValue({ query: normalizedQuery, documents: normalizedDocuments }),
-      outputHash: hashEvidenceValue({ scores, ranking }),
-      resolution: identity.resolution,
-      executionIdentity: identity.executionIdentity,
-      backendIdentity,
-      backendIdentityHash: hashEvidenceValue(backendIdentity),
-      stats: snapshotModelEvidenceStats(stats),
-    };
   }
 
   const handle = {
@@ -476,6 +440,9 @@ export function createModelHandle(pipeline, resolved) {
       tokenizePrompt(prompt, options = {}) {
         return tokenizePrompt(pipeline, prompt, options);
       },
+      createIncrementalDecoder() {
+        return pipeline.tokenizer.createIncrementalDecoder();
+      },
       decodeTokenIds(tokenIds) {
         if (!Array.isArray(tokenIds)) {
           throw new Error('Doppler advanced.decodeTokenIds requires an array.');
@@ -510,6 +477,16 @@ export function createModelHandle(pipeline, resolved) {
         assertRaw('advanced.prefillWithLogits');
         assertSupportedGenerationOptions(options);
         return pipeline.prefillWithLogits(prompt, options);
+      },
+      prefillWithToken(prompt, options, tokenContract) {
+        assertRaw('advanced.prefillWithToken');
+        assertSupportedGenerationOptions(options);
+        return pipeline.prefillWithToken(prompt, options, tokenContract);
+      },
+      decodeStepWithToken(currentIds, options, tokenContract) {
+        assertRaw('advanced.decodeStepWithToken');
+        assertSupportedGenerationOptions(options);
+        return pipeline.decodeStepWithToken(currentIds, options, tokenContract);
       },
       prefillWithTokenLogits(prompt, tokenIds, options = {}) {
         assertRaw('advanced.prefillWithTokenLogits');

@@ -1,12 +1,13 @@
 import { hashTargetPlan, assertQualifiedTargetOperation, normalizeTargetPlanSelectionPolicy } from '../../config/target-plan.js';
 import { GENERATION_CONTRACT } from '../../config/generation-contract.js';
+import { getRequiredWgslFeatures, assertWgslFeaturesSupported } from '../../config/wgsl-language-contract.js';
 import { assertInitialExecutionIdentity } from '../../config/initial-execution-identity.js';
 import { freezeCapsuleV2, verifyCapsuleV2Artifacts } from '../../config/capsule-v2.js';
-import { verifyCapsuleMetadata, getCapsuleIdentity } from '../../config/capsule.js';
+import { verifyCapsuleMetadata } from '../../config/capsule.js';
 import { computeCanonicalSha256 } from '../../formats/canonical-hash.js';
 import { hashCapsuleSequenceInput, hashCapsuleSequenceOutput } from '../../config/capsule-sequence-receipt.js';
 import { createVerifiedCapsuleArtifactStore } from './verified-capsule-artifact-store.js';
-import { createResourceBinder } from './resource-binder.js';
+import { createResourceBinder, createDeviceAvailabilityCheck } from './resource-binder.js';
 import { createCommandExecutor } from './command-executor.js';
 import { createSessionController } from './session-controller.js';
 import { selectTargetPlan } from './target-selector.js';
@@ -101,14 +102,18 @@ export function createDopplerRuntime(ports) {
           : {
               hasF16: Boolean(device.hasF16),
               hasSubgroups: Boolean(device.hasSubgroups),
+              wgslLanguageFeatures: device.wgslLanguageFeatures,
               maxBufferSize: Number(device.maxBufferSize || 0),
             };
         assertCapsuleLoadActive(options.signal);
         const selectedPlan = selectTargetPlan(capsule.targetPlans, deviceProfile, selectionPolicy);
+        const assertDeviceAvailable = createDeviceAvailabilityCheck(device);
+        assertDeviceAvailable();
         const targetPlanDigest = hashTargetPlan(selectedPlan);
         emit(observer, { type: 'target-selected', capsuleId: capsule.capsuleId, targetId: selectedPlan.targetId, targetPlanDigest });
         verifiedStore = createVerifiedCapsuleArtifactStore(capsule, artifactStore, options);
         const artifactReceipts = await verifyCapsuleV2Artifacts(capsule, verifiedStore);
+        assertDeviceAvailable();
         verification = freezeCapsuleV2({ ...verification, artifactReceipts });
         await cache?.set?.(capsule.semanticRoot, {
           schema: 'doppler.capsule-verification-cache/v1', semanticRoot: capsule.semanticRoot, artifactReceipts,
@@ -117,12 +122,20 @@ export function createDopplerRuntime(ports) {
         emit(observer, { type: 'capsule-validation-complete', capsuleId: capsule.capsuleId, semanticRoot: capsule.semanticRoot,
           artifactMetrics: verifiedStore.getMetrics() });
         const modules = await loadModuleSources(capsule, verifiedStore);
+        for (const ref of selectedPlan.kernelClosure) {
+          const module = modules.get(ref.moduleId);
+          const required = getRequiredWgslFeatures(module.source);
+          assertWgslFeaturesSupported(required, selectedPlan.capabilityPredicate.requiredWgslFeatures,
+            `WGSL module "${module.id}" outside TargetPlan "${selectedPlan.targetId}" language declarations`);
+          assertWgslFeaturesSupported(required, deviceProfile.wgslLanguageFeatures, `WGSL module "${module.id}"`);
+        }
         const manifestArtifact = capsule.artifacts.find((artifact) => artifact.artifactId === capsule.program.manifestArtifactId);
         const manifest = freezeCapsuleV2(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await verifiedStore.readArtifact(manifestArtifact))));
         if (manifest.modelId !== capsule.modelId) throw new Error('Signed manifest model identity mismatch.');
         let observedInitialExecutionIdentity = null;
         program = await programFactory({ capsule, targetPlan: selectedPlan, artifactStore: verifiedStore, deviceProfile, options });
         assertCapsuleLoadActive(options.signal);
+        assertDeviceAvailable();
         if (selectedPlan.schema === 'doppler.target-plan/v2') {
           if (typeof program?.getInitialExecutionIdentity !== 'function') {
             throw new Error('TargetPlan v2 requires the loaded program to report initial execution identity.');
@@ -145,14 +158,12 @@ export function createDopplerRuntime(ports) {
         const execution = createCapsuleSessionExecution();
         let closed = false;
 
-        async function assertPlanUnchanged(observeProgram = true) {
-          if (observeProgram) resourceBinder.assertDeviceAvailable();
-          const observed = hashTargetPlan(selectedPlan);
-          if (observed !== targetPlanDigest) {
-            throw new Error(`Capsule Runtime mutated TargetPlan "${selectedPlan.targetId}" during execution.`);
-          }
-          if (getCapsuleIdentity(capsule).envelopeDigest !== verification.identity.envelopeDigest) throw new Error('Capsule Runtime mutated its executable closure.');
-          if (observeProgram && selectedPlan.schema === 'doppler.target-plan/v2') {
+        async function assertExecutionCurrent() {
+          resourceBinder.assertDeviceAvailable();
+          // Capsule and selectedPlan belong to the deeply frozen clone verified
+          // at load. Rehashing that immutable closure per token cannot reveal a
+          // change. The live program and device still require observation.
+          if (selectedPlan.schema === 'doppler.target-plan/v2') {
             assertInitialExecutionIdentity(selectedPlan.initialExecutionIdentity, await program.getInitialExecutionIdentity());
           }
         }
@@ -179,7 +190,7 @@ export function createDopplerRuntime(ports) {
           async forecast(request) {
             if (closed) throw new Error('Capsule runtime session is closed.');
             releaseAuthorization.assertAssignment(request?.assignmentHash);
-            await assertPlanUnchanged();
+            await assertExecutionCurrent();
             assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'forecast');
             try {
               return releaseAuthorization.bindResult(await executeCapsuleForecast({ identity: verification.identity,
@@ -187,12 +198,12 @@ export function createDopplerRuntime(ports) {
                 targetPlan: selectedPlan, targetPlanDigest, program, request,
                 artifactReceipts: verification.artifactReceipts,
                 releaseEventDigest: verification.lifecycle?.event.digest ?? null }));
-            } finally { await assertPlanUnchanged(); }
+            } finally { await assertExecutionCurrent(); }
           },
 
           async embed(request) {
             if (closed) throw new Error('Capsule runtime session is closed.');
-            await assertPlanUnchanged();
+            await assertExecutionCurrent();
             assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'embed');
             try {
               return releaseAuthorization.bindResult(await executeCapsuleEmbedding({ identity: verification.identity,
@@ -201,7 +212,7 @@ export function createDopplerRuntime(ports) {
                 targetPlan: selectedPlan, targetPlanDigest, program, request,
                 artifactReceipts: verification.artifactReceipts,
                 releaseEventDigest: verification.lifecycle?.event.digest ?? null }));
-            } finally { await assertPlanUnchanged(); }
+            } finally { await assertExecutionCurrent(); }
           },
 
           async encodeSequence(sequence, sequenceOptions = {}) {
@@ -210,7 +221,7 @@ export function createDopplerRuntime(ports) {
             assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'encodeSequence');
             if (typeof program.encodeSequence !== 'function') throw new Error('Selected Capsule program does not implement sequence execution.');
             if (sequenceOptions.signal?.aborted) throw sequenceOptions.signal.reason ?? new Error('Sequence execution cancelled.');
-            await assertPlanUnchanged();
+            await assertExecutionCurrent();
             const { signal, ...requestOptions } = sequenceOptions;
             const executionOptions = { ...freezeCapsuleV2(structuredClone(requestOptions)), signal };
             const inputHash = hashCapsuleSequenceInput(sequence, executionOptions);
@@ -231,7 +242,7 @@ export function createDopplerRuntime(ports) {
                 outputHash: hashCapsuleSequenceOutput(result),
               };
               return { ...result, receipt: releaseAuthorization.bindReceipt(freezeCapsuleV2({ ...payload, receiptDigest: computeCanonicalSha256(payload) })) };
-            } finally { await assertPlanUnchanged(); }
+            } finally { await assertExecutionCurrent(); }
           },
 
           resetGenerationState() {
@@ -240,14 +251,14 @@ export function createDopplerRuntime(ports) {
             return program.reset?.();
           },
 
-          async *generate(generationOptions = {}) {
+          async *generate(generationOptions = {}, control) {
             if (closed) throw new Error('Capsule runtime session is closed.');
-            await assertPlanUnchanged();
+            await assertExecutionCurrent();
             assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'generate');
             try {
-              return yield* sessionController.generateTokens(selectedPlan, { ...generationOptions, modules });
+              return yield* sessionController.generateTokens(selectedPlan, { ...generationOptions, modules }, control);
             } finally {
-              await assertPlanUnchanged();
+              await assertExecutionCurrent();
             }
           },
 
@@ -265,7 +276,7 @@ export function createDopplerRuntime(ports) {
 
           async rerank(request) {
             if (closed) throw new Error('Capsule runtime session is closed.');
-            await assertPlanUnchanged();
+            await assertExecutionCurrent();
             assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'rerank');
             try {
               const receipt = releaseAuthorization.bindReceipt(await executeCapsuleRerank({
@@ -283,7 +294,7 @@ export function createDopplerRuntime(ports) {
               });
               return receipt;
             } finally {
-              await assertPlanUnchanged();
+              await assertExecutionCurrent();
             }
           },
 
@@ -295,7 +306,6 @@ export function createDopplerRuntime(ports) {
               } finally {
                 commandExecutor.clearPipelineCache();
                 verifiedStore.close();
-                await assertPlanUnchanged(false);
               }
               emit(observer, { type: 'capsule-session-closed', capsuleId: capsule.capsuleId, targetPlanDigest });
             });
@@ -311,7 +321,7 @@ export function createDopplerRuntime(ports) {
           return task(currentSignal);
         }, signal);
         const adapters = createCapsuleOperationAdapters({ program,
-          generate: (request) => local.generate(request), rerank: (request) => local.rerank(request),
+          generate: (request, control) => local.generate(request, control), rerank: (request) => local.rerank(request),
           embed: (request) => local.embed(request),
           encodeSequence: (sequence, options) => local.encodeSequence(sequence, options) });
         assertCapsuleLoadActive(options.signal);
@@ -324,7 +334,7 @@ export function createDopplerRuntime(ports) {
             async assertCurrent(request) {
               if (closed) throw new Error('Capsule runtime session is closed.');
               releaseAuthorization.assertAssignment(request.assignment);
-              await assertPlanUnchanged();
+              await assertExecutionCurrent();
             },
           });
         return Object.assign(session, {

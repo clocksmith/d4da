@@ -1,8 +1,9 @@
 
 
 import { log } from '../../debug/index.js';
-import { getSharedDeviceEpoch } from '../device-state.js';
+import { isDeviceLost, observeDeviceLoss } from '../device-state.js';
 import { getScopedShaderSource } from './shader-source-scope.js';
+import { hashBytesSha256 } from '../../formats/canonical-hash.js';
 
 // ============================================================================
 // Caches
@@ -14,7 +15,30 @@ const MAX_SHADER_MODULE_CACHE_SIZE = 256;
 // Map maintains insertion order; eviction deletes the oldest (first) key.
 const shaderSourceCache = new Map();
 
-const shaderModuleCache = new Map();
+let shaderModuleCaches = new WeakMap();
+let shaderModuleCount = 0;
+const sourceIdentities = new Map();
+const moduleIdentities = new WeakMap();
+
+function sourceIdentity(filename, source) {
+  const cached = sourceIdentities.get(filename);
+  if (cached?.source === source) return cached.digest;
+  const digest = hashBytesSha256(new TextEncoder().encode(source));
+  sourceIdentities.set(filename, { source, digest });
+  evictOldest(sourceIdentities, MAX_SHADER_SOURCE_CACHE_SIZE);
+  return digest;
+}
+
+export function getShaderSourceIdentity(filename) {
+  const scoped = getScopedShaderSource(filename);
+  if (scoped) return scoped.digest;
+  const source = shaderSourceCache.get(filename) ?? shaderSourcePreseeds.get(filename);
+  return source === undefined ? null : sourceIdentity(filename, source);
+}
+
+export function getShaderModuleIdentity(module) {
+  return moduleIdentities.get(module);
+}
 
 function evictOldest(map, maxSize) {
   while (map.size > maxSize) {
@@ -29,7 +53,6 @@ function touchCacheEntry(map, key, value) {
   map.set(key, value);
 }
 
-let moduleCacheEpoch = -1;
 const deviceIds = new WeakMap();
 let nextDeviceId = 1;
 
@@ -46,12 +69,21 @@ function getDeviceId(device) {
   return id;
 }
 
-function ensureModuleCacheEpoch() {
-  const epoch = getSharedDeviceEpoch();
-  if (epoch !== moduleCacheEpoch) {
-    shaderModuleCache.clear();
-    moduleCacheEpoch = epoch;
-  }
+function moduleCacheFor(device) {
+  observeDeviceLoss(device);
+  if (!device || isDeviceLost(device)) throw new Error('Shader cache requires a live GPU device.');
+  let cache = shaderModuleCaches.get(device);
+  if (cache) return cache;
+  cache = new Map();
+  shaderModuleCaches.set(device, cache);
+  const caches = shaderModuleCaches;
+  const clear = () => {
+    if (caches === shaderModuleCaches) shaderModuleCount -= cache.size;
+    cache.clear();
+    caches.delete(device);
+  };
+  device.lost?.then(clear, clear);
+  return cache;
 }
 
 // ============================================================================
@@ -106,6 +138,7 @@ export function registerShaderSources(map) {
     const filename = String(key).split('/').pop();
     if (!filename) continue;
     shaderSourcePreseeds.set(filename, value);
+    shaderSourceCache.delete(filename);
   }
 }
 
@@ -200,9 +233,10 @@ export async function getShaderModule(
   shaderFile,
   label
 ) {
-  ensureModuleCacheEpoch();
-  const scoped = getScopedShaderSource(shaderFile);
-  const cacheKey = `${getDeviceId(device)}:${shaderFile}:${scoped?.digest ?? 'runtime'}`;
+  const shaderModuleCache = moduleCacheFor(device);
+  const shaderSource = await loadShaderSource(shaderFile);
+  const digest = sourceIdentity(shaderFile, shaderSource);
+  const cacheKey = `${getDeviceId(device)}:${digest}`;
   const cached = shaderModuleCache.get(cacheKey);
   if (cached) {
     touchCacheEntry(shaderModuleCache, cacheKey, cached);
@@ -210,17 +244,23 @@ export async function getShaderModule(
   }
 
   const compilePromise = (async () => {
-    const shaderSource = await loadShaderSource(shaderFile);
-    return compileShader(device, shaderSource, label);
+    const module = await compileShader(device, shaderSource, label);
+    moduleIdentities.set(module, digest);
+    return module;
   })();
 
   shaderModuleCache.set(cacheKey, compilePromise);
+  const beforeEviction = shaderModuleCache.size;
   evictOldest(shaderModuleCache, MAX_SHADER_MODULE_CACHE_SIZE);
+  shaderModuleCount += 1 - (beforeEviction - shaderModuleCache.size);
 
   try {
-    return await compilePromise;
+    const module = await compilePromise;
+    if (isDeviceLost(device)) throw new Error('Device lost while compiling shader.');
+    return module;
   } catch (err) {
-    shaderModuleCache.delete(cacheKey);
+    if (shaderModuleCache.get(cacheKey) === compilePromise && shaderModuleCache.delete(cacheKey)
+      && shaderModuleCaches.get(device) === shaderModuleCache) shaderModuleCount--;
     throw err;
   }
 }
@@ -232,14 +272,15 @@ export async function getShaderModule(
 
 export function clearShaderCaches() {
   shaderSourceCache.clear();
-  shaderModuleCache.clear();
-  moduleCacheEpoch = getSharedDeviceEpoch();
+  shaderModuleCaches = new WeakMap();
+  shaderModuleCount = 0;
+  sourceIdentities.clear();
 }
 
 
-export function getShaderCacheStats() {
+export function getShaderCacheStats(device = null) {
   return {
     sources: shaderSourceCache.size,
-    modules: shaderModuleCache.size,
+    modules: device ? (shaderModuleCaches.get(device)?.size ?? 0) : shaderModuleCount,
   };
 }

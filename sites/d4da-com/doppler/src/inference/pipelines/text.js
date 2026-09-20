@@ -46,7 +46,6 @@ import {
   resetLinearAttentionRuntime,
   restoreLinearAttentionRuntime,
 } from './text/linear-attention.js';
-import { getDopplerLoader } from '../../loader/doppler-loader.js';
 import { registerPipeline, getPipelineFactory } from './registry.js';
 import { selectRuleValue } from '../../rules/rule-registry.js';
 import { createObservationContext } from '../observation-context.js';
@@ -247,9 +246,23 @@ export class InferencePipeline extends PipelineState {
     return this.generator.resetToSeqLen(seqLen);
   }
 
+  resetGenerationState() {
+    return this.generator.resetGenerationState();
+  }
+
   decodeStepLogits(currentIds, options = {}) {
     assertNotAborted(options?.signal);
     return this.generator.decodeStepLogits(currentIds, options);
+  }
+
+  prefillWithToken(prompt, options, tokenContract) {
+    assertNotAborted(options?.signal);
+    return this.generator.prefillWithToken(prompt, options, tokenContract);
+  }
+
+  decodeStepWithToken(currentIds, options, tokenContract) {
+    assertNotAborted(options?.signal);
+    return this.generator.decodeStepWithToken(currentIds, options, tokenContract);
   }
 
   advanceWithToken(tokenId, options = {}) {
@@ -412,7 +425,7 @@ export class InferencePipeline extends PipelineState {
     if (ringStats) {
       stats.decodeRing = ringStats;
     }
-    const uniformCacheStats = getUniformCacheStats();
+    const uniformCacheStats = getUniformCacheStats(this.gpuContext?.device ?? null);
     if (uniformCacheStats) {
       stats.uniformCache = uniformCacheStats;
     }
@@ -428,7 +441,7 @@ export class InferencePipeline extends PipelineState {
     const stats = { used: 0 };
 
     try {
-      const poolStats = getGlobalBufferPool().getStats();
+      const poolStats = getGlobalBufferPool(this.gpuContext?.device ?? null).getStats();
       stats.pool = poolStats;
       stats.used += poolStats.currentBytesAllocated || 0;
     } catch {
@@ -456,7 +469,7 @@ export class InferencePipeline extends PipelineState {
 
   getBufferPool() {
     try {
-      return getGlobalBufferPool();
+      return getGlobalBufferPool(this.gpuContext?.device ?? null);
     } catch {
       return null;
     }
@@ -503,6 +516,8 @@ export class InferencePipeline extends PipelineState {
   }
 
   setLoRAAdapter(adapter) {
+    if (this.isGenerating) throw new Error('Cannot change LoRA adapter while generation is in progress.');
+    if (this.isLoaded === false) throw new Error('Cannot change LoRA adapter on an unloaded pipeline.');
     assertBundledAdapterAuthorized(adapter);
     this.lora = adapter;
   }
