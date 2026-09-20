@@ -118,6 +118,7 @@
       defaultNodeId: 'research-blog',
       nodes: Object.freeze([
         node('research-blog', 'Blog', {
+          tooltip: 'Essays on AI, graphics, software, and independent research.',
           deck: 'Canonical archive of essays and public research.',
           destinations: Object.freeze([
             destination('Archive', 'Blog', 'https://256.one/blog/', {
@@ -126,6 +127,7 @@
           ]),
         }),
         node('research-gemma4', 'Ask Gemma 4', {
+          tooltip: 'Why deterministic model decoding can produce different answers.',
           deck: 'Deterministic WebGPU decode can still flip at floating-point boundaries.',
           destinations: Object.freeze([
             destination('Essay', "Ask Gemma 4 again and they'll tell you the same/opposite", 'https://256.one/ask-gemma-4-again.html', {
@@ -134,6 +136,7 @@
           ]),
         }),
         node('research-gpu-bounds', 'GPU Bounds', {
+          tooltip: 'Removing GPU bounds checks using verified mathematical proofs.',
           deck: 'Lean proofs made operational inside a Zig WebGPU implementation.',
           destinations: Object.freeze([
             destination('Essay', 'Zero-cost GPU bounds elision with Lean 4 and Zig', 'https://256.one/zero-cost-gpu-bounds-elision.html', {
@@ -142,6 +145,7 @@
           ]),
         }),
         node('research-csl', 'CSL', {
+          tooltip: 'Comparing selected model logits across different execution environments.',
           deck: 'Comparative selected-logit splice receipts for browser and hardware model evidence.',
           destinations: Object.freeze([
             destination('Receipt', 'CSL', '/c/', {
@@ -150,6 +154,7 @@
           ]),
         }),
         node('research-m3t4', 'm3t4.ai', {
+          tooltip: 'WebGPU compute experiments with recorded arena execution evidence.',
           deck: 'Instance of verified WebGPU compute through arena receipts.',
           destinations: Object.freeze([
             destination('Instance', 'm3t4.ai', 'https://m3t4.ai', {
@@ -203,6 +208,7 @@
       defaultNodeId: 'systems-gamma',
       nodes: Object.freeze([
         node('systems-gamma', 'Gamma', {
+          tooltip: 'A browser game for comparing language model behavior.',
           deck: 'Browser-based model-behavior game and comparison engine.',
           destinations: Object.freeze([
             destination('Game', 'Gamma', 'https://gamma-web-game.web.app/', {
@@ -211,6 +217,7 @@
           ]),
         }),
         node('systems-valera', 'Valera', {
+          tooltip: 'Private legal document review with evidence and redactions.',
           deck: 'Local-first legal AI workflow product for matter review, classification, and human-approved artifacts.',
           destinations: Object.freeze([
             destination('Product', 'Valera', 'https://valera.systems', {
@@ -219,6 +226,7 @@
           ]),
         }),
         node('systems-simulatte', 'Simulatte', {
+          tooltip: 'Turn written scenarios into editable, playable browser simulations.',
           deck: 'Playable world-model surface for turning scenarios into runnable simulations.',
           destinations: Object.freeze([
             destination('World', 'simulatte.world', 'https://simulatte.world', {
@@ -227,6 +235,7 @@
           ]),
         }),
         node('systems-data', 'data.d4da.com', {
+          tooltip: 'Shared forecasting rooms for comparing data across time.',
           deck: 'Financial data comparison surface and memory layer.',
           destinations: Object.freeze([
             destination('Application', 'data.d4da.com', 'https://data.d4da.com', {
@@ -280,6 +289,7 @@
       defaultNodeId: 'infra-doppler',
       nodes: Object.freeze([
         node('infra-doppler', 'Doppler', {
+          tooltip: 'Run language models locally through JavaScript and WebGPU.',
           deck: 'WebGPU inference engine for browser-native model execution.',
           destinations: Object.freeze([
             destination('Engine', 'Doppler', '/doppler/', {
@@ -288,6 +298,7 @@
           ]),
         }),
         node('infra-doe', 'Doe', {
+          tooltip: 'A Zig WebGPU runtime with native GPU backends.',
           deck: 'Lite-weight Zig WebGPU runtime replacing Dawn.',
           destinations: Object.freeze([
             destination('Runtime', 'Doe', '/doe/', {
@@ -296,6 +307,7 @@
           ]),
         }),
         node('infra-dream', 'Dream', {
+          tooltip: 'A browser runtime turning intent into executable experiences.',
           deck: 'Local-first intent-to-experience runtime with receipt-bound execution.',
           destinations: Object.freeze([
             destination('Runtime', 'Dream', '/dream/', {
@@ -304,6 +316,7 @@
           ]),
         }),
         node('infra-reploid', 'Reploid', {
+          tooltip: 'Browser agents that use tools and modify themselves.',
           deck: 'Self-modifying agent runtime with explicit browser state and tool use.',
           destinations: Object.freeze([
             destination('Agent Runtime', 'Reploid', 'https://replo.id', {

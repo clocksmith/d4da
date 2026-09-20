@@ -9,7 +9,6 @@
   let aboutViewPromise = null;
   let navigationRequest = 0;
   let activeViewTransition = null;
-  let routeFeedback = [];
   const reducedRouteMotion = global.matchMedia('(prefers-reduced-motion: reduce)');
   const aboutScrim = doc.createElement('div');
   aboutScrim.id = 'about-scrim';
@@ -288,6 +287,7 @@
     doc.querySelectorAll('.tree-node[data-route-id]').forEach(function(nodeEl) {
       const selected = nodeEl.dataset.routeId === routeId;
       nodeEl.classList.toggle('is-active', selected);
+      nodeEl.setAttribute('aria-expanded', String(selected));
       if (selected) nodeEl.setAttribute('aria-current', 'page');
       else nodeEl.removeAttribute('aria-current');
     });
@@ -398,12 +398,14 @@
       var branch = doc.createElement('div');
       branch.className = 'tree-branch';
       branch.dataset.basinId = routeData.id;
+      branch.classList.toggle('is-section-expanded', routeData.id === route.id);
       branch.classList.toggle('is-basin-landed', state.landedBasinId === routeData.id);
 
       var node = doc.createElement('a');
       node.className = 'tree-node';
       node.href = routeData.path;
       node.dataset.routeId = routeData.id;
+      node.setAttribute('aria-controls', 'section-' + routeData.id);
       var nodeInitial = doc.createElement('b');
       nodeInitial.textContent = routeData.title[0];
       node.appendChild(nodeInitial);
@@ -413,6 +415,7 @@
       if (routeData.nodes && routeData.nodes.length) {
         var leaves = doc.createElement('div');
         leaves.className = 'tree-leaves';
+        leaves.id = 'section-' + routeData.id;
         leaves.setAttribute('aria-label', routeData.title + ' destinations');
 
         routeData.nodes.forEach(function(routeNode) {
@@ -422,7 +425,18 @@
           leaf.dataset.routeId = routeData.id;
           leaf.dataset.nodeId = routeNode.id;
           leaf.setAttribute('aria-pressed', 'false');
-          leaf.textContent = routeNode.label;
+          leaf.dataset.tooltip = routeNode.tooltip || routeNode.deck;
+          const label = doc.createElement('span');
+          label.className = 'project-label';
+          label.textContent = routeNode.label;
+          leaf.appendChild(label);
+          if (routeData.id === route.id) {
+            leaf.classList.add('is-project-detail');
+            const description = doc.createElement('span');
+            description.className = 'project-description';
+            description.textContent = routeNode.tooltip || routeNode.deck;
+            leaf.appendChild(description);
+          }
           leaf.addEventListener('click', function(event) {
             var sourceRow = resolveSourceRow(event.currentTarget);
             stashFlipSource(sourceRow);
@@ -518,23 +532,9 @@
     });
   }
 
-  function animateSectionLinks(routeId) {
-    routeFeedback.forEach(animation => animation.cancel());
-    routeFeedback = [];
-    if (reducedRouteMotion.matches) return;
-    const row = doc.querySelector('.tree-branch[data-basin-id="' + routeId + '"]');
-    if (!row || doc.querySelector('.shell')?.hidden) return;
-    routeFeedback = Array.from(row.querySelectorAll('.tree-leaf')).map((leaf, index) =>
-      leaf.animate([
-        { opacity: 0.35, transform: 'translateX(8px)' },
-        { opacity: 1, transform: 'translateX(0)' },
-      ], { duration: 360, delay: index * 28, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }));
-  }
-
   async function navigateWithTransition(routeId, options = {}) {
     const request = ++navigationRequest;
     activeViewTransition?.skipTransition();
-    routeFeedback.forEach(animation => animation.cancel());
     try {
       await brandModule;
       if (routeId === 'about' || state.currentRouteId === 'about') await ensureAboutView();
@@ -571,7 +571,6 @@
           { opacity: 1, transform: 'translateY(0)' },
         ], { duration: 540, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
       }
-      if (request === navigationRequest) animateSectionLinks(routeId);
     } catch (error) {
       console.error('[d4da.com] Route transition failed', error);
     }
@@ -632,12 +631,85 @@
       const target = sameOriginRouteHref(anchor.href);
       if (!target) return;
       event.preventDefault();
-      void navigateWithTransition(target.routeId);
+      const routeId = anchor.matches('.tree-node') && target.routeId === state.currentRouteId
+        ? 'home' : target.routeId;
+      void navigateWithTransition(routeId);
     });
 
     global.addEventListener('popstate', () => {
       void navigateWithTransition(config.getRouteIdFromPath(global.location.pathname), { silent: true });
     });
+  }
+
+  function installProjectTooltips() {
+    const tooltip = doc.createElement('div');
+    tooltip.id = 'project-tooltip';
+    tooltip.className = 'project-tooltip';
+    tooltip.setAttribute('role', 'tooltip');
+    doc.body.appendChild(tooltip);
+    let trigger = null, showTimer = null, hideTimer = null;
+
+    function hide() {
+      global.clearTimeout(showTimer);
+      global.clearTimeout(hideTimer);
+      trigger?.removeAttribute('aria-describedby');
+      trigger = null;
+      tooltip.removeAttribute('data-open');
+    }
+
+    function show(element, immediate = false) {
+      hide();
+      trigger = element;
+      const reveal = () => {
+        if (trigger !== element || !element.isConnected) return;
+        tooltip.textContent = element.dataset.tooltip;
+        element.setAttribute('aria-describedby', tooltip.id);
+        const box = element.getBoundingClientRect();
+        const tip = tooltip.getBoundingClientRect();
+        const left = Math.max(12, Math.min(global.innerWidth - tip.width - 12,
+          box.left + (box.width - tip.width) / 2));
+        const above = box.top - tip.height - 10;
+        const top = above >= 12 ? above :
+          Math.max(12, Math.min(box.bottom + 10, global.innerHeight - tip.height - 12));
+        tooltip.style.left = left + 'px';
+        tooltip.style.top = top + 'px';
+        tooltip.setAttribute('data-open', '');
+      };
+      if (immediate) reveal();
+      else showTimer = global.setTimeout(reveal, 150);
+    }
+
+    function scheduleHide() {
+      global.clearTimeout(hideTimer);
+      hideTimer = global.setTimeout(() => {
+        if (trigger === doc.activeElement || trigger?.matches(':hover') ||
+            tooltip.matches(':hover')) return;
+        hide();
+      }, 100);
+    }
+
+    doc.addEventListener('pointerover', event => {
+      if (event.pointerType === 'touch') return;
+      const element = event.target instanceof Element ? event.target.closest('[data-tooltip]') : null;
+      if (element && element !== trigger) show(element);
+    });
+    doc.addEventListener('pointerout', event => {
+      if (trigger?.contains(event.target)) scheduleHide();
+    });
+    doc.addEventListener('focusin', event => {
+      const element = event.target instanceof Element ? event.target.closest('[data-tooltip]') : null;
+      if (element) show(element, true);
+    });
+    doc.addEventListener('focusout', event => {
+      if (trigger?.contains(event.target)) scheduleHide();
+    });
+    tooltip.addEventListener('pointerenter', () => global.clearTimeout(hideTimer));
+    tooltip.addEventListener('pointerleave', scheduleHide);
+    doc.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
+    doc.addEventListener('click', hide);
+    global.addEventListener('scroll', hide, { capture: true, passive: true });
+    global.addEventListener('resize', hide);
+    global.addEventListener('d4da:routechange', hide);
   }
 
   function installEmailCopy() {
@@ -802,6 +874,7 @@
     });
   });
 
+  installProjectTooltips();
   installNavigation();
   installEmailCopy();
   installTypewriter();

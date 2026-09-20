@@ -158,6 +158,16 @@ body.is-about #about-scrim { opacity: 1; }
 
 .panel.hero, .about-view { view-transition-name: d4da-content; }
 .hero .tree-root, .about-header .tree-root { view-transition-name: d4da-brand; }
+.panel.hero .tree-root,
+.about-view .about-header .tree-root {
+  width: max-content;
+  max-width: 100%;
+  margin: 0 0 20px;
+  padding: 0;
+  font-size: clamp(2.8rem, 7vw, 6.8rem);
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+}
 .tree-node[data-route-id="research"], .about-nav a[href="/research/"] {
   view-transition-name: d4da-nav-research;
 }
@@ -176,6 +186,11 @@ body.is-about #about-scrim { opacity: 1; }
   animation-timing-function: var(--route-motion-easing);
 }
 ::view-transition-old(*), ::view-transition-new(*) { mix-blend-mode: normal; }
+/* Keep the wordmark still; its own hover interactions remain unchanged. */
+::view-transition-group(d4da-brand), ::view-transition-new(d4da-brand) {
+  animation: none;
+}
+::view-transition-old(d4da-brand) { display: none; }
 ::view-transition-old(d4da-content) { animation: route-content-out 260ms ease both; }
 ::view-transition-new(d4da-content) {
   animation: route-content-in 540ms 120ms var(--route-motion-easing) both;
@@ -204,4 +219,62 @@ body.is-about #about-scrim { opacity: 1; }
     animation-duration: 0s;
     animation-delay: 0s;
   }
+}
+
+/* Category routes expand their own links inside the existing navigation. */
+.tree-branch.is-section-expanded { align-items: start; }
+.tree-branch.is-section-expanded .tree-leaves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.tree-leaf.is-project-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 4px;
+  padding: 9px 10px;
+  border-color: transparent;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  white-space: normal;
+}
+.tree-leaf.is-project-detail:hover,
+.tree-leaf.is-project-detail:focus-visible { background: #ffffff08; }
+.project-description {
+  color: var(--fg-dim);
+  font: 12px/1.5 var(--font-body);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.project-tooltip {
+  position: fixed;
+  z-index: 40;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 1px solid #ffffff20;
+  border-radius: 8px;
+  background: #101218f5;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 6px 22px #00000040;
+  color: #eef0f5;
+  font: 12px/1.45 var(--font-body);
+  letter-spacing: normal;
+  text-transform: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 140ms ease, transform 140ms ease, visibility 140ms;
+}
+.project-tooltip[data-open] {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-tooltip { transition: none; transform: none; }
 }
