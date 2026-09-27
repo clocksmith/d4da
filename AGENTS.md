@@ -5,6 +5,18 @@ first, with a general time-series core. Preserve authorized historical data,
 source revisions, reproducible input cutoffs, and portable investigations.
 The user approved streaming, forecasting, and workrooms on 2026-09-05.
 
+## Git workflow: direct to main
+
+- Work and commit directly on the owning repository's `main` branch, then push
+  directly to its existing `origin/main` remote branch.
+- Do not create feature/task branches, branch-backed worktrees, or GitHub pull
+  requests. Do not use a branch/PR workflow unless the user explicitly requests it.
+- If the checkout is on another branch, preserve its work and move the task to
+  `main` safely; never discard changes to switch branches.
+- Stage only task-related changes, run the applicable checks, and integrate remote
+  updates without overwriting unrelated work. Never force-push `main`.
+- Report the pushed commit or the concrete blocker. A local commit is not a push.
+
 ## Before starting
 
 Read the nearest `CATSCAN.md` and these documents in order:
