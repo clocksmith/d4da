@@ -324,17 +324,18 @@ body::before {
 }
 
 .tree-leaves {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   min-width: 0;
   width: 100%;
   align-items: stretch;
-  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
 .tree-leaf {
   display: inline-flex;
-  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
@@ -342,14 +343,16 @@ body::before {
   white-space: nowrap;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
-  min-height: var(--site-control-height);
-  padding: var(--space-3) var(--space-6);
+  min-height: 40px;
+  padding: 10px 1ch;
   background: var(--site-control-fill);
   color: var(--fg-dim);
   font-family: var(--font-ui);
   font-size: var(--site-control-size);
   line-height: 1.2;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.03em;
+  font-kerning: normal;
+  font-variant-numeric: tabular-nums;
   text-transform: uppercase;
   cursor: pointer;
   transition:
@@ -360,6 +363,7 @@ body::before {
 
 @media (max-width: 680px) {
   .tree-branch { grid-template-columns: minmax(0, 1fr); }
+  .tree-leaves { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tree-node { padding-bottom: 0; }
 }
 

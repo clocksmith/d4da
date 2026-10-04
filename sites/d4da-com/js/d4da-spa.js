@@ -295,7 +295,8 @@
     doc.querySelectorAll('.tree-leaf[data-node-id]').forEach(function(leafEl) {
       var isActive = Boolean(nodeId && leafEl.dataset.nodeId === nodeId);
       leafEl.classList.toggle('is-active', isActive);
-      leafEl.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      if (isActive) leafEl.setAttribute('aria-current', 'true');
+      else leafEl.removeAttribute('aria-current');
     });
 
     if (shell.detail) {
@@ -417,19 +418,20 @@
         leaves.setAttribute('aria-label', routeData.title + ' destinations');
 
         routeData.nodes.forEach(function(routeNode) {
-          var leaf = doc.createElement('button');
-          leaf.type = 'button';
+          var leaf = doc.createElement('a');
+          leaf.href = routeNode.destinations[0].url;
           leaf.className = 'tree-leaf';
           leaf.dataset.routeId = routeData.id;
           leaf.dataset.nodeId = routeNode.id;
           leaf.style.viewTransitionName = 'd4da-project-' + routeNode.id;
-          leaf.setAttribute('aria-pressed', 'false');
           leaf.dataset.tooltip = routeNode.tooltip || routeNode.deck;
           const label = doc.createElement('span');
           label.className = 'project-label';
           label.textContent = routeNode.label;
           leaf.appendChild(label);
           leaf.addEventListener('click', function(event) {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
             var sourceRow = resolveSourceRow(event.currentTarget);
             stashFlipSource(sourceRow);
             var primaryDestination = routeNode.destinations && routeNode.destinations[0]

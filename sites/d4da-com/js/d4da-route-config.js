@@ -117,7 +117,7 @@
       colorwayLabel: 'Editorial slate',
       defaultNodeId: 'research-blog',
       nodes: Object.freeze([
-        node('research-blog', 'Blog', {
+        node('research-blog', 'Writing', {
           tooltip: 'Essays on AI, graphics, software, and independent research.',
           deck: 'Canonical archive of essays and public research.',
           destinations: Object.freeze([
@@ -126,16 +126,7 @@
             }),
           ]),
         }),
-        node('research-gemma4', 'Ask Gemma 4', {
-          tooltip: 'Why deterministic model decoding can produce different answers.',
-          deck: 'Deterministic WebGPU decode can still flip at floating-point boundaries.',
-          destinations: Object.freeze([
-            destination('Essay', "Ask Gemma 4 again and they'll tell you the same/opposite", 'https://256.one/ask-gemma-4-again.html', {
-              note: 'Deterministic WebGPU decode flips at floating-point boundaries.',
-            }),
-          ]),
-        }),
-        node('research-gpu-bounds', 'GPU Bounds', {
+        node('research-gpu-bounds', 'GPU proofs', {
           tooltip: 'Removing GPU bounds checks using verified mathematical proofs.',
           deck: 'Lean proofs made operational inside a Zig WebGPU implementation.',
           destinations: Object.freeze([
@@ -144,7 +135,7 @@
             }),
           ]),
         }),
-        node('research-csl', 'CSL', {
+        node('research-csl', 'Model study', {
           tooltip: 'Comparing selected model logits across different execution environments.',
           deck: 'Comparative selected-logit splice receipts for browser and hardware model evidence.',
           destinations: Object.freeze([
@@ -154,11 +145,11 @@
           ]),
         }),
         node('research-m3t4', 'm3t4.ai', {
-          tooltip: 'WebGPU compute experiments with recorded arena execution evidence.',
-          deck: 'Instance of verified WebGPU compute through arena receipts.',
+          tooltip: 'Play Meta Muzil, Meta Fighter, and Mandate 2038.',
+          deck: 'Three games about attention, agents, and decisions.',
           destinations: Object.freeze([
             destination('Instance', 'm3t4.ai', 'https://m3t4.ai', {
-              note: 'Receipt-backed WebGPU compute through arena workloads.',
+              note: 'Meta Muzil, Meta Fighter, and Mandate 2038.',
             }),
           ]),
         }),
@@ -234,7 +225,7 @@
             }),
           ]),
         }),
-        node('systems-data', 'data.d4da.com', {
+        node('systems-data', 'Data', {
           tooltip: 'Shared forecasting rooms for comparing data across time.',
           deck: 'Financial data comparison surface and memory layer.',
           destinations: Object.freeze([
@@ -292,17 +283,17 @@
           tooltip: 'Run language models locally through JavaScript and WebGPU.',
           deck: 'WebGPU inference engine for browser-native model execution.',
           destinations: Object.freeze([
-            destination('Engine', 'Doppler', '/doppler/', {
+            destination('Engine', 'Doppler', 'https://canvascontext.com/', {
               note: 'Browser-native WebGPU inference engine.',
             }),
           ]),
         }),
         node('infra-doe', 'Doe', {
           tooltip: 'A Zig WebGPU runtime with native GPU backends.',
-          deck: 'Lite-weight Zig WebGPU runtime replacing Dawn.',
+          deck: 'Native WebGPU runtime and compiler; browser demos use the active browser backend.',
           destinations: Object.freeze([
             destination('Runtime', 'Doe', '/doe/', {
-              note: 'Lite-weight Zig WebGPU runtime replacing Dawn.',
+              note: 'Native WebGPU runtime and compiler; browser demos use the active browser backend.',
             }),
           ]),
         }),
@@ -316,11 +307,11 @@
           ]),
         }),
         node('infra-reploid', 'Reploid', {
-          tooltip: 'Browser agents that use tools and modify themselves.',
-          deck: 'Self-modifying agent runtime with explicit browser state and tool use.',
+          tooltip: 'Conversations and participating devices in one browser workspace.',
+          deck: 'A browser workspace for conversations and shared model execution.',
           destinations: Object.freeze([
             destination('Agent Runtime', 'Reploid', 'https://replo.id', {
-              note: 'Self-modifying browser agent runtime with explicit state.',
+              note: 'Conversations, device participation, and local model execution.',
             }),
           ]),
         }),
