@@ -310,7 +310,18 @@ These assets do not belong in the app's `public/` folder. The world site's
 hosted extension surfaces are refreshed by explicit sync steps wired into
 `npm run deploy:world`.
 
-## Doppler world sync
+## Doppler domain migration
+
+The canonical demo is https://canvascontext.com/, deployed by the Doppler repo
+through its `firebase.json`. `/doppler` and `/doppler/` redirect there; deep asset
+paths preserve their suffix after removing `/doppler`. Deploy this redirect only
+after the new origin passes its browser check. Existing stored data and model
+caches remain on their original origin.
+
+The retained copy below remains available to the legacy sync tooling; redirects
+own public navigation. Doe demos retain their existing D4DA routes.
+
+## Legacy Doppler world sync
 
 The `d4da.com/doppler` surface uses a world-site wrapper page plus a synced copy
 of the latest static Doppler assets from the sibling `../doppler` repo.
