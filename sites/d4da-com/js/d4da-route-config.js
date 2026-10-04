@@ -292,17 +292,17 @@
           tooltip: 'A Zig WebGPU runtime with native GPU backends.',
           deck: 'Native WebGPU runtime and compiler; browser demos use the active browser backend.',
           destinations: Object.freeze([
-            destination('Runtime', 'Doe', '/doe/', {
+            destination('Runtime', 'Doe', '/doe/fawn-start.html', {
               note: 'Native WebGPU runtime and compiler; browser demos use the active browser backend.',
             }),
           ]),
         }),
-        node('infra-dream', 'Dream', {
-          tooltip: 'A browser runtime turning intent into executable experiences.',
-          deck: 'Local-first intent-to-experience runtime with receipt-bound execution.',
+        node('infra-samer', 'SAME-R', {
+          tooltip: 'Gamma’s method for evaluating recursive improvement.',
+          deck: 'Matched evaluation and replication for proposed model improvements.',
           destinations: Object.freeze([
-            destination('Runtime', 'Dream', '/dream/', {
-              note: 'Browser super-app runtime for verified intent-to-experience flows.',
+            destination('Paper', 'SAME-R', 'https://github.com/clocksmith/gamma/blob/main/projects/samer/README.md', {
+              note: 'Read Gamma’s recursive evaluation method on GitHub.',
             }),
           ]),
         }),

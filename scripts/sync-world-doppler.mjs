@@ -266,6 +266,7 @@ function main() {
 
   if (!dopplerOnly) {
     syncFile(doeRoot, doeTargetRoot, 'fawn-start.html', 'fawn-start.html');
+    syncFile(doeRoot, doeTargetRoot, 'fawn-icon.svg', 'fawn-icon.svg');
     syncFile(doeRoot, doeTargetRoot, 'fawn-heavy-particles.html', 'fawn-heavy-particles.html');
     syncFile(doeRoot, doeTargetRoot, 'fawn-magnetic-fluids.html', 'fawn-magnetic-fluids.html');
     syncFile(doeRoot, doeTargetRoot, 'fawn-prismatic-fluids.html', 'fawn-prismatic-fluids.html');
