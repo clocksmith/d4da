@@ -5,7 +5,7 @@ import {
   normalizeConversationHistory,
 } from './conversation.js';
 import { clearOutput, renderChatMessages, setPhase } from './output.js';
-import { syncModelControls } from './models.js';
+import { ensurePromptModel, syncModelControls } from './models.js';
 
 let examples = null;
 let shuffleIndex = -1;
@@ -41,6 +41,7 @@ function shuffle() {
   const promptEl = $('prompt-input');
   if (promptEl) {
     promptEl.value = examples.text[shuffleIndex];
+    promptEl.focus();
     syncSendButton();
   }
 }
@@ -168,9 +169,11 @@ export function syncSendButton(options = {}) {
   });
   if (!btn) return ready;
 
-  btn.disabled = !ready;
+  const canLoadModel = !state.model && Boolean(prompt) && !state.modelBusy && !state.settingsBusy && !generating && !prefilling;
+  btn.disabled = !ready && !canLoadModel;
+  btn.textContent = state.modelBusy ? 'Loading…' : 'Send';
   if (state.model == null) {
-    btn.title = 'Load a model to send';
+    btn.title = 'Load the model and send this prompt locally';
   } else if (!prompt) {
     btn.title = 'Enter a message to send';
   } else if (generating || prefilling) {
@@ -181,14 +184,37 @@ export function syncSendButton(options = {}) {
   return ready;
 }
 
-function submitIfReady() {
-  if (syncSendButton() && onRun) {
-    onRun();
+async function submitIfReady() {
+  const prompt = getPrompt();
+  if (!prompt || state.modelBusy || state.settingsBusy || state.generating || state.prefilling) return;
+  try {
+    if (!state.model) {
+      setPhase('Loading model…');
+      await ensurePromptModel();
+      // Keep edits made during loading; never send a different prompt implicitly.
+      if (getPrompt() !== prompt) {
+        setPhase('Ready');
+        return;
+      }
+    }
+    if (syncSendButton() && onRun) await onRun();
+  } catch (error) {
+    setPhase(`Could not load model: ${error.message}`);
+    syncSendButton();
   }
 }
 
 export async function initInput() {
   await loadExamples();
+  const suggestions = $('prompt-suggestions');
+  for (const entry of examples?.suggestions ?? []) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-ghost btn-small';
+    button.textContent = entry.label;
+    button.addEventListener('click', () => setPromptValue(entry.prompt));
+    suggestions?.insertBefore(button, $('shuffle-btn'));
+  }
 
   $('shuffle-btn')?.addEventListener('click', shuffle);
 
@@ -214,7 +240,7 @@ export function setGenerating(active) {
   if (runBtn) runBtn.hidden = active;
   if (stopBtn) stopBtn.hidden = !active;
   for (const control of document.querySelectorAll(
-'#set-profile, #set-max-tokens, #settings-panel input:not(:disabled), #xray-toggle-all, #set-word-quality, #token-inspector-toggle, #import-btn, #shuffle-btn'
+'#set-profile, #set-max-tokens, #settings-panel input:not(:disabled), #xray-toggle-all, #set-word-quality, #token-inspector-toggle, #import-btn, #shuffle-btn, #prompt-suggestions button'
   )) {
     if (active) control.dataset.runLocked = 'true';
     control.disabled = active;

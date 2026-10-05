@@ -6,6 +6,7 @@ import type { CapsuleRerankRequest } from './capsule-rerank.js';
 import type { LoRAWeightLayoutName } from '../../config/lora-layouts.js';
 
 export interface CapsuleProgramAdapter {
+  residentPartition?: import('../../inference/pipelines/text/resident-partition-contract.js').ResidentPartitionSession;
   executionGraphHash: string;
   getActiveAdapterIdentity(): Readonly<Record<string, unknown>> | null;
   loadAdapter(manifest: Record<string, unknown>, control: { bytes: Uint8Array; signal: AbortSignal; weightsLayout: LoRAWeightLayoutName }): Promise<void>;
@@ -14,8 +15,10 @@ export interface CapsuleProgramAdapter {
   tokenize(prompt: unknown, options?: Record<string, unknown>): number[];
   createIncrementalDecoder(): import('../../inference/tokenizers/bundled/incremental-decoder.js').IncrementalTokenDecoder;
   decodeTokens(tokenIds: number[]): string;
-  getTokenContract(): Record<string, unknown>;
+  getTokenContract(): import('../../inference/generation-step.js').GenerationTokenContract;
   reset(): void;
+  scoreChoices(request: import('../../config/choice-scoring.js').ChoiceScoringRequest,
+    control?: { signal?: AbortSignal }): ReturnType<DopplerModelHandle['scoreChoices']>;
   rerank(request: Omit<CapsuleRerankRequest, 'application'>): ReturnType<DopplerModelHandle['rerankWithEvidence']>;
   embed(text: string, options?: { signal?: AbortSignal }): ReturnType<DopplerModelHandle['embedWithEvidence']>;
   encodeSequence(sequence: string, options?: Record<string, unknown>): ReturnType<DopplerModelHandle['encodeSequence']>;
@@ -27,5 +30,6 @@ export interface CapsuleProgramAdapter {
 export declare function createCapsuleProgramAdapter(
   modelHandle: DopplerModelHandle,
   capsule: DopplerCapsule,
-  targetPlan: TargetPlan
+  targetPlan: TargetPlan,
+  registries?: import('../../config/execution-registry-contract.js').ResolvedExecutionRegistries | null
 ): CapsuleProgramAdapter;

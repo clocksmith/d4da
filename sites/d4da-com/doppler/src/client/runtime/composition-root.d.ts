@@ -1,3 +1,4 @@
+import type { ExecutionRegistries, ResolvedExecutionRegistries } from '../../config/execution-registry-contract.js';
 import type { CapsuleAdapterArtifactStore } from './capsule-adapter-execution.js';
 import type { CapsuleV2Artifact } from '../../config/capsule-v2.js';
 import type { DopplerCapsule, CapsuleIdentity, verifyCapsule } from '../../config/capsule.js';
@@ -13,34 +14,48 @@ import type { CapsuleOperationRequest } from '../../config/capsule-operation.js'
 import type { CapsuleOperationEvent } from './capsule-operation-executor.js';
 import type { CapsuleForecastRequest, CapsuleForecastResult } from './capsule-forecast.js';
 import type { CapsuleEmbeddingRequest, CapsuleEmbeddingResult } from './capsule-embedding.js';
-import type { CapsuleAcquisitionOptions } from './capsule-acquisition.js';
+import type { CapsuleAcquisitionOptions, CapsuleArtifactReader } from './capsule-acquisition.js';
+import type { CapsuleArtifactBacking, createVerifiedCapsuleArtifactStore } from './verified-capsule-artifact-store.js';
 export type { CapsuleEmbeddingRequest, CapsuleEmbeddingResult } from './capsule-embedding.js';
 
 export { createForecastProgramFactory } from './capsule-forecast-program.js';
 
-export const RUNTIME_CORE_VERSION: '2.0.0';
+export const RUN_CORE_VERSION: '2.0.0';
 
 export interface CapsuleSessionOptions extends TargetPlanSelectionPolicy, CapsuleAcquisitionOptions {
+  /** Explicit placement of the verified program; whole-model qualification does not qualify distributed execution. */
+  residentPartition?: import('../../inference/pipelines/text/resident-partition-contract.js').ResidentPartitionAllocation;
   releaseEvents?: CapsuleReleaseEvent[];
   releaseTrustedSigners?: Map<string, JsonWebKey> | Record<string, JsonWebKey>;
   releasePolicy?: CapsuleReleasePolicy;
   persistReleaseCheckpoint?: (checkpoint: ReleaseCheckpoint) => Promise<void> | void;
 }
 
-export interface RuntimePorts {
+export interface RunPorts {
+  registries?: ExecutionRegistries | null;
+  artifactBacking?: CapsuleArtifactBacking;
   device: object;
   capsuleSource?: { fetchCapsule(id: string, options?: object): Promise<DopplerCapsule> };
-  artifactStore: {
+  artifactStore: CapsuleArtifactReader & {
     hashArtifact?(artifact: CapsuleV2Artifact): Promise<{ hash: string; sizeBytes: number }>;
-    readArtifact(artifact: CapsuleV2Artifact, options?: CapsuleAcquisitionOptions): Promise<Uint8Array | ArrayBuffer>;
   };
   trustedSigners: Map<string, JsonWebKey> | Record<string, JsonWebKey>;
-  programFactory(args: Record<string, unknown>): Promise<object>;
+  /** The host's pure manifest-bound partition validator; required for resident opening. */
+  resolveResidentPartitionAllocation?: (manifest: Record<string, unknown>, manifestHash: string,
+    allocation: NonNullable<CapsuleSessionOptions['residentPartition']>) => NonNullable<CapsuleSessionOptions['residentPartition']>;
+  programFactory(args: {
+    capsule: DopplerCapsule; targetPlan: TargetPlan;
+    artifactStore: ReturnType<typeof createVerifiedCapsuleArtifactStore>;
+    deviceProfile: DeviceProfile; options: CapsuleSessionOptions;
+    registries: ResolvedExecutionRegistries | null;
+    observer: RunPorts['observer'];
+  }): Promise<object>;
   cache?: { set(key: string, value: unknown): Promise<void> | void } | null;
   observer?: { observe(event: Record<string, unknown>): void } | null;
 }
 
-export interface DopplerRuntimeSession {
+export interface DopplerRunSession {
+  readonly residentPartition?: import('../../inference/pipelines/text/resident-partition-contract.js').ResidentPartitionSession;
   readonly generationContract: typeof GENERATION_CONTRACT;
   schema: 'doppler.capsule-session/v1';
   readonly loaded: boolean;
@@ -60,6 +75,8 @@ export interface DopplerRuntimeSession {
   generate(options: GenerationRunOptions): AsyncGenerator<number, GenerationResult, void>;
   generateText(options: GenerationRunOptions): Promise<GenerationOutput & { modelId: string }>;
   rerank(request: CapsuleRerankRequest): Promise<CapsuleRerankReceipt>;
+  scoreChoices(request: import('../../config/choice-scoring.js').ChoiceScoringRequest,
+    control?: { signal?: AbortSignal }): Promise<import('../../config/choice-scoring.js').ChoiceScoringResult>;
   forecast(request: CapsuleForecastRequest): Promise<CapsuleForecastResult>;
   embed(request: CapsuleEmbeddingRequest): Promise<CapsuleEmbeddingResult>;
   encodeSequence(sequence: string, options?: Record<string, unknown> & { signal?: AbortSignal }): Promise<Record<string, unknown>>;
@@ -68,10 +85,13 @@ export interface DopplerRuntimeSession {
   close(): Promise<void>;
 }
 
-export interface DopplerRuntime {
+export interface DopplerRun {
   version: string;
-  ports: RuntimePorts;
-  openCapsule(capsuleOrId: string | DopplerCapsule, options?: CapsuleSessionOptions): Promise<DopplerRuntimeSession>;
+  ports: RunPorts;
+  openCapsule(capsuleOrId: string | DopplerCapsule, options?: CapsuleSessionOptions): Promise<DopplerRunSession>;
 }
 
-export declare function createDopplerRuntime(ports: RuntimePorts): DopplerRuntime;
+export declare function createDopplerRun(ports: RunPorts): DopplerRun;
+
+export { createDopplerRun as createDopplerRuntime, RUN_CORE_VERSION as RUNTIME_CORE_VERSION };
+export type { DopplerRun as DopplerRuntime, DopplerRunSession as DopplerRuntimeSession, RunPorts as RuntimePorts };

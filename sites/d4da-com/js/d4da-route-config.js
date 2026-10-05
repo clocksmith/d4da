@@ -283,7 +283,7 @@
           tooltip: 'Run language models locally through JavaScript and WebGPU.',
           deck: 'WebGPU inference engine for browser-native model execution.',
           destinations: Object.freeze([
-            destination('Engine', 'Doppler', 'https://doppler.d4da.com/', {
+            destination('Engine', 'Doppler', 'https://d4da.com/doppler/', {
               note: 'Browser-native WebGPU inference engine.',
             }),
           ]),

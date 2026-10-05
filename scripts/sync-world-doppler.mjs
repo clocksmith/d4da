@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -168,7 +169,7 @@ const WORLD_DEMO_HTML_REPLACEMENTS = [
 ];
 
 const WORLD_DEMO_PWA_REPLACEMENTS = [
-  ["const DEMO_SCOPE = '/demo/';", "const DEMO_SCOPE = '/doppler/';"],
+  ["const DEMO_SCOPE = new URL('./', window.location.href).pathname;", "const DEMO_SCOPE = '/doppler/';"],
   ['/demo/', '/doppler/demo/'],
 ];
 
@@ -247,6 +248,20 @@ function main() {
     buildWorldDemoServiceWorkerReplacements(),
   );
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/pwa-manifest.json', 'demo/pwa-manifest.json', WORLD_DEMO_PWA_REPLACEMENTS);
+  const manifestPath = path.resolve(dopplerTargetRoot, 'demo/pwa-manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  manifest.id = '/doppler/';
+  manifest.start_url = '/doppler/';
+  manifest.scope = '/doppler/';
+  for (const shortcut of manifest.shortcuts) shortcut.url = shortcut.url.replace('/doppler/demo/index.html', '/doppler/');
+  for (const handler of manifest.file_handlers) handler.action = handler.action.replace('/doppler/demo/index.html', '/doppler/');
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  writeFileSync(path.resolve(dopplerTargetRoot, 'release.json'), JSON.stringify({
+    application: 'doppler-demo',
+    canonicalUrl: 'https://d4da.com/doppler/',
+    sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dopplerRoot, encoding: 'utf8' }).trim(),
+    hostingRecipeSha256: createHash('sha256').update(readFileSync(fileURLToPath(import.meta.url))).digest('hex'),
+  }, null, 2) + '\n');
   if (demoOnly) {
     // Resolve the refreshed UI against the runtime actually retained in this copy.
     // Missing imports fail here rather than silently upgrading the hosted runtime.

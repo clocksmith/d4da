@@ -19,6 +19,8 @@ Implement Doppler's shipped JavaScript and WGSL contracts with explicit policy r
 
 ## Contracts
 
+- Advanced tooling exports immutable registry constructors and explicit debug installation; the minimal runtime facade remains unchanged.
+
 - Input: [Architecture](../docs/architecture.md), manifests, runtime policy, and command requests.
 - Output: [Root package facade](index.js), tooling slices, and executed model results with receipts.
 
@@ -26,6 +28,9 @@ Implement Doppler's shipped JavaScript and WGSL contracts with explicit policy r
 
 - JSON owns behavior policy, JavaScript owns orchestration, and WGSL owns math.
 - Public facades delegate rather than acquire hidden execution semantics.
+- The explicit `doppler-gpu/partitions` entry exposes model allocation and
+  activation contracts. The minimal Capsule root remains independent of those
+  helpers; neither entry alone qualifies distributed execution.
 - Missing required runtime choices fail before dispatch.
 
 ## Acceptance

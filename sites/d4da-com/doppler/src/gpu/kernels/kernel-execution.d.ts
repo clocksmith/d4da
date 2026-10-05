@@ -4,8 +4,15 @@ export declare function unifiedKernelWrapper(
   variant: string,
   bindings: unknown[],
   uniforms: Record<string, number>,
-  workgroups: number | [number, number, number],
-  constants?: Record<string, number> | null,
+  workgroups: number | number[] | { indirectBuffer: GPUBuffer; indirectOffset?: number },
+  constants?: Record<string, number | boolean> | null,
   extraBindings?: unknown[] | null,
-  dispatchLabel?: string | null
-): Promise<void>;
+  dispatchLabel?: string | null,
+  signal?: AbortSignal | null
+): Promise<boolean>;
+
+export declare function withKernelOutput<T>(
+  target: import('../command-recorder.js').CommandRecorder | GPUDevice | null,
+  supplied: GPUBuffer | null, bytes: number, label: string,
+  execute: (output: GPUBuffer) => Promise<T>
+): Promise<T>;

@@ -212,6 +212,9 @@ export function validateTargetPlan(plan) {
       requireString(record.evidenceArtifactId, `qualification[${index}].evidenceArtifactId`, errors);
       requireDigest(record.evidenceHash, `qualification[${index}].evidenceHash`, errors);
       if (record.transcriptHash !== undefined) requireDigest(record.transcriptHash, `qualification[${index}].transcriptHash`, errors);
+      if (record.operation !== 'scoreChoices' && record.scoredChoices !== undefined) {
+        errors.push(`qualification[${index}].scoredChoices requires the scoreChoices operation.`);
+      }
       if (record.operation === 'forecast') {
         if (!Object.hasOwn(plan.phases ?? {}, 'forecast')
           || !Number.isInteger(record.forecastCases) || record.forecastCases < 1
@@ -222,6 +225,13 @@ export function validateTargetPlan(plan) {
         }
       } else if (Object.hasOwn(plan.phases ?? {}, 'forecast')) {
         errors.push(`qualification[${index}] must qualify the forecast operation.`);
+      } else if (record.operation === 'scoreChoices') {
+        if (!Number.isSafeInteger(record.scoredChoices) || record.scoredChoices < 2
+          || ['generatedTokens', 'encodedSequences', 'rerankedDocuments', 'embeddedTexts', 'forecastCases', 'comparedSteps']
+            .some(field => record[field] !== undefined)
+          || !SHA256_PATTERN.test(record.transcriptHash ?? '')) {
+          errors.push(`qualification[${index}] requires scoredChoices and transcriptHash without other operation counts.`);
+        }
       } else if (record.operation === 'rerank') {
         if (!Number.isInteger(record.rerankedDocuments) || record.rerankedDocuments < 1
           || record.generatedTokens !== undefined || record.encodedSequences !== undefined
@@ -242,6 +252,16 @@ export function validateTargetPlan(plan) {
           || record.rerankedDocuments !== undefined || record.forecastCases !== undefined
           || !SHA256_PATTERN.test(record.transcriptHash ?? '')) {
           errors.push(`qualification[${index}] requires embeddedTexts and transcriptHash without other operation counts.`);
+        }
+      } else if (record.operation === 'residentPartition') {
+        if (!isV2 || !SHA256_PATTERN.test(record.partitionPlanHash ?? '')
+          || ![0, 1].includes(record.partitionIndex)
+          || !Number.isInteger(record.comparedSteps) || record.comparedSteps < 1
+          || !SHA256_PATTERN.test(record.transcriptHash ?? '')
+          || record.generatedTokens !== undefined || record.encodedSequences !== undefined
+          || record.rerankedDocuments !== undefined || record.forecastCases !== undefined
+          || record.embeddedTexts !== undefined) {
+          errors.push(`qualification[${index}] requires a v2 resident partition plan digest, index, comparedSteps and transcriptHash without other operation counts.`);
         }
       } else if (record.operation !== undefined && record.operation !== 'generate') {
         errors.push(`qualification[${index}].operation is unsupported.`);
@@ -366,6 +386,16 @@ export function selectQualifiedTargetPlan(targetPlans, deviceProfile, selectionP
 export function assertQualifiedTargetOperation(plan, surface, operation) {
   if (!isQualifiedTargetOperation(plan, surface, operation)) {
     throw new Error(`TargetPlan "${plan.targetId}" is not qualified for operation "${operation}" on surface "${surface}".`);
+  }
+}
+
+export function assertQualifiedResidentPartition(plan, surface, allocation) {
+  if (plan.schema !== TARGET_PLAN_V2_SCHEMA_ID || !plan.qualification?.some(record => (
+    record.status === 'passed' && record.surface === surface
+    && record.operation === 'residentPartition'
+    && record.partitionPlanHash === allocation.planId && record.partitionIndex === allocation.index
+  ))) {
+    throw new Error(`TargetPlan "${plan.targetId}" has no signed resident partition qualification for group ${allocation.index} on surface "${surface}".`);
   }
 }
 

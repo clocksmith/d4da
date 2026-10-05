@@ -1,11 +1,11 @@
 {
-  "id": "/doppler/demo/",
+  "id": "/doppler/",
   "name": "Doppler Demo",
   "short_name": "Doppler",
   "description": "Browser-native inference engine for local AI workloads",
   "lang": "en-US",
-  "start_url": "/doppler/demo/index.html",
-  "scope": "/doppler/demo/",
+  "start_url": "/doppler/",
+  "scope": "/doppler/",
   "display": "standalone",
   "display_override": [
     "window-controls-overlay",
@@ -48,7 +48,7 @@
       "name": "New Prompt",
       "short_name": "Prompt",
       "description": "Open a clean desktop prompt window.",
-      "url": "/doppler/demo/index.html?shortcut=new",
+      "url": "/doppler/?shortcut=new",
       "icons": [
         {
           "src": "/doppler/demo/assets/pwa/shortcut-new-96.png",
@@ -61,7 +61,7 @@
       "name": "Kernel X-Ray",
       "short_name": "X-Ray",
       "description": "Launch with decode and GPU x-ray panels enabled.",
-      "url": "/doppler/demo/index.html?shortcut=xray&xray=all&prompt=Explain%20the%20current%20decode%20hotspots.",
+      "url": "/doppler/?shortcut=xray&xray=all&prompt=Explain%20the%20current%20decode%20hotspots.",
       "icons": [
         {
           "src": "/doppler/demo/assets/pwa/shortcut-xray-96.png",
@@ -73,7 +73,7 @@
   ],
   "file_handlers": [
     {
-      "action": "/doppler/demo/index.html?launch=file",
+      "action": "/doppler/?launch=file",
       "accept": {
         "text/plain": [
           ".txt"

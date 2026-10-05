@@ -29,7 +29,7 @@
     "redirects": [
       {
         "source": "/demo",
-        "destination": "https://doppler.d4da.com/demo/",
+        "destination": "https://d4da.com/doppler/demo/",
         "type": 301
       },
       {
@@ -74,137 +74,137 @@
       },
       {
         "source": "/src",
-        "destination": "https://doppler.d4da.com/src/",
+        "destination": "https://d4da.com/doppler/src/",
         "type": 301
       },
       {
         "source": "/src/:path*",
-        "destination": "https://doppler.d4da.com/src/:path*",
+        "destination": "https://d4da.com/doppler/src/:path*",
         "type": 301
       },
       {
         "source": "/models",
-        "destination": "https://doppler.d4da.com/models/",
+        "destination": "https://d4da.com/doppler/models/",
         "type": 301
       },
       {
         "source": "/models/:path*",
-        "destination": "https://doppler.d4da.com/models/:path*",
+        "destination": "https://d4da.com/doppler/models/:path*",
         "type": 301
       },
       {
         "source": "/benchmarks",
-        "destination": "https://doppler.d4da.com/benchmarks/",
+        "destination": "https://d4da.com/doppler/benchmarks/",
         "type": 301
       },
       {
         "source": "/benchmarks/:path*",
-        "destination": "https://doppler.d4da.com/benchmarks/:path*",
+        "destination": "https://d4da.com/doppler/benchmarks/:path*",
         "type": 301
       },
       {
         "source": "/LICENSE",
-        "destination": "https://doppler.d4da.com/LICENSE",
+        "destination": "https://d4da.com/doppler/LICENSE",
         "type": 301
       },
       {
         "source": "/NOTICE",
-        "destination": "https://doppler.d4da.com/NOTICE",
+        "destination": "https://d4da.com/doppler/NOTICE",
         "type": 301
       },
       {
         "source": "/demo/",
-        "destination": "https://doppler.d4da.com/demo/",
+        "destination": "https://d4da.com/doppler/demo/",
         "type": 301
       },
       {
         "source": "/demo/:directory/:path*",
-        "destination": "https://doppler.d4da.com/demo/:directory/:path*",
+        "destination": "https://d4da.com/doppler/demo/:directory/:path*",
         "type": 301
       },
       {
         "source": "/demo/bench-manifest.json",
-        "destination": "https://doppler.d4da.com/demo/bench-manifest.json",
+        "destination": "https://d4da.com/doppler/demo/bench-manifest.json",
         "type": 301
       },
       {
         "source": "/demo/boot.js",
-        "destination": "https://doppler.d4da.com/demo/boot.js",
+        "destination": "https://d4da.com/doppler/demo/boot.js",
         "type": 301
       },
       {
         "source": "/demo/conversation.js",
-        "destination": "https://doppler.d4da.com/demo/conversation.js",
+        "destination": "https://d4da.com/doppler/demo/conversation.js",
         "type": 301
       },
       {
         "source": "/demo/core.js",
-        "destination": "https://doppler.d4da.com/demo/core.js",
+        "destination": "https://d4da.com/doppler/demo/core.js",
         "type": 301
       },
       {
         "source": "/demo/demo.js",
-        "destination": "https://doppler.d4da.com/demo/demo.js",
+        "destination": "https://d4da.com/doppler/demo/demo.js",
         "type": 301
       },
       {
         "source": "/demo/examples.json",
-        "destination": "https://doppler.d4da.com/demo/examples.json",
+        "destination": "https://d4da.com/doppler/demo/examples.json",
         "type": 301
       },
       {
         "source": "/demo/favicon.svg",
-        "destination": "https://doppler.d4da.com/demo/favicon.svg",
+        "destination": "https://d4da.com/doppler/demo/favicon.svg",
         "type": 301
       },
       {
         "source": "/demo/generated-shell-budget.json",
-        "destination": "https://doppler.d4da.com/demo/generated-shell-budget.json",
+        "destination": "https://d4da.com/doppler/demo/generated-shell-budget.json",
         "type": 301
       },
       {
         "source": "/demo/generated-shell-manifest.js",
-        "destination": "https://doppler.d4da.com/demo/generated-shell-manifest.js",
+        "destination": "https://d4da.com/doppler/demo/generated-shell-manifest.js",
         "type": 301
       },
       {
         "source": "/demo/index.html",
-        "destination": "https://doppler.d4da.com/demo/index.html",
+        "destination": "https://d4da.com/doppler/demo/index.html",
         "type": 301
       },
       {
         "source": "/demo/input.js",
-        "destination": "https://doppler.d4da.com/demo/input.js",
+        "destination": "https://d4da.com/doppler/demo/input.js",
         "type": 301
       },
       {
         "source": "/demo/models.js",
-        "destination": "https://doppler.d4da.com/demo/models.js",
+        "destination": "https://d4da.com/doppler/demo/models.js",
         "type": 301
       },
       {
         "source": "/demo/output.js",
-        "destination": "https://doppler.d4da.com/demo/output.js",
+        "destination": "https://d4da.com/doppler/demo/output.js",
         "type": 301
       },
       {
         "source": "/demo/pwa-manifest.json",
-        "destination": "https://doppler.d4da.com/demo/pwa-manifest.json",
+        "destination": "https://d4da.com/doppler/demo/pwa-manifest.json",
         "type": 301
       },
       {
         "source": "/demo/pwa.js",
-        "destination": "https://doppler.d4da.com/demo/pwa.js",
+        "destination": "https://d4da.com/doppler/demo/pwa.js",
         "type": 301
       },
       {
         "source": "/demo/report.js",
-        "destination": "https://doppler.d4da.com/demo/report.js",
+        "destination": "https://d4da.com/doppler/demo/report.js",
         "type": 301
       },
       {
         "source": "/demo/settings.js",
-        "destination": "https://doppler.d4da.com/demo/settings.js",
+        "destination": "https://d4da.com/doppler/demo/settings.js",
         "type": 301
       }
     ]

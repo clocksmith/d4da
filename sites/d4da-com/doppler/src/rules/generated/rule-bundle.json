@@ -19,7 +19,7 @@
   },
   {
    "path": "inference/config.rules.json",
-   "digest": "sha256:c774e14366d68cab96fa64c91000237ffed46fa9aacac3ebb10969102e3f279e"
+   "digest": "sha256:b9a654366b6c25de0c37a27c0b0b7c671ef3d0ed2f9c744c5fa95b1fc4c95b3a"
   },
   {
    "path": "inference/dtype.rules.json",
@@ -59,7 +59,7 @@
   },
   {
    "path": "kernels/dequant.rules.json",
-   "digest": "sha256:a35d693164b8938e2de4c5185977d72eeeeecb095f91e44f87d9b88ad24c4650"
+   "digest": "sha256:04922fcbed3d2886973123452f4f35987f614272b9c216574c2cdd5838bfd0ce"
   },
   {
    "path": "kernels/energy.rules.json",
@@ -571,7 +571,7 @@
       }
      },
      "value": [
-      "./diffusion/pipeline.js"
+      "./diffusion/index.js"
      ]
     },
     {
@@ -583,7 +583,7 @@
       }
      },
      "value": [
-      "./energy/pipeline.js"
+      "./energy/index.js"
      ]
     },
     {
@@ -1991,35 +1991,6 @@
   },
   "kernels/dequant.rules.json": {
    "variant": [
-    {
-     "match": {
-      "platformId": {
-       "in": [
-        "apple-m2",
-        "apple-m3",
-        "nvidia-rtx30",
-        "nvidia-rtx40"
-       ]
-      },
-      "hasSubgroups": true,
-      "wantsF16Out": true
-     },
-     "value": "subgroup_f16out"
-    },
-    {
-     "match": {
-      "platformId": {
-       "in": [
-        "apple-m2",
-        "apple-m3",
-        "nvidia-rtx30",
-        "nvidia-rtx40"
-       ]
-      },
-      "hasSubgroups": true
-     },
-     "value": "subgroup"
-    },
     {
      "match": {
       "hasSubgroups": true,

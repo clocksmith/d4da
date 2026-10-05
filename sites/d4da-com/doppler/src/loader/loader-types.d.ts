@@ -66,8 +66,10 @@ export interface LayerWeights {
   postAttentionNorm: GPUBuffer | Float32Array | null;
   postAttentionNormBias?: GPUBuffer | Float32Array | null;
   preFeedforwardNorm: GPUBuffer | Float32Array | null;
+  preFeedforwardNormBias?: GPUBuffer | Float32Array | null;
   preFeedforwardNorm2?: GPUBuffer | Float32Array | null;
   postFeedforwardNorm: GPUBuffer | Float32Array | null;
+  postFeedforwardNormBias?: GPUBuffer | Float32Array | null;
   postFeedforwardNorm1?: GPUBuffer | Float32Array | null;
   postFeedforwardNorm2?: GPUBuffer | Float32Array | null;
   postNorm: GPUBuffer | Float32Array | null;
@@ -150,6 +152,9 @@ export interface LoadProgress {
 export interface LoadOptions {
   onProgress?: (progress: LoadProgress) => void;
   verifyHashes: boolean;
+  /** Materialize only these decoder layers and their declared endpoint weights.
+   * Artifact verification can still read shared shards outside this allocation. */
+  partition?: { plan: import('../inference/pipelines/text/layer-partition-contract.js').LayerPartitionPlan; index: 0 | 1 } | null;
 }
 
 export type LoaderLoadTimingPhase =

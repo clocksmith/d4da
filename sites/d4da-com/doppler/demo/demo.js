@@ -1,3 +1,4 @@
+import { installDebugGlobal } from 'doppler-gpu/tooling/runtime';
 import { boot, setBootStatus, stopBootProgress, updateBootModelProgress } from './boot.js';
 import { reloadActiveModel, setModelCallbacks } from './models.js';
 import { initInput, setRunHandler } from './input.js';
@@ -39,7 +40,28 @@ function refreshRuntimeNotice() {
   el.hidden = !xrayEnabled && !wordQualityEnabled && !tokenInspectorActive;
 }
 
+// Paint travels independently of button geometry, and completes after release.
+function initButtonSplash() {
+  const splashes = new WeakMap();
+  const splash = (event) => {
+    if (event.type === 'click' && event.detail !== 0) return;
+    if (event.type === 'pointerdown' && event.button !== 0) return;
+    const control = event.target.closest('#app .btn, #app .precision-replay-mode-btn, .confirm-dialog .btn');
+    if (!control || control.disabled || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    splashes.get(control)?.cancel();
+    splashes.set(control, control.animate([
+      { clipPath: 'inset(0 100% 0 0)', opacity: .65, offset: 0 },
+      { clipPath: 'inset(0 0 0 0)', opacity: .65, offset: .7 },
+      { clipPath: 'inset(0 0 0 0)', opacity: 0, offset: 1 },
+    ], { pseudoElement: '::after', duration: 460, easing: 'cubic-bezier(.2,.7,.2,1)' }));
+  };
+  document.addEventListener('pointerdown', splash, true);
+  document.addEventListener('click', splash, true);
+}
+
 async function init() {
+  installDebugGlobal();
+  initButtonSplash();
   initPwa();
 
   // Wire model callbacks
@@ -66,7 +88,6 @@ async function init() {
     loadSampleInspection(SAMPLE_INSPECTION_RECEIPT);
     refreshRuntimeNotice();
   });
-
   // Wire token inspector toggle
   const inspectorToggle = $('token-inspector-toggle');
   if (inspectorToggle) {
@@ -108,6 +129,10 @@ async function init() {
 
   // Boot sequence
   await boot();
+  if (state.phase === 'ready' && !state.model && !state.conversationHistory.length) {
+    loadSampleInspection(SAMPLE_INSPECTION_RECEIPT);
+    refreshRuntimeNotice();
+  }
 }
 
 function showInitError(message) {

@@ -2,8 +2,8 @@
 // a module. An older registration must be able to update without booting the app.
 // BEGIN GENERATED DEMO SHELL
 const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-const SHELL_MANIFEST_DIGEST = 'sha256:d19e2b309d658b2a789a250a1b19832c0386621477a81b5c1e490aaf13974561';
-const CACHE_NAME = 'doppler-world-shell-d19e2b309d658b2a';
+const SHELL_MANIFEST_DIGEST = 'sha256:b22105f09a2ef6e35993193c5006b59d7c026302ad61ed15d3c6fbd6236c1286';
+const CACHE_NAME = 'doppler-world-shell-b22105f09a2ef6e3';
 const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/pwa/icon-192.png",
   "/doppler/demo/assets/pwa/icon-512.png",
@@ -37,6 +37,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/demo/ui/precision-replay/index.js",
   "/doppler/demo/ui/state.js",
   "/doppler/demo/ui/styles/app.css",
+  "/doppler/demo/ui/styles/demo-components.css",
   "/doppler/demo/ui/token-inspector/index.js",
   "/doppler/demo/ui/token-inspector/styles.css",
   "/doppler/demo/ui/word-quality/styles.css",
@@ -64,7 +65,6 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/client/runtime/command-executor.js",
   "/doppler/src/client/runtime/composition-root.js",
   "/doppler/src/client/runtime/fetch-capsule-artifact-store.js",
-  "/doppler/src/client/runtime/index.js",
   "/doppler/src/client/runtime/lora.js",
   "/doppler/src/client/runtime/model-rerank.js",
   "/doppler/src/client/runtime/model-source.js",
@@ -74,7 +74,6 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/client/runtime/scoped-session.js",
   "/doppler/src/client/runtime/session-controller.js",
   "/doppler/src/client/runtime/storage.js",
-  "/doppler/src/client/runtime/target-selector.js",
   "/doppler/src/client/runtime/verified-capsule-artifact-store.js",
   "/doppler/src/config/capsule-adapter-policy.js",
   "/doppler/src/config/capsule-adapters.js",
@@ -92,11 +91,15 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/config/capsule-v2.js",
   "/doppler/src/config/capsule-v3.js",
   "/doppler/src/config/capsule.js",
+  "/doppler/src/config/choice-scoring-reference.js",
+  "/doppler/src/config/choice-scoring.js",
+  "/doppler/src/config/choice-scoring.json",
   "/doppler/src/config/diagnostics/drift-policies.json",
   "/doppler/src/config/dtype-transition-contract.js",
   "/doppler/src/config/embedding-contract.js",
   "/doppler/src/config/embedding-reference.js",
   "/doppler/src/config/execution-contract-check.js",
+  "/doppler/src/config/execution-registry-contract.js",
   "/doppler/src/config/forecast-manifest.js",
   "/doppler/src/config/generation-contract.js",
   "/doppler/src/config/generation-contract.json",
@@ -254,7 +257,6 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/formats/sha256.js",
   "/doppler/src/formats/source-runtime.js",
   "/doppler/src/formats/stable-sort-object.js",
-  "/doppler/src/generation/index.js",
   "/doppler/src/gpu/command-recorder.js",
   "/doppler/src/gpu/constant-buffer.js",
   "/doppler/src/gpu/device-state.js",
@@ -401,7 +403,6 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/inference/browser-harness-contract-helpers.js",
   "/doppler/src/inference/browser-harness-diffusion-energy-suites.js",
   "/doppler/src/inference/browser-harness-report-helpers.js",
-  "/doppler/src/inference/browser-harness-runtime-helpers.js",
   "/doppler/src/inference/browser-harness.js",
   "/doppler/src/inference/browser-harness/benchmark-execution.js",
   "/doppler/src/inference/browser-harness/benchmark-rerank.js",
@@ -420,14 +421,16 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/inference/browser-harness/text-execution.js",
   "/doppler/src/inference/browser-harness/text-input.js",
   "/doppler/src/inference/browser-harness/timing-diagnostics.js",
+  "/doppler/src/inference/choice-scoring.js",
   "/doppler/src/inference/decode-buffers.js",
   "/doppler/src/inference/decode-ring.js",
   "/doppler/src/inference/fixtures/embedding-semantic-fixtures.json",
   "/doppler/src/inference/fixtures/rerank-semantic-fixtures.json",
-  "/doppler/src/inference/kv-cache.js",
+  "/doppler/src/inference/generation-step.js",
   "/doppler/src/inference/kv-cache/base.js",
   "/doppler/src/inference/kv-cache/basis-decomposed-paged.js",
   "/doppler/src/inference/kv-cache/index.js",
+  "/doppler/src/inference/kv-cache/layer-range.js",
   "/doppler/src/inference/kv-cache/mixed-geometry.js",
   "/doppler/src/inference/kv-cache/quantized.js",
   "/doppler/src/inference/kv-cache/sliding-window.js",
@@ -486,6 +489,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/inference/pipelines/text/drift-policy.js",
   "/doppler/src/inference/pipelines/text/dtype-contract.js",
   "/doppler/src/inference/pipelines/text/embed.js",
+  "/doppler/src/inference/pipelines/text/embedding-batch.js",
   "/doppler/src/inference/pipelines/text/embedding-contract.js",
   "/doppler/src/inference/pipelines/text/embedding-extraction.js",
   "/doppler/src/inference/pipelines/text/embedding-normalization.js",
@@ -535,6 +539,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/inference/pipelines/text/kernel-trace.js",
   "/doppler/src/inference/pipelines/text/layer-execution-contract.js",
   "/doppler/src/inference/pipelines/text/layer-input-execution.js",
+  "/doppler/src/inference/pipelines/text/layer-partition-contract.js",
   "/doppler/src/inference/pipelines/text/layer-plan-gpu.js",
   "/doppler/src/inference/pipelines/text/layer-plan.js",
   "/doppler/src/inference/pipelines/text/layer.js",
@@ -570,11 +575,16 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/inference/pipelines/text/operator-events.js",
   "/doppler/src/inference/pipelines/text/operator-identity.js",
   "/doppler/src/inference/pipelines/text/ops.js",
+  "/doppler/src/inference/pipelines/text/partition-attempt.js",
+  "/doppler/src/inference/pipelines/text/partition-execution.js",
   "/doppler/src/inference/pipelines/text/per-layer-inputs.js",
   "/doppler/src/inference/pipelines/text/per-layer/materialize.js",
   "/doppler/src/inference/pipelines/text/per-layer/plan.js",
   "/doppler/src/inference/pipelines/text/pipeline-load-timing.js",
+  "/doppler/src/inference/pipelines/text/pipeline.js",
   "/doppler/src/inference/pipelines/text/probes.js",
+  "/doppler/src/inference/pipelines/text/resident-partition-contract.js",
+  "/doppler/src/inference/pipelines/text/resident-partition.js",
   "/doppler/src/inference/pipelines/text/resolved-runtime-session.js",
   "/doppler/src/inference/pipelines/text/sampling-config.js",
   "/doppler/src/inference/pipelines/text/sampling.js",
@@ -631,6 +641,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/loader/memory-monitor.js",
   "/doppler/src/loader/model-executor.js",
   "/doppler/src/loader/model-load-validation.js",
+  "/doppler/src/loader/model-load.js",
   "/doppler/src/loader/per-layer-input-loader.js",
   "/doppler/src/loader/quantization-constants.js",
   "/doppler/src/loader/shard-cache.js",
@@ -650,6 +661,7 @@ const APP_SHELL = Object.freeze([
   "/doppler/src/memory/address-table.js",
   "/doppler/src/memory/buffer-pool.js",
   "/doppler/src/memory/capability.js",
+  "/doppler/src/memory/device-budget.js",
   "/doppler/src/memory/heap-manager.js",
   "/doppler/src/memory/unified-detect.js",
   "/doppler/src/rules/execution-contract.js",
@@ -751,7 +763,9 @@ const APP_SHELL = Object.freeze([
 
 function isDemoAsset(url) {
   return url.origin === self.location.origin
-    && (url.pathname.startsWith('/doppler/demo/') || url.pathname.startsWith('/doppler/src/'));
+    && (url.pathname === new URL(self.registration.scope).pathname
+      || url.pathname === new URL('index.html', self.registration.scope).pathname
+      || url.pathname.startsWith('/doppler/demo/') || url.pathname.startsWith('/doppler/src/'));
 }
 
 async function cacheShell() {
@@ -814,7 +828,8 @@ async function staleWhileRevalidate(request) {
   // A new document must not receive yesterday's JavaScript or runtime policy
   // merely because an older shell cached the same unversioned URL.
   const pathname = new URL(request.url).pathname;
-  if (request.destination === 'script' || /\.(?:js|mjs|json|wgsl)$/.test(pathname)) {
+  if (request.destination === 'script' || request.destination === 'style'
+    || /\.(?:js|mjs|json|wgsl|css)$/.test(pathname)) {
     return (await networkFetch) ?? cached ?? Response.error();
   }
   if (cached) {

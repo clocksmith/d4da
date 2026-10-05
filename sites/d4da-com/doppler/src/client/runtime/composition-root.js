@@ -1,4 +1,5 @@
-import { hashTargetPlan, assertQualifiedTargetOperation, normalizeTargetPlanSelectionPolicy } from '../../config/target-plan.js';
+import { resolveExecutionRegistries, assertExecutionRegistriesAccepted } from '../../config/execution-registry-contract.js';
+import { hashTargetPlan, assertQualifiedTargetOperation, assertQualifiedResidentPartition, normalizeTargetPlanSelectionPolicy } from '../../config/target-plan.js';
 import { GENERATION_CONTRACT } from '../../config/generation-contract.js';
 import { getRequiredWgslFeatures, assertWgslFeaturesSupported } from '../../config/wgsl-language-contract.js';
 import { assertInitialExecutionIdentity } from '../../config/initial-execution-identity.js';
@@ -10,8 +11,9 @@ import { createVerifiedCapsuleArtifactStore } from './verified-capsule-artifact-
 import { createResourceBinder, createDeviceAvailabilityCheck } from './resource-binder.js';
 import { createCommandExecutor } from './command-executor.js';
 import { createSessionController } from './session-controller.js';
-import { selectTargetPlan } from './target-selector.js';
+import { selectQualifiedTargetPlan as selectTargetPlan } from '../../config/target-plan.js';
 import { executeCapsuleRerank } from './capsule-rerank.js';
+import { snapshotChoiceScoringRequest, validateChoiceScoringResult } from '../../config/choice-scoring.js';
 import { createCapsuleOperationAdapters } from './capsule-operation-adapters.js';
 import { createCapsuleAdapterExecution } from './capsule-adapter-execution.js';
 import { createCapsuleOperationExecutor } from './capsule-operation-executor.js';
@@ -24,7 +26,7 @@ import { createCapsuleLoadScope, assertCapsuleLoadActive } from './capsule-acqui
 
 export { createForecastProgramFactory } from './capsule-forecast-program.js';
 
-export const RUNTIME_CORE_VERSION = '2.0.0';
+export const RUN_CORE_VERSION = '2.0.0';
 
 function emit(observer, event) {
   observer?.observe?.(Object.freeze({ ...event }));
@@ -51,26 +53,29 @@ async function loadModuleSources(capsule, artifactStore) {
   return modules;
 }
 
-export function createDopplerRuntime(ports) {
-  if (!ports || typeof ports !== 'object') throw new Error('createDopplerRuntime requires injected ports.');
-  if (!ports.device) throw new Error('createDopplerRuntime requires a device port.');
-  if (!ports.artifactStore) throw new Error('createDopplerRuntime requires an artifactStore port.');
-  if (!ports.trustedSigners) throw new Error('createDopplerRuntime requires trustedSigners.');
-  if (typeof ports.programFactory !== 'function') throw new Error('createDopplerRuntime requires programFactory.');
-  const { device, capsuleSource = null, artifactStore, cache = null, observer = null, trustedSigners, programFactory } = ports;
+export function createDopplerRun(ports) {
+  if (!ports || typeof ports !== 'object') throw new Error('createDopplerRun requires injected ports.');
+  if (!ports.device) throw new Error('createDopplerRun requires a device port.');
+  if (!ports.artifactStore) throw new Error('createDopplerRun requires an artifactStore port.');
+  if (!ports.trustedSigners) throw new Error('createDopplerRun requires trustedSigners.');
+  if (typeof ports.programFactory !== 'function') throw new Error('createDopplerRun requires programFactory.');
+  const registries = resolveExecutionRegistries(ports.registries);
+  const { device, capsuleSource = null, artifactStore, cache = null, observer = null, trustedSigners, programFactory,
+    resolveResidentPartitionAllocation } = ports;
 
   return {
-    version: RUNTIME_CORE_VERSION,
+    version: RUN_CORE_VERSION,
     ports: { device, capsuleSource, artifactStore, cache, observer },
 
     async openCapsule(capsuleOrId, options = {}) {
+      const residentPartition = options.residentPartition === undefined ? undefined : structuredClone(options.residentPartition);
       const selectionPolicy = normalizeTargetPlanSelectionPolicy({
         acceptedTargetPlanDigests: options.acceptedTargetPlanDigests,
         requiredOperations: options.requiredOperations,
         preferredTargetPlanDigests: options.preferredTargetPlanDigests,
       });
       const acquisition = createCapsuleLoadScope(options);
-      options = acquisition.options;
+      options = { ...acquisition.options, residentPartition };
       let verifiedStore;
       let program;
       try {
@@ -107,11 +112,12 @@ export function createDopplerRuntime(ports) {
             };
         assertCapsuleLoadActive(options.signal);
         const selectedPlan = selectTargetPlan(capsule.targetPlans, deviceProfile, selectionPolicy);
+        assertExecutionRegistriesAccepted(selectedPlan, registries);
         const assertDeviceAvailable = createDeviceAvailabilityCheck(device);
         assertDeviceAvailable();
         const targetPlanDigest = hashTargetPlan(selectedPlan);
         emit(observer, { type: 'target-selected', capsuleId: capsule.capsuleId, targetId: selectedPlan.targetId, targetPlanDigest });
-        verifiedStore = createVerifiedCapsuleArtifactStore(capsule, artifactStore, options);
+        verifiedStore = createVerifiedCapsuleArtifactStore(capsule, artifactStore, options, ports.artifactBacking);
         const artifactReceipts = await verifyCapsuleV2Artifacts(capsule, verifiedStore);
         assertDeviceAvailable();
         verification = freezeCapsuleV2({ ...verification, artifactReceipts });
@@ -132,8 +138,21 @@ export function createDopplerRuntime(ports) {
         const manifestArtifact = capsule.artifacts.find((artifact) => artifact.artifactId === capsule.program.manifestArtifactId);
         const manifest = freezeCapsuleV2(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await verifiedStore.readArtifact(manifestArtifact))));
         if (manifest.modelId !== capsule.modelId) throw new Error('Signed manifest model identity mismatch.');
+        const residentAllocation = options.residentPartition === undefined ? null
+          : (() => {
+            if (typeof resolveResidentPartitionAllocation !== 'function') {
+              throw new Error('Resident partition opening requires an allocation validator port.');
+            }
+            return resolveResidentPartitionAllocation(manifest, manifestArtifact.hash, options.residentPartition);
+          })();
+        if (residentAllocation) {
+          releaseAuthorization.assertAssignment(residentAllocation);
+          assertQualifiedResidentPartition(selectedPlan, deviceProfile.surface, residentAllocation);
+          if (selectedPlan.tokenSelection !== undefined) throw new Error('Resident partitions require the declared CPU sampling contract.');
+          options = { ...options, residentPartition: residentAllocation };
+        }
         let observedInitialExecutionIdentity = null;
-        program = await programFactory({ capsule, targetPlan: selectedPlan, artifactStore: verifiedStore, deviceProfile, options });
+        program = await programFactory({ capsule, targetPlan: selectedPlan, artifactStore: verifiedStore, deviceProfile, options, registries, observer });
         assertCapsuleLoadActive(options.signal);
         assertDeviceAvailable();
         if (selectedPlan.schema === 'doppler.target-plan/v2') {
@@ -274,6 +293,16 @@ export function createDopplerRuntime(ports) {
             } finally { await iterator.return?.(); }
           },
 
+          async scoreChoices(request, control = {}) {
+            const snapshot = snapshotChoiceScoringRequest(request);
+            if (closed) throw new Error('Capsule runtime session is closed.');
+            await assertExecutionCurrent();
+            assertQualifiedTargetOperation(selectedPlan, deviceProfile.surface, 'scoreChoices');
+            if (typeof program.scoreChoices !== 'function') throw new Error('Capsule program has no choice-scoring implementation.');
+            try { return validateChoiceScoringResult(snapshot, await program.scoreChoices(snapshot, control)); }
+            finally { await assertExecutionCurrent(); }
+          },
+
           async rerank(request) {
             if (closed) throw new Error('Capsule runtime session is closed.');
             await assertExecutionCurrent();
@@ -307,13 +336,42 @@ export function createDopplerRuntime(ports) {
                 commandExecutor.clearPipelineCache();
                 verifiedStore.close();
               }
-              emit(observer, { type: 'capsule-session-closed', capsuleId: capsule.capsuleId, targetPlanDigest });
+              emit(observer, { type: 'capsule-session-closed', capsuleId: capsule.capsuleId, targetPlanDigest,
+                artifactMetrics: verifiedStore.getMetrics() });
             });
           },
         };
+        if (residentAllocation) {
+          const resident = program.residentPartition;
+          const descriptor = resident?.getDescriptor?.();
+          if (!descriptor?.ready || descriptor.modelId !== capsule.modelId || descriptor.modelIdentity !== manifestArtifact.hash
+            || descriptor.planId !== residentAllocation.planId || descriptor.index !== residentAllocation.index
+            || JSON.stringify(descriptor.layerRange) !== JSON.stringify(residentAllocation.plan.partitions[residentAllocation.index].layerRange)
+            || descriptor.generationDigest !== computeCanonicalSha256(residentAllocation.generation)) {
+            throw new Error('Loaded resident descriptor differs from its verified Capsule allocation.');
+          }
+          const invokeResident = async (method, request) => {
+            if (closed) throw new Error('Capsule runtime session is closed.');
+            releaseAuthorization.assertAssignment(residentAllocation);
+            const { signal, ...data } = request;
+            const snapshot = { ...structuredClone(data), signal };
+            await assertExecutionCurrent();
+            try { return await resident[method](snapshot); }
+            finally { await assertExecutionCurrent(); }
+          };
+          session.residentPartition = Object.freeze({
+            getDescriptor: () => ({ ...resident.getDescriptor(), ready: !closed && resident.getDescriptor().ready }),
+            tokenize: request => invokeResident('tokenize', request),
+            executeGroup0: request => invokeResident('executeGroup0', request),
+            executeGroup1: request => invokeResident('executeGroup1', request),
+            closeAttempt: request => resident.closeAttempt(structuredClone(request)),
+            close: () => session.close(),
+          });
+        }
         // Internal adapters run under the caller's single execution lease.
         const local = { ...session };
         function requireBaseProgram() {
+          if (residentAllocation) throw new Error('A resident partition cannot execute an unsplit Capsule operation.');
           if (program.getActiveAdapterIdentity?.()) throw new Error('Capsule adapter remains active; close and reopen the session.');
         }
         const runLocal = (task, signal) => execution.run(currentSignal => {
@@ -322,6 +380,7 @@ export function createDopplerRuntime(ports) {
         }, signal);
         const adapters = createCapsuleOperationAdapters({ program,
           generate: (request, control) => local.generate(request, control), rerank: (request) => local.rerank(request),
+          scoreChoices: (request, control) => local.scoreChoices(request, control),
           embed: (request) => local.embed(request),
           encodeSequence: (sequence, options) => local.encodeSequence(sequence, options) });
         assertCapsuleLoadActive(options.signal);
@@ -332,6 +391,7 @@ export function createDopplerRuntime(ports) {
               artifactReceipts: verification.artifactReceipts, releaseEventDigest: verification.lifecycle?.event.digest ?? null,
               ...releaseAuthorization.receiptFields },
             async assertCurrent(request) {
+              if (residentAllocation) throw new Error('A resident partition cannot execute an unsplit Capsule operation.');
               if (closed) throw new Error('Capsule runtime session is closed.');
               releaseAuthorization.assertAssignment(request.assignment);
               await assertExecutionCurrent();
@@ -343,6 +403,10 @@ export function createDopplerRuntime(ports) {
             return yield* local.generate({ ...options, signal });
           }, options.signal),
           generateText: async (options = {}) => runLocal(signal => local.generateText({ ...options, signal }), options.signal),
+          scoreChoices: (request, control = {}) => {
+            const snapshot = snapshotChoiceScoringRequest(request);
+            return runLocal(signal => local.scoreChoices(snapshot, { signal }), control.signal);
+          },
           forecast: async request => runLocal(signal => local.forecast({ ...request, signal }), request?.signal),
           embed: async request => runLocal(signal => local.embed(withRequestSignal(request, signal)), request?.options?.signal),
           rerank: async request => runLocal(signal => local.rerank(withRequestSignal(request, signal)), request?.options?.signal),
@@ -360,3 +424,6 @@ export function createDopplerRuntime(ports) {
     },
   };
 }
+
+// Compatibility names share the same implementation.
+export { createDopplerRun as createDopplerRuntime, RUN_CORE_VERSION as RUNTIME_CORE_VERSION };

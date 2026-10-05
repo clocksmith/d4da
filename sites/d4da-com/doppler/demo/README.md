@@ -5,6 +5,14 @@ no second demo implementation. `npm run demo:reachability:check` fails when an
 unreferenced JavaScript implementation appears under `demo/` or live demo code
 imports private `src/` paths.
 
+First-time visitors see an interactive, explicitly labeled example of word
+choices without downloading weights or presenting its timing as a device result.
+Word choices, local writing, and recorded precision comparison are direct actions.
+Model setup opens on demand; sampling, run receipts, and precision score tables
+remain available under their respective details. The example does not become
+conversation history or replace a returning conversation. Live generation and
+recorded examples share the existing inspection view and execution owners.
+
 The composer streams text through inspection token events. Incoming IDs are
 buffered and decoded together at most once per animation frame, preserving split
 Unicode characters and tokenizer spacing. The existing answer text node receives
@@ -87,3 +95,28 @@ Precision replay loads its digest-bound evidence only after the user opens it.
 The hardware lane also checks shell upgrade cleanup and a noncritical partial
 cache miss. The goal matrix requires both receipts. Kernel verification remains
 a lower-level prerequisite, not proof that the demo works.
+
+## Public hosting
+
+The canonical demo is https://d4da.com/doppler/. D4DA owns its world-site
+Firebase configuration and deployment. The source stays in this repository;
+`../d4da/scripts/sync-world-doppler.mjs` copies tracked demo/runtime/catalog
+assets, rewrites their URLs to `/doppler/`, and regenerates the shell inventory.
+Model weights and local artifacts are excluded. This repository's hosting
+commands delegate to D4DA and cannot overwrite CanvasContext's Fawn deployment.
+
+```sh
+npm run demo:hosting:build
+npm run demo:hosting:preview
+npm run demo:hosting:deploy
+```
+
+Verify preview startup and interactions before production. D4DA's
+`/doppler/release.json` identifies the source commits. CanvasContext hosts
+Fawn through D4DA's `firebase.fawn.json`; old Doppler demo, runtime, and catalog
+URLs redirect to their matching `/doppler/` paths. Legacy Mandate routes retain
+their m3t4.ai redirects. CanvasContext retires Doppler's old worker and shell
+caches without deleting model bytes or other user storage. Local storage and
+model caches remain on their original origin.
+
+The opening precomputed run was captured with `model.inspect.generate` in Chrome WebGPU. `data/sample-inspection.js` retains the real token probabilities, artifact fingerprint, timing, capture date, and raw receipt digest. It does not execute or download a model on first load. Prompt suggestions are editable; choosing a model is explicit before a new visitor runs their own prompt.

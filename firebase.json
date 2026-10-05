@@ -115,21 +115,6 @@
       ],
       "redirects": [
         {
-          "source": "/doppler",
-          "destination": "https://doppler.d4da.com/",
-          "type": 301
-        },
-        {
-          "source": "/doppler/",
-          "destination": "https://doppler.d4da.com/",
-          "type": 301
-        },
-        {
-          "source": "/doppler/:path*",
-          "destination": "https://doppler.d4da.com/:path*",
-          "type": 301
-        },
-        {
           "source": "/doe",
           "destination": "https://canvascontext.com/",
           "type": 301
@@ -332,6 +317,42 @@
         },
         {
           "source": "/doe/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, max-age=0, must-revalidate"
+            }
+          ]
+        },
+        {
+          "source": "/doppler",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, max-age=0, must-revalidate"
+            }
+          ]
+        },
+        {
+          "source": "/doppler/",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, max-age=0, must-revalidate"
+            }
+          ]
+        },
+        {
+          "source": "/doppler/index.html",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, max-age=0, must-revalidate"
+            }
+          ]
+        },
+        {
+          "source": "/doppler/demo/**",
           "headers": [
             {
               "key": "Cache-Control",

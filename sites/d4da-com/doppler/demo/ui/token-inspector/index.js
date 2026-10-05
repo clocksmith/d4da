@@ -13,7 +13,7 @@ function pct(value) {
 function button(text, action, disabled = false) {
   const element = document.createElement('button');
   element.type = 'button';
-  element.className = 'token-inspector-nav-btn';
+  element.className = 'btn token-inspector-nav-btn';
   element.textContent = text;
   element.disabled = disabled;
   element.addEventListener('click', action);
@@ -25,7 +25,7 @@ function tokenButton(token, index) {
   element.type = 'button';
   element.className = 'token-chip';
   element.dataset.tokenIndex = String(index);
-  element.tabIndex = index === selectedIndex ? 0 : -1;
+  element.tabIndex = index === Math.max(0, selectedIndex) ? 0 : -1;
   element.setAttribute('aria-pressed', String(index === selectedIndex));
   element.textContent = String(token?.text ?? '') || '\u200b';
   const surprise = Number.isFinite(token?.surprisal)
@@ -33,12 +33,19 @@ function tokenButton(token, index) {
     : 0.5;
   element.style.setProperty('--token-surprisal', String(surprise));
   element.classList.toggle('token-chip--unavailable', !Number.isFinite(token?.probability));
-  element.title = [
+  const description = [
     `Token ${index + 1} · ID ${token?.tokenId ?? 'unavailable'}`,
     `Probability ${pct(token?.probability)}`,
-    'Select for alternatives',
+    'Hover or select for probabilities',
   ].join('\n');
-  element.setAttribute('aria-label', `${element.title}: ${JSON.stringify(token?.text ?? '')}`);
+  element.setAttribute('aria-label', `${description}: ${JSON.stringify(token?.text ?? '')}`);
+  element.addEventListener('pointerenter', (event) => {
+    if (event.pointerType !== 'mouse' || !matchMedia('(any-hover: hover) and (any-pointer: fine)').matches) return;
+    selectToken(index);
+  });
+  element.addEventListener('focus', () => {
+    if (selectedIndex !== index) selectToken(index);
+  });
   element.addEventListener('click', () => selectToken(index, { focus: true }));
   return element;
 }
@@ -91,22 +98,23 @@ function renderTokenCard() {
   badge.textContent = JSON.stringify(token.text ?? '');
   const id = document.createElement('span');
   id.className = 'token-inspector-id';
-  id.textContent = `Token ${selectedIndex + 1}/${currentTokens.length} · ID ${token.tokenId ?? 'unavailable'}`;
+  id.textContent = `${selectedIndex + 1} / ${currentTokens.length}`;
+  id.title = `Token ID ${token.tokenId ?? 'unavailable'}`;
   identity.append(badge, id);
   const metrics = document.createElement('span');
   metrics.className = 'token-inspector-metrics';
-  metrics.textContent = `Probability ${pct(token.probability)} · Surprisal ${
-    Number.isFinite(token.surprisal) ? `${token.surprisal.toFixed(2)} nats` : 'unavailable'
-  }`;
+  metrics.textContent = `${pct(token.probability)} chance`;
+  metrics.title = `Surprisal: ${Number.isFinite(token.surprisal) ? token.surprisal.toFixed(2) : 'unavailable'} nats`;
   header.append(identity, metrics);
   card.append(header);
 
   const alternatives = Array.isArray(token.topCandidates) ? token.topCandidates : [];
   if (alternatives.length) {
     const details = document.createElement('details');
+    details.open = true;
     details.className = 'token-candidates';
     const summary = document.createElement('summary');
-    summary.textContent = 'Top alternatives';
+    summary.textContent = 'All probabilities';
     const list = document.createElement('div');
     list.className = 'token-candidates-list';
     for (const [rank, candidate] of alternatives.entries()) {

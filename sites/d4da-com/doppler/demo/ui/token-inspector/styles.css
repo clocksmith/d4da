@@ -1,7 +1,7 @@
 /* Inline evidence view: readable text first, details only on selection. */
 .token-inspector-view {
   display: grid;
-  gap: 12px;
+  gap: var(--demo-space-2);
   width: 100%;
   min-width: 0;
 }
@@ -41,7 +41,7 @@
   cursor: pointer;
 }
 .token-chip--unavailable {
-  text-decoration-color: #929292;
+  text-decoration-color: #000;
   text-decoration-style: dotted;
 }
 .token-chip:hover,
@@ -52,10 +52,10 @@
 .token-chip:focus-visible { outline: 2px solid #5966d9; outline-offset: 3px; }
 .token-inspector-card {
   display: grid;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--doppler-line) 70%, transparent);
-  border-radius: 14px;
+  gap: var(--demo-space-2);
+  padding: var(--demo-space-2);
+  border: 1px solid var(--doppler-line);
+  border-radius: var(--demo-control-radius);
   background: #ffffff;
   box-shadow: var(--doppler-inset);
 }
@@ -63,20 +63,20 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--demo-space-2);
 }
-.token-inspector-primary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.token-inspector-primary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--demo-space-1); min-width: 0; }
 .token-inspector-badge {
   max-width: 100%;
   padding: 4px 8px;
   border-radius: 7px;
-  background: #111111;
+  background: #000;
   color: #fff;
   font: 13px/1.5 var(--font-mono);
   overflow-wrap: anywhere;
 }
 .token-inspector-id,
-.token-inspector-metrics { font: 12px/1.6 var(--font-mono); color: #555555; }
+.token-inspector-metrics { font: 12px/1.6 var(--font-mono); color: #000; }
 .token-candidates > summary {
   min-height: 32px;
   padding: 4px 0;
@@ -88,28 +88,16 @@
   display: grid;
   grid-template-columns: 2ch minmax(60px, 1fr) minmax(40px, 1fr) 7ch;
   align-items: center;
-  gap: 10px;
+  gap: var(--demo-space-1);
   font: 12px/1.5 var(--font-mono);
-  color: #555555;
+  color: #000;
 }
-.token-candidate-text { white-space: pre-wrap; overflow-wrap: anywhere; color: #111111; }
+.token-candidate-text { white-space: pre-wrap; overflow-wrap: anywhere; color: #000; }
 .token-candidate-row.is-winner { font-weight: 700; }
-.token-candidate-bar-bg { position: relative; height: 5px; background: #e5e5e5; border-radius: 999px; overflow: hidden; }
+.token-candidate-bar-bg { position: relative; height: 5px; background: #fff; border-radius: 999px; overflow: hidden; }
 .token-candidate-bar-fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #5169e8, #d13b4d); }
 .token-candidate-pct { text-align: right; font-variant-numeric: tabular-nums; }
 .token-inspector-nav { display: flex; justify-content: flex-end; gap: 8px; }
-.token-inspector-nav-btn {
-  min-height: 32px;
-  padding: 5px 10px;
-  border: 1px solid var(--doppler-line);
-  border-radius: 8px;
-  background: #ffffff;
-  color: #111111;
-  font: 12px/1.5 var(--font-mono);
-  box-shadow: var(--doppler-shadow);
-  cursor: pointer;
-}
-.token-inspector-nav-btn:disabled { opacity: 0.42; cursor: not-allowed; box-shadow: none; }
 @media (max-width: 600px) {
   .token-inspector-card-header { grid-template-columns: 1fr; }
   .token-candidate-row { grid-template-columns: 2ch minmax(60px, 1fr) 6ch; gap: 6px; }

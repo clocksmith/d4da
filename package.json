@@ -66,7 +66,8 @@
     "build:fawn": "node scripts/package-fawn-hosting.mjs",
     "test:fawn:hosting": "npm run build:fawn && node tests/fawn-hosting-smoke.mjs",
     "preview:fawn": "firebase hosting:channel:deploy fawn-domain-move --config firebase.fawn.json --project canvascontext-9da05 --expires 1d",
-    "deploy:fawn": "firebase deploy --config firebase.fawn.json --only hosting --project canvascontext-9da05"
+    "deploy:fawn": "firebase deploy --config firebase.fawn.json --only hosting --project canvascontext-9da05",
+    "preview:world": "firebase hosting:channel:deploy demo-domain-swap --only world --project d4da-21169 --expires 1d"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.29.0",

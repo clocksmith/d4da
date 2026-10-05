@@ -84,8 +84,7 @@ function hideOverlay() {
   const overlay = $('boot-overlay');
   const app = $('app');
   if (overlay) {
-    overlay.classList.add('fade-out');
-    setTimeout(() => { overlay.hidden = true; }, 350);
+    overlay.hidden = true;
   }
   if (app) app.hidden = false;
 }
@@ -114,7 +113,7 @@ export async function boot() {
 
     // Step 5: Show the ready chat surface
     state.phase = 'ready';
-    setBootStatus(state.model ? 'Ready' : 'Choose a model');
+    setBootStatus('Ready');
     hideOverlay();
   } catch (err) {
     state.phase = 'error';
