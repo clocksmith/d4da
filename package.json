@@ -62,7 +62,11 @@
     "qualify:rooms:ui": "node scripts/qualify-room-ui.mjs",
     "prepare:starters": "node scripts/prepare-room-starters.mjs --prepare-seed",
     "qualify:rooms:sources": "node scripts/qualify-room-sources.mjs",
-    "sync:world:three": "node scripts/sync-world-three.mjs"
+    "sync:world:three": "node scripts/sync-world-three.mjs",
+    "build:fawn": "node scripts/package-fawn-hosting.mjs",
+    "test:fawn:hosting": "npm run build:fawn && node tests/fawn-hosting-smoke.mjs",
+    "preview:fawn": "firebase hosting:channel:deploy fawn-domain-move --config firebase.fawn.json --project canvascontext-9da05 --expires 1d",
+    "deploy:fawn": "firebase deploy --config firebase.fawn.json --only hosting --project canvascontext-9da05"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.29.0",

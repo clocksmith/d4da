@@ -59,3 +59,7 @@ next-env.d.ts
 /artifacts/e2e/
 /artifacts/e2e-output/
 /artifacts/hosting/
+
+# Packaged Fawn demo and Firebase deployment cache
+/.fawn-hosting/
+/.firebase/

@@ -238,8 +238,10 @@ Primary URL map:
 - `/research` -> `research/index.html`
 - `/infra` -> `infra/index.html`
 - `/c` -> `c/index.html`
-- `/doe` and `/doe/` -> 301 redirect to `doe/fawn-start.html`
-- `/doppler` -> `doppler/index.html`
+- `/doe` and `/doe/` -> 301 redirect to `https://canvascontext.com/`
+- `/doe/:path*` -> preserve the suffix on `https://canvascontext.com/`
+- `/doppler` and `/doppler/` -> 301 redirect to `https://doppler.d4da.com/`
+- `/doppler/:path*` -> preserve the suffix on `https://doppler.d4da.com/`
 - `/dream` -> `dream/index.html`
 - `/grid` -> `grid/index.html` (legacy Grid compatibility surface)
 - `/reploid` -> `reploid/index.html`
@@ -312,14 +314,40 @@ hosted extension surfaces are refreshed by explicit sync steps wired into
 
 ## Doppler domain migration
 
-The canonical demo is https://canvascontext.com/, deployed by the Doppler repo
-through its `firebase.json`. `/doppler` and `/doppler/` redirect there; deep asset
+The configured canonical demo is https://doppler.d4da.com/, deployed by the
+Doppler repo through its `firebase.json` to site `doppler-d4da` in project
+`d4da-21169`. `/doppler` and `/doppler/` redirect there; deep asset
 paths preserve their suffix after removing `/doppler`. Deploy this redirect only
 after the new origin passes its browser check. Existing stored data and model
 caches remain on their original origin.
 
 The retained copy below remains available to the legacy sync tooling; redirects
-own public navigation. Doe demos retain their existing D4DA routes.
+own public navigation. The old Doe routes redirect to CanvasContext.
+
+## Fawn domain migration
+
+D4DA owns the standalone Fawn deployment at https://canvascontext.com/ through
+`firebase.fawn.json`, using site and project `canvascontext-9da05`. Doppler must
+not deploy to that site. `npm run build:fawn` packages the five source files
+from `../doe/browser/chromium/resources/` into ignored `.fawn-hosting/` and
+serves `fawn-start.html` at the root. No runtime or model assets are copied.
+`/release.json` identifies the D4DA and Doe source commits.
+
+Use `npm run preview:fawn` to deploy the isolated preview, then run
+`FAWN_HOSTING_ORIGIN=<preview-origin> node tests/fawn-hosting-smoke.mjs`.
+The check exercises all four rendering pages and reset controls, and verifies
+that old Doppler workers/shell caches retire without deleting model caches,
+OPFS, or local storage. `npm run deploy:fawn` publishes the checked surface.
+Legacy Mandate redirects still point to m3t4.ai. Old Doppler demo/runtime/catalog
+URLs preserve their paths on doppler.d4da.com; `/demo/sw.js` remains local as
+a retiring worker because browser worker updates cannot follow redirects.
+
+The October 5 migration is prepared but the public cutover requires Squarespace
+DNS: CNAME host `doppler` -> `doppler-d4da.web.app`. First deploy Doppler and
+verify HTTPS at doppler.d4da.com, then publish Fawn and the D4DA/256.one links.
+Until that condition passes, the existing live CanvasContext and world routes
+remain in place. Firebase default URLs and preview checks do not prove this
+custom-domain cutover.
 
 ## Legacy Doppler world sync
 
@@ -348,9 +376,10 @@ world deployment still performs the full sibling synchronization above.
 
 ## Doe world sync
 
-The `d4da.com/doe` surface is a direct copy of the current Fawn HTML demos from
-`../doe/browser/chromium/resources/`. Both `/doe` and `/doe/` redirect to the
-demo index at `/doe/fawn-start.html`.
+The retained `sites/d4da-com/doe` copy contains the current Fawn HTML demos from
+`../doe/browser/chromium/resources/`. Public `/doe` routes redirect to
+CanvasContext, preserving deep filenames. The dedicated deployment uses the
+same source files through `scripts/package-fawn-hosting.mjs`.
 
 - `fawn-start.html` -> `sites/d4da-com/doe/fawn-start.html`
 - `fawn-heavy-particles.html`

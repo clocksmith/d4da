@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { chromium, expect } from '@playwright/test';
+
+const root = new URL('../.fawn-hosting/', import.meta.url);
+let migrated = false;
+const server = http.createServer(async (request, response) => {
+  const pathname = new URL(request.url, 'http://localhost').pathname;
+  if (!migrated) {
+    response.setHeader('Cache-Control', 'no-store');
+    if (pathname === '/demo/sw.js') {
+      response.setHeader('Content-Type', 'text/javascript');
+      response.setHeader('Service-Worker-Allowed', '/');
+      response.end("self.addEventListener('install', e => e.waitUntil(self.skipWaiting())); self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));");
+    } else response.end('<title>Doppler</title><p>Previous demo</p>');
+    return;
+  }
+  try {
+    const target = new URL('.' + (pathname === '/' ? '/index.html' : pathname), root);
+    if (!target.href.startsWith(root.href)) throw new Error('Outside public root');
+    response.setHeader('Content-Type', pathname.endsWith('.js') ? 'text/javascript' : pathname.endsWith('.svg') ? 'image/svg+xml' : 'text/html');
+    response.setHeader('Cache-Control', 'no-store');
+    if (pathname === '/demo/sw.js') response.setHeader('Service-Worker-Allowed', '/');
+    response.end(await readFile(target));
+  } catch { response.writeHead(404).end(); }
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const localOrigin = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu'] });
+try {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(localOrigin);
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register('/demo/sw.js', { scope: '/', type: 'module' });
+    await navigator.serviceWorker.ready;
+    await caches.open('doppler-demo-shell-old');
+    await caches.open('user-model-cache');
+    localStorage.setItem('user-model-marker', 'preserved');
+    const directory = await navigator.storage.getDirectory();
+    const file = await directory.getFileHandle('model-marker', { create: true });
+    const writer = await file.createWritable();
+    await writer.write('preserved');
+    await writer.close();
+  });
+  migrated = true;
+  await page.reload();
+  await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+  await expect.poll(() => page.evaluate(async () => (await caches.keys()).filter(name => name.startsWith('doppler-demo-shell-')))).toEqual([]);
+  assert.deepEqual(await page.evaluate(async () => ({
+    caches: await caches.keys(),
+    local: localStorage.getItem('user-model-marker'),
+    opfs: await (await (await navigator.storage.getDirectory()).getFileHandle('model-marker')).getFile().then(file => file.text()),
+  })), { caches: ['user-model-cache'], local: 'preserved', opfs: 'preserved' });
+  console.log('Previous Doppler worker and shell caches retired; model cache, local storage, and OPFS preserved.');
+  await context.close();
+
+  const origin = process.env.FAWN_HOSTING_ORIGIN || localOrigin;
+  for (const route of ['/', '/fawn-heavy-particles.html', '/fawn-magnetic-fluids.html', '/fawn-prismatic-fluids.html']) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('response', response => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
+    await page.goto(origin + route);
+    await page.waitForFunction(() => /WebGPU active|Running/.test(document.querySelector('#status')?.textContent ?? ''), { timeout: 30000 });
+    await page.waitForFunction(() => /\d/.test(document.querySelector('#frame')?.textContent ?? ''), { timeout: 30000 });
+    if (route === '/') {
+      await page.locator('#pause').click();
+      assert.equal(await page.locator('#status').textContent(), 'Paused');
+      await page.locator('#pause').click();
+    }
+    await page.locator('#restart').click();
+    assert.deepEqual(errors, [], route);
+    console.log(`Fawn rendered and reset: ${origin}${route}`);
+    await context.close();
+  }
+} finally {
+  await browser.close();
+  await new Promise(resolve => server.close(resolve));
+}

@@ -283,7 +283,7 @@
           tooltip: 'Run language models locally through JavaScript and WebGPU.',
           deck: 'WebGPU inference engine for browser-native model execution.',
           destinations: Object.freeze([
-            destination('Engine', 'Doppler', 'https://canvascontext.com/', {
+            destination('Engine', 'Doppler', 'https://doppler.d4da.com/', {
               note: 'Browser-native WebGPU inference engine.',
             }),
           ]),
@@ -292,7 +292,7 @@
           tooltip: 'A Zig WebGPU runtime with native GPU backends.',
           deck: 'Native WebGPU runtime and compiler; browser demos use the active browser backend.',
           destinations: Object.freeze([
-            destination('Runtime', 'Doe', '/doe/fawn-start.html', {
+            destination('Runtime', 'Doe', 'https://canvascontext.com/', {
               note: 'Native WebGPU runtime and compiler; browser demos use the active browser backend.',
             }),
           ]),

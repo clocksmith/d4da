@@ -116,27 +116,32 @@
       "redirects": [
         {
           "source": "/doppler",
-          "destination": "https://canvascontext.com/",
+          "destination": "https://doppler.d4da.com/",
           "type": 301
         },
         {
           "source": "/doppler/",
-          "destination": "https://canvascontext.com/",
+          "destination": "https://doppler.d4da.com/",
           "type": 301
         },
         {
           "source": "/doppler/:path*",
-          "destination": "https://canvascontext.com/:path*",
+          "destination": "https://doppler.d4da.com/:path*",
           "type": 301
         },
         {
           "source": "/doe",
-          "destination": "/doe/fawn-start.html",
+          "destination": "https://canvascontext.com/",
           "type": 301
         },
         {
           "source": "/doe/",
-          "destination": "/doe/fawn-start.html",
+          "destination": "https://canvascontext.com/",
+          "type": 301
+        },
+        {
+          "source": "/doe/:path*",
+          "destination": "https://canvascontext.com/:path*",
           "type": 301
         }
       ],
