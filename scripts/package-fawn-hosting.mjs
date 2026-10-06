@@ -8,7 +8,6 @@ const source = path.resolve(root, '../doe/browser/chromium/resources');
 const output = path.join(root, '.fawn-hosting');
 const files = [
   'fawn-start.html',
-  'fawn-heavy-particles.html',
   'fawn-magnetic-fluids.html',
   'fawn-prismatic-fluids.html',
   'fawn-icon.svg',

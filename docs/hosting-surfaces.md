@@ -328,14 +328,14 @@ The old Doe routes redirect to CanvasContext.
 
 D4DA owns the standalone Fawn deployment at https://canvascontext.com/ through
 `firebase.fawn.json`, using site and project `canvascontext-9da05`. Doppler must
-not deploy to that site. `npm run build:fawn` packages the five source files
+not deploy to that site. `npm run build:fawn` packages the demo source allowlist
 from `../doe/browser/chromium/resources/` into ignored `.fawn-hosting/` and
 serves `fawn-start.html` at the root. No runtime or model assets are copied.
 `/release.json` identifies the D4DA and Doe source commits.
 
 Use `npm run preview:fawn` to deploy the isolated preview, then run
 `FAWN_HOSTING_ORIGIN=<preview-origin> node tests/fawn-hosting-smoke.mjs`.
-The check exercises all four rendering pages and reset controls, and verifies
+The check exercises the published rendering pages and reset controls, and verifies
 that old Doppler workers/shell caches retire without deleting model caches,
 OPFS, or local storage. `npm run deploy:fawn` publishes the checked surface.
 Legacy Mandate redirects still point to m3t4.ai. Old Doppler demo/runtime/catalog
@@ -382,6 +382,9 @@ The retained `sites/d4da-com/doe` copy contains the current Fawn HTML demos from
 `../doe/browser/chromium/resources/`. Public `/doe` routes redirect to
 CanvasContext, preserving deep filenames. The dedicated deployment uses the
 same source files through `scripts/package-fawn-hosting.mjs`.
+The CanvasContext package exposes the main page, Magnetic Fluids, and Prismatic
+Fluids. Particle Trails and Image Lab remain repository-only benchmarks and are
+excluded from that package.
 
 - `fawn-start.html` -> `sites/d4da-com/doe/fawn-start.html`
 - `fawn-heavy-particles.html`

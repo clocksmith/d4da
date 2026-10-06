@@ -57,7 +57,7 @@ try {
   await context.close();
 
   const origin = process.env.FAWN_HOSTING_ORIGIN || localOrigin;
-  for (const route of ['/', '/fawn-heavy-particles.html', '/fawn-magnetic-fluids.html', '/fawn-prismatic-fluids.html']) {
+  for (const route of ['/', '/fawn-magnetic-fluids.html', '/fawn-prismatic-fluids.html']) {
     const context = await browser.newContext();
     const page = await context.newPage();
     const errors = [];
@@ -75,6 +75,11 @@ try {
     assert.deepEqual(errors, [], route);
     console.log(`Fawn rendered and reset: ${origin}${route}`);
     await context.close();
+  }
+  for (const route of ['/fawn-heavy-particles.html', '/fawn-image-lab.html']) {
+    const response = await fetch(origin + route);
+    assert.equal(response.status, 404, `Repository-only demo must not be hosted: ${route}`);
+    console.log(`Repository-only demo excluded: ${origin}${route}`);
   }
 } finally {
   await browser.close();
