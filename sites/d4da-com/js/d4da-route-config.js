@@ -492,7 +492,7 @@
     worldNodeOrder: WORLD_NODE_ORDER,
     worldNodes: WORLD_NODES,
     atmospheres: ATMOSPHERES,
-    atmosphereTiming: Object.freeze({ settledMs: 2700, transitionMs: 1000,
+    atmosphereTiming: Object.freeze({ settledMs: 3600, transitionMs: 1000,
       transitionMinMs: 500, transitionMaxMs: 2000 }),
     getRoute,
     getNode,
