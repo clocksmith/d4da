@@ -719,33 +719,28 @@ function smoothTerrainBlend(t) {
   return t * t * t * (t * (t * 6 - 15) + 10);
 }
 
-function launchMarbleForTransition() {
+function launchMarbleForTransition(targetAtmosphere = null) {
   if (state.paused || state.wormhole || state.phase !== 'field' || reducedMotion.matches) return;
   const startHeight = state.resetDrop?.height ?? fieldHeightStatic(state.x, state.z);
-  const rise = 5;
-  const velocity = Math.sqrt(2 * dynamics.gravity * rise);
-  const apexTime = velocity / dynamics.gravity;
-  const p = projectionBasis(state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale);
-  // Aim the ballistic arc toward the upper center in the current camera,
-  // including its persistent upside-down orientation after a wormhole.
-  const sx = -worldProjection.xOffset / p.unit;
-  const sy = (0.18 - worldProjection.yOffset) * height() / p.unit;
-  const cr = Math.cos(p.roll), sr = Math.sin(p.roll);
-  const u = sx * cr + sy * sr, v = -sx * sr + sy * cr;
-  const apexHeight = startHeight + rise;
-  const denominator = 48 * p.se + v * p.ce;
-  let targetX = state.x, targetZ = state.z;
-  if (Math.abs(denominator) > 0.5) {
-    const depth = (-48 * apexHeight * p.ce - v * (p.distance - apexHeight * p.se)) / denominator;
-    const side = u * (p.distance + depth * p.ce - apexHeight * p.se) / 48;
-    targetX = side * p.cos + depth * p.sin;
-    targetZ = -side * p.sin + depth * p.cos;
+  const landingHeight = fieldHeightStatic(0, 0, targetAtmosphere);
+  // Fit a ballistic arc above both the outgoing and incoming terrain. Merely
+  // aiming inward can hit a rising ridge and bounce straight back outward.
+  let flightTimeSquared = 40 / dynamics.gravity;
+  for (let i = 1; i < 16; i++) {
+    const t = i / 16;
+    const x = state.x * (1 - t), z = state.z * (1 - t);
+    const clearanceHeight = Math.max(fieldHeightStatic(x, z),
+      fieldHeightStatic(x, z, targetAtmosphere)) + 0.5;
+    const chordHeight = lerp(startHeight, landingHeight, t);
+    flightTimeSquared = Math.max(flightTimeSquared,
+      2 * (clearanceHeight - chordHeight) / (dynamics.gravity * t * (1 - t)));
   }
-  const dx = targetX - state.x, dz = targetZ - state.z;
-  const distance = Math.hypot(dx, dz);
-  const travel = Math.min(1, 5 / Math.max(distance, 0.001));
-  state.vx = dx * travel / apexTime;
-  state.vz = dz * travel / apexTime;
+  const flightTime = Math.sqrt(flightTimeSquared);
+  const velocity = (landingHeight - startHeight) / flightTime + 0.5 * dynamics.gravity * flightTime;
+  // Target the board center at landing, not a screen-space apex. A camera
+  // half-turn must not send repeated launches toward the same outer edge.
+  state.vx = -state.x / flightTime;
+  state.vz = -state.z / flightTime;
   state.resetDrop = { height: startHeight, velocity, bounces: 0 };
   state.marbleTrail = [];
 }
@@ -754,7 +749,7 @@ function setAtmosphere(index, durationMs = routeConfig.atmosphereTiming.transiti
   const target = getAtmospherePreset(index);
   if (!target) return;
   atmosphereRuntime.fromVisual = getAtmosphereVisual();
-  if (index !== atmosphereRuntime.toIndex) launchMarbleForTransition();
+  if (index !== atmosphereRuntime.toIndex) launchMarbleForTransition(target);
   atmosphereRuntime.fromIndex = atmosphereRuntime.toIndex;
   atmosphereRuntime.toIndex = index;
   atmosphereRuntime.transitionMs = clamp(durationMs,
@@ -1410,7 +1405,7 @@ function sampleAtmosphereRelief(x, z, relief) {
 function energyField(
   x,
   z,
-  { modeAware = false, includePeaks = false, baseHeight = NaN, centralMultiplier = NaN } = {}
+  { modeAware = false, includePeaks = false, baseHeight = NaN, centralMultiplier = NaN, atmosphere = null } = {}
 ) {
   const routeVisual = getRouteVisual();
   const routeMesh = routeVisual.mesh;
@@ -1421,7 +1416,7 @@ function energyField(
     ? baseHeight
     : fieldBaseHeightStatic(x, z, resolvedCentralMultiplier);
   // The current atmosphere drives the same height function for rendering and physics.
-  const channelAmps = getAtmosphereVisual() || routeMesh;
+  const channelAmps = atmosphere || getAtmosphereVisual() || routeMesh;
   const channels = routeFieldChannels(x, z, 0, channelAmps);
   h = h * (channelAmps.baseRelief ?? 1) + sampleAtmosphereRelief(x, z, channelAmps.relief);
   h += sampleSurfaceMotion(x, z, channelAmps);
@@ -1469,8 +1464,8 @@ function energyField(
 
 
 
-function fieldHeightStatic(x, z) {
-  return energyField(x, z, { modeAware: true, includePeaks: hasActivePeaks() });
+function fieldHeightStatic(x, z, atmosphere = null) {
+  return energyField(x, z, { modeAware: true, includePeaks: hasActivePeaks(), atmosphere });
 }
 
 function energyGradient(x, z, overrideEps) {
@@ -1907,7 +1902,10 @@ function finishWormhole() {
   Object.assign(worldProjection, wormhole.projection);
   state.wormhole = null;
   state.phase = 'field';
-  state.wormholeReadyAt = performance.now() + 12000;
+  // The exit mouth is already blocked until the marble leaves it. Other
+  // holes remain available immediately, including while the board is inverted.
+  state.wormholeReadyAt = performance.now();
+  launchMarbleForTransition();
 }
 
 function updateWormhole(nowMs) {
@@ -1956,6 +1954,9 @@ function stepResetDrop(dt) {
   const slope = energyGradient(state.x, state.z);
   const normalSpeed = drop.velocity - slope.x * state.vx - slope.z * state.vz;
   const normalSquared = 1 + slope.x * slope.x + slope.z * slope.z;
+  // A rising surface can catch the launch from below. Keep the outward
+  // velocity instead of cancelling flight while the marble is still rising.
+  if (!reducedMotion.matches && normalSpeed >= 0) return;
   if (!reducedMotion.matches && drop.bounces === 0 && normalSpeed < -0.5) {
     const impulse = 1.24 * normalSpeed / normalSquared;
     state.vx += slope.x * impulse;
