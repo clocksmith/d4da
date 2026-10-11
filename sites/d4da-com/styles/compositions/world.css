@@ -120,7 +120,7 @@
 
   .contact-links .contact-pill:hover .contact-pill-copy,
   .contact-links .contact-pill:focus-within .contact-pill-copy {
-    padding-inline: 4px;
+    padding-inline: 1px;
   }
 
   .contact-links .contact-pill-mailto {
@@ -179,7 +179,7 @@
   }
 
   .contact-links .contact-pill-copy {
-    padding-inline: 4px;
+    padding-inline: 1px;
   }
 
   .contact-pill-divider {
