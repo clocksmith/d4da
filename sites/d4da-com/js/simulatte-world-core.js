@@ -725,12 +725,14 @@ function launchMarbleForTransition(targetAtmosphere = null) {
   const landingHeight = fieldHeightStatic(0, 0, targetAtmosphere);
   // Fit a ballistic arc above both the outgoing and incoming terrain. Merely
   // aiming inward can hit a rising ridge and bounce straight back outward.
-  let flightTimeSquared = 40 / dynamics.gravity;
+  // For level ground, g * flightTimeSquared / 8 is the apex height.
+  // Use one-third of the previous five-unit lift, retaining ridge clearance.
+  let flightTimeSquared = (40 / 3) / dynamics.gravity;
   for (let i = 1; i < 16; i++) {
     const t = i / 16;
     const x = state.x * (1 - t), z = state.z * (1 - t);
     const clearanceHeight = Math.max(fieldHeightStatic(x, z),
-      fieldHeightStatic(x, z, targetAtmosphere)) + 0.5;
+      fieldHeightStatic(x, z, targetAtmosphere)) + 0.5 / 3;
     const chordHeight = lerp(startHeight, landingHeight, t);
     flightTimeSquared = Math.max(flightTimeSquared,
       2 * (clearanceHeight - chordHeight) / (dynamics.gravity * t * (1 - t)));

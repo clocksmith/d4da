@@ -1,6 +1,6 @@
 (() => {
   const CAPABILITIES_SRC = '/js/d4da-canvas-capabilities.js';
-  const CORE_SRC = '/js/simulatte-world-core.js?v=about-spa-20260919b';
+  const CORE_SRC = '/js/simulatte-world-core.js?v=lower-bounce-20261011';
   const BACKEND_SRC = '/js/simulatte-world-backends.js?v=square-grid-20261011';
   const RENDER_SRC = '/js/simulatte-world-rendering.js?v=square-grid-20261011';
 
