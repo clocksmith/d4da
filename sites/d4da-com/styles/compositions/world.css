@@ -107,7 +107,29 @@
   .contact-row {
     margin-top: var(--space-3);
     gap: var(--space-2);
-    font-size: 10px;
+  }
+
+  .contact-links {
+    grid-column: 1;
+  }
+
+  .contact-links .contact-pill-copy {
+    min-width: 0;
+    min-height: 40px;
+  }
+
+  .contact-links .contact-pill:hover .contact-pill-copy,
+  .contact-links .contact-pill:focus-within .contact-pill-copy {
+    padding-inline: 4px;
+  }
+
+  .contact-links .contact-pill-mailto {
+    min-height: 0;
+    padding-inline: 4px;
+  }
+
+  .contact-links .contact-pill-proto {
+    display: none;
   }
 
   .advanced-controls {
@@ -154,6 +176,10 @@
     max-width: 8em;
     padding: 0 12px;
     opacity: 1;
+  }
+
+  .contact-links .contact-pill-copy {
+    padding-inline: 4px;
   }
 
   .contact-pill-divider {

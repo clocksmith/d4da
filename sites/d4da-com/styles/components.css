@@ -381,16 +381,31 @@ body::before {
 }
 
 .contact-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
   margin-top: var(--space-7);
-  font-family: var(--font-ui);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-dim);
+}
+
+.contact-links {
+  grid-column: 2;
+}
+
+.contact-links > .contact-link {
+  grid-column: -2;
+  padding: 10px 1ch;
+}
+
+.contact-links > .contact-pill {
+  padding: 0;
+  min-width: 100%;
+  width: max-content;
+  justify-self: start;
+}
+
+.contact-links .contact-pill-mailto {
+  box-sizing: border-box;
+  padding: 10px 1ch;
+  font-size: var(--site-control-size);
+  line-height: 1.2;
+  letter-spacing: 0.03em;
 }
 
 .contact-pill {
