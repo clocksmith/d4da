@@ -1,7 +1,7 @@
 import * as THREE from '../vendor/three/three.webgpu.js';
 
 const { Fn, If, Discard, attribute, varying, uniform, texture, float, vec2, vec3, vec4,
-  abs, clamp, cross, dot, exp, floor, fract, fwidth, max, min, mix, normalize, pow, reflect, sin, smoothstep, sqrt } = THREE.TSL;
+  abs, clamp, cross, dFdx, dFdy, dot, exp, floor, fract, fwidth, max, min, mix, normalize, pow, reflect, sin, smoothstep, sqrt } = THREE.TSL;
 
 // The only scene/rendering contract. Vertices are Float32 values:
 // [clipX, clipY, depth01, height, slope, fade, fieldX, fieldZ, nx, ny, nz].
@@ -57,7 +57,15 @@ function createTerrainMaterial(u, palette) {
     // Basin depth comes from the height field and normals, not circular cutouts.
     const depth = clamp(height.sub(u.heightMin).div(max(u.heightMax.sub(u.heightMin), 0.0001)), 0, 1);
     const slope = clamp(slopeValue.mul(0.65), 0, 1);
-    const illumination = clamp(dot(normalize(surfaceNormal), normalize(vec3(-0.45, 0.82, -0.35))), 0, 1);
+    const normal = normalize(surfaceNormal).toVar();
+    If(u.crystalBlend.greaterThan(0.001), () => {
+      const point = vec3(field.x, height, field.y);
+      const face = normalize(cross(dFdx(point), dFdy(point))).toVar();
+      If(face.y.lessThan(0), () => { face.assign(face.negate()); });
+      normal.assign(normalize(mix(normal, face, u.crystalBlend)));
+    });
+    const light = normalize(vec3(-0.45, 0.82, -0.35));
+    const illumination = clamp(dot(normal, light), 0, 1);
     // Plain uses a lighter gray surface behind its dark grid. Preserve the
     // colored atmospheres' lighting and blend continuously when switching.
     const darkTone = mix(0.2, 0.12, u.paletteStrength);
@@ -72,7 +80,8 @@ function createTerrainMaterial(u, palette) {
       // Match the CPU ribbon centerline. Animate the finish, not contact geometry.
       const roadCenter = sin(field.x.mul(0.22)).mul(3.6).add(sin(field.x.mul(0.55)).mul(0.7));
       const roadPhase = fract(field.y.sub(roadCenter).div(4.6).add(0.5).sub(u.time.mul(0.1)));
-      const phase = mix(flowingPhase, roadPhase, u.roadBlend);
+      const mineralPhase = fract(field.x.mul(0.08).add(field.y.mul(0.11)).add(height.mul(0.045)));
+      const phase = mix(mix(flowingPhase, roadPhase, u.roadBlend), mineralPhase, u.crystalBlend);
       const count = max(u.paletteCount, 1);
       const scaled = phase.mul(count);
       const index = floor(scaled);
@@ -91,13 +100,19 @@ function createTerrainMaterial(u, palette) {
       tinted.assign(mix(tinted, color.mul(colorLight.add(roadLift)), paletteMask));
     });
     If(u.tileColorBlend.greaterThan(0.001), () => {
-      // One color per square mesh cell, including its two triangles. The row
-      // shift of three makes all eight edge/corner neighbors different mod 8.
+      // One color per square cell. Advance the same eight-color sequence in
+      // both axes; shared-edge neighbors differ, while diagonal corners may match.
       const cell = floor(field.sub(u.gridOrigin).div(u.gridStep));
-      const tileIndex = cell.x.add(cell.y.mul(3)).mod(TILE_PALETTE_SIZE);
+      const tileIndex = cell.x.add(cell.y).mod(TILE_PALETTE_SIZE);
       const tileU = tileIndex.add(TILE_PALETTE_OFFSET + 0.5).div(PALETTE_SIZE);
       const tileColor = texture(palette, vec2(tileU, 0.5)).level(0).rgb;
       tinted.assign(mix(tinted, tileColor.mul(illumination.mul(0.6).add(0.42)), u.tileColorBlend));
+    });
+    If(u.crystalBlend.greaterThan(0.001), () => {
+      const halfway = normalize(light.add(u.viewDirection));
+      const gleam = pow(max(dot(normal, halfway), 0), 48);
+      const rim = pow(float(1).sub(max(dot(normal, u.viewDirection), 0)), 3);
+      tinted.addAssign(vec3(0.78, 0.86, 1).mul(gleam.mul(0.8).add(rim.mul(0.16))).mul(u.crystalBlend));
     });
     const delta = field.sub(u.glowCenter);
     const glow = exp(dot(delta, delta).div(-8)).mul(u.glowStrength)
@@ -109,7 +124,7 @@ function createTerrainMaterial(u, palette) {
     const alpha = u.tileAlpha.mul(fade);
     return vec4(color, alpha);
   })();
-  return configureMaterial(new THREE.MeshBasicNodeMaterial(), vec3(position.xy, position.z.negate()), fragment, true);
+  return configureMaterial(new THREE.MeshBasicNodeMaterial(), vec3(position.xy, position.z.negate()), fragment, false);
 }
 
 function createLineMaterial(u) {
@@ -184,9 +199,12 @@ function createSpriteMaterial(viewport) {
     return vec4(base.add(vec3(sparkle.mul(2.4).add(specular.mul(0.95))))
       .add(vec3(rim.mul(0.08))), u.opacity.mul(coverage));
   })();
+  const material = configureMaterial(new THREE.MeshBasicNodeMaterial(), vec3(clip, u.depth.negate()), fragment, false);
+  // Keep the marble legible through the translucent field and behind tall spires.
+  material.depthTest = false;
   return {
     uniforms: u,
-    material: configureMaterial(new THREE.MeshBasicNodeMaterial(), vec3(clip, u.depth.negate()), fragment, false),
+    material,
   };
 }
 
@@ -236,6 +254,7 @@ class ThreeSceneRenderer {
       heightMin: uniform(0), heightMax: uniform(1), tileAlpha: uniform(1), lineAlpha: uniform(1),
       tintStrength: uniform(0), paletteStrength: uniform(0), paletteCount: uniform(0), roadBlend: uniform(0),
       tileColorBlend: uniform(0), gridOrigin: uniform(0), gridStep: uniform(1),
+      crystalBlend: uniform(0), viewDirection: uniform(new THREE.Vector3(0, 1, 0)),
       glowStrength: uniform(0), time: uniform(0), tint: uniform(new THREE.Vector3()),
       lineTint: uniform(new THREE.Vector3()), glowCenter: uniform(new THREE.Vector2()),
       marbleCenter: uniform(new THREE.Vector3()), marbleRadius: uniform(0.48),
@@ -264,7 +283,11 @@ class ThreeSceneRenderer {
       terrainGeometry.setAttribute(name, value);
       lineGeometry.setAttribute(name, value);
     }
-    terrainGeometry.setIndex(new THREE.BufferAttribute(this.geometry.triangleIndices, 1));
+    this.terrainIndex = new THREE.BufferAttribute(this.geometry.triangleIndices.slice(), 1);
+    this.terrainIndex.setUsage(THREE.DynamicDrawUsage);
+    this.triangleDepths = new Float32Array(this.geometry.triangleIndices.length / 3);
+    this.triangleOrder = Uint32Array.from(this.triangleDepths, (_, index) => index);
+    terrainGeometry.setIndex(this.terrainIndex);
     lineGeometry.setIndex(new THREE.BufferAttribute(this.geometry.lineIndices, 1));
     this.scene.add(new THREE.Mesh(terrainGeometry, this.own(createTerrainMaterial(this.uniforms, this.palette))));
     this.scene.add(new THREE.LineSegments(lineGeometry, this.own(createLineMaterial(this.uniforms))));
@@ -317,7 +340,22 @@ class ThreeSceneRenderer {
     const mesh = frame.mesh;
     this.vertices.array.set(mesh.vertexData);
     this.vertices.needsUpdate = true;
-    for (const key of ['heightMin', 'heightMax', 'tileAlpha', 'lineAlpha', 'tintStrength', 'paletteStrength', 'glowStrength', 'roadBlend', 'tileColorBlend', 'gridOrigin', 'gridStep']) {
+    // A single terrain mesh needs face ordering as well as object ordering.
+    // Blend back to front without opaque depth writes hiding farther surfaces.
+    const source = this.geometry.triangleIndices, sorted = this.terrainIndex.array;
+    for (let i = 0; i < this.triangleDepths.length; i += 1) {
+      const offset = i * 3;
+      this.triangleDepths[i] = (mesh.vertexData[source[offset] * MESH_VERTEX_STRIDE + 2] +
+        mesh.vertexData[source[offset + 1] * MESH_VERTEX_STRIDE + 2] +
+        mesh.vertexData[source[offset + 2] * MESH_VERTEX_STRIDE + 2]) / 3;
+    }
+    this.triangleOrder.sort((a, b) => this.triangleDepths[b] - this.triangleDepths[a]);
+    for (let i = 0; i < this.triangleOrder.length; i += 1) {
+      const from = this.triangleOrder[i] * 3, to = i * 3;
+      sorted[to] = source[from]; sorted[to + 1] = source[from + 1]; sorted[to + 2] = source[from + 2];
+    }
+    this.terrainIndex.needsUpdate = true;
+    for (const key of ['heightMin', 'heightMax', 'tileAlpha', 'lineAlpha', 'tintStrength', 'paletteStrength', 'glowStrength', 'roadBlend', 'tileColorBlend', 'gridOrigin', 'gridStep', 'crystalBlend']) {
       this.uniforms[key].value = mesh[key];
     }
     this.uniforms.paletteCount.value = Math.min(PALETTE_SIZE, Math.max(0, mesh.paletteCount));
@@ -325,6 +363,7 @@ class ThreeSceneRenderer {
     this.uniforms.tint.value.fromArray(mesh.tint);
     this.uniforms.lineTint.value.fromArray(mesh.lineTint);
     this.uniforms.glowCenter.value.fromArray(mesh.glowCenter);
+    this.uniforms.viewDirection.value.fromArray(mesh.viewDirection);
     let paletteChanged = false;
     for (let i = 0; i < this.paletteBytes.length; i += 1) {
       const value = Math.round(Math.max(0, Math.min(1, mesh.paletteColors[i] || 0)) * 255);

@@ -14,7 +14,8 @@ const server = http.createServer(async (request, response) => {
   try {
     const target = new URL('.' + pathname, root);
     assert.ok(target.href.startsWith(root.href));
-    response.setHeader('Content-Type', 'text/javascript');
+    response.setHeader('Content-Type', pathname.endsWith('.html') ? 'text/html' :
+      pathname.endsWith('.css') ? 'text/css' : 'text/javascript');
     response.end(await readFile(target));
   } catch { response.writeHead(404).end(); }
 });
@@ -55,14 +56,17 @@ try {
         config.rainbowTilePalette.forEach((color, index) =>
           palette.set([...color, 1], (factory.tilePaletteOffset + index) * 4));
         const frames = [];
+        let frame;
         for (const timeSec of [0, 11]) {
           await new Promise(requestAnimationFrame);
-          renderer.draw({ clearColor: [0, 0, 0], mesh: {
+          frame = { clearColor: [0, 0, 0], mesh: {
             vertexData: vertices, heightMin: -1, heightMax: 1, tint: [1, 1, 1],
             lineTint: [0, 0, 0], tintStrength: 0, paletteStrength: 0, paletteCount: 0,
             paletteColors: palette, roadBlend: 0, tileColorBlend: 1, gridOrigin: origin,
-            gridStep, glowCenter: [0, 0], glowStrength: 0, tileAlpha: 1, lineAlpha: 0, timeSec,
-          } });
+            gridStep, crystalBlend: 0, viewDirection: [0, 1, 0],
+            glowCenter: [0, 0], glowStrength: 0, tileAlpha: 1, lineAlpha: 0, timeSec,
+          } };
+          renderer.draw(frame);
           // Snapshot in the rendering task, before the compositor discards the
           // non-preserved swapchain buffer on the next frame.
           const copy = document.createElement('canvas');
@@ -79,7 +83,29 @@ try {
           }
           frames.push(cells);
         }
-        output.push({ mode, capability: renderer.capability, frames });
+        const visibility = [];
+        const captureCenter = () => {
+          const copy = document.createElement('canvas');
+          copy.width = copy.height = 512;
+          const ctx = copy.getContext('2d');
+          ctx.drawImage(canvas, 0, 0);
+          return Array.from(ctx.getImageData(256, 256, 1, 1).data).slice(0, 3);
+        };
+        for (const alpha of [0.8, 0.56, 0.24]) {
+          await new Promise(requestAnimationFrame);
+          frame.mesh.tileAlpha = alpha;
+          delete frame.marble;
+          renderer.draw(frame);
+          const background = captureCenter();
+          // Deliberately put the marble behind every terrain triangle in depth.
+          frame.marble = { centerX: 256, centerY: 256, radius: 24, depth: 0.8,
+            worldCenter: [4, -1, 4], worldRadius: 0.48, shadowOpacity: 0, opacity: 1,
+            slopeX: 0, slopeZ: 0, orientation: [0, 0, 0, 1],
+            cameraRight: [1, 0, 0], cameraUp: [0, 1, 0], cameraOut: [0, 0, 1] };
+          renderer.draw(frame);
+          visibility.push({ alpha, background, marble: captureCenter() });
+        }
+        output.push({ mode, capability: renderer.capability, frames, visibility });
       } finally { await renderer.dispose(); canvas.remove(); }
     }
     return { output, palette: config.rainbowTilePalette,
@@ -93,22 +119,49 @@ try {
     const hue = ((high === r ? (g - b) / range : high === g ? (b - r) / range + 2 : (r - g) / range + 4) * 60 + 360) % 360;
     assert.ok(hue >= 150 && hue <= 280, `Cool Road contains a warm hue: ${hue}`);
   }
-  for (const { mode, capability, frames } of results.output) {
+  for (const { mode, capability, frames, visibility } of results.output) {
     assert.equal(capability, mode);
     assert.ok(JSON.stringify(frames[0]) === JSON.stringify(frames[1]), 'Tile colors must stay attached over time');
     const cells = frames[0];
     assert.equal(new Set(cells.flat().flat()).size, 8, 'Render exactly eight colors');
     for (let z = 0; z < cells.length; z++) for (let x = 0; x < cells[z].length; x++) {
       assert.equal(new Set(cells[z][x]).size, 1, 'Both triangles must form one solid-color tile');
-      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dz) continue;
+      for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
         const neighbor = cells[z + dz]?.[x + dx];
-        if (neighbor) assert.notEqual(cells[z][x][0], neighbor[0], 'Edge/corner neighbors must differ');
+        if (neighbor) assert.notEqual(cells[z][x][0], neighbor[0], 'Shared-edge neighbors must differ');
       }
+      if (x + 1 < cells[z].length && z + 1 < cells.length)
+        assert.equal(cells[z][x + 1][0], cells[z + 1][x][0], 'Rows and columns must advance through the same color order');
     }
-    console.log(`${mode}: eight solid colors, all edge/corner neighbors differ, colors remain fixed`);
+    console.log(`${mode}: eight solid colors cycle across both axes, shared-edge neighbors differ, colors remain fixed`);
+    for (const { alpha, background, marble } of visibility)
+      assert.notDeepEqual(marble, background, `${mode}: terrain must not hide the marble at opacity ${alpha}`);
+    console.log(`${mode}: marble remains visible behind terrain in all three opacity modes`);
   }
   assert.deepEqual(results.output[0].frames, results.output[1].frames, 'Both APIs must render the same pattern');
+  await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+  await page.waitForFunction(() => window.SimulatteWorldRuntime?.isStarted());
+  const controls = await page.evaluate(() => {
+    state.paused = true;
+    return [1, 0.7, 0.3].map(value => {
+      setTileAlphaMode(value);
+      const frame = updateMeshFrame(performance.now());
+      return { alpha: frame.mesh.tileAlpha, line: frame.mesh.lineTint,
+        lineAlpha: frame.mesh.lineAlpha, background: frame.clearColor,
+        canvasOpacity: getComputedStyle(canvas).opacity };
+    });
+  });
+  controls.forEach((mode, index) => {
+    assert.ok(Math.abs(mode.alpha - [0.8, 0.56, 0.24][index]) < 1e-8);
+    assert.deepEqual(mode.background, controls[0].background);
+    assert.equal(mode.canvasOpacity, '1');
+    if (index) {
+      assert.ok(mode.line.every((channel, i) => channel < controls[index - 1].line[i]));
+      assert.ok(mode.lineAlpha > controls[index - 1].lineAlpha);
+    }
+  });
+  assert.deepEqual(errors, []);
+  console.log('Opacity controls fade only terrain fill and darken the grid; canvas/background stay unchanged');
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));

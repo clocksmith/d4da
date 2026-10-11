@@ -332,7 +332,6 @@ const initialTileAlpha = initialAlphaModeBtn
 
 const renderSettings = {
   tileAlpha: clamp(Number.isFinite(initialTileAlpha) ? initialTileAlpha : 1.0, 0, 1),
-  lineAlpha: 0.19,
 };
 
 const meshRender = {
@@ -1360,6 +1359,16 @@ const terraceMesas = [
   [-8, 9, 4.9, 3.6, 0.7],
 ];
 
+// Hexagonal columns with pointed crowns. Cache orientations outside the hot
+// sampler so the mesh and marble contact use the same rigid crystal field.
+const crystalSpires = [
+  [0, 0, 3.2, 7.4, 0.3], [-6, -4, 3.1, 5.5, -0.2], [6, -3, 2.5, 6.7, 0.7],
+  [-8, 7, 3.2, 8, 0.2], [5, 9, 3.1, 6.9, -0.4], [-12, -10, 3.5, 7.4, 0.5],
+  [11, -9, 3.8, 9, -0.1], [13, 6, 3.3, 8, 0.6], [-13, 14, 3.6, 8.6, -0.3],
+  [0, -14, 2.9, 6.3, 0.4], [2, 17, 3.8, 8.8, 0.1], [16, 16, 4, 9.4, -0.5],
+].map(([x, z, radius, height, angle]) => [x, z, radius, height, Math.cos(angle), Math.sin(angle)]);
+const crystalHexSlope = Math.sqrt(3) / 2;
+
 function sampleAtmosphereRelief(x, z, relief) {
   if (!relief) return 0;
   let height = 0;
@@ -1411,10 +1420,16 @@ function sampleAtmosphereRelief(x, z, relief) {
     height += relief.saddles * 3.5 * Math.sin(x * 0.43) * Math.sin(z * 0.43);
   }
   if (relief.crystals) {
-    const u = Math.sin((x + z) * 0.38), v = Math.sin((x - z) * 0.38);
-    const facets = Math.sqrt(u * u + 0.015) + Math.sqrt(v * v + 0.015);
-    height += relief.crystals * (4.1 * (facets - 1.2) +
-      0.55 * Math.cos(x * 0.19 + z * 0.27));
+    let crystal = 0;
+    for (const [cx, cz, radius, peak, cosine, sine] of crystalSpires) {
+      const dx = x - cx, dz = z - cz;
+      const u = dx * cosine - dz * sine, v = dx * sine + dz * cosine;
+      const hex = Math.max(Math.abs(v), Math.abs(u) * crystalHexSlope + Math.abs(v) * 0.5);
+      const wall = clamp01((radius - hex) / 0.65);
+      const crown = Math.max(0, 1 - hex / radius);
+      crystal = Math.max(crystal, peak * wall * (0.45 + 0.55 * crown));
+    }
+    height += relief.crystals * (crystal - 1.8);
   }
   return height;
 }
@@ -1883,7 +1898,7 @@ function startWormhole(anchor) {
   const openings = Object.values(anchors);
   const exit = openings[(openings.findIndex(item => item.id === anchor.id) + 1) % openings.length];
   state.wormhole = {
-    startedAt: performance.now(), durationMs: 1200, progress: 0,
+    startedAt: performance.now(), durationMs: 1500, progress: 0,
     exit: { ...exit.point, id: exit.id }, roll: state.cameraRoll,
     elevation: Math.asin(projectionBasis(state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale).se),
     anchor: { ...anchor.point }, released: false,

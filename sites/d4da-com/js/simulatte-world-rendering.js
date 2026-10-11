@@ -351,7 +351,8 @@ function updateMeshFrame(nowMs) {
   }
   const theme = routeVisual.theme;
   const paletteStrength = atmosphere?.paletteStrength || 0;
-  const lineTint = theme.line.map(value => lerp(0.12, value, paletteStrength));
+  const transparency = clamp01((1 - renderSettings.tileAlpha) / 0.7);
+  const lineTint = theme.line.map(value => value * lerp(0.18, 0.025, transparency));
   const focus = state.selectedAnchor ? anchorPoints[state.selectedAnchor] : state.hoverAnchor ? anchorPoints[state.hoverAnchor] : null;
   meshRender.glowCenter[0] = focus?.x || 0; meshRender.glowCenter[1] = focus?.z || 0;
   return { clearColor: theme.baseDark.map(value => value * 0.3), mesh: {
@@ -361,10 +362,12 @@ function updateMeshFrame(nowMs) {
     paletteStrength, paletteCount: buildPalette(atmosphere), paletteColors: meshRender.paletteColors,
     roadBlend: atmosphere?.relief?.road || 0,
     tileColorBlend: atmosphere?.tileColorBlend || 0,
+    crystalBlend: atmosphere?.relief?.crystals || 0,
+    viewDirection: [-p.sin * p.ce, p.se, -p.cos * p.ce],
     gridOrigin: meshRender.min, gridStep: meshRender.step,
     glowCenter: meshRender.glowCenter, glowStrength: focus ? 0.5 : 0,
-    tileAlpha: renderSettings.tileAlpha,
-    lineAlpha: lerp(0.44, renderSettings.lineAlpha, paletteStrength) * renderSettings.tileAlpha,
+    tileAlpha: renderSettings.tileAlpha * 0.8,
+    lineAlpha: lerp(0.5, 0.9, transparency),
     timeSec: nowMs * 0.001,
   } };
 }

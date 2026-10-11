@@ -457,10 +457,10 @@
       rgb(0.02, 0.12, 0.22), rgb(0.02, 0.58, 0.45), rgb(0.08, 1, 0.62),
       rgb(0.84, 1, 0.12), rgb(0.76, 1, 0.88), rgb(0.02, 0.36, 0.5),
     ], { ravines: 1 }, { snake: 1, quake: 0.1 }),
-    atmospherePreset('Terraces', 'Deploy 4 Deterministic Architectures', rgb(0.88, 0.72, 0.49), [
-      rgb(0.10, 0.13, 0.16), rgb(0.25, 0.32, 0.35), rgb(0.18, 0.50, 0.47),
-      rgb(0.73, 0.39, 0.22), rgb(0.88, 0.72, 0.49), rgb(0.98, 0.94, 0.84),
-    ], { terraces: 1 }, {}),
+    atmospherePreset('Crystals', 'D4DA 4 D4DA Again', rgb(0.79, 0.72, 0.98), [
+      rgb(0.09, 0.05, 0.18), rgb(0.25, 0.17, 0.40), rgb(0.52, 0.36, 0.80),
+      rgb(0.62, 0.82, 0.96), rgb(0.85, 0.78, 0.98), rgb(0.95, 0.98, 1),
+    ], { crystals: 1 }, {}),
     atmospherePreset('Cool Road', 'Descent 4 Dimensional Arrivals', rgb(0.12, 0.6, 1), [
       rgb(0.08, 0.16, 0.58), rgb(0.08, 0.4, 1), rgb(0.06, 0.82, 0.96),
       rgb(0.05, 0.62, 0.53), rgb(0.25, 0.16, 0.72), rgb(0.48, 0.3, 0.9),
@@ -477,10 +477,10 @@
       rgb(0.04, 0.13, 0.5), rgb(0.08, 0.37, 1), rgb(0.14, 0.9, 1),
       rgb(0.96, 1, 0.94), rgb(1, 0.43, 0.38), rgb(0.95, 0.08, 0.25),
     ], { saddles: 1 }, { swell: 0.3, quake: 0.32 }),
-    atmospherePreset('Crystals', 'D4DA 4 D4DA Again', rgb(0.72, 0.91, 1), [
-      rgb(0.05, 0.07, 0.12), rgb(0.16, 0.3, 0.5), rgb(0.33, 0.88, 1),
-      rgb(0.94, 1, 1), rgb(1, 0.3, 0.65), rgb(0.3, 0.1, 0.27),
-    ], { crystals: 1 }, { quake: 0.22, ripple: 0.16 }),
+    atmospherePreset('Terraces', 'Deploy 4 Deterministic Architectures', rgb(0.88, 0.72, 0.49), [
+      rgb(0.10, 0.13, 0.16), rgb(0.25, 0.32, 0.35), rgb(0.18, 0.50, 0.47),
+      rgb(0.73, 0.39, 0.22), rgb(0.88, 0.72, 0.49), rgb(0.98, 0.94, 0.84),
+    ], { terraces: 1 }, {}),
     atmospherePreset('Rainbow', 'Descent 4 Dimensional Arrivals', rgb(0.78, 0.82, 0.94), [
       rgb(0.08, 0.16, 0.58), rgb(0.08, 0.4, 1), rgb(0.06, 0.82, 0.96),
       rgb(0.05, 0.62, 0.53), rgb(0.25, 0.16, 0.72), rgb(0.48, 0.3, 0.9),
