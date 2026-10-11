@@ -389,16 +389,24 @@ body::before {
 }
 
 .contact-links > .contact-link {
-  grid-column: 1;
+  grid-column: -2;
   padding: 10px 1ch;
 }
 
 .contact-links > .contact-pill {
-  grid-column: -2;
+  grid-column: 1;
   padding: 0;
-  min-width: 100%;
-  width: max-content;
+  min-width: 0;
+  width: 100%;
   justify-self: start;
+  transition: width 320ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+@media (min-width: 801px) {
+  .contact-links > .contact-pill:hover,
+  .contact-links > .contact-pill:focus-within {
+    width: calc(200% + var(--space-2));
+  }
 }
 
 .contact-links .contact-pill-mailto {

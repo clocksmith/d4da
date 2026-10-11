@@ -1,5 +1,5 @@
 /* Stable world entry; route-specific layout follows shared controls. */
 @import './tokens.css?v=route-motion-20260919';
 @import './primitives.css';
-@import './components.css?v=contact-grid-20261011';
+@import './components.css?v=contact-span-20261011';
 @import './compositions/world.css?v=contact-grid-20261011';
