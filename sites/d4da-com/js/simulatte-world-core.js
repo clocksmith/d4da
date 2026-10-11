@@ -812,13 +812,15 @@ function terrainAtmosphereAt(x, z) {
   return result;
 }
 
-function setAtmosphere(index) {
+function setAtmosphere(index, durationMs = routeConfig.atmosphereTiming.transitionMs) {
   const target = getAtmospherePreset(index);
   if (!target) return;
   atmosphereRuntime.fromVisual = getAtmosphereVisual();
   beginTerrainTransition(atmosphereRuntime.fromVisual, target);
   atmosphereRuntime.fromIndex = atmosphereRuntime.toIndex;
   atmosphereRuntime.toIndex = index;
+  atmosphereRuntime.transitionMs = clamp(durationMs,
+    routeConfig.atmosphereTiming.transitionMinMs, routeConfig.atmosphereTiming.transitionMaxMs);
   atmosphereRuntime.transitionStartMs = performance.now();
   updateAtmosphereVisual(atmosphereRuntime.transitionStartMs);
 }

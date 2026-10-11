@@ -825,14 +825,14 @@
       textSpan.appendChild(frag);
     }
 
-    function transitionText(nextText) {
+    function transitionText(nextText, durationMs) {
       if (textFrame !== null) global.cancelAnimationFrame(textFrame);
       var previousText = plainText;
       var totalChars = previousText.length + nextText.length || 1;
       var startedAt = performance.now();
       plainText = nextText;
       function drawText(now) {
-        var progress = Math.min(1, Math.max(0, (now - startedAt) / TRANSITION_MS));
+        var progress = Math.min(1, Math.max(0, (now - startedAt) / durationMs));
         var completedChars = Math.floor(progress * totalChars);
         if (completedChars < previousText.length) {
           renderStyledText(previousText, previousText.length - completedChars);
@@ -859,10 +859,13 @@
         return;
       }
       var idx = nextIndex();
+      var timing = config.atmosphereTiming;
+      var durationMs = timing.transitionMinMs + Math.random() *
+        (timing.transitionMaxMs - timing.transitionMinMs);
       if (global.SimulatteWorldRuntime && global.SimulatteWorldRuntime.setAtmosphere) {
-        global.SimulatteWorldRuntime.setAtmosphere(idx);
+        global.SimulatteWorldRuntime.setAtmosphere(idx, durationMs);
       }
-      transitionText(atmos[idx].tagline);
+      transitionText(atmos[idx].tagline, durationMs);
       // Schedule the world independently of character count or typing callbacks.
       global.setTimeout(cycle, CYCLE_MS);
     }
