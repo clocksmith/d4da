@@ -245,6 +245,7 @@ const state = {
   resetDrop: null,
   wormhole: null,
   wormholeReadyAt: 0,
+  cameraRoll: 0,
   kickRemaining: 0,
   cameraInitialized: false,
   orientation: [0, 0, 0, 1],
@@ -1560,18 +1561,23 @@ function horizonFade(x, z) {
 
 
 function projectionBasis(rotation, pitch, cameraScale, slopeScale) {
-  const elevation = clamp(Math.atan2(slopeScale, worldProjection.yScale) + pitch + 0.18, 0.28, 1.15);
+  const camera = state.wormhole?.camera;
+  const elevation = camera?.elevation ?? clamp(Math.atan2(slopeScale, worldProjection.yScale) + pitch + 0.18, 0.28, 1.15);
   return { cos: Math.cos(rotation), sin: Math.sin(rotation), ce: Math.cos(elevation), se: Math.sin(elevation),
-    unit: worldProjection.xScale * cameraScale, distance: 48, near: 1, far: 160 };
+    unit: worldProjection.xScale * cameraScale, distance: camera?.distance ?? 48, near: 1, far: 160,
+    target: camera?.target ?? { x: 0, z: 0, h: 0 }, roll: state.cameraRoll };
 }
 
 function projectScreenTerms(x, z, h, rotation, pitch, cameraScale, slopeScale, basis) {
   const p = basis || projectionBasis(rotation, pitch, cameraScale, slopeScale);
+  x -= p.target.x; z -= p.target.z; h -= p.target.h;
   const side = x * p.cos - z * p.sin;
   const groundDepth = x * p.sin + z * p.cos;
   const viewDepth = Math.max(p.near, p.distance + groundDepth * p.ce - h * p.se);
-  const scale = p.distance / viewDepth;
-  return { x: side * p.unit * scale, y: -(h * p.ce + groundDepth * p.se) * p.unit * scale,
+  const scale = 48 / viewDepth;
+  const sx = side * p.unit * scale, sy = -(h * p.ce + groundDepth * p.se) * p.unit * scale;
+  const cr = Math.cos(p.roll), sr = Math.sin(p.roll);
+  return { x: sx * cr - sy * sr, y: sx * sr + sy * cr,
     scale, depth: p.far / (p.far - p.near) - p.far * p.near / ((p.far - p.near) * viewDepth) };
 }
 
@@ -1924,8 +1930,12 @@ function rollOrientation(dx, dz, x, z) {
 function startWormhole(anchor) {
   if (state.wormhole) return;
   endRotation();
+  const openings = Object.values(anchors);
+  const exit = openings[(openings.findIndex(item => item.id === anchor.id) + 1) % openings.length];
   state.wormhole = {
-    startedAt: performance.now(), durationMs: 3600, progress: 0,
+    startedAt: performance.now(), durationMs: 2400, progress: 0,
+    exit: { ...exit.point, id: exit.id }, roll: state.cameraRoll,
+    elevation: Math.asin(projectionBasis(state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale).se),
     anchor: { ...anchor.point }, released: false,
     rotation: state.rotation, pitch: state.pitch,
     projection: { ...worldProjection }, visual: null,
@@ -1939,13 +1949,14 @@ function startWormhole(anchor) {
 function releaseWormholeMarble(wormhole) {
   if (wormhole.released) return;
   wormhole.released = true;
-  // Always return to the central plateau, without a kick toward another basin.
-  state.x = 0; state.z = 0;
+  // Emerge through the next opening; preserve the new camera orientation.
+  state.x = wormhole.exit.x; state.z = wormhole.exit.z;
+  navigationCaptureBlocked.add(wormhole.exit.id);
   state.vx = 0; state.vz = 0;
   state.kickRemaining = 0;
   state.marbleTrail = [];
   state.resetDrop = reducedMotion.matches ? null : {
-    height: fieldHeightStatic(0, 0) + 0.45, velocity: 0, bounces: 0,
+    height: fieldHeightStatic(state.x, state.z) + 0.45, velocity: 0, bounces: 0,
   };
 }
 
@@ -1955,6 +1966,7 @@ function finishWormhole() {
   releaseWormholeMarble(wormhole);
   state.rotation = wormhole.rotation;
   state.pitch = wormhole.pitch;
+  state.cameraRoll = (wormhole.roll + Math.PI) % (Math.PI * 2);
   Object.assign(worldProjection, wormhole.projection);
   state.wormhole = null;
   state.phase = 'field';
@@ -1968,41 +1980,31 @@ function updateWormhole(nowMs) {
   wormhole.progress = t;
   if (t >= 0.5) releaseWormholeMarble(wormhole);
   if (t >= 1 || reducedMotion.matches) { finishWormhole(); return; }
-  const envelope = Math.sin(Math.PI * t) ** 2;
-  const dive = smoothTerrainBlend(clamp01(t / 0.38)) *
-    (1 - smoothTerrainBlend(clamp01((t - 0.55) / 0.45)));
-  state.rotation = wormhole.rotation + envelope * 0.18;
-  state.pitch = wormhole.pitch + envelope * 0.08;
-  worldProjection.cameraScale = wormhole.projection.cameraScale * (1 + dive * 0.7);
-  const target = projectScreenTerms(wormhole.anchor.x, wormhole.anchor.z,
-    fieldHeightStatic(wormhole.anchor.x, wormhole.anchor.z),
-    state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale);
-  worldProjection.xOffset = lerp(wormhole.projection.xOffset, -target.x, dive);
-  worldProjection.yOffset = lerp(wormhole.projection.yOffset,
-    0.5 - target.y / Math.max(1, height()), dive);
+  // Approach first, then look down and descend. Reverse the camera travel
+  // through the exit while keeping the half-turn earned at the throat.
+  const travel = t < 0.5 ? t * 2 : (1 - t) * 2;
+  const approach = smoothTerrainBlend(clamp01(travel / 0.55));
+  const lookDown = smoothTerrainBlend(clamp01((travel - 0.25) / 0.55));
+  const plunge = smoothTerrainBlend(clamp01((travel - 0.55) / 0.45));
+  const opening = t < 0.5 ? wormhole.anchor : wormhole.exit;
+  wormhole.camera = {
+    target: { x: opening.x * approach, z: opening.z * approach,
+      h: fieldHeightStatic(opening.x, opening.z) * approach },
+    elevation: lerp(wormhole.elevation, Math.PI / 2, lookDown),
+    distance: lerp(lerp(48, 24, approach), 1.5, plunge),
+  };
+  state.cameraRoll = wormhole.roll + Math.PI * smoothTerrainBlend(clamp01((t - 0.38) / 0.24));
+  worldProjection.xOffset = lerp(wormhole.projection.xOffset, 0, approach);
+  worldProjection.yOffset = lerp(wormhole.projection.yOffset, 0.5, approach);
+  const target = toScreen(opening.x, opening.z, fieldHeightStatic(opening.x, opening.z));
   wormhole.visual = {
-    x: width() * 0.5 + worldProjection.xOffset + target.x,
-    y: height() * worldProjection.yOffset + target.y,
-    scale: Math.max(0.0005, Math.pow(Math.abs(Math.cos(Math.PI * t)), 1.6)),
-    turn: Math.PI * 2 * smoothTerrainBlend(t),
-    envelope,
+    x: target.x, y: target.y,
+    scale: 1 - plunge,
+    turn: state.cameraRoll,
+    envelope: Math.sin(Math.PI * t) ** 2,
   };
 }
 
-function warpWormholePoint(x, y) {
-  const visual = state.wormhole?.visual;
-  if (!visual) return { x, y, scale: 1 };
-  const dx = x - visual.x, dy = y - visual.y;
-  const radius = Math.hypot(dx, dy);
-  const twist = visual.turn + visual.envelope * 0.35 *
-    Math.exp(-radius / Math.max(1, Math.min(width(), height()) * 0.65));
-  const cos = Math.cos(twist), sin = Math.sin(twist);
-  return {
-    x: visual.x + (dx * cos - dy * sin) * visual.scale,
-    y: visual.y + (dx * sin + dy * cos) * visual.scale,
-    scale: visual.scale,
-  };
-}
 
 function stepResetDrop(dt) {
   const drop = state.resetDrop;

@@ -338,9 +338,8 @@ function updateMeshFrame(nowMs) {
   for (let i = 0; i < count * count; i += 1) {
     const terms = projectScreenTerms(meshRender.worldPositions[i * 2], meshRender.worldPositions[i * 2 + 1], meshRender.heights[i],
       state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale, p);
-    const warped = warpWormholePoint(widthCss * 0.5 + worldProjection.xOffset + terms.x,
-      heightCss * worldProjection.yOffset + terms.y);
-    const sx = warped.x, sy = warped.y;
+    const sx = widthCss * 0.5 + worldProjection.xOffset + terms.x;
+    const sy = heightCss * worldProjection.yOffset + terms.y;
     const offset = i * meshVertexStride;
     meshRender.vertices[offset] = sx / widthCss * 2 - 1;
     meshRender.vertices[offset + 1] = 1 - sy / heightCss * 2;
@@ -415,14 +414,14 @@ function getMarbleOverlayState() {
   const terms = projectMarbleScreenTerms(point.x, point.z, h, state.rotation, state.pitch,
     worldProjection.cameraScale, worldProjection.ySlopeScale, null);
   const contact = toScreen(point.x, point.z, fieldHeightStatic(point.x, point.z));
-  const warped = warpWormholePoint(width() * 0.5 + worldProjection.xOffset + terms.xTerm,
-    height() * worldProjection.yOffset + terms.yTerm);
+  const screenX = width() * 0.5 + worldProjection.xOffset + terms.xTerm;
+  const screenY = height() * worldProjection.yOffset + terms.yTerm;
   const progress = state.wormhole?.progress || 0;
   const opacity = !state.wormhole ? 1 : progress < 0.5
     ? 1 - smoothTerrainBlend(clamp01(progress / 0.4))
     : smoothTerrainBlend(clamp01((progress - 0.68) / 0.32));
-  return { screenX: warped.x, screenY: warped.y,
-    radius: terms.radius / dpr * warped.scale, radiusDevice: terms.radius * warped.scale,
+  return { screenX, screenY,
+    radius: terms.radius / dpr, radiusDevice: terms.radius,
     depth: terms.depth, slope, opacity, worldCenter: terms.worldCenter,
     shadowX: contact.x, shadowY: contact.y,
     shadowRadius: dynamics.radius * worldProjection.xScale * worldProjection.cameraScale * contact.scale * 1.15,
@@ -433,11 +432,14 @@ function getMarbleOverlayState() {
 function buildMarbleFrameState(visual) {
   if (!visual) return null;
   const p = projectionBasis(state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale);
+  const cr = Math.cos(p.roll), sr = Math.sin(p.roll);
+  const right = [p.cos, 0, -p.sin], up = [p.sin * p.se, p.ce, p.cos * p.se];
   return { centerX: visual.screenX * dpr, centerY: visual.screenY * dpr, radius: visual.radiusDevice,
     depth: clampSceneDepth(visual.depth), worldCenter: visual.worldCenter,
     worldRadius: dynamics.radius, shadowOpacity: visual.shadowOpacity,
     slopeX: visual.slope.x, slopeZ: visual.slope.z, opacity: visual.opacity, orientation: state.orientation,
-    cameraRight: [p.cos, 0, -p.sin], cameraUp: [p.sin * p.se, p.ce, p.cos * p.se],
+    cameraRight: right.map((value, i) => value * cr + up[i] * sr),
+    cameraUp: up.map((value, i) => value * cr - right[i] * sr),
     cameraOut: [-p.sin * p.ce, p.se, -p.cos * p.ce] };
 }
 
@@ -446,6 +448,7 @@ function drawMarbleShadowOverlay(marbleVisual) {
   ctx.translate(marbleVisual.shadowX, marbleVisual.shadowY);
   const basis = projectionBasis(state.rotation, state.pitch,
     worldProjection.cameraScale, worldProjection.ySlopeScale);
+  ctx.rotate(basis.roll);
   ctx.scale(1, basis.se);
   ctx.globalAlpha = marbleVisual.shadowOpacity;
   const shadowGradient = ctx.createRadialGradient(
