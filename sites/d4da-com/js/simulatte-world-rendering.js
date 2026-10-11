@@ -680,45 +680,60 @@ function drawMarbleTrail() {
 
 
 
+const wormholeLightColors = ['#57eaff', '#8875ff', '#ee65ff', '#ff71bc',
+  '#ffae68', '#c4ff72', '#63ffe1', '#b3f6ff'];
+
 function drawWormholeLight() {
   const wormhole = state.wormhole, visual = wormhole?.visual;
   if (!visual || reducedMotion.matches) return;
   const t = wormhole.progress, strength = visual.envelope;
-  const radius = 12 + Math.min(width(), height()) * 0.35 * visual.scale;
-  const colors = ['#8eefff', '#bed6ff', '#ffc7e7', '#ffe6b4', '#b9ffe8', '#f1fbff'];
+  const radius = Math.min(width(), height()) * 0.68;
+  const spiral = visual.turn + visual.warpedTime * Math.PI * 2.4;
   ctx.save();
   ctx.translate(visual.x, visual.y);
-  ctx.rotate(visual.turn);
+  ctx.rotate(spiral);
   ctx.globalCompositeOperation = 'lighter';
-  ctx.lineWidth = 0.8;
-  for (let i = 0; i < 6; i += 1) {
-    const ring = radius * (1 + i * 0.11);
-    ctx.globalAlpha = strength * (0.12 - i * 0.012);
-    ctx.strokeStyle = colors[i];
+  // Fixed draw counts: no captured frames, extra buffers, or growing trails.
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 18; i += 1) {
+    const depth = (i / 18 + visual.warpedTime * 2) % 1;
+    const ring = 8 + radius * depth * depth;
+    const aspect = 0.62 + 0.18 * Math.sin(i * 0.55 + t * Math.PI * 2);
+    ctx.globalAlpha = strength * Math.sin(Math.PI * depth) ** 2 * (0.64 - depth * 0.2);
+    ctx.strokeStyle = wormholeLightColors[i % wormholeLightColors.length];
     ctx.beginPath();
-    ctx.ellipse(0, 0, ring, ring * (0.48 + i * 0.035), i * 0.24, 0, Math.PI * 2);
+    ctx.ellipse(Math.sin(i * 0.7 + t * 4) * ring * 0.08,
+      Math.cos(i * 0.6 - t * 3) * ring * 0.06,
+      ring, ring * aspect, i * 0.2, 0, Math.PI * 2);
     ctx.stroke();
   }
-  for (let i = 0; i < 30; i += 1) {
-    const angle = i / 30 * Math.PI * 2;
-    const outer = radius * (1.5 + (i % 5) * 0.14);
-    ctx.globalAlpha = strength * 0.16;
-    ctx.strokeStyle = colors[i % colors.length];
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
-    ctx.quadraticCurveTo(Math.cos(angle + 0.8) * radius,
-      Math.sin(angle + 0.8) * radius, Math.cos(angle + 1.4) * 5, Math.sin(angle + 1.4) * 5);
-    ctx.stroke();
+  for (let echo = 0; echo < 2; echo += 1) {
+    for (let i = 0; i < 32; i += 1) {
+      const angle = i / 32 * Math.PI * 2 - echo * 0.1;
+      const outer = radius * (0.9 + (i % 5) * 0.07);
+      const bend = 1.1 + 0.35 * Math.sin(t * Math.PI * 2);
+      ctx.globalAlpha = strength * (echo ? 0.24 : 0.55);
+      ctx.strokeStyle = wormholeLightColors[(i + echo * 3) % wormholeLightColors.length];
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+      ctx.bezierCurveTo(Math.cos(angle + bend * 0.4) * radius * 0.65,
+        Math.sin(angle + bend * 0.4) * radius * 0.65,
+        Math.cos(angle + bend) * radius * 0.18, Math.sin(angle + bend) * radius * 0.18,
+        Math.cos(angle + bend * 1.5) * 5, Math.sin(angle + bend * 1.5) * 5);
+      ctx.stroke();
+    }
   }
-  const flare = Math.exp(-Math.pow((t - 0.5) / 0.14, 2));
-  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 90);
-  glow.addColorStop(0, 'rgba(235,250,255,0.35)');
-  glow.addColorStop(0.18, 'rgba(150,225,255,0.15)');
-  glow.addColorStop(0.55, 'rgba(255,190,225,0.05)');
+  const flare = Math.exp(-Math.pow((t - 0.5) / 0.2, 2));
+  const glowRadius = Math.min(width(), height()) * 0.38;
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, glowRadius);
+  glow.addColorStop(0, 'rgba(235,250,255,0.42)');
+  glow.addColorStop(0.12, 'rgba(110,225,255,0.22)');
+  glow.addColorStop(0.4, 'rgba(155,100,255,0.12)');
+  glow.addColorStop(0.7, 'rgba(255,100,210,0.04)');
   glow.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.globalAlpha = flare;
   ctx.fillStyle = glow;
-  ctx.fillRect(-90, -90, 180, 180);
+  ctx.fillRect(-glowRadius, -glowRadius, glowRadius * 2, glowRadius * 2);
   ctx.restore();
 }
 

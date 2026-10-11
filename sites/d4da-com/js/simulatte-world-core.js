@@ -1883,7 +1883,7 @@ function startWormhole(anchor) {
   const openings = Object.values(anchors);
   const exit = openings[(openings.findIndex(item => item.id === anchor.id) + 1) % openings.length];
   state.wormhole = {
-    startedAt: performance.now(), durationMs: 2400, progress: 0,
+    startedAt: performance.now(), durationMs: 1200, progress: 0,
     exit: { ...exit.point, id: exit.id }, roll: state.cameraRoll,
     elevation: Math.asin(projectionBasis(state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale).se),
     anchor: { ...anchor.point }, released: false,
@@ -1935,7 +1935,11 @@ function updateWormhole(nowMs) {
   if (t >= 1 || reducedMotion.matches) { finishWormhole(); return; }
   // Approach first, then look down and descend. Reverse the camera travel
   // through the exit while keeping the half-turn earned at the throat.
-  const travel = t < 0.5 ? t * 2 : (1 - t) * 2;
+  const envelope = Math.sin(Math.PI * t) ** 2;
+  // Accelerate into the mouth, stretch the throat, then accelerate back out.
+  // The clock remains monotone and keeps the release at the exact midpoint.
+  const warpedTime = t + 0.12 * Math.sin(Math.PI * 2 * t) * envelope;
+  const travel = warpedTime < 0.5 ? warpedTime * 2 : (1 - warpedTime) * 2;
   const approach = smoothTerrainBlend(clamp01(travel / 0.55));
   const lookDown = smoothTerrainBlend(clamp01((travel - 0.25) / 0.55));
   const plunge = smoothTerrainBlend(clamp01((travel - 0.55) / 0.45));
@@ -1946,7 +1950,8 @@ function updateWormhole(nowMs) {
     elevation: lerp(wormhole.elevation, Math.PI / 2, lookDown),
     distance: lerp(lerp(48, 24, approach), 1.5, plunge),
   };
-  state.cameraRoll = wormhole.roll + Math.PI * smoothTerrainBlend(clamp01((t - 0.38) / 0.24));
+  state.cameraRoll = wormhole.roll + Math.PI * smoothTerrainBlend(clamp01((t - 0.38) / 0.24)) +
+    0.75 * Math.sin(Math.PI * 2 * t) * envelope;
   worldProjection.xOffset = lerp(wormhole.projection.xOffset, 0, approach);
   worldProjection.yOffset = lerp(wormhole.projection.yOffset, 0.5, approach);
   const target = toScreen(opening.x, opening.z, fieldHeightStatic(opening.x, opening.z));
@@ -1954,7 +1959,7 @@ function updateWormhole(nowMs) {
     x: target.x, y: target.y,
     scale: 1 - plunge,
     turn: state.cameraRoll,
-    envelope: Math.sin(Math.PI * t) ** 2,
+    envelope, warpedTime,
   };
 }
 

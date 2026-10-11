@@ -29,19 +29,19 @@ function scene(reduced = false) {
 }
 const point = c => c.projectScreenTerms(2, 3, 1, c.state.rotation, c.state.pitch, 1, 64);
 
-test('2400 ms camera passage exits inverted, and the next passage restores orientation', () => {
+test('1200 ms camera passage exits inverted, and the next passage restores orientation', () => {
   const c = scene();
   const initial = point(c), projection = { ...c.worldProjection };
   c.startWormhole(c.anchors.a);
-  assert.equal(c.state.wormhole.durationMs, 2400);
-  c.updateWormhole(100 + 480);
+  assert.equal(c.state.wormhole.durationMs, 1200);
+  c.updateWormhole(100 + 240);
   assert.ok(c.state.wormhole.camera.distance < 48);
   assert.ok(c.state.wormhole.camera.target.z < 0);
-  c.updateWormhole(100 + 960);
+  c.updateWormhole(100 + 480);
   assert.ok(Math.abs(c.state.wormhole.camera.elevation - Math.PI / 2) < 1e-10);
-  c.updateWormhole(100 + 2399);
+  c.updateWormhole(100 + 1199);
   assert.equal(c.state.phase, 'wormhole');
-  c.updateWormhole(100 + 2400);
+  c.updateWormhole(100 + 1200);
   assert.equal(c.state.phase, 'field');
   assert.ok(c.state.wormholeReadyAt <= c.performance.now());
   assert.equal(c.state.cameraRoll, Math.PI);
@@ -55,6 +55,7 @@ test('2400 ms camera passage exits inverted, and the next passage restores orien
   assert.ok(Math.abs(inverted.x + initial.x) < 1e-9);
   assert.ok(Math.abs(inverted.y + initial.y) < 1e-9);
   assert.equal(inverted.scale, initial.scale);
+  c.performance.now = () => 1300;
   c.startWormhole(c.anchors.b);
   c.updateWormhole(2500);
   assert.equal(c.state.cameraRoll, 0);
@@ -69,6 +70,38 @@ test('reduced motion still alternates orientation and exits without animation', 
   assert.equal(c.state.resetDrop, null);
   c.startWormhole(c.anchors.b);
   assert.equal(c.state.cameraRoll, 0);
+});
+
+test('time bending stays forward and bounded, then restores the exact camera', () => {
+  const c = scene();
+  const projection = { ...c.worldProjection }, rotation = c.state.rotation, pitch = c.state.pitch;
+  c.startWormhole(c.anchors.a);
+  let previousTime = -1;
+  for (let elapsed = 0; elapsed < 1200; elapsed += 20) {
+    c.updateWormhole(100 + elapsed);
+    const { camera, visual } = c.state.wormhole;
+    assert.ok(visual.warpedTime > previousTime && visual.warpedTime >= 0 && visual.warpedTime <= 1);
+    assert.ok(camera.distance >= 1.5 && camera.distance <= 48);
+    assert.ok([visual.x, visual.y, visual.turn, camera.elevation, c.state.cameraRoll].every(Number.isFinite));
+    previousTime = visual.warpedTime;
+  }
+  c.updateWormhole(1300);
+  assert.equal(c.state.wormhole, null);
+  assert.equal(c.state.rotation, rotation);
+  assert.equal(c.state.pitch, pitch);
+  assert.deepEqual({ ...c.worldProjection }, projection);
+});
+
+test('enabling reduced motion during a passage ends the effect immediately', () => {
+  const c = scene();
+  c.startWormhole(c.anchors.a);
+  c.updateWormhole(400);
+  c.reducedMotion.matches = true;
+  c.updateWormhole(401);
+  assert.equal(c.state.wormhole, null);
+  assert.equal(c.state.phase, 'field');
+  assert.equal(c.state.resetDrop, null);
+  assert.equal(c.state.cameraRoll, Math.PI);
 });
 
 
