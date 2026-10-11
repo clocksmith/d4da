@@ -301,7 +301,7 @@ function updateMeshFrame(nowMs) {
   const hasSurfaceMotion = !reducedMotion.matches &&
     Object.values(atmosphere?.motion || {}).some(amplitude => amplitude > 0);
   const motionKey = hasSurfaceMotion
-    ? [surfaceMotion.time, surfaceMotion.contactX, surfaceMotion.contactZ] : null;
+    ? surfaceMotion.time : null;
   const heightKey = JSON.stringify([motionKey, surfaceRipples, routeVisual.mesh, atmosphere, state.modeWeights, state.anchorSpreads,
     state.peakLevels, state.selectedAnchor, state.arrivalRouteId, drop ? [drop.seed, drop.entered, navigationDropBuildT(drop)] : null]);
   const count = meshRender.count;

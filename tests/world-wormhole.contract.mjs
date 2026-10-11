@@ -6,12 +6,14 @@ import vm from 'node:vm';
 const source = readFileSync(new URL('../sites/d4da-com/js/simulatte-world-core.js', import.meta.url), 'utf8');
 function scene(reduced = false) {
   const context = vm.createContext({
-    state: { rotation: 0.6, pitch: 0.04, cameraRoll: 0, wormhole: null },
+    state: { x: 0, z: 0, vx: 0, vz: 0, phase: 'field', rotation: 0.6, pitch: 0.04, cameraRoll: 0, wormhole: null },
     anchors: { a: { id: 'a', point: { x: 0, z: -7 } }, b: { id: 'b', point: { x: 6, z: 3 } } },
     worldProjection: { xScale: 210, yScale: 210, cameraScale: 1, ySlopeScale: 64, xOffset: 10, yOffset: 0.56 },
     navigationCaptureBlocked: new Set(),
     reducedMotion: { matches: reduced }, performance: { now: () => 100 },
     endRotation() {}, fieldHeightStatic: () => -5,
+    dynamics: { gravity: 9.81 }, energyGradient: () => ({ x: 0, z: 0 }),
+    addSurfaceRipple() {},
     width: () => 1200, height: () => 800,
     clamp: (v, lo, hi) => Math.min(hi, Math.max(lo, v)),
     clamp01: v => Math.min(1, Math.max(0, v)),
@@ -21,7 +23,8 @@ function scene(reduced = false) {
   vm.runInContext(
     source.slice(source.indexOf('function projectionBasis('), source.indexOf('function projectMarbleScreenTerms(')) +
     source.slice(source.indexOf('function toScreen('), source.indexOf('function toScreen(') + source.slice(source.indexOf('function toScreen(')).indexOf('\n}') + 2) +
-    source.slice(source.indexOf('function startWormhole('), source.indexOf('function stepResetDrop(')), context);
+    source.slice(source.indexOf('function startWormhole('), source.indexOf('function stepPhysics(')) +
+    source.slice(source.indexOf('function launchMarbleForTransition('), source.indexOf('function setAtmosphere(')), context);
   return context;
 }
 const point = c => c.projectScreenTerms(2, 3, 1, c.state.rotation, c.state.pitch, 1, 64);
@@ -63,4 +66,33 @@ test('reduced motion still alternates orientation and exits without animation', 
   assert.equal(c.state.resetDrop, null);
   c.startWormhole(c.anchors.b);
   assert.equal(c.state.cameraRoll, 0);
+});
+
+
+test('transition launch follows gravity, lands and retains rolling momentum', () => {
+  const c = scene();
+  c.launchMarbleForTransition();
+  const { height, velocity } = c.state.resetDrop;
+  assert.ok(velocity > 0);
+  const vx = c.state.vx, vz = c.state.vz;
+  assert.ok(Math.hypot(vx, vz) > 0);
+  c.stepResetDrop(0.25);
+  assert.ok(Math.abs(c.state.resetDrop.height - (height + velocity * 0.25 - 0.5 * 9.81 * 0.25 ** 2)) < 1e-10);
+  assert.equal(c.state.x, vx * 0.25);
+  assert.equal(c.state.z, vz * 0.25);
+  for (let i = 0; i < 600 && c.state.resetDrop; i++) c.stepResetDrop(1 / 120);
+  assert.equal(c.state.resetDrop, null);
+  assert.equal(c.state.vx, vx);
+  assert.equal(c.state.vz, vz);
+});
+
+test('transition launch respects pause and reduced motion', () => {
+  for (const reduced of [false, true]) {
+    const c = scene(reduced);
+    c.state.paused = !reduced;
+    c.launchMarbleForTransition();
+    assert.equal(c.state.resetDrop, undefined);
+    assert.equal(c.state.vx, 0);
+    assert.equal(c.state.vz, 0);
+  }
 });

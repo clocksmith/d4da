@@ -678,7 +678,6 @@ function updateAtmosphereVisual(nowMs) {
   }
   const raw = clamp01((nowMs - atmosphereRuntime.transitionStartMs) / atmosphereRuntime.transitionMs);
   const eased = easeInOutCubic(raw);
-  updateTerrainTransition(eased);
   if (raw >= 1) {
     atmosphereRuntime.fromIndex = atmosphereRuntime.toIndex;
     atmosphereRuntime.visual = to;
@@ -716,107 +715,46 @@ function getAtmosphereVisual() {
   return atmosphereRuntime.visual || updateAtmosphereVisual(performance.now());
 }
 
-// Fixed world-space samples preserve the actual surface near the marble.
-// Retain each local result after a morph; releasing it would cause a jump.
-const terrainShapeKeys = [
-  'baseRelief', 'rails', 'replication', 'strata', 'shafts', 'pulse',
-  'flowFreq', 'ringFreq', 'railFreq', 'layerFreq', 'pulseSpeed',
-];
-const terrainReliefKeys = [
-  'ravines', 'terraces', 'road', 'craters', 'dunes', 'saddles', 'crystals',
-];
-const terrainTransition = {
-  step: 1,
-  count: Math.ceil(mesh.horizonHalfRange * 2) + 1,
-  values: null,
-  target: null,
-  progress: null,
-  contactRadius: 2.5,
-  blendRadius: 5,
-};
-
-function packTerrainAtmosphere(atmosphere) {
-  return [
-    ...terrainShapeKeys.map(key => atmosphere[key]),
-    ...terrainReliefKeys.map(key => atmosphere.relief[key]),
-  ];
-}
-
-function beginTerrainTransition(from, to) {
-  const grid = terrainTransition;
-  const source = packTerrainAtmosphere(from);
-  const nodes = grid.count * grid.count;
-  if (!grid.values) {
-    grid.values = new Float64Array(nodes * source.length);
-    for (let node = 0; node < nodes; node += 1) {
-      grid.values.set(source, node * source.length);
-    }
-    grid.progress = new Float64Array(nodes);
-  }
-  grid.target = packTerrainAtmosphere(to);
-  grid.progress.fill(0);
-}
-
 function smoothTerrainBlend(t) {
   return t * t * t * (t * (t * 6 - 15) + 10);
 }
 
-function updateTerrainTransition(eased) {
-  const grid = terrainTransition;
-  if (!grid.values || !grid.target) return;
-  const stride = grid.target.length;
-  for (let row = 0; row < grid.count; row += 1) {
-    const z = row * grid.step - mesh.horizonHalfRange;
-    for (let column = 0; column < grid.count; column += 1) {
-      const x = column * grid.step - mesh.horizonHalfRange;
-      const distance = Math.hypot(x - state.x, z - state.z);
-      const spatialBlend = smoothTerrainBlend(clamp01(
-        (distance - grid.contactRadius) / (grid.blendRadius - grid.contactRadius)));
-      const node = row * grid.count + column;
-      const previous = grid.progress[node];
-      const next = Math.max(previous, eased * spatialBlend);
-      if (next <= previous) continue;
-      const fraction = (next - previous) / (1 - previous);
-      for (let key = 0; key < stride; key += 1) {
-        const offset = node * stride + key;
-        grid.values[offset] = lerp(grid.values[offset], grid.target[key], fraction);
-      }
-      grid.progress[node] = next;
-    }
+function launchMarbleForTransition() {
+  if (state.paused || state.wormhole || state.phase !== 'field' || reducedMotion.matches) return;
+  const startHeight = state.resetDrop?.height ?? fieldHeightStatic(state.x, state.z);
+  const rise = 5;
+  const velocity = Math.sqrt(2 * dynamics.gravity * rise);
+  const apexTime = velocity / dynamics.gravity;
+  const p = projectionBasis(state.rotation, state.pitch, worldProjection.cameraScale, worldProjection.ySlopeScale);
+  // Aim the ballistic arc toward the upper center in the current camera,
+  // including its persistent upside-down orientation after a wormhole.
+  const sx = -worldProjection.xOffset / p.unit;
+  const sy = (0.18 - worldProjection.yOffset) * height() / p.unit;
+  const cr = Math.cos(p.roll), sr = Math.sin(p.roll);
+  const u = sx * cr + sy * sr, v = -sx * sr + sy * cr;
+  const apexHeight = startHeight + rise;
+  const denominator = 48 * p.se + v * p.ce;
+  let targetX = state.x, targetZ = state.z;
+  if (Math.abs(denominator) > 0.5) {
+    const depth = (-48 * apexHeight * p.ce - v * (p.distance - apexHeight * p.se)) / denominator;
+    const side = u * (p.distance + depth * p.ce - apexHeight * p.se) / 48;
+    targetX = side * p.cos + depth * p.sin;
+    targetZ = -side * p.sin + depth * p.cos;
   }
-}
-
-function terrainAtmosphereAt(x, z) {
-  const atmosphere = getAtmosphereVisual();
-  const grid = terrainTransition;
-  if (!grid.values || !atmosphere) return atmosphere;
-  const gx = clamp((x + mesh.horizonHalfRange) / grid.step, 0, grid.count - 1);
-  const gz = clamp((z + mesh.horizonHalfRange) / grid.step, 0, grid.count - 1);
-  const column = Math.min(Math.floor(gx), grid.count - 2);
-  const row = Math.min(Math.floor(gz), grid.count - 2);
-  // Continuous height, slope, and curvature across lattice cell boundaries.
-  const tx = smoothTerrainBlend(gx - column), tz = smoothTerrainBlend(gz - row);
-  const stride = terrainShapeKeys.length + terrainReliefKeys.length;
-  const a = (row * grid.count + column) * stride;
-  const b = a + stride, c = a + grid.count * stride, d = c + stride;
-  const sample = key => lerp(
-    lerp(grid.values[a + key], grid.values[b + key], tx),
-    lerp(grid.values[c + key], grid.values[d + key], tx), tz);
-  const result = { ...atmosphere, relief: {} };
-  for (let key = 0; key < terrainShapeKeys.length; key += 1) {
-    result[terrainShapeKeys[key]] = sample(key);
-  }
-  for (let key = 0; key < terrainReliefKeys.length; key += 1) {
-    result.relief[terrainReliefKeys[key]] = sample(terrainShapeKeys.length + key);
-  }
-  return result;
+  const dx = targetX - state.x, dz = targetZ - state.z;
+  const distance = Math.hypot(dx, dz);
+  const travel = Math.min(1, 5 / Math.max(distance, 0.001));
+  state.vx = dx * travel / apexTime;
+  state.vz = dz * travel / apexTime;
+  state.resetDrop = { height: startHeight, velocity, bounces: 0 };
+  state.marbleTrail = [];
 }
 
 function setAtmosphere(index, durationMs = routeConfig.atmosphereTiming.transitionMs) {
   const target = getAtmospherePreset(index);
   if (!target) return;
   atmosphereRuntime.fromVisual = getAtmosphereVisual();
-  beginTerrainTransition(atmosphereRuntime.fromVisual, target);
+  if (index !== atmosphereRuntime.toIndex) launchMarbleForTransition();
   atmosphereRuntime.fromIndex = atmosphereRuntime.toIndex;
   atmosphereRuntime.toIndex = index;
   atmosphereRuntime.transitionMs = clamp(durationMs,
@@ -1340,7 +1278,7 @@ function fieldBaseHeightStatic(x, z, centralMultiplier) {
 }
 
 // One bounded animation clock for both the contact field and rendered mesh.
-const surfaceMotion = { time: 0, contactX: 0, contactZ: 0 };
+const surfaceMotion = { time: 0 };
 const surfaceRipples = [];
 
 function addSurfaceRipple(x, z) {
@@ -1371,17 +1309,14 @@ function updateSurfaceMotion(dt) {
   if (!state.paused && !reducedMotion.matches) {
     surfaceMotion.time += dt * (document.body.dataset.route === 'about' ? 0.2 : 1);
   }
-  surfaceMotion.contactX = state.x;
-  surfaceMotion.contactZ = state.z;
 }
 
 function sampleSurfaceMotion(x, z, atmosphere) {
   const motion = atmosphere?.motion;
   if (!motion || reducedMotion.matches ||
       !(motion.swell || motion.snake || motion.ripple || motion.quake)) return 0;
-  // Keep the contact neighborhood and hole mouths calm, with a smooth taper.
-  let envelope = smoothTerrainBlend(clamp01(
-    (Math.hypot(x - surfaceMotion.contactX, z - surfaceMotion.contactZ) - 1.5) / 2.5));
+  // Hole mouths stay stable; the surface beneath the marble moves normally.
+  let envelope = 1;
   for (const anchor of Object.values(anchorPoints)) {
     envelope *= smoothTerrainBlend(clamp01(
       (Math.hypot(x - anchor.x, z - anchor.z) - 0.8) / 1.6));
@@ -1486,7 +1421,7 @@ function energyField(
     ? baseHeight
     : fieldBaseHeightStatic(x, z, resolvedCentralMultiplier);
   // The current atmosphere drives the same height function for rendering and physics.
-  const channelAmps = terrainAtmosphereAt(x, z) || routeMesh;
+  const channelAmps = getAtmosphereVisual() || routeMesh;
   const channels = routeFieldChannels(x, z, 0, channelAmps);
   h = h * (channelAmps.baseRelief ?? 1) + sampleAtmosphereRelief(x, z, channelAmps.relief);
   h += sampleSurfaceMotion(x, z, channelAmps);
@@ -2011,16 +1946,27 @@ function updateWormhole(nowMs) {
 function stepResetDrop(dt) {
   const drop = state.resetDrop;
   if (!drop) return;
-  const surface = fieldHeightStatic(state.x, state.z);
+  state.x += state.vx * dt;
+  state.z += state.vz * dt;
+  drop.height += drop.velocity * dt - 0.5 * dynamics.gravity * dt * dt;
   drop.velocity -= dynamics.gravity * dt;
-  drop.height += drop.velocity * dt;
+  const surface = fieldHeightStatic(state.x, state.z);
   if (drop.height > surface && !reducedMotion.matches) return;
   drop.height = surface;
-  if (!reducedMotion.matches && drop.bounces === 0 && drop.velocity < -0.5) {
-    drop.velocity = -drop.velocity * 0.24;
+  const slope = energyGradient(state.x, state.z);
+  const normalSpeed = drop.velocity - slope.x * state.vx - slope.z * state.vz;
+  const normalSquared = 1 + slope.x * slope.x + slope.z * slope.z;
+  if (!reducedMotion.matches && drop.bounces === 0 && normalSpeed < -0.5) {
+    const impulse = 1.24 * normalSpeed / normalSquared;
+    state.vx += slope.x * impulse;
+    state.vz += slope.z * impulse;
+    drop.velocity -= impulse;
     drop.bounces += 1;
     addSurfaceRipple(state.x, state.z);
   } else {
+    // Keep the tangential landing velocity when rolling resumes.
+    state.vx += slope.x * normalSpeed / normalSquared;
+    state.vz += slope.z * normalSpeed / normalSquared;
     state.resetDrop = null;
   }
 }
