@@ -219,11 +219,13 @@ function initMeshFrameData() {
   meshRender.glowCenter = new Float32Array(2);
 
   for (let ix = 0; ix < meshRender.count; ix += 1) {
-    const x = mesh.horizonHalfRange * Math.sinh((2 * ix / (meshRender.count - 1) - 1) * 2.1) / Math.sinh(2.1);
+    // Equal world-space steps keep the ground cells square at every viewport
+    // aspect ratio. Perspective and terrain relief still deform their projection.
+    const x = meshRender.min + ix * meshRender.step;
     for (let iz = 0; iz < meshRender.count; iz += 1) {
       const vertexIndex = ix * meshRender.count + iz;
       const worldIndex = vertexIndex * 2;
-      const z = mesh.horizonHalfRange * Math.sinh((2 * iz / (meshRender.count - 1) - 1) * 2.1) / Math.sinh(2.1);
+      const z = meshRender.min + iz * meshRender.step;
       const centralMultiplier = terrainCentralMultiplierAt(x, z);
       meshRender.worldPositions[worldIndex] = x;
       meshRender.worldPositions[worldIndex + 1] = z;
@@ -346,16 +348,19 @@ function updateMeshFrame(nowMs) {
     meshRender.vertices[offset + 2] = clampSceneDepth(terms.depth);
   }
   const theme = routeVisual.theme;
+  const paletteStrength = atmosphere?.paletteStrength || 0;
+  const lineTint = theme.line.map(value => lerp(0.12, value, paletteStrength));
   const focus = state.selectedAnchor ? anchorPoints[state.selectedAnchor] : state.hoverAnchor ? anchorPoints[state.hoverAnchor] : null;
   meshRender.glowCenter[0] = focus?.x || 0; meshRender.glowCenter[1] = focus?.z || 0;
   return { clearColor: theme.baseDark.map(value => value * 0.3), mesh: {
     vertexData: meshRender.vertices, heightMin: -9, heightMax: 2,
-    tint: atmosphere ? atmosphere.tint : theme.accent, lineTint: theme.line,
+    tint: atmosphere ? atmosphere.tint : theme.accent, lineTint,
     tintStrength: atmosphere ? atmosphere.tintStrength : routeVisual.mesh.tintStrength,
-    paletteStrength: atmosphere?.paletteStrength || 0, paletteCount: buildPalette(atmosphere), paletteColors: meshRender.paletteColors,
+    paletteStrength, paletteCount: buildPalette(atmosphere), paletteColors: meshRender.paletteColors,
     roadBlend: atmosphere?.relief?.road || 0,
     glowCenter: meshRender.glowCenter, glowStrength: focus ? 0.5 : 0,
-    tileAlpha: renderSettings.tileAlpha, lineAlpha: renderSettings.lineAlpha * renderSettings.tileAlpha,
+    tileAlpha: renderSettings.tileAlpha,
+    lineAlpha: lerp(0.44, renderSettings.lineAlpha, paletteStrength) * renderSettings.tileAlpha,
     timeSec: nowMs * 0.001,
   } };
 }

@@ -56,7 +56,11 @@ function createTerrainMaterial(u, palette) {
     const depth = clamp(height.sub(u.heightMin).div(max(u.heightMax.sub(u.heightMin), 0.0001)), 0, 1);
     const slope = clamp(slopeValue.mul(0.65), 0, 1);
     const illumination = clamp(dot(normalize(surfaceNormal), normalize(vec3(-0.45, 0.82, -0.35))), 0, 1);
-    const tone = mix(0.12, 0.78, smoothstep(0, 1, depth)).mul(illumination.mul(0.7).add(0.3));
+    // Plain uses a lighter gray surface behind its dark grid. Preserve the
+    // colored atmospheres' lighting and blend continuously when switching.
+    const darkTone = mix(0.2, 0.12, u.paletteStrength);
+    const lightTone = mix(0.92, 0.78, u.paletteStrength);
+    const tone = mix(darkTone, lightTone, smoothstep(0, 1, depth)).mul(illumination.mul(0.7).add(0.3));
     const tinted = mix(vec3(tone), u.tint.mul(tone), u.tintStrength).toVar();
     const paletteMask = u.paletteStrength.mul(mix(0.72, 1, depth)).mul(float(1).sub(slope.mul(0.12)));
     If(u.paletteCount.greaterThan(0.5).and(paletteMask.greaterThan(0.001)), () => {
