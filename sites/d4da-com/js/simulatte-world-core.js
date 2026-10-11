@@ -189,7 +189,7 @@ const mesh = {
   settleDist: 0.12,
   settleSpeed: 0.05,
   baseModeBoost: 1,
-  lines: 112,
+  lines: 80,
   horizonHalfRange: 28,
   horizonFade: 4.5,
   clipMode: true,

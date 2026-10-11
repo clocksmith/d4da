@@ -789,8 +789,7 @@
 
     var textFrame = null;
     var plainText = '';
-    var TRANSITION_MS = config.atmosphereTiming.transitionMs;
-    var CYCLE_MS = config.atmosphereTiming.cycleMs;
+    var SETTLED_MS = config.atmosphereTiming.settledMs;
 
     // Neutral is already displayed. Visit each preset in its declared order.
     var atmosphereIndex = 0;
@@ -855,7 +854,7 @@
 
     function cycle() {
       if (state.currentRouteId === 'about' || global.SimulatteWorldRuntime?.isWormholeActive?.()) {
-        global.setTimeout(cycle, CYCLE_MS);
+        global.setTimeout(cycle, SETTLED_MS);
         return;
       }
       var idx = nextIndex();
@@ -866,11 +865,11 @@
         global.SimulatteWorldRuntime.setAtmosphere(idx, durationMs);
       }
       transitionText(atmos[idx].tagline, durationMs);
-      // Schedule the world independently of character count or typing callbacks.
-      global.setTimeout(cycle, CYCLE_MS);
+      // Every random-duration transition is followed by the same settled period.
+      global.setTimeout(cycle, durationMs + SETTLED_MS);
     }
 
-    global.setTimeout(cycle, CYCLE_MS - TRANSITION_MS);
+    global.setTimeout(cycle, SETTLED_MS);
   }
 
   // Watch the arrival-detail card for visibility transitions; if a FLIP
