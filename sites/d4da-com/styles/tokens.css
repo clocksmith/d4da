@@ -13,6 +13,9 @@
   --site-control-hover: rgba(243, 244, 248, 0.09);
   --site-veil: rgba(10, 13, 20, 0.82);
   --site-veil-blur: 18px;
+  --site-shimmer-mask: linear-gradient(135deg, #000, transparent 85%);
+  --site-mobile-veil-mask: linear-gradient(155deg, #000 0%, #000 42%,
+    rgba(0, 0, 0, 0.82) 70%, rgba(0, 0, 0, 0.35) 100%);
   --site-veil-mask: linear-gradient(135deg,
     #000 0%, #000 22%, rgba(0, 0, 0, 0.88) 44%,
     rgba(0, 0, 0, 0.55) 66%, rgba(0, 0, 0, 0.18) 84%, transparent 100%);

@@ -381,14 +381,13 @@ html[data-route-transition="section"]::view-transition-group(*) {
 
 .panel.hero > .card-shimmer {
   opacity: 0.06;
-  -webkit-mask-image: linear-gradient(135deg, #000, transparent 85%);
-  mask-image: linear-gradient(135deg, #000, transparent 85%);
+  -webkit-mask-image: var(--site-shimmer-mask);
+  mask-image: var(--site-shimmer-mask);
 }
 
 @media (max-width: 800px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
   :root {
-    --site-veil-mask: linear-gradient(155deg, #000 0%, #000 42%,
-      rgba(0, 0, 0, 0.82) 70%, rgba(0, 0, 0, 0.35) 100%);
+    --site-veil-mask: var(--site-mobile-veil-mask);
   }
 }
