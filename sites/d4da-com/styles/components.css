@@ -462,6 +462,73 @@ body::before {
   outline-offset: 3px;
 }
 
+.contact-links > .about-pill {
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  justify-self: start;
+  overflow: hidden;
+  transition: width 320ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.about-pill-label {
+  display: flex;
+  flex: 1 0 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+}
+
+.about-pill-avatars {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: width 320ms ease, opacity 180ms ease;
+}
+
+.about-pill-avatars img {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  object-fit: cover;
+  transform: translateX(6px) scale(0.92);
+  transition: transform 320ms ease;
+}
+
+.about-pill:focus-visible .about-pill-avatars {
+  width: 50%;
+  opacity: 1;
+}
+.about-pill:focus-visible .about-pill-avatars img { transform: none; }
+
+@media (min-width: 801px) {
+  .contact-links > .about-pill:focus-visible {
+    width: calc(200% + var(--space-2));
+  }
+}
+
+@media (min-width: 801px) and (hover: hover) {
+  .contact-links > .about-pill:hover {
+    width: calc(200% + var(--space-2));
+  }
+  .about-pill:hover .about-pill-avatars { width: 50%; opacity: 1; }
+  .about-pill:hover .about-pill-avatars img { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-links > .about-pill,
+  .about-pill-avatars,
+  .about-pill-avatars img { transition: none; }
+}
+
 .contact-pill-copy {
   display: inline-block;
   max-width: 0;
