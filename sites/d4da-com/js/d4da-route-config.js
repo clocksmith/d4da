@@ -451,10 +451,10 @@
       rgb(0.02, 0.12, 0.22), rgb(0.02, 0.58, 0.45), rgb(0.08, 1, 0.62),
       rgb(0.84, 1, 0.12), rgb(0.76, 1, 0.88), rgb(0.02, 0.36, 0.5),
     ], { ravines: 1 }, { snake: 1, quake: 0.1 }),
-    atmospherePreset('Terraces', 'Deploy 4 Deterministic Architectures', rgb(1, 0.4, 0.08), [
-      rgb(0.13, 0.06, 0.38), rgb(0.63, 0.08, 0.28), rgb(1, 0.24, 0.04),
-      rgb(1, 0.68, 0.08), rgb(1, 0.94, 0.67), rgb(0.21, 0.12, 0.62),
-    ], { terraces: 1 }, { quake: 0.42 }),
+    atmospherePreset('Terraces', 'Deploy 4 Deterministic Architectures', rgb(0.88, 0.72, 0.49), [
+      rgb(0.10, 0.13, 0.16), rgb(0.25, 0.32, 0.35), rgb(0.18, 0.50, 0.47),
+      rgb(0.73, 0.39, 0.22), rgb(0.88, 0.72, 0.49), rgb(0.98, 0.94, 0.84),
+    ], { terraces: 1 }, {}),
     atmospherePreset('Rainbow Road', 'Descent 4 Dimensional Arrivals', rgb(1, 0.28, 0.6), [
       rgb(1, 0.03, 0.16), rgb(1, 0.4, 0.02), rgb(1, 0.94, 0.04),
       rgb(0.03, 1, 0.28), rgb(0.02, 0.65, 1), rgb(0.76, 0.06, 1),

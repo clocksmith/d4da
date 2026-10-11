@@ -1350,6 +1350,15 @@ function sampleSurfaceMotion(x, z, atmosphere) {
   return displacement * envelope;
 }
 
+// Staggered rectangular mesas: center, half-widths, and height multiplier.
+// Keep the layout outside the sampler; rendering and marble contact share it.
+const terraceMesas = [
+  [-7, -4, 5.6, 3.8, 0.8],
+  [3, 5, 4.8, 5.6, 1],
+  [9, -7, 3.7, 4.8, 0.85],
+  [-8, 9, 4.9, 3.6, 0.7],
+];
+
 function sampleAtmosphereRelief(x, z, relief) {
   if (!relief) return 0;
   let height = 0;
@@ -1370,10 +1379,16 @@ function sampleAtmosphereRelief(x, z, relief) {
     height += relief.ravines * (1.8 - 5.4 * (1 - Math.exp(-channels)));
   }
   if (relief.terraces) {
-    const meander = z - 2.8 * Math.sin(x * 0.24);
-    const level = 2.2 * Math.sin(meander * 0.35) + 0.65 * Math.cos(x * 0.3);
-    height += relief.terraces * 1.15 * (Math.tanh((level + 1.35) * 3.2) +
-      Math.tanh(level * 3.2) + Math.tanh((level - 1.35) * 3.2));
+    let terraces = -1.6;
+    for (const [cx, cz, halfX, halfZ, scale] of terraceMesas) {
+      const edge = Math.max(Math.abs(x - cx) - halfX, Math.abs(z - cz) - halfZ);
+      // Smooth risers connect three level shelves without discontinuous contact.
+      const lower = smoothTerrainBlend(clamp01((0.55 - edge) / 1.1));
+      const middle = smoothTerrainBlend(clamp01((-0.85 - edge) / 1.1));
+      const upper = smoothTerrainBlend(clamp01((-2.25 - edge) / 1.1));
+      terraces = Math.max(terraces, -1.6 + scale * (1.7 * lower + 1.3 * middle + 1.2 * upper));
+    }
+    height += relief.terraces * terraces;
   }
   if (relief.craters) {
     // Broad floors and raised annular rims, rather than concentric sine waves.
