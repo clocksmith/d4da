@@ -61,8 +61,8 @@ const routeConfig = window.D4DARouteConfig || {
   getRouteIdFromPath: () => 'home',
 };
 
-const isMobilePortraitViewport =
-  window.matchMedia('(pointer: coarse)').matches && window.innerHeight > window.innerWidth;
+const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+const isMobilePortraitViewport = isTouchDevice && window.innerHeight > window.innerWidth;
 const defaultPitch = (isMobilePortraitViewport ? 3 : 2) * (Math.PI / 180);
 const defaultCameraScale = isMobilePortraitViewport ? 0.12 : 0.16;
 
@@ -189,7 +189,7 @@ const mesh = {
   settleDist: 0.12,
   settleSpeed: 0.05,
   baseModeBoost: 1,
-  lines: 80,
+  lines: isTouchDevice ? 56 : 80,
   horizonHalfRange: 28,
   horizonFade: 4.5,
   clipMode: true,
