@@ -9,6 +9,8 @@ const { Fn, If, Discard, attribute, varying, uniform, texture, float, vec2, vec3
 // The existing camera projects the scene once; Three maps depth to each API.
 const MESH_VERTEX_STRIDE = 11;
 const PALETTE_SIZE = 64;
+const TILE_PALETTE_SIZE = 8;
+const TILE_PALETTE_OFFSET = PALETTE_SIZE - TILE_PALETTE_SIZE;
 const LABELS = Object.freeze({ auto: 'Auto', webgpu: 'WebGPU', webgl: 'WebGL2', fallback: 'Canvas2D' });
 
 function configureMaterial(material, position, fragment, depthWrite) {
@@ -63,7 +65,7 @@ function createTerrainMaterial(u, palette) {
     const tone = mix(darkTone, lightTone, smoothstep(0, 1, depth)).mul(illumination.mul(0.7).add(0.3));
     const tinted = mix(vec3(tone), u.tint.mul(tone), u.tintStrength).toVar();
     const paletteMask = u.paletteStrength.mul(mix(0.72, 1, depth)).mul(float(1).sub(slope.mul(0.12)));
-    If(u.paletteCount.greaterThan(0.5).and(paletteMask.greaterThan(0.001)), () => {
+    If(u.tileColorBlend.lessThan(1).and(u.paletteCount.greaterThan(0.5)).and(paletteMask.greaterThan(0.001)), () => {
       const waveA = sin(field.x.mul(0.34).add(field.y.mul(0.21)).add(u.time.mul(0.46))).mul(0.5).add(0.5);
       const waveB = sin(field.x.mul(0.18).sub(field.y.mul(0.31)).sub(u.time.mul(0.37)).add(1.7)).mul(0.5).add(0.5);
       const flowingPhase = fract(waveA.mul(0.6).add(waveB.mul(0.4)));
@@ -87,6 +89,15 @@ function createTerrainMaterial(u, palette) {
       const roadMask = exp(pow(abs(roadOffset), 4).negate());
       const roadLift = u.roadBlend.mul(roadMask).mul(roadSweep.mul(0.3).add(0.16));
       tinted.assign(mix(tinted, color.mul(colorLight.add(roadLift)), paletteMask));
+    });
+    If(u.tileColorBlend.greaterThan(0.001), () => {
+      // One color per square mesh cell, including its two triangles. The row
+      // shift of three makes all eight edge/corner neighbors different mod 8.
+      const cell = floor(field.sub(u.gridOrigin).div(u.gridStep));
+      const tileIndex = cell.x.add(cell.y.mul(3)).mod(TILE_PALETTE_SIZE);
+      const tileU = tileIndex.add(TILE_PALETTE_OFFSET + 0.5).div(PALETTE_SIZE);
+      const tileColor = texture(palette, vec2(tileU, 0.5)).level(0).rgb;
+      tinted.assign(mix(tinted, tileColor.mul(illumination.mul(0.6).add(0.42)), u.tileColorBlend));
     });
     const delta = field.sub(u.glowCenter);
     const glow = exp(dot(delta, delta).div(-8)).mul(u.glowStrength)
@@ -224,6 +235,7 @@ class ThreeSceneRenderer {
     this.uniforms = {
       heightMin: uniform(0), heightMax: uniform(1), tileAlpha: uniform(1), lineAlpha: uniform(1),
       tintStrength: uniform(0), paletteStrength: uniform(0), paletteCount: uniform(0), roadBlend: uniform(0),
+      tileColorBlend: uniform(0), gridOrigin: uniform(0), gridStep: uniform(1),
       glowStrength: uniform(0), time: uniform(0), tint: uniform(new THREE.Vector3()),
       lineTint: uniform(new THREE.Vector3()), glowCenter: uniform(new THREE.Vector2()),
       marbleCenter: uniform(new THREE.Vector3()), marbleRadius: uniform(0.48),
@@ -305,7 +317,7 @@ class ThreeSceneRenderer {
     const mesh = frame.mesh;
     this.vertices.array.set(mesh.vertexData);
     this.vertices.needsUpdate = true;
-    for (const key of ['heightMin', 'heightMax', 'tileAlpha', 'lineAlpha', 'tintStrength', 'paletteStrength', 'glowStrength', 'roadBlend']) {
+    for (const key of ['heightMin', 'heightMax', 'tileAlpha', 'lineAlpha', 'tintStrength', 'paletteStrength', 'glowStrength', 'roadBlend', 'tileColorBlend', 'gridOrigin', 'gridStep']) {
       this.uniforms[key].value = mesh[key];
     }
     this.uniforms.paletteCount.value = Math.min(PALETTE_SIZE, Math.max(0, mesh.paletteCount));
@@ -406,6 +418,7 @@ window.SimulatteWorldRendererFactory = Object.freeze({
   createSceneRenderer,
   meshVertexStride: MESH_VERTEX_STRIDE,
   paletteSize: PALETTE_SIZE,
+  tilePaletteOffset: TILE_PALETTE_OFFSET,
   backendLabel: (mode) => LABELS[mode] || mode,
   modeAvailable: (mode, caps) => !caps || mode === 'auto' || mode === 'fallback' ||
     (mode === 'webgl' ? Boolean(caps.webgl2) : Boolean(caps.webgpuDevice && caps.webgpuContext)),

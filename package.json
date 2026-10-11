@@ -5,6 +5,7 @@
   "scripts": {
     "test": "vitest run",
     "test:design": "node --test tests/design-system.contract.mjs",
+    "test:world:rainbow": "node tests/world-rainbow.smoke.mjs",
     "test:watch": "vitest",
     "dev": "vite",
     "build": "node scripts/build-rooms.mjs",

@@ -692,6 +692,7 @@ function updateAtmosphereVisual(nowMs) {
     tintStrength: lerp(from.tintStrength, to.tintStrength, eased),
     palette: blendedPalette,
     paletteStrength: lerp(from.paletteStrength || 0, to.paletteStrength || 0, eased),
+    tileColorBlend: lerp(from.tileColorBlend, to.tileColorBlend, eased),
     baseRelief: lerp(from.baseRelief, to.baseRelief, eased),
     relief: Object.fromEntries(Object.keys(from.relief).map(key =>
       [key, lerp(from.relief[key], to.relief[key], eased)])),

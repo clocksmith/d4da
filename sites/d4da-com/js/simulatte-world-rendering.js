@@ -279,10 +279,12 @@ function buildPalette(atmosphereVisual) {
   const palette = atmosphereVisual && atmosphereVisual.palette ? atmosphereVisual.palette : [];
   for (let index = 0; index < paletteSize; index += 1) {
     const offset = index * 4;
-    if (index < palette.length) {
-      meshRender.paletteColors[offset] = palette[index][0];
-      meshRender.paletteColors[offset + 1] = palette[index][1];
-      meshRender.paletteColors[offset + 2] = palette[index][2];
+    const color = index < palette.length ? palette[index] :
+      routeConfig.rainbowTilePalette?.[index - rendererContract.tilePaletteOffset];
+    if (color) {
+      meshRender.paletteColors[offset] = color[0];
+      meshRender.paletteColors[offset + 1] = color[1];
+      meshRender.paletteColors[offset + 2] = color[2];
       meshRender.paletteColors[offset + 3] = 1;
     } else {
       meshRender.paletteColors[offset] = 0;
@@ -358,6 +360,8 @@ function updateMeshFrame(nowMs) {
     tintStrength: atmosphere ? atmosphere.tintStrength : routeVisual.mesh.tintStrength,
     paletteStrength, paletteCount: buildPalette(atmosphere), paletteColors: meshRender.paletteColors,
     roadBlend: atmosphere?.relief?.road || 0,
+    tileColorBlend: atmosphere?.tileColorBlend || 0,
+    gridOrigin: meshRender.min, gridStep: meshRender.step,
     glowCenter: meshRender.glowCenter, glowStrength: focus ? 0.5 : 0,
     tileAlpha: renderSettings.tileAlpha,
     lineAlpha: lerp(0.44, renderSettings.lineAlpha, paletteStrength) * renderSettings.tileAlpha,

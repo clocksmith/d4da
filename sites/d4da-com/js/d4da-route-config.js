@@ -412,6 +412,10 @@
   }
 
   const ATMOSPHERE_PALETTE_SIZE = 6;
+  const RAINBOW_TILE_PALETTE = Object.freeze([
+    rgb(1, 0.08, 0.22), rgb(1, 0.52, 0.08), rgb(1, 0.92, 0.16), rgb(0.45, 0.9, 0.14),
+    rgb(0.06, 0.86, 0.83), rgb(0.08, 0.4, 1), rgb(0.42, 0.16, 0.94), rgb(0.91, 0.12, 0.76),
+  ]);
   const RELIEF_ZERO = Object.freeze({
     ravines: 0, terraces: 0, road: 0, craters: 0, dunes: 0, saddles: 0, crystals: 0,
   });
@@ -423,6 +427,7 @@
       tintStrength: 0.12,
       palette: Object.freeze([rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94)]),
       paletteStrength: 0.0,
+      tileColorBlend: 0,
       rails: 0.0, replication: 0.0, strata: 0.0, shafts: 0.0, pulse: 0.18,
       flowFreq: 0.62, ringFreq: 1.95, railFreq: 1.45, layerFreq: 1.18, pulseSpeed: 0.42,
       name: 'Neutral',
@@ -431,13 +436,14 @@
       motion: MOTION_ZERO,
   });
 
-  function atmospherePreset(name, tagline, tint, palette, relief, motion) {
+  function atmospherePreset(name, tagline, tint, palette, relief, motion, tileColorBlend = 0) {
     return Object.freeze({
       ...NEUTRAL_ATMOSPHERE,
       name, tagline, tint,
       tintStrength: 0.18,
       palette: Object.freeze(palette),
       paletteStrength: 1,
+      tileColorBlend,
       pulse: 0,
       baseRelief: 0.08,
       relief: Object.freeze({ ...RELIEF_ZERO, ...relief }),
@@ -455,9 +461,9 @@
       rgb(0.10, 0.13, 0.16), rgb(0.25, 0.32, 0.35), rgb(0.18, 0.50, 0.47),
       rgb(0.73, 0.39, 0.22), rgb(0.88, 0.72, 0.49), rgb(0.98, 0.94, 0.84),
     ], { terraces: 1 }, {}),
-    atmospherePreset('Rainbow Road', 'Descent 4 Dimensional Arrivals', rgb(1, 0.28, 0.6), [
-      rgb(1, 0.03, 0.16), rgb(1, 0.4, 0.02), rgb(1, 0.94, 0.04),
-      rgb(0.03, 1, 0.28), rgb(0.02, 0.65, 1), rgb(0.76, 0.06, 1),
+    atmospherePreset('Cool Road', 'Descent 4 Dimensional Arrivals', rgb(0.12, 0.6, 1), [
+      rgb(0.08, 0.16, 0.58), rgb(0.08, 0.4, 1), rgb(0.06, 0.82, 0.96),
+      rgb(0.05, 0.62, 0.53), rgb(0.25, 0.16, 0.72), rgb(0.48, 0.3, 0.9),
     ], { road: 1 }, { swell: 0.7 }),
     atmospherePreset('Craters', 'Data 4 Direct Analysis', rgb(1, 0.2, 0.38), [
       rgb(0.06, 0.06, 0.12), rgb(0.36, 0.04, 0.2), rgb(1, 0.07, 0.3),
@@ -475,6 +481,10 @@
       rgb(0.05, 0.07, 0.12), rgb(0.16, 0.3, 0.5), rgb(0.33, 0.88, 1),
       rgb(0.94, 1, 1), rgb(1, 0.3, 0.65), rgb(0.3, 0.1, 0.27),
     ], { crystals: 1 }, { quake: 0.22, ripple: 0.16 }),
+    atmospherePreset('Rainbow', 'Descent 4 Dimensional Arrivals', rgb(0.78, 0.82, 0.94), [
+      rgb(0.08, 0.16, 0.58), rgb(0.08, 0.4, 1), rgb(0.06, 0.82, 0.96),
+      rgb(0.05, 0.62, 0.53), rgb(0.25, 0.16, 0.72), rgb(0.48, 0.3, 0.9),
+    ], {}, {}, 1),
   ]);
 
   for (const preset of ATMOSPHERES) {
@@ -492,6 +502,7 @@
     worldNodeOrder: WORLD_NODE_ORDER,
     worldNodes: WORLD_NODES,
     atmospheres: ATMOSPHERES,
+    rainbowTilePalette: RAINBOW_TILE_PALETTE,
     atmosphereTiming: Object.freeze({ settledMs: 3600, transitionMs: 1000,
       transitionMinMs: 500, transitionMaxMs: 2000 }),
     getRoute,
