@@ -121,8 +121,8 @@ export function RoomSharing({ room, service, session, start, action, busy, visib
     </>}
     {reply && <label className="room-connection-reply">Send this message<textarea readOnly rows={3} value={reply} onFocus={event => event.currentTarget.select()} />
       <button onClick={() => action('Copying connection reply', async () => navigator.clipboard.writeText(reply))}>Copy message</button></label>}
-    <details className="room-incoming" open={!room}><summary>{room ? 'Use an invitation or connection reply' : 'Invitation'}</summary>
-      <label>Invitation or connection message<textarea rows={4} value={message} placeholder="Paste the message from the other participant"
+    <details className="room-incoming" open={!room}><summary>{room ? 'Connect another participant' : 'Invitation'}</summary>
+      <label><span className="room-sr-only">Invitation or connection message</span><textarea rows={4} value={message} placeholder="Paste the message from the other participant"
         onInput={event => setMessage(event.currentTarget.value)} /></label>
       <button className={room ? '' : 'room-primary'} disabled={busy || !message} onClick={() => action('Connecting peer', () => acceptMessage(true))}>Connect</button>
       <details className="room-connection-options"><summary>Manual connection and relay options</summary>

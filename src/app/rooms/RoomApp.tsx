@@ -272,16 +272,14 @@ export function RoomApp() {
     <header className="room-header">
       <a href="#rooms" className="room-brand" aria-label="D4DA rooms" onClick={event => { if (busy) event.preventDefault(); }}>
         <span aria-hidden="true">d<RotatingFour size={0.85} />da</span></a>
-      <a href="#rooms" className="room-home-link" onClick={event => { if (busy) event.preventDefault(); }}>Your rooms</a>
+      {room && <a href="#rooms" className="room-home-link" onClick={event => { if (busy) event.preventDefault(); }}>Your rooms</a>}
       <span className="room-local">Saved in this browser</span>
       <a className="room-explorer-link" href="#explorer" onClick={event => { if (busy) event.preventDefault(); }}>Data Explorer</a>
     </header>
     <div className="room-layout room-layout-empty"><section className="room-workspace">
       {panel === null && feedback}
       {!loaded ? <div role="status"><LoadingFour label="Opening your rooms" /></div> : !room ? <>
-        <div className="room-titlebar room-library-titlebar"><div><span className="room-eyebrow">Workspace</span>
-          <h1>Your rooms <span className="room-saved-count">{rooms.length}</span></h1>
-          <p className="room-muted">Your saved work, ready to reopen. Start something separate from a template or CSV.</p></div>
+        <div className="room-titlebar room-library-titlebar"><div><h1>Your rooms <span className="room-saved-count">{rooms.length}</span></h1></div>
           <button className="room-primary room-new-button" disabled={!!busy || !service} onClick={() => setPanel('new')}>
             <span aria-hidden="true">+</span> Start a new room</button></div>
         {rooms.length > 0 ? <>
@@ -316,10 +314,9 @@ export function RoomApp() {
               <p>Your saved rooms are unchanged.</p><button className="room-quiet" onClick={() => { setRoomQuery(''); setRoomFilter('all'); }}>Reset filters</button></div>}
         </> : <section className="room-saved-empty" aria-label="No saved rooms">
             <h2>No rooms saved here yet</h2>
-            <p>Choose Start a new room to browse comparison and single-series templates, or bring a CSV. A room only appears here after you create, join, or import it.</p>
+            <p>Start with a template or CSV.</p>
           </section>}
         <section className="room-home-secondary" aria-label="Open an existing room">
-          <span className="room-muted">Have an existing room?</span>
           <button className="room-quiet" disabled={!!busy || !service} onClick={() => setPanel('join')}>Join with invitation</button>
           <button className="room-quiet" disabled={!!busy || !service} onClick={() => importRoom.current?.click()}>Import room file</button>
         </section>
@@ -340,14 +337,13 @@ export function RoomApp() {
         {tab === 'forecasts' && <section className="room-forecast-workspace" aria-label="Forecast comparison">
           <div className="room-forecast-config"><span>Target <strong>{targetName}</strong></span>
             <span>Next <strong>{room.room.payload.target.horizon} {room.room.payload.target.horizon === 1 ? 'observation' : 'observations'}</strong></span>
-            <button className="room-quiet" disabled={!!busy} onClick={() => setPanel('settings')}>{useModel ? '3 baselines + Chronos-Bolt' : '3 baselines'} / Settings</button></div>
-          {selection !== 'all' && <p className="room-muted">Model selection: {selection}. Open Settings to change the selection rule.</p>}
-          <p className="room-chart-note">Target history only; other series are context. Chronos-Bolt{useModel ? ': 37 MB first download.' : ' is off.'}</p>
+            <button className="room-quiet" disabled={!!busy} onClick={() => setPanel('settings')}>Settings</button></div>
+          {selection !== 'all' && <p className="room-muted">Model selection: {selection}.</p>}
           {latestResults.some(result => result.outdated) && <p className="room-forecast-stale">New target data is available. Run again to update the comparison.</p>}
           {!input && <p role="status" className="room-empty-note">No eligible target history. Add or update its data in History before running a forecast.</p>}
           {latestResults.length
             ? <ForecastChart input={input} results={latestResults.map(r => ({ ...r.result.payload, label: r.model.label }))} unit={room.room.payload.target.unit} />
-            : input && <div className="room-forecast-empty"><strong>Ready to forecast {targetName}</strong><p>Choose Run forecast to compare the models.</p></div>}
+            : input && <div className="room-forecast-empty"><strong>No forecasts saved yet</strong></div>}
           {latestResults.length > 0 && <>
             <p className="room-chart-note">10-90% intervals are estimates, not guarantees.</p>
             <div className="room-table-wrap"><table><caption className="room-sr-only">Latest saved forecast from each model</caption><thead><tr><th>Model</th><th>Next period</th><th>Median</th><th>10-90% interval</th></tr></thead><tbody>
@@ -366,7 +362,7 @@ export function RoomApp() {
         className={panel === 'new' ? 'room-dialog-templates' : ''}>
         {feedback}
         {panel === 'new' && <>
-          <div className="room-template-intro"><p>Choose the question you want to explore. Each template creates a separate room.</p>
+          <div className="room-template-intro">
             <button className="room-outline" disabled={!!busy || !service} onClick={() => beginCsv('new')}>Use your own CSV <span aria-hidden="true">&rarr;</span></button></div>
           <StarterRooms mode="all" rooms={rooms} resume={open} open={starter => { void newStarter(starter); }}
             compare={preset => { void newComparison(preset); }} busy={!service || !!busy} />
@@ -381,7 +377,7 @@ export function RoomApp() {
             setPanel(null); setNotice('Data added. Forecast target: ' + targetName + '.');
           }); }} />}
         {panel === 'settings' && room && <fieldset disabled={!!busy}>
-          <p>All selected models receive the same frozen target history.</p>
+          <p>Models use the same frozen target history; other series are context.</p>
           <label className="room-model-toggle"><input type="checkbox" checked={useModel} onChange={event => setUseModel(event.currentTarget.checked)} />
             Include Chronos-Bolt / 37 MB first download</label>
           <p className="room-muted">Three baselines are always included. Chronos-Bolt runs locally through Doppler.</p>

@@ -28,7 +28,7 @@ const STATUS_DOT: Record<string, string> = {
   error: 'd4-status-dot d4-status-dot--error',
 };
 
-export function NetworkPanel() {
+export function NetworkPanel({ showTitle = true }: { showTitle?: boolean } = {}) {
   const [activeTab, setActiveTab] = useState<Tab>('peers');
   const [selectedPeer, setSelectedPeer] = useState<PeerInfo | null>(null);
   const [dbReady, setDbReady] = useState(false);
@@ -77,7 +77,7 @@ export function NetworkPanel() {
       {/* Header */}
       <div className="d4-flex d4-items-center d4-justify-between" style={{ padding: 'var(--d4-space-6) var(--d4-space-8)', borderBottom: '1px solid var(--d4-border-subtle)', flexShrink: 0 }}>
         <div className="d4-flex d4-items-center d4-gap-4">
-          <span style={{ fontWeight: 700, color: 'var(--d4-text-primary)' }}>Network Monitor</span>
+          {showTitle && <span style={{ fontWeight: 700, color: 'var(--d4-text-primary)' }}>Network Monitor</span>}
           <div className="d4-flex d4-items-center d4-gap-2">
             <div className={STATUS_DOT[stats?.state ?? ''] ?? 'd4-status-dot d4-status-dot--disconnected'} />
             <span className="d4-text-muted" style={{ fontSize: 'var(--d4-text-sm)' }}>{statusText}</span>

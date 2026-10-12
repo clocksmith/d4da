@@ -456,11 +456,9 @@ export function MainApp() {
         </header>
 
         <section className="d4-main-hero" aria-labelledby="d4-main-heading">
-          <p className="d4-main-eyebrow">Decentralized historical archive</p>
-          <h1 id="d4-main-heading">Verified historical data, aligned in your browser.</h1>
+          <h1 id="d4-main-heading">Compare historical data.</h1>
           <p>
-            Explore durable time-series snapshots, compare observations across categories,
-            and export a content-addressed receipt. D4DA is an archive, not a real-time trading feed.
+            Compare snapshots and export their receipts.
           </p>
           <div className="d4-main-hero__actions">
             <button
@@ -524,7 +522,6 @@ export function MainApp() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--d4-space-6)' }}>
             <div id="query-heading">
               <div className="d4-section-title" style={{ margin: 0 }}>Compare historical series</div>
-              <div className="d4-text-muted">Use the P2P/API archive path or an explicitly labeled bundled snapshot.</div>
             </div>
             <div className="d4-carousel__controls" style={{ display: 'flex', alignItems: 'center', gap: 'var(--d4-space-3)' }}>
               <span className="d4-text-muted d4-mono" style={{ fontSize: '11px', minWidth: '36px', textAlign: 'right' }}>
@@ -631,7 +628,6 @@ export function MainApp() {
             <div className="d4-catalog__header">
               <div>
                 <h2 id="catalog-heading">Historical data catalog</h2>
-                <p>Origin availability, category, route, and licensing remain visible with every result.</p>
               </div>
             {collapsedCount > 0 && (
               <button
@@ -836,11 +832,7 @@ export function MainApp() {
           ) : (
             <div className="d4-empty-state">
               <RotatingFour size={2} animKey={fourAnimKey} />
-              <h2>Start with evidence you can inspect.</h2>
-              <p>
-                Fetch historical observations from their origins, or load a bundled example
-                snapshot with an explicit demo label. Every loaded series can export a receipt.
-              </p>
+              <h2>No series loaded</h2>
               <div className="d4-main-hero__actions">
                 <button
                   type="button"
@@ -864,8 +856,7 @@ export function MainApp() {
       </div>
 
       <footer className="d4-main-footer">
-        <span>Drop a <code className="d4-text-cyan">.csv</code> or <code className="d4-text-cyan">.parquet</code> file anywhere to ingest locally.</span>
-        <span>Historical archive · local-first analysis · content-addressed receipts</span>
+        <span>Drop a <code className="d4-text-cyan">.csv</code> or <code className="d4-text-cyan">.parquet</code> file to import.</span>
       </footer>
 
       {/* Slide-out panel (Network / Log) */}
@@ -926,7 +917,7 @@ export function MainApp() {
         {panelView === 'network' && (
           <div style={{ flex: 1, overflow: 'hidden' }}>
             <Suspense fallback={<LoadingFour label="Loading network monitor…" size={1} />}>
-              <LazyNetworkPanel />
+              <LazyNetworkPanel showTitle={false} />
             </Suspense>
           </div>
         )}
