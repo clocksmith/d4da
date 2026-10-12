@@ -44,6 +44,7 @@ function syncTrackedDirectory(sourceRoot, targetBase, sourceRelative, targetRela
   mkdirSync(targetPath, { recursive: true });
 
   const excludeTopLevel = new Set(options.excludeTopLevel ?? []);
+  const excludeDirectories = options.excludeDirectories ?? [];
   const trackedFiles = execFileSync(
     'git',
     ['-C', sourceRoot, 'ls-files', '-z', '--', sourceRelative],
@@ -57,6 +58,7 @@ function syncTrackedDirectory(sourceRoot, targetBase, sourceRelative, targetRela
       relativePath.startsWith(`..${path.sep}`)
       || segments.some((segment) => segment.startsWith('.'))
       || excludeTopLevel.has(segments[0])
+      || excludeDirectories.some(directory => relativePath === directory || relativePath.startsWith(directory + path.sep))
     ) {
       continue;
     }
@@ -235,7 +237,11 @@ function main() {
   syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'demo', 'demo', { excludeTopLevel: ['archive'] });
   if (!demoOnly) {
     syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'src', 'src');
-    syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'benchmarks/vendors', 'benchmarks/vendors');
+    // This qualification fixture links to private, unsynchronized models/local
+    // bytes. It cannot be published as a standalone vendor benchmark fixture.
+    syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'benchmarks/vendors', 'benchmarks/vendors', {
+      excludeDirectories: ['fixtures/qwen-3-5-2b-reference'],
+    });
   }
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'index.html', WORLD_DEMO_HTML_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'demo/index.html', WORLD_DEMO_HTML_REPLACEMENTS);

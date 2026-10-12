@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,6 +25,22 @@ function read(relativePath) {
   }
   return readFileSync(absolutePath, 'utf8');
 }
+
+function checkPublishedLinks(directory) {
+  for (const name of readdirSync(directory)) {
+    const absolutePath = path.join(directory, name);
+    const metadata = lstatSync(absolutePath);
+    if (metadata.isDirectory()) checkPublishedLinks(absolutePath);
+    else if (metadata.isSymbolicLink()) {
+      const relativePath = path.relative(dopplerRoot, absolutePath);
+      if (!existsSync(absolutePath)) fail(`dangling published symlink: doppler/${relativePath}`);
+      const resolved = realpathSync(absolutePath);
+      if (!resolved.startsWith(dopplerRoot + path.sep)) fail(`published symlink escapes Doppler: doppler/${relativePath}`);
+    }
+  }
+}
+
+checkPublishedLinks(dopplerRoot);
 
 for (const relativePath of reportedModulePaths) {
   const absolutePath = path.resolve(dopplerRoot, relativePath);
