@@ -71,6 +71,8 @@ import {
 } from './generator-runtime.js';
 
 import { resolveSamplingConfig } from './sampling-config.js';
+import { samplingSeedForToken } from '../../token-sampling.js';
+import { createGenerationOutputDecoder, decodeGenerationStream } from '../../generation-output.js';
 import { matchesStopSequence } from './stopping.js';
 import { decodeReadback, getLogitsHealth } from './debug-utils/index.js';
 import { parseFinitenessStatusWords } from './finiteness-guard-status.js';
@@ -118,7 +120,7 @@ import {
 import {
   releasePerLayerInputBuffer,
   shouldDisablePrefillCommandBatching,
-  resolveEffectivePrefillTokenChunkSize,
+  resolvePrefillTokenChunkSize,
 } from './generator/prefill-policy.js';
 import {
   normalizePrefixEmbeddingOverride,
@@ -390,7 +392,8 @@ export class PipelineGenerator {
       topP: opts.topP,
       topK: opts.topK,
       padTokenId,
-      seed: opts.seed,
+      seed: opts.temperature === 0 ? opts.seed
+        : samplingSeedForToken(opts.seed, generatedIds.length - opts.promptTokenCount),
       suppressTokenIds: opts.suppressTokenIds,
     });
     if (typeof opts.onLogits === 'function') {
@@ -403,17 +406,7 @@ export class PipelineGenerator {
   }
 
   _resolvePrefillTokenChunkSize(inputIds) {
-    const chunkSize = resolveEffectivePrefillTokenChunkSize(this._state);
-    if (chunkSize === undefined) {
-      throw new Error('inference.session.prefillTokenChunkSize is required; use null to disable token-chunked prefill.');
-    }
-    if (chunkSize === null) {
-      return null;
-    }
-    if (!Number.isInteger(chunkSize) || chunkSize <= 0) {
-      throw new Error('inference.session.prefillTokenChunkSize must be null or a positive integer.');
-    }
-    return chunkSize < inputIds.length ? chunkSize : null;
+    return resolvePrefillTokenChunkSize(this._state, inputIds.length);
   }
 
   async _commitPrefillHiddenChunk(prefillResult) {
@@ -441,14 +434,19 @@ export class PipelineGenerator {
 
   async _decodeNextTokenViaLogits(currentIds, opts) {
     const stepResult = await this._decodeStepToLogits(currentIds, opts);
-    return this._sampleNextTokenFromLogits(stepResult.logits, currentIds, opts);
+    try {
+      return this._sampleNextTokenFromLogits(stepResult.logits, currentIds, opts);
+    } finally {
+      if (stepResult.logitsBuffer) releaseBuffer(stepResult.logitsBuffer);
+    }
   }
 
   _matchesStopSequence(generatedIds, stopSequenceStart, stopSequences) {
     if (!Array.isArray(stopSequences) || stopSequences.length === 0) {
       return false;
     }
-    return matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, stopSequences);
+    return matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, stopSequences,
+      this._state.modelConfig?.reasoningOutput);
   }
 
   _shouldStopAfterAppendedToken(generatedIds, tokenId, opts, runtime) {
@@ -521,6 +519,20 @@ export class PipelineGenerator {
   }
 
   async *generate(prompt, options = {}) {
+    if (this._state.modelConfig?.reasoningOutput != null) {
+      const decoder = createGenerationOutputDecoder(this._state.tokenizer,
+        this._state.modelConfig.reasoningOutput,
+        [...this._state.modelConfig.stopTokenIds, this._state.tokenizer.getSpecialTokens?.()?.eos]
+          .filter(Number.isSafeInteger));
+      try {
+        yield* decodeGenerationStream(this._generateTokensInternal(prompt, { ...options, onToken: undefined }, 'token'),
+          decoder, { ...options, getStopReason: () => this._state.stats.stopReason });
+      } finally {
+        const usage = decoder.getUsage();
+        if (usage.rawTokens > 0) this._state.stats.outputUsage = usage;
+      }
+      return;
+    }
     yield* this._generateTokensInternal(prompt, options, 'text');
   }
 
@@ -565,6 +577,21 @@ export class PipelineGenerator {
   }
 
   async *generateWithPrefixKV(prefix, prompt, options = {}) {
+    if (this._state.modelConfig?.reasoningOutput != null) {
+      const decoder = createGenerationOutputDecoder(this._state.tokenizer,
+        this._state.modelConfig.reasoningOutput,
+        [...this._state.modelConfig.stopTokenIds, this._state.tokenizer.getSpecialTokens?.()?.eos]
+          .filter(Number.isSafeInteger));
+      try {
+        yield* decodeGenerationStream(generateWithPrefixKVImpl.call(this, prefix, prompt,
+          { ...options, onToken: undefined }, 'token'), decoder,
+          { ...options, getStopReason: () => this._state.stats.stopReason });
+      } finally {
+        const usage = decoder.getUsage();
+        if (usage.rawTokens > 0) this._state.stats.outputUsage = usage;
+      }
+      return;
+    }
     return yield* generateWithPrefixKVImpl.apply(this, arguments);
   }
 

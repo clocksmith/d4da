@@ -390,7 +390,7 @@
       "rope_precompute": {
         "kernel": "rope_precompute.wgsl",
         "entry": "main",
-        "digest": "sha256:414ccac32bd1a6f694b4ac9ba88fd8c4f6bfec4688126107ddc12ab110c145aa"
+        "digest": "sha256:b1f06b2b3e95447fca5f8d72b452a21e2320dcfdb3660065fafe593c0d79d7d7"
       },
       "gather_vec4": {
         "kernel": "gather_vec4.wgsl",
@@ -415,7 +415,7 @@
       "rope_qk": {
         "kernel": "rope_qk.wgsl",
         "entry": "main",
-        "digest": "sha256:379186c35451a1bf08f3d157db52e48f4865c92caee230656fd55b7fa500351c"
+        "digest": "sha256:40244daeacaa49ee9fdade0bce0e39320154b5597d09742b9f6f2a7942fa0964"
       },
       "attention_general": {
         "kernel": "attention.wgsl",
@@ -455,7 +455,7 @@
       "rope": {
         "kernel": "rope.wgsl",
         "entry": "main",
-        "digest": "sha256:b2da9d396668981dab9794c2973b668279f768994466b083d2105730555e1a5b"
+        "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416"
       },
       "attn_small": {
         "kernel": "attention_small.wgsl",

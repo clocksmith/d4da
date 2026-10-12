@@ -8,6 +8,7 @@ import {
   validateCaptureConfig,
 } from '../../../../debug/index.js';
 import { validateCallTimeOptions } from '../../../../config/param-validator.js';
+import { isStopToken } from '../init.js';
 import { sample, applyRepetitionPenalty, applyPresencePenalty, logitsSanity, getTopK } from '../sampling.js';
 import { computeLogits, computeLogitsGPU, recordLogitsGPU, extractLastPositionLogits, applySoftcapping } from '../logits/index.js';
 import { OperatorEventEmitter } from '../operator-events.js';
@@ -636,7 +637,7 @@ export async function prefillWithTokenLogitsFromKV(prefix, prompt, tokenIds, opt
     }
   }
 
-export async function* generateWithPrefixKV(prefix, prompt, options = {}) {
+export async function* generateWithPrefixKV(prefix, prompt, options = {}, emissionMode = 'text') {
     if (!this._state.isLoaded) throw new Error('Model not loaded');
     if (this._state.isGenerating) throw new Error('Generation already in progress');
     assertIncrementalDecodeSupport(this._state, 'generateWithPrefixKV');
@@ -669,6 +670,7 @@ export async function* generateWithPrefixKV(prefix, prompt, options = {}) {
     this._state.isGenerating = true;
     this._state.decodeStepCount = 0;
     resetActiveExecutionPlan(this._state);
+    delete this._state.stats.outputUsage;
     this._state.stats.gpuTimePrefillMs = undefined;
     this._state.stats.gpuTimeDecodeMs = undefined;
     this._state.stats.prefillProfileSteps = [];
@@ -698,7 +700,7 @@ export async function* generateWithPrefixKV(prefix, prompt, options = {}) {
       const inputIds = this._state.tokenizer.encode(processedPrompt);
       this._assertTokenIdsInRange(inputIds, 'generateWithPrefixKV.encode');
       const generatedIds = [...prefix.tokens, ...inputIds];
-      const promptTokenCount = generatedIds.length;
+      const promptTokenCount = opts.promptTokenCount = generatedIds.length;
       this._state.stats.prefillTokens = inputIds.length;
 
       const prefillStart = performance.now();
@@ -718,6 +720,7 @@ export async function* generateWithPrefixKV(prefix, prompt, options = {}) {
       });
 
       const decodeRuntime = {
+        emitMode: emissionMode,
         stopTokenIds: this._state.modelConfig.stopTokenIds,
         eosToken: this._state.tokenizer.getSpecialTokens?.()?.eos,
         stopSequenceStart: promptTokenCount,
@@ -733,11 +736,13 @@ export async function* generateWithPrefixKV(prefix, prompt, options = {}) {
         (tokens) => this._state.tokenizer?.decode?.(tokens, true, false),
         (tokens) => this._state.tokenizer?.decode?.(tokens, false, false)
       );
-      yield firstText;
+      yield emissionMode === 'token' ? firstToken : firstText;
       if (options.onToken) options.onToken(firstToken, firstText);
 
-      if (this._shouldStopAfterAppendedToken(generatedIds, firstToken, opts, decodeRuntime)) {
-        this._recordStopReason('stop-token-or-sequence', firstToken);
+      if (options.signal?.aborted || this._shouldStopAfterAppendedToken(generatedIds, firstToken, opts, decodeRuntime)) {
+        this._recordStopReason(options.signal?.aborted ? 'aborted'
+          : isStopToken(firstToken, decodeRuntime.stopTokenIds, decodeRuntime.eosToken) ? 'stop-token' : 'stop-sequence',
+          options.signal?.aborted ? null : firstToken);
         this._state.stats.decodeTimeMs = 0;
         this._state.stats.tokensGenerated = 1;
         this._state.stats.decodeTokens = 1;

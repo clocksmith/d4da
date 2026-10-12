@@ -1,5 +1,5 @@
 import { getDevice, getDeviceLimits, getKernelCapabilities } from '../../../gpu/device.js';
-import { scopeKVCacheLayerRange, resolveKVCacheLayerCount } from '../../kv-cache/layer-range.js';
+import { scopeKVCacheLayerRange, scopeKVCacheLayerIndices, resolveKVCacheLayerCount } from '../../kv-cache/layer-range.js';
 import {
   KVCache,
   SlidingWindowKVCache,
@@ -13,7 +13,6 @@ import {
 } from '../../../gpu/kernels/turboquant-codebook.js';
 import { getKernelConfig } from '../../../gpu/kernels/kernel-configs.js';
 import { selectRuleValue as selectKernelRuleValue } from '../../../gpu/kernels/rule-registry.js';
-import { Tokenizer } from '../../tokenizer.js';
 import { MoERouter } from '../../moe-router.js';
 import { SpeculativeDecoder } from '../../speculative.js';
 import { createDopplerLoader } from '../../../loader/doppler-loader.js';
@@ -29,6 +28,7 @@ import {
 
 // Extracted standalone modules
 import { initRoPEFrequencies, isGPURoPEBuffers } from './init-rope.js';
+import { hasLinearAttentionLayers } from './linear-attention.js';
 import {
   applyChatTemplate,
   applyGemmaChatTemplate,
@@ -334,7 +334,7 @@ function assertQuantizedKVKernelSupport(modelConfig, cacheLayout, cacheMaxSeqLen
 // ============================================================================
 
 export function createKVCache(modelConfig, useGPU, debug = false, runtimeConfig, layerRange = null) {
-  const allocatedLayerCount = resolveKVCacheLayerCount(modelConfig.numLayers, layerRange);
+  let allocatedLayerCount = resolveKVCacheLayerCount(modelConfig.numLayers, layerRange);
   if (modelConfig?.decodeStrategy === 'replay_prefill') {
     throw new Error(
       'Live KV cache creation is not supported for models that require replay-prefill decode. ' +
@@ -345,6 +345,19 @@ export function createKVCache(modelConfig, useGPU, debug = false, runtimeConfig,
   const requiresMixedGeometryKVCache = usesMixedGeometryKVCache(modelConfig);
   if (layerRange !== null && requiresMixedGeometryKVCache) {
     throw new Error('Resident partition KV cache does not support mixed geometry or shared KV layers.');
+  }
+  // Linear attention owns recurrent state, not per-token attention keys/values.
+  // Keep mixed geometry/shared-KV ownership unchanged; its source-layer mapping
+  // is a separate cache contract.
+  let allocatedLayerIndices = null;
+  if (!requiresMixedGeometryKVCache && hasLinearAttentionLayers(modelConfig.layerTypes)) {
+    if (modelConfig.layerTypes.length !== modelConfig.numLayers) {
+      throw new Error('Hybrid KV allocation requires explicit types for every model layer.');
+    }
+    const firstLayer = layerRange === null ? 0 : layerRange[0];
+    allocatedLayerIndices = Array.from({ length: allocatedLayerCount }, (_, index) => firstLayer + index)
+      .filter(layer => !hasLinearAttentionLayers([modelConfig.layerTypes[layer]]));
+    allocatedLayerCount = allocatedLayerIndices.length;
   }
   const contiguousKVPolicy = resolveContiguousKVPolicy(modelConfig);
   const forceContiguousKVCache = contiguousKVPolicy.forceContiguousKVCache;
@@ -600,6 +613,7 @@ export function createKVCache(modelConfig, useGPU, debug = false, runtimeConfig,
     log.debug('Pipeline', `KV cache: type=${kvCache?.constructor?.name || 'unknown'}, kvDtype=${kvCache.kvDtype}, layout=${kvCache.layout}, maxSeqLen=${kvCache.maxSeqLen}, windowSize=${isSliding ? kvCache.windowSize : null}`);
   }
 
+  if (allocatedLayerIndices !== null) return scopeKVCacheLayerIndices(kvCache, allocatedLayerIndices);
   return layerRange === null ? kvCache : scopeKVCacheLayerRange(kvCache, layerRange[0]);
 }
 
@@ -628,21 +642,7 @@ function requirePositiveInteger(value, label) {
 // Tokenizer Setup
 // ============================================================================
 
-export async function initTokenizer(manifest, options = {}) {
-  const { baseUrl, tokenizerHints, storageContext } = options;
-  const tokenizer = new Tokenizer();
-  await tokenizer.initialize(manifest, {
-    baseUrl,
-    tokenizerHints,
-    loadTokenizerJson: typeof storageContext?.loadTokenizerJson === 'function'
-      ? () => storageContext.loadTokenizerJson()
-      : null,
-    loadTokenizerModel: typeof storageContext?.loadTokenizerModel === 'function'
-      ? (path) => storageContext.loadTokenizerModel(path)
-      : null,
-  });
-  return tokenizer;
-}
+export { initTokenizer } from './init-tokenizer.js';
 
 // ============================================================================
 // Weight Loading

@@ -26,6 +26,7 @@ const dopplerTargetRoot = path.resolve(worldRoot, 'doppler');
 const doeTargetRoot = path.resolve(worldRoot, 'doe');
 
 const RUNTIME_PATHS = ['src', 'benchmarks/vendors', 'models/catalog.json', 'LICENSE', 'NOTICE'];
+const OMITTED_VENDOR_DIRECTORIES = ['fixtures/qwen-3-5-2b-reference'];
 
 export function runtimeIdentity(root) {
   const files = [];
@@ -68,6 +69,9 @@ export function frozenRuntimeIdentity(sourceRoot, sourceCommit) {
       }
     }
     removeHidden(temporary);
+    for (const directory of OMITTED_VENDOR_DIRECTORIES) {
+      rmSync(path.join(temporary, 'benchmarks/vendors', directory), { recursive: true, force: true });
+    }
     execFileSync(process.execPath, [
       path.resolve(repoRoot, 'scripts/check-publication-hygiene.mjs'), temporary, '--write',
     ], { cwd: repoRoot });
@@ -103,7 +107,15 @@ function retainedRuntimeReceipt() {
   }
   // Legacy receipts combined demo and runtime source. Recover the runtime only
   // from the committed publisher baseline, never by blessing current bytes.
-  const hostingCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim();
+  // A publication merge preserves the incoming committed runtime generation.
+  let hostingRef = 'HEAD';
+  try {
+    execFileSync('git', ['rev-parse', '--verify', 'MERGE_HEAD'], { cwd: repoRoot, stdio: 'ignore' });
+    hostingRef = 'MERGE_HEAD';
+  } catch {
+    // An ordinary demo refresh starts from the existing publisher commit.
+  }
+  const hostingCommit = execFileSync('git', ['rev-parse', hostingRef], { cwd: repoRoot, encoding: 'utf8' }).trim();
   const published = JSON.parse(execFileSync('git', [
     'show', `${hostingCommit}:sites/d4da-com/doppler/release.json`,
   ], { cwd: repoRoot, encoding: 'utf8' }));
@@ -150,6 +162,7 @@ function syncTrackedDirectory(sourceRoot, targetBase, sourceRelative, targetRela
   mkdirSync(targetPath, { recursive: true });
 
   const excludeTopLevel = new Set(options.excludeTopLevel ?? []);
+  const excludeDirectories = options.excludeDirectories ?? [];
   const trackedFiles = execFileSync(
     'git',
     ['-C', sourceRoot, 'ls-files', '-z', '--', sourceRelative],
@@ -163,6 +176,7 @@ function syncTrackedDirectory(sourceRoot, targetBase, sourceRelative, targetRela
       relativePath.startsWith(`..${path.sep}`)
       || segments.some((segment) => segment.startsWith('.'))
       || excludeTopLevel.has(segments[0])
+      || excludeDirectories.some(directory => relativePath === directory || relativePath.startsWith(directory + path.sep))
     ) {
       continue;
     }
@@ -352,7 +366,11 @@ function main() {
   syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'demo', 'demo', { excludeTopLevel: ['archive'] });
   if (!demoOnly) {
     syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'src', 'src');
-    syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'benchmarks/vendors', 'benchmarks/vendors');
+    // This qualification fixture links to private, unsynchronized models/local
+    // bytes. It cannot be published as a standalone vendor benchmark fixture.
+    syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'benchmarks/vendors', 'benchmarks/vendors', {
+      excludeDirectories: OMITTED_VENDOR_DIRECTORIES,
+    });
   }
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'index.html', WORLD_DEMO_HTML_REPLACEMENTS);
   syncTextFileWithReplacements(dopplerRoot, dopplerTargetRoot, 'demo/index.html', 'demo/index.html', WORLD_DEMO_HTML_REPLACEMENTS);

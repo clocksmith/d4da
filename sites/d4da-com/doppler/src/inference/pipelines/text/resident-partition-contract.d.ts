@@ -26,8 +26,18 @@ export interface ResidentPartitionDescriptor {
   layerRange: readonly number[]; residentWeightBytes: number;
   generationDigest: string;
 }
+export interface ResidentRecoveryCapabilities {
+  readonly schema: 'doppler.resident-recovery/v1';
+  readonly inputReplay: boolean;
+  readonly checkpointExport: boolean;
+  readonly checkpointImport: boolean;
+}
 export interface ResidentPartitionTokenizationRequest {
   messages: unknown; identity: ResidentPartitionIdentity; signal: AbortSignal;
+}
+export interface ResidentPartitionTokenizationResult {
+  modelIdentity: string; tokenIds: number[];
+  generation: Readonly<ResolvedGenerationOptions>;
 }
 export interface ResidentPartitionStep {
   identity: ResidentPartitionIdentity; step: number; tokenPosition: number; inputTokenCount: number;
@@ -45,6 +55,7 @@ export interface ResidentPartitionAResult {
   metrics: ResidentPartitionMetrics;
 }
 export interface ResidentPartitionMetrics extends PartitionTiming {
+  outputUsage?: { rawCharacters: number; rawTokens: number; finalCharacters: number; state: string };
   executionMs: number; logitsReadbackMs: number; samplingMs: number;
   memory: Pick<import('../../../memory/device-budget.js').DeviceMemorySnapshot,
     'maxBytes' | 'liveBytes' | 'peakBytes' | 'categories'> | null;
@@ -56,8 +67,9 @@ export interface ResidentPartitionBResult {
 }
 export interface ResidentPartitionSession {
   getDescriptor(): ResidentPartitionDescriptor;
-  tokenize(request: ResidentPartitionTokenizationRequest): Promise<{ modelIdentity: string; tokenIds: number[];
-    generation: Readonly<ResolvedGenerationOptions> }>;
+  /** Live continuation is not portable recovery. This implementation reports all flags false. */
+  getRecoveryCapabilities(): ResidentRecoveryCapabilities;
+  tokenize(request: ResidentPartitionTokenizationRequest): Promise<ResidentPartitionTokenizationResult>;
   executeGroup0(request: ResidentPartitionARequest): Promise<ResidentPartitionAResult>;
   executeGroup1(request: ResidentPartitionBRequest): Promise<ResidentPartitionBResult>;
   closeAttempt(request: { identity: ResidentPartitionIdentity }): Promise<void>;
