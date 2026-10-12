@@ -7,6 +7,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = path.resolve(root, '../doe/browser/chromium/resources');
 const output = path.join(root, '.fawn-hosting');
 const files = [
+  'fawn-cycle.html',
+  'fawn-cycle.js',
+  'fawn-cycle-clock.js',
+  'fawn-cycle-gpu.js',
+  'fawn-cycle-transfers.js',
+  'fawn-shaders.js',
   'fawn-start.html',
   'fawn-magnetic-fluids.html',
   'fawn-prismatic-fluids.html',
@@ -14,6 +20,9 @@ const files = [
   'fawn-icon.svg',
 ];
 
+// Shader imports are generated from the retained Doe demos; reject stale projection bytes.
+execFileSync(process.execPath, ['browser/chromium/scripts/build-fawn-shaders.js', '--check'],
+  { cwd: path.join(root, '../doe'), stdio: 'pipe' });
 // Read the complete input before replacing the generated output.
 const pages = new Map(files.filter(file => file.endsWith('.html'))
   .map(file => [file, readFileSync(path.join(source, file), 'utf8')]));
@@ -46,7 +55,7 @@ for (const [file, html] of pages) {
   if (migrated === html) throw new Error(`Missing body end in ${file}`);
   writeFileSync(path.join(output, file), migrated);
 }
-copyFileSync(path.join(output, 'fawn-prismatic-fluids.html'), path.join(output, 'index.html'));
+copyFileSync(path.join(output, 'fawn-cycle.html'), path.join(output, 'index.html'));
 writeFileSync(path.join(output, 'demo/sw.js'), `self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
 });

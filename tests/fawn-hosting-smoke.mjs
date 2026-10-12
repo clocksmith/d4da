@@ -57,7 +57,7 @@ try {
   await context.close();
 
   const origin = process.env.FAWN_HOSTING_ORIGIN || localOrigin;
-  for (const [route, title] of [['/', 'Flow'], ['/fawn-start.html', 'Particles'],
+  for (const [route, title] of [['/', 'Fawn'], ['/fawn-cycle.html', 'Fawn'], ['/fawn-start.html', 'Particles'],
     ['/fawn-magnetic-fluids.html', 'Wave'], ['/fawn-prismatic-fluids.html', 'Flow']]) {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -72,8 +72,9 @@ try {
       assert.equal(await page.locator('#status').textContent(), 'Paused');
       await page.locator('#pause').click();
     }
-    assert.equal(await page.title(), `${title} · Fawn`);
-    assert.deepEqual(await page.locator('.demo-menu a').allTextContents(), ['Flow', 'Wave', 'Particles']);
+    assert.equal(await page.title(), title === 'Fawn' ? 'Fawn' : `${title} · Fawn`);
+    if (title === 'Fawn') assert.equal(await page.locator('.demo-switcher').count(), 0);
+    else assert.deepEqual(await page.locator('.demo-menu a').allTextContents(), ['Flow', 'Wave', 'Particles']);
     assert.equal(await page.locator('.project-link').textContent(), 'GitHub');
     await expect(page.locator('.metrics #fps-graph')).toBeVisible();
     await expect(page.locator('.details-panel #load, .details-panel #workload')).toBeHidden();
@@ -84,7 +85,8 @@ try {
     assert.deepEqual(await page.locator('#steps-select option').allTextContents(), ['1', '2', '4', '8']);
     await page.selectOption('#count-select', '16384');
     await page.selectOption('#steps-select', '8');
-    assert.match(await page.locator('#load, #workload').textContent(), /16,384 (cells|particles) · 8 steps/);
+    assert.match(await page.locator('#load, #workload').textContent(), title === 'Fawn'
+      ? /16,384 cells \/ particles · 8 steps/ : /16,384 (cells|particles) · 8 steps/);
     await page.selectOption('#formation-select', 'free');
     assert.equal(await page.locator('#pause').textContent(), 'Resume');
     await page.selectOption('#formation-select', 'branded');
@@ -92,7 +94,7 @@ try {
     await page.locator('#restart').click();
     assert.equal(await page.locator('#pause').textContent(), 'Resume');
     await page.locator('#pause').click();
-    if (route === '/') {
+    if (route === '/fawn-prismatic-fluids.html') {
       await page.locator('.demo-switcher summary').click();
       await page.locator('.demo-menu a[href="./fawn-start.html"]').click();
       await expect(page).toHaveTitle('Particles · Fawn');
