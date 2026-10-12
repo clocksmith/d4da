@@ -243,6 +243,7 @@ const state = {
   motionMode: 'rolling',
   paused: false,
   resetDrop: null,
+  transitionLaunch: null,
   wormhole: null,
   wormholeReadyAt: 0,
   cameraRoll: 0,
@@ -609,6 +610,7 @@ function getRouteVisual() {
 
 function setRoute(routeId, options = {}) {
   if (state.wormhole) finishWormhole();
+  state.transitionLaunch = null;
   const nextRoute = getRoute(routeId);
   const currentVisual = getRouteVisual();
   const currentResolvedRoute = currentVisual ? currentVisual.toRoute || currentVisual.route : getCurrentRoute();
@@ -721,12 +723,39 @@ function smoothTerrainBlend(t) {
 
 function launchMarbleForTransition(targetAtmosphere = null) {
   if (state.paused || state.wormhole || state.phase !== 'field' || reducedMotion.matches) return;
+  state.transitionLaunch = { elapsed: 0, duration: 0.12, targetAtmosphere };
+  state.marbleTrail = [];
+}
+
+function stepTransitionLaunch(dt) {
+  const pending = state.transitionLaunch;
+  if (!pending) return;
+  if (reducedMotion.matches || state.phase !== 'field' || state.wormhole) {
+    state.transitionLaunch = null;
+    return;
+  }
+  if (state.paused) return;
+  pending.elapsed += dt;
+  if (pending.elapsed + 1e-9 < pending.duration) return;
+  state.transitionLaunch = null;
+  beginTransitionLaunch(pending.targetAtmosphere);
+}
+
+function transitionJitterOffset() {
+  const pending = state.transitionLaunch;
+  if (!pending || reducedMotion.matches) return { x: 0, z: 0 };
+  const t = clamp01(pending.elapsed / pending.duration);
+  const amplitude = 0.075 * Math.sin(Math.PI * t);
+  return { x: amplitude * Math.sin(t * Math.PI * 12), z: amplitude * Math.sin(t * Math.PI * 16) };
+}
+
+function beginTransitionLaunch(targetAtmosphere) {
   const startHeight = state.resetDrop?.height ?? fieldHeightStatic(state.x, state.z);
   const landingHeight = fieldHeightStatic(0, 0, targetAtmosphere);
   // Fit a ballistic arc above both the outgoing and incoming terrain. Merely
   // aiming inward can hit a rising ridge and bounce straight back outward.
   // For level ground, g * flightTimeSquared / 8 is the apex height.
-  // Use one-third of the previous five-unit lift, retaining ridge clearance.
+  // Calculate the previous trajectory first, including its ridge allowance.
   let flightTimeSquared = (40 / 3) / dynamics.gravity;
   for (let i = 1; i < 16; i++) {
     const t = i / 16;
@@ -737,8 +766,16 @@ function launchMarbleForTransition(targetAtmosphere = null) {
     flightTimeSquared = Math.max(flightTimeSquared,
       2 * (clearanceHeight - chordHeight) / (dynamics.gravity * t * (1 - t)));
   }
-  const flightTime = Math.sqrt(flightTimeSquared);
-  const velocity = (landingHeight - startHeight) / flightTime + 0.5 * dynamics.gravity * flightTime;
+  const previousFlightTime = Math.sqrt(flightTimeSquared);
+  const previousVelocity = (landingHeight - startHeight) / previousFlightTime +
+    0.5 * dynamics.gravity * previousFlightTime;
+  // Rise is v² / (2g): scaling velocity by sqrt(1/2) halves maximum launch
+  // lift, including terrain-derived lift. Do not restore it with a ridge minimum.
+  const velocity = Math.max(0, previousVelocity) * Math.SQRT1_2;
+  const descentSquared = velocity * velocity - 2 * dynamics.gravity * (landingHeight - startHeight);
+  // A destination above the lowered apex is caught by normal terrain contact.
+  const flightTime = Math.max(1 / 120,
+    (velocity + Math.sqrt(Math.max(0, descentSquared))) / dynamics.gravity);
   // Target the board center at landing, not a screen-space apex. A camera
   // half-turn must not send repeated launches toward the same outer edge.
   state.vx = -state.x / flightTime;
@@ -998,6 +1035,7 @@ function setTileAlphaMode(next) {
 
 function reset() {
   if (state.wormhole) finishWormhole();
+  state.transitionLaunch = null;
   state.wormholeReadyAt = performance.now() + 1200;
   state.kickRemaining = 0;
   // Navigate SPA to home
@@ -1722,6 +1760,7 @@ function updateNavigationDrop(dt) {
 }
 
 function startNavigationDrop(options = {}) {
+  state.transitionLaunch = null;
   const routeId = options.routeId || (options.nodeId && getRouteForNode(options.nodeId)?.id) || null;
   const nodeId = options.nodeId && getNode(options.nodeId) ? options.nodeId : null;
   const target = getNavigationTargetPoint(routeId, nodeId, options.point);
@@ -1894,6 +1933,7 @@ function rollOrientation(dx, dz, x, z) {
 // A finite visual excursion, independent of routes and browser history.
 function startWormhole(anchor) {
   if (state.wormhole) return;
+  state.transitionLaunch = null;
   endRotation();
   const openings = Object.values(anchors);
   const exit = openings[(openings.findIndex(item => item.id === anchor.id) + 1) % openings.length];

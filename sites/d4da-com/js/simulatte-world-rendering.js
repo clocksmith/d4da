@@ -384,6 +384,7 @@ const marblePhysicsFrame = {
 
 function advanceMarblePhysics(dt) {
   const frame = marblePhysicsFrame;
+  if (reducedMotion.matches) state.transitionLaunch = null;
   const held = state.paused || Boolean(state.wormhole);
   if (frame.currentX !== state.x || frame.currentZ !== state.z || held) {
     frame.accumulator = 0;
@@ -394,7 +395,8 @@ function advanceMarblePhysics(dt) {
   frame.accumulator += Math.min(dt, 0.05);
   while (frame.accumulator >= marblePhysicsStep) {
     frame.previousX = state.x; frame.previousZ = state.z;
-    if (state.resetDrop) stepResetDrop(marblePhysicsStep);
+    if (state.transitionLaunch) stepTransitionLaunch(marblePhysicsStep);
+    else if (state.resetDrop) stepResetDrop(marblePhysicsStep);
     else if (state.phase === 'drop') updateNavigationDrop(marblePhysicsStep);
     else stepPhysics(marblePhysicsStep);
     frame.accumulator -= marblePhysicsStep;
@@ -420,7 +422,9 @@ function getMarbleOverlayState() {
     ? { x: state.x, z: state.z, h: state.resetDrop.height }
     : state.phase === 'drop' ? getNavigationDropSample(state.navigationDrop) : null;
   if (state.phase === 'drop' && !drop) return null;
-  const point = drop || getInterpolatedMarblePoint();
+  const physicalPoint = drop || getInterpolatedMarblePoint();
+  const jitterOffset = transitionJitterOffset();
+  const point = { x: physicalPoint.x + jitterOffset.x, z: physicalPoint.z + jitterOffset.z };
   const h = drop ? drop.h : fieldHeightStatic(point.x, point.z);
   const slope = energyGradient(point.x, point.z, dynamics.normalSampleEps);
   const terms = projectMarbleScreenTerms(point.x, point.z, h, state.rotation, state.pitch,
