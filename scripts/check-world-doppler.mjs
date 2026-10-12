@@ -1,5 +1,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { runtimeIdentity, frozenRuntimeIdentity } from './sync-world-doppler.mjs';
 import { fileURLToPath } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -60,15 +62,24 @@ if (modelsSource.includes('/models/local/')) {
   fail('hosted model catalog probes omitted local artifacts');
 }
 
-const versionSource = read('sites/d4da-com/doppler/src/version.js');
-const upstreamVersionSource = read('../doppler/src/version.js');
-const upstreamVersion = upstreamVersionSource.match(/export const DOPPLER_VERSION = '([0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?)';/)?.[1];
-if (!upstreamVersion) {
-  fail('sibling Doppler source has no valid runtime version');
+const release = JSON.parse(read('sites/d4da-com/doppler/release.json'));
+if (!/^[0-9a-f]{40}$/.test(release.demoSourceCommit ?? '') || release.sourceCommit !== release.demoSourceCommit) {
+  fail('release does not identify the committed demo source');
 }
-if (versionSource !== upstreamVersionSource) {
-  fail(`hosted runtime version differs from the synchronized Doppler ${upstreamVersion} source`);
+const runtime = release.runtime;
+if (!runtime || !/^[0-9a-f]{40}$/.test(runtime.sourceCommit ?? '') || !/^[0-9a-f]{64}$/.test(runtime.inventorySha256 ?? '')) {
+  fail('release does not bind the retained runtime source and byte inventory');
 }
+const actualRuntime = runtimeIdentity(dopplerRoot);
+if (actualRuntime.version !== runtime.version || actualRuntime.inventorySha256 !== runtime.inventorySha256) {
+  fail('hosted runtime bytes differ from the bound publication receipt');
+}
+const frozenRuntime = frozenRuntimeIdentity(path.resolve(repoRoot, '../doppler'), runtime.sourceCommit);
+if (frozenRuntime.version !== runtime.version || frozenRuntime.inventorySha256 !== runtime.inventorySha256) {
+  fail('retained runtime differs from the exact published bytes of its frozen source commit');
+}
+const recipeSha256 = createHash('sha256').update(read('scripts/sync-world-doppler.mjs')).digest('hex');
+if (release.hostingRecipeSha256 !== recipeSha256) fail('release was generated with a different hosting recipe');
 if (existsSync(path.resolve(dopplerRoot, 'demo/demo-core.js'))) {
   fail('hosted runtime retained the retired demo-core.js entrypoint');
 }
@@ -113,4 +124,4 @@ if (allowedScope !== '/doppler/') {
   fail('service worker response does not allow /doppler/ scope');
 }
 
-console.log(`Doppler world hosting contract passed: ${reportedModulePaths.length} reported modules checked; runtime ${upstreamVersion}`);
+console.log(`Doppler world hosting contract passed: ${reportedModulePaths.length} reported modules checked; runtime ${runtime.version} (${runtime.sourceCommit.slice(0, 8)}); demo ${release.demoSourceCommit.slice(0, 8)}`);

@@ -207,10 +207,6 @@
       </div>
       <div class="app-header-end">
         <button id="install-btn" class="btn btn-ghost" hidden>Install</button>
-        <div id="status" class="status-chip">
-          <span id="status-dot" class="status-dot"></span>
-          <span id="status-text">Select model</span>
-        </div>
       </div>
     </header>
 
@@ -280,16 +276,20 @@
     </main>
 
     <details id="advanced-settings" class="advanced-settings">
-      <summary id="settings-toggle">Advanced</summary>
+      <summary id="settings-toggle">Settings</summary>
 <div id="settings-panel" class="settings-panel demo-panel demo-panel--inset demo-stack">
 <details id="model-picker" class="model-picker flow-card demo-panel demo-stack" >
-<summary>Model and downloads</summary>
+<summary>Models</summary>
 <div class="demo-stack">
 <div class="model-picker-heading demo-row">
         <div>
-          <label id="model-picker-label" class="flow-title" for="model-select">Model</label>
+          <label id="model-picker-label" class="sr-only" for="model-select">Model</label>
         </div>
-        <span id="model-select-status" class="model-select-status" aria-live="polite">Loading catalog...</span>
+        <div id="status" class="status-chip">
+          <span id="status-dot" class="status-dot"></span>
+          <span id="status-text">Select model</span>
+        </div>
+        <span id="model-select-status" class="model-select-status" role="status" aria-live="polite">Loading catalog...</span>
       </div>
       <div class="model-select-row">
         <select id="model-select" disabled>
@@ -303,7 +303,6 @@
         <div id="model-select-progress" class="model-card-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div class="model-card-progress-fill"></div>
         </div>
-        <span id="model-select-progress-label" class="model-card-progress-percent">0%</span>
       </div>
       <details id="model-browser" class="model-browser">
         <summary><span>Browse models</span><span id="model-browser-count" class="model-browser-count"></span></summary>
@@ -335,12 +334,12 @@
             <div class="setting-field">
               <label for="set-top-k">Top K</label>
               <input id="set-top-k" type="number" min="1" step="1" value="50" aria-describedby="top-k-help">
-              <small id="top-k-help">Number of candidate tokens to consider.</small>
+              <small id="top-k-help">Candidate token count.</small>
             </div>
             <div class="setting-field">
               <label for="set-top-p">Top P</label>
               <input id="set-top-p" type="number" min="0" max="1" step="0.05" value="0.95" aria-describedby="top-p-help">
-              <small id="top-p-help">Candidate probability cutoff; 1 keeps all.</small>
+              <small id="top-p-help">Probability cutoff; 1 keeps all.</small>
             </div>
           </div>
         </fieldset>
@@ -350,7 +349,7 @@
           <div class="settings-grid">
             <label class="inspection-setting" for="token-inspector-toggle">
               <input id="token-inspector-toggle" type="checkbox" checked>
-              <span><strong>Tokens</strong><small>Inspect token probabilities below the answer.</small></span>
+              <span><strong>Tokens</strong><small>Show token probabilities.</small></span>
             </label>
             <label class="inspection-setting" for="set-word-quality">
               <input id="set-word-quality" type="checkbox">
@@ -358,7 +357,7 @@
             </label>
             <label class="inspection-setting" for="xray-toggle-all">
               <input id="xray-toggle-all" type="checkbox">
-              <span><strong>X-Ray</strong><small>Capture execution details and diagnostic timings.</small></span>
+              <span><strong>X-Ray</strong><small>Show execution details and timings.</small></span>
             </label>
           </div>
         </fieldset>
@@ -366,7 +365,7 @@
         <fieldset class="settings-group">
           <legend>Runtime</legend>
           <div class="setting-field">
-            <label for="set-profile">Runtime profile</label>
+            <label for="set-profile">Profile</label>
             <select id="set-profile" aria-describedby="profile-help">
               <option value="profiles/default">Default</option>
               <option value="profiles/throughput">Throughput</option>
@@ -375,9 +374,11 @@
               <option value="profiles/low-memory">Low memory</option>
               <option value="profiles/trace-layers">Trace layers</option>
             </select>
-            <small id="profile-help">Changing profile reloads the active model. Values below are set by the profile.</small>
+            <small id="profile-help">Reloads the active model.</small>
           </div>
           <div id="settings-error" class="runtime-notice" role="alert" hidden></div>
+          <details class="profile-details">
+          <summary>Profile values</summary>
           <div class="settings-grid profile-values">
             <div class="setting-field">
               <label for="set-batch-max-tokens">Batch tokens</label>
@@ -410,8 +411,9 @@
             </div>
           </div>
           <label class="checkbox-label checkbox-label--inline">
-            <input id="set-trace" type="checkbox" disabled> Trace (profile controlled)
+            <input id="set-trace" type="checkbox" disabled> Trace
           </label>
+          </details>
         </fieldset>
       </div>
     </details>
@@ -420,8 +422,7 @@
 <div class="inspection-workspace-body demo-stack">
 <section id="xray-shell" class="xray-shell demo-panel demo-stack" aria-labelledby="xray-heading" hidden>
 <header class="xray-heading demo-row">
-          <h2 id="xray-heading">Inference X-Ray</h2>
-          <span id="xray-summary-state" class="xray-summary-state">Timing, tokens, execution</span>
+          <h2 id="xray-heading">X-Ray</h2>
         </header>
         <div id="xray-container" hidden></div>
       </section>
@@ -429,11 +430,8 @@
     <!-- Report -->
 <details id="run-details" class="demo-panel">
 <summary>Run details</summary>
-<p class="run-measurements">Inspection adds overhead. <span id="output-toks" class="output-toks"></span></p>
+<p class="run-measurements"><span id="output-toks" class="output-toks"></span></p>
 <div class="report-bar demo-row">
-      <div class="report-intro">
-        <strong>Run receipt</strong>
-      </div>
       <div class="report-actions">
         <button id="export-btn" class="btn btn-ghost" disabled>Export receipt</button>
         <button id="import-btn" class="btn btn-ghost" type="button">Open receipt</button>
@@ -447,21 +445,20 @@
     <section class="precision-replay-area demo-panel demo-stack" aria-label="Stored precision comparison">
       <div class="precision-replay-heading demo-row">
         <button id="precision-replay-toggle" class="btn btn-ghost precision-replay-toggle" type="button" aria-expanded="false" aria-controls="precision-replay-panel" title="Compare recorded results">Compare precision</button>
-        <span id="precision-replay-status" class="precision-replay-status">Recorded comparison</span>
       </div>
       <div id="precision-replay-panel" class="precision-replay-panel" hidden>
-<p class="precision-replay-note">Same model. Different number precision. Precomputed results.</p>
+        <p id="precision-replay-status" class="precision-replay-status" role="status"></p>
+<p class="precision-replay-note">Recorded 32-bit and 16-bit results for one model.</p>
 
         <div class="precision-replay-controls">
           <div class="setting-field">
-            <label for="precision-replay-prompt-select">Prompt</label>
+            <label for="precision-replay-prompt-select">Example</label>
             <select id="precision-replay-prompt-select"></select>
           </div>
           <button id="precision-replay-use-prompt" class="btn btn-ghost" type="button">Try this prompt</button>
         </div>
         <div class="precision-replay-layout">
           <article class="precision-replay-card">
-            <div class="type-label">Prompt</div>
             <p id="precision-replay-prompt" class="precision-replay-prompt"></p>
           </article>
           <div id="precision-replay-winners" class="precision-replay-winners"></div>

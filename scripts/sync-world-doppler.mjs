@@ -4,6 +4,8 @@ import {
   lstatSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
+  mkdtempSync,
   readlinkSync,
   rmSync,
   symlinkSync,
@@ -12,6 +14,7 @@ import {
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -21,6 +24,109 @@ const doeRoot = path.resolve(repoRoot, '../doe/browser/chromium/resources');
 const worldRoot = path.resolve(repoRoot, 'sites/d4da-com');
 const dopplerTargetRoot = path.resolve(worldRoot, 'doppler');
 const doeTargetRoot = path.resolve(worldRoot, 'doe');
+
+const RUNTIME_PATHS = ['src', 'benchmarks/vendors', 'models/catalog.json', 'LICENSE', 'NOTICE'];
+
+export function runtimeIdentity(root) {
+  const files = [];
+  function visit(relative) {
+    const absolute = path.resolve(root, relative);
+    const stat = lstatSync(absolute);
+    if (stat.isDirectory()) {
+      for (const name of readdirSync(absolute).sort()) visit(`${relative}/${name}`);
+    } else if (stat.isSymbolicLink()) {
+      files.push([relative, 'symlink', readlinkSync(absolute)]);
+    } else if (stat.isFile()) {
+      files.push([relative, 'file', createHash('sha256').update(readFileSync(absolute)).digest('hex')]);
+    } else {
+      throw new Error(`Unsupported runtime file: ${relative}`);
+    }
+  }
+  for (const relative of RUNTIME_PATHS) visit(relative);
+  const version = readFileSync(path.resolve(root, 'src/version.js'), 'utf8')
+    .match(/export const DOPPLER_VERSION = '([0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?)';/)?.[1];
+  if (!version) throw new Error('Hosted Doppler runtime has no valid version.');
+  return {
+    version,
+    inventorySha256: createHash('sha256').update(JSON.stringify(files)).digest('hex'),
+  };
+}
+
+export function frozenRuntimeIdentity(sourceRoot, sourceCommit) {
+  if (!/^[0-9a-f]{40}$/.test(sourceCommit ?? '')) throw new Error('Runtime provenance requires a full frozen source commit.');
+  const temporary = mkdtempSync(path.join(os.tmpdir(), 'doppler-frozen-runtime-'));
+  try {
+    const archive = execFileSync('git', ['archive', sourceCommit, '--', ...RUNTIME_PATHS], {
+      cwd: sourceRoot, maxBuffer: 64 * 1024 * 1024,
+    });
+    execFileSync('tar', ['-x', '-C', temporary], { input: archive });
+    function removeHidden(directory) {
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        const absolute = path.join(directory, entry.name);
+        if (entry.name.startsWith('.')) rmSync(absolute, { recursive: true, force: true });
+        else if (entry.isDirectory()) removeHidden(absolute);
+      }
+    }
+    removeHidden(temporary);
+    execFileSync(process.execPath, [
+      path.resolve(repoRoot, 'scripts/check-publication-hygiene.mjs'), temporary, '--write',
+    ], { cwd: repoRoot });
+    return runtimeIdentity(temporary);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+}
+
+function committedRuntimeIdentity(commit) {
+  const temporary = mkdtempSync(path.join(os.tmpdir(), 'd4da-runtime-provenance-'));
+  try {
+    const archive = execFileSync('git', ['archive', commit, '--', ...RUNTIME_PATHS.map(
+      (relative) => `sites/d4da-com/doppler/${relative}`
+    )], { cwd: repoRoot, maxBuffer: 64 * 1024 * 1024 });
+    execFileSync('tar', ['-x', '-C', temporary], { input: archive });
+    return runtimeIdentity(path.join(temporary, 'sites/d4da-com/doppler'));
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+}
+
+function retainedRuntimeReceipt() {
+  const actual = runtimeIdentity(dopplerTargetRoot);
+  const previous = JSON.parse(readFileSync(path.join(dopplerTargetRoot, 'release.json'), 'utf8'));
+  if (previous.runtime) {
+    if (previous.runtime.version !== actual.version || previous.runtime.inventorySha256 !== actual.inventorySha256) {
+      throw new Error('Retained Doppler runtime differs from its bound publication receipt.');
+    }
+    const frozen = frozenRuntimeIdentity(dopplerRoot, previous.runtime.sourceCommit);
+    if (JSON.stringify(frozen) !== JSON.stringify(actual)) throw new Error('Retained runtime differs from its frozen source publication.');
+    return previous.runtime;
+  }
+  // Legacy receipts combined demo and runtime source. Recover the runtime only
+  // from the committed publisher baseline, never by blessing current bytes.
+  const hostingCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim();
+  const published = JSON.parse(execFileSync('git', [
+    'show', `${hostingCommit}:sites/d4da-com/doppler/release.json`,
+  ], { cwd: repoRoot, encoding: 'utf8' }));
+  const baseline = committedRuntimeIdentity(hostingCommit);
+  if (JSON.stringify(baseline) !== JSON.stringify(actual)) {
+    throw new Error('Legacy retained runtime differs from the committed publication; explicit runtime synchronization is required.');
+  }
+  const sourceCommit = published.runtime?.sourceCommit ?? published.sourceCommit;
+  const sourceVersion = execFileSync('git', ['show', `${sourceCommit}:src/version.js`], {
+    cwd: dopplerRoot, encoding: 'utf8',
+  }).match(/export const DOPPLER_VERSION = '([^']+)';/)?.[1];
+  if (sourceVersion !== actual.version) throw new Error('Legacy runtime source/version provenance cannot be established.');
+  const frozen = frozenRuntimeIdentity(dopplerRoot, sourceCommit);
+  if (JSON.stringify(frozen) !== JSON.stringify(actual)) throw new Error('Legacy runtime bytes differ from their frozen source publication.');
+  return { sourceCommit, ...actual };
+}
+
+function assertCommittedSource(paths) {
+  const changed = execFileSync('git', ['diff', '--name-only', 'HEAD', '--', ...paths], {
+    cwd: dopplerRoot, encoding: 'utf8',
+  }).trim();
+  if (changed) throw new Error(`Doppler publication source has uncommitted changes: ${changed}`);
+}
 
 function ensureExists(targetPath) {
   if (!existsSync(targetPath)) {
@@ -226,6 +332,17 @@ function main() {
   if (demoOnly && dopplerOnly) throw new Error('Choose --demo-only or --doppler-only, not both.');
   ensureExists(dopplerRoot);
   ensureExists(dopplerTargetRoot);
+  assertCommittedSource(demoOnly ? ['demo'] : ['demo', ...RUNTIME_PATHS]);
+  const retainedRuntime = demoOnly ? retainedRuntimeReceipt() : null;
+  const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dopplerRoot, encoding: 'utf8' }).trim();
+  const writeRelease = () => writeFileSync(path.resolve(dopplerTargetRoot, 'release.json'), JSON.stringify({
+    application: 'doppler-demo',
+    canonicalUrl: 'https://d4da.com/doppler/',
+    sourceCommit,
+    demoSourceCommit: sourceCommit,
+    runtime: retainedRuntime ?? { sourceCommit, ...runtimeIdentity(dopplerTargetRoot) },
+    hostingRecipeSha256: createHash('sha256').update(readFileSync(fileURLToPath(import.meta.url))).digest('hex'),
+  }, null, 2) + '\n');
   if (!demoOnly && !dopplerOnly) {
     ensureExists(doeRoot);
     resetTarget(doeTargetRoot);
@@ -256,12 +373,6 @@ function main() {
   for (const shortcut of manifest.shortcuts) shortcut.url = shortcut.url.replace('/doppler/demo/index.html', '/doppler/');
   for (const handler of manifest.file_handlers) handler.action = handler.action.replace('/doppler/demo/index.html', '/doppler/');
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
-  writeFileSync(path.resolve(dopplerTargetRoot, 'release.json'), JSON.stringify({
-    application: 'doppler-demo',
-    canonicalUrl: 'https://d4da.com/doppler/',
-    sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dopplerRoot, encoding: 'utf8' }).trim(),
-    hostingRecipeSha256: createHash('sha256').update(readFileSync(fileURLToPath(import.meta.url))).digest('hex'),
-  }, null, 2) + '\n');
   if (demoOnly) {
     // Resolve the refreshed UI against the runtime actually retained in this copy.
     // Missing imports fail here rather than silently upgrading the hosted runtime.
@@ -272,6 +383,7 @@ function main() {
       '--url-prefix', '/doppler',
       '--cache-prefix', 'doppler-world-shell-',
     ], { cwd: repoRoot, stdio: 'inherit' });
+    writeRelease();
     return;
   }
   syncFile(dopplerRoot, dopplerTargetRoot, 'demo/models.js', 'demo/models.js');
@@ -296,6 +408,7 @@ function main() {
     '--url-prefix', '/doppler',
     '--cache-prefix', 'doppler-world-shell-',
   ], { cwd: repoRoot, stdio: 'inherit' });
+  writeRelease();
 }
 
-main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
