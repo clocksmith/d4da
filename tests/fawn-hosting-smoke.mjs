@@ -77,7 +77,16 @@ try {
     assert.equal(await page.locator('.project-link').textContent(), 'GitHub');
     await expect(page.locator('.metrics #fps-graph')).toBeVisible();
     await expect(page.locator('.details-panel #load, .details-panel #workload')).toBeHidden();
+    await page.locator('#pause').click();
+    await page.locator('.details > summary').click();
+    assert.deepEqual(await page.locator('#formation-select option').allTextContents(), ['Free', 'Branded']);
+    await page.selectOption('#formation-select', 'free');
+    assert.equal(await page.locator('#pause').textContent(), 'Resume');
+    await page.selectOption('#formation-select', 'branded');
+    await page.locator('.details > summary').click();
     await page.locator('#restart').click();
+    assert.equal(await page.locator('#pause').textContent(), 'Resume');
+    await page.locator('#pause').click();
     if (route === '/') {
       await page.locator('.demo-switcher summary').click();
       await page.locator('.demo-menu a[href="./fawn-start.html"]').click();
