@@ -91,19 +91,23 @@ try {
           ctx.drawImage(canvas, 0, 0);
           return Array.from(ctx.getImageData(256, 256, 1, 1).data).slice(0, 3);
         };
-        for (const alpha of [0.8, 0.56, 0.24]) {
+        for (const alpha of [1, 0.35, 0.08]) {
           await new Promise(requestAnimationFrame);
           frame.mesh.tileAlpha = alpha;
           delete frame.marble;
           renderer.draw(frame);
           const background = captureCenter();
+          frame.clearColor = [1, 1, 1];
+          renderer.draw(frame);
+          const throughWhite = captureCenter();
+          frame.clearColor = [0, 0, 0];
           // Deliberately put the marble behind every terrain triangle in depth.
           frame.marble = { centerX: 256, centerY: 256, radius: 24, depth: 0.8,
             worldCenter: [4, -1, 4], worldRadius: 0.48, shadowOpacity: 0, opacity: 1,
             slopeX: 0, slopeZ: 0, orientation: [0, 0, 0, 1],
             cameraRight: [1, 0, 0], cameraUp: [0, 1, 0], cameraOut: [0, 0, 1] };
           renderer.draw(frame);
-          visibility.push({ alpha, background, marble: captureCenter() });
+          visibility.push({ alpha, background, throughWhite, marble: captureCenter() });
         }
         output.push({ mode, capability: renderer.capability, frames, visibility });
       } finally { await renderer.dispose(); canvas.remove(); }
@@ -136,6 +140,11 @@ try {
     console.log(`${mode}: eight solid colors cycle across both axes, shared-edge neighbors differ, colors remain fixed`);
     for (const { alpha, background, marble } of visibility)
       assert.notDeepEqual(marble, background, `${mode}: terrain must not hide the marble at opacity ${alpha}`);
+    const transmitted = visibility.map(({ background, throughWhite }) =>
+      throughWhite.reduce((sum, value, i) => sum + Math.abs(value - background[i]), 0));
+    assert.equal(transmitted[0], 0, `${mode}: Solid must fully block the background`);
+    assert.ok(transmitted[1] > 100 && transmitted[2] > transmitted[1],
+      `${mode}: glass must transmit the background progressively, rather than merely darken its color`);
     console.log(`${mode}: marble remains visible behind terrain in all three opacity modes`);
   }
   assert.deepEqual(results.output[0].frames, results.output[1].frames, 'Both APIs must render the same pattern');
@@ -152,7 +161,7 @@ try {
     });
   });
   controls.forEach((mode, index) => {
-    assert.ok(Math.abs(mode.alpha - [0.8, 0.56, 0.24][index]) < 1e-8);
+    assert.ok(Math.abs(mode.alpha - [1, 0.35, 0.08][index]) < 1e-8);
     assert.deepEqual(mode.background, controls[0].background);
     assert.equal(mode.canvasOpacity, '1');
     if (index) {
@@ -161,7 +170,50 @@ try {
     }
   });
   assert.deepEqual(errors, []);
-  console.log('Opacity controls fade only terrain fill and darken the grid; canvas/background stay unchanged');
+  console.log('Solid is opaque; Translucent/Ghost use 35%/8% surface coverage with stronger outlines; canvas/background stay unchanged');
+  for (const preference of ['webgl', 'webgpu']) {
+    await page.evaluate(preference => SimulatteWorldRuntime.setRendererPreference(preference), preference);
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('#render-stats-backend').textContent(), preference === 'webgpu' ? 'WebGPU' : 'WebGL2');
+    assert.ok(Number(await page.locator('#render-stats-fps').textContent()) > 0);
+    assert.ok(Number(await page.locator('#render-stats-work').textContent()) >= 0);
+  }
+  await page.locator('.advanced-controls summary').click();
+  for (const context of ['rotated', 'wormhole', 'completed-wormhole']) {
+    await page.evaluate(context => {
+      state.cameraRoll = Math.PI;
+      state.rotation = 2; state.pitch = 0.3;
+      state.orbitRotationOffset = 1.4; state.orbitPitchOffset = 0.2;
+      ambientCamera.resumeAt = performance.now() + 10000; ambientCamera.blend = 1;
+      if (context !== 'rotated') {
+        startWormhole(anchors.research);
+        if (context === 'completed-wormhole') updateWormhole(state.wormhole.startedAt + 1500);
+      }
+    }, context);
+    await page.locator('#reset-energy').click();
+    const resetState = await page.evaluate(() => ({
+      roll: state.cameraRoll, pending: state.transitionLaunch, wormhole: state.wormhole,
+      rotation: state.rotation, pitch: state.pitch,
+      rotationOffset: state.orbitRotationOffset, pitchOffset: state.orbitPitchOffset,
+      home: getRoute('home').mesh,
+    }));
+    assert.equal(resetState.roll, 0);
+    assert.equal(resetState.pending, null);
+    assert.equal(resetState.wormhole, null);
+    assert.equal(resetState.rotationOffset, 0);
+    assert.equal(resetState.pitchOffset, 0);
+    assert.equal(resetState.rotation, resetState.home.rotation);
+    assert.equal(resetState.pitch, resetState.home.pitch);
+  }
+  const pill = page.locator('.about-pill');
+  const before = await pill.boundingBox();
+  await pill.hover();
+  await page.waitForTimeout(400);
+  const after = await pill.boundingBox();
+  assert.ok(after.x < before.x - before.width * 0.9);
+  assert.ok(Math.abs(after.x + after.width - before.x - before.width) < 1);
+  assert.deepEqual(errors, []);
+  console.log('Reset restores world orientation during and after wormholes; About expands left; live metrics follow both APIs');
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));

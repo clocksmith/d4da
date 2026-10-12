@@ -1034,6 +1034,7 @@ function setTileAlphaMode(next) {
 }
 
 function reset() {
+  endRotation({ pointerId: state.rotationPointerId });
   if (state.wormhole) finishWormhole();
   state.transitionLaunch = null;
   state.wormholeReadyAt = performance.now() + 1200;
@@ -1058,6 +1059,9 @@ function reset() {
   state.orientation = [0, 0, 0, 1];
   state.rotation = homeRoute.mesh.rotation;
   state.pitch = homeRoute.mesh.pitch;
+  state.cameraRoll = 0;
+  ambientCamera.resumeAt = 0;
+  ambientCamera.blend = 0;
   state.orbitRotationOffset = 0;
   state.orbitPitchOffset = 0;
   state.mode = 'neutral';
@@ -1092,6 +1096,7 @@ function reset() {
   state.modeVisualLevels = Object.fromEntries(Object.keys(modes).map((name) => [name, modeBaseline]));
   state.modeLevels = Object.fromEntries(Object.keys(modes).map((name) => [name, modeBaseline]));
 
+  Object.assign(worldProjection, baseWorldProjection);
   worldProjection.cameraScale = baseWorldProjection.cameraScale * homeRoute.mesh.cameraScaleMul;
   worldProjection.ySlopeScale = homeRoute.mesh.ySlopeScale;
   worldProjection.xOffset = homeRoute.mesh.xOffset;

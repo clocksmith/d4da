@@ -1,8 +1,8 @@
 (() => {
   const CAPABILITIES_SRC = '/js/d4da-canvas-capabilities.js';
-  const CORE_SRC = '/js/simulatte-world-core.js?v=launch-jitter-20261011';
-  const BACKEND_SRC = '/js/simulatte-world-backends.js?v=crystal-terrain-20261011';
-  const RENDER_SRC = '/js/simulatte-world-rendering.js?v=launch-jitter-20261011';
+  const CORE_SRC = '/js/simulatte-world-core.js?v=world-reset-20261011';
+  const BACKEND_SRC = '/js/simulatte-world-backends.js?v=glass-modes-20261011';
+  const RENDER_SRC = '/js/simulatte-world-rendering.js?v=glass-stats-20261011';
 
   function scriptAlreadyPresent(src) {
     const needle = src.replace('./', '/');

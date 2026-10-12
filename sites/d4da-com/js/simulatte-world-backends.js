@@ -114,6 +114,13 @@ function createTerrainMaterial(u, palette) {
       const rim = pow(float(1).sub(max(dot(normal, u.viewDirection), 0)), 3);
       tinted.addAssign(vec3(0.78, 0.86, 1).mul(gleam.mul(0.8).add(rim.mul(0.16))).mul(u.crystalBlend));
     });
+    // Transparent faces retain a glass-like reflection while their coverage fades.
+    // This changes the surface material, never the canvas or scene background.
+    const glass = float(1).sub(u.tileAlpha);
+    const halfway = normalize(light.add(u.viewDirection));
+    const reflection = pow(max(dot(normal, halfway), 0), 48);
+    const rim = pow(float(1).sub(max(dot(normal, u.viewDirection), 0)), 3);
+    tinted.addAssign(vec3(0.78, 0.86, 1).mul(reflection.mul(0.6).add(rim.mul(0.2))).mul(glass));
     const delta = field.sub(u.glowCenter);
     const glow = exp(dot(delta, delta).div(-8)).mul(u.glowStrength)
       .mul(sin(u.time.mul(2.8)).mul(0.4).add(0.6));
@@ -132,9 +139,13 @@ function createLineMaterial(u) {
   const fade = varying(attribute('terrainFade', 'float'));
   const field = varying(attribute('fieldPosition', 'vec2'));
   const height = varying(attribute('terrainHeight', 'float'));
+  const normal = varying(attribute('terrainNormal', 'vec3'));
   const fragment = Fn(() => {
+    const rim = pow(float(1).sub(max(dot(normalize(normal), u.viewDirection), 0)), 3);
+    const edgeReflection = rim.mul(0.7).add(0.15).mul(float(1).sub(u.tileAlpha));
+    const lineColor = mix(u.lineTint, vec3(0.5, 0.6, 0.8), edgeReflection);
     const shadow = marbleShadow(u, vec3(field.x, height, field.y));
-    return vec4(mix(u.lineTint, min(u.lineTint, vec3(0.24)), shadow.mul(0.42)),
+    return vec4(mix(lineColor, min(lineColor, vec3(0.24)), shadow.mul(0.42)),
       u.lineAlpha.mul(clamp(fade, 0, 1)));
   })();
   return configureMaterial(new THREE.LineBasicNodeMaterial(),
@@ -289,7 +300,8 @@ class ThreeSceneRenderer {
     this.triangleOrder = Uint32Array.from(this.triangleDepths, (_, index) => index);
     terrainGeometry.setIndex(this.terrainIndex);
     lineGeometry.setIndex(new THREE.BufferAttribute(this.geometry.lineIndices, 1));
-    this.scene.add(new THREE.Mesh(terrainGeometry, this.own(createTerrainMaterial(this.uniforms, this.palette))));
+    this.terrainMaterial = this.own(createTerrainMaterial(this.uniforms, this.palette));
+    this.scene.add(new THREE.Mesh(terrainGeometry, this.terrainMaterial));
     this.scene.add(new THREE.LineSegments(lineGeometry, this.own(createLineMaterial(this.uniforms))));
     const spriteGeometry = this.own(new THREE.PlaneGeometry(2, 2));
     this.marble = createSpriteMaterial(this.viewport);
@@ -338,6 +350,8 @@ class ThreeSceneRenderer {
   draw(frame) {
     if (this.disposed || this.lossInfo) return;
     const mesh = frame.mesh;
+    // Solid hides rear surfaces and lines. Glass keeps back-to-front blending.
+    this.terrainMaterial.depthWrite = mesh.tileAlpha >= 1;
     this.vertices.array.set(mesh.vertexData);
     this.vertices.needsUpdate = true;
     // A single terrain mesh needs face ordering as well as object ordering.

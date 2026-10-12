@@ -351,7 +351,13 @@ function updateMeshFrame(nowMs) {
   }
   const theme = routeVisual.theme;
   const paletteStrength = atmosphere?.paletteStrength || 0;
-  const transparency = clamp01((1 - renderSettings.tileAlpha) / 0.7);
+  // Keep persisted control values while giving the named modes distinct surfaces:
+  // Solid 100%, Translucent 35%, Ghost 8%. Interpolate custom API values too.
+  const modeAlpha = renderSettings.tileAlpha;
+  const surfaceAlpha = modeAlpha >= 0.7 ? lerp(0.35, 1, (modeAlpha - 0.7) / 0.3)
+    : modeAlpha >= 0.3 ? lerp(0.08, 0.35, (modeAlpha - 0.3) / 0.4)
+    : modeAlpha * 0.08 / 0.3;
+  const transparency = clamp01((1 - modeAlpha) / 0.7);
   const lineTint = theme.line.map(value => value * lerp(0.18, 0.025, transparency));
   const focus = state.selectedAnchor ? anchorPoints[state.selectedAnchor] : state.hoverAnchor ? anchorPoints[state.hoverAnchor] : null;
   meshRender.glowCenter[0] = focus?.x || 0; meshRender.glowCenter[1] = focus?.z || 0;
@@ -366,8 +372,8 @@ function updateMeshFrame(nowMs) {
     viewDirection: [-p.sin * p.ce, p.se, -p.cos * p.ce],
     gridOrigin: meshRender.min, gridStep: meshRender.step,
     glowCenter: meshRender.glowCenter, glowStrength: focus ? 0.5 : 0,
-    tileAlpha: renderSettings.tileAlpha * 0.8,
-    lineAlpha: lerp(0.5, 0.9, transparency),
+    tileAlpha: clamp01(surfaceAlpha),
+    lineAlpha: lerp(0.5, 1, transparency),
     timeSec: nowMs * 0.001,
   } };
 }
@@ -789,6 +795,33 @@ const fpsStats = {
   workSmooth: 0,
 };
 
+const renderStatsEls = {
+  backend: document.getElementById('render-stats-backend'),
+  fps: document.getElementById('render-stats-fps'),
+  work: document.getElementById('render-stats-work'),
+};
+const renderStats = { backend: null, intervalMs: 0, workMs: 0, nextUpdateMs: 0 };
+
+function updateRenderStats(nowMs, intervalMs, workMs) {
+  const backend = sceneRendererCapability || 'unknown';
+  if (renderStats.backend !== backend) {
+    renderStats.backend = backend;
+    renderStats.intervalMs = 0;
+    renderStats.workMs = 0;
+    renderStats.nextUpdateMs = 0;
+  }
+  // Measure each frame; refresh text four times a second to keep it readable.
+  const blend = renderStats.intervalMs > 0 ? 0.12 : 1;
+  renderStats.intervalMs = lerp(renderStats.intervalMs, intervalMs, blend);
+  renderStats.workMs = lerp(renderStats.workMs, workMs, blend);
+  if (nowMs < renderStats.nextUpdateMs) return;
+  renderStats.nextUpdateMs = nowMs + 250;
+  if (renderStatsEls.backend) renderStatsEls.backend.textContent =
+    backend === 'webgpu' ? 'WebGPU' : backend === 'webgl' ? 'WebGL2' : backend === 'fallback' ? 'Canvas2D' : 'Switching';
+  if (renderStatsEls.fps) renderStatsEls.fps.textContent = (1000 / Math.max(renderStats.intervalMs, 0.001)).toFixed(0);
+  if (renderStatsEls.work) renderStatsEls.work.textContent = renderStats.workMs.toFixed(2);
+}
+
 function nearestAnchorDist() {
   let best = Infinity;
   for (const key in anchors) {
@@ -881,8 +914,10 @@ function tick(now) {
   advanceMarblePhysics(dt);
   updateAmbientCamera(now, dt);
   render(now);
-  const workFps = 1000 / Math.max(performance.now() - frameStart, 0.001);
+  const workMs = performance.now() - frameStart;
+  const workFps = 1000 / Math.max(workMs, 0.001);
   fpsStats.workSmooth = fpsStats.workSmooth > 0 ? fpsStats.workSmooth * 0.88 + workFps * 0.12 : workFps;
+  updateRenderStats(now, rawDt * 1000, workMs);
   updateGeoHud();
   requestAnimationFrame(tick);
 }

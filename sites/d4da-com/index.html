@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>D4DA | Shared World</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/styles/world-os.css?v=about-pill-20261011">
+  <link rel="stylesheet" href="/styles/world-os.css?v=about-left-20261011">
 </head>
 <body>
   <div class="world-shell">
@@ -67,13 +67,19 @@
       </div>
     </section>
 
+    <aside class="render-stats" aria-label="Live rendering performance" title="FPS measures frame cadence. CPU frame measures JavaScript and render submission work, not GPU execution time. Compare using the same viewport, terrain and opacity mode.">
+      <span id="render-stats-backend">Starting</span>
+      <span><span id="render-stats-fps">—</span> FPS</span>
+      <span>CPU frame <span id="render-stats-work">—</span> ms</span>
+    </aside>
+
     <div class="shell-fallback" id="shell-fallback" hidden>Canvas fallback</div>
   </div>
 
   <script defer src="/js/d4da-route-config.js?v=about-spa-20260919a"></script>
   <script defer src="/js/d4da-card-shimmer.js"></script>
   <script defer src="/js/d4da-spa.js?v=about-spa-20260919b"></script>
-  <script defer src="/js/simulatte-world.js?v=about-spa-20260919b"></script>
+  <script defer src="/js/simulatte-world.js?v=glass-stats-20261011"></script>
   <script type="module" src="/js/d4da-analytics.js"></script>
 </body>
 </html>
