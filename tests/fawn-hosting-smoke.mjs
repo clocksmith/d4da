@@ -27,7 +27,7 @@ const server = http.createServer(async (request, response) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const localOrigin = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu'] });
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: process.env.FAWN_CHROME_ARGS ? JSON.parse(process.env.FAWN_CHROME_ARGS) : ['--enable-unsafe-webgpu'] });
 try {
   const context = await browser.newContext();
   const page = await context.newPage();

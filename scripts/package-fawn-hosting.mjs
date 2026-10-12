@@ -10,6 +10,7 @@ const files = [
   'fawn-start.html',
   'fawn-magnetic-fluids.html',
   'fawn-prismatic-fluids.html',
+  'fawn-flow-logo.js',
   'fawn-icon.svg',
 ];
 
