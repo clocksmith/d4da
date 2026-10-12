@@ -504,7 +504,7 @@
     atmospheres: ATMOSPHERES,
     rainbowTilePalette: RAINBOW_TILE_PALETTE,
     atmosphereTiming: Object.freeze({ settledMs: 3600, transitionMs: 1000,
-      transitionMinMs: 500, transitionMaxMs: 2000 }),
+      transitionMinMs: 1000, transitionMaxMs: 2500 }),
     getRoute,
     getNode,
     getNodesForRoute,
