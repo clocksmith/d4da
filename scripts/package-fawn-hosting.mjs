@@ -45,7 +45,7 @@ for (const [file, html] of pages) {
   if (migrated === html) throw new Error(`Missing body end in ${file}`);
   writeFileSync(path.join(output, file), migrated);
 }
-copyFileSync(path.join(output, 'fawn-start.html'), path.join(output, 'index.html'));
+copyFileSync(path.join(output, 'fawn-prismatic-fluids.html'), path.join(output, 'index.html'));
 writeFileSync(path.join(output, 'demo/sw.js'), `self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
 });

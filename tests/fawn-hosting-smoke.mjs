@@ -57,7 +57,8 @@ try {
   await context.close();
 
   const origin = process.env.FAWN_HOSTING_ORIGIN || localOrigin;
-  for (const route of ['/', '/fawn-magnetic-fluids.html', '/fawn-prismatic-fluids.html']) {
+  for (const [route, title] of [['/', 'Flow'], ['/fawn-start.html', 'Particles'],
+    ['/fawn-magnetic-fluids.html', 'Wave'], ['/fawn-prismatic-fluids.html', 'Flow']]) {
     const context = await browser.newContext();
     const page = await context.newPage();
     const errors = [];
@@ -71,7 +72,19 @@ try {
       assert.equal(await page.locator('#status').textContent(), 'Paused');
       await page.locator('#pause').click();
     }
+    assert.equal(await page.title(), `${title} · Fawn`);
+    assert.deepEqual(await page.locator('.demo-menu a').allTextContents(), ['Flow', 'Wave', 'Particles']);
+    assert.equal(await page.locator('.project-link').textContent(), 'GitHub');
+    await expect(page.locator('.metrics #fps-graph')).toBeVisible();
+    await expect(page.locator('.details-panel #load, .details-panel #workload')).toBeHidden();
     await page.locator('#restart').click();
+    if (route === '/') {
+      await page.locator('.demo-switcher summary').click();
+      await page.locator('.demo-menu a[href="./fawn-start.html"]').click();
+      await expect(page).toHaveTitle('Particles · Fawn');
+      await page.locator('.brand').click();
+      await expect(page).toHaveTitle('Flow · Fawn');
+    }
     assert.deepEqual(errors, [], route);
     console.log(`Fawn rendered and reset: ${origin}${route}`);
     await context.close();

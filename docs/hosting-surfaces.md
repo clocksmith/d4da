@@ -330,7 +330,7 @@ D4DA owns the standalone Fawn deployment at https://canvascontext.com/ through
 `firebase.fawn.json`, using site and project `canvascontext-9da05`. Doppler must
 not deploy to that site. `npm run build:fawn` packages the demo source allowlist
 from `../doe/browser/chromium/resources/` into ignored `.fawn-hosting/` and
-serves `fawn-start.html` at the root. No runtime or model assets are copied.
+serves Flow (`fawn-prismatic-fluids.html`) at the root. No runtime or model assets are copied.
 `/release.json` identifies the D4DA and Doe source commits.
 
 Use `npm run preview:fawn` to deploy the isolated preview, then run
