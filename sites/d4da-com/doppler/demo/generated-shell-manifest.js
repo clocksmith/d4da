@@ -1,6 +1,6 @@
 export const SHELL_MANIFEST_SCHEMA = 'doppler.demo-shell-manifest/v1';
-export const SHELL_MANIFEST_DIGEST = 'sha256:b22105f09a2ef6e35993193c5006b59d7c026302ad61ed15d3c6fbd6236c1286';
-export const CACHE_NAME = 'doppler-world-shell-b22105f09a2ef6e3';
+export const SHELL_MANIFEST_DIGEST = 'sha256:25d88b39883c6facf50f279b7ea8df6fb7386ed9f76f95b5096d788bcd7cf1da';
+export const CACHE_NAME = 'doppler-world-shell-25d88b39883c6fac';
 export const APP_SHELL = Object.freeze([
   "/doppler/demo/assets/pwa/icon-192.png",
   "/doppler/demo/assets/pwa/icon-512.png",
@@ -55,6 +55,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/client/runtime/capsule-operation-adapters.js",
   "/doppler/src/client/runtime/capsule-operation-deltas.js",
   "/doppler/src/client/runtime/capsule-operation-executor.js",
+  "/doppler/src/client/runtime/capsule-piece-reader.js",
   "/doppler/src/client/runtime/capsule-program-adapter.js",
   "/doppler/src/client/runtime/capsule-release-authorization.js",
   "/doppler/src/client/runtime/capsule-rerank.js",
@@ -124,6 +125,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/config/platforms/nvidia-gh200-nvl2.json",
   "/doppler/src/config/platforms/nvidia-gh200.json",
   "/doppler/src/config/quickstart-registry.json",
+  "/doppler/src/config/reasoning-output.js",
   "/doppler/src/config/required-inference-fields-contract-check.js",
   "/doppler/src/config/rerank-reference.js",
   "/doppler/src/config/revocation-policy.js",
@@ -186,6 +188,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/config/schema/training.schema.js",
   "/doppler/src/config/schema/ul-training.schema.js",
   "/doppler/src/config/schema/units.schema.js",
+  "/doppler/src/config/schema/w8a8.schema.js",
   "/doppler/src/config/sequence-reference.js",
   "/doppler/src/config/supported-operations.js",
   "/doppler/src/config/supported-operations.json",
@@ -251,6 +254,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/formats/rdrr/tensor-config-validator.js",
   "/doppler/src/formats/rdrr/types.js",
   "/doppler/src/formats/rdrr/validation.js",
+  "/doppler/src/formats/rdrr/w8a8-storage.js",
   "/doppler/src/formats/sha256.js",
   "/doppler/src/formats/source-runtime.js",
   "/doppler/src/formats/stable-sort-object.js",
@@ -389,6 +393,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/gpu/kernels/vision-position-embedding.js",
   "/doppler/src/gpu/kernels/vision-rope-2d.js",
   "/doppler/src/gpu/kernels/vision-spatial-merge.js",
+  "/doppler/src/gpu/kernels/w8a8.js",
   "/doppler/src/gpu/perf-guards.js",
   "/doppler/src/gpu/readback-buffer.js",
   "/doppler/src/gpu/submit-probe.js",
@@ -423,6 +428,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/inference/decode-ring.js",
   "/doppler/src/inference/fixtures/embedding-semantic-fixtures.json",
   "/doppler/src/inference/fixtures/rerank-semantic-fixtures.json",
+  "/doppler/src/inference/generation-output.js",
   "/doppler/src/inference/generation-step.js",
   "/doppler/src/inference/kv-cache/base.js",
   "/doppler/src/inference/kv-cache/basis-decomposed-paged.js",
@@ -532,6 +538,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/inference/pipelines/text/init-chat-templates.js",
   "/doppler/src/inference/pipelines/text/init-qkv-fusion.js",
   "/doppler/src/inference/pipelines/text/init-rope.js",
+  "/doppler/src/inference/pipelines/text/init-tokenizer.js",
   "/doppler/src/inference/pipelines/text/init.js",
   "/doppler/src/inference/pipelines/text/kernel-trace.js",
   "/doppler/src/inference/pipelines/text/layer-execution-contract.js",
@@ -654,6 +661,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/loader/tensors/tensor-loader.js",
   "/doppler/src/loader/tensors/tensor-reader.js",
   "/doppler/src/loader/tensors/tensor-role.js",
+  "/doppler/src/loader/tensors/w8a8-loader.js",
   "/doppler/src/loader/weight-downcast.js",
   "/doppler/src/memory/address-table.js",
   "/doppler/src/memory/buffer-pool.js",
@@ -699,6 +707,7 @@ export const APP_SHELL = Object.freeze([
   "/doppler/src/storage/shards/lifecycle.js",
   "/doppler/src/storage/source-artifact-store.js",
   "/doppler/src/storage/source-storage-context.js",
+  "/doppler/src/storage/verified-piece-reader.js",
   "/doppler/src/tooling-exports/evidence.js",
   "/doppler/src/tooling-exports/runtime.js",
   "/doppler/src/tooling/boundary-evidence.js",

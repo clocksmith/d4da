@@ -3,7 +3,6 @@ import { releaseBuffer, readBuffer } from '../../../../memory/buffer-pool.js';
 import { recordArgmax, recordGPUSample, isGPUSamplingAvailable } from '../../../../gpu/kernels/sample.js';
 import { recordHistoryPenalties } from '../../../../gpu/kernels/rep-penalty.js';
 
-
 import { resetSubmitStats, logSubmitStats } from '../../../../gpu/submit-tracker.js';
 import { createCommandRecorder, createProfilingRecorder, CommandRecorder } from '../../../../gpu/command-recorder.js';
 import { allowReadback } from '../../../../gpu/perf-guards.js';
@@ -198,16 +197,17 @@ export async function readSampledTokenFromStagingBuffer(stagingBuffer, options =
     timing.copyMs = performance.now() - copyStart;
     return result;
   } finally {
-    if (mapped) {
-      stagingBuffer.unmap();
+    if (mapped) stagingBuffer.unmap();
+    try {
+      if (!cleanupCompleted) {
+        await cleanupRecorder?.completeDeferredCleanup({ discardPooled: true });
+      }
+    } finally {
+      if (ownsStagingBuffer) {
+        stagingBuffer.destroy();
+      }
+      ring?.advance();
     }
-    if (!cleanupCompleted) {
-      await cleanupRecorder?.completeDeferredCleanup({ discardPooled: true });
-    }
-    if (ownsStagingBuffer) {
-      stagingBuffer.destroy();
-    }
-    ring?.advance();
   }
 }
 
@@ -925,6 +925,8 @@ export async function decodeStepLogits(state, currentIds, opts, helpers) {
           const logitsData = await readBuffer(logitsBuffer, numTokens * rawVocabSize * logitsBytes);
           const rawLogits = decodeReadback(logitsData, logitsDtype);
           logits = extractLastPositionLogits(rawLogits, numTokens, config.vocabSize);
+          releaseBuffer(logitsBuffer);
+          logitsBuffer = null;
         }
       }
     }
@@ -951,15 +953,8 @@ export async function decodeStepLogits(state, currentIds, opts, helpers) {
     }
 
     state.currentSeqLen++;
-
     returned = true;
-    return {
-      logits,
-      logitsBuffer,
-      logitsDtype,
-      rawVocabSize,
-      vocabSize: config.vocabSize,
-    };
+    return { logits, logitsBuffer, logitsDtype, rawVocabSize, vocabSize: config.vocabSize };
   } finally {
     if (hiddenStates && !isOwnedDecodeBuffer(hiddenStates, decodeHiddenBuffer, decodeAltBuffer)) releaseBuffer(hiddenStates);
     if (!returned && logitsBuffer) releaseBuffer(logitsBuffer);

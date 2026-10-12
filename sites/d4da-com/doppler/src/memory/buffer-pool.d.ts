@@ -143,8 +143,16 @@ export declare class BufferPool {
    */
   clearPool(): void;
 
+  /** Await and retire buffers already deferred at this call's boundary.
+   * Does not close the pool or release active/reusable allocations.
+   * Unconfirmed completion or destruction failure rejects, retaining ownership.
+   */
+  settleDeferredDestruction(): Promise<void>;
+
   /**
-   * Destroy all buffers (active and pooled)
+   * Close the pool and retire its buffers after their completion boundary.
+   * Confirmed device loss retires buffers without requesting another queue wait.
+   * Unconfirmed completion/destroy failures stay owned; another call retries.
    */
   destroy(): void;
 

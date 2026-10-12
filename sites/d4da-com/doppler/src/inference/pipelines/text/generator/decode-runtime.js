@@ -1,4 +1,5 @@
 import { isGPUSamplingAvailable } from '../../../../gpu/kernels/sample.js';
+import { samplingSeedForToken } from '../../../token-sampling.js';
 import { matchesStopSequence } from '../stopping.js';
 import { markWarmed as markKernelCacheWarmed } from '../../../../gpu/kernel-selection-cache.js';
 import { log, trace, isTraceEnabled } from '../../../../debug/index.js';
@@ -95,6 +96,7 @@ export async function* _generateTokensInternal(prompt, options = {}, mode = 'tex
     this._resetReplayPrefillRuntimeState();
     this._state.isGenerating = true;
     this._resetDecodeRuntimeState();
+    delete this._state.stats.outputUsage;
     this._state.stats.gpuTimePrefillMs = undefined;
     this._state.stats.gpuTimeDecodeMs = undefined;
     this._state.stats.decodeRecordMs = 0;
@@ -272,8 +274,10 @@ export async function* _generateTokensInternal(prompt, options = {}, mode = 'tex
 
       yield* emitToken(this, firstToken, decodeToken);
 
-      if (this._shouldStopAfterAppendedToken(generatedIds, firstToken, opts, decodeRuntime)) {
-        this._recordStopReason('stop-token-or-sequence', firstToken);
+      if (options.signal?.aborted || this._shouldStopAfterAppendedToken(generatedIds, firstToken, opts, decodeRuntime)) {
+        this._recordStopReason(options.signal?.aborted ? 'aborted'
+          : isStopToken(firstToken, decodeRuntime.stopTokenIds, decodeRuntime.eosToken) ? 'stop-token' : 'stop-sequence',
+          options.signal?.aborted ? null : firstToken);
         this._state.stats.decodeTimeMs = 0;
         this._state.stats.tokensGenerated = 1;
         this._state.stats.decodeTokens = 1;
@@ -329,6 +333,7 @@ export async function generateTokenIds(prompt, options = {}) {
     this._resetReplayPrefillRuntimeState();
     this._state.isGenerating = true;
     this._resetDecodeRuntimeState();
+    delete this._state.stats.outputUsage;
     this._state.stats.gpuTimePrefillMs = undefined;
     this._state.stats.gpuTimeDecodeMs = undefined;
     this._state.stats.decodeRecordMs = 0;
@@ -434,12 +439,14 @@ export async function generateTokenIds(prompt, options = {}) {
         emitMode: 'token',
       };
 
-      if (!this._shouldStopAfterAppendedToken(generatedIds, firstToken, opts, decodeRuntime)) {
+      if (!options.signal?.aborted && !this._shouldStopAfterAppendedToken(generatedIds, firstToken, opts, decodeRuntime)) {
         for await (const tokenId of this._runDecodeLoop(generatedIds, opts, options, decodeRuntime)) {
           tokenIds.push(tokenId);
         }
       } else {
-        this._recordStopReason('stop-token-or-sequence', firstToken);
+        this._recordStopReason(options.signal?.aborted ? 'aborted'
+          : isStopToken(firstToken, decodeRuntime.stopTokenIds, decodeRuntime.eosToken) ? 'stop-token' : 'stop-sequence',
+          options.signal?.aborted ? null : firstToken);
         this._state.stats.decodeTimeMs = 0;
         this._state.stats.tokensGenerated = 1;
         this._state.stats.decodeTokens = 1;
@@ -572,6 +579,11 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
     const padTokenId = this._state.tokenizer?.getSpecialTokens?.()?.pad;
 
     const decodeSingleTokenViaLogits = async () => this._decodeNextTokenViaLogits(generatedIds, opts);
+    const stopIfAborted = () => {
+      if (!options.signal?.aborted) return false;
+      this._recordStopReason('aborted');
+      return true;
+    };
 
     if (logBatchPath && useBatchPath) {
       log.debug(
@@ -581,10 +593,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
     }
 
     while (tokensGenerated < opts.maxTokens) {
-      if (options.signal?.aborted) {
-        this._recordStopReason('aborted');
-        break;
-      }
+      if (stopIfAborted()) break;
       if (this._hasFinitenessFallbackWindow() && useBatchPath) {
         useBatchPath = false;
       }
@@ -640,52 +649,11 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
           ? opts
           : { ...opts, executionPlan: boundedExecutionPlan };
 
+        let batchResult;
         try {
-          const batchResult = await this._generateNTokensGPU(lastToken, thisBatchSize, generatedIds, batchOpts);
-          let batchTokens = [];
-          let hitStop = false;
-          let stopTokenId = null;
-          for (const tokenId of batchResult.tokens) {
-            generatedIds.push(tokenId);
-            tokensGenerated++;
-            if (emitMode === 'token') {
-              yield tokenId;
-              if (options.onToken) options.onToken(tokenId, '');
-              batchTokens.push({ id: tokenId, text: '' });
-            } else {
-              const tokenText = decodeToken(tokenId);
-              yield tokenText;
-              if (options.onToken) options.onToken(tokenId, tokenText);
-              batchTokens.push({ id: tokenId, text: tokenText });
-            }
-            if (batchTokens.length === executionPlan.batchSize) {
-              if (options.onBatch) options.onBatch(batchTokens);
-              batchTokens = [];
-            }
-            if (isStopToken(tokenId, stopTokenIds, eosToken)) {
-              hitStop = true;
-              stopTokenId = tokenId;
-              break;
-            }
-          }
-          if (batchTokens.length > 0 && options.onBatch) options.onBatch(batchTokens);
-          if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences)) {
-            this._recordStopReason('stop-sequence', generatedIds[generatedIds.length - 1] ?? null);
-            break;
-          }
-          if (hitStop) {
-            this._recordStopReason('stop-token', stopTokenId);
-            break;
-          }
-          if (shouldDisableBatchDecodeAfterShortBatch({
-            hitStop,
-            actualCount: batchResult.actualCount,
-            requestedCount: thisBatchSize,
-          })) {
-            useBatchPath = false;
-            continue;
-          }
+          batchResult = await this._generateNTokensGPU(lastToken, thisBatchSize, generatedIds, batchOpts);
         } catch (error) {
+          if (stopIfAborted()) break;
           log.warn('Pipeline', `Batch decode failed, falling back to single-token: ${error}`);
           useBatchPath = false;
           let nextToken;
@@ -703,6 +671,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
               throw singleTokenError;
             }
           }
+          if (stopIfAborted()) break;
           generatedIds.push(nextToken);
           tokensGenerated++;
           if (emitMode === 'token') {
@@ -718,6 +687,52 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
             this._recordStopReason('stop-token', nextToken);
             break;
           }
+          continue;
+        }
+        let batchTokens = [];
+        let hitStop = false;
+        let stopTokenId = null;
+        for (const tokenId of batchResult.tokens) {
+          if (options.signal?.aborted) break;
+          generatedIds.push(tokenId);
+          tokensGenerated++;
+          if (emitMode === 'token') {
+            yield tokenId;
+            if (options.onToken) options.onToken(tokenId, '');
+            batchTokens.push({ id: tokenId, text: '' });
+          } else {
+            const tokenText = decodeToken(tokenId);
+            yield tokenText;
+            if (options.onToken) options.onToken(tokenId, tokenText);
+            batchTokens.push({ id: tokenId, text: tokenText });
+          }
+          if (batchTokens.length === executionPlan.batchSize) {
+            if (options.onBatch) options.onBatch(batchTokens);
+            batchTokens = [];
+          }
+          if (isStopToken(tokenId, stopTokenIds, eosToken)) {
+            hitStop = true;
+            stopTokenId = tokenId;
+            break;
+          }
+        }
+        if (batchTokens.length > 0 && options.onBatch) options.onBatch(batchTokens);
+        if (stopIfAborted()) break;
+        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
+          this._recordStopReason('stop-sequence', generatedIds[generatedIds.length - 1] ?? null);
+          break;
+        }
+        if (hitStop) {
+          this._recordStopReason('stop-token', stopTokenId);
+          break;
+        }
+        if (shouldDisableBatchDecodeAfterShortBatch({
+          hitStop,
+          actualCount: batchResult.actualCount,
+          requestedCount: thisBatchSize,
+        })) {
+          useBatchPath = false;
+          continue;
         }
       } else if (opts.speculation?.mode === 'self') {
         // Self-speculation: decode one base token plus a configurable burst of
@@ -746,6 +761,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
             throw error;
           }
         }
+        if (stopIfAborted()) break;
         generatedIds.push(baseToken);
         tokensGenerated++;
         if (emitMode === 'token') {
@@ -763,12 +779,13 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
           break;
         }
         if (tokensGenerated >= opts.maxTokens) break;
-        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences)) {
+        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
           this._recordStopReason('stop-sequence', baseToken);
           break;
         }
 
         for (let specIndex = 0; specIndex < speculativeBurstTokens; specIndex += 1) {
+          if (stopIfAborted()) break;
           if (tokensGenerated >= opts.maxTokens) {
             break;
           }
@@ -783,6 +800,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
               throw error;
             }
           }
+          if (stopIfAborted()) break;
           generatedIds.push(specToken);
           tokensGenerated++;
           this._state.stats.speculationAttempts = (this._state.stats.speculationAttempts ?? 0) + 1;
@@ -807,7 +825,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
             this._recordStopReason('stop-token', specToken);
             break;
           }
-          if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences)) {
+          if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
             this._recordStopReason('stop-sequence', specToken);
             break;
           }
@@ -816,7 +834,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
           this._recordStopReason('stop-token', generatedIds[generatedIds.length - 1]);
           break;
         }
-        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences)) {
+        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
           this._recordStopReason('stop-sequence', generatedIds[generatedIds.length - 1] ?? null);
           break;
         }
@@ -840,6 +858,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
           }
         }
         const tokenTime = performance.now() - tokenStart;
+        if (stopIfAborted()) break;
         generatedIds.push(nextToken);
         tokensGenerated++;
 
@@ -876,7 +895,7 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
           this._recordStopReason('stop-token', nextToken);
           break;
         }
-        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences)) {
+        if (matchesStopSequence(this._state.tokenizer, generatedIds, stopSequenceStart, opts.stopSequences, this._state.modelConfig?.reasoningOutput)) {
           this._recordStopReason('stop-sequence', nextToken);
           break;
         }
@@ -894,14 +913,16 @@ export async function* _runDecodeLoop(generatedIds, opts, options, runtime) {
 
 export async function _decodeStep(currentIds, opts) {
     if (usesReplayPrefillDecode(this._state)) {
-      const stepResult = await this._decodeStepToLogits(currentIds, opts);
-      return this._sampleNextTokenFromLogits(stepResult.logits, currentIds, opts);
+      return this._decodeNextTokenViaLogits(currentIds, opts);
     }
     const debugCheckBuffer = this._state.debug
       ? (buffer, label, numTokens, expectedDim) =>
         debugCheckBufferHelper(this._state, buffer, label, numTokens, expectedDim)
       : undefined;
-    return decodeStep(this._state, currentIds, opts, this._getDecodeHelpers(debugCheckBuffer));
+    const sampling = opts.temperature === 0 ? opts : {
+      ...opts, seed: samplingSeedForToken(opts.seed, currentIds.length - opts.promptTokenCount),
+    };
+    return decodeStep(this._state, currentIds, sampling, this._getDecodeHelpers(debugCheckBuffer));
   }
 
 export async function decodeStepLogits(currentIds, options = {}) {

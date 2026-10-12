@@ -1,9 +1,11 @@
+import { ERROR_CODES, createDopplerError } from '../../../errors/doppler-error.js';
 import { runPipelineOperation } from '../shader-scoped-pipeline.js';
 import { isDeviceLost } from '../../../gpu/device-state.js';
 import { readBuffer, releaseBuffer } from '../../../memory/buffer-pool.js';
 import { computeCanonicalSha256 } from '../../../formats/canonical-hash.js';
 import { resolveGenerationOptions } from '../../../config/generation-contract.js';
 import { sampleCapsuleLogits, stoppingReason } from '../../generation-step.js';
+import { samplingSeedForToken } from '../../token-sampling.js';
 import { assertPartitionExecutionSupported, executePartitionLayers } from './partition-execution.js';
 import { createPartitionAttempt } from './partition-attempt.js';
 import { assertResidentPartitionIdentity } from './resident-partition-contract.js';
@@ -99,7 +101,7 @@ export async function createResidentPartitionSession(pipeline, allocation, token
     const operation = runPipelineOperation(pipeline, async owner => {
       try {
         assertOpen(); combined.throwIfAborted();
-        attempt.execution ??= createPartitionAttempt(owner);
+        attempt.execution ??= createPartitionAttempt(owner, request.inputTokenCount + request.maxTokens);
         const state = attempt.execution.state;
         const ids = 'tokenIds' in request ? request.tokenIds : request.inputTokenIds;
         if ('activation' in request) {
@@ -118,6 +120,7 @@ export async function createResidentPartitionSession(pipeline, allocation, token
         attempt.step++; attempt.position = state.currentSeqLen;
         const next = { nonce: attempt.nonce, step: attempt.step, position: attempt.position };
         const memory = getDeviceMemorySnapshot(owner.gpuContext?.device ?? null);
+        /** @type {import('./resident-partition-contract.js').ResidentPartitionMetrics} */
         const metrics = { ...result.timing, executionMs: performance.now() - executionStarted,
           logitsReadbackMs: 0, samplingMs: 0,
           memory: memory && { maxBytes: memory.maxBytes, liveBytes: memory.liveBytes,
@@ -139,16 +142,25 @@ export async function createResidentPartitionSession(pipeline, allocation, token
         else if (ids.length !== 1 || ids[0] !== attempt.contextTokens.at(-1)) throw new Error('Resident continuation token differs from the selected token.');
         const samplingStarted = performance.now();
         const tokenContract = tokens.getTokenContract();
-        const tokenId = sampleCapsuleLogits(logits, attempt.contextTokens, generation, tokenContract);
+        const tokenId = sampleCapsuleLogits(logits, attempt.contextTokens,
+          { ...generation, seed: samplingSeedForToken(generation.seed, request.step) }, tokenContract);
         attempt.contextTokens.push(tokenId);
         attempt.decoder ??= tokens.createIncrementalDecoder();
         const decoder = attempt.decoder;
         let delta = decoder.push(tokenId);
+        const assertOutputAllowance = () => {
+          const usage = decoder.getUsage?.();
+          if (usage) metrics.outputUsage = usage;
+          if ((usage?.rawCharacters ?? attempt.text.length) > allocation.limits.maxOutputCharacters) {
+            throw createDopplerError(ERROR_CODES.RESIDENT_OUTPUT_LIMIT, 'Resident output exceeds its character allocation.');
+          }
+        };
         attempt.text += delta;
+        assertOutputAllowance();
         const stopReason = stoppingReason(tokenId, attempt.step, generation, tokenContract,
           () => attempt.text + decoder.pendingText());
-        if (stopReason) { const final = decoder.finish(); delta += final; attempt.text += final; attempt.done = true; }
-        if (attempt.text.length > allocation.limits.maxOutputCharacters) throw new Error('Resident output exceeds its character allocation.');
+        if (stopReason) { const final = decoder.finish({ stopReason }); delta += final; attempt.text += final; attempt.done = true; }
+        assertOutputAllowance();
         metrics.samplingMs = performance.now() - samplingStarted;
         return { identity: request.identity, step: request.step, tokenPosition: request.tokenPosition,
           tokenId, delta, done: attempt.done, stopReason, continuation: next, logits, metrics };
@@ -186,6 +198,8 @@ export async function createResidentPartitionSession(pipeline, allocation, token
   }
   return {
     getDescriptor: () => ({ ...structuredClone(descriptor), ready: !closed && !isDeviceLost(pipeline.gpuContext?.device) }),
+    getRecoveryCapabilities: () => Object.freeze({ schema: /** @type {const} */ ('doppler.resident-recovery/v1'),
+      inputReplay: false, checkpointExport: false, checkpointImport: false }),
     async tokenize(request) {
       assertOpen(); request.signal.throwIfAborted();
       if (allocation.index !== 0) throw new Error('Only partition A tokenizes input.');

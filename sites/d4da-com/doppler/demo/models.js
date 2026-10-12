@@ -2,6 +2,7 @@ import { dr } from 'doppler-gpu/compat';
 import { state } from './ui/state.js';
 import { clearConversationHistory, syncSendButton } from './input.js';
 import { setExportEnabled } from './report.js';
+import { setPhase } from './output.js';
 
 export const DEFAULT_DEMO_MODEL_ID = 'gemma-3-270m-it-q4k-ehf16-af32';
 
@@ -26,6 +27,7 @@ function setStatus(text, busy = false) {
   dot?.classList.toggle('is-ready', !busy);
   dot?.classList.toggle('is-busy', busy);
   if (label) label.textContent = text;
+  if (/^(Load|Remove) failed/.test(text)) setPhase(text);
 }
 
 function setProgress(event) {
@@ -33,7 +35,6 @@ function setProgress(event) {
   const row = $('model-select-progress-row');
   const bar = $('model-select-progress');
   const fill = bar?.querySelector('.model-card-progress-fill');
-  const label = $('model-select-progress-label');
   if (row) row.hidden = !event;
   // The public API's percentages are milestones across unlike phases, not a
   // measured total. Show activity and the reported work without a false 0-100%.
@@ -44,9 +45,11 @@ function setProgress(event) {
     bar.setAttribute('aria-valuetext', message || 'Loading model');
   }
   if (fill) fill.style.width = event ? '35%' : '0%';
-  if (label) label.textContent = event ? 'Loading' : '';
   const detail = $('model-select-detail');
-  if (detail && event) detail.textContent = message || 'Loading model...';
+  if (detail && event) {
+    detail.textContent = message || 'Loading model...';
+    detail.hidden = false;
+  }
   onProgress?.(event);
 }
 
@@ -72,7 +75,8 @@ export function syncModelControls() {
     remove.disabled = busy;
   }
   if (detail) {
-    detail.textContent = entry ? buildModelCardDetail(entry, status) : '';
+    detail.textContent = entry ? buildModelCardDetail(entry) : '';
+    detail.hidden = !detail.textContent;
   }
   const select = $('model-select');
   if (select) select.disabled = !catalog.length || busy;
@@ -140,7 +144,7 @@ async function loadSelectedModel({ entry = selectedEntry(), runtimeProfile = sta
 export async function ensurePromptModel() {
   if (state.model) return state.model;
   const entry = selectedEntry();
-  if (!entry) throw new Error('The default model is unavailable. Choose a model in Advanced.');
+  if (!entry) throw new Error('The default model is unavailable. Choose a model in Settings.');
   await loadSelectedModel({ entry });
   if (!state.model) throw new Error('Model loading is already in progress. Try again when ready.');
   return state.model;
@@ -216,11 +220,9 @@ export function canRemoveModelStatus(status) {
   return status === 'stored' || status === 'loaded';
 }
 
-export function buildModelCardDetail(entry, status) {
-  const label = status === 'loaded'
-    ? 'Loaded'
-    : (status === 'stored' ? 'Downloaded' : 'Available');
-  return `${label} · ${entry?.modelId ?? 'unknown'}`;
+export function buildModelCardDetail(entry) {
+  const identity = entry?.modelId ?? '';
+  return modelLabel(entry) === identity ? '' : identity;
 }
 
 export function setModelCallbacks(callbacks = {}) {
@@ -292,8 +294,9 @@ export function renderModelCards() {
   const count = $('model-browser-count');
   if (count) count.textContent = `${catalog.length} models`;
   const status = $('model-select-status');
-  if (status) status.textContent = catalog.length
-    ? `${catalog.length} supported`
-    : 'No supported models';
+  if (status) {
+    status.textContent = catalog.length ? '' : 'No supported models';
+    status.hidden = catalog.length > 0;
+  }
   syncModelControls();
 }

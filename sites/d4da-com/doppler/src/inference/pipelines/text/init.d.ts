@@ -114,6 +114,8 @@ export interface PipelineContexts {
  * RoPE configuration.
  */
 export interface RoPEConfig {
+  /** Declared schedule; absent direct callers retain explicitly configured local tables. */
+  layerTypes?: string[] | null;
   headDim: number;
   localHeadDim?: number;
   rotaryDim?: number;
@@ -122,6 +124,8 @@ export interface RoPEConfig {
   ropeFrequencyBaseDim?: number | null;
   ropeLocalFrequencyBaseDim?: number | null;
   maxSeqLen: number;
+  /** Table extent within maxSeqLen; does not change LongRoPE scaling. */
+  positionCount?: number;
   ropeTheta: number;
   ropeLocalTheta?: number | null;
   mropeInterleaved?: boolean;
