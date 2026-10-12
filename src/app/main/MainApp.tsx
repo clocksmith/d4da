@@ -456,25 +456,9 @@ export function MainApp() {
         </header>
 
         <section className="d4-main-hero" aria-labelledby="d4-main-heading">
-          <h1 id="d4-main-heading">Compare historical data.</h1>
-          <p>
-            Compare snapshots and export their receipts.
-          </p>
+          <h1 id="d4-main-heading">Data Explorer</h1>
+          <p>Compare historical snapshots and export content-addressed receipts.</p>
           <div className="d4-main-hero__actions">
-            <button
-              type="button"
-              className="d4-btn d4-btn--primary"
-              onClick={() => catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
-            >
-              Explore archive
-            </button>
-            <button
-              type="button"
-              className="d4-btn"
-              onClick={() => querySectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
-            >
-              Compare series
-            </button>
             <button
               type="button"
               className="d4-btn d4-btn--ghost"
@@ -521,7 +505,7 @@ export function MainApp() {
         <section ref={querySectionRef} className="d4-card" style={{ marginTop: 'var(--d4-space-10)' }} aria-labelledby="query-heading">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--d4-space-6)' }}>
             <div id="query-heading">
-              <div className="d4-section-title" style={{ margin: 0 }}>Compare historical series</div>
+              <div className="d4-section-title" style={{ margin: 0 }}>Compare series</div>
             </div>
             <div className="d4-carousel__controls" style={{ display: 'flex', alignItems: 'center', gap: 'var(--d4-space-3)' }}>
               <span className="d4-text-muted d4-mono" style={{ fontSize: '11px', minWidth: '36px', textAlign: 'right' }}>
@@ -627,7 +611,7 @@ export function MainApp() {
           <section ref={catalogSectionRef} className="d4-catalog" aria-labelledby="catalog-heading">
             <div className="d4-catalog__header">
               <div>
-                <h2 id="catalog-heading">Historical data catalog</h2>
+                <h2 id="catalog-heading">Data catalog</h2>
               </div>
             {collapsedCount > 0 && (
               <button
@@ -831,7 +815,6 @@ export function MainApp() {
             </div>
           ) : (
             <div className="d4-empty-state">
-              <RotatingFour size={2} animKey={fourAnimKey} />
               <h2>No series loaded</h2>
               <div className="d4-main-hero__actions">
                 <button
@@ -840,14 +823,7 @@ export function MainApp() {
                   disabled={!snapshotAvailable}
                   onClick={() => runQuestion(sortedQuestions[0]!, undefined, { autoplay: true })}
                 >
-                  {snapshotAvailable ? 'Load bundled example snapshot' : 'Bundled snapshot unavailable'}
-                </button>
-                <button
-                  type="button"
-                  className="d4-btn"
-                  onClick={() => catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
-                >
-                  Browse origin sources
+                  {snapshotAvailable ? 'Load bundled snapshot' : 'Bundled snapshot unavailable'}
                 </button>
               </div>
             </div>

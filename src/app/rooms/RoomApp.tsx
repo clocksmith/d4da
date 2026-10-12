@@ -279,7 +279,8 @@ export function RoomApp() {
     <div className="room-layout room-layout-empty"><section className="room-workspace">
       {panel === null && feedback}
       {!loaded ? <div role="status"><LoadingFour label="Opening your rooms" /></div> : !room ? <>
-        <div className="room-titlebar room-library-titlebar"><div><h1>Your rooms <span className="room-saved-count">{rooms.length}</span></h1></div>
+        <div className="room-titlebar room-library-titlebar"><div>
+          <h1>Your rooms</h1></div>
           <button className="room-primary room-new-button" disabled={!!busy || !service} onClick={() => setPanel('new')}>
             <span aria-hidden="true">+</span> Start a new room</button></div>
         {rooms.length > 0 ? <>
@@ -297,7 +298,7 @@ export function RoomApp() {
             <button aria-pressed={roomFilter === 'all'} onClick={() => setRoomFilter('all')}>All rooms <span>{rooms.length}</span></button>
             <button aria-pressed={roomFilter === 'mine'} onClick={() => setRoomFilter('mine')}>Created by you <span>{ownedRoomCount}</span></button>
             <button aria-pressed={roomFilter === 'others'} onClick={() => setRoomFilter('others')}>From others <span>{rooms.length - ownedRoomCount}</span></button>
-          </div><span role="status" className="room-library-count">{visibleRooms.length} {visibleRooms.length === 1 ? 'room' : 'rooms'}</span></div>
+          </div>{(roomQuery.trim() || roomFilter !== 'all') && <span role="status" className="room-library-count">{visibleRooms.length} {visibleRooms.length === 1 ? 'match' : 'matches'}</span>}</div>
           {visibleRooms.length ? <div className="saved-room-list room-library-list" aria-label="Your saved rooms">{visibleRooms.map(({ state: item, streams, createdLabel }) =>
             <button className="room-library-row" key={item.room.payload.id} disabled={!!busy} onClick={() => open(item.room.payload.id)}
               title={item.room.payload.question} aria-label={'Open ' + item.room.payload.title + ', room ' + item.room.payload.id.slice(0, 8)}>
@@ -311,9 +312,9 @@ export function RoomApp() {
               <span className="saved-room-meta"><strong>{item.results.length}</strong> {item.results.length === 1 ? 'forecast' : 'forecasts'}<small>{streams.length} series</small></span>
               <span className="room-saved-open">Open <span aria-hidden="true">&rarr;</span></span>
             </button>)}</div> : <div className="room-library-no-results"><strong>No rooms match this search</strong>
-              <p>Your saved rooms are unchanged.</p><button className="room-quiet" onClick={() => { setRoomQuery(''); setRoomFilter('all'); }}>Reset filters</button></div>}
+              <button className="room-quiet" onClick={() => { setRoomQuery(''); setRoomFilter('all'); }}>Reset filters</button></div>}
         </> : <section className="room-saved-empty" aria-label="No saved rooms">
-            <h2>No rooms saved here yet</h2>
+            <h2>No saved rooms</h2>
             <p>Start with a template or CSV.</p>
           </section>}
         <section className="room-home-secondary" aria-label="Open an existing room">

@@ -41,6 +41,7 @@ try {
     await page.getByRole('button', { name: 'Run forecast', exact: true }).click();
     await page.locator('.room-notice:visible').waitFor();
     assert.match(await page.locator('.room-notice:visible').innerText(), /Forecasts saved\./);
+    await page.waitForFunction(() => document.querySelectorAll('.room-forecast-workspace tbody tr').length === 3);
     assert.equal(await page.locator('.room-forecast-workspace tbody tr').count(), 3);
     assert.equal(await page.getByText('10-90% intervals are estimates, not guarantees.', { exact: true }).isVisible(), true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -49,7 +50,7 @@ try {
     await page.locator('.room-library-row').waitFor();
     console.log(`${width}px: library passed`);
     await page.getByRole('link', { name: 'Data Explorer', exact: true }).click();
-    await page.getByRole('heading', { name: 'Compare historical data.', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Data Explorer', exact: true }).waitFor();
     console.log(`${width}px: Explorer opened`);
     await page.getByRole('button', { name: /^System/ }).click();
     await page.locator('#d4-system-panel [title="Export stats"]').waitFor();

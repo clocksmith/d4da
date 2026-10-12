@@ -73,17 +73,15 @@ export function StarterRooms({ open, compare, busy, mode = 'all', rooms = EMPTY_
         <button type="button" aria-pressed={kind === 'all'} onClick={() => setKind('all')}>All <span>{ROOM_TEMPLATES.length}</span></button>
       </div>}
     </div>
-    <p className="room-template-caption">{STARTER_ROOMS.length} captured datasets, arranged into different starting points. No live rooms or new releases.</p>
+    <p className="room-template-caption">Saved data snapshots. Forecasts use the target series; other series provide context.</p>
     {!visible.length && <div role="status" className="room-library-no-results"><strong>No matching templates</strong>
-      <p>Try another topic, view all templates, or start from a CSV.</p>
       <button type="button" className="room-quiet" onClick={() => { setQuery(''); setKind('all'); }}>Reset search</button>
     </div>}
     {(['comparisons', 'series'] as const).map(group => {
       const entries = visible.filter(template => template.kind === group);
       if (!entries.length) return null;
       return <section key={group} className="room-template-group" aria-label={group === 'comparisons' ? 'Comparison templates' : 'Single-series templates'}>
-        <div className="room-section-heading"><h3>{group === 'comparisons' ? 'Compare several series' : 'Start with one series'}</h3>
-          <span>{entries.length} {entries.length === 1 ? 'template' : 'templates'}</span></div>
+        {activeKind === 'all' && <div className="room-section-heading"><h3>{group === 'comparisons' ? 'Comparisons' : 'Single series'}</h3></div>}
         <div className="room-template-grid">{entries.map(template => {
           const matches = resume ? matchesByTemplate.get(template.id) ?? EMPTY_ROOMS : EMPTY_ROOMS;
           const target = template.target;
@@ -96,12 +94,11 @@ export function StarterRooms({ open, compare, busy, mode = 'all', rooms = EMPTY_
               <Sparkline values={target.preview} color={target.color} />
               <small><span className="room-template-target-dot" aria-hidden="true" /> Forecast target: {target.title}</small>
             </div>
-            <span className="preset-streams">{template.streams.map(stream => <span key={stream.id} style={{ borderColor: stream.color }}>{stream.title}</span>)}</span>
+            {template.streams.length > 1 && <span className="preset-streams">{template.streams.map(stream => <span key={stream.id} style={{ borderColor: stream.color }}>{stream.title}</span>)}</span>}
             <details className="room-template-setup"><summary>Data and forecast setup</summary>
               <p>{template.description}</p>
               <p>{target.descriptor.unit} / {target.descriptor.stepMs === 604800000 ? 'weekly' : 'daily'} / next {target.horizon} {target.horizon === 1 ? 'observation' : 'observations'}</p>
               {target.first && target.last && <p>Captured target history: <time dateTime={target.first}>{target.first}</time> to <time dateTime={target.last}>{target.last}</time></p>}
-              <p>Forecasts predict the target series. Other series provide comparison context.</p>
             </details>
             <div className="room-template-actions">
               {matches.length === 1 && <div className="room-template-resume">
