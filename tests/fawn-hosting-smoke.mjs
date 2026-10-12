@@ -80,6 +80,11 @@ try {
     await page.locator('#pause').click();
     await page.locator('.details > summary').click();
     assert.deepEqual(await page.locator('#formation-select option').allTextContents(), ['Free', 'Branded']);
+    assert.deepEqual(await page.locator('.settings label').evaluateAll(labels => labels.map(label => label.firstChild.textContent)), ['Formation', 'Count', 'Steps']);
+    assert.deepEqual(await page.locator('#steps-select option').allTextContents(), ['1', '2', '4', '8']);
+    await page.selectOption('#count-select', '16384');
+    await page.selectOption('#steps-select', '8');
+    assert.match(await page.locator('#load, #workload').textContent(), /16,384 (cells|particles) · 8 steps/);
     await page.selectOption('#formation-select', 'free');
     assert.equal(await page.locator('#pause').textContent(), 'Resume');
     await page.selectOption('#formation-select', 'branded');
