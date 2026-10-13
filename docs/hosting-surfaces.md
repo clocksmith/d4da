@@ -332,8 +332,11 @@ not deploy to that site. `npm run build:fawn` packages the demo source allowlist
 from `../doe/browser/chromium/resources/` into ignored `.fawn-hosting/` and
 serves the unified Flow → Wave → Particles cycle (`fawn-cycle.html`) at the root.
 The cycle's importable shaders are verified against the retained standalone Doe
-pages before packaging. The named standalone pages remain available for benchmark
-reproductions. No model assets are copied.
+pages before packaging. All three legacy demo filenames alias that same unified page; no public selector
+or separate effect canvas remains. Standalone source pages stay in Doe for benchmark
+reproductions. The shared parcels preserve positions and material across effect
+changes; logo formation moves parcels rather than shrinking a textured sheet.
+No model assets are copied.
 `/release.json` identifies the D4DA and Doe source commits.
 
 Use `npm run preview:fawn` to deploy the isolated preview, then run
@@ -385,8 +388,9 @@ The retained `sites/d4da-com/doe` copy contains the current Fawn HTML demos from
 `../doe/browser/chromium/resources/`. Public `/doe` routes redirect to
 CanvasContext, preserving deep filenames. The dedicated deployment uses the
 same source files through `scripts/package-fawn-hosting.mjs`.
-The CanvasContext package exposes the main page, Magnetic Fluids, and Prismatic
-Fluids. Particle Trails and Image Lab remain repository-only benchmarks and are
+The CanvasContext package exposes the unified cycle at the root and aliases
+`fawn-start.html`, `fawn-magnetic-fluids.html`, and `fawn-prismatic-fluids.html`
+to that same page. Particle Trails and Image Lab remain repository-only benchmarks and are
 excluded from that package.
 
 - `fawn-start.html` -> `sites/d4da-com/doe/fawn-start.html`
