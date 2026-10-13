@@ -341,7 +341,11 @@ No model assets are copied.
 
 Use `npm run preview:fawn` to deploy the isolated preview, then run
 `FAWN_HOSTING_ORIGIN=<preview-origin> node tests/fawn-hosting-smoke.mjs`.
-The check exercises the published rendering pages, footer settings and keyboard
+After browser checks, `FAWN_VERIFY_ORIGIN=<preview-origin> npm run test:fawn:bytes`
+compares every served file with the existing `.fawn-hosting/` package. Set
+`FAWN_VERIFY_OUTPUT` to an ignored run path when retaining a local receipt.
+This read-only check does not rebuild or deploy.
+The browser smoke check exercises the published rendering pages, footer settings and keyboard
 motion controls, and verifies
 that old Doppler workers/shell caches retire without deleting model caches,
 OPFS, or local storage. `npm run deploy:fawn` publishes the checked surface.
