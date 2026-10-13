@@ -82,6 +82,8 @@ try {
     assert.equal(await page.locator('canvas#view').count(), 1);
     assert.equal(await page.locator('.project-link').textContent(), 'GitHub');
     await expect(page.locator('.metrics #fps-graph')).toBeVisible();
+    const centers = await page.locator('.metrics #frame, .metrics summary, .metrics .project-link').evaluateAll(elements => elements.map(e => { const r = e.getBoundingClientRect(); return r.y + r.height / 2; }));
+    assert.ok(Math.max(...centers) - Math.min(...centers) < 2, 'Populated FPS, Settings and GitHub share one footer row');
     await expect(page.locator('.details-panel #load, .details-panel #workload')).toBeHidden();
     await page.locator('#view').press('Space');
     await page.locator('.details > summary').click();
