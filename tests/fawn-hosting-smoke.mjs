@@ -68,20 +68,22 @@ try {
     await page.waitForFunction(() => /WebGPU active|Running/.test(document.querySelector('#status')?.textContent ?? ''), { timeout: 30000 });
     await page.waitForFunction(() => /\d/.test(document.querySelector('#frame')?.textContent ?? ''), { timeout: 30000 });
     if (route === '/') {
-      await page.locator('#pause').click();
+      await page.locator('#view').press('Space');
       assert.equal(await page.locator('#status').textContent(), 'Paused');
-      await page.locator('#pause').click();
+      await page.locator('#view').press('Space');
     }
     assert.equal(await page.title(), title);
     assert.equal(await page.locator('#effect').textContent(), 'Flows');
     assert.equal(await page.locator('#count-select').inputValue(), '65536');
     assert.match(await page.locator('#load').textContent(), /65,536 cells \/ 65,536 particles · 4 steps/);
     assert.equal(await page.locator('.demo-switcher').count(), 0);
+    assert.equal(await page.locator('#pause, #restart').count(), 0);
+    assert.equal(await page.locator('.metrics .details summary').textContent(), 'Settings');
     assert.equal(await page.locator('canvas#view').count(), 1);
     assert.equal(await page.locator('.project-link').textContent(), 'GitHub');
     await expect(page.locator('.metrics #fps-graph')).toBeVisible();
     await expect(page.locator('.details-panel #load, .details-panel #workload')).toBeHidden();
-    await page.locator('#pause').click();
+    await page.locator('#view').press('Space');
     await page.locator('.details > summary').click();
     assert.deepEqual(await page.locator('#formation-select option').allTextContents(), ['Free', 'Branded']);
     assert.deepEqual(await page.locator('.settings label').evaluateAll(labels => labels.map(label => label.firstChild.textContent)), ['Formation', 'Count', 'Steps']);
@@ -90,12 +92,12 @@ try {
     await page.selectOption('#steps-select', '8');
     assert.match(await page.locator('#load').textContent(), /16,384 cells \/ 16,384 particles · 8 steps/);
     await page.selectOption('#formation-select', 'free');
-    assert.equal(await page.locator('#pause').textContent(), 'Resume');
+    assert.equal(await page.locator('#status').textContent(), 'Paused');
     await page.selectOption('#formation-select', 'branded');
     await page.locator('.details > summary').click();
-    await page.locator('#restart').click();
-    assert.equal(await page.locator('#pause').textContent(), 'Resume');
-    await page.locator('#pause').click();
+    await page.locator('#view').press('r');
+    assert.equal(await page.locator('#status').textContent(), 'Paused');
+    await page.locator('#view').press('Space');
     assert.deepEqual(errors, [], route);
     console.log(`Fawn rendered and reset: ${origin}${route}`);
     await context.close();
@@ -109,12 +111,12 @@ try {
     await page.waitForFunction(() => document.querySelector('#status')?.textContent === 'WebGPU active');
     assert.equal(await page.locator('#count-select').inputValue(), '16384');
     assert.equal(await page.locator('#steps-select').inputValue(), '4');
-    await page.locator('#pause').click();
+    await page.locator('#view').press('Space');
     await page.locator('.details > summary').click();
     await page.selectOption('#count-select', '4096');
     await page.setViewportSize({ width: viewport.height, height: viewport.width });
     assert.equal(await page.locator('#count-select').inputValue(), '4096', 'Rotation preserves explicit workload selection');
-    await page.locator('#restart').click();
+    await page.locator('#view').press('r');
     assert.equal(await page.locator('#count-select').inputValue(), '4096');
     assert.deepEqual(errors, []);
     console.log(`Fawn mobile default and manual selection: ${viewport.width} × ${viewport.height}`);

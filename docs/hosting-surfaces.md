@@ -341,7 +341,8 @@ No model assets are copied.
 
 Use `npm run preview:fawn` to deploy the isolated preview, then run
 `FAWN_HOSTING_ORIGIN=<preview-origin> node tests/fawn-hosting-smoke.mjs`.
-The check exercises the published rendering pages and reset controls, and verifies
+The check exercises the published rendering pages, footer settings and keyboard
+motion controls, and verifies
 that old Doppler workers/shell caches retire without deleting model caches,
 OPFS, or local storage. `npm run deploy:fawn` publishes the checked surface.
 Legacy Mandate redirects still point to m3t4.ai. Old Doppler demo/runtime/catalog
