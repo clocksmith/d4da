@@ -73,6 +73,9 @@ try {
       await page.locator('#pause').click();
     }
     assert.equal(await page.title(), title);
+    assert.equal(await page.locator('#effect').textContent(), 'Flows');
+    assert.equal(await page.locator('#count-select').inputValue(), '32768');
+    assert.match(await page.locator('#load').textContent(), /33,124 cells \/ 32,768 particles · 4 steps/);
     assert.equal(await page.locator('.demo-switcher').count(), 0);
     assert.equal(await page.locator('canvas#view').count(), 1);
     assert.equal(await page.locator('.project-link').textContent(), 'GitHub');
@@ -85,7 +88,7 @@ try {
     assert.deepEqual(await page.locator('#steps-select option').allTextContents(), ['1', '2', '4', '8']);
     await page.selectOption('#count-select', '16384');
     await page.selectOption('#steps-select', '8');
-    assert.match(await page.locator('#load').textContent(), /16,384 cells \/ particles · 8 steps/);
+    assert.match(await page.locator('#load').textContent(), /16,384 cells \/ 16,384 particles · 8 steps/);
     await page.selectOption('#formation-select', 'free');
     assert.equal(await page.locator('#pause').textContent(), 'Resume');
     await page.selectOption('#formation-select', 'branded');
