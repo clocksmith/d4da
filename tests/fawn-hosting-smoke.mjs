@@ -74,8 +74,8 @@ try {
     }
     assert.equal(await page.title(), title);
     assert.equal(await page.locator('#effect').textContent(), 'Flows');
-    assert.equal(await page.locator('#count-select').inputValue(), '32768');
-    assert.match(await page.locator('#load').textContent(), /33,124 cells \/ 32,768 particles · 4 steps/);
+    assert.equal(await page.locator('#count-select').inputValue(), '65536');
+    assert.match(await page.locator('#load').textContent(), /65,536 cells \/ 65,536 particles · 4 steps/);
     assert.equal(await page.locator('.demo-switcher').count(), 0);
     assert.equal(await page.locator('canvas#view').count(), 1);
     assert.equal(await page.locator('.project-link').textContent(), 'GitHub');
@@ -98,6 +98,26 @@ try {
     await page.locator('#pause').click();
     assert.deepEqual(errors, [], route);
     console.log(`Fawn rendered and reset: ${origin}${route}`);
+    await context.close();
+  }
+  for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    const context = await browser.newContext({ viewport, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(origin);
+    await page.waitForFunction(() => document.querySelector('#status')?.textContent === 'WebGPU active');
+    assert.equal(await page.locator('#count-select').inputValue(), '16384');
+    assert.equal(await page.locator('#steps-select').inputValue(), '4');
+    await page.locator('#pause').click();
+    await page.locator('.details > summary').click();
+    await page.selectOption('#count-select', '4096');
+    await page.setViewportSize({ width: viewport.height, height: viewport.width });
+    assert.equal(await page.locator('#count-select').inputValue(), '4096', 'Rotation preserves explicit workload selection');
+    await page.locator('#restart').click();
+    assert.equal(await page.locator('#count-select').inputValue(), '4096');
+    assert.deepEqual(errors, []);
+    console.log(`Fawn mobile default and manual selection: ${viewport.width} × ${viewport.height}`);
     await context.close();
   }
   for (const route of ['/fawn-heavy-particles.html', '/fawn-image-lab.html']) {
