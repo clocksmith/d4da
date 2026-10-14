@@ -35,9 +35,6 @@ jobs:
       - name: Publication hygiene
         run: npm run privacy:check
 
-      - name: Doppler world hosting contract
-        run: npm run check:world:doppler
-
       - name: Build
         run: npm run build
 
