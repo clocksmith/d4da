@@ -10,15 +10,11 @@ const files = [
   'fawn-cycle.html',
   'fawn-cycle.js',
   'fawn-cycle-clock.js',
-  'fawn-scenes.js',
-  'fawn-gpu.js',
-  'fawn-flow.js',
-  'fawn-magnets.js',
-  'fawn-particles.js',
-  'fawn-carrier.js',
-  'fawn-mark.js',
-  'fawn-input.js',
-  'fawn-meter.js',
+  'fawn-cycle-gpu.js',
+  'fawn-cycle-transfers.js',
+  'fawn-parcels.js',
+  'fawn-parcel-renderer.js',
+  'fawn-shaders.js',
   'fawn-start.html',
   'fawn-magnetic-fluids.html',
   'fawn-prismatic-fluids.html',
@@ -26,6 +22,9 @@ const files = [
   'fawn-icon.svg',
 ];
 
+// Shader imports are generated from the retained Doe demos; reject stale projection bytes.
+execFileSync(process.execPath, ['browser/chromium/scripts/build-fawn-shaders.js', '--check'],
+  { cwd: path.join(root, '../doe'), stdio: 'pipe' });
 // Public legacy filenames alias the single canvas. Standalone benchmark pages stay in Doe.
 // Read the complete input before replacing the generated output.
 const pages = new Map(files.filter(file => file.endsWith('.html'))
