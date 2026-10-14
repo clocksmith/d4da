@@ -16,6 +16,7 @@ const files = [
   'fawn-magnets.js',
   'fawn-particles.js',
   'fawn-carrier.js',
+  'fawn-mark.js',
   'fawn-input.js',
   'fawn-meter.js',
   'fawn-start.html',
