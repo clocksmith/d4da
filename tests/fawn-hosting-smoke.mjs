@@ -111,7 +111,8 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin);
     await page.waitForFunction(() => document.querySelector('#status')?.textContent === 'WebGPU active');
-    assert.equal(await page.locator('#count-select').inputValue(), '16384');
+    assert.equal(await page.locator('#count-select').inputValue(),
+      await page.evaluate(() => String(FawnFormation.WORKLOAD.mobileCycleCount)), 'Mobile starts at the mobile default');
     assert.equal(await page.locator('#steps-select').inputValue(), '4');
     await page.locator('#view').press('Space');
     await page.locator('.details > summary').click();
