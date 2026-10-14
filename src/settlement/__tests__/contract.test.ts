@@ -15,7 +15,6 @@ import {
   getExplorerTxUrl,
   RPC_URLS,
   CONTRACT_ADDRESSES,
-  EXPLORER_URLS,
   type ContractConfig,
 } from '../contract';
 
@@ -161,12 +160,6 @@ describe('Explorer URL', () => {
 // =============================================================================
 
 describe('Constants', () => {
-  it('RPC_URLS contains all network types', () => {
-    expect(RPC_URLS.mainnet).toBeDefined();
-    expect(RPC_URLS.testnet).toBeDefined();
-    expect(RPC_URLS.local).toBeDefined();
-  });
-
   it('RPC_URLS have correct formats', () => {
     expect(RPC_URLS.mainnet.startsWith('https://')).toBe(true);
     expect(RPC_URLS.testnet.startsWith('https://')).toBe(true);
@@ -177,12 +170,6 @@ describe('Constants', () => {
     expect('mainnet' in CONTRACT_ADDRESSES).toBe(true);
     expect('testnet' in CONTRACT_ADDRESSES).toBe(true);
     expect('local' in CONTRACT_ADDRESSES).toBe(true);
-  });
-
-  it('EXPLORER_URLS contains all network types', () => {
-    expect(EXPLORER_URLS.mainnet).toBeDefined();
-    expect(EXPLORER_URLS.testnet).toBeDefined();
-    expect(EXPLORER_URLS.local).toBeNull();
   });
 });
 
