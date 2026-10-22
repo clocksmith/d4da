@@ -373,6 +373,14 @@ function findKernelVariant(
   return variant;
 }
 
+// Resolve exact declared shader, entry and overrides through the active registry.
+export function getKernelPathStepConfig(operation, step, phase = null) {
+  if (!step || typeof step.kernel !== 'string') return null;
+  const variant = findKernelVariant(operation, step.kernel, step.entry, phase, step.constants);
+  const config = variant == null ? null : getKernelConfigs()[operation]?.[variant];
+  return config?.entryPoint === (step.entry ?? DEFAULT_ENTRY) ? config : null;
+}
+
 export function getKernelPathMatmulVariant(
   role,
   phase,
@@ -453,6 +461,26 @@ export function getKernelPathRMSNormSpec(op, section, phase, layerIndex, path) {
     throw new Error(`RMSNorm ${op} requires an explicit activation dtype.`);
   }
   return { variant, inputDtype, constants: step.constants ?? null };
+}
+
+const QK_NORM_OPS = Object.freeze(['q_norm', 'k_norm']);
+
+// Whether any step of the path declares Q/K head normalization (q_norm or k_norm).
+export function kernelPathDeclaresQKNorm(path) {
+  if (path == null) return false;
+  return getKernelPathKernelSteps(path).some(step => QK_NORM_OPS.includes(step.op));
+}
+
+// The program a layer's q_norm or k_norm step declares, resolved exactly like the other norm
+// roles. Null only when the path declares neither op anywhere (graphs signed before the steps
+// existed; see resolvePairedQKNormVariant). Once declared, every role, layer and phase that
+// normalizes needs exactly one step.
+export function getKernelPathQKNormSpec(op, phase, layerIndex, path) {
+  if (!QK_NORM_OPS.includes(op) || !['prefill', 'decode'].includes(phase) || !Number.isInteger(layerIndex) || layerIndex < 0) {
+    throw new Error('Q/K head normalization lookup requires q_norm or k_norm, an explicit phase and a layer index.');
+  }
+  if (!kernelPathDeclaresQKNorm(path)) return null;
+  return getKernelPathRMSNormSpec(op, 'layer', phase, layerIndex, path);
 }
 
 export function getKernelPathStepPrecision(
@@ -638,14 +666,11 @@ export function kernelPathRequiresWeightDtype(path = undefined, weightDtype, ope
   return kernelSteps.some((step) => {
     const normalizedKernel = normalizeKernelFile(step.kernel);
     const normalizedEntry = step.entry ?? DEFAULT_ENTRY;
-    const operationConfigs = operation
-      ? [getKernelConfigs()[operation]]
-      : Object.values(getKernelConfigs());
-    return operationConfigs.some((variants) => Object.values(variants ?? {}).some((config) =>
-      config.shaderFile === normalizedKernel
-      && config.entryPoint === normalizedEntry
-      && config.weightDtype === weightDtype
-    ));
+    const operations = operation ? [operation] : Object.keys(getKernelConfigs());
+    return operations.some((name) => {
+      const variant = findKernelVariant(name, normalizedKernel, normalizedEntry, null, step.constants);
+      return variant != null && getKernelConfigs()[name]?.[variant]?.weightDtype === weightDtype;
+    });
   });
 }
 

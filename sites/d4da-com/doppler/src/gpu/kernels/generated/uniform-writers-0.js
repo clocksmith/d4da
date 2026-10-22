@@ -49,6 +49,29 @@ export function write_qwen_linear_attention_prepare_default(view, values, kernel
   writeU32(view, 44, values["_pad0"], kernel, "_pad0");
 }
 
+export function write_qwen_linear_attention_prepare_paired_beta(view, values, kernel) {
+  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
+  writeU32(view, 4, values["conv_dim"], kernel, "conv_dim");
+  writeU32(view, 8, values["conv_kernel_size"], kernel, "conv_kernel_size");
+  writeU32(view, 12, values["num_v_heads"], kernel, "num_v_heads");
+  writeU32(view, 16, values["num_k_heads"], kernel, "num_k_heads");
+  writeU32(view, 20, values["head_k_dim"], kernel, "head_k_dim");
+  writeU32(view, 24, values["head_v_dim"], kernel, "head_v_dim");
+  writeU32(view, 28, values["q_size"], kernel, "q_size");
+  writeU32(view, 32, values["k_size"], kernel, "k_size");
+  writeU32(view, 36, values["value_dim"], kernel, "value_dim");
+  writeU32(view, 40, values["q_rep"], kernel, "q_rep");
+  writeU32(view, 44, values["norm_mode"], kernel, "norm_mode");
+  writeF32(view, 48, values["rms_eps_hi"], kernel, "rms_eps_hi");
+  writeF32(view, 52, values["rms_eps_lo"], kernel, "rms_eps_lo");
+  writeF32(view, 56, values["qk_eps_hi"], kernel, "qk_eps_hi");
+  writeF32(view, 60, values["qk_eps_lo"], kernel, "qk_eps_lo");
+  writeU32(view, 64, values["packed_flags"], kernel, "packed_flags");
+  writeU32(view, 68, values["b_offset"], kernel, "b_offset");
+  writeU32(view, 72, values["norm_weight_offset"], kernel, "norm_weight_offset");
+  view.setUint32(76, 0, true);
+}
+
 export function write_gated_rmsnorm_default(view, values, kernel) {
   writeU32(view, 0, values["rows"], kernel, "rows");
   writeU32(view, 4, values["width"], kernel, "width");
@@ -129,6 +152,17 @@ export function write_matmul_q4_fused_rmsnorm_widetile(view, values, kernel) {
   writeF32(view, 12, values["alpha"], kernel, "alpha");
   writeU32(view, 16, values["num_blocks_per_row"], kernel, "num_blocks_per_row");
   writeF32(view, 20, values["eps"], kernel, "eps");
+  view.setUint32(24, 0, true);
+  view.setUint32(28, 0, true);
+}
+
+export function write_matmul_paired_f32(view, values, kernel) {
+  writeU32(view, 0, values["M"], kernel, "M");
+  writeU32(view, 4, values["N"], kernel, "N");
+  writeU32(view, 8, values["K"], kernel, "K");
+  writeU32(view, 12, values["grid_width"], kernel, "grid_width");
+  writeF32(view, 16, values["alpha_hi"], kernel, "alpha_hi");
+  writeF32(view, 20, values["alpha_lo"], kernel, "alpha_lo");
   view.setUint32(24, 0, true);
   view.setUint32(28, 0, true);
 }
@@ -322,6 +356,21 @@ export function write_attention_decode_subgroup(view, values, kernel) {
   view.setUint32(56, 0, true);
 }
 
+export function write_attention_paired(view, values, kernel) {
+  writeU32(view, 0, values["seq_len"], kernel, "seq_len");
+  writeU32(view, 4, values["kv_len"], kernel, "kv_len");
+  writeU32(view, 8, values["num_heads"], kernel, "num_heads");
+  writeU32(view, 12, values["num_kv_heads"], kernel, "num_kv_heads");
+  writeU32(view, 16, values["head_dim"], kernel, "head_dim");
+  writeU32(view, 20, values["start_pos"], kernel, "start_pos");
+  writeU32(view, 24, values["kv_start"], kernel, "kv_start");
+  writeU32(view, 28, values["sliding_window"], kernel, "sliding_window");
+  writeF32(view, 32, values["scale_hi"], kernel, "scale_hi");
+  writeF32(view, 36, values["scale_lo"], kernel, "scale_lo");
+  writeU32(view, 40, values["causal"], kernel, "causal");
+  view.setUint32(44, 0, true);
+}
+
 export function write_attention_tiered_decode_tiered_f16(view, values, kernel) {
   writeU32(view, 0, values["num_heads"], kernel, "num_heads");
   writeU32(view, 4, values["num_kv_heads"], kernel, "num_kv_heads");
@@ -492,6 +541,17 @@ export function write_rmsnorm_default(view, values, kernel) {
   view.setUint32(28, 0, true);
 }
 
+export function write_rmsnorm_paired(view, values, kernel) {
+  writeU32(view, 0, values["size"], kernel, "size");
+  writeU32(view, 4, values["num_tokens"], kernel, "num_tokens");
+  writeF32(view, 8, values["eps_hi"], kernel, "eps_hi");
+  writeF32(view, 12, values["eps_lo"], kernel, "eps_lo");
+  writeU32(view, 16, values["token_stride"], kernel, "token_stride");
+  writeF32(view, 20, values["scale_hi"], kernel, "scale_hi");
+  writeF32(view, 24, values["scale_lo"], kernel, "scale_lo");
+  view.setUint32(28, 0, true);
+}
+
 export function write_rmsnorm_pair_default(view, values, kernel) {
   writeU32(view, 0, values["size"], kernel, "size");
   writeU32(view, 4, values["num_tokens"], kernel, "num_tokens");
@@ -530,70 +590,4 @@ export function write_layernorm_default(view, values, kernel) {
   writeU32(view, 4, values["num_tokens"], kernel, "num_tokens");
   writeF32(view, 8, values["eps"], kernel, "eps");
   view.setUint32(12, 0, true);
-}
-
-export function write_fused_matmul_rmsnorm_small(view, values, kernel) {
-  writeU32(view, 0, values["N"], kernel, "N");
-  writeU32(view, 4, values["K"], kernel, "K");
-  writeF32(view, 8, values["eps"], kernel, "eps");
-  writeU32(view, 12, values["has_residual"], kernel, "has_residual");
-  writeU32(view, 16, values["transpose_b"], kernel, "transpose_b");
-  view.setUint32(20, 0, true);
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_softmax_default(view, values, kernel) {
-  writeU32(view, 0, values["inner_size"], kernel, "inner_size");
-  writeU32(view, 4, values["outer_size"], kernel, "outer_size");
-  writeF32(view, 8, values["temperature"], kernel, "temperature");
-  view.setUint32(12, 0, true);
-}
-
-export function write_soft_embedding_split_f16(view, values, kernel) {
-  writeU32(view, 0, values["canvas_length"], kernel, "canvas_length");
-  writeU32(view, 4, values["hidden_size"], kernel, "hidden_size");
-  writeU32(view, 8, values["vocab_size"], kernel, "vocab_size");
-  writeU32(view, 12, values["row_start"], kernel, "row_start");
-  writeU32(view, 16, values["row_count"], kernel, "row_count");
-  writeU32(view, 20, values["output_mode"], kernel, "output_mode");
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_soft_embedding_logits_norm_stats(view, values, kernel) {
-  writeU32(view, 0, values["canvas_length"], kernel, "canvas_length");
-  writeU32(view, 4, values["hidden_size"], kernel, "hidden_size");
-  writeU32(view, 8, values["vocab_size"], kernel, "vocab_size");
-  writeU32(view, 12, values["row_start"], kernel, "row_start");
-  writeU32(view, 16, values["row_count"], kernel, "row_count");
-  writeF32(view, 20, values["temperature"], kernel, "temperature");
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_diffusion_gemma_sampling_entropy_stats(view, values, kernel) {
-  writeU32(view, 0, values["vocab_size"], kernel, "vocab_size");
-  writeU32(view, 4, values["canvas_length"], kernel, "canvas_length");
-  writeU32(view, 8, values["pad_token_id"], kernel, "pad_token_id");
-  view.setUint32(12, 0, true);
-  writeF32(view, 16, values["temperature"], kernel, "temperature");
-  writeF32(view, 20, values["logit_softcap"], kernel, "logit_softcap");
-  view.setUint32(24, 0, true);
-  view.setUint32(28, 0, true);
-}
-
-export function write_rope_default(view, values, kernel) {
-  writeU32(view, 0, values["seq_len"], kernel, "seq_len");
-  writeU32(view, 4, values["num_heads"], kernel, "num_heads");
-  writeU32(view, 8, values["head_dim"], kernel, "head_dim");
-  writeU32(view, 12, values["start_pos"], kernel, "start_pos");
-  writeF32(view, 16, values["rope_base"], kernel, "rope_base");
-  writeF32(view, 20, values["rope_scale"], kernel, "rope_scale");
-  writeU32(view, 24, values["rotary_dim"], kernel, "rotary_dim");
-  writeU32(view, 28, values["interleaved"], kernel, "interleaved");
-  writeU32(view, 32, values["pair_span_dim"], kernel, "pair_span_dim");
-  view.setUint32(36, 0, true);
-  view.setUint32(40, 0, true);
-  view.setUint32(44, 0, true);
 }

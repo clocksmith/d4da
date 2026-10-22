@@ -1,3 +1,5 @@
+import { mergeRecordOpLabelCounts } from './generator/recorder-stats.js';
+import { getActivationRepresentation } from './generator/activation-storage.js';
 import { getDevice, setTrackSubmits } from '../../../gpu/device.js';
 import { releaseBuffer, readBuffer } from '../../../memory/buffer-pool.js';
 import { recordArgmax, recordGPUSample, isGPUSamplingAvailable } from '../../../gpu/kernels/sample.js';
@@ -42,23 +44,6 @@ import { FINITENESS_RESET_WORDS, FinitenessError, decodeStep, getEffectiveActiva
 export { FinitenessError, decodeStep, decodeStepLogits, readMappedBufferCopy, readSampledTokenFromStagingBuffer, shouldUseFusedDecodeSampling, sumProfileTimings } from './generator/decode.js';
 
 const FINITENESS_STATUS_BYTES = FINITENESS_RESET_WORDS.byteLength;
-
-function mergeRecordOpLabelCounts(target, source) {
-  const merged = target && typeof target === 'object' && !Array.isArray(target)
-    ? target
-    : {};
-  if (!source || typeof source !== 'object' || Array.isArray(source)) {
-    return merged;
-  }
-  for (const [label, rawCount] of Object.entries(source)) {
-    const count = Number(rawCount);
-    if (typeof label !== 'string' || label.length === 0 || !Number.isFinite(count) || count <= 0) {
-      continue;
-    }
-    merged[label] = (Number.isFinite(merged[label]) ? merged[label] : 0) + count;
-  }
-  return merged;
-}
 
 export function shouldUseBatchDecode(config) {
   return isBatchDecodeEnabled(config);
@@ -289,6 +274,7 @@ export async function advanceWithTokenAndEmbedding(state, tokenId, opts, helpers
     const extracted = await extractEmbeddingFromHiddenGPU({
       hiddenBuffer: hiddenStates,
       activationDtype,
+      representation: getActivationRepresentation(state, opts.executionPlan),
       numTokens: 1,
       hiddenSize: config.hiddenSize,
       embeddingMode,
@@ -404,7 +390,7 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
     aggregateDispatches: opts.executionObserver === true,
   };
   const recorder = opts.profile
-    ? createProfilingRecorder('batch_decode', device, recorderOptions)
+    ? createProfilingRecorder('batch_decode', device, { ...recorderOptions, profilePhase: 'decode' })
     : createCommandRecorder('batch_decode', recorderOptions, device);
   const lmHead = state.weights.get('lm_head');
   if (lmHead && isCpuWeightBuffer(lmHead)) {
@@ -568,6 +554,7 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
     const embedDtype = getWeightDtype(embedBufferRaw);
     const embedMetadata = getWeightMetadata(embedBufferRaw);
     const activationDtype = getEffectiveActivationDtype(state, opts);
+    const representation = getActivationRepresentation(state, opts.executionPlan);
 
     // Preserve order and duplicates so the window can advance within the batch.
     const repetitionPenalty = opts.repetitionPenalty ?? samplingDefaults.repetitionPenalty;
@@ -619,6 +606,7 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
         debugProbes,
         operatorDiagnostics: state.operatorDiagnostics,
         activationDtype,
+        intermediatePrecision: representation.precision,
         embeddingDtype,
         embeddingStorageEncoding: embedMetadata?.storageEncoding ?? null,
         executionPolicies: state.executionV1State?.policies ?? null,
@@ -882,9 +870,7 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
     state.batchingStats.resolvedBatchTokens = (state.batchingStats.resolvedBatchTokens ?? 0) + actualCount;
 
     if (opts.profile) {
-      const timings = recorder.isProfilingEnabled()
-        ? await recorder.resolveProfileTimings()
-        : null;
+      const timings = await recorder.resolveProfileTimings({ requireComplete: true });
       const total = sumProfileTimings(timings);
       if (total !== null) {
         state.stats.gpuTimeDecodeMs = (state.stats.gpuTimeDecodeMs ?? 0) + total;
@@ -908,6 +894,13 @@ export async function generateNTokensGPU(state, startToken, N, currentIds, opts,
 
     state.currentSeqLen += actualCount;
     return { tokens: generatedTokens, actualCount };
+  } catch (error) {
+    // Submitted work may already have advanced KV and recurrent state while
+    // currentSeqLen did not; callers must not decode this position again in place.
+    if (recorder.getStats().submissionCount > 0 && error !== null && typeof error === 'object') {
+      error.decodeStateAdvanced = true;
+    }
+    throw error;
   } finally {
     state.batchingStats.totalBatchedTimeMs += Math.max(0, performance.now() - batchStart);
     state.batchingStats.gpuSubmissions += recorder.getStats().submissionCount;

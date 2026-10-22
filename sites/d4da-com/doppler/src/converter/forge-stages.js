@@ -1,4 +1,6 @@
-
+import { isPlainObject as isObject } from '../formats/plain-object.js';
+import { hashSortedJson as hashStable } from '../formats/sorted-json.js';
+import { assertOrderedResidentQualificationSet } from '../config/ordered-resident-qualification.js';
 import path from 'node:path';
 import { createModelIR, hashModelIR, validateModelIR } from '../config/model-ir.js';
 import {
@@ -18,16 +20,12 @@ import {
   signCapsuleV2,
 } from '../config/capsule-v2.js';
 import { sha256Hex } from '../formats/sha256.js';
-import { stableSortObject } from '../formats/stable-sort-object.js';
-import { buildQualificationRecords, promoteQualifiedModelIRV2 } from './forge-qualification.js';
+import { buildQualificationRecords, promoteQualifiedModelIRV2, normalizeQualificationEvidence } from './forge-qualification.js';
 import { resolveCapsuleEmbeddingContract } from '../config/embedding-contract.js';
+import { assertPairedLinearMechanismClosure, assertPairedQKNormClosure } from '../inference/pipelines/text/paired-execution.js';
 import { evaluateForgeCandidates } from './forge-candidate-evaluation.js';
 
 export const RIG_PIPELINE_VERSION = '2.0.0';
-
-function isObject(value) {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
 
 function requireObject(value, label) {
   if (!isObject(value)) throw new Error(`Rig requires ${label} as an object.`);
@@ -42,10 +40,6 @@ function requireString(value, label) {
 function requirePositiveInteger(value, label) {
   if (!Number.isInteger(value) || value < 1) throw new Error(`Rig requires ${label} as a positive integer.`);
   return value;
-}
-
-function hashStable(value) {
-  return `sha256:${sha256Hex(JSON.stringify(stableSortObject(value)))}`;
 }
 
 function toPosix(value) {
@@ -107,7 +101,14 @@ function assertModelTopologyRepresentable(manifest) {
     ['manifest.architecture.attentionGeometries', architecture.attentionGeometries],
     ['manifest.architecture.linearAttention', architecture.linearAttention],
     ['manifest.architecture.recurrentState', architecture.recurrentState],
+    ['manifest.architecture.linearNumKeyHeads', architecture.linearNumKeyHeads],
+    ['manifest.architecture.linearNumValueHeads', architecture.linearNumValueHeads],
+    ['manifest.architecture.linearKeyHeadDim', architecture.linearKeyHeadDim],
+    ['manifest.architecture.linearValueHeadDim', architecture.linearValueHeadDim],
+    ['manifest.architecture.linearConvKernelDim', architecture.linearConvKernelDim],
     ['manifest.inference.blockTopology', inference.blockTopology],
+    ['manifest.inference.layerPattern.layerTypes (linear_attention)',
+      inference.layerPattern?.layerTypes?.includes('linear_attention')],
     ['manifest.inference.linearAttention', inference.linearAttention],
     ['manifest.inference.recurrentState', inference.recurrentState],
     ['manifest.inference.multiTokenPrediction', inference.multiTokenPrediction],
@@ -135,50 +136,6 @@ function normalizeCapsuleArtifact(artifact, input) {
     hash: artifact.hash,
     sizeBytes: artifact.sizeBytes,
     sourcePath,
-  };
-}
-
-function normalizeQualificationEvidence(evidence) {
-  requireObject(evidence, 'qualification evidence');
-  if (![undefined, 'generate', 'rerank', 'encodeSequence', 'embed', 'scoreChoices'].includes(evidence.operation)) {
-    throw new Error(`Rig does not support qualification operation "${evidence.operation}".`);
-  }
-  const surface = requireString(evidence.surface, 'qualificationEvidence.surface');
-  const evidenceHash = requireString(evidence.evidenceHash, 'qualificationEvidence.evidenceHash');
-  const sourcePath = path.resolve(requireString(evidence.sourcePath, 'qualificationEvidence.sourcePath'));
-  const sizeBytes = requirePositiveInteger(evidence.sizeBytes, 'qualificationEvidence.sizeBytes');
-  const counts = evidence.operation === 'rerank'
-    ? { operation: 'rerank', rerankedDocuments: requirePositiveInteger(evidence.rerankedDocuments, 'qualificationEvidence.rerankedDocuments') }
-    : evidence.operation === 'encodeSequence'
-    ? { operation: 'encodeSequence', encodedSequences: requirePositiveInteger(evidence.encodedSequences, 'qualificationEvidence.encodedSequences') }
-    : evidence.operation === 'embed'
-    ? { operation: 'embed', embeddedTexts: requirePositiveInteger(evidence.embeddedTexts, 'qualificationEvidence.embeddedTexts') }
-    : evidence.operation === 'scoreChoices'
-    ? { operation: 'scoreChoices', scoredChoices: requirePositiveInteger(evidence.scoredChoices, 'qualificationEvidence.scoredChoices') }
-    : { generatedTokens: requirePositiveInteger(evidence.generatedTokens, 'qualificationEvidence.generatedTokens') };
-  const transcriptHash = requireString(evidence.transcriptHash, 'qualificationEvidence.transcriptHash');
-  if (evidence.status !== 'passed') throw new Error('Rig only packages passed qualification evidence.');
-  const capsulePath = toPosix(path.join(
-    'artifacts',
-    'evidence',
-    `qualification-${surface.replace(/[^a-zA-Z0-9._-]+/g, '-')}-${evidenceHash.slice('sha256:'.length, 'sha256:'.length + 12)}.json`
-  ));
-  const artifact = {
-    artifactId: artifactId('qualification-evidence', capsulePath, evidenceHash),
-    role: 'qualification-evidence',
-    path: capsulePath,
-    hash: evidenceHash,
-    sizeBytes,
-    sourcePath,
-  };
-  return {
-    surface,
-    status: 'passed',
-    evidenceArtifactId: artifact.artifactId,
-    evidenceHash,
-    transcriptHash,
-    ...counts,
-    artifact,
   };
 }
 
@@ -218,6 +175,8 @@ export async function stageInspect(input) {
       programBundlePath,
       outputPath,
       qualificationEvidence: Array.isArray(input.qualificationEvidence) ? input.qualificationEvidence : [],
+      pieceIndex: input.pieceIndex ?? null,
+      residentContract: input.residentContract ?? null,
       modelIR: input.modelIR ?? null,
       modelIREvidence: input.modelIREvidence ?? null,
       initialExecutionIdentity: input.initialExecutionIdentity ?? null,
@@ -240,7 +199,20 @@ export function stageNormalize(inspected) {
   }
   const artifacts = bundle.artifacts.map((artifact) => normalizeCapsuleArtifact(artifact, input));
   const qualificationEvidence = input.qualificationEvidence.map(normalizeQualificationEvidence);
+  assertOrderedResidentQualificationSet(qualificationEvidence);
   artifacts.push(...qualificationEvidence.map((evidence) => evidence.artifact));
+  if (input.residentContract) {
+    const contract = input.residentContract;
+    artifacts.push({ ...contract, artifactId: artifactId('qualification-evidence', contract.path, contract.hash), role: 'qualification-evidence' });
+  }
+  let pieceIndexArtifactId = null;
+  if (input.pieceIndex) {
+    const piece = input.pieceIndex;
+    pieceIndexArtifactId = artifactId('piece-index', piece.path, piece.hash);
+    artifacts.push({ ...piece, artifactId: pieceIndexArtifactId, role: 'piece-index' });
+  }
+  if (qualificationEvidence.some(row => row.operation === 'residentPartition')
+    && (!pieceIndexArtifactId || !input.initialExecutionIdentity || !input.residentContract)) throw new Error('Resident qualification requires signed pieces and observed initial identity.');
   let modelIREvidenceArtifactId = null;
   if (input.modelIREvidence !== null) {
     const evidence = requireObject(input.modelIREvidence, 'ModelIR evidence');
@@ -286,6 +258,7 @@ export function stageNormalize(inspected) {
     artifacts,
     qualificationEvidence,
     modelIREvidenceArtifactId,
+    pieceIndexArtifactId,
     programBundleArtifactId: programBundleArtifact.artifactId,
   };
 }
@@ -430,6 +403,13 @@ function dtypeByteWidth(dtype, label) {
   if (normalized === 'f16' || normalized === 'float16' || normalized === 'bf16') return 2;
   if (normalized === 'f32' || normalized === 'float32') return 4;
   throw new Error(`Rig cannot size state with unsupported dtype "${dtype}" at ${label}.`);
+}
+function storageComponents(precision, dtype, label) {
+  if (precision !== 'f32' && precision !== 'two-f32') throw new Error(`Rig requires explicit supported ${label} precision.`);
+  if (precision === 'two-f32' && !['f32', 'float32'].includes(dtype.toLowerCase())) {
+    throw new Error(`Rig paired ${label} precision requires F32 source storage.`);
+  }
+  return precision === 'two-f32' ? 2 : 1;
 }
 
 function resolveModelIRSpecialization(modelIR, operation) {
@@ -586,7 +566,20 @@ export function stageSpecialize(lowered) {
   }
   const requiresSubgroups = wgslModules.some((module) => module.metadata?.requiresSubgroups === true);
   const requiredWgslFeatures = [...new Set(wgslModules.flatMap(module => module.metadata?.requiredWgslFeatures ?? []))].sort();
-  const bytesPerActivation = activationDtype === 'f16' ? 2 : 4;
+  const loadPolicy = normalized.initialExecutionIdentity?.programLoadPolicy;
+  const storageSession = loadPolicy ? requireObject(loadPolicy.runtimeConfig?.inference?.session, 'observed storage session') : null;
+  const activationComponents = storageSession ? storageComponents(storageSession.intermediatePrecision, activationDtype, 'intermediate') : 1;
+  const recurrentComponents = storageSession && specialization.recurrentStateBytes > 0
+    ? storageComponents(storageSession.linearRecurrentStatePrecision, modelIR.stateSpaces.find(state => state.kind === 'recurrent').contract.dtype, 'recurrent') : 1;
+  const convolutionComponents = storageSession && specialization.convolutionalStateBytes > 0
+    ? storageComponents(storageSession.intermediatePrecision, modelIR.stateSpaces.find(state => state.kind === 'convolutional').contract.dtype, 'convolutional') : 1;
+  if (activationComponents === 2 && specialization.recurrentStateBytes > 0 && recurrentComponents !== 2) {
+    throw new Error('Rig paired intermediate precision requires paired recurrent state precision.');
+  }
+  if (storageSession?.intermediatePrecision === 'two-f32') {
+    for (const assertClosure of [assertPairedLinearMechanismClosure, assertPairedQKNormClosure]) assertClosure(manifest.inference);
+  }
+  const bytesPerActivation = dtypeByteWidth(activationDtype, 'activationDtype') * activationComponents;
   const bytesPerKv = kvDtype === 'f16' ? 2 : 4;
   const bufferSlots = [
     {
@@ -611,14 +604,14 @@ export function stageSpecialize(lowered) {
     bufferSlots.push({
       slotId: 'recurrent_state', role: 'recurrent-state', scope: 'session', owner: 'program',
       usage: ['storage', 'copy-dst'],
-      size: { op: 'constant', bytes: specialization.recurrentStateBytes },
+      size: { op: 'constant', bytes: specialization.recurrentStateBytes * recurrentComponents },
     });
   }
   if (specialization.convolutionalStateBytes > 0) {
     bufferSlots.push({
       slotId: 'convolutional_state', role: 'convolutional-state', scope: 'session', owner: 'program',
       usage: ['storage', 'copy-dst'],
-      size: { op: 'constant', bytes: specialization.convolutionalStateBytes },
+      size: { op: 'constant', bytes: specialization.convolutionalStateBytes * convolutionComponents },
     });
   }
   bufferSlots.push({
@@ -772,6 +765,7 @@ export function stagePackage(qualified) {
       programBundleArtifactId: normalized.programBundleArtifactId,
       executionGraphHash: normalized.programBundle.execution.graphHash,
       manifestArtifactId: findIds('manifest')[0],
+      ...(normalized.pieceIndexArtifactId ? { pieceIndexArtifactId: normalized.pieceIndexArtifactId } : {}),
       ...(normalized.modelIREvidenceArtifactId
         ? { modelIREvidenceArtifactId: normalized.modelIREvidenceArtifactId }
         : {}),

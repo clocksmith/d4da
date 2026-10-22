@@ -14,3 +14,28 @@ export declare function assertExecutionMechanismClosure(
   graph: import('./schema/execution-v1.schema.js').ExecutionV1GraphSchema,
   steps: import('./schema/execution-v1.schema.js').ExecutionV1ExpandedStepSchema[]
 ): void;
+
+/**
+ * Map of `operation/variant` to the declared replacement program: a registry variant whose
+ * `variantMetadata.replacesMechanism` names that mechanism and whose shader, entry and
+ * specialization constants the graph's mechanismKernels declare. Empty without a graph.
+ */
+export declare function resolveDeclaredMechanismReplacements(
+  graph: import('./schema/execution-v1.schema.js').ExecutionV1GraphSchema | null | undefined
+): Readonly<Record<string, string>>;
+
+/** Throw when a declared kernel's registry norm-gate activation differs from the manifest's. */
+export declare function assertLinearNormGateClosure(
+  graph: import('./schema/execution-v1.schema.js').ExecutionV1GraphSchema,
+  normGateActivation: 'silu' | 'sigmoid'
+): void;
+
+/**
+ * Require the paired mechanism closure. `normGateMechanisms` lists the
+ * activation-specific [operation, variant] pairs selected by
+ * `kernels.gatedDeltaRecurrent` rules (see paired-execution.js).
+ */
+export declare function assertPairedExecutionMechanismClosure(
+  graph: import('./schema/execution-v1.schema.js').ExecutionV1GraphSchema,
+  normGateMechanisms: ReadonlyArray<readonly [string, string]>
+): void;

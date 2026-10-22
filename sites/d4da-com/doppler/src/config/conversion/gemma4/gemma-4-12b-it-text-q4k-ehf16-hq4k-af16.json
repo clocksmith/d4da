@@ -310,7 +310,7 @@
       "embed": {
         "kernel": "gather_split4_f16_vec4_f16_out.wgsl",
         "entry": "gather_vec4_f16_out",
-        "digest": "sha256:b83e26325355e9270909afaee64b3f21491f853eb9fe72be344d6886a0a4b358",
+        "digest": "sha256:09f630e6f04531c4abd7379d38c60859931fde981e9edc4f0ef7aa17eab08c00",
         "precision": {
           "inputDtype": "f16",
           "outputDtype": "f16"
@@ -461,7 +461,7 @@
       "sample": {
         "kernel": "sample.wgsl",
         "entry": "sample_single_pass",
-        "digest": "sha256:9b3f6f0d599cdc0f39c485ce8bd16a6f60a144f9ca25e7e2f4387832e9a422ef"
+        "digest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870"
       },
       "lm_head_q4": {
         "kernel": "fused_matmul_q4.wgsl",

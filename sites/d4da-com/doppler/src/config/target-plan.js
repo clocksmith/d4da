@@ -1,8 +1,10 @@
+import { hashSortedJson } from '../formats/sorted-json.js';
+import { isPlainObject as isObject } from '../formats/plain-object.js';
+import { requireString, requireDigest } from '../formats/contract-validation.js';
+import { assertOrderedResidentQualificationSet, assertOrderedResidentRecord } from './ordered-resident-qualification.js';
+import { computeCanonicalSha256 } from '../formats/canonical-hash.js';
 import { validateCapsuleAdapterExecution } from './capsule-adapter-policy.js';
 import { validateCapsuleTokenSelection } from './capsule-token-selection.js';
-
-import { sha256Hex } from '../formats/sha256.js';
-import { stableSortObject } from '../formats/stable-sort-object.js';
 import { validateInitialExecutionIdentity } from './initial-execution-identity.js';
 
 export const TARGET_PLAN_SCHEMA_ID = 'doppler.target-plan/v1';
@@ -13,18 +15,6 @@ export const TARGET_PLAN_V2_SCHEMA_VERSION = 2;
 const SHA256_PATTERN = /^sha256:[0-9a-f]{64}$/;
 const SLOT_SCOPES = new Set(['static', 'layer-recycled', 'transient', 'session']);
 const SLOT_OWNERS = new Set(['runtime', 'program']);
-
-function isObject(value) {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
-function requireString(value, label, errors) {
-  if (typeof value !== 'string' || !value.trim()) errors.push(`${label} must be a non-empty string.`);
-}
-
-function requireDigest(value, label, errors) {
-  if (!SHA256_PATTERN.test(value || '')) errors.push(`${label} must be a SHA-256 digest.`);
-}
 
 function validateMemoryExpression(expression, label, errors) {
   if (!isObject(expression)) {
@@ -255,13 +245,21 @@ export function validateTargetPlan(plan) {
         }
       } else if (record.operation === 'residentPartition') {
         if (!isV2 || !SHA256_PATTERN.test(record.partitionPlanHash ?? '')
-          || ![0, 1].includes(record.partitionIndex)
+          || (record.orderedContract === undefined && ![0, 1].includes(record.partitionIndex))
           || !Number.isInteger(record.comparedSteps) || record.comparedSteps < 1
           || !SHA256_PATTERN.test(record.transcriptHash ?? '')
           || record.generatedTokens !== undefined || record.encodedSequences !== undefined
           || record.rerankedDocuments !== undefined || record.forecastCases !== undefined
           || record.embeddedTexts !== undefined) {
           errors.push(`qualification[${index}] requires a v2 resident partition plan digest, index, comparedSteps and transcriptHash without other operation counts.`);
+        }
+        if (record.orderedContract !== undefined) {
+          try {
+            const contract = assertOrderedResidentRecord(record);
+            if (contract.partitionPlan.modelId !== plan.modelId || contract.executionGraphHash !== plan.executionGraphHash) {
+              errors.push(`qualification[${index}] ordered model or graph mismatch.`);
+            }
+          } catch (error) { errors.push(`qualification[${index}]: ${error.message}`); }
         }
       } else if (record.operation !== undefined && record.operation !== 'generate') {
         errors.push(`qualification[${index}].operation is unsupported.`);
@@ -274,6 +272,8 @@ export function validateTargetPlan(plan) {
     }
   }
 
+  try { assertOrderedResidentQualificationSet(plan.qualification || []); }
+  catch (error) { errors.push(error.message); }
   if (isV2) {
     const identityValidation = validateInitialExecutionIdentity(plan.initialExecutionIdentity);
     if (!identityValidation.ok) {
@@ -291,7 +291,7 @@ export function hashTargetPlan(plan) {
   if (!validation.ok) {
     throw new Error(`Cannot hash invalid TargetPlan: ${validation.errors.join('; ')}`);
   }
-  return `sha256:${sha256Hex(JSON.stringify(stableSortObject(plan)))}`;
+  return hashSortedJson(plan);
 }
 
 export function matchesDeviceCapability(targetPlan, deviceProfile) {
@@ -390,10 +390,15 @@ export function assertQualifiedTargetOperation(plan, surface, operation) {
 }
 
 export function assertQualifiedResidentPartition(plan, surface, allocation) {
+  assertOrderedResidentQualificationSet(plan.qualification || []);
   if (plan.schema !== TARGET_PLAN_V2_SCHEMA_ID || !plan.qualification?.some(record => (
     record.status === 'passed' && record.surface === surface
     && record.operation === 'residentPartition'
     && record.partitionPlanHash === allocation.planId && record.partitionIndex === allocation.index
+    && (record.orderedContract === undefined
+      ? allocation.plan?.schema !== 'doppler.layer-partition-contract/v3'
+      : allocation.plan !== undefined && allocation.model?.identity === record.orderedContract.manifestIdentity
+        && computeCanonicalSha256(allocation.plan) === computeCanonicalSha256(record.orderedContract.partitionPlan))
   ))) {
     throw new Error(`TargetPlan "${plan.targetId}" has no signed resident partition qualification for group ${allocation.index} on surface "${surface}".`);
   }

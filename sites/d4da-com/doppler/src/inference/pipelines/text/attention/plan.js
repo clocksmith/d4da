@@ -2,6 +2,8 @@ import { selectRuleValue } from '../../../../rules/rule-registry.js';
 import { hashRefactorReceiptValue } from '../../../refactor-receipt.js';
 
 export const ATTENTION_PLAN_SCHEMA = 'doppler.attention-plan/v1';
+// An enabled output gate is sigmoid(gate), including HF `output_gate_type=swish`.
+export const ATTENTION_OUTPUT_GATE_ACTIVATION = 'sigmoid';
 
 function deepFreeze(value) {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) {
@@ -45,6 +47,7 @@ function resolveAttentionImplementation(input) {
 }
 
 function resolveOutputResidualMode(input) {
+  if (input.session.intermediatePrecision === 'two-f32') return 'separate';
   const hasResidual = input.outputProjection.hasResidual === true;
   const residualMatches = input.outputProjection.residualDtype === input.dtypes.outputProjectionInput;
   const standardFused = selectRuleValue('inference', 'attention', 'useFusedOProjResidual', {
@@ -82,7 +85,7 @@ function resolveOutputGateMode(input) {
     return 'none';
   }
   const kernelPathSupportsFusion = input.outputGate.kernelPathSupportsFusion === true;
-  const fused = input.phase === 'decode'
+  const fused = input.session.intermediatePrecision !== 'two-f32' && input.phase === 'decode'
     && input.geometry.numTokens === 1
     && input.geometry.headDim === 256
     && input.dtypes.cachedK === 'f16'
@@ -203,16 +206,16 @@ export function resolveAttentionPlan(input = {}) {
     },
     attention: {
       implementation,
-      flashPrefill: normalized.phase === 'prefill'
+      flashPrefill: normalized.session.intermediatePrecision !== 'two-f32' && normalized.phase === 'prefill'
         && normalized.diffusionGemmaDecoder !== true
         && normalized.session.useFlashPrefillAttention === true,
-      ortFlashPrefill: normalized.phase === 'prefill'
+      ortFlashPrefill: normalized.session.intermediatePrecision !== 'two-f32' && normalized.phase === 'prefill'
         && normalized.diffusionGemmaDecoder !== true
         && normalized.session.useOrtFlashPrefillAttention === true,
     },
     outputGate: {
       enabled: normalized.outputGate.enabled,
-      semantics: normalized.outputGate.enabled ? 'sigmoid' : 'none',
+      semantics: normalized.outputGate.enabled ? ATTENTION_OUTPUT_GATE_ACTIVATION : 'none',
       mode: resolveOutputGateMode(normalized),
     },
     outputProjection: {

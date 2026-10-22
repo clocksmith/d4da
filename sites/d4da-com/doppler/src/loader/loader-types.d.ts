@@ -156,7 +156,7 @@ export interface LoadOptions {
   verifyHashes: boolean;
   /** Materialize only these decoder layers and their declared endpoint weights.
    * Artifact verification can still read shared shards outside this allocation. */
-  partition?: { plan: import('../inference/pipelines/text/layer-partition-contract.js').LayerPartitionPlan; index: 0 | 1 } | null;
+  partition?: { plan: import('../inference/pipelines/text/layer-partition-contract.js').AnyLayerPartitionPlan; index: number } | null;
 }
 
 export type LoaderLoadTimingPhase =
@@ -279,6 +279,7 @@ export interface KernelCapabilities {
  * Q4K loading configuration.
  */
 export interface Q4KConfig {
+  representationPaths?: import('../config/schema/kernel-path.schema.js').KernelPathSchema[];
   /** Use fused Q4K matmul kernels (keeps raw quantized weights) */
   useFusedQ4K: boolean;
   /** Q4K layout: 'row' = fused kernel (fast), 'col' = dequant fallback */
@@ -291,6 +292,8 @@ export interface Q4KConfig {
   q4kMaterializationMode?: 'dense' | 'fused' | 'mixed';
   /** Tensor roles that must keep raw Q4K materialization because the execution graph pins a fused Q4K kernel */
   q4kFusedRoles?: string[];
+  /** Roles with only packed consumers across all selected phases and layers. */
+  q4kPackedOnlyRoles?: string[];
 }
 
 /**

@@ -11,6 +11,7 @@ import {
 } from './quantization-info.js';
 import { cloneJsonValue } from '../formats/clone-json.js';
 import { resolveManifestMoEConfig, sanitizeModelId } from './core.js';
+import { assertConvertedLinearNormGateActivation } from './linear-norm-gate.js';
 import { resolveTensorRole } from '../formats/rdrr/index.js';
 import { selectRuleValue } from '../rules/rule-registry.js';
 import { log } from '../debug/index.js';
@@ -87,16 +88,6 @@ export function inferSourceWeightQuantization(tensors) {
   return 'f16';
 }
 
-function normalizeKernelDtype(dtype) {
-  if (!dtype) return null;
-  const lower = String(dtype).trim().toLowerCase();
-  if (!lower) return null;
-  return selectRuleValue('inference', 'dtype', 'f16OrF32FromDtypeAlias', {
-    dtype: lower,
-    fallback: null,
-  });
-}
-
 function isV1Config(converterConfig) {
   const exec = converterConfig?.execution;
   return exec && typeof exec === 'object' && exec.kernels && typeof exec.kernels === 'object';
@@ -138,7 +129,13 @@ function resolveConversionPlanV1(options) {
     : rawInference;
   const execution = converterConfig.execution;
   const session = converterConfig.session;
-  const modelType = converterConfig?.modelType ?? rawConfig?.model_type ?? 'transformer';
+  const modelType = converterConfig.modelType;
+  if (typeof modelType !== 'string' || modelType.length === 0 || modelType !== modelType.trim()) {
+    throw new Error(
+      'V1 conversion config requires an explicit modelType naming the runtime pipeline ' +
+      '(for example "transformer"). Source model_type identifies an architecture, not a runtime pipeline.'
+    );
+  }
   const requiresSessionPolicy = modelType !== 'embedding';
 
   if (!inference || typeof inference !== 'object') {
@@ -167,6 +164,7 @@ function resolveConversionPlanV1(options) {
 
   const modelId = converterConfig?.output?.modelBaseId ?? rawConfig?.model_id ?? 'unknown';
   validateV1InferenceFields(inference, modelId);
+  assertConvertedLinearNormGateActivation(inference, rawConfig, modelId, options?.establishedLinearNormGateActivation ?? null);
 
   const sourceQuantization = (
     options?.sourceQuantization
@@ -255,9 +253,6 @@ function resolveConversionPlanV1(options) {
 
 
 export function resolveConversionPlan(options) {
-  const rawConfig = options?.rawConfig || {};
-  const tensors = Array.isArray(options?.tensors) ? options.tensors : [];
-  const tensorNames = options?.tensorNames ?? tensors.map((tensor) => tensor.name);
   const converterConfig = options?.converterConfig;
   if (converterConfig == null) {
     throw new Error(

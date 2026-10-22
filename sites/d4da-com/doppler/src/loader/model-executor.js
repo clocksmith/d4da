@@ -50,7 +50,7 @@ import { hasSourceTransform } from './tensors/source-transform.js';
 
 export { load } from './model-load.js';
 
-export async function _loadTensor(name, toGPU = true, silent = false) {
+export async function _loadTensor(name, toGPU = true, silent = false, consumerRole) {
     const location = this.tensorLocations.get(name);
     if (!location) {
       if (!silent) {
@@ -100,12 +100,16 @@ export async function _loadTensor(name, toGPU = true, silent = false) {
       if (allowF32UpcastNonMatmul == null) {
         throw new Error('runtime.loading.allowF32UpcastNonMatmul is required.');
       }
+      const requirement = this.weightRepresentationPlan?.[name] ?? null;
       const config = {
+        representationRequirement: requirement,
         w8a8Policy: this.manifest?.quantizationInfo?.w8a8,
-        useFusedQ4K: this.useFusedQ4K,
+        useFusedQ4K: requirement ? requirement.mode !== 'dense-only' : this.useFusedQ4K,
         q4kMaterializationMode: this.q4kMaterializationMode,
         q4kFusedRoles: this.q4kFusedRoles,
-        keepF32Weights: this.keepF32Weights,
+        q4kPackedOnlyRoles: this.q4kPackedOnlyRoles,
+        consumerRole,
+        keepF32Weights: requirement?.keepF32Weights ?? this.keepF32Weights,
         keepBF16Weights: this.keepBF16Weights,
         q4kLayout: this.q4kLayout,
         loaderDebug: this._loaderDebug,
@@ -127,6 +131,9 @@ export async function _loadTensor(name, toGPU = true, silent = false) {
         });
       }
 
+      if (isGpuBufferInstance(shardData) && !result.allocatedBuffers.includes(shardData)) {
+        releaseBuffer(shardData);
+      }
       for (const buffer of result.allocatedBuffers) {
         this.gpuBuffers.add(buffer);
       }
@@ -365,7 +372,7 @@ export async function _loadEmbeddings(_onProgress) {
     
     const ctx = {
       tensorLocations: this.tensorLocations,
-      loadTensor: (name, toGPU, silent) => this._loadTensor(name, toGPU, silent),
+      loadTensor: (name, toGPU, silent, consumerRole) => this._loadTensor(name, toGPU, silent, consumerRole),
       loadShardRange: (index, offset, length) => this.shardCache.loadRange(index, offset, length),
       shouldStreamLargeWeight: (name, loc, label) => this._shouldStreamLargeWeight(name, loc, label),
       resolveWeightLayout: (loc) => this._resolveWeightLayout(loc),
@@ -383,7 +390,7 @@ export async function _loadEmbeddings(_onProgress) {
       modelId: this.manifest?.modelId ?? null,
       tensorLocations: this.tensorLocations,
       gpuBuffers: this.gpuBuffers,
-      loadTensor: (name, toGPU, silent) => this._loadTensor(name, toGPU, silent),
+      loadTensor: (name, toGPU, silent, consumerRole) => this._loadTensor(name, toGPU, silent, consumerRole),
       shouldStreamLargeWeight: (name, loc, label) => this._shouldStreamLargeWeight(name, loc, label),
       loadShardRange: (index, offset, length) => this.shardCache.loadRange(index, offset, length),
       resolveWeightLayout: (loc) => this._resolveWeightLayout(loc),
@@ -403,8 +410,9 @@ export async function _loadLayer(layerIdx, _onProgress) {
     
     const ctx = {
       tensorLocations: this.tensorLocations,
-      loadTensor: (name, toGPU, silent) => this._loadTensor(name, toGPU, silent),
+      loadTensor: (name, toGPU, silent, consumerRole) => this._loadTensor(name, toGPU, silent, consumerRole),
       needsNormWeightOffset: () => this._needsNormWeightOffset(),
+      weightRepresentationPlan: this.weightRepresentationPlan,
       gpuBuffers: this.gpuBuffers,
       keepF32Weights: this.keepF32Weights,
       isMoE: this.isMoE,
@@ -437,9 +445,10 @@ export async function _loadFinalWeights(_onProgress) {
     
     const ctx = {
       tensorLocations: this.tensorLocations,
-      loadTensor: (name, toGPU, silent) => this._loadTensor(name, toGPU, silent),
+      loadTensor: (name, toGPU, silent, consumerRole) => this._loadTensor(name, toGPU, silent, consumerRole),
       loadShardRange: (index, offset, length) => this.shardCache.loadRange(index, offset, length),
       needsNormWeightOffset: () => this._needsNormWeightOffset(),
+      weightRepresentationPlan: this.weightRepresentationPlan,
       shouldStreamLargeWeight: (name, loc, label) => this._shouldStreamLargeWeight(name, loc, label),
       resolveWeightLayout: (loc) => this._resolveWeightLayout(loc),
       embeddings: this.embeddings,

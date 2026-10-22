@@ -8,29 +8,47 @@ import { sampleCapsuleLogits, stoppingReason } from '../../generation-step.js';
 import { samplingSeedForToken } from '../../token-sampling.js';
 import { assertPartitionExecutionSupported, executePartitionLayers } from './partition-execution.js';
 import { createPartitionAttempt } from './partition-attempt.js';
-import { assertResidentPartitionIdentity } from './resident-partition-contract.js';
-import { hashLayerPartitionPlan } from './layer-partition-contract.js';
+import { hashPartitionGeneration, assertResidentPartitionIdentity, resolveResidentCanonicalGeneration } from './resident-partition-contract.js';
+import { admitResidentPrompt } from '../../resident-state-contract.js';
+import { createResidentTargetState, createResidentCursorMirror } from '../../resident-target-state.js';
+import { createResidentOutputState } from '../../resident-output-state.js';
+import { ORDERED_LAYER_PARTITION_SCHEMA, hashLayerPartitionPlan, resolveActivationTensorLayout, validateActivationTensorShape } from './layer-partition-contract.js';
 import { markDeviceWeights, getDeviceMemorySnapshot } from '../../../memory/device-budget.js';
+import { prepareResidentPartitionPipelines } from './resident-pipeline-preparation.js';
 
 /** @type {import('./resident-partition.js').createResidentPartitionSession} */
-export async function createResidentPartitionSession(pipeline, allocation, tokens, closeProgram) {
-  const descriptor = await runPipelineOperation(pipeline, owner => {
+export async function createResidentPartitionSession(pipeline, allocation, tokens, closeProgram, signal, onLoadProgress) {
+  const ordered = allocation.plan.schema === ORDERED_LAYER_PARTITION_SCHEMA;
+  const partition = allocation.plan.partitions[allocation.index];
+  const canonical = resolveResidentCanonicalGeneration(allocation);
+  if (canonical && allocation.index === 1 && typeof tokens.createRawIncrementalDecoder !== 'function') {
+    throw new Error('Canonical resident requires a raw incremental decoder.');
+  }
+  const descriptor = await runPipelineOperation(pipeline, async owner => {
+    signal?.throwIfAborted();
     if (owner.gpuContext?.device) markDeviceWeights(owner.gpuContext.device, owner.dopplerLoader?.gpuBuffers ?? []);
     assertPartitionExecutionSupported(owner, allocation.plan);
     if (owner.modelPartition?.index !== allocation.index
       || hashLayerPartitionPlan(owner.modelPartition.plan) !== allocation.planId) {
       throw new Error('Loaded pipeline partition differs from its accepted allocation.');
     }
+    // Every pipeline the stage can request is created before readiness, so a
+    // provider compile failure or crash happens at opening, not mid-answer.
+    const pipelinePreparation = await prepareResidentPartitionPipelines(owner, allocation, signal, onLoadProgress);
+    signal?.throwIfAborted();
     // Resident execution creates one cache per attempt. The opening pipeline's
     // empty cache is never used by those attempts and must not reserve a second
     // copy of the participant's entire context allocation.
     owner.kvCache?.destroy();
     owner.kvCache = null;
-    return { schema: /** @type {const} */ ('doppler.resident-partition/v1'), ready: true,
+    return { schema: ordered ? /** @type {const} */ ('doppler.resident-partition/v2')
+      : /** @type {const} */ ('doppler.resident-partition/v1'), ready: true,
+      ...(ordered ? { stageCount: allocation.plan.partitions.length } : {}),
       modelId: allocation.model.id, modelIdentity: allocation.model.identity, planId: allocation.planId,
       index: allocation.index, layerRange: [...allocation.plan.partitions[allocation.index].layerRange],
       residentWeightBytes: [...(owner.dopplerLoader?.gpuBuffers ?? [])].reduce((bytes, buffer) => bytes + buffer.size, 0),
-      generationDigest: computeCanonicalSha256(allocation.generation) };
+      generationDigest: computeCanonicalSha256(allocation.generation),
+      ...(canonical ? { canonicalGenerationId: canonical.generationId } : {}), pipelinePreparation };
   });
   /** @type {Map<string, import('./resident-partition.js').ResidentAttempt>} */
   const attempts = new Map();
@@ -41,7 +59,7 @@ export async function createResidentPartitionSession(pipeline, allocation, token
   function assertOpen() {
     if (closed || isDeviceLost(pipeline.gpuContext?.device)) throw new Error('Resident partition is closed or its device was lost.');
   }
-  /** @param {import('./resident-partition-contract.js').ResidentPartitionIdentity} identity */
+  /** @param {import('./resident-partition-contract.js').ResidentExecutionIdentity} identity */
   function attemptFor(identity) {
     const binding = assertResidentPartitionIdentity(identity, allocation);
     let attempt = attempts.get(identity.attemptId);
@@ -50,7 +68,8 @@ export async function createResidentPartitionSession(pipeline, allocation, token
       if (attempts.size >= allocation.limits.maxAttempts) throw new Error('Resident attempt budget exhausted.');
       attempt = { binding, identity: structuredClone(identity), nonce: crypto.randomUUID(), step: 0, position: 0,
         retired: false, done: false, controller: new AbortController(), pending: null, settlement: null,
-        execution: null, generationDigest: null, contextTokens: [], text: '', decoder: null };
+        execution: null, generationDigest: null, contextTokens: [], text: '', decoder: null,
+        canonicalState: null, canonicalMirror: null, canonicalPrompt: null, canonicalAwaiting: false };
       attempts.set(identity.attemptId, attempt);
     }
     return attempt;
@@ -60,13 +79,21 @@ export async function createResidentPartitionSession(pipeline, allocation, token
     if (!Array.isArray(tokenIds) || tokenIds.length !== count || tokenIds.some(id => !Number.isSafeInteger(id)
       || id < 0 || id >= allocation.plan.vocabSize)) throw new Error('Resident input token context is invalid.');
   }
-  /** @param {import('./resident-partition-contract.js').ResidentPartitionARequest | import('./resident-partition-contract.js').ResidentPartitionBRequest} input */
-  async function execute(input) {
+  /** @param {import('./resident-partition-contract.js').ResidentPartitionARequest | import('./resident-partition-contract.js').ResidentPartitionBRequest} input
+   * @param {boolean} canonicalMode */
+  async function execute(input, canonicalMode = false) {
     assertOpen(); input.signal.throwIfAborted();
+    if (Boolean(canonical) !== canonicalMode) throw new Error('Resident canonical execution mode differs from its allocation.');
     const { signal, ...data } = input;
     if (!Number.isSafeInteger(data.inputTokenCount) || data.inputTokenCount < 1
       || data.inputTokenCount > (data.step === 0 ? allocation.limits.maxPromptTokens : 1)) {
       throw new Error('Resident input exceeds its prompt allocation.');
+    }
+    if (allocation.plan.activationPrecision === 'two-f32') {
+      const { expectedBytes } = validateActivationTensorShape({ shape: [1, data.inputTokenCount, allocation.plan.hiddenSize],
+        dtype: allocation.plan.activationDtype, precision: allocation.plan.activationPrecision,
+        components: allocation.plan.activationComponents, elementStrideBytes: allocation.plan.activationElementStrideBytes });
+      if (expectedBytes > allocation.limits.maxActivationBytes) throw new Error('Resident activation exceeds its byte allocation.');
     }
     const inputIds = 'tokenIds' in data ? data.tokenIds : data.inputTokenIds;
     checkTokens(inputIds, data.inputTokenCount);
@@ -75,14 +102,23 @@ export async function createResidentPartitionSession(pipeline, allocation, token
     }
     const request = structuredClone(data);
     const generation = resolveGenerationOptions(request.generation);
-    if (generation.maxTokens !== request.maxTokens || request.maxTokens > allocation.generation.maxTokens
-      || computeCanonicalSha256({ ...generation, maxTokens: allocation.generation.maxTokens }) !== descriptor.generationDigest) {
+    if (!canonicalMode && (generation.maxTokens !== request.maxTokens || request.maxTokens > allocation.generation.maxTokens
+      || computeCanonicalSha256({ ...generation, maxTokens: allocation.generation.maxTokens }) !== descriptor.generationDigest)) {
       throw new Error('Resident generation settings differ from the accepted program.');
     }
     const attempt = attemptFor(request.identity);
     if (attempt.retired || attempt.done || attempt.pending || request.step !== attempt.step
       || request.tokenPosition !== attempt.position || request.step >= request.maxTokens) {
       throw new Error('Resident attempt is retired, busy or out of order.');
+    }
+    if (canonicalMode) {
+      const parent = (attempt.canonicalState ?? attempt.canonicalMirror)?.getCursor();
+      const expectedIds = parent ? [parent.pendingTokenId] : attempt.canonicalPrompt;
+      if (!canonical || !(attempt.canonicalState || attempt.canonicalMirror) || attempt.canonicalAwaiting
+        || request.generationId !== canonical.generationId || request.baseCursorId !== (parent?.cursorId ?? null)
+        || JSON.stringify(inputIds) !== JSON.stringify(expectedIds)) {
+        throw new Error('Canonical step has a stale cursor, changed generation, input or pending commit.');
+      }
     }
     const continuation = request.step === 0 ? null : { nonce: attempt.nonce, step: attempt.step, position: attempt.position };
     if (computeCanonicalSha256(request.continuation) !== computeCanonicalSha256(continuation)) {
@@ -91,7 +127,7 @@ export async function createResidentPartitionSession(pipeline, allocation, token
     const generationDigest = computeCanonicalSha256(generation);
     if (attempt.generationDigest && attempt.generationDigest !== generationDigest) throw new Error('Resident attempt generation settings changed.');
     attempt.generationDigest = generationDigest;
-    if (request.step === 0 && request.inputTokenCount + request.maxTokens > generation.maxSeqLen) {
+    if (!canonicalMode && request.step === 0 && request.inputTokenCount + request.maxTokens > generation.maxSeqLen) {
       throw new Error('Resident maxSeqLen must cover prompt and generated tokens.');
     }
     if (!attempt.execution && [...attempts.values()].filter(item => item.execution || item.pending).length >= allocation.limits.maxConcurrentAttempts) {
@@ -101,17 +137,28 @@ export async function createResidentPartitionSession(pipeline, allocation, token
     const operation = runPipelineOperation(pipeline, async owner => {
       try {
         assertOpen(); combined.throwIfAborted();
-        attempt.execution ??= createPartitionAttempt(owner, request.inputTokenCount + request.maxTokens);
-        const state = attempt.execution.state;
         const ids = 'tokenIds' in request ? request.tokenIds : request.inputTokenIds;
         if ('activation' in request) {
           const activation = request.activation;
+          const format = resolveActivationTensorLayout({ dtype: allocation.plan.activationDtype,
+            precision: allocation.plan.activationPrecision, components: allocation.plan.activationComponents,
+            elementStrideBytes: allocation.plan.activationElementStrideBytes });
+          if (format.precision === 'two-f32' ? activation.precision !== format.precision
+            || activation.components !== format.components || activation.elementStrideBytes !== format.elementStrideBytes
+            : activation.precision !== undefined || activation.components !== undefined || activation.elementStrideBytes !== undefined) {
+            throw new Error('Resident activation precision or component layout mismatch.');
+          }
+          validateActivationTensorShape({ ...activation, dtype: allocation.plan.activationDtype,
+            byteLength: activation.tensorData?.byteLength, hiddenSize: allocation.plan.hiddenSize });
           if (activation?.dtype !== allocation.plan.activationDtype || activation.step !== request.step
             || activation.seqOffset !== request.tokenPosition
             || JSON.stringify(activation.shape) !== JSON.stringify([1, request.inputTokenCount, allocation.plan.hiddenSize])) {
             throw new Error('Resident activation identity or shape mismatch.');
           }
         }
+        attempt.execution ??= createPartitionAttempt(owner, canonicalMode && canonical ? canonical.policy.materializedInputCapacity
+          : request.inputTokenCount + request.maxTokens);
+        const state = attempt.execution.state;
         const executionStarted = performance.now();
         const result = await executePartitionLayers(state, { numTokens: request.inputTokenCount,
           ...('tokenIds' in request ? { tokenIds: ids } : { activationBytes: request.activation.tensorData }) }, combined);
@@ -126,18 +173,35 @@ export async function createResidentPartitionSession(pipeline, allocation, token
           memory: memory && { maxBytes: memory.maxBytes, liveBytes: memory.liveBytes,
             peakBytes: memory.peakBytes, categories: memory.categories } };
         if ('activationBytes' in result && result.activationBytes) {
+          if (ordered && partition.hasLmHead) throw new Error('Final ordered stage must produce logits.');
+          if (canonicalMode) attempt.canonicalAwaiting = true;
           if (result.activationBytes.byteLength > allocation.limits.maxActivationBytes) throw new Error('Resident activation exceeds its byte allocation.');
           return { activationTensor: { shape: [1, request.inputTokenCount, allocation.plan.hiddenSize],
-            dtype: allocation.plan.activationDtype, data: result.activationBytes, step: request.step,
+            dtype: allocation.plan.activationDtype,
+            ...(allocation.plan.activationPrecision === 'two-f32' ? { precision: allocation.plan.activationPrecision,
+              components: allocation.plan.activationComponents, elementStrideBytes: allocation.plan.activationElementStrideBytes } : {}), data: result.activationBytes, step: request.step,
             seqOffset: request.tokenPosition }, continuation: next, metrics };
         }
-        if (!result.logits) throw new Error('Resident B did not produce logits.');
+        if (!partition.hasLmHead && ordered) throw new Error('Only the final ordered stage may produce logits.');
+        if (!result.logits) throw new Error('Resident final stage did not produce logits.');
         let logits;
         const readbackStarted = performance.now();
         try { logits = new Float32Array(await readBuffer(result.logits.logitsBuffer, result.logits.vocabSize * Float32Array.BYTES_PER_ELEMENT)); }
         finally { releaseBuffer(result.logits.logitsBuffer); }
         metrics.logitsReadbackMs = performance.now() - readbackStarted;
         combined.throwIfAborted();
+        if (canonicalMode) {
+          const target = attempt.canonicalState;
+          if (!target) throw new Error('Canonical target state is unavailable.');
+          const parent = target.getCursor();
+          const samplingStarted = performance.now();
+          const transition = parent ? target.advance(parent.cursorId, logits) : target.bootstrap(logits);
+          attempt.done = transition.successor.terminal;
+          metrics.samplingMs = performance.now() - samplingStarted;
+          return { identity: request.identity, step: request.step, tokenPosition: request.tokenPosition,
+            tokenId: transition.acceptedTokenIds[0], delta: transition.delta, done: attempt.done,
+            stopReason: transition.successor.stopReason, continuation: next, logits, metrics, transition };
+        }
         if (request.step === 0) attempt.contextTokens.push(...ids);
         else if (ids.length !== 1 || ids[0] !== attempt.contextTokens.at(-1)) throw new Error('Resident continuation token differs from the selected token.');
         const samplingStarted = performance.now();
@@ -193,6 +257,7 @@ export async function createResidentPartitionSession(pipeline, allocation, token
       await attempt.pending?.catch(() => {});
       attempt.execution?.close(); attempt.execution = null;
       attempt.decoder = null; attempt.contextTokens = []; attempt.text = '';
+      attempt.canonicalState = null; attempt.canonicalMirror = null; attempt.canonicalPrompt = null; attempt.canonicalAwaiting = false;
     })();
     return attempt.settlement;
   }
@@ -200,6 +265,57 @@ export async function createResidentPartitionSession(pipeline, allocation, token
     getDescriptor: () => ({ ...structuredClone(descriptor), ready: !closed && !isDeviceLost(pipeline.gpuContext?.device) }),
     getRecoveryCapabilities: () => Object.freeze({ schema: /** @type {const} */ ('doppler.resident-recovery/v1'),
       inputReplay: false, checkpointExport: false, checkpointImport: false }),
+    getCanonicalGeneration: () => canonical,
+    async admitCanonicalPrompt(request) {
+      assertOpen(); request.signal.throwIfAborted();
+      if (!canonical || request.generationId !== canonical.generationId) throw new Error('Canonical generation allocation mismatch.');
+      checkTokens(request.tokenIds, request.tokenIds.length);
+      if (request.tokenIds.length > allocation.limits.maxPromptTokens) throw new Error('Resident prompt exceeds its token allocation.');
+      const admitted = admitResidentPrompt(request.tokenIds, canonical.policy, allocation.plan.vocabSize, canonical.generationId);
+      const attempt = attemptFor(request.identity);
+      if (attempt.retired || attempt.done || attempt.pending || attempt.step !== 0 || attempt.canonicalPrompt) {
+        throw new Error('Canonical admission is already used, busy or retired.');
+      }
+      if (!('kind' in admitted)) { attempt.done = true; return admitted; }
+      attempt.canonicalPrompt = [...admitted.tokenIds];
+      try {
+        if (allocation.index === 0) {
+          attempt.canonicalMirror = createResidentCursorMirror(admitted.tokenIds, canonical.policy,
+            allocation.plan.vocabSize, canonical.generationId);
+        } else {
+          if (!tokens.createRawIncrementalDecoder) throw new Error('Canonical raw decoder is unavailable.');
+          attempt.canonicalState = createResidentTargetState(admitted.tokenIds, canonical.policy, allocation.plan.vocabSize,
+            canonical.generationId, createResidentOutputState(tokens.createRawIncrementalDecoder(),
+              tokens.createIncrementalDecoder(), canonical.policy, allocation.plan.vocabSize));
+        }
+      } catch (error) { attempt.retired = true; throw error; }
+      return admitted;
+    },
+    async executeCanonicalGroup0(request) {
+      if (!canonical || allocation.index !== 0) throw new Error('Canonical partition A execution is unavailable.');
+      return /** @type {import('./resident-partition-contract.js').ResidentPartitionAResult} */ (await execute({ ...request,
+        generation: { ...allocation.generation, maxTokens: canonical.policy.maxGeneratedTokens,
+          maxSeqLen: canonical.policy.materializedInputCapacity }, maxTokens: canonical.policy.maxGeneratedTokens }, true));
+    },
+    async executeCanonicalGroup1(request) {
+      if (!canonical || allocation.index !== 1) throw new Error('Canonical partition B execution is unavailable.');
+      return /** @type {import('./resident-partition-contract.js').ResidentCanonicalBResult} */ (await execute({ ...request,
+        generation: { ...allocation.generation, maxTokens: canonical.policy.maxGeneratedTokens,
+          maxSeqLen: canonical.policy.materializedInputCapacity }, maxTokens: canonical.policy.maxGeneratedTokens }, true));
+    },
+    async commitCanonicalTransition(request) {
+      assertOpen(); request.signal.throwIfAborted();
+      if (!canonical || allocation.index !== 0) throw new Error('Only canonical partition A accepts target transitions.');
+      const attempt = attemptFor(request.identity);
+      if (attempt.retired || attempt.done || attempt.pending || !attempt.canonicalAwaiting || !attempt.canonicalMirror) {
+        throw new Error('Canonical input stage has no settled numerical step awaiting commit.');
+      }
+      try {
+        const transition = attempt.canonicalMirror.acceptTransition(request.baseCursorId, request.transition);
+        attempt.canonicalAwaiting = false; attempt.done = transition.successor.terminal;
+        return transition;
+      } catch (error) { attempt.retired = true; throw error; }
+    },
     async tokenize(request) {
       assertOpen(); request.signal.throwIfAborted();
       if (allocation.index !== 0) throw new Error('Only partition A tokenizes input.');
@@ -230,12 +346,40 @@ export async function createResidentPartitionSession(pipeline, allocation, token
       } catch (error) { attempt.retired = true; throw error; }
       finally { attempt.pending = null; }
     },
+    async executeStage(request) {
+      if (!ordered) throw new Error('Ordered stage execution requires a v3 layer plan.');
+      if (request.partitionIndex !== allocation.index
+        || (partition.hasEmbedding ? request.activation !== undefined : request.activation === undefined)) {
+        throw new Error('Ordered stage index or input role mismatch.');
+      }
+      const { signal: stageSignal, ...input } = request;
+      stageSignal.throwIfAborted();
+      const snapshot = structuredClone(input);
+      if (hashPartitionGeneration(snapshot.generation) !== snapshot.generationDigest) {
+        throw new Error('Ordered stage generation digest mismatch.');
+      }
+      const layout = resolveActivationTensorLayout({ dtype: allocation.plan.activationDtype,
+        precision: allocation.plan.activationPrecision, components: allocation.plan.activationComponents,
+        elementStrideBytes: allocation.plan.activationElementStrideBytes });
+      const { expectedBytes } = validateActivationTensorShape({ ...layout, dtype: allocation.plan.activationDtype,
+        shape: [1, snapshot.inputTokenCount, allocation.plan.hiddenSize] });
+      if (expectedBytes > allocation.limits.maxActivationBytes) throw new Error('Resident activation exceeds its byte allocation.');
+      const stepInput = { identity: snapshot.identity, step: snapshot.step, tokenPosition: snapshot.tokenPosition,
+        inputTokenCount: snapshot.inputTokenCount, maxTokens: snapshot.maxTokens,
+        generation: snapshot.generation, continuation: snapshot.continuation, signal: stageSignal };
+      const result = partition.hasEmbedding
+        ? await execute({ ...stepInput, tokenIds: snapshot.inputTokenIds })
+        : await execute({ ...stepInput, inputTokenIds: snapshot.inputTokenIds,
+          activation: /** @type {import('./resident-partition-contract.js').ResidentPartitionBRequest['activation']} */ (snapshot.activation) });
+      return { ...result, identity: snapshot.identity, partitionIndex: allocation.index,
+        step: snapshot.step, tokenPosition: snapshot.tokenPosition };
+    },
     async executeGroup0(request) {
-      if (allocation.index !== 0) throw new Error('Partition B cannot execute group A.');
+      if (ordered || allocation.index !== 0) throw new Error('Legacy group A execution requires a two-stage input partition.');
       return /** @type {import('./resident-partition-contract.js').ResidentPartitionAResult} */ (await execute(request));
     },
     async executeGroup1(request) {
-      if (allocation.index !== 1) throw new Error('Partition A cannot execute group B.');
+      if (ordered || allocation.index !== 1) throw new Error('Legacy group B execution requires a two-stage output partition.');
       return /** @type {import('./resident-partition-contract.js').ResidentPartitionBResult} */ (await execute(request));
     },
     closeAttempt,

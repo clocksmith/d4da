@@ -1,4 +1,3 @@
-import { getBufferDtype, isGpuBufferInstance, isWeightBuffer } from '../../../gpu/weight-buffer.js';
 import {
   recordMatmul,
   recordRMSNorm,
@@ -9,56 +8,33 @@ import {
   recordCastF32ToF16,
   recordCastF16ToF32,
 } from '../../../gpu/kernel-selector.js';
-import { readBuffer, releaseBuffer, uploadData, acquireBuffer } from '../../../memory/buffer-pool.js';
+import { readBuffer, releaseBuffer, uploadData } from '../../../memory/buffer-pool.js';
 import { log } from '../../../debug/index.js';
-import { decodeReadback, f16ToF32 } from './debug-utils/index.js';
+import { decodeReadback } from './debug-utils/index.js';
 import { runLinearAttentionCoreGPU } from '../../../gpu/kernels/linear-attention-core.js';
 import {
   resolveLinearAttentionABProjection,
   resolveLinearAttentionQKVZProjection,
 } from './linear-attention-ab-fusion.js';
 import { runProbes } from './probes.js';
-import { QK_K, Q4K_BLOCK_BYTES } from '../../../config/schema/index.js';
-import { dequantizeQ4KM } from '../../../converter/quantizer.js';
-import { getKernelPathMatmulPrecision } from '../../../config/kernel-path-loader.js';
 import { selectRuleValue } from '../../../rules/rule-registry.js';
 import { assertImplicitDtypeTransitionAllowed } from './dtype-contract.js';
-import { applyLoRA } from './lora-apply.js';
 import { getLoRAModule } from './lora.js';
 import { applyProjectionLoRA, createLayerRuntimeState, ensureLayerRuntimeGpuBuffers, inferLinearNormModeFromWeight, isGpuBuffer, normalizeLinearNormMode, projectLinearTensor, releaseOrTrackBuffer, releaseResolvedWeightBuffer, resolveMatmulStepDtype, toPositiveInt } from './linear-attention/plan.js';
 export { applyLinearNormWeightOffset } from './linear-attention/plan.js';
-
-const LINEAR_RUNTIME_SCHEMA_VERSION = 2;
+import { assertRecurrentStateLayout, assertConvolutionStateLayout, resolveRecurrentStateLayout } from './linear-attention/state-layout.js';
+import { LINEAR_RUNTIME_SCHEMA_VERSION, cloneLayerRuntimeState } from './linear-attention/state-clone.js';
 const QK_L2NORM_EPS = 1e-6;
-
-function cloneLayerRuntimeState(layerState) {
-  return {
-    layerIdx: layerState.layerIdx,
-    seqLen: layerState.seqLen,
-    warnedSeqMismatch: layerState.warnedSeqMismatch === true,
-    convKernelSize: layerState.convKernelSize,
-    convDim: layerState.convDim,
-    keyDim: layerState.keyDim,
-    valueDim: layerState.valueDim,
-    numKHeads: layerState.numKHeads,
-    numVHeads: layerState.numVHeads,
-    headKDim: layerState.headKDim,
-    headVDim: layerState.headVDim,
-    qSize: layerState.qSize,
-    kSize: layerState.kSize,
-    vSize: layerState.vSize,
-    qRep: layerState.qRep,
-    normMode: layerState.normMode === 'per_head' ? 'per_head' : 'shared',
-    rmsNormEps: layerState.rmsNormEps,
-    convWeight: layerState.convWeight.slice(),
-    dtBias: layerState.dtBias.slice(),
-    aLog: layerState.aLog.slice(),
-    normWeight: layerState.normWeight.slice(),
-    convState: layerState.convState.slice(),
-    recurrentState: layerState.recurrentState.slice(),
-  };
+// Prepared parameters belong to the loaded pipeline, never to a conversation.
+// Snapshots intentionally do not carry these source-identity associations.
+const preparedLayerSources = new WeakMap();
+const freshSequenceLayers = new WeakSet();
+function preparationSources(layerWeights, config) {
+  return [layerWeights.linearConv1D, layerWeights.linearDtBias, layerWeights.linearALog,
+    layerWeights.linearNorm, config.linearConvKernelDim, config.linearNormMode,
+    config.rmsNormEps, config.rmsNormWeightOffset, config.sessionSettings?.intermediatePrecision,
+    resolveRecurrentStateLayout(config.sessionSettings).precision];
 }
-
 function cloneLayerMap(layers) {
   const cloned = new Map();
   for (const [layerIdx, layerState] of layers.entries()) {
@@ -66,15 +42,15 @@ function cloneLayerMap(layers) {
   }
   return cloned;
 }
-
 function ensureRuntime(runtime) {
   if (runtime && typeof runtime === 'object' && runtime.layers instanceof Map) {
-    runtime.schemaVersion = LINEAR_RUNTIME_SCHEMA_VERSION;
+    if (runtime.schemaVersion !== LINEAR_RUNTIME_SCHEMA_VERSION) {
+      throw new Error('Linear runtime schema version mismatch; reset before reuse.');
+    }
     return runtime;
   }
   return createLinearAttentionRuntime();
 }
-
 function resolveProjectionLayout(config, layerWeights) {
   const numKHeads = toPositiveInt(config.linearNumKeyHeads);
   const numVHeads = toPositiveInt(config.linearNumValueHeads);
@@ -92,7 +68,6 @@ function resolveProjectionLayout(config, layerWeights) {
       `${numVHeads} and ${numKHeads}.`
     );
   }
-
   const keyDim = numKHeads * headKDim;
   const valueDim = numVHeads * headVDim;
   const qSize = toPositiveInt(layerWeights?.qkvSizes?.[0]) ?? keyDim;
@@ -104,7 +79,6 @@ function resolveProjectionLayout(config, layerWeights) {
       `but got [${qSize}, ${kSize}, ${vSize}].`
     );
   }
-
   return {
     numKHeads,
     numVHeads,
@@ -119,11 +93,9 @@ function resolveProjectionLayout(config, layerWeights) {
     convDim: qSize + kSize + vSize,
   };
 }
-
 export function inferLinearNormMode(weight, projectionLayout) {
   return inferLinearNormModeFromWeight(weight, projectionLayout);
 }
-
 function clearDynamicLayerState(layerState) {
   layerState.convState.fill(0);
   layerState.recurrentState.fill(0);
@@ -134,7 +106,6 @@ function clearDynamicLayerState(layerState) {
     uploadData(layerState.recurrentStateGPU, layerState.recurrentState);
   }
 }
-
 async function observeLinearAttentionState(layerState, options) {
   for (const [name, field] of [
     ['conv_weight', 'convWeight'],
@@ -144,18 +115,22 @@ async function observeLinearAttentionState(layerState, options) {
     ['conv_input', 'convState'],
     ['recurrent_input', 'recurrentState'],
   ]) {
+    const precision = field === 'recurrentState' ? layerState.recurrentStatePrecision : field === 'convState' ? layerState.convStatePrecision : 'f32';
+    const paired = precision === 'two-f32';
     await runProbes(`linear_state_${name}`, layerState[`${field}GPU`], {
       layerIdx: options.layerIdx,
       numTokens: 1,
-      hiddenSize: layerState[field].length,
+      hiddenSize: layerState[field].length / (paired ? 2 : 1),
       probes: options.debugProbes,
       recorder: options.recorder,
       operatorDiagnostics: options.operatorDiagnostics,
       dtype: 'f32',
+      precision: paired ? 'two-f32' : undefined, components: paired ? 2 : undefined,
+      elementStrideBytes: paired ? 8 : undefined,
+      storageLayout: paired ? { precision, components: 2, ordering: 'interleaved-high-low' } : null,
     });
   }
 }
-
 async function syncLayerRuntimeStateFromGPU(layerState) {
   if (isGpuBuffer(layerState.convStateGPU)) {
     const rawConvState = await readBuffer(
@@ -172,7 +147,6 @@ async function syncLayerRuntimeStateFromGPU(layerState) {
     layerState.recurrentState = decodeReadback(rawRecurrentState, 'f32');
   }
 }
-
 function releaseLayerRuntimeGpuBuffers(layerState) {
   if (!layerState || typeof layerState !== 'object') return;
   if (isGpuBuffer(layerState.convWeightGPU)) {
@@ -200,7 +174,6 @@ function releaseLayerRuntimeGpuBuffers(layerState) {
     layerState.recurrentStateGPU = null;
   }
 }
-
 function releaseRuntimeLayerBuffers(runtime) {
   if (!runtime || typeof runtime !== 'object' || !(runtime.layers instanceof Map)) {
     return;
@@ -209,7 +182,6 @@ function releaseRuntimeLayerBuffers(runtime) {
     releaseLayerRuntimeGpuBuffers(layerState);
   }
 }
-
 function isLayerRuntimeCompatible(layerState, projectionLayout, requestedNormMode = null) {
   return layerState
     && layerState.convDim === projectionLayout.convDim
@@ -228,10 +200,26 @@ function isLayerRuntimeCompatible(layerState, projectionLayout, requestedNormMod
     && (layerState.normMode === 'shared' || layerState.normMode === 'per_head')
     && (requestedNormMode == null || layerState.normMode === requestedNormMode);
 }
-
 async function getLayerRuntimeState(runtime, layerIdx, layerWeights, config, currentSeqLen, projectionLayout) {
   const requestedNormMode = normalizeLinearNormMode(config.linearNormMode);
   let layerState = runtime.layers.get(layerIdx) ?? null;
+  if (currentSeqLen === 0 && layerState && freshSequenceLayers.delete(layerState)) {
+    const previousSources = preparedLayerSources.get(layerState);
+    const sources = preparationSources(layerWeights, config);
+    if (!previousSources || sources.some((value, index) => value !== previousSources[index])) {
+      releaseLayerRuntimeGpuBuffers(layerState);
+      runtime.layers.delete(layerIdx);
+      layerState = null;
+    }
+  }
+  if (layerState) {
+    assertRecurrentStateLayout(layerState);
+    assertConvolutionStateLayout(layerState);
+    if (layerState.convStatePrecision !== config.sessionSettings?.intermediatePrecision) throw new Error('Cannot change convolution state precision during an active attempt.');
+    if (layerState.recurrentStatePrecision !== resolveRecurrentStateLayout(config.sessionSettings).precision) {
+      throw new Error('Cannot change recurrent state precision during an active attempt.');
+    }
+  }
   if (!isLayerRuntimeCompatible(layerState, projectionLayout, requestedNormMode)) {
     if (layerState) {
       releaseLayerRuntimeGpuBuffers(layerState);
@@ -243,11 +231,11 @@ async function getLayerRuntimeState(runtime, layerIdx, layerWeights, config, cur
       currentSeqLen,
       projectionLayout
     );
+    preparedLayerSources.set(layerState, preparationSources(layerWeights, config));
     runtime.layers.set(layerIdx, layerState);
     ensureLayerRuntimeGpuBuffers(layerState);
     return layerState;
   }
-
   if (layerState.seqLen !== currentSeqLen) {
     if (!layerState.warnedSeqMismatch) {
       layerState.warnedSeqMismatch = true;
@@ -260,11 +248,9 @@ async function getLayerRuntimeState(runtime, layerIdx, layerWeights, config, cur
     clearDynamicLayerState(layerState);
     layerState.seqLen = currentSeqLen;
   }
-
   ensureLayerRuntimeGpuBuffers(layerState);
   return layerState;
 }
-
 async function settleLinearAttentionCoreInputDtype(tensor, targetDtype, options) {
   if (tensor.dtype === targetDtype) {
     return tensor;
@@ -289,7 +275,6 @@ async function settleLinearAttentionCoreInputDtype(tensor, targetDtype, options)
   }
   throw new Error(`Unsupported linear_attention core input dtype "${String(targetDtype)}".`);
 }
-
 export function hasLinearAttentionLayers(layerTypes) {
   if (!Array.isArray(layerTypes)) return false;
   for (let i = 0; i < layerTypes.length; i++) {
@@ -305,7 +290,6 @@ export function hasLinearAttentionLayers(layerTypes) {
   }
   return false;
 }
-
 export function createLinearAttentionRuntime() {
   log.debug(
     'Pipeline',
@@ -316,7 +300,6 @@ export function createLinearAttentionRuntime() {
     layers: new Map(),
   };
 }
-
 export function resetLinearAttentionRuntime(runtime) {
   if (!runtime || typeof runtime !== 'object') {
     return createLinearAttentionRuntime();
@@ -326,12 +309,29 @@ export function resetLinearAttentionRuntime(runtime) {
   runtime.layers = new Map();
   return runtime;
 }
-
+// Clear conversation state while retaining this pipeline's prepared parameters.
+export function resetLinearAttentionSequence(runtime) {
+  if (runtime?.schemaVersion !== LINEAR_RUNTIME_SCHEMA_VERSION) return resetLinearAttentionRuntime(runtime);
+  const target = ensureRuntime(runtime);
+  try {
+    for (const layerState of target.layers.values()) {
+      assertRecurrentStateLayout(layerState);
+      assertConvolutionStateLayout(layerState);
+      clearDynamicLayerState(layerState);
+      layerState.seqLen = 0;
+      layerState.warnedSeqMismatch = false;
+      freshSequenceLayers.add(layerState);
+    }
+    return target;
+  } catch (error) {
+    resetLinearAttentionRuntime(target);
+    throw error;
+  }
+}
 export async function cloneLinearAttentionRuntime(runtime) {
   if (!runtime || typeof runtime !== 'object' || !(runtime.layers instanceof Map)) {
     return createLinearAttentionRuntime();
   }
-
   const clonedLayers = new Map();
   for (const [layerIdx, layerState] of runtime.layers.entries()) {
     await syncLayerRuntimeStateFromGPU(layerState);
@@ -342,9 +342,18 @@ export async function cloneLinearAttentionRuntime(runtime) {
     layers: clonedLayers,
   };
 }
-
 export function restoreLinearAttentionRuntime(runtime, snapshot) {
   const target = ensureRuntime(runtime);
+  if (snapshot) {
+    if (snapshot.schemaVersion !== LINEAR_RUNTIME_SCHEMA_VERSION) {
+      throw new Error('Linear snapshot schema version mismatch.');
+    }
+    const states = snapshot.layers instanceof Map ? snapshot.layers.values() : snapshot.layers;
+    if (!states || typeof states[Symbol.iterator] !== 'function') {
+      throw new Error('Linear snapshot requires a layer collection.');
+    }
+    for (const state of states) { assertRecurrentStateLayout(state); assertConvolutionStateLayout(state); }
+  }
   releaseRuntimeLayerBuffers(target);
   target.schemaVersion = LINEAR_RUNTIME_SCHEMA_VERSION;
   target.layers = new Map();
@@ -363,7 +372,6 @@ export function restoreLinearAttentionRuntime(runtime, snapshot) {
   }
   return target;
 }
-
 export async function runLinearAttentionLayer(inputTensor, layerWeights, options) {
   const {
     layerIdx,
@@ -396,6 +404,9 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
     );
   }
 
+  if ((inputTensor.precision === 'two-f32') !== (config.sessionSettings?.intermediatePrecision === 'two-f32')) {
+    throw new Error('Linear input representation disagrees with its resolved intermediate precision.');
+  }
   const runtime = ensureRuntime(linearRuntime);
   const projectionLayout = resolveProjectionLayout(config, layerWeights);
   const layerState = await getLayerRuntimeState(
@@ -416,6 +427,9 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
   const phase = numTokens === 1 ? 'decode' : 'prefill';
   let normedTensor = inputTensor;
   let normedCreated = false;
+  let qkvTensor = null, zTensor = null, aTensor = null, bTensor = null;
+  let coreQkvTensor = null, coreZTensor = null, coreATensor = null, coreBTensor = null, coreTensor = null;
+  try {
 
   if (precomputedInputNorm) {
     if (
@@ -489,7 +503,7 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
       executionPolicies,
     })
     : null;
-  const qkvTensor = qkvzTensor ?? await projectLinearTensor({
+  qkvTensor = qkvzTensor ?? await projectLinearTensor({
     inputTensor: normedTensor,
     sourceWeight: layerWeights.qkvProj,
     role: 'linear_qkv_proj',
@@ -505,7 +519,7 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
     executionPolicies,
     loraModule: qkvLoRA,
   });
-  const zTensor = qkvzTensor ?? await projectLinearTensor({
+  zTensor = qkvzTensor ?? await projectLinearTensor({
     inputTensor: normedTensor,
     sourceWeight: layerWeights.linearInProjZ,
     role: 'linear_z_proj',
@@ -547,7 +561,7 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
       executionPolicies,
     })
     : null;
-  const aTensor = abTensor ?? await projectLinearTensor({
+  aTensor = abTensor ?? await projectLinearTensor({
     inputTensor: normedTensor,
     sourceWeight: layerWeights.linearInProjA,
     role: 'linear_a_proj',
@@ -563,7 +577,7 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
     executionPolicies,
     loraModule: aLoRA,
   });
-  const bTensor = abTensor ?? await projectLinearTensor({
+  bTensor = abTensor ?? await projectLinearTensor({
     inputTensor: normedTensor,
     sourceWeight: layerWeights.linearInProjB,
     role: 'linear_b_proj',
@@ -596,12 +610,11 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
     layerOutputDtype,
     'outputDtype'
   );
-  let coreQkvTensor = qkvTensor;
-  let coreZTensor = zTensor;
-  let coreATensor = aTensor;
-  let coreBTensor = bTensor;
+  coreQkvTensor = qkvTensor;
+  coreZTensor = zTensor;
+  coreATensor = aTensor;
+  coreBTensor = bTensor;
 
-  try {
     if (options.debugProbes?.some((probe) => probe.stage.startsWith('linear_state_'))) {
       await observeLinearAttentionState(layerState, options);
     }
@@ -616,6 +629,7 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
         layerIdx, numTokens, hiddenSize: width,
         probes: options.debugProbes, recorder,
         operatorDiagnostics: options.operatorDiagnostics, dtype: tensor.dtype,
+        precision: tensor.precision, components: tensor.components, elementStrideBytes: tensor.elementStrideBytes,
       });
     }
     const coreInputDtype = qkvTensor.dtype;
@@ -634,7 +648,7 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
       executionPolicies,
       role: 'linear_b_proj',
     });
-    const coreTensor = await runLinearAttentionCoreGPU(
+    coreTensor = await runLinearAttentionCoreGPU(
       coreQkvTensor,
       coreZTensor,
       coreATensor,
@@ -644,6 +658,8 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
         numTokens,
         outputDtype: outProjInputDtype,
         layerIdx,
+        normGateActivation: config.linearNormGateActivation,
+        mechanismReplacements: config.pairedMechanismReplacements,
         qkL2NormEps: QK_L2NORM_EPS,
         recorder,
         executionPolicies,
@@ -660,6 +676,7 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
       recorder,
       operatorDiagnostics: options.operatorDiagnostics,
       dtype: coreTensor.dtype,
+      precision: coreTensor.precision, components: coreTensor.components, elementStrideBytes: coreTensor.elementStrideBytes,
     });
     layerState.seqLen = currentSeqLen + numTokens;
     const outProjWeight = getWeightBuffer(layerWeights.oProj, `L${layerIdx}.linear_out_proj`);
@@ -708,7 +725,6 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
         kernelPath,
       });
     } finally {
-      releaseOrTrackBuffer(recorder, coreTensor.buffer);
       releaseResolvedWeightBuffer(layerWeights.oProj, outProjWeight, recorder);
     }
   } finally {
@@ -716,7 +732,7 @@ export async function runLinearAttentionLayer(inputTensor, layerWeights, options
       releaseOrTrackBuffer(recorder, normedTensor.buffer);
     }
     const released = new Set();
-    for (const tensor of [qkvTensor, zTensor, aTensor, bTensor, coreQkvTensor, coreZTensor, coreATensor, coreBTensor]) {
+    for (const tensor of [qkvTensor, zTensor, aTensor, bTensor, coreQkvTensor, coreZTensor, coreATensor, coreBTensor, coreTensor]) {
       const buffer = tensor?.buffer ?? null;
       if (!buffer || released.has(buffer)) continue;
       released.add(buffer);

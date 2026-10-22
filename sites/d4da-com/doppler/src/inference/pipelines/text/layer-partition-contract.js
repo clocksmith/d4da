@@ -1,151 +1,23 @@
-import { computeCanonicalSha256 } from '../../../formats/canonical-hash.js';
+import {
+  ACTIVATION_TENSOR_SCHEMA, PAIRED_ACTIVATION_TENSOR_SCHEMA, PARTITION_COMPARISON_SCHEMA,
+  DEFAULT_NUMERICAL_TOLERANCE, DEFAULT_COSINE_SIMILARITY_MIN,
+  resolveActivationTensorLayout, getPartitionActivationContract,
+} from '../../../config/layer-partition-plan.js';
+export * from '../../../config/layer-partition-plan.js';
 
-export const LAYER_PARTITION_SCHEMA = 'doppler.layer-partition-contract/v1';
-export const ACTIVATION_TENSOR_SCHEMA = 'doppler.activation-tensor/v1';
-export const PARTITION_COMPARISON_SCHEMA = 'doppler.partition-comparison-contract/v1';
-export const DEFAULT_NUMERICAL_TOLERANCE = 1e-4;
-export const DEFAULT_COSINE_SIMILARITY_MIN = 0.9999;
-
-const DTYPE_BYTES = Object.freeze({
-  f32: 4,
-  f16: 2,
-  i32: 4
-});
-
-/** @type {import('./layer-partition-contract.js').createLayerPartitionPlan} */
-export function createLayerPartitionPlan({
-  modelId,
-  numLayers,
-  hiddenSize,
-  vocabSize,
-  splitLayer = null,
-  activationDtype = 'f32'
-}) {
-  if (!modelId || typeof modelId !== 'string') {
-    throw new TypeError('modelId must be a non-empty string');
+/** @type {import('./layer-partition-contract.js').validateActivationFrameForPlan} */
+export function validateActivationFrameForPlan(frame, plan) {
+  const expected = getPartitionActivationContract(plan);
+  if (frame?.schema !== expected.schema || frame.dtype !== expected.dtype) {
+    throw new Error('Activation frame does not match the partition representation.');
   }
-  if (!Number.isSafeInteger(numLayers) || numLayers < 2) {
-    throw new RangeError(`numLayers must be an integer >= 2; got ${numLayers}`);
-  }
-  if (!Number.isSafeInteger(hiddenSize) || hiddenSize <= 0) {
-    throw new RangeError(`hiddenSize must be a positive integer; got ${hiddenSize}`);
-  }
-  if (!Number.isSafeInteger(vocabSize) || vocabSize <= 0) {
-    throw new RangeError(`vocabSize must be a positive integer; got ${vocabSize}`);
-  }
-  if (!['f32', 'f16'].includes(activationDtype)) {
-    throw new TypeError(`activationDtype must be 'f32' or 'f16'; got "${activationDtype}"`);
-  }
-
-  const split = splitLayer === null ? Math.floor(numLayers / 2) : splitLayer;
-  if (!Number.isSafeInteger(split) || split < 1 || split >= numLayers) {
-    throw new RangeError(`splitLayer must be in range [1, ${numLayers - 1}]; got ${split}`);
-  }
-
-  /** @type {import('./layer-partition-contract.js').LayerPartition} */
-  const group0 = {
-    index: 0,
-    layerRange: [0, split - 1],
-    layerCount: split,
-    hasEmbedding: true,
-    hasLmHead: false,
-    inputContract: {
-      type: 'token-ids',
-      rank: 2,
-      shapeDescription: '[batchSize, seqLen]',
-      dtype: 'i32'
-    },
-    outputContract: {
-      type: 'activation-tensor',
-      rank: 3,
-      shapeDescription: '[batchSize, seqLen, hiddenSize]',
-      hiddenSize,
-      dtype: activationDtype
-    }
-  };
-
-  /** @type {import('./layer-partition-contract.js').LayerPartition} */
-  const group1 = {
-    index: 1,
-    layerRange: [split, numLayers - 1],
-    layerCount: numLayers - split,
-    hasEmbedding: false,
-    hasLmHead: true,
-    inputContract: {
-      type: 'activation-tensor',
-      rank: 3,
-      shapeDescription: '[batchSize, seqLen, hiddenSize]',
-      hiddenSize,
-      dtype: activationDtype
-    },
-    outputContract: {
-      type: 'logits',
-      rank: 3,
-      shapeDescription: '[batchSize, seqLen, vocabSize]',
-      vocabSize,
-      dtype: 'f32'
-    }
-  };
-
-  return Object.freeze({
-    schema: LAYER_PARTITION_SCHEMA,
-    modelId,
-    totalLayers: numLayers,
-    hiddenSize,
-    vocabSize,
-    splitLayer: split,
-    activationDtype,
-    partitions: Object.freeze([group0, group1].map(group => Object.freeze({
-      ...group,
-      layerRange: Object.freeze(group.layerRange),
-      inputContract: Object.freeze(group.inputContract),
-      outputContract: Object.freeze(group.outputContract),
-    })))
-  });
-}
-
-/** @type {import('./layer-partition-contract.js').hashLayerPartitionPlan} */
-export function hashLayerPartitionPlan(plan) {
-  if (plan?.schema !== LAYER_PARTITION_SCHEMA) throw new Error('Layer partition plan schema mismatch.');
-  return /** @type {`sha256:${string}`} */ (computeCanonicalSha256(plan));
-}
-
-/** @type {import('./layer-partition-contract.js').resolveLayerPartition} */
-export function resolveLayerPartition(manifest, allocation) {
-  if (allocation == null) return null;
-  const { plan, index } = allocation;
-  if (!plan || plan.schema !== LAYER_PARTITION_SCHEMA || ![0, 1].includes(index)) {
-    throw new Error('Partition allocation requires a Doppler plan and group index.');
-  }
-  const architecture = manifest?.architecture;
-  if (typeof manifest?.modelId !== 'string' || architecture === null || typeof architecture !== 'object'
-    || !('numLayers' in architecture) || typeof architecture.numLayers !== 'number'
-    || !('hiddenSize' in architecture) || typeof architecture.hiddenSize !== 'number'
-    || !('vocabSize' in architecture) || typeof architecture.vocabSize !== 'number') {
-    throw new Error('Partition allocation requires explicit model identity and architecture dimensions.');
-  }
-  const canonical = createLayerPartitionPlan({ modelId: manifest?.modelId,
-    numLayers: architecture?.numLayers, hiddenSize: architecture?.hiddenSize,
-    vocabSize: architecture?.vocabSize, splitLayer: plan.splitLayer,
-    activationDtype: plan.activationDtype });
-  /** @type {(actual: unknown, expected: unknown) => boolean} */
-  const matches = (actual, expected) => {
-    if (expected === null || typeof expected !== 'object') return actual === expected;
-    if (actual === null || typeof actual !== 'object'
-      || Array.isArray(actual) !== Array.isArray(expected)) return false;
-    const keys = Object.keys(expected);
-    return Object.keys(actual).length === keys.length
-      && keys.every(key => Object.hasOwn(actual, key)
-        && matches(Reflect.get(actual, key), Reflect.get(expected, key)));
-  };
-  if (!matches(plan, canonical)) {
-    throw new Error('Partition plan does not match the model manifest.');
-  }
-  return canonical.partitions[index];
+  const decoded = deserializeActivationFrame(frame);
+  validateActivationTensorShape({ ...expected, shape: decoded.shape, byteLength: decoded.tensorData.byteLength });
+  return decoded;
 }
 
 /** @type {import('./layer-partition-contract.js').validateActivationTensorShape} */
-export function validateActivationTensorShape({ shape, dtype, byteLength = null, hiddenSize = null }) {
+export function validateActivationTensorShape({ shape, dtype, precision, components, elementStrideBytes, byteLength = null, hiddenSize = null }) {
   if (!Array.isArray(shape) || shape.length !== 3) {
     throw new TypeError(`Activation shape must be 3D [batchSize, seqLen, hiddenSize]; got ${JSON.stringify(shape)}`);
   }
@@ -162,10 +34,7 @@ export function validateActivationTensorShape({ shape, dtype, byteLength = null,
   if (hiddenSize != null && actualHidden !== hiddenSize) {
     throw new RangeError(`Activation hiddenSize mismatch: expected ${hiddenSize}, got ${actualHidden}`);
   }
-  const bytesPerElem = DTYPE_BYTES[dtype];
-  if (!bytesPerElem) {
-    throw new TypeError(`Unsupported activation dtype: ${dtype}`);
-  }
+  const { elementStrideBytes: bytesPerElem } = resolveActivationTensorLayout({ dtype, precision, components, elementStrideBytes });
   const expectedBytes = batchSize * seqLen * actualHidden * bytesPerElem;
   if (!Number.isSafeInteger(expectedBytes)) throw new RangeError('Activation byte size exceeds safe integer range.');
   if (byteLength != null && byteLength !== expectedBytes) {
@@ -178,6 +47,7 @@ export function validateActivationTensorShape({ shape, dtype, byteLength = null,
 export function serializeActivationFrame({
   shape,
   dtype = 'f32',
+  precision, components, elementStrideBytes,
   data,
   seqOffset = 0,
   step = 0,
@@ -186,6 +56,7 @@ export function serializeActivationFrame({
   const { expectedBytes } = validateActivationTensorShape({
     shape,
     dtype,
+    precision, components, elementStrideBytes,
     byteLength: data.byteLength
   });
 
@@ -203,9 +74,10 @@ export function serializeActivationFrame({
   }
 
   return Object.freeze({
-    schema: ACTIVATION_TENSOR_SCHEMA,
+    schema: precision === 'two-f32' ? PAIRED_ACTIVATION_TENSOR_SCHEMA : ACTIVATION_TENSOR_SCHEMA,
     shape: Object.freeze([...shape]),
     dtype,
+    ...(precision === 'two-f32' ? { precision, components, elementStrideBytes } : {}),
     seqOffset,
     step,
     byteLength: buffer.byteLength,
@@ -216,11 +88,18 @@ export function serializeActivationFrame({
 
 /** @type {import('./layer-partition-contract.js').deserializeActivationFrame} */
 export function deserializeActivationFrame(frame) {
-  if (!frame || frame.schema !== ACTIVATION_TENSOR_SCHEMA) {
+  if (!frame || ![ACTIVATION_TENSOR_SCHEMA, PAIRED_ACTIVATION_TENSOR_SCHEMA].includes(frame.schema)) {
     throw new TypeError(`Invalid activation frame schema: ${frame?.schema}`);
   }
-  const { shape, dtype, buffer, seqOffset, step } = frame;
-  validateActivationTensorShape({ shape, dtype, byteLength: buffer.byteLength });
+  const { shape, dtype, buffer, seqOffset, step, precision, components, elementStrideBytes } = frame;
+  if (frame.schema === PAIRED_ACTIVATION_TENSOR_SCHEMA ? precision !== 'two-f32'
+    : precision !== undefined || components !== undefined || elementStrideBytes !== undefined) {
+    throw new TypeError('Activation schema and paired precision disagree.');
+  }
+  if (!(buffer instanceof ArrayBuffer) || frame.byteLength !== buffer.byteLength) {
+    throw new RangeError('Activation frame byteLength mismatch.');
+  }
+  validateActivationTensorShape({ shape, dtype, precision, components, elementStrideBytes, byteLength: buffer.byteLength });
 
   let tensorData;
   if (dtype === 'f32') {
@@ -234,6 +113,7 @@ export function deserializeActivationFrame(frame) {
   return {
     shape: [...shape],
     dtype,
+    ...(precision === 'two-f32' ? { precision, components, elementStrideBytes } : {}),
     seqOffset: seqOffset ?? 0,
     step: step ?? 0,
     tensorData,

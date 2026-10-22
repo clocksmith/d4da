@@ -100,7 +100,7 @@
       "embed": {
         "kernel": "gather_bf16.wgsl",
         "entry": "main",
-        "digest": "sha256:731db73075cd054369b51259791ca3d99ef08431cc3a75d9547f2aa29771d08a"
+        "digest": "sha256:1dda963b66157d4cf8045684743a7329cb7abcf60272979ca6eb0a701cfd033e"
       },
       "rmsnorm": {
         "kernel": "rmsnorm.wgsl",
@@ -171,7 +171,7 @@
       "sample": {
         "kernel": "sample.wgsl",
         "entry": "sample_single_pass",
-        "digest": "sha256:9b3f6f0d599cdc0f39c485ce8bd16a6f60a144f9ca25e7e2f4387832e9a422ef"
+        "digest": "sha256:f2377b2a58c2eeb695a6f6f7ad877630bdba5e74d5dc1a8d919cd73b360d4870"
       }
     },
     "preLayer": [

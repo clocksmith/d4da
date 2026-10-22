@@ -9,6 +9,21 @@ import type { ProbeConfigSchema, ProbeStage } from '../../../config/schema/index
 import type { CommandRecorder } from '../../../gpu/command-recorder.js';
 
 /**
+ * Probe options carrying a tensor's dtype and declared storage representation.
+ */
+export function tensorProbeOptions(tensor: {
+  dtype: 'f16' | 'f32';
+  precision?: 'two-f32';
+  components?: 2;
+  elementStrideBytes?: 8;
+}): {
+  dtype: 'f16' | 'f32';
+  precision?: 'two-f32';
+  components?: 2;
+  elementStrideBytes?: 8;
+};
+
+/**
  * Run configured probes for a specific stage.
  */
 export function runProbes(
@@ -21,6 +36,10 @@ export function runProbes(
     probes?: ProbeConfigSchema[] | null;
     recorder?: CommandRecorder | null;
     operatorDiagnostics?: Record<string, unknown> | null;
+    storageLayout?: { precision: 'f32' | 'two-f32'; components: 1 | 2; ordering: 'interleaved-high-low' } | null;
+    precision?: 'two-f32';
+    components?: 2;
+    elementStrideBytes?: 8;
     dtype?: 'f16' | 'f32';
     phase?: string | null;
     tokenIndex?: number | null;

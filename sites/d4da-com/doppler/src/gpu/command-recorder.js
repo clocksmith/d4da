@@ -1,79 +1,49 @@
-
-
 import { getDevice, hasFeature, FEATURES } from './device.js';
 import { allowReadback, trackAllocation } from './perf-guards.js';
 import { getUniformCache, toUniformArrayBuffer } from './uniform-cache.js';
 import { isBufferActive, isPersistentBuffer, releaseBuffer, discardBuffer } from '../memory/buffer-pool.js';
 import { log } from '../debug/index.js';
 import { getRuntimeConfig } from '../config/runtime.js';
+import { getPipelineProvenance } from './kernels/pipeline-cache.js';
 
 let didLogQueryClamp = false;
 let didLogQueryFallback = false;
 
 export class CommandRecorder {
-  
   device;
-  
   label;
-  
   #encoder;
-
   #tempBuffers;
-
   // Pooled buffers to release (not destroy) after submit
-
   #pooledBuffers;
-
   #tempBufferSet;
-
   #pooledBufferSet;
-
   #cleanupPromise = null;
-
   #deferredCleanup = null;
-
   #completionTasks;
-
   #completionFailure = null;
-
   #submitted;
-
   #submissionCount = 0;
-
   #opCount;
-
   #opLabelCounts;
-
   #dispatchRecords;
-
   #recordDispatches;
-
   #aggregateDispatches;
-
   #dispatchRecordIndex;
-
   #recordLabels;
-
   #computePassCount;
-
   #activeComputePass = null;
-
   // Profiling state
-  
   #profilingEnabled;
-  
+  #profileRequested;
+  #profilePhase;
+  #profileReport = null;
   #querySet = null;
-  
   #queryBuffer = null;
-  
   #readbackBuffer = null;
-  
   #profileEntries = [];
-  
   #nextQueryIndex = 0;
-  
   #queryCapacity = 0;
-
   #submitLatencyMs = null;
   #uniformCache = null;
 
@@ -83,9 +53,10 @@ export class CommandRecorder {
       throw new Error('[CommandRecorder] No GPU device available');
     }
 
+    this.#profilePhase = null;
+    this.setProfilePhase(options.profilePhase ?? null);
     this.label = label;
     this.#encoder = this.device.createCommandEncoder({ label });
-
     // Temporary buffers to destroy after submit (created directly by recorder)
     this.#tempBuffers = [];
     // Pooled buffers to release after submit (came from buffer pool)
@@ -97,7 +68,6 @@ export class CommandRecorder {
     this.#completionTasks = [];
 
     this.#submitted = false;
-
     this.#opCount = 0;
     this.#recordLabels = options.recordLabels !== false;
     this.#recordDispatches = options.recordDispatches !== false;
@@ -109,7 +79,8 @@ export class CommandRecorder {
       : null;
     this.#computePassCount = 0;
     this.#activeComputePass = null;
-    this.#profilingEnabled = options.profile === true && hasFeature(FEATURES.TIMESTAMP_QUERY);
+    this.#profileRequested = options.profile === true;
+    this.#profilingEnabled = this.#profileRequested && hasFeature(FEATURES.TIMESTAMP_QUERY);
     if (this.#profilingEnabled) {
       this.#initProfiling();
     }
@@ -173,6 +144,15 @@ export class CommandRecorder {
       log.warn('CommandRecorder', `Failed to initialize profiling: ${e}`);
       this.#profilingEnabled = false;
     }
+  }
+
+  // Phase is caller-owned observation metadata, never inferred from a kernel label.
+  setProfilePhase(phase) {
+    if (phase !== null && phase !== 'prefill' && phase !== 'decode') {
+      throw new Error('[CommandRecorder] profilePhase must be prefill, decode, or null.');
+    }
+    if (this.#submitted) throw new Error('[CommandRecorder] Cannot change phase after submit');
+    this.#profilePhase = phase;
   }
 
   isProfilingEnabled() {
@@ -295,7 +275,7 @@ export class CommandRecorder {
     });
   }
 
-  #beginRawComputePass(opLabel) {
+  #beginRawComputePass(opLabel, dispatch = null) {
     this.#computePassCount++;
     const passLabel = `${this.label}_${opLabel}_${this.#computePassCount}`;
 
@@ -306,6 +286,8 @@ export class CommandRecorder {
 
       this.#profileEntries.push({
         label: opLabel,
+        phase: this.#profilePhase,
+        dispatch,
         startQueryIndex: startIndex,
         endQueryIndex: endIndex,
       });
@@ -360,7 +342,10 @@ export class CommandRecorder {
       workgroups
     );
     if (this.#profilingEnabled) {
-      const pass = this.#beginRawComputePass(opLabel);
+      const pass = this.#beginRawComputePass(opLabel, {
+        kind: 'direct', workgroups: [...workgroups], pipelineLabel: pipeline.label || null,
+        pipeline: getPipelineProvenance(pipeline),
+      });
       pass.setPipeline(pipeline);
       pass.setBindGroup(0, bindGroup);
       pass.dispatchWorkgroups(workgroups[0], workgroups[1], workgroups[2]);
@@ -384,7 +369,10 @@ export class CommandRecorder {
       null
     );
     if (this.#profilingEnabled) {
-      const pass = this.#beginRawComputePass(opLabel);
+      const pass = this.#beginRawComputePass(opLabel, {
+        kind: 'indirect', workgroups: null, pipelineLabel: pipeline.label || null,
+        pipeline: getPipelineProvenance(pipeline),
+      });
       pass.setPipeline(pipeline);
       pass.setBindGroup(0, bindGroup);
       pass.dispatchWorkgroupsIndirect(indirectBuffer, indirectOffset);
@@ -615,6 +603,20 @@ export class CommandRecorder {
         workgroups: record.workgroups ? [...record.workgroups] : null,
       })),
       computePassCount: this.#computePassCount,
+      profiling: {
+        timingClass: this.#profileRequested ? 'instrumented-diagnostic' : 'ordinary-request',
+        enabled: this.#profilingEnabled,
+        phase: this.#profilePhase,
+        timestampedPassCount: this.#nextQueryIndex / 2,
+        untimestampedPassCount: this.#computePassCount - this.#nextQueryIndex / 2,
+      },
+      ...(this.#profileRequested ? { profile: structuredClone({
+        status: this.#profilingEnabled ? 'pending' : 'unavailable',
+        recorderLabel: this.label, computePasses: this.#computePassCount,
+        measuredPasses: 0, intervals: [], ...this.#profileReport,
+        unmeasuredPasses: this.#computePassCount - (this.#profileReport?.measuredPasses ?? 0),
+        scope: 'Recorded compute passes only; copies and other queues are unaccounted for.',
+      }) } : {}),
       tempBufferCount: this.#tempBuffers.length,
       pooledBufferCount: this.#pooledBuffers.length,
       submitted: this.#submitted,
@@ -627,7 +629,15 @@ export class CommandRecorder {
   }
 
   abort() {
-    if (this.#submitted) return this.#cleanupPromise;
+    if (this.#submitted) {
+      if (!this.#querySet) return this.#cleanupPromise;
+      // A queue failure can prevent timing resolution after submit. Query
+      // resources remain owned until completion or device-loss notification.
+      this.#cleanupPromise = Promise.allSettled([
+        this.#cleanupPromise, this.device.queue.onSubmittedWorkDone(),
+      ]).then(() => this.#destroyProfilingResources());
+      return this.#cleanupPromise;
+    }
 
     this.closeActiveComputePass();
 
@@ -637,8 +647,10 @@ export class CommandRecorder {
     return this.#cleanupPromise;
   }
 
-  async resolveProfileTimings() {
+  async resolveProfileTimings(options = {}) {
+    this.#profileReport ??= { status: 'unavailable', measuredPasses: 0, intervals: [] };
     if (!this.#profilingEnabled || !this.#querySet || !this.#queryBuffer || !this.#readbackBuffer) {
+      if (options.requireComplete) throw new Error('[CommandRecorder] Complete timestamp profiling is unavailable.');
       return null;
     }
 
@@ -649,6 +661,10 @@ export class CommandRecorder {
     if (this.#profileEntries.length === 0) {
       try {
         await this.completeDeferredCleanup();
+        this.#profileReport.status = this.#computePassCount === 0 ? 'complete' : 'incomplete';
+        if (options.requireComplete && this.#computePassCount !== 0) {
+          throw new Error('[CommandRecorder] Timestamp query capacity did not cover every compute pass.');
+        }
       } finally {
         this.#destroyProfilingResources();
       }
@@ -658,8 +674,12 @@ export class CommandRecorder {
     let mapped = false;
 
     try {
+      this.#profileReport.status = 'failed';
       await this.device.queue.onSubmittedWorkDone();
       await this.completeDeferredCleanup();
+      if (options.requireComplete && this.#profileEntries.length !== this.#computePassCount) {
+        throw new Error('[CommandRecorder] Timestamp query capacity did not cover every compute pass.');
+      }
 
       const maxIndex = Math.max(...this.#profileEntries.map(e => e.endQueryIndex)) + 1;
       const resolveEncoder = this.device.createCommandEncoder({ label: 'profile_resolve' });
@@ -668,6 +688,7 @@ export class CommandRecorder {
       this.device.queue.submit([resolveEncoder.finish()]);
 
       if (!allowReadback('CommandRecorder.resolveProfileTimings')) {
+        if (options.requireComplete) throw new Error('[CommandRecorder] Timestamp readback is disabled.');
         return null;
       }
 
@@ -681,17 +702,23 @@ export class CommandRecorder {
         const endNs = timestamps[entry.endQueryIndex];
         const durationMs = Number(endNs - startNs) / 1_000_000;
 
-        if (durationMs < 0 || durationMs > 60000) {
+        if (options.requireComplete && durationMs < 0) {
+          throw new Error('[CommandRecorder] GPU timestamp order is invalid.');
+        }
+        if (!options.requireComplete && (durationMs < 0 || durationMs > 60000)) {
           continue;
         }
 
-        if (timings[entry.label] !== undefined) {
-          timings[entry.label] += durationMs;
-        } else {
-          timings[entry.label] = durationMs;
-        }
+        this.#profileReport.intervals.push({ label: entry.label, dispatch: entry.dispatch,
+          count: entry.dispatch ? 1 : null, durationMs });
+        this.#profileReport.measuredPasses++;
+        const group = options.groupByPhase === true
+          ? (timings[entry.phase ?? 'unattributed'] ??= {})
+          : timings;
+        group[entry.label] = (group[entry.label] ?? 0) + durationMs;
       }
 
+      this.#profileReport.status = this.#profileReport.measuredPasses === this.#computePassCount ? 'complete' : 'incomplete';
       return timings;
     } finally {
       if (mapped && this.#readbackBuffer) {

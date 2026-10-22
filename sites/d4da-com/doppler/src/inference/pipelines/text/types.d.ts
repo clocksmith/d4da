@@ -102,7 +102,7 @@ export interface LayerContext {
   /** Layers to debug (null = none, undefined/empty = layer 0 only for backward compat) */
   debugLayers?: number[] | null;
   /** Optional GPU buffer readback helper for debug checks */
-  debugCheckBuffer?: (buffer: GPUBuffer, label: string, numTokens: number, expectedDim?: number) => Promise<void>;
+  debugCheckBuffer?: (buffer: GPUBuffer, label: string, numTokens: number, expectedDim?: number, representation?: import('../../../debug/tensor.js').TensorRepresentation & { dtype: 'f16' | 'f32' | 'bf16' }) => Promise<void>;
   /** Gemma 4 per-layer input buffer for the active decoder layer. */
   perLayerInputBuffer?: GPUBuffer | null;
   /** Resolved session policy for Gemma 4 per-layer input materialization/caching. */
@@ -166,6 +166,9 @@ export interface LayerContext {
   };
   /** Activation dtype for hidden states (default: 'f32', experimental: 'f16') */
   activationDtype?: 'f16' | 'f32';
+  activationPrecision?: 'two-f32';
+  activationComponents?: 2;
+  activationElementStrideBytes?: 8;
   /** Execution-v1 fused-FFN step precision propagated from the active layer-pipeline step. */
   ffnStepPrecision?: {
     inputDtype?: 'f16' | 'f32' | null;
@@ -341,6 +344,8 @@ export interface GenerateOptions {
 
   /** @category generation Enable speculative decoding */
   useSpeculative?: boolean;
+  /** Exact target-verified lookup requires greedy sampling and explicit bounds. */
+  speculation?: Partial<import('../../../config/schema/speculation-self.schema.js').SelfSpeculationConfig> | null;
 
   /** @category hybrid Apply chat template (auto-detected for Gemma) */
   useChatTemplate?: boolean;
@@ -366,7 +371,7 @@ export interface GenerateOptions {
   /** Abort signal to cancel generation */
   signal?: AbortSignal;
 
-  /** Enable GPU timestamp profiling */
+  /** Instrumented diagnostic profiling; recorded segments require complete timestamp coverage. */
   profile?: boolean;
 
   /** Log benchmark stats */
@@ -521,6 +526,8 @@ export interface GenerationResult {
     prefillTimeMs: number;
     decodeTimeMs: number;
     totalTimeMs: number;
+    speculationAttempts?: number;
+    speculationAccepted?: number;
     tokensGenerated: number;
   };
 }
@@ -601,6 +608,8 @@ export interface PipelineStats {
   modelLoadMs?: number;
   loadTiming?: LoaderLoadTiming | null;
   pipelineLoadTiming?: PipelineLoadTiming | null;
+  speculationAttempts?: number;
+  speculationAccepted?: number;
   tokensGenerated: number;
   totalTimeMs: number;
   gpuTimePrefillMs?: number;

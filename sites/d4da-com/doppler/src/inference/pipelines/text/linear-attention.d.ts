@@ -3,6 +3,7 @@ import type { Tensor } from '../../../gpu/tensor.js';
 import type { WeightBuffer } from '../../../gpu/weight-buffer.js';
 import type { CommandRecorder } from '../../../gpu/command-recorder.js';
 import type { LinearNormMode } from '../../../config/schema/index.js';
+import type { LinearNormGateActivation } from '../../../config/schema/inference.schema.js';
 import type { ProbeConfigSchema } from '../../../config/schema/index.js';
 import type { ExecutionV1PoliciesSchema } from '../../../config/schema/execution-v1.schema.js';
 import type { KernelPathSchema } from '../../../config/schema/kernel-path.schema.js';
@@ -31,7 +32,12 @@ export interface LinearLayerRuntimeState {
   aLog: Float32Array;
   normWeight: Float32Array;
   convState: Float32Array;
+  convStatePrecision: 'f32' | 'two-f32';
+  convStateComponents: 1 | 2;
+  normWeightOffset: boolean;
   recurrentState: Float32Array;
+  recurrentStatePrecision: 'f32' | 'two-f32';
+  recurrentStateComponents: 1 | 2;
   convWeightGPU?: GPUBuffer | null;
   dtBiasGPU?: GPUBuffer | null;
   aLogGPU?: GPUBuffer | null;
@@ -50,12 +56,15 @@ export interface RunLinearAttentionLayerOptions {
   numTokens: number;
   hiddenSize: number;
   config: {
+    sessionSettings?: { intermediatePrecision?: 'f32' | 'two-f32'; linearRecurrentStatePrecision?: 'f32' | 'two-f32' | null } | null;
     linearNumKeyHeads: number | null;
     linearNumValueHeads: number | null;
     linearKeyHeadDim: number | null;
     linearValueHeadDim: number | null;
     linearConvKernelDim?: number | null;
     linearNormMode?: LinearNormMode | null;
+    /** Resolved gated-RMSNorm activation; selects and guards the gate kernel. */
+    linearNormGateActivation: LinearNormGateActivation;
     rmsNormEps: number;
     rmsNormWeightOffset: boolean;
     inputDtype?: 'f16' | 'f32' | null;
@@ -98,6 +107,11 @@ export declare function applyLinearNormWeightOffset(
 ): Float32Array;
 
 export declare function resetLinearAttentionRuntime(
+  runtime: LinearAttentionRuntime | null | undefined
+): LinearAttentionRuntime;
+
+/** Clears sequence state; prepared resources remain owned until full reset/unload. */
+export declare function resetLinearAttentionSequence(
   runtime: LinearAttentionRuntime | null | undefined
 ): LinearAttentionRuntime;
 

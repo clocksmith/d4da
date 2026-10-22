@@ -17,7 +17,8 @@ import type { TensorLocation, LayerWeights } from './loader-types.js';
 export type TensorLoader = (
   name: string,
   toGPU?: boolean,
-  silent?: boolean
+  silent?: boolean,
+  consumerRole?: string
 ) => Promise<GPUBuffer | WeightBuffer | Float32Array | Uint8Array | null>;
 
 /**
@@ -26,6 +27,7 @@ export type TensorLoader = (
 export interface LayerLoaderContext {
   /** Tensor locations map */
   tensorLocations: Map<string, TensorLocation>;
+  weightRepresentationPlan?: import('./weight-representation-plan.js').WeightRepresentationPlan | null;
   /** Load a tensor by name */
   loadTensor: TensorLoader;
   /** Check if model needs norm weight offset */

@@ -1,5 +1,7 @@
 import { createCommandRecorder } from '../../../gpu/command-recorder.js';
-import { acquireBuffer, releaseBuffer, readBuffer, uploadData } from '../../../memory/buffer-pool.js';
+import { beginImmediateDispatchProfile } from '../../../gpu/kernels/dispatch.js';
+import { log } from '../../../debug/index.js';
+import { acquireBuffer, releaseBuffer, discardBuffer, readBuffer, uploadData } from '../../../memory/buffer-pool.js';
 import { getWeightDtype, getWeightMetadata, isWeightBuffer, isCpuWeightBuffer, isGpuBufferInstance, isSplitWeightBuffer } from '../../../gpu/weight-buffer.js';
 import { selectRuleValue } from '../../../rules/rule-registry.js';
 import { embed } from './embed.js';
@@ -9,26 +11,44 @@ import { buildLayerContext } from './generator/session-context.js';
 import { releaseSharedAttentionState } from './generator/attention-lifecycle.js';
 import { computeLogits } from './logits/index.js';
 import { getLogitsWeights, getLogitsConfig } from './generator/logits-config.js';
-import { resolveLayerPartition } from './layer-partition-contract.js';
-import { resolvePrefillTokenChunkSize } from './generator/prefill-policy.js';
+import { resolveLayerPartition, validateActivationTensorShape } from './layer-partition-contract.js';
+import { resolvePrefillTokenChunkSize, shouldDisablePrefillCommandBatching } from './generator/prefill-policy.js';
 
 /** @type {import('./partition-execution.js').assertPartitionExecutionSupported} */
-export function assertPartitionExecutionSupported(state, plan) {
+export function assertPartitionExecutionSupported(state, plan, requireAdapter = true) {
   const config = state.modelConfig;
   if (!state.useGPU || !config) throw new Error('Resident partition execution requires a loaded WebGPU model.');
   if (config.useMoE || config.numKvSharedLayers > 0 || (config.hiddenSizePerLayerInput !== null && config.hiddenSizePerLayerInput > 0)
     || config.decodeStrategy !== 'incremental' || config.causalAttention !== true
     || config.layerTypes?.some(type => !['full_attention', 'sliding_attention', 'linear_attention'].includes(type))
-    || state.lora || config.diffusionGemma
+    || config.diffusionGemma
     || ((state.visionCapable || state.audioCapable)
       && plan.partitions[0]?.inputContract?.type !== 'token-ids')
     || state.runtimeConfig.inference.session.usePostFfnNextInputRMSNormPairFusion === true) {
-    throw new Error('Resident partition execution supports token-only causal full, sliding and linear attention without shared KV, per-layer-input, adapter, multimodal input, or cross-layer fusion dependencies.');
+    throw new Error('Resident partition execution supports token-only causal full, sliding and linear attention without shared KV, per-layer-input, multimodal input, or cross-layer fusion dependencies.');
+  }
+  const adapters = plan.adapterIdentities ?? [];
+  if (requireAdapter && JSON.stringify(adapters) !== JSON.stringify(state.lora ? [state.lora.identity?.digest] : [])) {
+    throw new Error('Resident adapter identity differs from the accepted partition plan.');
+  }
+  if (state.lora && state.resolvedRuntimeSession?.runtime.session.intermediatePrecision === 'two-f32') {
+    throw new Error('Partition LoRA requires scalar execution; paired LoRA kernels are unavailable.');
   }
   if (!state.executionPlanState) throw new Error('Resident partition requires a resolved execution plan.');
   const execution = resolveActiveExecutionPlan(state.executionPlanState);
   if (execution.finitenessGuardEnabled) {
     throw new Error('Resident partition execution does not support finiteness fallback transitions.');
+  }
+  const precision = state.resolvedRuntimeSession?.runtime.session.intermediatePrecision;
+  if (precision !== 'f32' && precision !== 'two-f32') {
+    throw new Error('Resident partition requires explicit resolved intermediate precision.');
+  }
+  if ((precision === 'two-f32') !== (plan.activationPrecision === 'two-f32')) {
+    throw new Error('Partition activation precision must match the resolved session; implicit precision changes are forbidden.');
+  }
+  if (precision === 'two-f32' && (execution.activationPrecision !== 'two-f32'
+    || execution.activationComponents !== 2 || execution.activationElementStrideBytes !== 8)) {
+    throw new Error('Paired partition execution requires a bound paired kernel representation.');
   }
   if (execution.activationDtype !== plan.activationDtype) {
     throw new Error('Partition activation dtype must match the resolved execution plan; implicit casts are forbidden.');
@@ -60,7 +80,6 @@ function resolvePartitionInput(state, input, prefill) {
   }
   const executionPlan = resolveActiveExecutionPlan(state.executionPlanState);
   const dtype = executionPlan.activationDtype;
-  const bytesPerElement = selectRuleValue('shared', 'dtype', 'bytesFromDtype', { dtype });
   const numTokens = input.numTokens;
   if (!Number.isSafeInteger(numTokens) || numTokens < 1 || !state.kvCache
     || !Number.isSafeInteger(state.currentSeqLen) || state.currentSeqLen < 0
@@ -72,7 +91,10 @@ function resolvePartitionInput(state, input, prefill) {
     || input.tokenIds.some(id => !Number.isSafeInteger(id) || id < 0 || id >= config.vocabSize))) {
     throw new Error('Resident partition token IDs must match the declared input shape and vocabulary.');
   }
-  const byteLength = numTokens * config.hiddenSize * bytesPerElement;
+  const plan = state.modelPartition.plan;
+  const { expectedBytes: byteLength } = validateActivationTensorShape({ shape: [1, numTokens, config.hiddenSize], dtype,
+    precision: plan.activationPrecision, components: plan.activationComponents,
+    elementStrideBytes: plan.activationElementStrideBytes });
   if (!Number.isSafeInteger(byteLength)) throw new Error('Resident activation size exceeds the safe integer range.');
   if (!partition.hasEmbedding && input.activationBytes?.byteLength !== byteLength) {
     throw new Error('Partition activation byte length mismatch.');
@@ -98,7 +120,7 @@ export async function executePartitionLayers(state, input, signal) {
     throw new Error('Resident partition produced no boundary result.');
   }
   const originalSeqLen = state.currentSeqLen;
-  const rowBytes = setup.config.hiddenSize * selectRuleValue('shared', 'dtype', 'bytesFromDtype', { dtype: setup.dtype });
+  const rowBytes = setup.byteLength / setup.numTokens;
   const source = input.activationBytes;
   const bytes = source ? ArrayBuffer.isView(source)
     ? new Uint8Array(source.buffer, source.byteOffset, source.byteLength) : new Uint8Array(source) : null;
@@ -143,9 +165,13 @@ async function executePartitionChunk(state, input, signal, prefill, finalChunk) 
     hasGpuSplitPerLayerInputs: false,
     numTokens,
   });
+  const recordLayers = !prefill || !shouldDisablePrefillCommandBatching({ runtimeConfig: state.runtimeConfig,
+    modelConfig: state.modelConfig, kvCache: state.kvCache }, {}, null);
   const createRecorder = () => createCommandRecorder('resident_partition_layers', {
     profile: state.runtimeConfig.shared.debug.profiler.enabled,
   });
+  // Immediate kernels still share a boundary recorder for carry copies and
+  // completion-owned cleanup. It never batches their model dispatches.
   let recorder = createRecorder();
   const timing = createPartitionTiming();
   const encodeStarted = performance.now();
@@ -153,16 +179,42 @@ async function executePartitionChunk(state, input, signal, prefill, finalChunk) 
   /** @type {GPUBuffer | null} */
   let hidden = null;
   let output = null;
-  const submit = async () => {
+  let primaryFailure = null;
+  /** @type {(() => void) | null} */
+  let releaseProfile = null;
+  let boundaryStarted = performance.now();
+  /** @type {Set<GPUBuffer>} */
+  const directBuffers = new Set();
+  /** @type {{ trackTemporaryBuffer(buffer: GPUBuffer): void }} */
+  const boundaryOwner = { trackTemporaryBuffer(buffer) {
+    if (recordLayers) recorder.trackTemporaryBuffer(buffer);
+    else directBuffers.add(buffer);
+  } };
+  /** @param {boolean} discard */
+  const releaseDirectBuffers = (discard) => {
+    for (const buffer of directBuffers) (discard ? discardBuffer : releaseBuffer)(buffer);
+    directBuffers.clear();
+  };
+  /** @param {number} layer */
+  const submit = async (layer) => {
     const started = performance.now();
     await recorder.submitAndWait();
-    timing.submitWaitMs += performance.now() - started;
-    const kernels = await recorder.resolveProfileTimings();
+    const submitWaitMs = performance.now() - started;
+    timing.submitWaitMs += submitWaitMs;
+    if (!recordLayers) releaseDirectBuffers(false);
+    const kernels = await recorder.resolveProfileTimings({ requireComplete: releaseProfile !== null });
     if (kernels) timing.gpuKernelsMs = (timing.gpuKernelsMs ?? 0)
       + Object.values(kernels).reduce((sum, ms) => sum + ms, 0);
+    if (releaseProfile) log.warn('Profile', JSON.stringify({ scope: 'resident-immediate',
+      layerEnd: layer, numTokens, position: state.currentSeqLen, encodeWallMs: started - boundaryStarted,
+      submitWaitMs, kernels, dispatches: recorder.getStats().dispatches }));
+    boundaryStarted = performance.now();
   };
   try {
-    context = buildLayerContext(state, recorder, !prefill, null, undefined, executionPlan);
+    if (!recordLayers && state.runtimeConfig.shared.debug.profiler.enabled) {
+      releaseProfile = beginImmediateDispatchProfile(recorder.device, () => recorder);
+    }
+    context = buildLayerContext(state, recordLayers ? recorder : undefined, !prefill, null, undefined, executionPlan);
     context.currentTokenIds = input.tokenIds ?? null;
     if (partition.hasEmbedding) {
       const weight = state.weights.get('embed');
@@ -175,7 +227,8 @@ async function executePartitionChunk(state, input, signal, prefill, finalChunk) 
         hiddenSize: config.hiddenSize, vocabSize: config.vocabSize,
         scaleEmbeddings: config.scaleEmbeddings, embeddingScale: config.embeddingScale,
         embeddingNormalization: config.embeddingNormalization,
-        transpose: state.embeddingTranspose, recorder, activationDtype: dtype,
+        transpose: state.embeddingTranspose, recorder: recordLayers ? recorder : undefined, activationDtype: dtype,
+        intermediatePrecision: /** @type {'f32' | 'two-f32'} */ (state.resolvedRuntimeSession?.runtime.session.intermediatePrecision),
         embeddingDtype: selectRuleValue('inference', 'dtype', 'embeddingDtype', { dtype: embeddingDtype }),
         embeddingStorageEncoding: getWeightMetadata(weight)?.storageEncoding ?? null,
         executionPolicies: state.executionV1State?.policies ?? null,
@@ -196,7 +249,7 @@ async function executePartitionChunk(state, input, signal, prefill, finalChunk) 
       const next = await processLayer(layer, previous, numTokens, prefill, context);
       if (!isGpuBufferInstance(next)) throw new Error('Resident partition layers must return GPU buffers.');
       hidden = next;
-      if (previous !== hidden) recorder.trackTemporaryBuffer(previous);
+      if (previous !== hidden) boundaryOwner.trackTemporaryBuffer(previous);
       if (prefill && layer < partition.layerRange[1]
         && (layer - partition.layerRange[0] + 1) % chunkLayers === 0) {
         // Preserve only the boundary tensor while the completed chunk releases
@@ -205,12 +258,12 @@ async function executePartitionChunk(state, input, signal, prefill, finalChunk) 
         try {
           recorder.getEncoder().copyBufferToBuffer(hidden, 0, carry, 0, byteLength);
         } catch (error) { releaseBuffer(carry); throw error; }
-        recorder.trackTemporaryBuffer(hidden);
+        boundaryOwner.trackTemporaryBuffer(hidden);
         hidden = carry;
-        await submit();
+        await submit(layer);
         signal.throwIfAborted();
         recorder = createRecorder();
-        context.recorder = recorder;
+        context.recorder = recordLayers ? recorder : undefined;
       }
     }
     signal.throwIfAborted();
@@ -218,11 +271,13 @@ async function executePartitionChunk(state, input, signal, prefill, finalChunk) 
     // declared boundary bytes past recorder cleanup; no borrowed GPU pointer escapes.
     output = acquireBuffer(byteLength, undefined, 'resident_partition_output');
     recorder.getEncoder().copyBufferToBuffer(hidden, 0, output, 0, byteLength);
-    recorder.trackTemporaryBuffer(hidden);
+    boundaryOwner.trackTemporaryBuffer(hidden);
     hidden = null;
-    releaseSharedAttentionState(context.sharedAttentionState, recorder);
+    releaseSharedAttentionState(context.sharedAttentionState, boundaryOwner);
     timing.encodeMs = performance.now() - encodeStarted - timing.submitWaitMs;
-    await submit();
+    await submit(partition.layerRange[1]);
+    releaseProfile?.();
+    releaseProfile = null;
     signal.throwIfAborted();
     if (!partition.hasLmHead) {
       const readbackStarted = performance.now();
@@ -241,16 +296,33 @@ async function executePartitionChunk(state, input, signal, prefill, finalChunk) 
       timing.logitsMs = performance.now() - logitsStarted;
       return { logits, timing };
     } catch (error) {
-      releaseBuffer(logits.logitsBuffer);
+      if (recordLayers) releaseBuffer(logits.logitsBuffer);
+      else boundaryOwner.trackTemporaryBuffer(logits.logitsBuffer);
       throw error;
     }
+  } catch (error) {
+    primaryFailure = error;
+    throw error;
   } finally {
-    if (context) releaseSharedAttentionState(context.sharedAttentionState, recorder);
+    releaseProfile?.();
+    let completionFailure = null;
+    if (!recordLayers) {
+      // Direct kernels submit outside the carry recorder. A failed layer may
+      // leave work in flight even when that recorder has never submitted.
+      try { await recorder.device.queue.onSubmittedWorkDone(); }
+      catch (error) { completionFailure = error; }
+    }
+    if (context) releaseSharedAttentionState(context.sharedAttentionState, boundaryOwner);
     if (hidden) {
-      if (recorder.getStats().submitted) releaseBuffer(hidden);
-      else recorder.trackTemporaryBuffer(hidden);
+      if (recordLayers && recorder.getStats().submitted) releaseBuffer(hidden);
+      else boundaryOwner.trackTemporaryBuffer(hidden);
     }
     await recorder.abort();
-    if (output) releaseBuffer(output);
+    releaseDirectBuffers(completionFailure !== null);
+    if (output) (completionFailure ? discardBuffer : releaseBuffer)(output);
+    if (completionFailure) throw new AggregateError(
+      primaryFailure ? [primaryFailure, completionFailure] : [completionFailure],
+      'Resident direct execution failed to confirm submitted-work completion.'
+    );
   }
 }

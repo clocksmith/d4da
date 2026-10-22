@@ -17,6 +17,26 @@
       "description": "Pre-attention RMS norm.",
       "kernelFamily": ["rmsnorm"]
     },
+    "linear_qkv_proj": {
+      "section": ["prefill", "decode"],
+      "description": "Declared convolutional recurrent Q/K/V projection.",
+      "kernelFamily": ["tiled", "gemv", "matmul_q4k"]
+    },
+    "linear_z_proj": {
+      "section": ["prefill", "decode"],
+      "description": "Declared recurrent output-gate projection.",
+      "kernelFamily": ["tiled", "gemv", "matmul_q4k"]
+    },
+    "linear_a_proj": {
+      "section": ["prefill", "decode"],
+      "description": "Declared recurrent decay projection with its own weight encoding.",
+      "kernelFamily": ["tiled", "gemv", "matmul_q4k"]
+    },
+    "linear_b_proj": {
+      "section": ["prefill", "decode"],
+      "description": "Declared recurrent update-gate projection with its own weight encoding.",
+      "kernelFamily": ["tiled", "gemv", "matmul_q4k"]
+    },
     "q_proj": {
       "section": ["prefill", "decode"],
       "description": "Query projection. Tiled matmul in prefill, GEMV in decode.",
@@ -31,6 +51,16 @@
       "section": ["prefill", "decode"],
       "description": "Value projection. Tiled matmul in prefill, GEMV in decode.",
       "kernelFamily": ["tiled", "gemv", "matmul_q4k"]
+    },
+    "q_norm": {
+      "section": ["prefill", "decode"],
+      "description": "Per-head query RMS norm after the query projection. Paired (two-F32) graphs only; the step's program runs the head normalization.",
+      "kernelFamily": ["rmsnorm"]
+    },
+    "k_norm": {
+      "section": ["prefill", "decode"],
+      "description": "Per-head key RMS norm after the key projection. Paired (two-F32) graphs only; the step's program runs the head normalization.",
+      "kernelFamily": ["rmsnorm"]
     },
     "rope_q": {
       "section": ["prefill", "decode"],

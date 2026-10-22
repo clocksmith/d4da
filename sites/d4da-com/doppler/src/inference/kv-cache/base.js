@@ -1,4 +1,4 @@
-
+import { copyKVCacheState } from './copy-state.js';
 import { getDevice } from '../../gpu/device.js';
 import { castF16ToF32 } from '../../gpu/kernels/cast.js';
 import { createTensor } from '../../gpu/tensor.js';
@@ -23,7 +23,6 @@ import {
 // ============================================================================
 
 export class KVCache {
-  
   constructor(config) {
     this.numLayers = config.numLayers;
     
@@ -93,7 +92,6 @@ export class KVCache {
   // Storage Initialization
   // ==========================================================================
 
-  
   _initializeStorage() {
     if (this.layout === 'paged') {
       this._initializePagedStorage();
@@ -102,7 +100,6 @@ export class KVCache {
     }
   }
 
-  
   _initializeContiguousStorage() {
     const sizePerLayer = this.maxSeqLen * this.kvSize;
     const bytesPerLayer = sizePerLayer * this.bytesPerElem * 2; // K + V
@@ -190,7 +187,7 @@ export class KVCache {
           pageTableGPU = device.createBuffer({
             label: `kv_cache_page_table_layer_${l}`,
             size: pageTableBytes,
-            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
           });
           device.queue.writeBuffer(pageTableGPU, 0, pageTable);
 
@@ -512,6 +509,10 @@ export class KVCache {
   }
 
   
+  copyFrom(source) {
+    return copyKVCacheState(this, source);
+  }
+
   clone() {
     if (this.layout === 'paged') {
       const cloned = new KVCache({
@@ -772,7 +773,7 @@ export class KVCache {
           pageTableGPU = device.createBuffer({
             label: `kv_cache_page_table_layer_${l}`,
             size: pageTableBytes,
-            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+            usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
           });
           device.queue.writeBuffer(pageTableGPU, 0, layer.pageTable);
 

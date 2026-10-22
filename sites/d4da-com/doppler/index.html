@@ -4,7 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#efefef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1c1c" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Run a verified local model with WebGPU and inspect the evidence behind every generation.">
   <title>Doppler</title>
   <link rel="icon" type="image/svg+xml" href="/doppler/demo/favicon.svg">
@@ -199,13 +200,13 @@
         <div class="app-brand-line">
           <span class="app-brand-mark" aria-hidden="true">D</span>
           <h1 class="app-brand-name">Doppler</h1>
-          <nav class="app-links" aria-label="Doppler project links">
-            <a href="https://github.com/clocksmith/doppler">GitHub</a>
-            <a href="https://www.npmjs.com/package/doppler-gpu">npm</a>
-          </nav>
         </div>
       </div>
       <div class="app-header-end">
+        <nav class="app-links" aria-label="Doppler project links">
+          <a href="https://github.com/clocksmith/doppler">GitHub</a>
+          <a href="https://www.npmjs.com/package/doppler-gpu">npm</a>
+        </nav>
         <button id="install-btn" class="btn btn-ghost" hidden>Install</button>
       </div>
     </header>

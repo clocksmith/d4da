@@ -21,9 +21,10 @@ import { decodeReadback, getLogitsHealth } from '../debug-utils/index.js';
 import { parseFinitenessStatusWords } from '../finiteness-guard-status.js';
 import { drainPendingTsirReads } from '../tsir-fixture-writer.js';
 import { resolvePrefillRecorderChunkLayers } from '../execution-plan.js';
-import { hasLinearAttentionLayers, resetLinearAttentionRuntime } from '../linear-attention.js';
+import { hasLinearAttentionLayers, resetLinearAttentionSequence } from '../linear-attention.js';
 import { preparePerLayerInputs } from '../per-layer-inputs.js';
-import { createTensor } from '../../../../gpu/tensor.js';
+import { getActivationRepresentation } from './activation-storage.js';
+import { createTensor, tensorElementBytes } from '../../../../gpu/tensor.js';
 import { releasePerLayerInputBuffer, shouldDisablePrefillCommandBatching } from './prefill-policy.js';
 import { probePrefillEmbedding, tracePrefillEmbeddingIds } from './prefill-observation.js';
 import {
@@ -168,7 +169,7 @@ export async function _prefill(inputIds, opts) {
     this._state.stats.prefillProfileSteps = [];
 
     if (startPos === 0 && hasLinearAttentionLayers(config.layerTypes)) {
-      this._state.linearAttentionRuntime = resetLinearAttentionRuntime(this._state.linearAttentionRuntime);
+      this._state.linearAttentionRuntime = resetLinearAttentionSequence(this._state.linearAttentionRuntime);
     }
     if (startPos === 0) {
       for (const [, convState] of this._state.convLayerStates) {
@@ -208,13 +209,13 @@ export async function _prefill(inputIds, opts) {
         aggregateDispatches: opts.executionObserver === true,
       };
       return opts.profile
-        ? createProfilingRecorder(label, device, recorderOptions)
+        ? createProfilingRecorder(label, device, { ...recorderOptions, profilePhase: 'prefill' })
         : createCommandRecorder(label, recorderOptions, device);
     };
     const recorder = createRecorder('prefill');
     const debugCheckBuffer = this._state.debug
-      ? (buffer, label, numTokens, expectedDim) =>
-        debugCheckBufferHelper(this._state, buffer, label, numTokens, expectedDim)
+      ? (buffer, label, numTokens, expectedDim, representation) =>
+        debugCheckBufferHelper(this._state, buffer, label, numTokens, expectedDim, representation)
       : undefined;
     const context = buildLayerContext(
       this._state,
@@ -240,9 +241,7 @@ export async function _prefill(inputIds, opts) {
     let hasGpuTimePrefill = false;
     const recordProfile = async (rec) => {
       if (!opts.profile || !rec) return;
-      const timings = rec.isProfilingEnabled()
-        ? await rec.resolveProfileTimings()
-        : null;
+      const timings = await rec.resolveProfileTimings({ requireComplete: true });
       const total = sumProfileTimings(timings);
       if (total !== null) {
         gpuTimePrefillMs += total;
@@ -283,7 +282,11 @@ export async function _prefill(inputIds, opts) {
     };
 
     const activationDtype = opts.executionPlan?.activationDtype ?? this._getEffectiveActivationDtype();
-    const activationBytes = selectRuleValue('shared', 'dtype', 'bytesFromDtype', { dtype: activationDtype });
+    const representation = getActivationRepresentation(this._state, opts.executionPlan);
+    const activationBytes = tensorElementBytes(activationDtype, representation);
+    if (representation.precision && embeddingOverride) {
+      throw new Error('[Pipeline] Paired activations do not support prefix embedding overrides.');
+    }
     if (tracePrefillEnabled) {
       trace.perf('Prefill phase start', {
         numTokens,
@@ -294,37 +297,40 @@ export async function _prefill(inputIds, opts) {
       });
     }
     const embedTraceStart = tracePrefillEnabled ? performance.now() : 0;
-    let baseEmbeddings = await embed(embeddingInputIds, embedBuffer, {
-      hiddenSize: config.hiddenSize,
-      vocabSize: config.vocabSize,
-      scaleEmbeddings: config.scaleEmbeddings,
-      embeddingScale: config.embeddingScale, embeddingNormalization: config.embeddingNormalization,
-      debug: opts.debug,
-      recorder,
-      transpose: this._state.embeddingTranspose,
-      debugProbes: this._state.runtimeConfig.shared.debug.probes,
-      operatorDiagnostics: this._state.operatorDiagnostics,
-      activationDtype,
-      embeddingDtype: selectRuleValue('inference', 'dtype', 'embeddingDtype', { dtype: embedDtype }),
-      embeddingStorageEncoding: embedMetadata?.storageEncoding ?? null,
-      executionPolicies: this._state.executionV1State?.policies ?? null,
-    });
-    if (tracePrefillEnabled) {
-      trace.perf('Prefill embed complete', {
-        numTokens,
-        elapsedMs: performance.now() - embedTraceStart,
-      });
-    }
-    await probePrefillEmbedding('prefill_base_embedding_out', baseEmbeddings, {
-      numTokens,
-      hiddenSize: config.hiddenSize,
-      state: this._state,
-      recorder,
-    });
-    let hiddenStates = baseEmbeddings;
+    let baseEmbeddings = null;
+    let hiddenStates = null;
     let perLayerInputs = null;
-    const perLayerInputsTraceStart = tracePrefillEnabled ? performance.now() : 0;
     try {
+      baseEmbeddings = await embed(embeddingInputIds, embedBuffer, {
+        hiddenSize: config.hiddenSize,
+        vocabSize: config.vocabSize,
+        scaleEmbeddings: config.scaleEmbeddings,
+        embeddingScale: config.embeddingScale, embeddingNormalization: config.embeddingNormalization,
+        debug: opts.debug,
+        recorder,
+        transpose: this._state.embeddingTranspose,
+        debugProbes: this._state.runtimeConfig.shared.debug.probes,
+        operatorDiagnostics: this._state.operatorDiagnostics,
+        activationDtype,
+        intermediatePrecision: representation.precision,
+        embeddingDtype: selectRuleValue('inference', 'dtype', 'embeddingDtype', { dtype: embedDtype }),
+        embeddingStorageEncoding: embedMetadata?.storageEncoding ?? null,
+        executionPolicies: this._state.executionV1State?.policies ?? null,
+      });
+      if (tracePrefillEnabled) {
+        trace.perf('Prefill embed complete', {
+          numTokens,
+          elapsedMs: performance.now() - embedTraceStart,
+        });
+      }
+      hiddenStates = baseEmbeddings;
+      const perLayerInputsTraceStart = tracePrefillEnabled ? performance.now() : 0;
+      await probePrefillEmbedding('prefill_base_embedding_out', baseEmbeddings, {
+        numTokens,
+        hiddenSize: config.hiddenSize,
+        state: this._state,
+        recorder,
+      });
       hiddenStates = await applyPrefixEmbeddingOverride(
         baseEmbeddings,
         embeddingOverride,
@@ -365,6 +371,10 @@ export async function _prefill(inputIds, opts) {
         baseEmbeddings = null;
       }
       hiddenStates = null;
+      const cleanupErrors = [];
+      try { await recorder?.abort(); } catch (cleanupError) { cleanupErrors.push(cleanupError); }
+      try { await bufferPool?.settleDeferredDestruction(); } catch (cleanupError) { cleanupErrors.push(cleanupError); }
+      if (cleanupErrors.length) throw new AggregateError([error, ...cleanupErrors], 'Prefill preparation cleanup failed.', { cause: error });
       throw error;
     } finally {
       if (hiddenStates !== baseEmbeddings && isGpuBufferInstance(baseEmbeddings?.buffer)) {
@@ -373,31 +383,7 @@ export async function _prefill(inputIds, opts) {
       baseEmbeddings = null;
     }
 
-    if (opts.debug && isGpuBufferInstance(hiddenStates)) {
-      if (recorder) {
-        hiddenStates = createTensor(
-          preserveBufferAcrossRecorderSubmit(hiddenStates.buffer, recorder, 'prefill_embed_carry'),
-          hiddenStates.dtype,
-          hiddenStates.shape,
-          hiddenStates.label
-        );
-        recordPrefillRecorderStats(this._state, recorder);
-        await recorder.submitAndWait();
-        await recordProfile(recorder);
-      }
-      const debugReadbackSize = this._state.runtimeConfig.shared.debug.pipeline.readbackSampleSize;
-      const sample = await readBuffer(hiddenStates, Math.min(debugReadbackSize, hiddenStates.size));
-      const f32 = decodeReadback(sample, activationDtype);
-      const nanCount = f32.filter(x => !Number.isFinite(x)).length;
-      let maxAbs = 0;
-      for (let i = 0; i < f32.length; i++) {
-        const abs = Math.abs(f32[i]);
-        if (abs > maxAbs) maxAbs = abs;
-      }
-      const first8 = Array.from(f32).slice(0, 8).map(x => x.toFixed(4)).join(', ');
-      log.debug('Pipeline', `After embed: buffer.label=${hiddenStates.label}, buffer.size=${hiddenStates.size}, maxAbs=${maxAbs.toFixed(4)}`);
-      log.debug('Pipeline', `After embed first8=[${first8}], nan=${nanCount}/${f32.length}`);
-    }
+
 
     if (opts.debug) {
       log.debug('Pipeline', `LAYER_LOOP_START: numLayers=${config.numLayers}, useGPU=${context.useGPU}`);
@@ -411,6 +397,15 @@ export async function _prefill(inputIds, opts) {
     }
 
     let currentRecorder = recorder;
+    const submittedChunks = [];
+    const settleSubmittedChunks = async () => {
+      const results = await Promise.allSettled(submittedChunks.splice(0).map(
+        (chunk) => chunk.completeDeferredCleanup()
+      ));
+      const errors = results.filter((result) => result.status === 'rejected').map((result) => result.reason);
+      if (errors.length === 1) throw errors[0];
+      if (errors.length > 1) throw new AggregateError(errors, 'Prefill chunk completion failed.', { cause: errors[0] });
+    };
 
     // Chunked recorder submission: submit every N layers to release tracked intermediate
     // buffers, preventing unbounded memory growth during large prefills. Critical for
@@ -431,6 +426,34 @@ export async function _prefill(inputIds, opts) {
       const layerLoopTraceStart = tracePrefillEnabled ? performance.now() : 0;
       const traceLayerHealthEnabled = isTraceEnabled('logits');
       try {
+        if (opts.debug && isGpuBufferInstance(hiddenStates?.buffer)) {
+          if (recorder) {
+            hiddenStates = createTensor(
+              preserveBufferAcrossRecorderSubmit(hiddenStates.buffer, recorder, 'prefill_embed_carry'),
+              hiddenStates.dtype,
+              hiddenStates.shape,
+              hiddenStates.label,
+              hiddenStates
+            );
+            currentHiddenBuffer = hiddenStates.buffer;
+            recordPrefillRecorderStats(this._state, recorder);
+            await recorder.submitAndWait();
+            await recordProfile(recorder);
+          }
+          const debugReadbackSize = this._state.runtimeConfig.shared.debug.pipeline.readbackSampleSize;
+          const sampleSize = Math.floor(Math.min(debugReadbackSize, hiddenStates.buffer.size) / activationBytes) * activationBytes;
+          const sample = await readBuffer(hiddenStates.buffer, sampleSize);
+          const f32 = decodeReadback(sample, activationDtype, representation);
+          const nanCount = f32.filter(x => !Number.isFinite(x)).length;
+          let maxAbs = 0;
+          for (let i = 0; i < f32.length; i++) {
+            const abs = Math.abs(f32[i]);
+            if (abs > maxAbs) maxAbs = abs;
+          }
+          const first8 = Array.from(f32).slice(0, 8).map(x => x.toFixed(4)).join(', ');
+          log.debug('Pipeline', `After embed: buffer.label=${hiddenStates.label}, buffer.size=${hiddenStates.buffer.size}, maxAbs=${maxAbs.toFixed(4)}`);
+          log.debug('Pipeline', `After embed first8=[${first8}], nan=${nanCount}/${f32.length}`);
+        }
         for (let l = 0; l < config.numLayers; l++) {
           // Per-layer hard cancellation: when the caller's AbortSignal aborts,
           // exit the prefill loop between layer dispatches rather than
@@ -498,7 +521,7 @@ export async function _prefill(inputIds, opts) {
               `PREFILL_LAYER_${l}_HEALTH`,
               currentHiddenBuffer,
               activationDtype,
-              numTokens * config.hiddenSize
+              numTokens * config.hiddenSize, representation
             );
             currentRecorder = l < config.numLayers - 1
               ? createRecorder('prefill-trace')
@@ -514,7 +537,7 @@ export async function _prefill(inputIds, opts) {
                   const sampleSize = config.hiddenSize * activationBytes;
                   const lastTokenOffset = (numTokens - 1) * config.hiddenSize * activationBytes;
                   const readback = await readBufferSlice(currentHiddenBuffer, lastTokenOffset, sampleSize);
-                  const data = decodeReadback(readback, activationDtype);
+                  const data = decodeReadback(readback, activationDtype, representation);
                   let min = Infinity;
                   let max = -Infinity;
                   let maxAbs = 0;
@@ -555,8 +578,9 @@ export async function _prefill(inputIds, opts) {
             // Chunk boundary exists only to bound intermediate buffer lifetime.
             // When the runtime opts into async chunk submit AND profile timings
             // are not being collected, skip the CPU-GPU wait: queue order is
-            // preserved across submits and deferred cleanup still releases
-            // tracked buffers when GPU work completes. Profile runs keep the
+            // preserved across submits and queue-owned cleanup releases
+            // tracked buffers when GPU work completes. Retain each recorder
+            // to observe completion failures before returning. Profile runs keep the
             // sync path because resolveProfileTimings requires the submitted
             // work to be done.
             const chunkSubmitMode = resolvePrefillChunkSubmitMode(
@@ -566,7 +590,8 @@ export async function _prefill(inputIds, opts) {
             const chunkSubmitStart = performance.now();
             recordPrefillRecorderStats(this._state, currentRecorder);
             if (chunkSubmitMode === 'async' && !opts.profile) {
-              currentRecorder.submit({ cleanup: 'deferred' });
+              currentRecorder.submit({ cleanup: 'queue' });
+              submittedChunks.push(currentRecorder);
             } else {
               await currentRecorder.submitAndWait();
               await recordProfile(currentRecorder);
@@ -576,7 +601,7 @@ export async function _prefill(inputIds, opts) {
               `PREFILL_LAYER_${l}_HEALTH`,
               currentHiddenBuffer,
               activationDtype,
-              numTokens * config.hiddenSize
+              numTokens * config.hiddenSize, representation
             );
             if (tracePrefillEnabled) {
               trace.perf('Prefill chunk submitted', {
@@ -663,7 +688,7 @@ export async function _prefill(inputIds, opts) {
           const sampleSize = config.hiddenSize * activationBytes;
           const data = decodeReadback(
             await readBufferSlice(currentHiddenBuffer, lastTokenOffset, sampleSize),
-            activationDtype
+            activationDtype, representation
           );
           const nanCount = Array.from(data).filter(x => !Number.isFinite(x)).length;
           const nonZero = Array.from(data).filter(x => Number.isFinite(x) && x !== 0).slice(0, 5);
@@ -676,6 +701,7 @@ export async function _prefill(inputIds, opts) {
       }
 
       if (returnHidden) {
+        await settleSubmittedChunks();
         if (currentRecorder) {
           currentHiddenBuffer = preserveBufferAcrossRecorderSubmit(
             currentHiddenBuffer,
@@ -690,6 +716,7 @@ export async function _prefill(inputIds, opts) {
           startPos,
           activationDtype,
           activationBytes,
+          representation,
           currentRecorder,
           recordProfile,
           debugCheckBuffer,
@@ -794,11 +821,11 @@ export async function _prefill(inputIds, opts) {
           undefined,
           debugCheckBuffer,
           this._state.runtimeConfig.shared.debug.probes,
-          { lastPositionOnly: true, selectedTokenIds: selectedLogitTokenIds, returnGpuBuffer: opts._returnGpuLogits === true },
+          { lastPositionOnly: opts._returnAllLogits !== true, selectedTokenIds: selectedLogitTokenIds, returnGpuBuffer: opts._returnGpuLogits === true },
           this._state.operatorDiagnostics
         );
 
-        if (opts._returnGpuLogits === true || selectedLogitTokenIds !== null) {
+        if (opts._returnAllLogits === true || opts._returnGpuLogits === true || selectedLogitTokenIds !== null) {
           lastLogits = logits;
         } else {
           lastLogits = logits.length === logitsVocabSize
@@ -849,6 +876,7 @@ export async function _prefill(inputIds, opts) {
     } finally {
       if (!transferred) {
         const cleanupErrors = [];
+        try { await settleSubmittedChunks(); } catch (error) { cleanupErrors.push(error); }
         try { releaseBuffer(currentHiddenBuffer); } catch (error) { cleanupErrors.push(error); }
         try { await currentRecorder?.abort(); } catch (error) { cleanupErrors.push(error); }
         if (failed || cleanupErrors.length > 0) {

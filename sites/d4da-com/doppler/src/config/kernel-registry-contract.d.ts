@@ -1,9 +1,12 @@
 export interface VariantMetadata {
+  pairedMechanismKernels?: readonly { operation: string; variant: string }[];
   mechanismKernels?: readonly { operation: string; variant: string }[];
   colsPerWg?: number;
   tileM?: number;
   outputBinding?: number;
   maxKVLen?: number;
+  /** Gate activation applied by a gated-delta kernel's gated RMSNorm; guarded against the manifest. */
+  normGateActivation?: 'silu' | 'sigmoid';
   [key: string]: unknown;
 }
 
@@ -19,6 +22,7 @@ export interface KernelConfig {
   readonly variant: string;
   readonly shaderFile: string;
   readonly entryPoint: string;
+  readonly immediateCompletion: 'submitted' | 'settled';
   readonly workgroupSize: readonly [number, number, number];
   readonly requires: readonly string[];
   readonly requiredWgslFeatures: readonly string[];

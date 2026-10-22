@@ -1,3 +1,5 @@
+import { assertPairedAttentionExecution } from './paired-contract.js';
+import { recordAttentionCacheCast } from './cache-cast.js';
 import { isGpuBufferInstance, isWeightBuffer, getWeightDtype, requireWeightDtype } from '../../../../gpu/weight-buffer.js';
 import { getKernelCapabilities } from '../../../../gpu/device.js';
 import { acquireBuffer } from '../../../../memory/buffer-pool.js';
@@ -9,11 +11,6 @@ import {
   recordRoPE,
   canUseRoPEQK,
   recordRoPEQK,
-  recordAttention,
-  recordAttentionTiered,
-  recordAttentionTieredQuant,
-  recordAttentionContiguousQuant,
-  recordAttentionBDPA,
   recordSiLU,
   recordCastF16ToF32,
   recordCastF32ToF16,
@@ -36,7 +33,7 @@ import {
   resolveAttentionQKNormState,
 } from './projections.js';
 import { prepareAttentionProjectionInput } from './output-projection.js';
-import { runProbes } from '../probes.js';
+import { runProbes, tensorProbeOptions } from '../probes.js';
 import { shouldDebugLayer } from './types.js';
 import {
   getKernelPathMatmulPrecision,
@@ -117,6 +114,7 @@ export async function interpretAttentionWithRecorder(
   const phase = isPrefill ? 'prefill' : 'decode';
   const resolvedQueryScale = resolveQueryScale(queryScale);
   const runtimeSession = resolveAttentionRuntimeSession(state);
+  assertPairedAttentionExecution(input, config, state, runtimeSession, layerWeights);
   const resourceScope = createRecordedResourceScope(recorder);
   const attentionPrecisionContract = resolveAttentionPrecisionContract(config, state);
   const attentionActivationDtype = selectRuleValue('shared', 'dtype', 'f16OrF32FromDtype', {
@@ -194,7 +192,7 @@ export async function interpretAttentionWithRecorder(
     layerWeights,
     sharedKVSourceLayerIdx != null
   );
-  const canFuseInputNormProjRec = rmsNormFusionFlagRec
+  const canFuseInputNormProjRec = input.precision !== 'two-f32' && rmsNormFusionFlagRec
     && config.normalizationType === 'rmsnorm'
     && canSelectFusedRmsNormProjectionRec
     && !skipInputNorm
@@ -220,7 +218,7 @@ export async function interpretAttentionWithRecorder(
     await runProbes('post_input_norm', normed.buffer, {
       layerIdx, numTokens, hiddenSize,
       probes: state.debugProbes, recorder,
-      operatorDiagnostics: state.operatorDiagnostics, dtype: normed.dtype,
+      operatorDiagnostics: state.operatorDiagnostics, ...tensorProbeOptions(normed),
     });
   } else if (canFuseInputNormProjRec) {
     fusedNormWeightRec = getNormWeightBuffer(layerWeights.inputNorm, 'input_norm');
@@ -267,7 +265,7 @@ export async function interpretAttentionWithRecorder(
     await runProbes('post_input_norm', normed.buffer, {
       layerIdx, numTokens, hiddenSize,
       probes: state.debugProbes, recorder,
-      operatorDiagnostics: state.operatorDiagnostics, dtype: normed.dtype,
+      operatorDiagnostics: state.operatorDiagnostics, ...tensorProbeOptions(normed),
     });
   }
   const debugLayers = debugFlags.debugLayers;
@@ -327,7 +325,7 @@ export async function interpretAttentionWithRecorder(
   const qkNormFusionFlag = runtimeSession?.useFusedQKVSplitQKNorm === true;
   const qkNormRoPEFusionFlag = runtimeSession?.useFusedQKVSplitQKNormRoPE === true;
   const skipKVCacheWrites = state.skipKVCacheWrites === true;
-  const directF16KVCacheWrite = skipKVCacheWrites
+  const directF16KVCacheWrite = skipKVCacheWrites || input.precision === 'two-f32'
     ? null
     : resolveDirectF16KVCacheWrite({
       state,
@@ -420,21 +418,21 @@ export async function interpretAttentionWithRecorder(
     await runProbes('q_proj', qTensor.buffer, {
       layerIdx, numTokens, hiddenSize: numHeads * headDim,
       probes: state.debugProbes, recorder,
-      operatorDiagnostics: state.operatorDiagnostics, dtype: qTensor.dtype,
+      operatorDiagnostics: state.operatorDiagnostics, ...tensorProbeOptions(qTensor),
     });
   }
   if (kTensor) {
     await runProbes('k_proj', kTensor.buffer, {
       layerIdx, numTokens, hiddenSize: numKVHeads * headDim,
       probes: state.debugProbes, recorder,
-      operatorDiagnostics: state.operatorDiagnostics, dtype: kTensor.dtype,
+      operatorDiagnostics: state.operatorDiagnostics, ...tensorProbeOptions(kTensor),
     });
   }
   if (vTensor) {
     await runProbes('v_proj', vTensor.buffer, {
       layerIdx, numTokens, hiddenSize: numKVHeads * headDim,
       probes: state.debugProbes, recorder,
-      operatorDiagnostics: state.operatorDiagnostics, dtype: vTensor.dtype,
+      operatorDiagnostics: state.operatorDiagnostics, ...tensorProbeOptions(vTensor),
     });
   }
   if (qTensor && shouldTraceRecordedHealth(layerIdx, debugFlags)) {
@@ -473,7 +471,7 @@ export async function interpretAttentionWithRecorder(
       numTokens,
       numHeads,
       numKVHeads,
-      headDim,
+      headDim, kernelPath, phase, layerIdx,
       rmsNormWeightOffset: qkNormState.rmsNormWeightOffset,
       normalizationType: config.queryKeyNormType,
       normalizationAxis: config.queryKeyNormAxis,
@@ -487,13 +485,13 @@ export async function interpretAttentionWithRecorder(
     await runProbes('q_norm', qTensor.buffer, {
       layerIdx, numTokens, hiddenSize: numHeads * headDim,
       probes: state.debugProbes, recorder,
-      operatorDiagnostics: state.operatorDiagnostics, dtype: qTensor.dtype,
+      operatorDiagnostics: state.operatorDiagnostics, ...tensorProbeOptions(qTensor),
     });
     if (kTensor) {
       await runProbes('k_norm', kTensor.buffer, {
         layerIdx, numTokens, hiddenSize: numKVHeads * headDim,
         probes: state.debugProbes, recorder,
-        operatorDiagnostics: state.operatorDiagnostics, dtype: kTensor.dtype,
+        operatorDiagnostics: state.operatorDiagnostics, ...tensorProbeOptions(kTensor),
       });
     }
     if (shouldTraceRecordedHealth(layerIdx, debugFlags)) {
@@ -520,7 +518,7 @@ export async function interpretAttentionWithRecorder(
     observe: (scaled) => runProbes('q_scale', scaled.buffer, {
       layerIdx, numTokens, hiddenSize: numHeads * headDim,
       probes: state.debugProbes, recorder,
-      operatorDiagnostics: state.operatorDiagnostics, dtype: scaled.dtype,
+      operatorDiagnostics: state.operatorDiagnostics, ...tensorProbeOptions(scaled),
     }),
   });
   if (!kvCacheWriteFused && config.valueNorm === true && !reusesSharedKV) {
@@ -541,7 +539,7 @@ export async function interpretAttentionWithRecorder(
     await runProbes('v_norm', vTensor.buffer, {
       layerIdx, numTokens, hiddenSize: numKVHeads * headDim,
       probes: state.debugProbes, recorder,
-      operatorDiagnostics: state.operatorDiagnostics, dtype: vTensor.dtype,
+      operatorDiagnostics: state.operatorDiagnostics, ...tensorProbeOptions(vTensor),
     });
   }
   if (normed !== attentionInput) {
@@ -551,6 +549,7 @@ export async function interpretAttentionWithRecorder(
   if (attentionInputTemp) resourceScope.release(attentionInput.buffer);
   if (!ropeApplied && !disableRoPE && state.ropeFreqsCos && state.ropeFreqsSin) {
     const ropeOptions = {
+      frequencyPrecision: runtimeSession.intermediatePrecision,
       headDim,
       rotaryDim: config.ropeRotaryDim,
       pairSpanDim: config.ropeFrequencyBaseDim ?? config.ropeRotaryDim,
@@ -609,8 +608,9 @@ export async function interpretAttentionWithRecorder(
   const kvOwnership = reusesSharedKV
     ? 'borrowed'
     : (storeSharedKV ? 'transferred' : 'submitOwned');
-  resourceScope.register(kTensor.buffer, 'key', kvOwnership);
-  resourceScope.register(vTensor.buffer, valueAliasesKey ? 'value-key-alias' : 'value', kvOwnership);
+  // Direct cache writes produce no temporary K/V tensors to own.
+  if (kTensor) resourceScope.register(kTensor.buffer, 'key', kvOwnership);
+  if (vTensor) resourceScope.register(vTensor.buffer, valueAliasesKey ? 'value-key-alias' : 'value', kvOwnership);
 
   // 4. Update KV cache (cache stores raw GPUBuffers for memory efficiency)
   if (!skipKVCacheWrites && !diffusionGemmaDecoder && state.kvCache?.hasGPUCache?.()) {
@@ -624,7 +624,7 @@ export async function interpretAttentionWithRecorder(
       if (vTensor.dtype !== 'f16' && !hasExplicitF16KvContract) {
         assertAttentionDtypeTransitionAllowed(state, vTensor.dtype, 'f16', 'V would be narrowed implicitly for KV cache storage.');
       }
-      const canWriteDirectF32ToF16 = kTensor.dtype === 'f32'
+      const canWriteDirectF32ToF16 = kTensor.precision !== 'two-f32' && vTensor.precision !== 'two-f32' && kTensor.dtype === 'f32'
         && vTensor.dtype === 'f32'
         && typeof state.kvCache.recordUpdateF32ToF16FromGPU === 'function';
       if (canWriteDirectF32ToF16) {
@@ -638,8 +638,8 @@ export async function interpretAttentionWithRecorder(
           tokenIds
         );
       } else {
-        const kCasted = kTensor.dtype === 'f16' ? kTensor : await recordCastF32ToF16(recorder, kTensor);
-        const vCasted = vTensor.dtype === 'f16' ? vTensor : await recordCastF32ToF16(recorder, vTensor);
+        const kCasted = await recordAttentionCacheCast(recorder, kTensor, resourceScope, 'cache-key-cast');
+        const vCasted = await recordAttentionCacheCast(recorder, vTensor, resourceScope, 'cache-value-cast');
 
         await state.kvCache.recordUpdateFromGPU(recorder, layerIdx, kCasted.buffer, vCasted.buffer, currentSeqLen, numTokens, tokenIds);
 

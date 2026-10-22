@@ -777,6 +777,592 @@
       "ruleChains": [],
       "wgslOnDisk": true
      }
+    },
+    "paired_beta": {
+     "wgsl": "qwen_linear_attention_prepare_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "b",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "gates",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "paired_decay_scale": {
+     "wgsl": "qwen_linear_attention_scale_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "a_log",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "a",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "dt_bias",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 4,
+       "name": "gates",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "paired_log_decay": {
+     "wgsl": "qwen_linear_attention_log_decay_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "a",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "dt_bias",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "gates",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "paired_decay": {
+     "wgsl": "qwen_linear_attention_decay_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "gates",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
@@ -1418,6 +2004,95 @@
       "wgslOnDisk": true
      }
     },
+    "w8a8_packed_cooperative": {
+     "wgsl": "matmul_w8a8_packed_cooperative.wgsl",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "requiredWgslFeatures": ["packed_4x8_integer_dot_product"],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "activations",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      },
+      {
+       "index": 4,
+       "name": "status",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 16,
+      "fields": [
+       {
+        "name": "rows",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "columns",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "inner",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "row_words",
+        "type": "u32",
+        "offset": 12
+       }
+      ]
+     },
+     "weightDtype": "w8a8",
+     "outputDtype": "i32",
+     "variantMetadata": {
+      "dispatchGeometry": "row-column-block",
+      "mechanismKernels": [
+       {
+        "operation": "w8a8_quantize",
+        "variant": "f32"
+       },
+       {
+        "operation": "w8a8_rescale",
+        "variant": "activation"
+       },
+       {
+        "operation": "w8a8_rescale",
+        "variant": "weight"
+       }
+      ],
+      "colsPerWg": 4
+     },
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 64,
+      "LANES_PER_OUTPUT": 16
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
     "f16": {
      "wgsl": "matmul_f16.wgsl",
      "entryPoint": "main",
@@ -1735,7 +2410,6 @@
        "qwen3/qwen-3-embedding-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-af32",
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
-       "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
        "qwen3/qwen3.8-27b-text-q4k-ehaf16"
       ],
@@ -1938,7 +2612,9 @@
        "gemma3/gemma-3-270m-it-w8a8-ehf16-af32",
        "glmocr/glm-ocr-f16-af32",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
-       "qwen3/qwen-3-embedding-0-6b-f16-af32"
+       "qwen3/qwen-3-embedding-0-6b-f16-af32",
+       "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
+       "runtime/profiles/qwen-3-5-0-8b-f16-m3"
       ],
       "ruleChains": ["matmul.rules.json#matmulKernel"],
       "wgslOnDisk": true
@@ -3107,7 +3783,8 @@
        "qwen3/qwen-3-reranker-0-6b-f16-true-logit-af32",
        "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
        "qwen3/qwen3.8-27b-text-f16-af32",
-       "qwen3/qwen3.8-27b-text-q4k-ehaf16"
+       "qwen3/qwen3.8-27b-text-q4k-ehaf16",
+       "runtime/profiles/qwen-3-5-0-8b-f16-m3"
       ],
       "ruleChains": ["matmul.rules.json#gemvPathVariant","matmul.rules.json#gemvVariant"],
       "wgslOnDisk": true
@@ -4948,6 +5625,56 @@
       }
      ]
     },
+    "q4_fused_widetile_direct": {
+     "wgsl": "fused_matmul_q4_widetile_direct.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["shader-f16"],
+     "outputDtype": "f32",
+     "weightDtype": "q4k",
+     "variantMetadata": {
+      "tileM": 4,
+      "colsPerWg": 256,
+      "dispatchGeometry": "row-column-tile"
+     },
+     "description": "Q4_K WideTile with direct packed-weight reads and statically indexed row accumulators. Preserves f32 arithmetic; selected only by explicit execution graphs.",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform",
+       "wgslName": "u"
+      },
+      {
+       "index": 1,
+       "name": "input",
+       "type": "read-only-storage",
+       "wgslName": "A"
+      },
+      {
+       "index": 2,
+       "name": "weights",
+       "type": "read-only-storage",
+       "wgslName": "B_q4k"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage",
+       "wgslName": "C"
+      }
+     ],
+     "reachability": {
+      "status": "pinned",
+      "inlineConfigs": [
+       "runtime/profiles/qwen-3-5-0-8b-metal-parity",
+       "runtime/profiles/qwen-3-5-0-8b-metal-throughput",
+       "runtime/profiles/qwen-3-5-2b-metal-throughput"
+      ],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
     "q4_fused_widetile": {
      "wgsl": "fused_matmul_q4_widetile.wgsl",
      "entryPoint": "main",
@@ -5257,6 +5984,1200 @@
      "variantMetadata": {
       "dispatchGeometry": "matrix-workgroup",
       "colsPerThread": 1
+     }
+    },
+    "paired_f32": {
+     "wgsl": "matmul_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "weightDtype": "f32",
+     "constants": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": false
+     },
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "grid_width",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "alpha_hi",
+        "type": "f32",
+        "offset": 16
+       },
+       {
+        "name": "alpha_lo",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "dispatchGeometry": "pairedReduction"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["matmul.rules.json#pairedVariant"],
+      "wgslOnDisk": true
+     },
+     "wgslOverrides": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": false,
+      "SCALAR_OUTPUT": false
+     }
+    },
+    "paired_f16": {
+     "wgsl": "matmul_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "weightDtype": "f16",
+     "constants": {
+      "WEIGHT_F16": true,
+      "WEIGHT_Q4K": false
+     },
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "grid_width",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "alpha_hi",
+        "type": "f32",
+        "offset": 16
+       },
+       {
+        "name": "alpha_lo",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "dispatchGeometry": "pairedReduction"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["matmul.rules.json#pairedVariant"],
+      "wgslOnDisk": true
+     },
+     "wgslOverrides": {
+      "WEIGHT_F16": true,
+      "WEIGHT_Q4K": false,
+      "SCALAR_OUTPUT": false
+     }
+    },
+    "paired_q4k": {
+     "wgsl": "matmul_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "weightDtype": "q4k",
+     "constants": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": true
+     },
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "grid_width",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "alpha_hi",
+        "type": "f32",
+        "offset": 16
+       },
+       {
+        "name": "alpha_lo",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "dispatchGeometry": "pairedReduction"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["matmul.rules.json#pairedVariant"],
+      "wgslOnDisk": true
+     },
+     "wgslOverrides": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": true,
+      "SCALAR_OUTPUT": false
+     }
+    },
+    "paired_f32_scalar": {
+     "wgsl": "matmul_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "weightDtype": "f32",
+     "constants": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": false,
+      "SCALAR_OUTPUT": true
+     },
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "grid_width",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "alpha_hi",
+        "type": "f32",
+        "offset": 16
+       },
+       {
+        "name": "alpha_lo",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "f32",
+      "dispatchGeometry": "pairedReduction"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["matmul.rules.json#pairedVariant"],
+      "wgslOnDisk": true
+     },
+     "wgslOverrides": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": false,
+      "SCALAR_OUTPUT": true
+     }
+    },
+    "paired_f16_scalar": {
+     "wgsl": "matmul_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "weightDtype": "f16",
+     "constants": {
+      "WEIGHT_F16": true,
+      "WEIGHT_Q4K": false,
+      "SCALAR_OUTPUT": true
+     },
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "grid_width",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "alpha_hi",
+        "type": "f32",
+        "offset": 16
+       },
+       {
+        "name": "alpha_lo",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "f32",
+      "dispatchGeometry": "pairedReduction"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["matmul.rules.json#pairedVariant"],
+      "wgslOnDisk": true
+     },
+     "wgslOverrides": {
+      "WEIGHT_F16": true,
+      "WEIGHT_Q4K": false,
+      "SCALAR_OUTPUT": true
+     }
+    },
+    "paired_q4k_scalar": {
+     "wgsl": "matmul_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "weightDtype": "q4k",
+     "constants": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": true,
+      "SCALAR_OUTPUT": true
+     },
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "grid_width",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "alpha_hi",
+        "type": "f32",
+        "offset": 16
+       },
+       {
+        "name": "alpha_lo",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "f32",
+      "dispatchGeometry": "pairedReduction"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["matmul.rules.json#pairedVariant"],
+      "wgslOnDisk": true
+     },
+     "wgslOverrides": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": true,
+      "SCALAR_OUTPUT": true
+     }
+    },
+    "paired_f32_compensated": {
+     "wgsl": "matmul_paired_compensated.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "weightDtype": "f32",
+     "constants": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": false
+     },
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "grid_width",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "alpha_hi",
+        "type": "f32",
+        "offset": 16
+       },
+       {
+        "name": "alpha_lo",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "dispatchGeometry": "pairedReduction",
+      "replacesMechanism": {
+       "operation": "matmul",
+       "variant": "paired_f32"
+      }
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "wgslOverrides": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": false,
+      "SCALAR_OUTPUT": false
+     }
+    },
+    "paired_f16_compensated": {
+     "wgsl": "matmul_paired_compensated.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "weightDtype": "f16",
+     "constants": {
+      "WEIGHT_F16": true,
+      "WEIGHT_Q4K": false
+     },
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "grid_width",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "alpha_hi",
+        "type": "f32",
+        "offset": 16
+       },
+       {
+        "name": "alpha_lo",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "dispatchGeometry": "pairedReduction",
+      "replacesMechanism": {
+       "operation": "matmul",
+       "variant": "paired_f16"
+      }
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "wgslOverrides": {
+      "WEIGHT_F16": true,
+      "WEIGHT_Q4K": false,
+      "SCALAR_OUTPUT": false
+     }
+    },
+    "paired_q4k_compensated": {
+     "wgsl": "matmul_paired_compensated.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "weightDtype": "q4k",
+     "constants": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": true
+     },
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "grid_width",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "alpha_hi",
+        "type": "f32",
+        "offset": 16
+       },
+       {
+        "name": "alpha_lo",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "dispatchGeometry": "pairedReduction",
+      "replacesMechanism": {
+       "operation": "matmul",
+       "variant": "paired_q4k"
+      }
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "wgslOverrides": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": true,
+      "SCALAR_OUTPUT": false
+     }
+    },
+    "paired_f32_scalar_compensated": {
+     "wgsl": "matmul_paired_compensated.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "weightDtype": "f32",
+     "constants": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": false,
+      "SCALAR_OUTPUT": true
+     },
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "grid_width",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "alpha_hi",
+        "type": "f32",
+        "offset": 16
+       },
+       {
+        "name": "alpha_lo",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "f32",
+      "dispatchGeometry": "pairedReduction",
+      "replacesMechanism": {
+       "operation": "matmul",
+       "variant": "paired_f32_scalar"
+      }
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "wgslOverrides": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": false,
+      "SCALAR_OUTPUT": true
+     }
+    },
+    "paired_f16_scalar_compensated": {
+     "wgsl": "matmul_paired_compensated.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "weightDtype": "f16",
+     "constants": {
+      "WEIGHT_F16": true,
+      "WEIGHT_Q4K": false,
+      "SCALAR_OUTPUT": true
+     },
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "grid_width",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "alpha_hi",
+        "type": "f32",
+        "offset": 16
+       },
+       {
+        "name": "alpha_lo",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "f32",
+      "dispatchGeometry": "pairedReduction",
+      "replacesMechanism": {
+       "operation": "matmul",
+       "variant": "paired_f16_scalar"
+      }
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "wgslOverrides": {
+      "WEIGHT_F16": true,
+      "WEIGHT_Q4K": false,
+      "SCALAR_OUTPUT": true
+     }
+    },
+    "paired_q4k_scalar_compensated": {
+     "wgsl": "matmul_paired_compensated.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "weightDtype": "q4k",
+     "constants": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": true,
+      "SCALAR_OUTPUT": true
+     },
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "M",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "N",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "K",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "grid_width",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "alpha_hi",
+        "type": "f32",
+        "offset": 16
+       },
+       {
+        "name": "alpha_lo",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 24,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "f32",
+      "dispatchGeometry": "pairedReduction",
+      "replacesMechanism": {
+       "operation": "matmul",
+       "variant": "paired_q4k_scalar"
+      }
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "wgslOverrides": {
+      "WEIGHT_F16": false,
+      "WEIGHT_Q4K": true,
+      "SCALAR_OUTPUT": true
      }
     }
    }
@@ -7476,8 +9397,7 @@
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
-       "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
-       "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32"
+       "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32"
       ],
       "ruleChains": [],
       "wgslOnDisk": true
@@ -7512,8 +9432,7 @@
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32",
        "gemma4/gemma-4-e2b-it-q4k-ehf16-af32-int4ple",
        "lfm2/lfm2.5-1.2b-instruct-q4k-ehf16-af32",
-       "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32",
-       "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32"
+       "qwen3/qwen-3-4b-instruct-2507-q4k-ehf16-af32"
       ],
       "ruleChains": [],
       "wgslOnDisk": true
@@ -7536,6 +9455,7 @@
       "status": "pinned",
       "inlineConfigs": [
        "glmocr/glm-ocr-f16-af32",
+       "qwen3/qwen-3-reranker-0-6b-q4k-ehf16-af32",
        "runtime/profiles/qwen-3-reranker-0-6b-metal-stability",
        "runtime/profiles/qwen-3-reranker-0-6b-metal-throughput"
       ],
@@ -7653,7 +9573,7 @@
       "tier": "flash_prefill",
       "exactHeadDim": 256,
       "maxHeadDim": 256,
-      "requiredShared": 16384
+      "requiredShared": 32768
      },
      "reachability": {
       "status": "unused",
@@ -7661,6 +9581,62 @@
       "ruleChains": [],
       "wgslOnDisk": true
      },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform",
+       "wgslName": "u"
+      },
+      {
+       "index": 1,
+       "name": "Q",
+       "type": "read-only-storage",
+       "wgslName": "Q"
+      },
+      {
+       "index": 2,
+       "name": "K",
+       "type": "read-only-storage",
+       "wgslName": "K"
+      },
+      {
+       "index": 3,
+       "name": "V",
+       "type": "read-only-storage",
+       "wgslName": "V"
+      },
+      {
+       "index": 4,
+       "name": "partialAcc",
+       "type": "storage",
+       "wgslName": "partial_acc"
+      },
+      {
+       "index": 5,
+       "name": "partialM",
+       "type": "storage",
+       "wgslName": "partial_m"
+      },
+      {
+       "index": 6,
+       "name": "partialL",
+       "type": "storage",
+       "wgslName": "partial_l"
+      },
+      {
+       "index": 7,
+       "name": "kvLen",
+       "type": "read-only-storage",
+       "wgslName": "kv_len_buffer"
+      },
+      {
+       "index": 8,
+       "name": "pageTable",
+       "type": "read-only-storage",
+       "wgslName": "page_table"
+      }
+     ],
      "uniformsOverride": {
       "size": 64,
       "fields": [
@@ -7763,6 +9739,38 @@
       "ruleChains": [],
       "wgslOnDisk": true
      },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform",
+       "wgslName": "u"
+      },
+      {
+       "index": 1,
+       "name": "partialAcc",
+       "type": "read-only-storage",
+       "wgslName": "partial_acc"
+      },
+      {
+       "index": 2,
+       "name": "partialM",
+       "type": "read-only-storage",
+       "wgslName": "partial_m"
+      },
+      {
+       "index": 3,
+       "name": "partialL",
+       "type": "read-only-storage",
+       "wgslName": "partial_l"
+      },
+      {
+       "index": 4,
+       "name": "output",
+       "type": "storage",
+       "wgslName": "output"
+      }
+     ],
      "uniformsOverride": {
       "size": 16,
       "fields": [
@@ -8344,7 +10352,8 @@
       "inlineConfigs": [
        "gemma3/gemma-3-270m-it-f16-af32",
        "gemma3/gemma-3-270m-it-q4k-ehf16-af32",
-       "gemma3/gemma-3-270m-it-w8a8-ehf16-af32"
+       "gemma3/gemma-3-270m-it-w8a8-ehf16-af32",
+       "runtime/profiles/qwen-3-5-0-8b-f16-m3"
       ],
       "ruleChains": [],
       "wgslOnDisk": true
@@ -8448,6 +10457,7 @@
       "inlineConfigs": [
        "runtime/profiles/qwen-3-5-0-8b-metal-parity",
        "runtime/profiles/qwen-3-5-0-8b-metal-throughput",
+       "runtime/profiles/qwen-3-5-0-8b-vulkan-parity",
        "runtime/profiles/qwen-3-5-2b-metal-throughput"
       ],
       "ruleChains": [],
@@ -9026,6 +11036,234 @@
         "padding": true
        }
       ]
+     }
+    },
+    "paired": {
+     "wgsl": "attention_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": ["shader-f16"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "kvDtype": "f16"
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "queries",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "keys",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "values",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 4,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 48,
+      "fields": [
+       {
+        "name": "seq_len",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "kv_len",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "num_heads",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_kv_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "head_dim",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "start_pos",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "kv_start",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "sliding_window",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "scale_hi",
+        "type": "f32",
+        "offset": 32
+       },
+       {
+        "name": "scale_lo",
+        "type": "f32",
+        "offset": 36
+       },
+       {
+        "name": "causal",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 44,
+        "padding": true
+       }
+      ]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "paired_tiled": {
+     "wgsl": "attention_paired_tiled.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "DOT_LANES": 4
+     },
+     "requires": ["shader-f16"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "kvDtype": "f16"
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "queries",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "keys",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "values",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 4,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "uniformsOverride": {
+      "size": 48,
+      "fields": [
+       {
+        "name": "seq_len",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "kv_len",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "num_heads",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_kv_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "head_dim",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "start_pos",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "kv_start",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "sliding_window",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "scale_hi",
+        "type": "f32",
+        "offset": 32
+       },
+       {
+        "name": "scale_lo",
+        "type": "f32",
+        "offset": 36
+       },
+       {
+        "name": "causal",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 44,
+        "padding": true
+       }
+      ]
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
      }
     }
    }
@@ -10456,6 +12694,200 @@
       "ruleChains": ["rmsnorm.rules.json#variant"],
       "wgslOnDisk": true
      }
+    },
+    "paired": {
+     "wgsl": "rmsnorm_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      },
+      {
+       "name": "residual",
+       "type": "read-only-storage",
+       "index": 4
+      },
+      {
+       "name": "prenorm",
+       "type": "storage",
+       "index": 5
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "size",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "eps_hi",
+        "type": "f32",
+        "offset": 8
+       },
+       {
+        "name": "eps_lo",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "token_stride",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "scale_hi",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "scale_lo",
+        "type": "f32",
+        "offset": 24
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32"
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "paired_sliced": {
+     "wgsl": "rmsnorm_paired_sliced.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
+     "requires": [],
+     "bindings": [
+      {
+       "name": "uniforms",
+       "type": "uniform",
+       "index": 0
+      },
+      {
+       "name": "input",
+       "type": "read-only-storage",
+       "index": 1
+      },
+      {
+       "name": "weight",
+       "type": "read-only-storage",
+       "index": 2
+      },
+      {
+       "name": "output",
+       "type": "storage",
+       "index": 3
+      },
+      {
+       "name": "residual",
+       "type": "read-only-storage",
+       "index": 4
+      },
+      {
+       "name": "prenorm",
+       "type": "storage",
+       "index": 5
+      }
+     ],
+     "uniformsOverride": {
+      "size": 32,
+      "fields": [
+       {
+        "name": "size",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "eps_hi",
+        "type": "f32",
+        "offset": 8
+       },
+       {
+        "name": "eps_lo",
+        "type": "f32",
+        "offset": 12
+       },
+       {
+        "name": "token_stride",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "scale_hi",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "scale_lo",
+        "type": "f32",
+        "offset": 24
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 28,
+        "padding": true
+       }
+      ]
+     },
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "dispatchGeometry": "tokenSlices"
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
@@ -11866,6 +14298,18 @@
       "ruleChains": ["rope-qk.rules.json#variant"],
       "wgslOnDisk": true
      }
+    },
+    "paired": {
+     "wgsl": "rope_qk_paired.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["rope-qk.rules.json#variant"],
+      "wgslOnDisk": true
+     }
     }
    }
   },
@@ -12901,6 +15345,14 @@
    },
    "variants": {
     "bf16": {
+     "variantMetadata": {
+      "pairedMechanismKernels": [
+       {
+        "operation": "gather",
+        "variant": "bf16"
+       }
+      ]
+     },
      "wgsl": "gather_bf16.wgsl",
      "entryPoint": "main",
      "workgroup": [256,1,1],
@@ -12968,6 +15420,18 @@
      }
     },
     "default": {
+     "variantMetadata": {
+      "pairedMechanismKernels": [
+       {
+        "operation": "gather",
+        "variant": "default"
+       },
+       {
+        "operation": "gather",
+        "variant": "vec4"
+       }
+      ]
+     },
      "wgsl": "gather.wgsl",
      "entryPoint": "main",
      "workgroup": [256,1,1],
@@ -13049,6 +15513,18 @@
      }
     },
     "vec4": {
+     "variantMetadata": {
+      "pairedMechanismKernels": [
+       {
+        "operation": "gather",
+        "variant": "default"
+       },
+       {
+        "operation": "gather",
+        "variant": "vec4"
+       }
+      ]
+     },
      "wgsl": "gather_vec4.wgsl",
      "entryPoint": "gather_vec4",
      "workgroup": [64,1,1],
@@ -13062,6 +15538,22 @@
      }
     },
     "f16": {
+     "variantMetadata": {
+      "pairedMechanismKernels": [
+       {
+        "operation": "gather",
+        "variant": "f16"
+       },
+       {
+        "operation": "gather",
+        "variant": "f16_vec4"
+       },
+       {
+        "operation": "gather_split8",
+        "variant": "f16_vec4_f32_out"
+       }
+      ]
+     },
      "wgsl": "gather_f16.wgsl",
      "entryPoint": "main",
      "workgroup": [256,1,1],
@@ -13154,6 +15646,22 @@
      }
     },
     "f16_vec4": {
+     "variantMetadata": {
+      "pairedMechanismKernels": [
+       {
+        "operation": "gather",
+        "variant": "f16"
+       },
+       {
+        "operation": "gather",
+        "variant": "f16_vec4"
+       },
+       {
+        "operation": "gather_split8",
+        "variant": "f16_vec4_f32_out"
+       }
+      ]
+     },
      "wgsl": "gather_f16_vec4.wgsl",
      "entryPoint": "gather_vec4",
      "workgroup": [64,1,1],
@@ -13313,6 +15821,12 @@
      "requires": [],
      "outputDtype": "f32",
      "variantMetadata": {
+      "pairedMechanismKernels": [
+       {
+        "operation": "gather",
+        "variant": "litert_int4_vec4_f32_out"
+       }
+      ],
       "outputBinding": 4
      },
      "description": "LiteRT signed INT4 affine embeddings -> F32 output",
@@ -15024,6 +17538,40 @@
        }
       ]
      }
+    },
+    "f32_to_two_f32": {
+     "wgsl": "cast_f32_to_two_f32.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "variantMetadata": {
+      "inputPrecision": "f32",
+      "outputPrecision": "two-f32"
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "two_f32_to_f16": {
+     "wgsl": "cast_two_f32_to_f16.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "f16"
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
     }
    }
   },
@@ -15625,6 +18173,18 @@
       "ruleChains": ["split-qkv.rules.json#variant"],
       "wgslOnDisk": true
      }
+    },
+    "paired": {
+     "wgsl": "split_qkv_paired.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["split-qkv.rules.json#variant"],
+      "wgslOnDisk": true
+     }
     }
    }
   },
@@ -16117,6 +18677,18 @@
      "entryPoint": "main",
      "workgroup": [256,1,1],
      "requires": ["shader-f16"],
+     "reachability": {
+      "status": "selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["split-qg.rules.json#variant"],
+      "wgslOnDisk": true
+     }
+    },
+    "paired": {
+     "wgsl": "split_qg_paired.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
      "reachability": {
       "status": "selectable",
       "inlineConfigs": [],
@@ -19429,6 +22001,160 @@
       "ruleChains": [],
       "wgslOnDisk": true
      }
+    },
+    "paired": {
+     "wgsl": "gated_delta_conv_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [64,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "qkv",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "weight",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "state",
+       "type": "storage"
+      },
+      {
+       "index": 4,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
+     }
     }
    }
   },
@@ -19578,10 +22304,13 @@
      "workgroup": [128,1,1],
      "requires": [],
      "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "silu"
+     },
      "reachability": {
       "status": "pinned",
       "inlineConfigs": ["qwen3/qwen3.8-27b-text-f16-af32","qwen3/qwen3.8-27b-text-q4k-ehaf16"],
-      "ruleChains": [],
+      "ruleChains": ["gated-delta-recurrent.rules.json#scalarVariant"],
       "wgslOnDisk": true
      }
     },
@@ -19591,11 +22320,1446 @@
      "workgroup": [128,1,1],
      "requires": ["shader-f16"],
      "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "silu"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-recurrent.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     }
+    },
+    "sigmoid_gate": {
+     "wgsl": "gated_delta_recurrent_sigmoid_gate.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "sigmoid"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-recurrent.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     }
+    },
+    "sigmoid_gate_f16": {
+     "wgsl": "gated_delta_recurrent_sigmoid_gate_f16.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["shader-f16"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "sigmoid"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-recurrent.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     }
+    },
+    "paired": {
+     "wgsl": "gated_delta_recurrent_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "conv",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "z",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "gates",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 4,
+       "name": "norm_weight",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 5,
+       "name": "state",
+       "type": "storage"
+      },
+      {
+       "index": 6,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8,
+      "mechanismKernels": [
+       {
+        "operation": "qwen_linear_attention_prepare",
+        "variant": "paired_beta"
+       },
+       {
+        "operation": "qwen_linear_attention_prepare",
+        "variant": "paired_decay_scale"
+       },
+       {
+        "operation": "qwen_linear_attention_prepare",
+        "variant": "paired_log_decay"
+       },
+       {
+        "operation": "qwen_linear_attention_prepare",
+        "variant": "paired_decay"
+       },
+       {
+        "operation": "gated_delta_recurrent",
+        "variant": "paired_qk"
+       },
+       {
+        "operation": "gated_delta_recurrent",
+        "variant": "paired_state"
+       },
+       {
+        "operation": "gated_delta_recurrent",
+        "variant": "paired_norm"
+       },
+       {
+        "operation": "gated_delta_recurrent",
+        "variant": "paired_gate"
+       }
+      ],
+      "normGateActivation": "silu"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-recurrent.rules.json#pairedClosureAnchorVariant"],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "paired_qk": {
+     "wgsl": "gated_delta_qk_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "conv",
+       "type": "storage"
+      }
+     ],
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8
+     },
      "reachability": {
       "status": "unused",
       "inlineConfigs": [],
       "ruleChains": [],
       "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "paired_qk_parallel": {
+     "wgsl": "gated_delta_qk_paired_parallel.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256
+     },
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "conv",
+       "type": "storage"
+      }
+     ],
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8,
+      "replacesMechanism": {
+       "operation": "gated_delta_recurrent",
+       "variant": "paired_qk"
+      }
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "paired_state": {
+     "wgsl": "gated_delta_state_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "conv",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "gates",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "state",
+       "type": "storage"
+      },
+      {
+       "index": 4,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "paired_state_sliced": {
+     "wgsl": "gated_delta_state_paired_sliced.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "K_SLICES": 16
+     },
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "conv",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "gates",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "state",
+       "type": "storage"
+      },
+      {
+       "index": 4,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8,
+      "replacesMechanism": {
+       "operation": "gated_delta_recurrent",
+       "variant": "paired_state"
+      },
+      "dispatchGeometry": "headColumnBlocks",
+      "stateRowsPerLane": 8
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "paired_state_sliced_rolled": {
+     "wgsl": "gated_delta_state_paired_sliced_rolled.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "wgslOverrides": {
+      "WORKGROUP_SIZE": 256,
+      "K_SLICES": 16
+     },
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "conv",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "gates",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "state",
+       "type": "storage"
+      },
+      {
+       "index": 4,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8,
+      "replacesMechanism": {
+       "operation": "gated_delta_recurrent",
+       "variant": "paired_state"
+      },
+      "dispatchGeometry": "headColumnBlocks",
+      "stateRowsPerLane": 8
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "paired_norm": {
+     "wgsl": "gated_delta_norm_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "norm_weight",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8
+     },
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "paired_gate": {
+     "wgsl": "gated_delta_gate_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "z",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8,
+      "normGateActivation": "silu"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-recurrent.rules.json#pairedGateVariant"],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
+     }
+    },
+    "paired_gate_sigmoid": {
+     "wgsl": "gated_delta_gate_sigmoid_paired.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "wgslName": "u",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "z",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "output",
+       "type": "storage"
+      }
+     ],
+     "variantMetadata": {
+      "inputPrecision": "two-f32",
+      "outputPrecision": "two-f32",
+      "activationComponents": 2,
+      "activationElementStrideBytes": 8,
+      "normGateActivation": "sigmoid"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-recurrent.rules.json#pairedGateVariant"],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 80,
+      "fields": [
+       {
+        "name": "num_tokens",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "conv_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "conv_kernel_size",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "num_v_heads",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "num_k_heads",
+        "type": "u32",
+        "offset": 16
+       },
+       {
+        "name": "head_k_dim",
+        "type": "u32",
+        "offset": 20
+       },
+       {
+        "name": "head_v_dim",
+        "type": "u32",
+        "offset": 24
+       },
+       {
+        "name": "q_size",
+        "type": "u32",
+        "offset": 28
+       },
+       {
+        "name": "k_size",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "value_dim",
+        "type": "u32",
+        "offset": 36
+       },
+       {
+        "name": "q_rep",
+        "type": "u32",
+        "offset": 40
+       },
+       {
+        "name": "norm_mode",
+        "type": "u32",
+        "offset": 44
+       },
+       {
+        "name": "rms_eps_hi",
+        "type": "f32",
+        "offset": 48
+       },
+       {
+        "name": "rms_eps_lo",
+        "type": "f32",
+        "offset": 52
+       },
+       {
+        "name": "qk_eps_hi",
+        "type": "f32",
+        "offset": 56
+       },
+       {
+        "name": "qk_eps_lo",
+        "type": "f32",
+        "offset": 60
+       },
+       {
+        "name": "packed_flags",
+        "type": "u32",
+        "offset": 64
+       },
+       {
+        "name": "b_offset",
+        "type": "u32",
+        "offset": 68
+       },
+       {
+        "name": "norm_weight_offset",
+        "type": "u32",
+        "offset": 72
+       },
+       {
+        "name": "_pad",
+        "type": "u32",
+        "offset": 76,
+        "padding": true
+       }
+      ]
      }
     }
    }
@@ -19745,16 +23909,83 @@
     ]
    },
    "variants": {
+    "paired_default": {
+     "wgsl": "gated_delta_fused_decode_paired.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "silu"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-fused-decode.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     }
+    },
+    "paired_default_f16": {
+     "wgsl": "gated_delta_fused_decode_paired_f16.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["shader-f16"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "silu"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-fused-decode.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     }
+    },
+    "paired_sigmoid_gate": {
+     "wgsl": "gated_delta_fused_decode_paired_sigmoid_gate.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "sigmoid"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-fused-decode.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     }
+    },
+    "paired_sigmoid_gate_f16": {
+     "wgsl": "gated_delta_fused_decode_paired_sigmoid_gate_f16.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["shader-f16"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "sigmoid"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-fused-decode.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     }
+    },
     "default": {
      "wgsl": "gated_delta_fused_decode.wgsl",
      "entryPoint": "main",
      "workgroup": [128,1,1],
      "requires": [],
      "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "silu"
+     },
      "reachability": {
       "status": "pinned",
       "inlineConfigs": ["qwen3/qwen3.8-27b-text-f16-af32","qwen3/qwen3.8-27b-text-q4k-ehaf16"],
-      "ruleChains": [],
+      "ruleChains": ["gated-delta-fused-decode.rules.json#scalarVariant"],
       "wgslOnDisk": true
      }
     },
@@ -19764,10 +23995,45 @@
      "workgroup": [128,1,1],
      "requires": ["shader-f16"],
      "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "silu"
+     },
      "reachability": {
-      "status": "unused",
+      "status": "model-selectable",
       "inlineConfigs": [],
-      "ruleChains": [],
+      "ruleChains": ["gated-delta-fused-decode.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     }
+    },
+    "sigmoid_gate": {
+     "wgsl": "gated_delta_fused_decode_sigmoid_gate.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": [],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "sigmoid"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-fused-decode.rules.json#scalarVariant"],
+      "wgslOnDisk": true
+     }
+    },
+    "sigmoid_gate_f16": {
+     "wgsl": "gated_delta_fused_decode_sigmoid_gate_f16.wgsl",
+     "entryPoint": "main",
+     "workgroup": [128,1,1],
+     "requires": ["shader-f16"],
+     "outputDtype": "f32",
+     "variantMetadata": {
+      "normGateActivation": "sigmoid"
+     },
+     "reachability": {
+      "status": "model-selectable",
+      "inlineConfigs": [],
+      "ruleChains": ["gated-delta-fused-decode.rules.json#scalarVariant"],
       "wgslOnDisk": true
      }
     }
@@ -21501,6 +25767,108 @@
       "ruleChains": [],
       "wgslOnDisk": true
      }
+    },
+    "paired": {
+     "wgsl": "rope_precompute_paired.wgsl",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "inverse_frequencies",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 2,
+       "name": "cos_table",
+       "type": "storage"
+      },
+      {
+       "index": 3,
+       "name": "sin_table",
+       "type": "storage"
+      }
+     ],
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "uniformsOverride": {
+      "size": 48,
+      "fields": [
+       {
+        "name": "position_count",
+        "type": "u32",
+        "offset": 0
+       },
+       {
+        "name": "rotary_dim",
+        "type": "u32",
+        "offset": 4
+       },
+       {
+        "name": "frequency_base_dim",
+        "type": "u32",
+        "offset": 8
+       },
+       {
+        "name": "dispatch_stride",
+        "type": "u32",
+        "offset": 12
+       },
+       {
+        "name": "theta_hi",
+        "type": "f32",
+        "offset": 16
+       },
+       {
+        "name": "theta_lo",
+        "type": "f32",
+        "offset": 20
+       },
+       {
+        "name": "scale_hi",
+        "type": "f32",
+        "offset": 24
+       },
+       {
+        "name": "scale_lo",
+        "type": "f32",
+        "offset": 28
+       },
+       {
+        "name": "inverse_supplied",
+        "type": "u32",
+        "offset": 32
+       },
+       {
+        "name": "_pad0",
+        "type": "u32",
+        "offset": 36,
+        "padding": true
+       },
+       {
+        "name": "_pad1",
+        "type": "u32",
+        "offset": 40,
+        "padding": true
+       },
+       {
+        "name": "_pad2",
+        "type": "u32",
+        "offset": 44,
+        "padding": true
+       }
+      ]
+     }
     }
    }
   },
@@ -21873,6 +26241,196 @@
       "ruleChains": [],
       "wgslOnDisk": true
      }
+    }
+   }
+  },
+  "paired_pointwise": {
+   "description": "Explicit paired pointwise activation and residual operations",
+   "baseBindings": [
+    {
+     "index": 0,
+     "name": "uniforms",
+     "type": "uniform"
+    },
+    {
+     "index": 1,
+     "name": "a",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 2,
+     "name": "b",
+     "type": "read-only-storage"
+    },
+    {
+     "index": 3,
+     "name": "output",
+     "type": "storage"
+    }
+   ],
+   "baseUniforms": {
+    "size": 16,
+    "fields": [
+     {
+      "name": "size",
+      "type": "u32",
+      "offset": 0
+     },
+     {
+      "name": "scale_hi",
+      "type": "f32",
+      "offset": 4
+     },
+     {
+      "name": "scale_lo",
+      "type": "f32",
+      "offset": 8
+     },
+     {
+      "name": "_pad",
+      "type": "u32",
+      "offset": 12,
+      "padding": true
+     }
+    ]
+   },
+   "variants": {
+    "add": {
+     "wgsl": "paired_add.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "scale": {
+     "wgsl": "paired_scale.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "a",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ]
+    },
+    "multiply": {
+     "wgsl": "paired_multiply.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "silu": {
+     "wgsl": "paired_silu.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "sigmoid": {
+     "wgsl": "paired_sigmoid.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     }
+    },
+    "scale_inplace": {
+     "wgsl": "paired_scale_inplace.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "output",
+       "type": "storage"
+      }
+     ]
+    },
+    "silu_unary": {
+     "wgsl": "paired_silu_unary.wgsl",
+     "immediateCompletion": "settled",
+     "entryPoint": "main",
+     "workgroup": [256,1,1],
+     "requires": [],
+     "reachability": {
+      "status": "unused",
+      "inlineConfigs": [],
+      "ruleChains": [],
+      "wgslOnDisk": true
+     },
+     "bindings": [
+      {
+       "index": 0,
+       "name": "uniforms",
+       "type": "uniform"
+      },
+      {
+       "index": 1,
+       "name": "a",
+       "type": "read-only-storage"
+      },
+      {
+       "index": 3,
+       "name": "output",
+       "type": "storage"
+      }
+     ]
     }
    }
   }

@@ -9,6 +9,8 @@
 export interface RecorderOptions {
   /** Enable GPU timestamp profiling (requires 'timestamp-query' feature) */
   profile?: boolean;
+  /** Explicit observation phase; null leaves timings unattributed. */
+  profilePhase?: 'prefill' | 'decode' | null;
   /** Collect per-label operation counts for diagnostics. Defaults to true. */
   recordLabels?: boolean;
   /** Collect per-dispatch geometry for evidence ledgers. Defaults to true. */
@@ -19,6 +21,29 @@ export interface RecorderOptions {
 
 /** Profiling result - maps kernel label to time in milliseconds */
 export type ProfileTimings = Record<string, number>;
+
+export interface RecorderProfile {
+  status: 'pending' | 'unavailable' | 'failed' | 'complete' | 'incomplete';
+  recorderLabel: string;
+  computePasses: number;
+  measuredPasses: number;
+  unmeasuredPasses: number;
+  /** Compute-only coverage; no claim about copies, other queues or complete-request wall time. */
+  scope: string;
+  intervals: Array<{
+    label: string;
+    /** Dispatch invocations; unknown for a manually recorded raw pass. */
+    count: number | null;
+    durationMs: number;
+    /** Null for raw passes whose dispatches the recorder does not own. */
+    dispatch: null | {
+      kind: 'direct' | 'indirect';
+      workgroups: number[] | null;
+      pipelineLabel: string | null;
+      pipeline: import('./kernels/pipeline-cache.js').PipelineProvenance | null;
+    };
+  }>;
+}
 
 /**
  * CommandRecorder wraps a GPUCommandEncoder and manages temporary resources.
@@ -35,6 +60,9 @@ export declare class CommandRecorder {
    * Check if profiling is enabled and available.
    */
   isProfilingEnabled(): boolean;
+
+  /** Attribute subsequent timestamped passes without changing computation. */
+  setProfilePhase(phase: 'prefill' | 'decode' | null): void;
 
   /**
    * Create a temporary buffer that will be destroyed after submit.
@@ -163,6 +191,15 @@ export declare class CommandRecorder {
       count?: number;
     }>;
     computePassCount: number;
+    profiling: {
+      timingClass: 'instrumented-diagnostic' | 'ordinary-request';
+      enabled: boolean;
+      phase: 'prefill' | 'decode' | null;
+      timestampedPassCount: number;
+      untimestampedPassCount: number;
+    };
+    /** Present only for explicitly requested profiling; available after timing resolution. */
+    profile?: RecorderProfile;
     tempBufferCount: number;
     pooledBufferCount: number;
     submitted: boolean;
@@ -187,7 +224,19 @@ export declare class CommandRecorder {
    * Labels with multiple invocations are aggregated (e.g., 'matmul' across all layers).
    *
    */
-  resolveProfileTimings(): Promise<ProfileTimings | null>;
+  resolveProfileTimings(options: {
+    /** Group timings by explicit phase. Unscoped passes remain unattributed.
+     * Timestamps split compute passes and are diagnostic evidence, not ordinary request latency.
+     * Resolving consumes the timestamp resources; choose one aggregation per recorder. */
+    groupByPhase: true;
+    requireComplete?: boolean;
+  }): Promise<Partial<Record<'prefill' | 'decode' | 'unattributed', ProfileTimings>> | null>;
+  resolveProfileTimings(options?: {
+    groupByPhase?: false;
+    /** Reject absent, incomplete, invalid, or unavailable timestamp evidence.
+     * Valid durations above 60 seconds remain observable in this mode. */
+    requireComplete?: boolean;
+  }): Promise<ProfileTimings | null>;
 
   /**
    * Get a formatted profiling report.

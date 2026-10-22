@@ -5,6 +5,10 @@ import {
   resolveRangeAwareSelectiveWideningConfig,
 } from './finiteness-policy.js';
 import { log } from '../../../debug/index.js';
+import { validatePairedExecution } from './paired-execution.js';
+import { kernelPathDeclaresQKNorm } from '../../../config/kernel-path-loader.js';
+import { assertLinearNormGateClosure } from '../../../config/execution-registry-contract.js';
+import { resolveLinearNormGateActivation } from '../../../config/schema/manifest.schema.js';
 
 const PRIMARY_EXECUTION_PLAN_ID = 'primary';
 const FINITENESS_FALLBACK_EXECUTION_PLAN_ID = 'finiteness_fallback';
@@ -208,6 +212,11 @@ export function compileExecutionPlanState(options) {
   if (!runtimeConfig?.inference) {
     throw new Error('[ExecutionPlan] runtimeConfig.inference is required.');
   }
+  // Every lane: a declared gated-delta kernel must apply the manifest's norm gate.
+  if (manifest?.inference?.execution) {
+    assertLinearNormGateClosure(manifest.inference.execution, resolveLinearNormGateActivation(
+      manifest.inference.normalization, 'manifest.inference.normalization'));
+  }
 
   const inferenceConfig = runtimeConfig.inference;
   const computeConfig = inferenceConfig.compute;
@@ -219,6 +228,12 @@ export function compileExecutionPlanState(options) {
     );
   }
   const sessionConfig = inferenceConfig.session ?? {};
+  const representation = sessionConfig.intermediatePrecision === 'two-f32'
+    ? validatePairedExecution(resolvedKernelPath, sessionConfig, manifest) : {};
+  if (sessionConfig.intermediatePrecision !== 'two-f32' && kernelPathDeclaresQKNorm(resolvedKernelPath)) {
+    throw new Error('[ExecutionPlan] q_norm and k_norm steps declare paired (two-F32) head normalization; '
+      + 'scalar Q/K normalization would not run their programs.');
+  }
   const decodeLoopConfig = sessionConfig.decodeLoop;
   if (!decodeLoopConfig || typeof decodeLoopConfig !== 'object') {
     throw new Error('[ExecutionPlan] runtimeConfig.inference.session.decodeLoop is required.');
@@ -245,7 +260,7 @@ export function compileExecutionPlanState(options) {
     ),
   };
 
-  const primaryPlan = createStaticExecutionPlan({
+  const primaryPlan = { ...createStaticExecutionPlan({
     id: PRIMARY_EXECUTION_PLAN_ID,
     source: 'configured',
     kernelPath: resolvedKernelPath,
@@ -255,7 +270,7 @@ export function compileExecutionPlanState(options) {
     deferredRoundingWindowTokens,
     generationConfig,
     batchingConfig,
-  });
+  }), ...representation };
   const primaryUsesF16ActivationExecution = primaryPlan.activationDtype === 'f16'
     || kernelPathUsesF16ActivationExecution(resolvedKernelPath);
 
@@ -406,6 +421,11 @@ export function resolveExecutionSessionPlan(container, options = {}) {
     kernelPath: activePlan.kernelPath,
     kernelPathId: activePlan.kernelPathId,
     activationDtype: activePlan.activationDtype,
+    ...(activePlan.activationPrecision === 'two-f32' ? {
+      activationPrecision: activePlan.activationPrecision,
+      activationComponents: activePlan.activationComponents,
+      activationElementStrideBytes: activePlan.activationElementStrideBytes,
+    } : {}),
     finitenessGuardEnabled: activePlan.finitenessGuardEnabled,
     finitenessOnTrigger: activePlan.finitenessOnTrigger,
     finitenessAbsThreshold: activePlan.finitenessAbsThreshold,

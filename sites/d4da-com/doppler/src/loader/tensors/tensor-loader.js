@@ -14,7 +14,7 @@ import { dequantizeQ4KM, dequantizeQ4KMRowWise, float32ToFloat16 } from '../../c
 import { hasSourceTransform } from './source-transform.js';
 import { loadFunctionalDescriptor } from './functional-descriptor-loader.js';
 import { loadBF16 } from './bf16-loader.js';
-import { acquireAlignedBuffer, canUseFusedQ4KStorage, convertF16ToF32CPU, getQ4KCpuReferenceContext, getQ4KOutputDtype, getShapeElementCount, isEmbeddingRole, isGpuBufferInstance, isPackedQ4K, loadFloat, loadQ4KDequant, loadQ4KMixed, loadQ6K, releaseOwnedGpuBuffer, resolveInputByteLength, shouldUseFusedQ4K, toUint16View, toUint8View, writeBufferAligned } from './load-executor.js';
+import { acquireAlignedBuffer, canUseFusedQ4KStorage, convertF16ToF32CPU, getQ4KCpuReferenceContext, getQ4KOutputDtype, getShapeElementCount, isEmbeddingRole, isGpuBufferInstance, isPackedQ4K, materializeFloatRequirements, loadFloat, loadQ4KDequant, loadQ4KMixed, loadQ6K, releaseOwnedGpuBuffer, resolveInputByteLength, shouldUseFusedQ4K, toUint16View, toUint8View, writeBufferAligned } from './load-executor.js';
 export { convertF16ToF32CPU, getQ4KOutputDtype, getWeightLayout, isPackedQ4K, loadFloat, loadQ4KDequant, loadQ6K, shouldUseFusedQ4K } from './load-executor.js';
 
 export { loadBF16 } from './bf16-loader.js';
@@ -557,7 +557,9 @@ export async function loadTensorToGPU(shardData, location, name, config) {
   const dtype = location.dtype;
   const useFusedQ4K = shouldUseFusedQ4K(location, config);
   const requiresFusedQ4KRole = Array.isArray(config?.q4kFusedRoles)
-    && config.q4kFusedRoles.includes(location.role);
+    && config.q4kFusedRoles.includes(config.consumerRole ?? location.role);
+  const requiresPackedOnlyQ4KRole = Array.isArray(config?.q4kPackedOnlyRoles)
+    && config.q4kPackedOnlyRoles.includes(config.consumerRole ?? location.role);
   const caps = config?.gpuCapabilities || getKernelCapabilities();
   const platformId = getPlatformConfig()?.platform?.id ?? null;
   const q4kReferenceContext = getQ4KCpuReferenceContext(shardData, location, config);
@@ -568,11 +570,13 @@ export async function loadTensorToGPU(shardData, location, name, config) {
   const w4a16FusedEligible = isW4A16FusedEligible(location, { ...config, gpuCapabilities: caps });
   const loaderPath = selectRuleValue('loader', 'tensorLoader', 'gpuLoaderPath', {
     dtype,
+    representationMode: config.representationRequirement?.mode ?? null,
     role: location.role ?? null,
     litertAffineInt4FusedEligible,
     w4a16FusedEligible,
     useFusedQ4K,
     requiresFusedQ4KRole,
+    requiresPackedOnlyQ4KRole,
     q4kMaterializationMode: config.q4kMaterializationMode ?? 'dense',
     q4kCpuReferenceEligible: q4kReferenceContext.eligible,
     q4kBasicBackendClass,
@@ -586,7 +590,11 @@ export async function loadTensorToGPU(shardData, location, name, config) {
   if (loaderPath === 'q4k_fused' && q4kLimitFallback.limitFallbackEligible) {
     logQ4KLimitFallbackOnce(name, q4kLimitFallback);
   }
-  return loader(shardData, location, name, config);
+  if (config.representationRequirement?.mode === 'packed-only' && !useFusedQ4K) {
+    throw new Error(`Tensor "${name}" cannot supply required packed Q4 storage.`);
+  }
+  const result = await loader(shardData, location, name, config);
+  return materializeFloatRequirements(result, shardData, location, name, config);
 }
 
 const CPU_LOADER_DISPATCH = {

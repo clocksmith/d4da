@@ -9,6 +9,9 @@ export interface StaticExecutionPlan {
   kernelPathId: string | null;
   kernelPathSource: KernelPathSource | 'rule' | 'self' | 'none';
   activationDtype: 'f16' | 'f32';
+  activationPrecision?: 'two-f32';
+  activationComponents?: 2;
+  activationElementStrideBytes?: 8;
   finitenessGuardEnabled: boolean;
   finitenessOnTrigger: 'error' | 'fallback-plan';
   finitenessAbsThreshold: number;
@@ -42,6 +45,9 @@ export interface ExecutionSessionPlan {
   kernelPath: KernelPathSchema | null;
   kernelPathId: string | null;
   activationDtype: 'f16' | 'f32';
+  activationPrecision?: 'two-f32';
+  activationComponents?: 2;
+  activationElementStrideBytes?: 8;
   finitenessGuardEnabled: boolean;
   finitenessOnTrigger: 'error' | 'fallback-plan';
   finitenessAbsThreshold: number;
@@ -72,6 +78,7 @@ export interface ExecutionSessionPlan {
 }
 
 export interface ExecutionPlanCompileOptions {
+  manifest?: import('./config.js').Manifest | null;
   runtimeConfig: RuntimeConfigSchema;
   resolvedKernelPath: KernelPathSchema | null;
   kernelPathSource?: KernelPathSource | 'none';

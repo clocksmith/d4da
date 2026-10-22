@@ -2,6 +2,68 @@
 // Do not edit; npm run kernels:uniforms:sync.
 import { writeU32, writeI32, writeF32 } from '../uniform-encoding.js';
 
+export function write_depthwise_conv1d_depthwise_conv1d(view, values, kernel) {
+  writeU32(view, 0, values["channels"], kernel, "channels");
+  writeU32(view, 4, values["length"], kernel, "length");
+  writeU32(view, 8, values["kernel_size"], kernel, "kernel_size");
+  view.setUint32(12, 0, true);
+}
+
+export function write_grouped_pointwise_conv2d_default(view, values, kernel) {
+  writeU32(view, 0, values["in_channels"], kernel, "in_channels");
+  writeU32(view, 4, values["out_channels"], kernel, "out_channels");
+  writeU32(view, 8, values["height"], kernel, "height");
+  writeU32(view, 12, values["width"], kernel, "width");
+  writeU32(view, 16, values["groups"], kernel, "groups");
+  view.setUint32(20, 0, true);
+  view.setUint32(24, 0, true);
+  view.setUint32(28, 0, true);
+}
+
+export function write_groupnorm_stats_stats(view, values, kernel) {
+  writeU32(view, 0, values["channels"], kernel, "channels");
+  writeU32(view, 4, values["height"], kernel, "height");
+  writeU32(view, 8, values["width"], kernel, "width");
+  writeU32(view, 12, values["num_groups"], kernel, "num_groups");
+  writeF32(view, 16, values["eps"], kernel, "eps");
+  view.setUint32(20, 0, true);
+  view.setUint32(24, 0, true);
+  view.setUint32(28, 0, true);
+}
+
+export function write_upsample2d_default(view, values, kernel) {
+  writeU32(view, 0, values["channels"], kernel, "channels");
+  writeU32(view, 4, values["in_height"], kernel, "in_height");
+  writeU32(view, 8, values["in_width"], kernel, "in_width");
+  writeU32(view, 12, values["out_height"], kernel, "out_height");
+  writeU32(view, 16, values["out_width"], kernel, "out_width");
+  writeU32(view, 20, values["scale"], kernel, "scale");
+  view.setUint32(24, 0, true);
+  view.setUint32(28, 0, true);
+}
+
+export function write_modulate_default(view, values, kernel) {
+  writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
+  writeU32(view, 4, values["hidden_size"], kernel, "hidden_size");
+  writeU32(view, 8, values["scale_offset"], kernel, "scale_offset");
+  writeU32(view, 12, values["shift_offset"], kernel, "shift_offset");
+  writeU32(view, 16, values["gate_offset"], kernel, "gate_offset");
+  writeU32(view, 20, values["has_gate"], kernel, "has_gate");
+  writeU32(view, 24, values["add_one"], kernel, "add_one");
+  view.setUint32(28, 0, true);
+}
+
+export function write_pixel_shuffle_default(view, values, kernel) {
+  writeU32(view, 0, values["out_channels"], kernel, "out_channels");
+  writeU32(view, 4, values["out_height"], kernel, "out_height");
+  writeU32(view, 8, values["out_width"], kernel, "out_width");
+  writeU32(view, 12, values["grid_width"], kernel, "grid_width");
+  writeU32(view, 16, values["grid_height"], kernel, "grid_height");
+  writeU32(view, 20, values["patch_size"], kernel, "patch_size");
+  writeU32(view, 24, values["patch_channels"], kernel, "patch_channels");
+  view.setUint32(28, 0, true);
+}
+
 export function write_cross_entropy_backward_default(view, values, kernel) {
   writeU32(view, 0, values["num_tokens"], kernel, "num_tokens");
   writeU32(view, 4, values["vocab_size"], kernel, "vocab_size");
@@ -227,6 +289,21 @@ export function write_rope_precompute_f32(view, values, kernel) {
   writeU32(view, 60, values["position_count"], kernel, "position_count");
 }
 
+export function write_rope_precompute_paired(view, values, kernel) {
+  writeU32(view, 0, values["position_count"], kernel, "position_count");
+  writeU32(view, 4, values["rotary_dim"], kernel, "rotary_dim");
+  writeU32(view, 8, values["frequency_base_dim"], kernel, "frequency_base_dim");
+  writeU32(view, 12, values["dispatch_stride"], kernel, "dispatch_stride");
+  writeF32(view, 16, values["theta_hi"], kernel, "theta_hi");
+  writeF32(view, 20, values["theta_lo"], kernel, "theta_lo");
+  writeF32(view, 24, values["scale_hi"], kernel, "scale_hi");
+  writeF32(view, 28, values["scale_lo"], kernel, "scale_lo");
+  writeU32(view, 32, values["inverse_supplied"], kernel, "inverse_supplied");
+  view.setUint32(36, 0, true);
+  view.setUint32(40, 0, true);
+  view.setUint32(44, 0, true);
+}
+
 export function write_forecast_output_f32(view, values, kernel) {
   writeU32(view, 0, values["horizon"], kernel, "horizon");
   view.setUint32(4, 0, true);
@@ -237,4 +314,11 @@ export function write_forecast_output_f32(view, values, kernel) {
 export function write_logit_suppress_f32(view, values, kernel) {
   writeU32(view, 0, values["vocab_size"], kernel, "vocab_size");
   writeU32(view, 4, values["token_count"], kernel, "token_count");
+}
+
+export function write_paired_pointwise_add(view, values, kernel) {
+  writeU32(view, 0, values["size"], kernel, "size");
+  writeF32(view, 4, values["scale_hi"], kernel, "scale_hi");
+  writeF32(view, 8, values["scale_lo"], kernel, "scale_lo");
+  view.setUint32(12, 0, true);
 }

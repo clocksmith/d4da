@@ -16,6 +16,13 @@ import { trace } from '../../debug/index.js';
 let deviceCaches = new WeakMap();
 
 let pipelineBindGroupLayoutCache = new WeakMap();
+const pipelineProvenance = new WeakMap();
+
+// Observation only. Pipelines created outside this owner have unknown provenance.
+export function getPipelineProvenance(pipeline) {
+  const identity = pipelineProvenance.get(pipeline);
+  return identity ? structuredClone(identity) : null;
+}
 
 let cacheGeneration = 0;
 const deviceIds = new WeakMap();
@@ -215,6 +222,17 @@ function assertWorkgroupPowerOfTwo(operation, variant, workgroupSize, constants)
   }
 }
 
+// The compiled program a request selects: registry overrides and boolean
+// constants resolve exactly as createPipeline resolves them.
+export function resolvePipelineIdentity(request) {
+  const { operation, variant, constants } = request;
+  const config = getKernelConfig(operation, variant);
+  return {
+    operation, variant, shaderFile: config.shaderFile, entryPoint: config.entryPoint,
+    constants: normalizePipelineConstants(resolveConstants(operation, variant, constants)),
+  };
+}
+
 export function getCachedPipeline(
   operation,
   variant,
@@ -336,10 +354,16 @@ export async function createPipeline(
     },
   };
 
+  const provenance = {
+    operation, variant, shaderFile: config.shaderFile,
+    shaderHash: getShaderModuleIdentity(shaderModule), entryPoint: config.entryPoint,
+    constants: structuredClone(resolvedConstants ?? {}), registryIdentity: getKernelRegistry().identity,
+  };
   const task = Promise.resolve().then(async () => {
     assertDeviceValid(device, epoch, requireCurrentDevice);
     const pipeline = await device.createComputePipelineAsync(pipelineDescriptor);
     assertDeviceValid(device, epoch, requireCurrentDevice);
+    pipelineProvenance.set(pipeline, provenance);
     if (generation === cacheGeneration && pipelineTasks.get(cacheKey) === task) pipelineCache.set(cacheKey, pipeline);
     return pipeline;
   });
