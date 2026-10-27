@@ -116,12 +116,12 @@
       "redirects": [
         {
           "source": "/doe",
-          "destination": "https://github.com/clocksmith/fawn#doe-webgpu-runtime-and-wgsl-compiler",
+          "destination": "https://github.com/clocksmith/fawn/tree/main/runtime",
           "type": 301
         },
         {
           "source": "/doe/",
-          "destination": "https://github.com/clocksmith/fawn#doe-webgpu-runtime-and-wgsl-compiler",
+          "destination": "https://github.com/clocksmith/fawn/tree/main/runtime",
           "type": 301
         },
         {

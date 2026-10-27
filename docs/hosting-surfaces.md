@@ -239,7 +239,7 @@ Primary URL map:
 - `/infra` -> `infra/index.html`
 - `/c` -> `c/index.html`
 - `/doe` and `/doe/` -> 301 redirect to the Doe component overview at
-  `https://github.com/clocksmith/fawn#doe-webgpu-runtime-and-wgsl-compiler`
+  `https://github.com/clocksmith/fawn/tree/main/runtime`
 - `/doe/:path*` -> preserve legacy GPU-demo suffixes on `https://canvascontext.com/`
 - `/doppler` -> `doppler/index.html`
 - `/doppler/` -> `doppler/index.html`
