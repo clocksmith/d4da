@@ -238,8 +238,9 @@ Primary URL map:
 - `/research` -> `research/index.html`
 - `/infra` -> `infra/index.html`
 - `/c` -> `c/index.html`
-- `/doe` and `/doe/` -> 301 redirect to `https://canvascontext.com/`
-- `/doe/:path*` -> preserve the suffix on `https://canvascontext.com/`
+- `/doe` and `/doe/` -> 301 redirect to the Doe component overview at
+  `https://github.com/clocksmith/fawn#doe-webgpu-runtime-and-wgsl-compiler`
+- `/doe/:path*` -> preserve legacy GPU-demo suffixes on `https://canvascontext.com/`
 - `/doppler` -> `doppler/index.html`
 - `/doppler/` -> `doppler/index.html`
 - `/doppler/*` -> hosted Doppler demo/runtime/catalog assets
@@ -324,9 +325,9 @@ hash. The PWA launches at `/doppler/`, and its worker covers that exact scope.
 D4DA's application and other world routes retain their existing ownership.
 The old Doe routes redirect to CanvasContext.
 
-## Fawn domain migration
+## Fawn GPU-demo hosting
 
-D4DA owns the standalone Fawn deployment at https://canvascontext.com/ through
+D4DA owns the standalone Fawn GPU demos at https://canvascontext.com/ through
 `firebase.fawn.json`, using site and project `canvascontext-9da05`. Doppler must
 not deploy to that site. `npm run build:fawn` packages the demo source allowlist
 from `../doe/browser/chromium/resources/` into ignored `.fawn-hosting/` and
@@ -337,7 +338,10 @@ or separate effect canvas remains. Standalone source pages stay in Doe for bench
 reproductions. The shared parcels preserve positions and material across effect
 changes; logo formation moves parcels rather than shrinking a textured sheet.
 No model assets are copied.
-`/release.json` identifies the D4DA and Doe source commits.
+`/release.json` identifies the D4DA and Fawn source commits. The source checkout
+may retain the local directory name `doe`; its canonical repository is
+`https://github.com/clocksmith/fawn`. These artwork pages are separate from the
+Fawn workspace service and do not establish Doe GPU ownership or qualification.
 
 Use `npm run preview:fawn` to deploy the isolated preview, then run
 `FAWN_HOSTING_ORIGIN=<preview-origin> node tests/fawn-hosting-smoke.mjs`.

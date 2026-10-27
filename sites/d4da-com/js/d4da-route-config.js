@@ -288,12 +288,18 @@
             }),
           ]),
         }),
-        node('infra-doe', 'Doe', {
-          tooltip: 'A Zig WebGPU runtime with native GPU backends.',
-          deck: 'Native WebGPU runtime and compiler; browser demos use the active browser backend.',
+        node('infra-doe', 'Fawn', {
+          tooltip: 'Durable browser workspaces, with Doe for GPU execution.',
+          deck: 'Fawn contains the browser workspace service and Doe’s independently usable WebGPU runtime and WGSL compiler.',
           destinations: Object.freeze([
-            destination('Runtime', 'Doe', 'https://canvascontext.com/', {
-              note: 'Native WebGPU runtime and compiler; browser demos use the active browser backend.',
+            destination('Project', 'Fawn', 'https://github.com/clocksmith/fawn', {
+              note: 'Canonical Fawn repository, including Doe.',
+            }),
+            destination('Runtime', 'Doe within Fawn', 'https://github.com/clocksmith/fawn#doe-webgpu-runtime-and-wgsl-compiler', {
+              note: 'Native WebGPU runtime and WGSL compiler, developed in C with a retained Zig implementation.',
+            }),
+            destination('Demo', 'GPU artwork', 'https://canvascontext.com/', {
+              note: 'Interactive artwork rendered by the active browser backend; separate from workspace and runtime qualification.',
             }),
           ]),
         }),

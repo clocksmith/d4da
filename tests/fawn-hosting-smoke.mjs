@@ -57,8 +57,8 @@ try {
   await context.close();
 
   const origin = process.env.FAWN_HOSTING_ORIGIN || localOrigin;
-  for (const [route, title] of [['/', 'Fawn'], ['/fawn-cycle.html', 'Fawn'], ['/fawn-start.html', 'Fawn'],
-    ['/fawn-magnetic-fluids.html', 'Fawn'], ['/fawn-prismatic-fluids.html', 'Fawn']]) {
+  for (const [route, title] of [['/', 'Fawn GPU demos'], ['/fawn-cycle.html', 'Fawn GPU demos'], ['/fawn-start.html', 'Fawn GPU demos'],
+    ['/fawn-magnetic-fluids.html', 'Fawn GPU demos'], ['/fawn-prismatic-fluids.html', 'Fawn GPU demos']]) {
     const context = await browser.newContext();
     const page = await context.newPage();
     const errors = [];
