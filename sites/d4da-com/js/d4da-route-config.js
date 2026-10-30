@@ -313,11 +313,11 @@
           ]),
         }),
         node('infra-reploid', 'Reploid', {
-          tooltip: 'Conversations and participating devices in one browser workspace.',
-          deck: 'A browser workspace for conversations and shared model execution.',
+          tooltip: 'Coordinates participating computers to contribute model capacity for shared inference.',
+          deck: 'Contribute model capacity from participating computers for shared inference; chat is a demonstration of that capacity.',
           destinations: Object.freeze([
             destination('Agent Runtime', 'Reploid', 'https://replo.id', {
-              note: 'Conversations, device participation, and local model execution.',
+              note: 'Participating computers contribute model capacity for shared inference.',
             }),
           ]),
         }),
@@ -417,6 +417,23 @@
     return Object.values(ROUTES).some((route) => route.path === normalized);
   }
 
+  // Projects can belong to several themes. These are navigation associations,
+  // not capability qualification or replacements for the project descriptions.
+  const PROJECT_THEMES = Object.freeze(Object.fromEntries([
+    ['depth', 'Design 4 Depth & Adaptability',
+      ['infra-doe', 'infra-doppler', 'infra-reploid', 'systems-simulatte']],
+    ['agents', 'Design 4 Decentralized Agents',
+      ['infra-reploid', 'infra-doppler']],
+    ['analysis', 'Data 4 Deeper Analysis',
+      ['systems-data', 'systems-gamma', 'research-csl', 'infra-samer']],
+    ['dependable', 'Design 4 Dependable AI',
+      ['systems-valera', 'infra-samer', 'research-gpu-bounds', 'research-csl']],
+    ['decisions', 'Design 4 Decisions & Action',
+      ['systems-simulatte', 'systems-data', 'systems-valera', 'research-m3t4']],
+  ].map(([id, phrase, nodeIds]) => [id, Object.freeze({
+    id, phrase, nodeIds: Object.freeze(nodeIds),
+  })])));
+
   const ATMOSPHERE_PALETTE_SIZE = 6;
   const RAINBOW_TILE_PALETTE = Object.freeze([
     rgb(1, 0.08, 0.22), rgb(1, 0.52, 0.08), rgb(1, 0.92, 0.16), rgb(0.45, 0.9, 0.14),
@@ -429,6 +446,7 @@
   const MOTION_ZERO = Object.freeze({ swell: 0, snake: 0, ripple: 0, quake: 0 });
   const NEUTRAL_ATMOSPHERE = Object.freeze({
       tagline: '',
+      themeId: null,
       tint: rgb(0.78, 0.82, 0.94),
       tintStrength: 0.12,
       palette: Object.freeze([rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94), rgb(0.78, 0.82, 0.94)]),
@@ -442,10 +460,10 @@
       motion: MOTION_ZERO,
   });
 
-  function atmospherePreset(name, tagline, tint, palette, relief, motion, tileColorBlend = 0) {
+  function atmospherePreset(name, themeId, tint, palette, relief, motion, tileColorBlend = 0) {
     return Object.freeze({
       ...NEUTRAL_ATMOSPHERE,
-      name, tagline, tint,
+      name, themeId, tagline: PROJECT_THEMES[themeId].phrase, tint,
       tintStrength: 0.18,
       palette: Object.freeze(palette),
       paletteStrength: 1,
@@ -459,35 +477,35 @@
 
   const ATMOSPHERES = Object.freeze([
     NEUTRAL_ATMOSPHERE,
-    atmospherePreset('Ravines', 'Design 4 Decentralized Agents', rgb(0.08, 1, 0.64), [
+    atmospherePreset('Ravines', 'agents', rgb(0.08, 1, 0.64), [
       rgb(0.02, 0.12, 0.22), rgb(0.02, 0.58, 0.45), rgb(0.08, 1, 0.62),
       rgb(0.84, 1, 0.12), rgb(0.76, 1, 0.88), rgb(0.02, 0.36, 0.5),
     ], { ravines: 1 }, { snake: 1, quake: 0.1 }),
-    atmospherePreset('Crystals', 'D4DA 4 D4DA Again', rgb(0.79, 0.72, 0.98), [
+    atmospherePreset('Crystals', 'depth', rgb(0.79, 0.72, 0.98), [
       rgb(0.09, 0.05, 0.18), rgb(0.25, 0.17, 0.40), rgb(0.52, 0.36, 0.80),
       rgb(0.62, 0.82, 0.96), rgb(0.85, 0.78, 0.98), rgb(0.95, 0.98, 1),
     ], { crystals: 1 }, {}),
-    atmospherePreset('Cool Road', 'Descent 4 Dimensional Arrivals', rgb(0.12, 0.6, 1), [
+    atmospherePreset('Cool Road', 'decisions', rgb(0.12, 0.6, 1), [
       rgb(0.08, 0.16, 0.58), rgb(0.08, 0.4, 1), rgb(0.06, 0.82, 0.96),
       rgb(0.05, 0.62, 0.53), rgb(0.25, 0.16, 0.72), rgb(0.48, 0.3, 0.9),
     ], { road: 1 }, { swell: 0.7 }),
-    atmospherePreset('Craters', 'Data 4 Direct Analysis', rgb(1, 0.2, 0.38), [
+    atmospherePreset('Craters', 'analysis', rgb(1, 0.2, 0.38), [
       rgb(0.06, 0.06, 0.12), rgb(0.36, 0.04, 0.2), rgb(1, 0.07, 0.3),
       rgb(1, 0.4, 0.1), rgb(1, 0.86, 0.68), rgb(0.4, 0.08, 0.52),
     ], { craters: 1 }, { ripple: 0.7 }),
-    atmospherePreset('Dunes', 'Define 4 Dependable Assurance', rgb(1, 0.85, 0.3), [
+    atmospherePreset('Dunes', 'dependable', rgb(1, 0.85, 0.3), [
       rgb(0.04, 0.11, 0.4), rgb(0.06, 0.35, 0.8), rgb(0.3, 0.79, 1),
       rgb(1, 0.96, 0.69), rgb(1, 0.67, 0.12), rgb(0.75, 0.28, 0.03),
     ], { dunes: 1 }, { swell: 0.6, snake: 0.18 }),
-    atmospherePreset('Saddles', 'Decode 4 Deep Alignment', rgb(0.15, 0.72, 1), [
+    atmospherePreset('Saddles', 'analysis', rgb(0.15, 0.72, 1), [
       rgb(0.04, 0.13, 0.5), rgb(0.08, 0.37, 1), rgb(0.14, 0.9, 1),
       rgb(0.96, 1, 0.94), rgb(1, 0.43, 0.38), rgb(0.95, 0.08, 0.25),
     ], { saddles: 1 }, { swell: 0.3, quake: 0.32 }),
-    atmospherePreset('Terraces', 'Deploy 4 Deterministic Architectures', rgb(0.88, 0.72, 0.49), [
+    atmospherePreset('Terraces', 'depth', rgb(0.88, 0.72, 0.49), [
       rgb(0.10, 0.13, 0.16), rgb(0.25, 0.32, 0.35), rgb(0.18, 0.50, 0.47),
       rgb(0.73, 0.39, 0.22), rgb(0.88, 0.72, 0.49), rgb(0.98, 0.94, 0.84),
     ], { terraces: 1 }, {}),
-    atmospherePreset('Rainbow', 'Descent 4 Dimensional Arrivals', rgb(0.78, 0.82, 0.94), [
+    atmospherePreset('Rainbow', 'decisions', rgb(0.78, 0.82, 0.94), [
       rgb(0.08, 0.16, 0.58), rgb(0.08, 0.4, 1), rgb(0.06, 0.82, 0.96),
       rgb(0.05, 0.62, 0.53), rgb(0.25, 0.16, 0.72), rgb(0.48, 0.3, 0.9),
     ], {}, {}, 1),
@@ -508,6 +526,7 @@
     worldNodeOrder: WORLD_NODE_ORDER,
     worldNodes: WORLD_NODES,
     atmospheres: ATMOSPHERES,
+    projectThemes: PROJECT_THEMES,
     rainbowTilePalette: RAINBOW_TILE_PALETTE,
     atmosphereTiming: Object.freeze({ settledMs: 3600, transitionMs: 1000,
       transitionMinMs: 1000, transitionMaxMs: 2500 }),

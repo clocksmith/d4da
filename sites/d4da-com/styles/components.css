@@ -1149,3 +1149,46 @@ body.is-hero-transition .arrival-detail {
 @media (max-width: 800px) {
   .render-stats { top: calc(76px + env(safe-area-inset-top)); }
 }
+
+/* Theme associations emphasize existing labels without changing link geometry. */
+.tree-leaf.is-theme-match .project-label {
+  color: var(--fg);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.tree-leaf.is-theme-match { border-color: var(--line-strong); }
+.tree-subtitle-phrase { flex: 1; min-width: 0; }
+.theme-toggle {
+  flex: 0 0 54px;
+  margin-left: 12px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--fg-dim);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: normal;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.theme-toggle:hover, .theme-toggle:focus-visible { color: var(--fg); }
+.theme-toggle:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+.theme-toggle:disabled { cursor: default; text-decoration: none; }
+.tree-subtitle.is-paused .tree-cursor { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .tree-cursor { display: none; }
+  .tree-leaf { transition: none; }
+}
+
+/* Keep the mobile subtitle readable; diagnostics remain in Advanced controls. */
+@media (max-width: 800px) {
+  .render-stats { display: none; }
+  body:has(.advanced-controls[open]) .render-stats {
+    display: flex;
+    top: auto;
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}

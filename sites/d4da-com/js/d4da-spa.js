@@ -27,6 +27,7 @@
     worldRouteId: config.getRouteIdFromPath(global.location.pathname) === 'about'
       ? 'home' : config.getRouteIdFromPath(global.location.pathname),
     activeNodeId: null,
+    activeThemeId: null,
     landedBasinId: null,
     heroTransitionTimer: null,
     lastHeroTransitionMs: 0,
@@ -367,6 +368,14 @@
     }
   }
 
+  function syncProjectTheme() {
+    const theme = config.projectThemes[state.activeThemeId];
+    doc.querySelectorAll('.tree-leaf[data-node-id]').forEach(leaf => {
+      leaf.classList.toggle('is-theme-match', Boolean(theme?.nodeIds.includes(leaf.dataset.nodeId)));
+    });
+    if (shell.tree) shell.tree.dataset.theme = state.activeThemeId || 'neutral';
+  }
+
   function renderTree(route) {
     clearChildren(shell.tree);
 
@@ -427,8 +436,17 @@
           leaf.dataset.tooltip = routeNode.tooltip || routeNode.deck;
           const label = doc.createElement('span');
           label.className = 'project-label';
+          label.id = 'project-label-' + routeNode.id;
+          leaf.setAttribute('aria-labelledby', label.id);
           label.textContent = routeNode.label;
           leaf.appendChild(label);
+          const descriptionId = 'project-description-' + routeNode.id;
+          const accessibleDescription = doc.createElement('span');
+          accessibleDescription.id = descriptionId;
+          accessibleDescription.className = 'sr-only';
+          accessibleDescription.textContent = routeNode.tooltip || routeNode.deck;
+          leaf.appendChild(accessibleDescription);
+          leaf.setAttribute('aria-describedby', descriptionId);
           leaf.addEventListener('click', function(event) {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
@@ -472,6 +490,7 @@
     }
 
     shell.tree.appendChild(branches);
+    syncProjectTheme();
   }
 
   function applyTheme(route) {
@@ -689,7 +708,6 @@
     function hide() {
       global.clearTimeout(showTimer);
       global.clearTimeout(hideTimer);
-      trigger?.removeAttribute('aria-describedby');
       trigger = null;
       tooltip.removeAttribute('data-open');
     }
@@ -700,7 +718,6 @@
       const reveal = () => {
         if (trigger !== element || !element.isConnected) return;
         tooltip.textContent = element.dataset.tooltip;
-        element.setAttribute('aria-describedby', tooltip.id);
         const box = element.getBoundingClientRect();
         const tip = tooltip.getBoundingClientRect();
         const left = Math.max(12, Math.min(global.innerWidth - tip.width - 12,
@@ -772,104 +789,149 @@
   }
 
   function installTypewriter() {
-    var atmos = config.atmospheres;
+    const atmos = config.atmospheres;
     if (!atmos || atmos.length < 2) return;
 
     typewriterEl = doc.createElement('div');
     typewriterEl.className = 'tree-subtitle';
-
-    var textSpan = doc.createElement('span');
+    const phrase = doc.createElement('span');
+    phrase.className = 'tree-subtitle-phrase';
+    const textSpan = doc.createElement('span');
     textSpan.className = 'tree-subtitle-text';
-    typewriterEl.appendChild(textSpan);
-
-    var cursor = doc.createElement('span');
+    phrase.appendChild(textSpan);
+    const cursor = doc.createElement('span');
     cursor.className = 'tree-cursor';
     cursor.textContent = '|';
-    typewriterEl.appendChild(cursor);
+    cursor.setAttribute('aria-hidden', 'true');
+    phrase.appendChild(cursor);
+    typewriterEl.appendChild(phrase);
 
-    var textFrame = null;
-    var plainText = '';
-    var SETTLED_MS = config.atmosphereTiming.settledMs;
+    const toggle = doc.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'theme-toggle';
+    typewriterEl.appendChild(toggle);
 
-    // Neutral is already displayed. Visit each preset in its declared order.
-    var atmosphereIndex = 0;
+    let textFrame = null, cycleTimer = null;
+    let plainText = '', atmosphereIndex = 0;
+    let userPaused = false, pointerPaused = false;
+    const SETTLED_MS = config.atmosphereTiming.settledMs;
 
-    // Find D_4_D_A initial positions: first char of each word
-    function getAccentIndices(text) {
-      var indices = {};
-      var words = text.split(' ');
-      var pos = 0;
-      for (var w = 0; w < words.length; w++) {
-        if (words[w].length > 0) {
-          indices[pos] = true;
-        }
-        pos += words[w].length + 1;
+    function renderStyledText(text, len = text.length) {
+      const fragment = doc.createDocumentFragment();
+      for (let i = 0; i < Math.min(len, text.length); i++) {
+        if (i === 0 || text[i - 1] === ' ') {
+          const initial = doc.createElement('b');
+          initial.textContent = text[i];
+          fragment.appendChild(initial);
+        } else fragment.appendChild(doc.createTextNode(text[i]));
       }
-      return indices;
+      textSpan.replaceChildren(fragment);
     }
 
-    function renderStyledText(text, len) {
-      var accents = getAccentIndices(text);
-      var frag = doc.createDocumentFragment();
-      for (var i = 0; i < len; i++) {
-        if (accents[i]) {
-          var b = doc.createElement('b');
-          b.textContent = text[i];
-          frag.appendChild(b);
-        } else {
-          frag.appendChild(doc.createTextNode(text[i]));
-        }
-      }
-      textSpan.textContent = '';
-      textSpan.appendChild(frag);
+    function finishText() {
+      if (textFrame !== null) global.cancelAnimationFrame(textFrame);
+      textFrame = null;
+      renderStyledText(plainText);
     }
 
     function transitionText(nextText, durationMs) {
-      if (textFrame !== null) global.cancelAnimationFrame(textFrame);
-      var previousText = plainText;
-      var totalChars = previousText.length + nextText.length || 1;
-      var startedAt = performance.now();
+      finishText();
+      const previousText = plainText;
+      const totalChars = previousText.length + nextText.length || 1;
+      const startedAt = performance.now();
       plainText = nextText;
       function drawText(now) {
-        var progress = Math.min(1, Math.max(0, (now - startedAt) / durationMs));
-        var completedChars = Math.floor(progress * totalChars);
+        const progress = Math.min(1, Math.max(0, (now - startedAt) / durationMs));
+        const completedChars = Math.floor(progress * totalChars);
         if (completedChars < previousText.length) {
           renderStyledText(previousText, previousText.length - completedChars);
-        } else {
-          renderStyledText(nextText, completedChars - previousText.length);
-        }
-        if (progress < 1) {
-          textFrame = global.requestAnimationFrame(drawText);
-        } else {
-          textFrame = null;
-        }
+        } else renderStyledText(nextText, completedChars - previousText.length);
+        textFrame = progress < 1 ? global.requestAnimationFrame(drawText) : null;
       }
       textFrame = global.requestAnimationFrame(drawText);
     }
 
-    function nextIndex() {
-      atmosphereIndex = (atmosphereIndex + 1) % atmos.length;
-      return atmosphereIndex;
+    function shouldPause() {
+      return userPaused || pointerPaused || reducedRouteMotion.matches || doc.hidden ||
+        state.currentRouteId === 'about' ||
+        Boolean(doc.activeElement?.closest('.tree-leaf[data-node-id]'));
+    }
+
+    function updateControl() {
+      toggle.disabled = reducedRouteMotion.matches;
+      toggle.textContent = reducedRouteMotion.matches ? 'Still' : userPaused ? 'Resume' : 'Pause';
+      toggle.setAttribute('aria-label', reducedRouteMotion.matches ?
+        'Theme rotation off for reduced motion' : userPaused ? 'Resume theme rotation' : 'Pause theme rotation');
+      toggle.setAttribute('aria-pressed', String(userPaused || reducedRouteMotion.matches));
+      typewriterEl.classList.toggle('is-paused', shouldPause());
+    }
+
+    function schedule(delay = SETTLED_MS) {
+      global.clearTimeout(cycleTimer);
+      cycleTimer = null;
+      updateControl();
+      if (!shouldPause()) cycleTimer = global.setTimeout(cycle, delay);
     }
 
     function cycle() {
-      if (state.currentRouteId === 'about' || global.SimulatteWorldRuntime?.isWormholeActive?.()) {
-        global.setTimeout(cycle, SETTLED_MS);
-        return;
-      }
-      var idx = nextIndex();
-      var timing = config.atmosphereTiming;
-      var durationMs = timing.transitionMinMs + Math.random() *
+      if (shouldPause()) return schedule();
+      if (global.SimulatteWorldRuntime?.isWormholeActive?.()) return schedule();
+      atmosphereIndex = (atmosphereIndex + 1) % atmos.length;
+      const next = atmos[atmosphereIndex];
+      const timing = config.atmosphereTiming;
+      const durationMs = timing.transitionMinMs + Math.random() *
         (timing.transitionMaxMs - timing.transitionMinMs);
-      if (global.SimulatteWorldRuntime && global.SimulatteWorldRuntime.setAtmosphere) {
-        global.SimulatteWorldRuntime.setAtmosphere(idx, durationMs);
-      }
-      transitionText(atmos[idx].tagline, durationMs);
-      // Every random-duration transition is followed by the same settled period.
-      global.setTimeout(cycle, durationMs + SETTLED_MS);
+      global.SimulatteWorldRuntime?.setAtmosphere(atmosphereIndex, durationMs);
+      state.activeThemeId = next.themeId;
+      syncProjectTheme();
+      transitionText(next.tagline, durationMs);
+      schedule(durationMs + SETTLED_MS);
     }
 
-    global.setTimeout(cycle, SETTLED_MS);
+    function interactionChanged() {
+      if (shouldPause()) finishText();
+      schedule();
+    }
+
+    toggle.addEventListener('click', () => {
+      userPaused = !userPaused;
+      interactionChanged();
+    });
+    doc.addEventListener('pointerover', event => {
+      if (event.pointerType === 'touch') return;
+      if (event.target instanceof Element && event.target.closest('.tree-leaf[data-node-id]')) {
+        pointerPaused = true;
+        interactionChanged();
+      }
+    });
+    doc.addEventListener('pointerout', event => {
+      if (!pointerPaused || !(event.target instanceof Element) ||
+          !event.target.closest('.tree-leaf[data-node-id]')) return;
+      pointerPaused = event.relatedTarget instanceof Element &&
+        Boolean(event.relatedTarget.closest('.tree-leaf[data-node-id]'));
+      interactionChanged();
+    });
+    doc.addEventListener('focusin', interactionChanged);
+    doc.addEventListener('focusout', () => global.queueMicrotask(interactionChanged));
+    doc.addEventListener('visibilitychange', interactionChanged);
+    global.addEventListener('d4da:routechange', () => {
+      pointerPaused = false;
+      interactionChanged();
+    });
+    reducedRouteMotion.addEventListener('change', motionChanged);
+
+    function motionChanged() {
+      if (reducedRouteMotion.matches) {
+        // A complete, useful phrase and matching links; no automatic rotation.
+        atmosphereIndex = atmos.findIndex(preset => preset.themeId === 'depth');
+        state.activeThemeId = atmos[atmosphereIndex].themeId;
+        plainText = atmos[atmosphereIndex].tagline;
+        finishText();
+        syncProjectTheme();
+      }
+      interactionChanged();
+    }
+    motionChanged();
   }
 
   // Watch the arrival-detail card for visibility transitions; if a FLIP
