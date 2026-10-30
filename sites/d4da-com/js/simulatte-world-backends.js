@@ -307,6 +307,13 @@ class ThreeSceneRenderer {
     this.marble = createSpriteMaterial(this.viewport);
     this.marbleMesh = new THREE.Mesh(spriteGeometry, this.own(this.marble.material));
     this.scene.add(this.marbleMesh);
+    this.workerMarbles = Array.from({ length: 4 }, () => {
+      const sprite = createSpriteMaterial(this.viewport);
+      const object = new THREE.Mesh(spriteGeometry, this.own(sprite.material));
+      object.visible = false;
+      this.scene.add(object);
+      return { ...sprite, object };
+    });
     this.scene.children.forEach((object, index) => {
       object.frustumCulled = false;
       object.renderOrder = index;
@@ -393,6 +400,12 @@ class ThreeSceneRenderer {
       this.updateSprite(this.marble.uniforms, sprite.centerX, sprite.centerY,
         sprite.radius, sprite.radius, sprite.depth, sprite);
     }
+    this.workerMarbles.forEach((worker, index) => {
+      const sprite = frame.workerMarbles?.[index];
+      worker.object.visible = Boolean(sprite);
+      if (sprite) this.updateSprite(worker.uniforms, sprite.centerX, sprite.centerY,
+        sprite.radius, sprite.radius, sprite.depth, sprite);
+    });
     this.renderer.setClearColor(this.clearColor.fromArray(frame.clearColor), 1);
     this.renderer.render(this.scene, this.camera);
   }

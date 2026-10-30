@@ -2135,8 +2135,8 @@ function updateProjectScene(dt) {
   }
   if (sceneStartRevision === controller.revision) return;
   sceneStartRevision = controller.revision;
-  if (controller.scene.themeId !== "depth") return;
-  const point = reducedMotion.matches ? controller.goal() : controller.scene.variant.start;
+  if (!["depth", "agents"].includes(controller.scene.themeId)) return;
+  const point = reducedMotion.matches || controller.scene.themeId === "agents" ? controller.goal() : controller.scene.variant.start;
   state.x = point.x; state.z = point.z; state.vx = 0; state.vz = 0;
   state.resetDrop = null; state.transitionLaunch = null; state.marbleTrail = [];
   setMotionMode("descent");

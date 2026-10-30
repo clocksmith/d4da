@@ -750,11 +750,27 @@ function drawWormholeLight() {
   ctx.restore();
 }
 
+function buildWorkerMarbles() {
+  if (state.wormhole) return [];
+  return (window.D4DAScenes?.workers() || []).map(point => {
+    const h = fieldHeightStatic(point.x, point.z);
+    const terms = projectMarbleScreenTerms(point.x, point.z, h, state.rotation, state.pitch,
+      worldProjection.cameraScale, worldProjection.ySlopeScale, null);
+    const visual = { screenX: width() * 0.5 + worldProjection.xOffset + terms.xTerm,
+      screenY: height() * worldProjection.yOffset + terms.yTerm,
+      radiusDevice: terms.radius * 0.72, radius: terms.radius / dpr * 0.72,
+      depth: terms.depth, worldCenter: terms.worldCenter,
+      slope: energyGradient(point.x, point.z), opacity: 1, shadowOpacity: 0 };
+    return buildMarbleFrameState(visual);
+  });
+}
+
 function render(nowMs) {
   if (!sceneRenderer) return;
   const marbleVisual = getMarbleOverlayState();
   const frame = updateMeshFrame(nowMs);
   frame.marble = buildMarbleFrameState(marbleVisual);
+  frame.workerMarbles = buildWorkerMarbles();
   sceneRenderer.draw(frame);
 
   ctx.clearRect(0, 0, width(), height());
