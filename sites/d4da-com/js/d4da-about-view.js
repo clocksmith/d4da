@@ -20,8 +20,12 @@ export function mountAboutView() {
       </nav>
     </header>
     <section class="about-intro" aria-labelledby="about-title">
-      <h1 id="about-title" tabindex="-1">AI infrastructure and design</h1>
+      <h1 id="about-title" tabindex="-1">Design for extensibility. Qualify for depth.</h1>
       <p>Our combined experience spans engineering leadership at Google, product engineering at Codecademy, startups, film, and marketing.</p>
+      <blockquote class="about-quote">
+        <p>“The price of reliability is the pursuit of the utmost simplicity.”</p>
+        <footer>— C. A. R. Hoare, <cite><a href="https://noncombatant.org/hoare-emperors-old-clothes-turing-award/hoare-emperors-old-clothes.pdf" target="_blank" rel="noopener noreferrer">The Emperor’s Old Clothes</a></cite> (1981)</footer>
+      </blockquote>
     </section>
     <section class="about-team" aria-label="Founders">
       <div class="about-people">

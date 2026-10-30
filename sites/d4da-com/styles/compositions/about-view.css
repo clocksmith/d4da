@@ -26,6 +26,20 @@ body.is-about .shell,
 
 .about-view .about-intro { padding: 28px 0 32px; }
 .about-view .about-intro p { max-width: 60ch; }
+.about-view .about-quote {
+  margin: 24px 0 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--line-strong);
+}
+.about-view .about-quote footer {
+  margin-top: 8px;
+  color: var(--fg-dim);
+  font: 12px/1.6 var(--font-ui);
+}
+.about-view .about-quote a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .about-view .about-team { border: 0; padding: 0; }
 .about-view .about-people { grid-template-columns: 1fr; gap: 36px; }
 .about-view .about-person { gap: 22px; }
