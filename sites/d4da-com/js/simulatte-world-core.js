@@ -1481,7 +1481,7 @@ function sampleAtmosphereRelief(x, z, relief) {
 function energyField(
   x,
   z,
-  { modeAware = false, includePeaks = false, baseHeight = NaN, centralMultiplier = NaN, atmosphere = null } = {}
+  { modeAware = false, includePeaks = false, baseHeight = NaN, centralMultiplier = NaN, atmosphere = null, sceneAware = true } = {}
 ) {
   const routeVisual = getRouteVisual();
   const routeMesh = routeVisual.mesh;
@@ -1536,7 +1536,7 @@ function energyField(
     h = lerp(h, navigationDropTerrainDelta(x, z, drop), navigationDropBuildT(drop));
   }
   const ripple = sampleClickRipples(x, z);
-  return window.D4DAScenes?.terrainHeight(x, z, h + ripple, ripple) ?? h + ripple;
+  return sceneAware ? window.D4DAScenes?.terrainHeight(x, z, h + ripple, ripple) ?? h + ripple : h + ripple;
 }
 
 
@@ -2135,7 +2135,7 @@ function updateProjectScene(dt) {
   }
   if (sceneStartRevision === controller.revision) return;
   sceneStartRevision = controller.revision;
-  if (!["depth", "agents"].includes(controller.scene.themeId)) return;
+  if (!["depth", "agents", "dependable", "decisions"].includes(controller.scene.themeId)) return;
   const point = reducedMotion.matches || controller.scene.themeId === "agents" ? controller.goal() : controller.scene.variant.start;
   state.x = point.x; state.z = point.z; state.vx = 0; state.vz = 0;
   state.resetDrop = null; state.transitionLaunch = null; state.marbleTrail = [];

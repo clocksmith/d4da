@@ -988,10 +988,12 @@
         String(global.crypto.getRandomValues(new Uint32Array(1))[0]);
       sceneController = createSceneController(seed, Object.keys(config.projectThemes));
       global.D4DAScenes = sceneController;
-      sceneController.begin('depth', reducedRouteMotion.matches);
-      atmosphereIndex = atmos.findIndex(preset => preset.themeId === 'depth');
-      state.activeThemeId = 'depth';
-      plainText = config.projectThemes.depth.phrase;
+      const requestedTheme = new URL(global.location.href).searchParams.get('scene');
+      const initialTheme = config.projectThemes[requestedTheme] ? requestedTheme : 'depth';
+      sceneController.begin(initialTheme, reducedRouteMotion.matches);
+      atmosphereIndex = atmos.findIndex(preset => preset.themeId === initialTheme);
+      state.activeThemeId = initialTheme;
+      plainText = config.projectThemes[initialTheme].phrase;
       finishText();
       syncProjectTheme();
       schedule(sceneController.scene.duration * 1000);

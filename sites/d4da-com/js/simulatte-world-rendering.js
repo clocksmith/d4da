@@ -765,6 +765,52 @@ function buildWorkerMarbles() {
   });
 }
 
+function drawProjectScene() {
+  const controller = window.D4DAScenes;
+  if (!controller || state.wormhole) return;
+  const project = point => toScreen(point.x, point.z, fieldHeightStatic(point.x, point.z) + 0.04);
+  const stroke = (points, dashed = false) => {
+    ctx.setLineDash(dashed ? [5, 6] : []);
+    ctx.beginPath();
+    points.forEach((point, index) => { const p = project(point); if (index) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); });
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  ctx.save();
+  ctx.strokeStyle = 'rgba(230,240,255,0.8)'; ctx.fillStyle = 'rgba(240,248,255,0.95)'; ctx.lineWidth = 1.5;
+  const workers = controller.workers();
+  if (workers.length) workers.forEach(worker => stroke([worker, controller.goal()], true));
+  if (controller.scene.themeId === 'analysis') {
+    const points = [[-2,-1],[0,-2],[2,-1],[-1,1],[1,1],[0,2.5]].map(([x,z]) => {
+      const h = energyField(x,z,{modeAware:true,includePeaks:hasActivePeaks(),sceneAware:false}) - 0.5;
+      return { x,z,h, visible:fieldHeightStatic(x,z)<h-0.02, screen:toScreen(x,z,h) };
+    });
+    [[0,1],[1,2],[0,3],[1,4],[2,4],[3,4],[3,5],[4,5]].forEach(([a,b]) => {
+      if (!points[a].visible || !points[b].visible) return;
+      ctx.beginPath();ctx.moveTo(points[a].screen.x,points[a].screen.y);ctx.lineTo(points[b].screen.x,points[b].screen.y);ctx.stroke();
+    });
+    points.filter(p=>p.visible).forEach(p=>{ctx.beginPath();ctx.arc(p.screen.x,p.screen.y,5,0,Math.PI*2);ctx.fill();});
+  }
+  controller.routes().forEach(points => {
+    const samples=[];
+    for(let segment=1;segment<points.length;segment++) for(let i=0;i<=16;i++){
+      const a=points[segment-1],b=points[segment],t=i/16;
+      samples.push({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});
+    }
+    const heights=samples.map(p=>fieldHeightStatic(p.x,p.z));
+    const target=controller.goal(),last=points.at(-1);
+    const accepted=Math.hypot(last.x-target.x,last.z-target.z)<0.3 && heights.every((h,i)=>!i||h<=heights[i-1]+0.002);
+    const checked=controller.scene.elapsed>=8;
+    ctx.globalAlpha=checked&&!accepted?0.5:1;
+    ctx.lineWidth=checked&&accepted?3:1.5;
+    stroke(samples,!checked||!accepted);
+    if(checked){const p=project(points[1]);ctx.font='18px sans-serif';ctx.fillText(accepted?'✓':'×',p.x+7,p.y-7);}
+  });
+  const channel=controller.channel();
+  if(channel.length){ctx.globalAlpha=0.7;ctx.lineWidth=2;stroke(channel,controller.scene.elapsed<8);const goal=project(controller.goal());ctx.beginPath();ctx.arc(goal.x,goal.y,9,0,Math.PI*2);ctx.stroke();}
+  ctx.restore();
+}
+
 function render(nowMs) {
   if (!sceneRenderer) return;
   const marbleVisual = getMarbleOverlayState();
@@ -775,6 +821,7 @@ function render(nowMs) {
 
   ctx.clearRect(0, 0, width(), height());
   if (!state.wormhole) drawMarbleTrail();
+  drawProjectScene();
   drawWormholeLight();
   if (sceneRendererCapability === 'fallback' && marbleVisual) {
     drawMarbleShadowOverlay(marbleVisual);

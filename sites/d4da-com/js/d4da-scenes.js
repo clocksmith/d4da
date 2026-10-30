@@ -21,15 +21,27 @@ export function createSceneController(seed, themeIds) {
   }
   function begin(themeId, reduced = false) {
     // Consume the initial depth scene from the first shuffled bag as well.
-    if (revision === 0 && themeId === 'depth') { nextThemeId(); bag = ['neutral', ...themeIds].filter(id => id !== 'depth'); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } previous = 'depth'; }
+    if (revision === 0 && themeId) { nextThemeId(); bag = ['neutral', ...themeIds].filter(id => id !== themeId); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } previous = themeId; }
     const angle = random() * Math.PI * 2;
     scene.themeId = themeId;
-    scene.duration = themeId === 'depth' ? 19 : themeId === 'agents' ? 16 : themeId ? 8 : 3.6;
+    scene.duration = ['depth', 'decisions'].includes(themeId) ? 19 : themeId ? 16 : 3.6;
     scene.elapsed = reduced ? scene.duration : 0;
     scene.variant = { start: { x: Math.cos(angle) * 3.2, z: Math.sin(angle) * 3.2 },
       goal: { x: (random() - 0.5) * 0.8, z: (random() - 0.5) * 0.8 },
       shift: { x: (random() - 0.5) * 1.2, z: (random() - 0.5) * 1.2 },
       phase: random() * Math.PI * 2, noise: 0.015 + random() * 0.01 };
+    if (themeId === 'dependable') {
+      scene.variant.start = { x: -2.4, z: -2.4 };
+      scene.variant.goal = { x: 1.1 + random() * 0.3, z: 1.1 + random() * 0.3 };
+      scene.variant.shift = { x: 0, z: 0 };
+    }
+    if (themeId === 'decisions') {
+      scene.variant.goalU = 2.4 + random() * 0.4;
+      const point = u => { const v = 0.6 * Math.sin(u * 0.7 + scene.variant.phase); return { x: (u + v) / Math.SQRT2, z: (u - v) / Math.SQRT2 }; };
+      scene.variant.start = point(-3.5);
+      scene.variant.goal = point(scene.variant.goalU);
+      scene.variant.shift = { x: 0, z: 0 };
+    }
     scene.endsPass = bag.length === 0;
     scene.passDone = reduced || !scene.endsPass;
     revision++;
@@ -39,12 +51,22 @@ export function createSceneController(seed, themeIds) {
     return v ? { x: v.goal.x + v.shift.x * morph, z: v.goal.z + v.shift.z * morph } : { x: 0, z: 0 };
   }
   function terrainHeight(x, z, base, ripple) {
-    if (!['depth', 'agents'].includes(scene.themeId) || !scene.variant) return base;
+    if (!scene.themeId || !scene.variant) return base;
+    if (scene.themeId === 'analysis') {
+      const reveal = smooth((scene.elapsed - 2) / 6);
+      return base - 1.8 * reveal * Math.exp(-(x * x + z * z) / 18);
+    }
     const target = goal(), v = scene.variant;
     const dx = x - target.x, dz = z - target.z;
-    const bowl = 0.16 * (dx * dx + dz * dz) - 0.8 +
+    let bowl = (scene.themeId === "dependable" ? 0.1 : 0.16) * (dx * dx + dz * dz) - 0.8 +
       v.noise * Math.sin(x * 0.6 + v.phase) * Math.cos(z * 0.6 - v.phase);
-    const influence = smooth((10 - Math.hypot(x, z)) / 3) * smooth(scene.elapsed / 2);
+    if (scene.themeId === 'decisions') {
+      const u = (x + z) / Math.SQRT2, v = (x - z) / Math.SQRT2;
+      const center = 0.6 * Math.sin(u * 0.7 + scene.variant.phase);
+      bowl = 0.24 * (v - center) ** 2 + 0.035 * (u - scene.variant.goalU) ** 2 - 0.8;
+    }
+    const blend = scene.themeId === 'decisions' ? smooth((scene.elapsed - 2) / 6) : smooth(scene.elapsed / 2);
+    const influence = smooth((10 - Math.hypot(x, z)) / 3) * blend;
     return base + (Math.max(-1.8, Math.min(2, bowl)) - (base - ripple)) * influence;
   }
   const stageCopy = {
@@ -69,6 +91,43 @@ export function createSceneController(seed, themeIds) {
       return { x: target.x + Math.cos(angle) * radius, z: target.z + Math.sin(angle) * radius };
     });
   }
+  const stagedCopy = {
+    analysis: {
+      beginning: 'A hidden evidence graph sits beneath the mesh; the highlighted projects investigate relationships.',
+      action: 'The mesh lowers to reveal connected evidence, making previously concealed relationships available for comparison.',
+      result: 'Data, Gamma, Model study, and SAME-R compare the structure that the lowered mesh reveals.',
+      hold: 'The exposed relationships remain visible; evidence can be inspected without depending on the animation.',
+    },
+    dependable: {
+      beginning: 'Three routes propose different ways forward; Valera, SAME-R, GPU proofs, and Model study inspect them.',
+      action: 'Each route is checked for downhill progress and arrival; rejected candidates stay visibly marked.',
+      result: 'A route earns a check through downhill progress and arrival; failed alternatives retain visible marks.',
+      hold: 'The route checks remain visible, so accepted and rejected candidates can be compared directly.',
+    },
+    decisions: {
+      beginning: 'A marble starts above its goal; Simulatte, Data, Valera, and m3t4.ai connect evidence with action.',
+      action: 'The mesh carves a channel, letting the marble descend through an explicit decision path.',
+      result: 'The marble follows the carved channel toward its goal, connecting evidence to a visible outcome.',
+      hold: 'The channel and outcome remain visible, so the route can be inspected before continuing.',
+    },
+  };
+  function routes() {
+    if (scene.themeId !== 'dependable') return [];
+    const start = scene.variant.start, target = goal();
+    return [
+      [start, { x: (start.x + target.x) / 2, z: (start.z + target.z) / 2 }, target],
+      [start, { x: start.x * 1.7, z: start.z * 1.7 }, target],
+      [start, { x: 0, z: -1.5 }, { x: 0.1, z: -1 }],
+    ];
+  }
+  function channel() {
+    if (scene.themeId !== 'decisions') return [];
+    return Array.from({ length: 40 }, (_, i) => {
+      const u = -3.5 + (scene.variant.goalU + 3.5) * i / 39;
+      const v = 0.6 * Math.sin(u * 0.7 + scene.variant.phase);
+      return { x: (u + v) / Math.SQRT2, z: (u - v) / Math.SQRT2 };
+    });
+  }
   const landscapeCopy = {
     agents: 'Participating computers contribute inference capacity; Reploid coordinates it, while Doppler executes models.',
     analysis: 'Data, Gamma, Model study, and SAME-R compare evidence across different questions and models.',
@@ -76,12 +135,12 @@ export function createSceneController(seed, themeIds) {
     decisions: 'Simulatte, Data, Valera, and m3t4.ai turn scenarios and evidence into interactive decisions.',
     neutral: 'We build software on shared foundations, then judge each project by demonstrated behavior.',
   };
-  return { scene, nextThemeId, begin, goal, terrainHeight, workers, sceneRandom: random,
-    explanation(passing = false) { return passing ? stageCopy.pass : scene.themeId === 'depth' ? stageCopy[this.phase] : scene.themeId === 'agents' ? coordinatedCopy[this.phase] : landscapeCopy[scene.themeId || 'neutral']; },
+  return { scene, nextThemeId, begin, goal, terrainHeight, workers, routes, channel, sceneRandom: random,
+    explanation(passing = false) { return passing ? stageCopy.pass : scene.themeId === 'depth' ? stageCopy[this.phase] : scene.themeId === 'agents' ? coordinatedCopy[this.phase] : stagedCopy[scene.themeId]?.[this.phase] || landscapeCopy[scene.themeId || 'neutral']; },
     update(dt, blocked = false) { if (!scene.paused && !blocked) scene.elapsed = Math.min(scene.duration, scene.elapsed + dt); },
     get revision() { return revision; },
     get complete() { return scene.elapsed >= scene.duration; },
-    get fieldKey() { return ['depth', 'agents'].includes(scene.themeId) ? revision + ':' + scene.elapsed.toFixed(3) : revision; },
-    get phase() { return scene.themeId === 'agents' ? scene.elapsed < 2 ? 'beginning' : scene.elapsed < 9 ? 'action' : scene.elapsed < 12 ? 'result' : 'hold' : scene.themeId !== 'depth' ? 'landscape' : scene.elapsed < 2 ? 'beginning' : scene.elapsed < 8 ? 'adapt' : scene.elapsed < 15 ? 'result' : 'hold'; },
+    get fieldKey() { return scene.themeId ? revision + ':' + scene.elapsed.toFixed(3) : revision; },
+    get phase() { return !scene.themeId ? 'landscape' : scene.themeId === 'depth' ? scene.elapsed < 2 ? 'beginning' : scene.elapsed < 8 ? 'adapt' : scene.elapsed < 15 ? 'result' : 'hold' : scene.elapsed < 2 ? 'beginning' : scene.elapsed < scene.duration - 7 ? 'action' : scene.elapsed < scene.duration - 4 ? 'result' : 'hold'; },
   };
 }
