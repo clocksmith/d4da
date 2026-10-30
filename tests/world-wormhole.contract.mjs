@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../sites/d4da-com/js/simulatte-world-core.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../sites/d4da-com/js/simulatte-world-runtime.js', import.meta.url), 'utf8');
 function scene(reduced = false) {
   const context = vm.createContext({
     state: { x: 0, z: 0, vx: 0, vz: 0, phase: 'field', rotation: 0.6, pitch: 0.04, cameraRoll: 0, wormhole: null },

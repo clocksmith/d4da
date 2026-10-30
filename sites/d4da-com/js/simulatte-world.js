@@ -1,71 +1,52 @@
 (() => {
-  const CAPABILITIES_SRC = '/js/d4da-canvas-capabilities.js';
-  const CORE_SRC = '/js/simulatte-world-core.js?v=world-reset-20261011';
-  const BACKEND_SRC = '/js/simulatte-world-backends.js?v=glass-modes-20261011';
-  const RENDER_SRC = '/js/simulatte-world-rendering.js?v=glass-stats-20261011';
-
-  function scriptAlreadyPresent(src) {
-    const needle = src.replace('./', '/');
-    return Array.from(document.scripts).some((script) => {
-      const current = script.getAttribute('src') || '';
-      return current === src || current.endsWith(needle);
-    });
-  }
-
+  if (window.SimulatteWorld?.ensureLoaded) return;
+  const scripts = new Map();
   function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      if (scriptAlreadyPresent(src)) {
-        resolve();
-        return;
-      }
-
+    if (!scripts.has(src)) scripts.set(src, new Promise((resolve, reject) => {
       const script = document.createElement('script');
       script.src = src;
       script.async = false;
-      script.defer = true;
-      script.dataset.simulatteSrc = src;
-      script.onload = () => resolve();
-      script.onerror = () => reject(new Error(`Failed loading ${src}`));
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Failed loading required asset: ' + src));
       document.head.appendChild(script);
-    });
+    }));
+    return scripts.get(src);
   }
-
-  async function ensureRuntime() {
-    if (window.SimulatteWorldRuntime && typeof window.SimulatteWorldRuntime.start === 'function') {
+  async function ensureStyles() {
+    const links = [...document.querySelectorAll('link[rel="stylesheet"]')];
+    await Promise.all(links.map(link => {
+      if (link.sheet) return;
+      return new Promise((resolve, reject) => {
+        const retry = link.cloneNode(false);
+        retry.onload = resolve;
+        retry.onerror = () => reject(new Error('Failed loading required stylesheet: ' + link.href));
+        link.replaceWith(retry);
+      });
+    }));
+  }
+  let loading, starting;
+  function ensureLoaded() {
+    return loading ||= (async () => {
+      await ensureStyles();
+      if (!window.D4DARouteConfig) await loadScript('/js/d4da-route-config.js');
+      if (!window.D4DARouteConfig?.atmosphereTiming) throw new Error('Incomplete D4DA route configuration.');
+      await loadScript('/js/d4da-card-shimmer.js');
+      if (!window.D4DARouteShell) await loadScript('/js/d4da-spa.js');
+      if (!window.D4DACanvasCapabilities) await loadScript('/js/d4da-canvas-capabilities.js');
+      await import('/js/simulatte-world-backends.js');
+      await loadScript('/js/simulatte-world-runtime.js');
+      if (!window.SimulatteWorldRuntime?.start) throw new Error('World runtime did not initialize.');
       return window.SimulatteWorldRuntime;
-    }
-
-    await loadScript(CAPABILITIES_SRC);
-    await loadScript(CORE_SRC);
-    await import(BACKEND_SRC);
-    await loadScript(RENDER_SRC);
-
-    if (!window.SimulatteWorldRuntime || typeof window.SimulatteWorldRuntime.start !== 'function') {
-      throw new Error('SimulatteWorldRuntime not available after loading scripts');
-    }
-    return window.SimulatteWorldRuntime;
+    })();
   }
-
-  const api = window.SimulatteWorld && typeof window.SimulatteWorld === 'object'
-    ? window.SimulatteWorld
-    : {};
-
-  api.ensureLoaded = ensureRuntime;
-  api.start = async () => {
-    const runtime = await ensureRuntime();
-    await runtime.start();
-    return runtime;
+  const api = { ensureLoaded,
+    start: () => starting ||= ensureLoaded().then(runtime => runtime.start()),
+    isStarted: () => Boolean(window.SimulatteWorldRuntime?.isStarted()),
   };
-  api.isStarted = () =>
-    Boolean(
-      window.SimulatteWorldRuntime &&
-        typeof window.SimulatteWorldRuntime.isStarted === 'function' &&
-        window.SimulatteWorldRuntime.isStarted()
-    );
-
   window.SimulatteWorld = api;
-
-  api.start().catch((error) => {
+  api.start().catch(error => {
+    const fallback = document.getElementById('shell-fallback');
+    if (fallback) { fallback.hidden = false; fallback.textContent = 'World could not start. Reload after the local server is available.'; }
     console.error('[d4da.com] boot failed', error);
   });
 })();

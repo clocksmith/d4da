@@ -151,6 +151,7 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
   await page.waitForFunction(() => window.SimulatteWorldRuntime?.isStarted());
   const controls = await page.evaluate(() => {
+    const { state, setTileAlphaMode, updateMeshFrame } = SimulatteWorldRuntime.diagnostics;
     state.paused = true;
     return [1, 0.7, 0.3].map(value => {
       setTileAlphaMode(value);
@@ -181,6 +182,7 @@ try {
   await page.locator('.advanced-controls summary').click();
   for (const context of ['rotated', 'wormhole', 'completed-wormhole']) {
     await page.evaluate(context => {
+      const { state, ambientCamera, anchors, startWormhole, updateWormhole } = SimulatteWorldRuntime.diagnostics;
       state.cameraRoll = Math.PI;
       state.rotation = 2; state.pitch = 0.3;
       state.orbitRotationOffset = 1.4; state.orbitPitchOffset = 0.2;
@@ -191,12 +193,12 @@ try {
       }
     }, context);
     await page.locator('#reset-energy').click();
-    const resetState = await page.evaluate(() => ({
+    const resetState = await page.evaluate(() => { const { state, getRoute } = SimulatteWorldRuntime.diagnostics; return ({
       roll: state.cameraRoll, pending: state.transitionLaunch, wormhole: state.wormhole,
       rotation: state.rotation, pitch: state.pitch,
       rotationOffset: state.orbitRotationOffset, pitchOffset: state.orbitPitchOffset,
       home: getRoute('home').mesh,
-    }));
+    }); });
     assert.equal(resetState.roll, 0);
     assert.equal(resetState.pending, null);
     assert.equal(resetState.wormhole, null);

@@ -111,6 +111,14 @@ The custody fault harness imports source modules from a dev server on port 5184:
 bytes and tests recovery after a serving peer disappears. These are local
 qualification commands, not deployment or independent adoption evidence.
 
+For the company/world site, run `npm run dev:world` and open
+`http://127.0.0.1:8765/`. This dependency-free local server serves the same
+shell for its SPA routes and disables asset caching during iteration.
+`node tests/world-startup.smoke.mjs` checks fresh startup, required-asset
+failure, first interaction, a shuffled pass, reload and mobile reduced motion.
+The bootstrap loads configuration before the SPA and one private runtime owner;
+legacy core/rendering script URLs delegate to that bootstrap.
+
 The development script starts Vite. Existing application entry points are under
 [apps](apps/); source is under [src](src/), with DuckDB isolated in workers.
 Vite serves the room's signed signaling and fixed starter-source endpoints in
