@@ -28,6 +28,8 @@ try {
   const before=await page.evaluate(()=>SimulatteWorldRuntime.diagnostics.state.rotation);
   await page.mouse.move(1200,680);await page.mouse.down();await page.mouse.move(1150,650,{steps:4});await page.mouse.up();
   assert.notEqual(await page.evaluate(()=>SimulatteWorldRuntime.diagnostics.state.rotation),before);
+  // Leave project hover/focus before forcing the automatic scene clock.
+  await page.mouse.move(0,0);await page.evaluate(()=>document.activeElement?.blur());
   const seen=new Set();
   for(let i=0;i<6;i++){
     const current=await page.locator('#hero-tree').getAttribute('data-theme');seen.add(current);
@@ -59,8 +61,9 @@ try {
   assert.equal(await mobile.locator('.mesh-project').count(),12);
   assert.equal(await mobile.locator('#field').evaluate(e=>getComputedStyle(e).touchAction),'pan-y pinch-zoom');
   assert.equal(await mobile.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-  assert.equal(await mobile.locator('.theme-toggle').isDisabled(),true);
-  await mobile.getByRole('link',{name:'Design for extensibility. Qualify for depth.'}).tap();
+  assert.equal(await mobile.locator('.scene-step').count(),2);
+  assert.equal(await mobile.evaluate(()=>D4DAScenes.scene.elapsed===D4DAScenes.scene.duration),true);
+  await mobile.getByRole('link',{name:'Design 4 Depth and Adaptability'}).tap();
   await mobile.locator('#about-title').waitFor();
   assert.deepEqual(mobileErrors,[]);
   console.log('PASS mobile reduced-motion startup, touch policy, all targets and title-to-About');

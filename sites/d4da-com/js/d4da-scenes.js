@@ -9,7 +9,9 @@ const smooth = t => (t = Math.max(0, Math.min(1, t)), t * t * (3 - 2 * t));
 export function createSceneController(seed, themeIds) {
   const random = randomFrom(seed);
   let bag = [], previous = null, revision = 0;
-  const scene = { seed, themeId: null, elapsed: 0, duration: 3.6, paused: false, passDone: false, variant: null };
+  const history = [];
+  let historyIndex = -1;
+  const scene = { seed, themeId: null, elapsed: 0, duration: 7, paused: false, passDone: false, automatic: true, variant: null };
   function nextThemeId() {
     if (!bag.length) {
       bag = ['neutral', ...themeIds];
@@ -19,12 +21,23 @@ export function createSceneController(seed, themeIds) {
     previous = bag.shift();
     return previous === 'neutral' ? null : previous;
   }
+  function resetInteraction() {
+    scene.interaction = null; scene.workerStarts = null; scene.disturbance = null;
+    scene.revealCenter = {x:0,z:0}; scene.revealDepth = 1.8; scene.pressDepth = 0; scene.routeResults = [];
+    scene.interactionSerial = (scene.interactionSerial || 0) + 1;
+  }
   function begin(themeId, reduced = false) {
-    // Consume the initial depth scene from the first shuffled bag as well.
-    if (revision === 0 && themeId) { nextThemeId(); bag = ['neutral', ...themeIds].filter(id => id !== themeId); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } previous = themeId; }
+    // The opening scene counts as the first item in the shuffled pass.
+    if (revision === 0) {
+      const initialKey = themeId || 'neutral';
+      bag = ['neutral', ...themeIds].filter(id => id !== initialKey);
+      for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+      previous = initialKey;
+    }
     const angle = random() * Math.PI * 2;
     scene.themeId = themeId;
-    scene.duration = ['depth', 'decisions'].includes(themeId) ? 19 : themeId ? 16 : 3.6;
+    scene.atmosphereIndex = null;
+    scene.duration = 7;
     scene.elapsed = reduced ? scene.duration : 0;
     scene.variant = { start: { x: Math.cos(angle) * 3.2, z: Math.sin(angle) * 3.2 },
       goal: { x: (random() - 0.5) * 0.8, z: (random() - 0.5) * 0.8 },
@@ -42,7 +55,28 @@ export function createSceneController(seed, themeIds) {
       scene.variant.goal = point(scene.variant.goalU);
       scene.variant.shift = { x: 0, z: 0 };
     }
+    resetInteraction();
     scene.endsPass = bag.length === 0;
+    scene.passDone = reduced || !scene.endsPass;
+    history.splice(historyIndex + 1);
+    history.push({ themeId, duration: scene.duration, variant: structuredClone(scene.variant), endsPass: scene.endsPass });
+    historyIndex = history.length - 1;
+    revision++;
+  }
+  function step(direction, reduced = false) {
+    scene.automatic = true;
+    const index = historyIndex + (direction < 0 ? -1 : 1);
+    if (index < 0) return;
+    if (index >= history.length) { begin(nextThemeId(), reduced); return; }
+    historyIndex = index;
+    const saved = history[index];
+    scene.themeId = saved.themeId;
+    scene.atmosphereIndex = saved.atmosphereIndex;
+    scene.duration = saved.duration;
+    scene.variant = structuredClone(saved.variant);
+    scene.endsPass = saved.endsPass;
+    scene.elapsed = reduced ? scene.duration : 0;
+    resetInteraction();
     scene.passDone = reduced || !scene.endsPass;
     revision++;
   }
@@ -50,37 +84,43 @@ export function createSceneController(seed, themeIds) {
     const morph = smooth((scene.elapsed - 2) / 6), v = scene.variant;
     return v ? { x: v.goal.x + v.shift.x * morph, z: v.goal.z + v.shift.z * morph } : { x: 0, z: 0 };
   }
+  function disturbedHeight(x,z,height) {
+    const bump = scene.disturbance;
+    return bump ? height + bump.strength * Math.exp(-((x-bump.x)**2+(z-bump.z)**2)/(bump.radius**2)) : height;
+  }
+  function channelBasis() {
+    const start=scene.variant.start,target=goal(),dx=target.x-start.x,dz=target.z-start.z;
+    const length=Math.max(0.5,Math.hypot(dx,dz));
+    return {start,length,ux:dx/length,uz:dz/length};
+  }
+  function channelOffset(u,length) { return 0.5*Math.sin(Math.PI*u/length)*Math.sin(scene.variant.phase+u*0.45); }
   function terrainHeight(x, z, base, ripple) {
     if (!scene.themeId || !scene.variant) return base;
     if (scene.themeId === 'analysis') {
       const reveal = smooth((scene.elapsed - 2) / 6);
-      return base - 1.8 * reveal * Math.exp(-(x * x + z * z) / 18);
+      const center=scene.revealCenter;
+      return base - 1.8*reveal*Math.exp(-(x*x+z*z)/18) -
+        scene.pressDepth*Math.exp(-((x-center.x)**2+(z-center.z)**2)/8);
     }
     const target = goal(), v = scene.variant;
     const dx = x - target.x, dz = z - target.z;
     let bowl = (scene.themeId === "dependable" ? 0.1 : 0.16) * (dx * dx + dz * dz) - 0.8 +
       v.noise * Math.sin(x * 0.6 + v.phase) * Math.cos(z * 0.6 - v.phase);
     if (scene.themeId === 'decisions') {
-      const u = (x + z) / Math.SQRT2, v = (x - z) / Math.SQRT2;
-      const center = 0.6 * Math.sin(u * 0.7 + scene.variant.phase);
-      bowl = 0.24 * (v - center) ** 2 + 0.035 * (u - scene.variant.goalU) ** 2 - 0.8;
+      const path=channelBasis(),dx=x-path.start.x,dz=z-path.start.z;
+      const u=dx*path.ux+dz*path.uz,v=-dx*path.uz+dz*path.ux;
+      bowl=0.24*(v-channelOffset(u,path.length))**2+0.035*(u-path.length)**2-0.8;
     }
     const blend = scene.themeId === 'decisions' ? smooth((scene.elapsed - 2) / 6) : smooth(scene.elapsed / 2);
     const influence = smooth((10 - Math.hypot(x, z)) / 3) * blend;
-    return base + (Math.max(-1.8, Math.min(2, bowl)) - (base - ripple)) * influence;
+    return disturbedHeight(x,z,base + (Math.max(-1.8, Math.min(2, bowl)) - (base - ripple)) * influence);
   }
-  const stageCopy = {
-    beginning: 'Doppler, Fawn, Reploid, and Simulatte share foundations; one marble begins its descent.',
-    adapt: 'The terrain shifts; one shared foundation adapts without replacing the marble or its rules.',
-    result: 'The same marble follows the new minimum, making adaptability visible across the highlighted projects.',
-    hold: 'The marble settles; we qualify specific behavior before extending the shared foundation.',
-    pass: 'The wormhole ends this sequence; the inverted view begins another pass over the same objective.',
-  };
-  const coordinatedCopy = {
-    beginning: 'Each marble represents a participating computer; Reploid coordinates capacity and Doppler executes inference.',
-    action: 'Separate marbles move toward one shared task, illustrating coordinated capacity rather than separate conversations.',
-    result: 'The workers converge on one result while remaining visibly distinct, making shared execution concrete.',
-    hold: 'Coordinated contributions support one inference task; the highlighted projects own different parts of that process.',
+  const summaries = {
+    depth: 'Build engines that different models, applications, and hardware can use.',
+    agents: 'Run AI models using storage and computing power shared across participating computers.',
+    analysis: 'Compress text, forecast events, and pinpoint where AI models produce different answers.',
+    dependable: 'Trace answers to documents, repeat model runs, and check GPU calculations for errors.',
+    decisions: 'Simulate cities, supply chains, and other systems to see what changes when you intervene.',
   };
   function workers() {
     if (scene.themeId !== 'agents') return [];
@@ -88,59 +128,69 @@ export function createSceneController(seed, themeIds) {
     return Array.from({ length: 4 }, (_, index) => {
       const angle = scene.variant.phase + index * Math.PI / 2;
       const radius = 4.2 * (1 - progress) + 0.8 * progress;
-      return { x: target.x + Math.cos(angle) * radius, z: target.z + Math.sin(angle) * radius };
+      const end={x:target.x+Math.cos(angle)*0.8,z:target.z+Math.sin(angle)*0.8};
+      const start=scene.workerStarts?.[index];
+      return start ? {x:start.x+(end.x-start.x)*progress,z:start.z+(end.z-start.z)*progress} :
+        { x: target.x + Math.cos(angle) * radius, z: target.z + Math.sin(angle) * radius };
     });
   }
-  const stagedCopy = {
-    analysis: {
-      beginning: 'A hidden evidence graph sits beneath the mesh; the highlighted projects investigate relationships.',
-      action: 'The mesh lowers to reveal connected evidence, making previously concealed relationships available for comparison.',
-      result: 'Data, Gamma, Model study, and SAME-R compare the structure that the lowered mesh reveals.',
-      hold: 'The exposed relationships remain visible; evidence can be inspected without depending on the animation.',
-    },
-    dependable: {
-      beginning: 'Three routes propose different ways forward; Valera, SAME-R, GPU proofs, and Model study inspect them.',
-      action: 'Each route is checked for downhill progress and arrival; rejected candidates stay visibly marked.',
-      result: 'A route earns a check through downhill progress and arrival; failed alternatives retain visible marks.',
-      hold: 'The route checks remain visible, so accepted and rejected candidates can be compared directly.',
-    },
-    decisions: {
-      beginning: 'A marble starts above its goal; Simulatte, Data, Valera, and m3t4.ai connect evidence with action.',
-      action: 'The mesh carves a channel, letting the marble descend through an explicit decision path.',
-      result: 'The marble follows the carved channel toward its goal, connecting evidence to a visible outcome.',
-      hold: 'The channel and outcome remain visible, so the route can be inspected before continuing.',
-    },
-  };
   function routes() {
     if (scene.themeId !== 'dependable') return [];
     const start = scene.variant.start, target = goal();
     return [
       [start, { x: (start.x + target.x) / 2, z: (start.z + target.z) / 2 }, target],
-      [start, { x: start.x * 1.7, z: start.z * 1.7 }, target],
+      [start, { x: start.x * 1.7, z: target.z + 1.2 }, target],
       [start, { x: 0, z: -1.5 }, { x: 0.1, z: -1 }],
     ];
   }
   function channel() {
     if (scene.themeId !== 'decisions') return [];
-    return Array.from({ length: 40 }, (_, i) => {
-      const u = -3.5 + (scene.variant.goalU + 3.5) * i / 39;
-      const v = 0.6 * Math.sin(u * 0.7 + scene.variant.phase);
-      return { x: (u + v) / Math.SQRT2, z: (u - v) / Math.SQRT2 };
+    const path=channelBasis();
+    return Array.from({length:40},(_,i)=>{
+      const u=path.length*i/39,v=channelOffset(u,path.length);
+      return {x:path.start.x+path.ux*u-path.uz*v,z:path.start.z+path.uz*u+path.ux*v};
     });
   }
-  const landscapeCopy = {
-    agents: 'Participating computers contribute inference capacity; Reploid coordinates it, while Doppler executes models.',
-    analysis: 'Data, Gamma, Model study, and SAME-R compare evidence across different questions and models.',
-    dependable: 'Valera, SAME-R, GPU proofs, and Model study emphasize review, comparison, and verification.',
-    decisions: 'Simulatte, Data, Valera, and m3t4.ai turn scenarios and evidence into interactive decisions.',
-    neutral: 'We build software on shared foundations, then judge each project by demonstrated behavior.',
-  };
-  return { scene, nextThemeId, begin, goal, terrainHeight, workers, routes, channel, sceneRandom: random,
-    explanation(passing = false) { return passing ? stageCopy.pass : scene.themeId === 'depth' ? stageCopy[this.phase] : scene.themeId === 'agents' ? coordinatedCopy[this.phase] : stagedCopy[scene.themeId]?.[this.phase] || landscapeCopy[scene.themeId || 'neutral']; },
-    update(dt, blocked = false) { if (!scene.paused && !blocked) scene.elapsed = Math.min(scene.duration, scene.elapsed + dt); },
+  function interact(point, context = {}) {
+    if (!scene.themeId) return false;
+    const limit=v=>Math.max(-4.5,Math.min(4.5,v));
+    const target={x:limit(point.x),z:limit(point.z)};
+    const previousWorkers=workers();
+    scene.interaction={point:target,type:scene.themeId};
+    if(scene.themeId==='depth'){
+      scene.disturbance={...target,strength:1.4,radius:1.3};
+      scene.variant.goal={x:target.x*0.25,z:target.z*0.25};scene.variant.shift={x:0,z:0};
+    }else if(scene.themeId==='agents'){
+      scene.workerStarts=previousWorkers;scene.variant.goal=target;scene.variant.shift={x:0,z:0};
+    }else if(scene.themeId==='analysis'){
+      scene.revealCenter=target;scene.pressDepth=Math.min(2.4,scene.pressDepth+0.8);scene.revealDepth=1.8+scene.pressDepth;
+    }else if(scene.themeId==='dependable'){
+      let closest=null,distance=Infinity;
+      for(const route of (Number.isInteger(context.routeIndex)?[routes()[context.routeIndex]]:routes()))for(let segment=1;segment<route.length;segment++){
+        const a=route[segment-1],b=route[segment],dx=b.x-a.x,dz=b.z-a.z;
+        const t=Math.max(0,Math.min(1,((target.x-a.x)*dx+(target.z-a.z)*dz)/(dx*dx+dz*dz||1)));
+        const candidate={x:a.x+dx*t,z:a.z+dz*t},d=Math.hypot(candidate.x-target.x,candidate.z-target.z);
+        if(d<distance){distance=d;closest=candidate;}
+      }
+      scene.disturbance={...closest,strength:1.8,radius:0.7};scene.interaction.point=closest;scene.interaction.routeIndex=context.routeIndex;
+    }else if(scene.themeId==='decisions'){
+      scene.variant.start=context.marble?{...context.marble}:{...scene.variant.start};
+      if(Math.hypot(target.x-scene.variant.start.x,target.z-scene.variant.start.z)<0.7)target.x=limit(target.x+1);
+      scene.variant.goal=target;scene.variant.shift={x:0,z:0};
+    }
+    scene.elapsed=context.reduced?scene.duration:scene.themeId==='dependable'?scene.duration-1:scene.themeId==='analysis'?Math.max(2,scene.elapsed):2;
+    scene.interactionSerial++;
+    return true;
+  }
+  return { scene, nextThemeId, begin, step, goal, interact,
+    rememberAtmosphere(index) { scene.atmosphereIndex = index; history[historyIndex].atmosphereIndex = index; }, terrainHeight, workers, routes, channel, sceneRandom: random,
+    explanation(passing = false) { return passing ? 'Pass complete. Change viewpoint.' : summaries[scene.themeId] || 'Explore the shared foundation.'; },
+    get canGoBack() { return historyIndex > 0; },
+    update(dt, blocked = false) { scene.clockBlocked = blocked; if (!scene.paused && !blocked) scene.elapsed = Math.min(scene.duration, scene.elapsed + dt); },
+    get motionReady() { return scene.themeId !== 'decisions' || scene.elapsed >= scene.duration - 1; },
     get revision() { return revision; },
     get complete() { return scene.elapsed >= scene.duration; },
-    get fieldKey() { return scene.themeId ? revision + ':' + scene.elapsed.toFixed(3) : revision; },
+    get fieldKey() { return scene.themeId ? revision + ':' + scene.interactionSerial + ':' + scene.elapsed.toFixed(3) : revision; },
     get phase() { return !scene.themeId ? 'landscape' : scene.themeId === 'depth' ? scene.elapsed < 2 ? 'beginning' : scene.elapsed < 8 ? 'adapt' : scene.elapsed < 15 ? 'result' : 'hold' : scene.elapsed < 2 ? 'beginning' : scene.elapsed < scene.duration - 7 ? 'action' : scene.elapsed < scene.duration - 4 ? 'result' : 'hold'; },
   };
 }

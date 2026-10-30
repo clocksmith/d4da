@@ -365,7 +365,7 @@
       path: '/about/',
       title: 'About',
       titleLong: 'About',
-      deck: 'AI infrastructure and design. Engineering experience at Google and Codecademy, startups, film, and marketing.',
+      deck: 'Design 4 Depth and Adaptability. Engineering experience at Google and Codecademy, startups, film, and marketing.',
     }),
   });
 
@@ -420,15 +420,15 @@
   // Projects can belong to several themes. These are navigation associations,
   // not capability qualification or replacements for the project descriptions.
   const PROJECT_THEMES = Object.freeze(Object.fromEntries([
-    ['depth', 'Design 4 Depth & Adaptability',
+    ['depth', 'Design 4 Depth and Adaptability',
       ['infra-doe', 'infra-doppler', 'infra-reploid', 'systems-simulatte']],
-    ['agents', 'Design 4 Decentralized Agents',
+    ['agents', 'Develop 4 Decentralized Agents',
       ['infra-reploid', 'infra-doppler']],
     ['analysis', 'Data 4 Deeper Analysis',
       ['systems-data', 'systems-gamma', 'research-csl', 'infra-samer']],
     ['dependable', 'Design 4 Dependable AI',
       ['systems-valera', 'infra-samer', 'research-gpu-bounds', 'research-csl']],
-    ['decisions', 'Design 4 Decisions & Action',
+    ['decisions', 'Design 4 Decisions and Action',
       ['systems-simulatte', 'systems-data', 'systems-valera', 'research-m3t4']],
   ].map(([id, phrase, nodeIds]) => [id, Object.freeze({
     id, phrase, nodeIds: Object.freeze(nodeIds),

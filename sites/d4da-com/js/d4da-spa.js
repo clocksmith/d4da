@@ -8,7 +8,6 @@
   const brandModule = import('./d4da-brand.js?v=prism-20260919b');
   let aboutViewPromise = null;
   let navigationRequest = 0;
-  let activeViewTransition = null;
   const reducedRouteMotion = global.matchMedia('(prefers-reduced-motion: reduce)');
   const aboutScrim = doc.createElement('div');
   aboutScrim.id = 'about-scrim';
@@ -17,7 +16,6 @@
   const shell = {
     tree: doc.getElementById('hero-tree'),
     fallback: doc.getElementById('shell-fallback'),
-    contactCopy: doc.getElementById('contact-copy'),
     detail: doc.getElementById('detail'),
     detailSource: doc.getElementById('detailSource'),
   };
@@ -38,7 +36,6 @@
 
   global.D4DARouteState = state;
 
-  var typewriterEl = null;
 
   function clampNumber(value, min, max) {
     if (value < min) return min;
@@ -368,164 +365,86 @@
     }
   }
 
+  const projectHighlightAnimations = new Map();
+
+  function renderProjectHighlights(dt) {
+    for (const [leaf, animation] of projectHighlightAnimations) {
+      animation.elapsed = Math.min(1.5, animation.elapsed + dt);
+      const t = reducedRouteMotion.matches ? 1 : animation.elapsed / 1.5;
+      animation.value = animation.from + (animation.target - animation.from) * t;
+      leaf.style.setProperty('--project-activation', animation.value.toFixed(4));
+    }
+  }
+
   function syncProjectTheme() {
-    const theme = config.projectThemes[state.activeThemeId];
-    doc.querySelectorAll('.tree-leaf[data-node-id], .mesh-project[data-node-id]').forEach(leaf => {
-      leaf.classList.toggle('is-theme-match', Boolean(theme?.nodeIds.includes(leaf.dataset.nodeId)));
+    const themeId = global.D4DAScenes?.scene.themeId || null;
+    state.activeThemeId = themeId;
+    const theme = config.projectThemes[themeId];
+    doc.querySelectorAll('.mesh-project[data-node-id]').forEach(leaf => {
+      const target = Number(Boolean(theme?.nodeIds.includes(leaf.dataset.nodeId)));
+      const previous = projectHighlightAnimations.get(leaf);
+      if (!previous || previous.target !== target) {
+        projectHighlightAnimations.set(leaf, { from: previous?.value ?? target, value: previous?.value ?? target, target, elapsed: 0 });
+      }
+      if (reducedRouteMotion.matches) {
+        const animation = projectHighlightAnimations.get(leaf);
+        animation.value = target;
+        leaf.style.setProperty('--project-activation', String(target));
+      }
+      leaf.classList.toggle('is-theme-match', Boolean(target));
     });
     if (shell.tree) shell.tree.dataset.theme = state.activeThemeId || 'neutral';
   }
 
   function renderTree(route) {
-    const listWasOpen = doc.getElementById('project-list')?.open || route.id !== 'home';
     clearChildren(shell.tree);
-    let meshLinks = doc.getElementById('mesh-projects');
-    if (!meshLinks) {
-      meshLinks = doc.createElement('nav');
-      meshLinks.id = 'mesh-projects';
-      meshLinks.className = 'mesh-projects';
-      meshLinks.setAttribute('aria-label', 'Project destinations on the mesh');
-      doc.body.appendChild(meshLinks);
+    shell.tree.dataset.renderedRoute = route.id;
+    let projects = doc.getElementById('mesh-projects');
+    if (!projects) {
+      projects = doc.createElement('nav');
+      projects.id = 'mesh-projects';
+      projects.className = 'mesh-projects';
+      projects.setAttribute('aria-label', 'Project destinations on the mesh');
+      doc.body.appendChild(projects);
     }
-    meshLinks.replaceChildren();
-    let meshIndex = 0;
-
-    var root = doc.createElement('a');
-    root.href = '/';
-    root.className = 'tree-root';
-
-    root.textContent = '0xD4DA';
-    root.setAttribute('aria-label', 'D4DA home');
-    brandModule.then(({ mountBrand }) => {
-      if (root.isConnected) mountBrand(root);
-    });
-
-    shell.tree.appendChild(root);
-
-    if (typewriterEl) {
-      shell.tree.appendChild(typewriterEl);
-    }
-
-    var branches = doc.createElement('div');
-    branches.className = 'tree-branches';
-
-    var branchRouteIds = config.treeRouteOrder || ['systems', 'infra', 'research'];
-
-    for (var i = 0; i < branchRouteIds.length; i++) {
-      var routeId = branchRouteIds[i];
-      var routeData = config.getRoute(routeId);
-      var branch = doc.createElement('div');
-      branch.className = 'tree-branch';
-      branch.dataset.basinId = routeData.id;
-      branch.classList.toggle('is-section-expanded', routeData.id === route.id);
-      branch.classList.toggle('is-basin-landed', state.landedBasinId === routeData.id);
-
-      var node = doc.createElement('a');
-      node.className = 'tree-node';
-      node.href = routeData.path;
-      node.dataset.routeId = routeData.id;
-      node.setAttribute('aria-controls', 'section-' + routeData.id);
-      var nodeInitial = doc.createElement('b');
-      nodeInitial.textContent = routeData.title[0];
-      node.appendChild(nodeInitial);
-      node.appendChild(doc.createTextNode(routeData.title.substring(1)));
-      branch.appendChild(node);
-
-      if (routeData.nodes && routeData.nodes.length) {
-        var leaves = doc.createElement('div');
-        leaves.className = 'tree-leaves';
-        leaves.id = 'section-' + routeData.id;
-        leaves.setAttribute('aria-label', routeData.title + ' destinations');
-
-        routeData.nodes.forEach(function(routeNode) {
-          var leaf = doc.createElement('a');
-          leaf.href = routeNode.destinations[0].url;
-          leaf.className = 'tree-leaf';
-          leaf.dataset.routeId = routeData.id;
-          leaf.dataset.nodeId = routeNode.id;
-          leaf.style.viewTransitionName = 'd4da-project-' + routeNode.id;
-          leaf.dataset.tooltip = routeNode.tooltip || routeNode.deck;
-          const label = doc.createElement('span');
-          label.className = 'project-label';
-          label.id = 'project-label-' + routeNode.id;
-          leaf.setAttribute('aria-labelledby', label.id);
-          label.textContent = routeNode.label;
-          leaf.appendChild(label);
-          const descriptionId = 'project-description-' + routeNode.id;
-          const accessibleDescription = doc.createElement('span');
-          accessibleDescription.id = descriptionId;
-          accessibleDescription.className = 'sr-only';
-          accessibleDescription.textContent = routeNode.tooltip || routeNode.deck;
-          leaf.appendChild(accessibleDescription);
-          leaf.setAttribute('aria-describedby', descriptionId);
-          const landmark = leaf.cloneNode(true);
-          landmark.className = 'mesh-project';
-          landmark.querySelector('.project-label').id = 'mesh-label-' + routeNode.id;
-          landmark.querySelector('.sr-only').id = 'mesh-description-' + routeNode.id;
-          landmark.setAttribute('aria-labelledby', 'mesh-label-' + routeNode.id);
-          landmark.setAttribute('aria-describedby', 'mesh-description-' + routeNode.id);
-          landmark.style.setProperty('--landmark-column', meshIndex % 4);
-          landmark.style.setProperty('--landmark-row', Math.floor(meshIndex / 4));
-          landmark.style.setProperty('--landmark-touch-column', meshIndex % 3);
-          landmark.style.setProperty('--landmark-touch-row', Math.floor(meshIndex / 3));
-          meshLinks.appendChild(landmark);
-          meshIndex++;
-          leaf.addEventListener('click', function(event) {
-            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            event.preventDefault();
-            var sourceRow = resolveSourceRow(event.currentTarget);
-            stashFlipSource(sourceRow);
-            var primaryDestination = routeNode.destinations && routeNode.destinations[0]
-              ? routeNode.destinations[0]
-              : null;
-            if (
-              global.SimulatteWorldRuntime &&
-              typeof global.SimulatteWorldRuntime.navigateToNodeDestination === 'function' &&
-              global.SimulatteWorldRuntime.navigateToNodeDestination(routeNode.id)
-            ) {
-              return;
-            }
-            triggerHeroTransition('node', { sourceRow: sourceRow });
-            if (primaryDestination && primaryDestination.url) {
-              global.location.assign(primaryDestination.url);
-              return;
-            }
-            applyRoute(routeData.id, { activeNodeId: routeNode.id });
-          });
-          if (routeData.id === route.id) {
-            const summary = doc.createElement('div');
-            summary.className = 'project-summary';
-            summary.appendChild(leaf);
-            const description = doc.createElement('p');
-            description.className = 'project-description';
-            description.textContent = routeNode.tooltip || routeNode.deck;
-            summary.appendChild(description);
-            leaves.appendChild(summary);
-          } else {
-            leaves.appendChild(leaf);
-          }
-        });
-
-        branch.appendChild(leaves);
+    projects.replaceChildren();
+    let index = 0;
+    for (const routeId of config.treeRouteOrder) {
+      for (const project of config.getRoute(routeId).nodes) {
+        const link = doc.createElement('a');
+        link.className = 'mesh-project';
+        link.href = project.destinations[0].url;
+        link.dataset.nodeId = project.id;
+        link.dataset.routeId = routeId;
+        link.dataset.tooltip = project.tooltip || project.deck;
+        const label = doc.createElement('span');
+        label.id = 'mesh-label-' + project.id;
+        label.className = 'project-label';
+        label.textContent = project.label;
+        const description = doc.createElement('span');
+        description.id = 'mesh-description-' + project.id;
+        description.className = 'sr-only';
+        description.textContent = link.dataset.tooltip;
+        link.setAttribute('aria-labelledby', label.id);
+        link.setAttribute('aria-describedby', description.id);
+        link.style.setProperty('--landmark-column', index % 4);
+        link.style.setProperty('--landmark-row', Math.floor(index / 4));
+        link.style.setProperty('--landmark-touch-column', index % 3);
+        link.style.setProperty('--landmark-touch-row', Math.floor(index / 3));
+        link.append(label, description);
+        projects.appendChild(link);
+        index++;
       }
-
-      branches.appendChild(branch);
     }
-
-    const list = doc.createElement('details');
-    list.id = 'project-list';
-    list.className = 'project-list';
-    list.open = listWasOpen;
-    const summary = doc.createElement('summary');
-    summary.textContent = 'Projects';
-    list.append(summary, branches);
-    shell.tree.appendChild(list);
     syncProjectTheme();
   }
 
   function applyTheme(route) {
     doc.title = `${route.titleLong} | D4DA`;
     doc.body.dataset.route = route.id;
+    const aboutLink = doc.querySelector('.site-header a[href="/about/"]');
+    if (route.id === 'about') aboutLink?.setAttribute('aria-current', 'page');
+    else aboutLink?.removeAttribute('aria-current');
     doc.documentElement.style.setProperty('--bg', route.theme.background);
     doc.documentElement.style.setProperty('--accent', route.theme.panelAccent);
     doc.documentElement.style.setProperty('--accent-soft', rgbaArrayToCss(route.theme.accent, 0.14));
@@ -588,78 +507,8 @@
 
   async function navigateWithTransition(routeId, options = {}) {
     const request = ++navigationRequest;
-    activeViewTransition?.skipTransition();
-    try {
-      await brandModule;
-      const aboutTransition = routeId === 'about' || state.currentRouteId === 'about';
-      if (aboutTransition) await ensureAboutView();
-      if (request !== navigationRequest) return;
-      doc.documentElement.dataset.routeTransition = aboutTransition ? 'about' : 'section';
-      const commit = async () => {
-        if (request !== navigationRequest) return;
-        await applyRoute(routeId, { ...options, suppressHeroTransition: true });
-      };
-      if (reducedRouteMotion.matches) {
-        await commit();
-      } else if (typeof doc.startViewTransition === 'function') {
-        const transition = doc.startViewTransition(commit);
-        activeViewTransition = transition;
-        try {
-          await transition.updateCallbackDone;
-          await transition.finished;
-        } finally {
-          if (activeViewTransition === transition) activeViewTransition = null;
-        }
-      } else if (!aboutTransition) {
-        // Position/size interpolation only: section changes never fade.
-        const panel = doc.querySelector('.panel.hero');
-        const beforeHeight = panel?.getBoundingClientRect().height;
-        const before = new Map();
-        doc.querySelectorAll('.tree-leaf[data-node-id], .tree-node[data-route-id]').forEach(element => {
-          before.set(element.dataset.nodeId || element.dataset.routeId, element.getBoundingClientRect());
-        });
-        await commit();
-        if (request !== navigationRequest) return;
-        const timing = { duration: 440, easing: 'cubic-bezier(0.22, 0.75, 0.18, 1)' };
-        if (panel && beforeHeight) {
-          panel.animate([
-            { height: beforeHeight + 'px' },
-            { height: panel.getBoundingClientRect().height + 'px' },
-          ], timing);
-        }
-        doc.querySelectorAll('.tree-leaf[data-node-id], .tree-node[data-route-id]').forEach(element => {
-          const previous = before.get(element.dataset.nodeId || element.dataset.routeId);
-          const current = element.getBoundingClientRect();
-          if (!previous || !current.width || !current.height) return;
-          element.animate([
-            { transformOrigin: 'top left', transform:
-              'translate(' + (previous.x - current.x) + 'px,' + (previous.y - current.y) +
-              'px) scale(' + previous.width / current.width + ',' + previous.height / current.height + ')' },
-            { transformOrigin: 'top left', transform: 'none' },
-          ], timing);
-        });
-      } else {
-        // Older browsers keep a two-way fade without cloning the live canvas.
-        const previous = doc.querySelector('#about-view:not([hidden])') ||
-          doc.querySelector('.panel.hero');
-        if (previous?.animate) {
-          await previous.animate([{ opacity: 1 }, { opacity: 0.12 }],
-            { duration: 160, easing: 'ease-out' }).finished.catch(() => {});
-        }
-        if (request !== navigationRequest) return;
-        await commit();
-        const current = doc.querySelector('#about-view:not([hidden])') ||
-          doc.querySelector('.panel.hero');
-        current?.animate?.([
-          { opacity: 0.12, transform: 'translateY(6px)' },
-          { opacity: 1, transform: 'translateY(0)' },
-        ], { duration: 540, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
-      }
-    } catch (error) {
-      console.error('[d4da.com] Route transition failed', error);
-    } finally {
-      if (request === navigationRequest) delete doc.documentElement.dataset.routeTransition;
-    }
+    if (routeId === 'about') await ensureAboutView();
+    if (request === navigationRequest) await applyRoute(routeId, options);
   }
 
   function applyRoute(routeId, options) {
@@ -677,7 +526,7 @@
         : null;
     const nextNodeId = requestedNodeId || null;
     applyTheme(route);
-    renderTree(route);
+    if (route.id !== 'about' && shell.tree.dataset.renderedRoute !== route.id) renderTree(route);
     commitSelection(route.id, nextNodeId, {
       silent,
       kind: nextNodeId ? 'node' : 'route',
@@ -796,207 +645,187 @@
     global.addEventListener('d4da:routechange', hide);
   }
 
-  function installEmailCopy() {
-    if (!shell.contactCopy) return;
-    const email = 'x@d4da.com';
-
-    shell.contactCopy.addEventListener('click', async function() {
-      try {
-        if (global.navigator.clipboard && typeof global.navigator.clipboard.writeText === 'function') {
-          await global.navigator.clipboard.writeText(email);
-        } else {
-          throw new Error('Clipboard API unavailable');
-        }
-        shell.contactCopy.textContent = 'Copied';
-      } catch {
-        global.prompt('Copy email address:', email);
-        shell.contactCopy.textContent = 'Copied';
-      }
-      global.setTimeout(function() {
-        shell.contactCopy.textContent = 'Copy';
-      }, 1400);
-    });
+  function installSiteHeader() {
+    const header = doc.createElement('header');
+    header.className = 'site-header';
+    const navigation = doc.createElement('nav');
+    navigation.setAttribute('aria-label', 'Main navigation');
+    const brand = doc.createElement('a');
+    brand.className = 'site-brand';
+    brand.href = '/';
+    brand.setAttribute('aria-label', 'D4DA home');
+    brand.textContent = '0xD4DA';
+    const about = doc.createElement('a');
+    about.className = 'site-header-link';
+    about.href = '/about/';
+    about.textContent = 'About';
+    const contact = doc.querySelector('.contact-pill-mailto');
+    contact.className = 'site-header-link';
+    contact.title = 'x@d4da.com';
+    contact.textContent = 'Contact';
+    navigation.append(brand, about, contact);
+    header.appendChild(navigation);
+    doc.body.appendChild(header);
+    doc.querySelector('.contact-row')?.remove();
+    brandModule.then(({ mountBrand }) => mountBrand(brand));
   }
 
-  function installTypewriter() {
-    const sceneHeader = doc.createElement('header');
-    sceneHeader.className = 'scene-header';
-    const motto = doc.createElement('h1');
-    const aboutLink = doc.createElement('a');
-    aboutLink.href = '/about/';
-    aboutLink.textContent = 'Design for extensibility. Qualify for depth.';
-    motto.appendChild(aboutLink);
-    const explanation = doc.createElement('p');
-    explanation.id = 'scene-explanation';
-    explanation.textContent = 'We build software on shared foundations, then judge each project by demonstrated behavior.';
-    sceneHeader.append(motto, explanation);
-    doc.body.appendChild(sceneHeader);
-    const atmos = config.atmospheres;
-    if (!atmos || atmos.length < 2) return;
+  let overProject = false;
+  let sceneLine, sceneBack, sceneForward, sceneProgress, sceneCountdown;
+  let sceneViewKey = '';
+  let captionAnimation = null;
+  const CAPTION_ANIMATION_MS = 400;
+  let brandSceneRevision = -1;
 
-    typewriterEl = doc.createElement('div');
-    typewriterEl.className = 'tree-subtitle';
-    const phrase = doc.createElement('span');
-    phrase.className = 'tree-subtitle-phrase';
-    const textSpan = doc.createElement('span');
-    textSpan.className = 'tree-subtitle-text';
-    phrase.appendChild(textSpan);
-    const cursor = doc.createElement('span');
-    cursor.className = 'tree-cursor';
-    cursor.textContent = '|';
-    cursor.setAttribute('aria-hidden', 'true');
-    phrase.appendChild(cursor);
-    typewriterEl.appendChild(phrase);
+  function syncScenePause() {
+    const controller = global.D4DAScenes;
+    if (!controller) return;
+    controller.scene.paused = overProject || reducedRouteMotion.matches ||
+      doc.hidden || state.currentRouteId === 'about' ||
+      Boolean(doc.activeElement?.closest('.mesh-project[data-node-id]'));
+    renderSceneProgress(controller);
+  }
 
-    const toggle = doc.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'theme-toggle';
-    typewriterEl.appendChild(toggle);
-
-    let textFrame = null, cycleTimer = null;
-    let plainText = '', atmosphereIndex = 0;
-    let userPaused = false, pointerPaused = false;
-    let sceneController = null;
-    const SETTLED_MS = config.atmosphereTiming.settledMs;
-
-    function renderStyledText(text, len = text.length) {
-      const fragment = doc.createDocumentFragment();
-      for (let i = 0; i < Math.min(len, text.length); i++) {
-        if (i === 0 || text[i - 1] === ' ') {
-          const initial = doc.createElement('b');
-          initial.textContent = text[i];
-          fragment.appendChild(initial);
-        } else fragment.appendChild(doc.createTextNode(text[i]));
-      }
-      textSpan.replaceChildren(fragment);
+  function renderSceneProgress(controller) {
+    const passing = Boolean(global.SimulatteWorldRuntime?.isWormholeActive());
+    const seconds = Math.max(0, Math.ceil(controller.scene.duration - controller.scene.elapsed));
+    const progress = Math.min(1, controller.scene.elapsed / controller.scene.duration);
+    const label = reducedRouteMotion.matches ? 'Still' : controller.scene.paused ? 'Paused' :
+      passing ? 'Changing view' : controller.scene.clockBlocked ? 'Paused' : controller.scene.endsPass ? 'Pass ends in ' + seconds + 's' : 'Next in ' + seconds + 's';
+    sceneProgress.style.setProperty('--scene-progress', progress.toFixed(4));
+    sceneProgress.setAttribute('aria-valuenow', String(Math.round(progress * 100)));
+    if (sceneCountdown.textContent !== label) {
+      sceneCountdown.textContent = label;
+      sceneProgress.setAttribute('aria-valuetext', label);
     }
+  }
 
-    function finishText() {
-      if (textFrame !== null) global.cancelAnimationFrame(textFrame);
-      textFrame = null;
-      renderStyledText(plainText);
+  function renderCaption(caption, dt) {
+    const first = !sceneLine.hasAttribute('data-caption');
+    const changed = sceneLine.dataset.caption !== caption;
+    if (changed) {
+      captionAnimation = first || reducedRouteMotion.matches ? null :
+        { from: sceneLine.textContent, to: caption, elapsed: 0 };
+      sceneLine.dataset.caption = caption;
+      sceneLine.setAttribute('aria-label', caption);
+      if (!captionAnimation) sceneLine.textContent = caption;
     }
-
-    function transitionText(nextText, durationMs) {
-      finishText();
-      const previousText = plainText;
-      const totalChars = previousText.length + nextText.length || 1;
-      const startedAt = performance.now();
-      plainText = nextText;
-      function drawText(now) {
-        const progress = Math.min(1, Math.max(0, (now - startedAt) / durationMs));
-        const completedChars = Math.floor(progress * totalChars);
-        if (completedChars < previousText.length) {
-          renderStyledText(previousText, previousText.length - completedChars);
-        } else renderStyledText(nextText, completedChars - previousText.length);
-        textFrame = progress < 1 ? global.requestAnimationFrame(drawText) : null;
-      }
-      textFrame = global.requestAnimationFrame(drawText);
+    if (reducedRouteMotion.matches) {
+      captionAnimation = null;
+      sceneLine.textContent = caption;
+      return;
     }
+    if (!captionAnimation) return;
+    if (!changed) captionAnimation.elapsed = Math.min(CAPTION_ANIMATION_MS, captionAnimation.elapsed + dt * 1000);
+    const { from, to, elapsed } = captionAnimation;
+    const completed = Math.floor((from.length + to.length) * elapsed / CAPTION_ANIMATION_MS);
+    sceneLine.textContent = completed < from.length ? from.slice(0, from.length - completed) : to.slice(0, completed - from.length);
+    if (elapsed >= CAPTION_ANIMATION_MS) { sceneLine.textContent = to; captionAnimation = null; }
+  }
 
-    function shouldPause() {
-      return userPaused || pointerPaused || reducedRouteMotion.matches || doc.hidden ||
-        state.currentRouteId === 'about' ||
-        Boolean(doc.activeElement?.closest('.tree-leaf[data-node-id], .mesh-project[data-node-id]'));
+  function renderScene(dt = 0) {
+    const controller = global.D4DAScenes;
+    if (!controller || !sceneLine) return;
+    renderSceneProgress(controller);
+    const identity = config.projectThemes[controller.scene.themeId]?.phrase || '';
+    const explanation = controller.explanation(Boolean(global.SimulatteWorldRuntime?.isWormholeActive()));
+    const caption = identity && controller.scene.themeId !== 'depth' ? identity + ' — ' + explanation : explanation;
+    renderCaption(caption, dt);
+    renderProjectHighlights(dt);
+    const key = controller.revision + '|' + controller.phase + '|' + caption;
+    if (key === sceneViewKey) return;
+    sceneViewKey = key;
+    if (brandSceneRevision !== controller.revision) {
+      if (brandSceneRevision >= 0) brandModule.then(({animateBrandTransition}) => animateBrandTransition());
+      brandSceneRevision = controller.revision;
     }
+    sceneBack.disabled = !controller.canGoBack;
+    const header = sceneLine.closest('.scene-header');
+    header.dataset.theme = controller.scene.themeId || 'neutral';
+    header.dataset.phase = controller.phase;
+    syncProjectTheme();
+  }
 
-    function updateControl() {
-      toggle.disabled = reducedRouteMotion.matches;
-      toggle.textContent = reducedRouteMotion.matches ? 'Still' : userPaused ? 'Resume' : 'Pause';
-      toggle.setAttribute('aria-label', reducedRouteMotion.matches ?
-        'Theme rotation off for reduced motion' : userPaused ? 'Resume theme rotation' : 'Pause theme rotation');
-      toggle.setAttribute('aria-pressed', String(userPaused || reducedRouteMotion.matches));
-      typewriterEl.classList.toggle('is-paused', shouldPause());
+  function installSceneView() {
+    const header = doc.createElement('header');
+    header.className = 'scene-header';
+    const title = doc.createElement('h1');
+    const about = doc.createElement('a');
+    about.href = '/about/';
+    about.textContent = config.projectThemes.depth.phrase;
+    brandModule.then(({mountHeadingBrand}) => mountHeadingBrand(about));
+    title.appendChild(about);
+    sceneLine = doc.createElement('p');
+    sceneLine.id = 'scene-explanation';
+    sceneLine.className = 'scene-line';
+    sceneLine.setAttribute('aria-live', 'off');
+    const controls = doc.createElement('div');
+    controls.className = 'scene-controls';
+    function stepButton(label, direction) {
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.className = 'scene-step';
+      button.textContent = label;
+      button.setAttribute('aria-label', direction < 0 ? 'Previous scene' : 'Next scene');
+      button.addEventListener('click', () => {
+        global.D4DAScenes?.step(direction, reducedRouteMotion.matches);
+        syncScenePause();
+        // The runtime applies and renders the selected scene before updating this line.
+      });
+      return button;
     }
-
-    function schedule(delay = SETTLED_MS) {
-      global.clearTimeout(cycleTimer);
-      cycleTimer = null;
-      updateControl();
-      if (sceneController) sceneController.scene.paused = shouldPause();
-      if (!shouldPause()) cycleTimer = global.setTimeout(cycle, delay);
-    }
-
-    function cycle() {
-      if (shouldPause()) return schedule();
-      if (global.SimulatteWorldRuntime?.isWormholeActive?.()) return schedule();
-      if (sceneController && (!sceneController.complete || !sceneController.scene.passDone)) return schedule(250);
-      if (sceneController) {
-        const themeId = sceneController.nextThemeId();
-        const candidates = atmos.map((preset, index) => ({ preset, index })).filter(row => row.preset.themeId === themeId);
-        atmosphereIndex = candidates[Math.floor(sceneController.sceneRandom() * candidates.length)].index;
-      } else atmosphereIndex = (atmosphereIndex + 1) % atmos.length;
-      const next = atmos[atmosphereIndex];
-      sceneController?.begin(next.themeId, reducedRouteMotion.matches);
-      const timing = config.atmosphereTiming;
-      const durationMs = timing.transitionMinMs + Math.random() *
-        (timing.transitionMaxMs - timing.transitionMinMs);
-      global.SimulatteWorldRuntime?.setAtmosphere(atmosphereIndex, durationMs);
-      state.activeThemeId = next.themeId;
-      syncProjectTheme();
-      transitionText(next.tagline, durationMs);
-      schedule(sceneController ? sceneController.scene.duration * 1000 : durationMs + SETTLED_MS);
-    }
-
-    function interactionChanged() {
-      if (shouldPause()) finishText();
-      schedule();
-    }
-
-    toggle.addEventListener('click', () => {
-      userPaused = !userPaused;
-      interactionChanged();
-    });
+    sceneBack = stepButton('Back', -1);
+    sceneForward = stepButton('Forward', 1);
+    const timer = doc.createElement('span');
+    timer.className = 'scene-timer';
+    timer.setAttribute('aria-live', 'off');
+    sceneProgress = doc.createElement('span');
+    sceneProgress.className = 'scene-progress';
+    sceneProgress.setAttribute('role', 'progressbar');
+    sceneProgress.setAttribute('aria-label', 'Automatic scene progress');
+    sceneProgress.setAttribute('aria-valuemin', '0');
+    sceneProgress.setAttribute('aria-valuemax', '100');
+    const fill = doc.createElement('span');
+    fill.className = 'scene-progress-fill';
+    sceneProgress.appendChild(fill);
+    sceneCountdown = doc.createElement('span');
+    sceneCountdown.className = 'scene-countdown';
+    sceneCountdown.setAttribute('aria-hidden', 'true');
+    timer.append(sceneProgress, sceneCountdown);
+    controls.append(sceneBack, timer, sceneForward);
+    header.append(title, sceneLine, controls);
+    doc.body.appendChild(header);
     doc.addEventListener('pointerover', event => {
-      if (event.pointerType === 'touch') return;
-      if (event.target instanceof Element && event.target.closest('.tree-leaf[data-node-id], .mesh-project[data-node-id]')) {
-        pointerPaused = true;
-        interactionChanged();
+      if (event.pointerType !== 'touch' && event.target instanceof Element &&
+          event.target.closest('.mesh-project[data-node-id]')) {
+        overProject = true; syncScenePause();
       }
     });
     doc.addEventListener('pointerout', event => {
-      if (!pointerPaused || !(event.target instanceof Element) ||
-          !event.target.closest('.tree-leaf[data-node-id], .mesh-project[data-node-id]')) return;
-      pointerPaused = event.relatedTarget instanceof Element &&
-        Boolean(event.relatedTarget.closest('.tree-leaf[data-node-id], .mesh-project[data-node-id]'));
-      interactionChanged();
+      if (!overProject || !(event.target instanceof Element) ||
+          !event.target.closest('.mesh-project[data-node-id]')) return;
+      overProject = event.relatedTarget instanceof Element &&
+        Boolean(event.relatedTarget.closest('.mesh-project[data-node-id]'));
+      syncScenePause();
     });
-    doc.addEventListener('focusin', interactionChanged);
-    doc.addEventListener('focusout', () => global.queueMicrotask(interactionChanged));
-    doc.addEventListener('visibilitychange', interactionChanged);
-    global.addEventListener('d4da:routechange', () => {
-      pointerPaused = false;
-      interactionChanged();
-    });
-    reducedRouteMotion.addEventListener('change', motionChanged);
-
-    function motionChanged() {
-      if (reducedRouteMotion.matches) {
-        // A complete, useful phrase and matching links; no automatic rotation.
-        atmosphereIndex = atmos.findIndex(preset => preset.themeId === 'depth');
-        sceneController?.begin('depth', true);
-        state.activeThemeId = atmos[atmosphereIndex].themeId;
-        plainText = atmos[atmosphereIndex].tagline;
-        finishText();
-        syncProjectTheme();
+    doc.addEventListener('focusin', syncScenePause);
+    doc.addEventListener('focusout', () => global.queueMicrotask(syncScenePause));
+    doc.addEventListener('visibilitychange', syncScenePause);
+    global.addEventListener('d4da:routechange', () => { overProject = false; syncScenePause(); });
+    reducedRouteMotion.addEventListener('change', () => {
+      if (reducedRouteMotion.matches && global.D4DAScenes) {
+        global.D4DAScenes.begin(global.D4DAScenes.scene.themeId, true);
+        renderScene();
       }
-      interactionChanged();
-    }
-    motionChanged();
+      syncScenePause();
+    });
     import('./d4da-scenes.js').then(({ createSceneController }) => {
-      const seed = new URL(global.location.href).searchParams.get('seed') ||
-        String(global.crypto.getRandomValues(new Uint32Array(1))[0]);
-      sceneController = createSceneController(seed, Object.keys(config.projectThemes));
-      global.D4DAScenes = sceneController;
-      const requestedTheme = new URL(global.location.href).searchParams.get('scene');
-      const initialTheme = config.projectThemes[requestedTheme] ? requestedTheme : 'depth';
-      sceneController.begin(initialTheme, reducedRouteMotion.matches);
-      atmosphereIndex = atmos.findIndex(preset => preset.themeId === initialTheme);
-      state.activeThemeId = initialTheme;
-      plainText = config.projectThemes[initialTheme].phrase;
-      finishText();
-      syncProjectTheme();
-      schedule(sceneController.scene.duration * 1000);
+      const url = new URL(global.location.href);
+      const seed = url.searchParams.get('seed') || String(global.crypto.getRandomValues(new Uint32Array(1))[0]);
+      const initial = config.projectThemes[url.searchParams.get('scene')] ? url.searchParams.get('scene') : null;
+      global.D4DAScenes = createSceneController(seed, Object.keys(config.projectThemes));
+      global.D4DAScenes.begin(initial, reducedRouteMotion.matches);
+      syncScenePause(); renderScene();
     }).catch(error => console.error('[d4da.com] scene controller failed', error));
   }
 
@@ -1043,13 +872,14 @@
 
   installProjectTooltips();
   installNavigation();
-  installEmailCopy();
-  installTypewriter();
+  installSiteHeader();
+  installSceneView();
   installArrivalFlipObserver();
   applyRoute(state.currentRouteId, { replace: true, silent: true, instant: true });
 
   global.D4DARouteShell = {
     applyRoute,
+    renderScene,
     navigate: applyRoute,
     getCurrentRouteId: () => state.currentRouteId,
     getWorldRouteId: () => state.worldRouteId,
@@ -1070,4 +900,5 @@
       }
     },
   };
+  void ensureAboutView().catch(error => console.error('[d4da.com] About preload failed', error));
 })(window);

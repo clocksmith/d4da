@@ -10,11 +10,7 @@ const detailTitleEl = document.getElementById('detailTitle');
 const detailCopyEl = document.getElementById('detailCopy');
 const detailDestinationsEl = document.getElementById('detailDestinations');
 
-const alphaModeButtons = Array.from(document.querySelectorAll('[data-alpha-mode]'));
-const rendererModeButtons = Array.from(document.querySelectorAll('[data-renderer-mode]'));
-const jitterBtn = document.getElementById('jitter');
 const resetBtn = document.getElementById('detailReset');
-const mainResetBtn = document.getElementById('reset-energy');
 const motionModeButtons = Array.from(document.querySelectorAll('[data-motion-mode]'));
 const pauseMotionBtn = document.getElementById('field-pause');
 const openDestinationBtn = document.getElementById('field-open');
@@ -288,15 +284,7 @@ const atmosphereRuntime = {
   visual: null,
 };
 
-const initialAlphaModeBtn =
-  alphaModeButtons.find((btn) => btn.getAttribute('aria-pressed') === 'true') || alphaModeButtons[0];
-const initialTileAlpha = initialAlphaModeBtn
-  ? Number(initialAlphaModeBtn.dataset.alphaMode || '1.0')
-  : 1.0;
-
-const renderSettings = {
-  tileAlpha: clamp(Number.isFinite(initialTileAlpha) ? initialTileAlpha : 1.0, 0, 1),
-};
+const renderSettings = { tileAlpha: 1.0 };
 
 const meshRender = {
   count: 0,
@@ -982,18 +970,9 @@ function clearNavigationDropState() {
   if (state.phase === 'drop') state.phase = 'field';
 }
 
-function updateAlphaModeButtons() {
-  for (const button of alphaModeButtons) {
-    const value = Number(button.dataset.alphaMode || '1.0');
-    const isActive = Math.abs(value - renderSettings.tileAlpha) < 1e-6;
-    button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-  }
-}
-
 function setTileAlphaMode(next) {
   const parsed = Number(next);
   renderSettings.tileAlpha = Number.isFinite(parsed) ? clamp(parsed, 0, 1) : 1;
-  updateAlphaModeButtons();
 }
 
 function reset() {
@@ -2080,13 +2059,12 @@ function stepPhysics(dt) {
 }
 
 let sceneStartRevision = 0;
+let sceneInteractionRevision = 0;
 function updateProjectScene(dt) {
   const controller = window.D4DAScenes;
   if (!controller) return;
+  if (sceneStartRevision !== controller.revision && state.wormhole) finishWormhole();
   controller.update(dt, Boolean(state.isRotating || state.wormhole || document.hidden));
-  const explanation = document.getElementById('scene-explanation');
-  const copy = controller.explanation(Boolean(state.wormhole));
-  if (explanation && explanation.textContent !== copy) explanation.textContent = copy;
   if (controller.complete && !controller.scene.passDone && !state.wormhole) {
     controller.scene.passDone = true;
     if (!reducedMotion.matches) {
@@ -2096,8 +2074,27 @@ function updateProjectScene(dt) {
       startWormhole({ ...nearest, point: { x: state.x, z: state.z } });
     }
   }
+  if (controller.scene.automatic && controller.complete && controller.scene.passDone && !state.wormhole &&
+      !controller.scene.paused && !state.isRotating && !reducedMotion.matches) {
+    controller.step(1);
+  }
+  if(sceneInteractionRevision!==controller.scene.interactionSerial){
+    sceneInteractionRevision=controller.scene.interactionSerial;
+    if(controller.scene.interaction&&controller.scene.themeId==='decisions'){
+      state.x=controller.scene.variant.start.x;state.z=controller.scene.variant.start.z;
+      state.vx=state.vz=0;state.kickRemaining=0;state.resetDrop=null;state.transitionLaunch=null;
+    }
+  }
   if (sceneStartRevision === controller.revision) return;
   sceneStartRevision = controller.revision;
+  const candidates = routeConfig.atmospheres.map((preset, index) => ({preset,index}))
+    .filter(row => row.preset.themeId === controller.scene.themeId);
+  const chosen = candidates.find(row => row.index === controller.scene.atmosphereIndex) ||
+    candidates[Math.floor(controller.sceneRandom() * candidates.length)];
+  if (chosen) controller.rememberAtmosphere(chosen.index);
+  if (chosen && atmosphereRuntime.toIndex !== chosen.index) setAtmosphere(chosen.index);
+  state.transitionLaunch = null;
+  state.resetDrop = null;
   if (!["depth", "agents", "dependable", "decisions"].includes(controller.scene.themeId)) return;
   const point = reducedMotion.matches || controller.scene.themeId === "agents" ? controller.goal() : controller.scene.variant.start;
   state.x = point.x; state.z = point.z; state.vx = 0; state.vz = 0;
@@ -2140,21 +2137,6 @@ function persistRendererPreference(preference) {
   } catch {}
 }
 
-function syncRendererModeButtons(preference) {
-  rendererModeButtons.forEach((button) => {
-    const mode = button.dataset.rendererMode || 'auto';
-    const available = rendererModeAvailable(mode, canvasCapabilitySnapshot);
-    button.setAttribute('aria-pressed', String(mode === preference));
-    button.disabled = !available;
-    button.setAttribute('aria-disabled', String(!available));
-    if (!available) {
-      button.title = `${rendererContract.backendLabel(mode)} is unavailable in this browser; Auto will use the best supported renderer.`;
-    } else {
-      button.removeAttribute('title');
-    }
-  });
-}
-
 function reconcileRendererPreference(caps) {
   if (!rendererModeAvailable(sceneRendererPreference, caps)) {
     sceneRendererPreference = 'auto';
@@ -2174,11 +2156,13 @@ async function loadCanvasCapabilities() {
   document.documentElement.classList.toggle('has-html-in-canvas-webgl', Boolean(canvasCapabilitySnapshot.htmlInCanvasWebGL));
   document.documentElement.classList.toggle('has-html-in-canvas-webgpu', Boolean(canvasCapabilitySnapshot.htmlInCanvasWebGPU));
   reconcileRendererPreference(canvasCapabilitySnapshot);
-  syncRendererModeButtons(sceneRendererPreference);
   return canvasCapabilitySnapshot;
 }
 
 function attachCanvasInteractionListeners(targetCanvas) {
+  targetCanvas.tabIndex=0;
+  targetCanvas.setAttribute('aria-label','Interactive mesh. Arrow keys move the target; Enter applies the scene interaction.');
+  targetCanvas.addEventListener('keydown',handleSceneKey);
   targetCanvas.addEventListener('pointerdown', handlePointerDown, { passive: false });
   targetCanvas.addEventListener('pointermove', handlePointerMove, { passive: false });
   targetCanvas.addEventListener('pointerup', handlePointerUp, { passive: false });
@@ -2247,7 +2231,6 @@ async function recoverSceneRenderer(renderer, info) {
       await rebuildSceneRenderer(mode);
       sceneRendererPreference = mode === 'fallback' ? 'auto' : mode;
       persistRendererPreference(sceneRendererPreference);
-      syncRendererModeButtons(sceneRendererPreference);
       setStatusText(mode === 'fallback'
         ? 'Graphics recovery failed. Showing the limited Canvas2D fallback; retry a renderer in Advanced controls.'
         : `Scene restored using ${rendererContract.backendLabel(sceneRendererCapability)}.`);
@@ -2278,11 +2261,9 @@ async function applySceneRendererPreference(preference) {
     return;
   }
   if (!rendererModeAvailable(preference, canvasCapabilitySnapshot)) {
-    syncRendererModeButtons(sceneRendererPreference);
     return;
   }
   if (sceneRendererPreference === preference && sceneRenderer) {
-    syncRendererModeButtons(sceneRendererPreference);
     return;
   }
 
@@ -2290,7 +2271,6 @@ async function applySceneRendererPreference(preference) {
   sceneRendererRecoveryAttempts = 0;
   sceneRendererPreference = preference;
   persistRendererPreference(sceneRendererPreference);
-  syncRendererModeButtons(sceneRendererPreference);
 
   if (!simulatteWorldStarted) {
     return;
@@ -2301,7 +2281,6 @@ async function applySceneRendererPreference(preference) {
   } catch (error) {
     sceneRendererPreference = previousPreference;
     persistRendererPreference(sceneRendererPreference);
-    syncRendererModeButtons(sceneRendererPreference);
     await rebuildSceneRenderer(sceneRendererPreference);
     throw error;
   }
@@ -2498,7 +2477,8 @@ const marblePhysicsFrame = {
 function advanceMarblePhysics(dt) {
   const frame = marblePhysicsFrame;
   if (reducedMotion.matches) state.transitionLaunch = null;
-  const held = state.paused || Boolean(state.wormhole);
+  const held = state.paused || Boolean(state.wormhole) || window.D4DAScenes?.scene.paused ||
+    (window.D4DAScenes && !window.D4DAScenes.motionReady && state.kickRemaining === 0);
   if (frame.currentX !== state.x || frame.currentZ !== state.z || held) {
     frame.accumulator = 0;
     frame.previousX = frame.currentX = state.x;
@@ -2678,8 +2658,8 @@ function marbleHitFromClient(clientX, clientY, pointerType) {
     clientY - rect.top - marble.screenY) <= radius;
 }
 
-function rippleAtClient(clientX, clientY) {
-  if (!meshRender.worldPositions || reducedMotion.matches) return;
+function meshPointAtClient(clientX, clientY) {
+  if (!meshRender.worldPositions) return;
   const rect = canvas.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
   const sx = (clientX - rect.left) * width() / rect.width;
@@ -2725,12 +2705,61 @@ function rippleAtClient(clientX, clientY) {
         vb * meshRender.worldPositions[bi * 2 + 1] + wc * meshRender.worldPositions[ci * 2 + 1]) / sum,
     };
   }
-  if (hit) addSurfaceRipple(hit.x, hit.z);
+  return hit;
+}
+
+const sceneCursor={x:0,z:0,visible:false};
+let sceneInputDirty=false;
+function applySceneInteraction(point){
+  const accepted=window.D4DAScenes?.interact(point,{marble:{x:state.x,z:state.z},reduced:reducedMotion.matches,routeIndex:point.routeIndex});
+  if(!accepted)addSurfaceRipple(point.x,point.z);
+  sceneInputDirty=true;
+  return accepted;
+}
+function routePointAtClient(clientX,clientY,pointerType){
+  const controller=window.D4DAScenes;
+  if(controller?.scene.themeId!=='dependable')return null;
+  const rect=canvas.getBoundingClientRect();
+  const x=(clientX-rect.left)*width()/rect.width,y=(clientY-rect.top)*height()/rect.height;
+  let winner=null,distance=pointerType==='touch'?22:14;
+  controller.routes().forEach((route,routeIndex)=>{
+    let previous=null;
+    for(let segment=1;segment<route.length;segment++)for(let i=0;i<=16;i++){
+      const a=route[segment-1],b=route[segment],t=i/16;
+      const point={x:lerp(a.x,b.x,t),z:lerp(a.z,b.z,t)};
+      const screen=toScreen(point.x,point.z,fieldHeightStatic(point.x,point.z)+0.04);
+      if(previous){
+        const dx=screen.x-previous.screen.x,dy=screen.y-previous.screen.y;
+        const along=clamp01(((x-previous.screen.x)*dx+(y-previous.screen.y)*dy)/(dx*dx+dy*dy||1));
+        const d=Math.hypot(x-previous.screen.x-along*dx,y-previous.screen.y-along*dy);
+        if(d<distance){distance=d;winner={x:lerp(previous.point.x,point.x,along),z:lerp(previous.point.z,point.z,along),routeIndex};}
+      }
+      previous={point,screen};
+    }
+  });
+  return winner;
+}
+function rippleAtClient(clientX,clientY,pointerType){
+  const hit=routePointAtClient(clientX,clientY,pointerType)||meshPointAtClient(clientX,clientY);
+  if(hit)applySceneInteraction(hit);
+}
+function handleSceneKey(event){
+  if(state.wormhole)return;
+  const direction={ArrowLeft:[-0.5,0],ArrowRight:[0.5,0],ArrowUp:[0,-0.5],ArrowDown:[0,0.5]}[event.key];
+  if(direction){
+    event.preventDefault();
+    if(!sceneCursor.visible){sceneCursor.x=state.x;sceneCursor.z=state.z;}
+    sceneCursor.x=clamp(sceneCursor.x+direction[0],-4.5,4.5);sceneCursor.z=clamp(sceneCursor.z+direction[1],-4.5,4.5);
+    sceneCursor.visible=true;sceneInputDirty=true;
+  }else if(event.key==='Enter'||event.key===' '){
+    event.preventDefault();applySceneInteraction(sceneCursor.visible?sceneCursor:{x:state.x+1,z:state.z});
+  }else if(event.key==='Escape'){sceneCursor.visible=false;sceneInputDirty=true;canvas.blur();}
 }
 
 function handlePointerDown(event) {
   if (event.isPrimary === false || event.button !== 0 || state.wormhole) return;
   clearPointerInteraction();
+  sceneCursor.visible=false;
   pointerInteraction.pointerId = event.pointerId;
   pointerInteraction.marble = marbleHitFromClient(event.clientX, event.clientY, event.pointerType);
   pointerInteraction.anchorKey = pointerInteraction.marble ? null :
@@ -2761,7 +2790,7 @@ function handlePointerUp(event) {
       addSurfaceRipple(state.x, state.z);
       jitter();
     } else {
-      rippleAtClient(event.clientX, event.clientY);
+      rippleAtClient(event.clientX, event.clientY, event.pointerType);
     }
   }
   endRotation(event);
@@ -2888,7 +2917,8 @@ function drawProjectScene() {
   const workers = controller.workers();
   if (workers.length) workers.forEach(worker => stroke([worker, controller.goal()], true));
   if (controller.scene.themeId === 'analysis') {
-    const points = [[-2,-1],[0,-2],[2,-1],[-1,1],[1,1],[0,2.5]].map(([x,z]) => {
+    const points = [[-2,-1],[0,-2],[2,-1],[-1,1],[1,1],[0,2.5]].map(([dx,dz]) => {
+      const x=dx+controller.scene.revealCenter.x,z=dz+controller.scene.revealCenter.z;
       const h = energyField(x,z,{modeAware:true,includePeaks:hasActivePeaks(),sceneAware:false}) - 0.5;
       return { x,z,h, visible:fieldHeightStatic(x,z)<h-0.02, screen:toScreen(x,z,h) };
     });
@@ -2898,6 +2928,7 @@ function drawProjectScene() {
     });
     points.filter(p=>p.visible).forEach(p=>{ctx.beginPath();ctx.arc(p.screen.x,p.screen.y,5,0,Math.PI*2);ctx.fill();});
   }
+  const routeResults=[];
   controller.routes().forEach(points => {
     const samples=[];
     for(let segment=1;segment<points.length;segment++) for(let i=0;i<=16;i++){
@@ -2907,14 +2938,80 @@ function drawProjectScene() {
     const heights=samples.map(p=>fieldHeightStatic(p.x,p.z));
     const target=controller.goal(),last=points.at(-1);
     const accepted=Math.hypot(last.x-target.x,last.z-target.z)<0.3 && heights.every((h,i)=>!i||h<=heights[i-1]+0.002);
+    routeResults.push(accepted);
     const checked=controller.scene.elapsed>=8;
     ctx.globalAlpha=checked&&!accepted?0.5:1;
     ctx.lineWidth=checked&&accepted?3:1.5;
     stroke(samples,!checked||!accepted);
     if(checked){const p=project(points[1]);ctx.font='18px sans-serif';ctx.fillText(accepted?'✓':'×',p.x+7,p.y-7);}
   });
+  controller.scene.routeResults=routeResults;
   const channel=controller.channel();
   if(channel.length){ctx.globalAlpha=0.7;ctx.lineWidth=2;stroke(channel,controller.scene.elapsed<8);const goal=project(controller.goal());ctx.beginPath();ctx.arc(goal.x,goal.y,9,0,Math.PI*2);ctx.stroke();}
+  const target=sceneCursor.visible?sceneCursor:controller.scene.interaction?.point;
+  if(target){const p=project(target);ctx.globalAlpha=1;ctx.lineWidth=2;ctx.setLineDash([]);ctx.beginPath();ctx.arc(p.x,p.y,11,0,Math.PI*2);ctx.moveTo(p.x-16,p.y);ctx.lineTo(p.x+16,p.y);ctx.moveTo(p.x,p.y-16);ctx.lineTo(p.x,p.y+16);ctx.stroke();}
+  ctx.restore();
+}
+
+const projectLandmarks = { key: '', revision: -1, entries: [] };
+function drawProjectLandmarks(nowMs) {
+  if (document.body.dataset.route === 'about') return;
+  const key = width() + ':' + height();
+  const controller = window.D4DAScenes;
+  if (projectLandmarks.key !== key || !projectLandmarks.entries[0]?.element.isConnected) {
+    projectLandmarks.key = key;
+    projectLandmarks.revision = -1;
+    const elements = Array.from(document.querySelectorAll('.mesh-project'));
+    for (const element of elements) { element.style.removeProperty('left'); element.style.removeProperty('top'); }
+    projectLandmarks.entries = elements.map(element => {
+      const base = worldNodes[element.dataset.nodeId]?.point;
+      const box = element.getBoundingClientRect();
+      const center = { x: box.x + box.width/2, y: box.y + box.height/2 };
+      const world = base ? { x: base.x * 0.6, z: base.z * 0.6 } : null;
+      return { element, base, box, center, from: {...center}, home: {...center}, world, worldFrom: world && {...world}, worldTarget: world && {...world} };
+    });
+  }
+  if (projectLandmarks.revision !== controller?.revision) {
+    projectLandmarks.revision = controller?.revision;
+    const phase = controller?.scene.variant?.phase || 0;
+    projectLandmarks.entries.forEach((entry,index) => {
+      entry.from = {...entry.center};
+      entry.worldFrom = entry.world && {...entry.world};
+      if (!entry.base) return;
+      const turn = Math.sin(phase) * 0.15, scale = 0.6 + Math.sin(phase + index) * 0.05;
+      entry.worldTarget = { x: (entry.base.x*Math.cos(turn)-entry.base.z*Math.sin(turn))*scale,
+        z: (entry.base.x*Math.sin(turn)+entry.base.z*Math.cos(turn))*scale };
+    });
+  }
+  // This is the same progress and cubic easing used by updateAtmosphereVisual.
+  // Capturing current centers/world points above makes interrupted transitions continuous.
+  const raw = clamp01((nowMs-atmosphereRuntime.transitionStartMs)/atmosphereRuntime.transitionMs);
+  const blend = reducedMotion.matches ? 1 : easeInOutCubic(raw);
+  const columns = width() <= 800 ? 3 : 4, rows = width() <= 800 ? 4 : 3;
+  ctx.save();
+  ctx.strokeStyle = ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--fg');
+  for (const entry of projectLandmarks.entries) {
+    if (!entry.worldFrom || !entry.worldTarget) continue;
+    entry.world = { x: lerp(entry.worldFrom.x,entry.worldTarget.x,blend), z: lerp(entry.worldFrom.z,entry.worldTarget.z,blend) };
+    const anchor = toScreen(entry.world.x,entry.world.z,fieldHeightStatic(entry.world.x,entry.world.z));
+    const travelX = Math.max(0,Math.min(48,(width()/columns-entry.box.width-18)/2));
+    const travelY = Math.max(0,Math.min(30,(height()*0.5/rows-entry.box.height-18)/2));
+    const targetX = clamp(entry.home.x+travelX*Math.tanh((anchor.x-entry.home.x)/(width()*0.35)),entry.box.width/2+10,width()-entry.box.width/2-10);
+    const targetY = clamp(entry.home.y+travelY*Math.tanh((anchor.y-entry.home.y)/(height()*0.35)),(width()<=800?280:250)+entry.box.height/2,height()-entry.box.height/2-28);
+    const held = entry.element === document.activeElement || entry.element.matches(':hover');
+    if (!held) entry.center = {x:lerp(entry.from.x,targetX,blend),y:lerp(entry.from.y,targetY,blend)};
+    entry.element.style.left = entry.center.x.toFixed(2)+'px';
+    entry.element.style.top = (entry.center.y-entry.box.height/2).toFixed(2)+'px';
+    if(anchor.x<0||anchor.x>width()||anchor.y<0||anchor.y>height())continue;
+    const dx=anchor.x-entry.center.x,dy=anchor.y-entry.center.y;
+    const edge=Math.min(entry.box.width/2/Math.max(Math.abs(dx),0.001),entry.box.height/2/Math.max(Math.abs(dy),0.001));
+    const activation=Number(entry.element.style.getPropertyValue('--project-activation')) || 0;
+    const active=activation>0.5;
+    ctx.globalAlpha=0.3+0.6*activation;ctx.lineWidth=1+0.5*activation;ctx.setLineDash(active?[]:[2,5]);
+    ctx.beginPath();ctx.moveTo(entry.center.x+dx*edge,entry.center.y+dy*edge);ctx.lineTo(anchor.x,anchor.y);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.arc(anchor.x,anchor.y,active?4:3,0,Math.PI*2);if(active)ctx.fill();else ctx.stroke();
+    if(active){ctx.beginPath();ctx.arc(anchor.x,anchor.y,8,0,Math.PI*2);ctx.stroke();}
+  }
   ctx.restore();
 }
 
@@ -2929,6 +3026,7 @@ function render(nowMs) {
   ctx.clearRect(0, 0, width(), height());
   if (!state.wormhole) drawMarbleTrail();
   drawProjectScene();
+  drawProjectLandmarks(nowMs);
   drawWormholeLight();
   if (sceneRendererCapability === 'fallback' && marbleVisual) {
     drawMarbleShadowOverlay(marbleVisual);
@@ -3075,6 +3173,15 @@ function tick(now) {
   const rawDt = (now - state.lastT) / 1000 || 0.016;
   const dt = Math.max(0, Math.min(0.05, rawDt));
   state.lastT = now; state.frameDt = dt;
+  const controller = window.D4DAScenes;
+  const suspended = document.hidden || (controller?.scene.paused && !state.isRotating);
+  if (suspended && !sceneInputDirty && (!controller || (sceneStartRevision === controller.revision && sceneInteractionRevision === controller.scene.interactionSerial))) {
+    routeRuntime.transitionStartMs += rawDt * 1000;
+    atmosphereRuntime.transitionStartMs += rawDt * 1000;
+    if (state.wormhole) state.wormhole.startedAt += rawDt * 1000;
+    requestAnimationFrame(tick);
+    return;
+  }
   const fps = 1 / Math.max(rawDt, 1e-6);
   fpsStats.displaySmooth = fpsStats.displaySmooth > 0 ? fpsStats.displaySmooth * 0.88 + fps * 0.12 : fps;
   updateRouteVisual(now); updateAtmosphereVisual(now);
@@ -3085,6 +3192,8 @@ function tick(now) {
   advanceMarblePhysics(dt);
   updateAmbientCamera(now, dt);
   render(now);
+  sceneInputDirty=false;
+  window.D4DARouteShell?.renderScene(dt);
   const workMs = performance.now() - frameStart;
   const workFps = 1000 / Math.max(workMs, 0.001);
   fpsStats.workSmooth = fpsStats.workSmooth > 0 ? fpsStats.workSmooth * 0.88 + workFps * 0.12 : workFps;
@@ -3111,7 +3220,6 @@ async function startSimulatteWorld() {
   simulatteWorldStartPromise = (async () => {
     sceneRendererPreference = loadRendererPreference();
     await loadCanvasCapabilities();
-    syncRendererModeButtons(sceneRendererPreference);
 
     resize();
     initMeshFrameData();
@@ -3120,30 +3228,13 @@ async function startSimulatteWorld() {
 
     const initialRouteId = routeRuntime.currentId || 'home';
     setRoute(initialRouteId, { instant: true });
-    alphaModeButtons.forEach((button) => {
-      button.addEventListener('click', () => {
-        setTileAlphaMode(button.dataset.alphaMode || '1.0');
-      });
-    });
-
-    rendererModeButtons.forEach((button) => {
-      button.addEventListener('click', () => {
-        const nextPreference = button.dataset.rendererMode || 'auto';
-        setSceneRendererPreference(nextPreference).catch((error) => {
-          console.error('[d4da.com] renderer switch failed', error);
-        });
-      });
-    });
-
     attachCanvasInteractionListeners(canvas);
 
     motionModeButtons.forEach(button => button.addEventListener('click', () => setMotionMode(button.dataset.motionMode)));
     pauseMotionBtn?.addEventListener('click', toggleMotionPause);
     openDestinationBtn?.addEventListener('click', () => { if (state.navigationDrop) commitNavigationDrop(state.navigationDrop); });
     setMotionMode(state.motionMode);
-    jitterBtn.addEventListener('click', jitter);
     resetBtn.addEventListener('click', reset);
-    mainResetBtn.addEventListener('click', reset);
 
     window.addEventListener('resize', handleWindowResize);
 
@@ -3194,6 +3285,8 @@ window.SimulatteWorldRuntime = {
   setMotionMode,
   // Explicit diagnostics replace accidental classic-script global ownership.
   diagnostics: { state, ambientCamera, anchors, setTileAlphaMode, updateMeshFrame,
+    pickWorldPoint: meshPointAtClient,
+    projectWorldPoint: point => toScreen(point.x,point.z,fieldHeightStatic(point.x,point.z)+0.04),
     startWormhole, updateWormhole, getRoute },
 };
 

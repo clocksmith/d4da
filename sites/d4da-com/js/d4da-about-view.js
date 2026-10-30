@@ -1,4 +1,3 @@
-import { mountBrand } from './d4da-brand.js?v=prism-20260919b';
 import { mountAboutEffects } from './d4da-about.js?v=about-spa-20260919b';
 
 export function mountAboutView() {
@@ -9,18 +8,9 @@ export function mountAboutView() {
   view.className = 'about-content about-view';
   view.hidden = true;
   view.innerHTML = `
-    <header class="about-header">
-      <a class="tree-root" data-d4da-brand href="/" aria-label="D4DA home">0xD4DA</a>
-      <nav class="about-nav" aria-label="Site navigation">
-        <a class="contact-link" href="/">Home</a>
-        <a class="contact-link" href="/research/">Research</a>
-        <a class="contact-link" href="/systems/">Systems</a>
-        <a class="contact-link" href="/infra/">Infrastructure</a>
-        <a class="contact-link" href="/about/" aria-current="page">About</a>
-      </nav>
-    </header>
     <section class="about-intro" aria-labelledby="about-title">
-      <h1 id="about-title" tabindex="-1">Design for extensibility. Qualify for depth.</h1>
+      <h1 id="about-title" tabindex="-1">Design 4 Depth and Adaptability</h1>
+      <p>Design for extensibility. Qualify for depth.</p>
       <p>Our combined experience spans engineering leadership at Google, product engineering at Codecademy, startups, film, and marketing.</p>
       <blockquote class="about-quote">
         <p>“The price of reliability is the pursuit of the utmost simplicity.”</p>
@@ -53,7 +43,6 @@ export function mountAboutView() {
     </section>
   `;
   document.body.appendChild(view);
-  mountBrand(view.querySelector('[data-d4da-brand]'));
   mountAboutEffects();
   return view;
 }
