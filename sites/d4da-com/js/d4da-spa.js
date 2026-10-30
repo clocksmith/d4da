@@ -370,14 +370,25 @@
 
   function syncProjectTheme() {
     const theme = config.projectThemes[state.activeThemeId];
-    doc.querySelectorAll('.tree-leaf[data-node-id]').forEach(leaf => {
+    doc.querySelectorAll('.tree-leaf[data-node-id], .mesh-project[data-node-id]').forEach(leaf => {
       leaf.classList.toggle('is-theme-match', Boolean(theme?.nodeIds.includes(leaf.dataset.nodeId)));
     });
     if (shell.tree) shell.tree.dataset.theme = state.activeThemeId || 'neutral';
   }
 
   function renderTree(route) {
+    const listWasOpen = doc.getElementById('project-list')?.open || route.id !== 'home';
     clearChildren(shell.tree);
+    let meshLinks = doc.getElementById('mesh-projects');
+    if (!meshLinks) {
+      meshLinks = doc.createElement('nav');
+      meshLinks.id = 'mesh-projects';
+      meshLinks.className = 'mesh-projects';
+      meshLinks.setAttribute('aria-label', 'Project destinations on the mesh');
+      doc.body.appendChild(meshLinks);
+    }
+    meshLinks.replaceChildren();
+    let meshIndex = 0;
 
     var root = doc.createElement('a');
     root.href = '/';
@@ -447,6 +458,18 @@
           accessibleDescription.textContent = routeNode.tooltip || routeNode.deck;
           leaf.appendChild(accessibleDescription);
           leaf.setAttribute('aria-describedby', descriptionId);
+          const landmark = leaf.cloneNode(true);
+          landmark.className = 'mesh-project';
+          landmark.querySelector('.project-label').id = 'mesh-label-' + routeNode.id;
+          landmark.querySelector('.sr-only').id = 'mesh-description-' + routeNode.id;
+          landmark.setAttribute('aria-labelledby', 'mesh-label-' + routeNode.id);
+          landmark.setAttribute('aria-describedby', 'mesh-description-' + routeNode.id);
+          landmark.style.setProperty('--landmark-column', meshIndex % 4);
+          landmark.style.setProperty('--landmark-row', Math.floor(meshIndex / 4));
+          landmark.style.setProperty('--landmark-touch-column', meshIndex % 3);
+          landmark.style.setProperty('--landmark-touch-row', Math.floor(meshIndex / 3));
+          meshLinks.appendChild(landmark);
+          meshIndex++;
           leaf.addEventListener('click', function(event) {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
@@ -489,7 +512,14 @@
       branches.appendChild(branch);
     }
 
-    shell.tree.appendChild(branches);
+    const list = doc.createElement('details');
+    list.id = 'project-list';
+    list.className = 'project-list';
+    list.open = listWasOpen;
+    const summary = doc.createElement('summary');
+    summary.textContent = 'Projects';
+    list.append(summary, branches);
+    shell.tree.appendChild(list);
     syncProjectTheme();
   }
 
@@ -789,6 +819,18 @@
   }
 
   function installTypewriter() {
+    const sceneHeader = doc.createElement('header');
+    sceneHeader.className = 'scene-header';
+    const motto = doc.createElement('h1');
+    const aboutLink = doc.createElement('a');
+    aboutLink.href = '/about/';
+    aboutLink.textContent = 'Design for extensibility. Qualify for depth.';
+    motto.appendChild(aboutLink);
+    const explanation = doc.createElement('p');
+    explanation.id = 'scene-explanation';
+    explanation.textContent = 'We build software on shared foundations, then judge each project by demonstrated behavior.';
+    sceneHeader.append(motto, explanation);
+    doc.body.appendChild(sceneHeader);
     const atmos = config.atmospheres;
     if (!atmos || atmos.length < 2) return;
 
@@ -814,6 +856,7 @@
     let textFrame = null, cycleTimer = null;
     let plainText = '', atmosphereIndex = 0;
     let userPaused = false, pointerPaused = false;
+    let sceneController = null;
     const SETTLED_MS = config.atmosphereTiming.settledMs;
 
     function renderStyledText(text, len = text.length) {
@@ -854,7 +897,7 @@
     function shouldPause() {
       return userPaused || pointerPaused || reducedRouteMotion.matches || doc.hidden ||
         state.currentRouteId === 'about' ||
-        Boolean(doc.activeElement?.closest('.tree-leaf[data-node-id]'));
+        Boolean(doc.activeElement?.closest('.tree-leaf[data-node-id], .mesh-project[data-node-id]'));
     }
 
     function updateControl() {
@@ -870,14 +913,21 @@
       global.clearTimeout(cycleTimer);
       cycleTimer = null;
       updateControl();
+      if (sceneController) sceneController.scene.paused = shouldPause();
       if (!shouldPause()) cycleTimer = global.setTimeout(cycle, delay);
     }
 
     function cycle() {
       if (shouldPause()) return schedule();
       if (global.SimulatteWorldRuntime?.isWormholeActive?.()) return schedule();
-      atmosphereIndex = (atmosphereIndex + 1) % atmos.length;
+      if (sceneController && (!sceneController.complete || !sceneController.scene.passDone)) return schedule(250);
+      if (sceneController) {
+        const themeId = sceneController.nextThemeId();
+        const candidates = atmos.map((preset, index) => ({ preset, index })).filter(row => row.preset.themeId === themeId);
+        atmosphereIndex = candidates[Math.floor(sceneController.sceneRandom() * candidates.length)].index;
+      } else atmosphereIndex = (atmosphereIndex + 1) % atmos.length;
       const next = atmos[atmosphereIndex];
+      sceneController?.begin(next.themeId, reducedRouteMotion.matches);
       const timing = config.atmosphereTiming;
       const durationMs = timing.transitionMinMs + Math.random() *
         (timing.transitionMaxMs - timing.transitionMinMs);
@@ -885,7 +935,7 @@
       state.activeThemeId = next.themeId;
       syncProjectTheme();
       transitionText(next.tagline, durationMs);
-      schedule(durationMs + SETTLED_MS);
+      schedule(sceneController ? sceneController.scene.duration * 1000 : durationMs + SETTLED_MS);
     }
 
     function interactionChanged() {
@@ -899,16 +949,16 @@
     });
     doc.addEventListener('pointerover', event => {
       if (event.pointerType === 'touch') return;
-      if (event.target instanceof Element && event.target.closest('.tree-leaf[data-node-id]')) {
+      if (event.target instanceof Element && event.target.closest('.tree-leaf[data-node-id], .mesh-project[data-node-id]')) {
         pointerPaused = true;
         interactionChanged();
       }
     });
     doc.addEventListener('pointerout', event => {
       if (!pointerPaused || !(event.target instanceof Element) ||
-          !event.target.closest('.tree-leaf[data-node-id]')) return;
+          !event.target.closest('.tree-leaf[data-node-id], .mesh-project[data-node-id]')) return;
       pointerPaused = event.relatedTarget instanceof Element &&
-        Boolean(event.relatedTarget.closest('.tree-leaf[data-node-id]'));
+        Boolean(event.relatedTarget.closest('.tree-leaf[data-node-id], .mesh-project[data-node-id]'));
       interactionChanged();
     });
     doc.addEventListener('focusin', interactionChanged);
@@ -924,6 +974,7 @@
       if (reducedRouteMotion.matches) {
         // A complete, useful phrase and matching links; no automatic rotation.
         atmosphereIndex = atmos.findIndex(preset => preset.themeId === 'depth');
+        sceneController?.begin('depth', true);
         state.activeThemeId = atmos[atmosphereIndex].themeId;
         plainText = atmos[atmosphereIndex].tagline;
         finishText();
@@ -932,6 +983,19 @@
       interactionChanged();
     }
     motionChanged();
+    import('./d4da-scenes.js').then(({ createSceneController }) => {
+      const seed = new URL(global.location.href).searchParams.get('seed') ||
+        String(global.crypto.getRandomValues(new Uint32Array(1))[0]);
+      sceneController = createSceneController(seed, Object.keys(config.projectThemes));
+      global.D4DAScenes = sceneController;
+      sceneController.begin('depth', reducedRouteMotion.matches);
+      atmosphereIndex = atmos.findIndex(preset => preset.themeId === 'depth');
+      state.activeThemeId = 'depth';
+      plainText = config.projectThemes.depth.phrase;
+      finishText();
+      syncProjectTheme();
+      schedule(sceneController.scene.duration * 1000);
+    }).catch(error => console.error('[d4da.com] scene controller failed', error));
   }
 
   // Watch the arrival-detail card for visibility transitions; if a FLIP

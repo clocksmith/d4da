@@ -1535,7 +1535,8 @@ function energyField(
   if (state.phase === 'drop' && drop && !drop.entered) {
     h = lerp(h, navigationDropTerrainDelta(x, z, drop), navigationDropBuildT(drop));
   }
-  return h + sampleClickRipples(x, z);
+  const ripple = sampleClickRipples(x, z);
+  return window.D4DAScenes?.terrainHeight(x, z, h + ripple, ripple) ?? h + ripple;
 }
 
 
@@ -2105,7 +2106,7 @@ function stepPhysics(dt) {
         !navigationCaptureBlocked.has(anchor.id) &&
         Math.hypot(state.x - anchor.point.x, state.z - anchor.point.z) <=
           Math.max(navigationDropConfig.openingRadius, anchor.spread * 0.7));
-    if (opening) {
+    if (opening && !window.D4DAScenes) {
       navigationCaptureBlocked.add(opening.id);
       window.dispatchEvent(new CustomEvent('d4da:basinlanding', {
         detail: { routeId: opening.id },
@@ -2113,4 +2114,30 @@ function stepPhysics(dt) {
       startWormhole(opening);
     }
   }
+}
+
+let sceneStartRevision = 0;
+function updateProjectScene(dt) {
+  const controller = window.D4DAScenes;
+  if (!controller) return;
+  controller.update(dt, Boolean(state.isRotating || state.wormhole || document.hidden));
+  const explanation = document.getElementById('scene-explanation');
+  const copy = controller.explanation(Boolean(state.wormhole));
+  if (explanation && explanation.textContent !== copy) explanation.textContent = copy;
+  if (controller.complete && !controller.scene.passDone && !state.wormhole) {
+    controller.scene.passDone = true;
+    if (!reducedMotion.matches) {
+      const nearest = Object.values(anchors).reduce((best, anchor) =>
+        !best || Math.hypot(anchor.point.x - state.x, anchor.point.z - state.z) <
+          Math.hypot(best.point.x - state.x, best.point.z - state.z) ? anchor : best, null);
+      startWormhole({ ...nearest, point: { x: state.x, z: state.z } });
+    }
+  }
+  if (sceneStartRevision === controller.revision) return;
+  sceneStartRevision = controller.revision;
+  if (controller.scene.themeId !== "depth") return;
+  const point = reducedMotion.matches ? controller.goal() : controller.scene.variant.start;
+  state.x = point.x; state.z = point.z; state.vx = 0; state.vz = 0;
+  state.resetDrop = null; state.transitionLaunch = null; state.marbleTrail = [];
+  setMotionMode("descent");
 }

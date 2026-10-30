@@ -306,7 +306,7 @@ function updateMeshFrame(nowMs) {
     Object.values(atmosphere?.motion || {}).some(amplitude => amplitude > 0);
   const motionKey = hasSurfaceMotion
     ? surfaceMotion.time : null;
-  const heightKey = JSON.stringify([motionKey, surfaceRipples, routeVisual.mesh, atmosphere, state.modeWeights, state.anchorSpreads,
+  const heightKey = JSON.stringify([window.D4DAScenes?.fieldKey, motionKey, surfaceRipples, routeVisual.mesh, atmosphere, state.modeWeights, state.anchorSpreads,
     state.peakLevels, state.selectedAnchor, state.arrivalRouteId, drop ? [drop.seed, drop.entered, navigationDropBuildT(drop)] : null]);
   const count = meshRender.count;
   if (meshRender.heightKey !== heightKey) {
@@ -908,6 +908,7 @@ function tick(now) {
   const fps = 1 / Math.max(rawDt, 1e-6);
   fpsStats.displaySmooth = fpsStats.displaySmooth > 0 ? fpsStats.displaySmooth * 0.88 + fps * 0.12 : fps;
   updateRouteVisual(now); updateAtmosphereVisual(now);
+  updateProjectScene(dt);
   updateSurfaceMotion(dt);
   updateWormhole(now);
   if (state.phase === 'field' && !state.paused) { updatePeaks(dt); updateModeDynamics(dt); updateAnchorSpreads(dt); }
