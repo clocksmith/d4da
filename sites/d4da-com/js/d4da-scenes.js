@@ -80,40 +80,40 @@ export function createSceneController(seed, themeIds) {
     scene.passDone = reduced || !scene.endsPass;
     revision++;
   }
-  function goal() {
-    const morph = smooth((scene.elapsed - 2) / 6), v = scene.variant;
+  function goal(source = scene) {
+    const morph = smooth((source.elapsed - 2) / 6), v = source.variant;
     return v ? { x: v.goal.x + v.shift.x * morph, z: v.goal.z + v.shift.z * morph } : { x: 0, z: 0 };
   }
-  function disturbedHeight(x,z,height) {
-    const bump = scene.disturbance;
+  function disturbedHeight(x,z,height,source) {
+    const bump = source.disturbance;
     return bump ? height + bump.strength * Math.exp(-((x-bump.x)**2+(z-bump.z)**2)/(bump.radius**2)) : height;
   }
-  function channelBasis() {
-    const start=scene.variant.start,target=goal(),dx=target.x-start.x,dz=target.z-start.z;
+  function channelBasis(source = scene) {
+    const start=source.variant.start,target=goal(source),dx=target.x-start.x,dz=target.z-start.z;
     const length=Math.max(0.5,Math.hypot(dx,dz));
     return {start,length,ux:dx/length,uz:dz/length};
   }
   function channelOffset(u,length) { return 0.5*Math.sin(Math.PI*u/length)*Math.sin(scene.variant.phase+u*0.45); }
-  function terrainHeight(x, z, base, ripple) {
-    if (!scene.themeId || !scene.variant) return base;
-    if (scene.themeId === 'analysis') {
-      const reveal = smooth((scene.elapsed - 2) / 6);
-      const center=scene.revealCenter;
+  function terrainHeight(x, z, base, ripple, source = scene) {
+    if (!source.themeId || !source.variant) return base;
+    if (source.themeId === 'analysis') {
+      const reveal = smooth((source.elapsed - 2) / 6);
+      const center=source.revealCenter;
       return base - 1.8*reveal*Math.exp(-(x*x+z*z)/18) -
-        scene.pressDepth*Math.exp(-((x-center.x)**2+(z-center.z)**2)/8);
+        source.pressDepth*Math.exp(-((x-center.x)**2+(z-center.z)**2)/8);
     }
-    const target = goal(), v = scene.variant;
+    const target = goal(source), v = source.variant;
     const dx = x - target.x, dz = z - target.z;
-    let bowl = (scene.themeId === "dependable" ? 0.1 : 0.16) * (dx * dx + dz * dz) - 0.8 +
+    let bowl = (source.themeId === "dependable" ? 0.1 : 0.16) * (dx * dx + dz * dz) - 0.8 +
       v.noise * Math.sin(x * 0.6 + v.phase) * Math.cos(z * 0.6 - v.phase);
-    if (scene.themeId === 'decisions') {
-      const path=channelBasis(),dx=x-path.start.x,dz=z-path.start.z;
+    if (source.themeId === 'decisions') {
+      const path=channelBasis(source),dx=x-path.start.x,dz=z-path.start.z;
       const u=dx*path.ux+dz*path.uz,v=-dx*path.uz+dz*path.ux;
       bowl=0.24*(v-channelOffset(u,path.length))**2+0.035*(u-path.length)**2-0.8;
     }
-    const blend = scene.themeId === 'decisions' ? smooth((scene.elapsed - 2) / 6) : smooth(scene.elapsed / 2);
+    const blend = source.themeId === 'decisions' ? smooth((source.elapsed - 2) / 6) : smooth(source.elapsed / 2);
     const influence = smooth((10 - Math.hypot(x, z)) / 3) * blend;
-    return disturbedHeight(x,z,base + (Math.max(-1.8, Math.min(2, bowl)) - (base - ripple)) * influence);
+    return disturbedHeight(x,z,base + (Math.max(-1.8, Math.min(2, bowl)) - (base - ripple)) * influence,source);
   }
   const summaries = {
     depth: 'Build engines that different models, applications, and hardware can use.',
@@ -183,6 +183,7 @@ export function createSceneController(seed, themeIds) {
     return true;
   }
   return { scene, nextThemeId, begin, step, goal, interact,
+    captureTerrain() { const source = structuredClone(scene); return (x,z,base,ripple) => terrainHeight(x,z,base,ripple,source); },
     rememberAtmosphere(index) { scene.atmosphereIndex = index; history[historyIndex].atmosphereIndex = index; }, terrainHeight, workers, routes, channel, sceneRandom: random,
     explanation(passing = false) { return passing ? 'Pass complete. Change viewpoint.' : summaries[scene.themeId] || 'Explore the shared foundation.'; },
     get canGoBack() { return historyIndex > 0; },

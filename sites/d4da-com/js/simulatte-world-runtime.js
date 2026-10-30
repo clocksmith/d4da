@@ -751,31 +751,24 @@ function setAtmosphere(index, durationMs = routeConfig.atmosphereTiming.transiti
 function routeFieldChannels(x, z, timeSec, atmo = getAtmosphereVisual()) {
   const routeVisual = getRouteVisual();
   const meshVisual = atmo || routeVisual.mesh;
-  const flow =
-    Math.sin((x * meshVisual.flowFreq + z * meshVisual.flowFreq * 0.74) - timeSec * meshVisual.pulseSpeed * 0.9) *
-    Math.cos((z * meshVisual.flowFreq * 0.58) + timeSec * 0.14);
-  const cross =
-    Math.sin((x + z * 0.42) * meshVisual.flowFreq * 0.7 + timeSec * 0.11) *
-    Math.sin((z - x * 0.18) * meshVisual.flowFreq * 0.52 - timeSec * 0.09);
-  const rails =
-    Math.exp(-Math.pow(Math.sin(x * meshVisual.railFreq + timeSec * 0.22), 2) * 4.4) +
+  const flow = meshVisual.pulse ? (Math.sin((x * meshVisual.flowFreq + z * meshVisual.flowFreq * 0.74) - timeSec * meshVisual.pulseSpeed * 0.9) *
+    Math.cos((z * meshVisual.flowFreq * 0.58) + timeSec * 0.14)) : 0;
+  const cross = meshVisual.pulse ? (Math.sin((x + z * 0.42) * meshVisual.flowFreq * 0.7 + timeSec * 0.11) *
+    Math.sin((z - x * 0.18) * meshVisual.flowFreq * 0.52 - timeSec * 0.09)) : 0;
+  const rails = meshVisual.rails ? (Math.exp(-Math.pow(Math.sin(x * meshVisual.railFreq + timeSec * 0.22), 2) * 4.4) +
     0.68 * Math.exp(-Math.pow(Math.sin(z * meshVisual.railFreq * 0.78 - timeSec * 0.18), 2) * 5.2) -
-    0.92;
-  const mirrored =
-    Math.sin(Math.abs(x) * meshVisual.railFreq * 0.88 + timeSec * 0.08) *
-    Math.cos(z * 0.92 - timeSec * 0.18);
-  const branchLineA = Math.sin(x * 0.78 + timeSec * 0.17) * 1.7;
-  const branchLineB = -Math.sin(x * 0.86 - timeSec * 0.14) * 1.45;
-  const branch =
-    Math.exp(-Math.abs(z - branchLineA) * 1.8) +
+    0.92) : 0;
+  const mirrored = meshVisual.replication ? (Math.sin(Math.abs(x) * meshVisual.railFreq * 0.88 + timeSec * 0.08) *
+    Math.cos(z * 0.92 - timeSec * 0.18)) : 0;
+  const branchLineA = meshVisual.replication ? (Math.sin(x * 0.78 + timeSec * 0.17) * 1.7) : 0;
+  const branchLineB = meshVisual.replication ? (-Math.sin(x * 0.86 - timeSec * 0.14) * 1.45) : 0;
+  const branch = meshVisual.replication ? (Math.exp(-Math.abs(z - branchLineA) * 1.8) +
     Math.exp(-Math.abs(z - branchLineB) * 1.9) -
-    0.85;
-  const strata =
-    Math.sin(z * meshVisual.layerFreq + Math.sin(x * 0.52) * 0.45 + timeSec * 0.05) * 0.7 +
-    Math.sin(z * meshVisual.layerFreq * 2.2 - timeSec * 0.08) * 0.3;
-  const shafts =
-    Math.exp(-Math.abs(x + 2.4) * 2.4) * Math.cos(z * 1.2 - timeSec * 0.15) +
-    Math.exp(-Math.abs(x - 2.1) * 2.1) * Math.sin(z * 1.35 + timeSec * 0.18);
+    0.85) : 0;
+  const strata = meshVisual.strata ? (Math.sin(z * meshVisual.layerFreq + Math.sin(x * 0.52) * 0.45 + timeSec * 0.05) * 0.7 +
+    Math.sin(z * meshVisual.layerFreq * 2.2 - timeSec * 0.08) * 0.3) : 0;
+  const shafts = meshVisual.shafts ? (Math.exp(-Math.abs(x + 2.4) * 2.4) * Math.cos(z * 1.2 - timeSec * 0.15) +
+    Math.exp(-Math.abs(x - 2.1) * 2.1) * Math.sin(z * 1.35 + timeSec * 0.18)) : 0;
   return {
     world: flow * 0.82 + cross * 0.48,
     rails: rails * 0.9,
@@ -1420,7 +1413,7 @@ function sampleAtmosphereRelief(x, z, relief) {
 }
 
 
-function energyField(
+function staticEnergyField(
   x,
   z,
   { modeAware = false, includePeaks = false, baseHeight = NaN, centralMultiplier = NaN, atmosphere = null, sceneAware = true } = {}
@@ -1437,7 +1430,6 @@ function energyField(
   const channelAmps = atmosphere || getAtmosphereVisual() || routeMesh;
   const channels = routeFieldChannels(x, z, 0, channelAmps);
   h = h * (channelAmps.baseRelief ?? 1) + sampleAtmosphereRelief(x, z, channelAmps.relief);
-  h += sampleSurfaceMotion(x, z, channelAmps);
   h +=
     channelAmps.rails * channels.rails +
     channelAmps.replication * channels.replication +
@@ -1477,8 +1469,14 @@ function energyField(
   if (state.phase === 'drop' && drop && !drop.entered) {
     h = lerp(h, navigationDropTerrainDelta(x, z, drop), navigationDropBuildT(drop));
   }
-  const ripple = sampleClickRipples(x, z);
-  return sceneAware ? window.D4DAScenes?.terrainHeight(x, z, h + ripple, ripple) ?? h + ripple : h + ripple;
+  return h;
+}
+
+function energyField(x,z,options = {}) {
+  const atmosphere=options.atmosphere || getAtmosphereVisual() || getRouteVisual().mesh;
+  const h=(Number.isFinite(options.cachedStaticHeight) ? options.cachedStaticHeight : staticEnergyField(x,z,options)) + sampleSurfaceMotion(x,z,atmosphere);
+  const ripple=sampleClickRipples(x,z);
+  return options.sceneAware === false ? h+ripple : sceneTerrainHeight(x,z,h+ripple,ripple);
 }
 
 
@@ -2058,11 +2056,29 @@ function stepPhysics(dt) {
   }
 }
 
+// Click morphs reuse the terrain transition easing and the existing frame clock.
+// Weighted snapshots retain the exact displayed surface when a click retargets it.
+let sceneTerrainMorph = null;
+function sceneTerrainHeight(x,z,base,ripple) {
+  const controller=window.D4DAScenes;
+  const target=controller?.terrainHeight(x,z,base,ripple) ?? base;
+  if(!sceneTerrainMorph || sceneTerrainMorph.revision!==controller?.revision || reducedMotion.matches) return target;
+  const from=sceneTerrainMorph.sources.reduce((height,source)=>height+source.weight*source.sample(x,z,base,ripple),0);
+  return lerp(from,target,easeInOutCubic(clamp01(sceneTerrainMorph.elapsed/sceneTerrainMorph.duration)));
+}
+
 let sceneStartRevision = 0;
 let sceneInteractionRevision = 0;
 function updateProjectScene(dt) {
   const controller = window.D4DAScenes;
   if (!controller) return;
+  if(sceneTerrainMorph) {
+    if(reducedMotion.matches || sceneTerrainMorph.revision!==controller.revision) sceneTerrainMorph=null;
+    else {
+      sceneTerrainMorph.elapsed=Math.min(sceneTerrainMorph.duration,sceneTerrainMorph.elapsed+dt);
+      if(sceneTerrainMorph.elapsed>=sceneTerrainMorph.duration) sceneTerrainMorph=null;
+    }
+  }
   if (sceneStartRevision !== controller.revision && state.wormhole) finishWormhole();
   controller.update(dt, Boolean(state.isRotating || state.wormhole || document.hidden));
   if (controller.complete && !controller.scene.passDone && !state.wormhole) {
@@ -2298,6 +2314,7 @@ function initMeshFrameData() {
   meshRender.worldPositions = new Float32Array(meshRender.count * meshRender.count * 2);
   meshRender.vertices = new Float32Array(meshRender.count * meshRender.count * meshVertexStride);
   meshRender.heights = new Float32Array(meshRender.count * meshRender.count);
+  meshRender.staticHeights = new Float64Array(meshRender.count * meshRender.count);
   meshRender.baseHeights = new Float32Array(meshRender.count * meshRender.count);
   meshRender.centralMultipliers = new Float32Array(meshRender.count * meshRender.count);
   meshRender.horizonFades = new Float32Array(meshRender.count * meshRender.count);
@@ -2392,14 +2409,22 @@ function updateMeshFrame(nowMs) {
     Object.values(atmosphere?.motion || {}).some(amplitude => amplitude > 0);
   const motionKey = hasSurfaceMotion
     ? surfaceMotion.time : null;
-  const heightKey = JSON.stringify([window.D4DAScenes?.fieldKey, motionKey, surfaceRipples, routeVisual.mesh, atmosphere, state.modeWeights, state.anchorSpreads,
+  const heightKey = JSON.stringify([window.D4DAScenes?.fieldKey, sceneTerrainMorph?.elapsed, motionKey, surfaceRipples, routeVisual.mesh, atmosphere, state.modeWeights, state.anchorSpreads,
     state.peakLevels, state.selectedAnchor, state.arrivalRouteId, drop ? [drop.seed, drop.entered, navigationDropBuildT(drop)] : null]);
   const count = meshRender.count;
   if (meshRender.heightKey !== heightKey) {
     const includePeaks = hasActivePeaks();
+    // These terms do not depend on scene time, moving waves or click ripples.
+    const staticKey=JSON.stringify([routeVisual.mesh,atmosphere,state.modeWeights,state.anchorSpreads,state.peakLevels,
+      drop ? [drop.seed,drop.entered,navigationDropBuildT(drop)] : null,state.phase]);
+    if(meshRender.staticKey!==staticKey) {
+      for(let i=0;i<count*count;i++) meshRender.staticHeights[i]=staticEnergyField(meshRender.worldPositions[i*2],meshRender.worldPositions[i*2+1],{
+        modeAware:true,includePeaks,baseHeight:meshRender.baseHeights[i],centralMultiplier:meshRender.centralMultipliers[i],atmosphere});
+      meshRender.staticKey=staticKey;
+    }
     for (let i = 0; i < count * count; i += 1) {
       const h = energyField(meshRender.worldPositions[i * 2], meshRender.worldPositions[i * 2 + 1], {
-        modeAware: true, includePeaks, baseHeight: meshRender.baseHeights[i], centralMultiplier: meshRender.centralMultipliers[i] });
+        modeAware: true, includePeaks, cachedStaticHeight: meshRender.staticHeights[i], atmosphere });
       meshRender.heights[i] = h;
       const offset = i * meshVertexStride;
       meshRender.vertices[offset + 3] = h;
@@ -2711,8 +2736,15 @@ function meshPointAtClient(clientX, clientY) {
 const sceneCursor={x:0,z:0,visible:false};
 let sceneInputDirty=false;
 function applySceneInteraction(point){
-  const accepted=window.D4DAScenes?.interact(point,{marble:{x:state.x,z:state.z},reduced:reducedMotion.matches,routeIndex:point.routeIndex});
-  if(!accepted)addSurfaceRipple(point.x,point.z);
+  const controller=window.D4DAScenes;
+  const current=controller?.captureTerrain();
+  const previous=sceneTerrainMorph;
+  const blend=previous && previous.revision===controller?.revision ? easeInOutCubic(clamp01(previous.elapsed/previous.duration)) : 1;
+  const sources=previous && blend<1 ? previous.sources.map(source=>({...source,weight:source.weight*(1-blend)})) : [];
+  if(current && blend>0) sources.push({sample:current,weight:blend});
+  const accepted=controller?.interact(point,{marble:{x:state.x,z:state.z},reduced:reducedMotion.matches,routeIndex:point.routeIndex});
+  if(accepted) sceneTerrainMorph=reducedMotion.matches ? null : {sources,elapsed:0,duration:atmosphereRuntime.transitionMs/1000,revision:controller.revision};
+  else addSurfaceRipple(point.x,point.z);
   sceneInputDirty=true;
   return accepted;
 }
@@ -2939,7 +2971,7 @@ function drawProjectScene() {
     const target=controller.goal(),last=points.at(-1);
     const accepted=Math.hypot(last.x-target.x,last.z-target.z)<0.3 && heights.every((h,i)=>!i||h<=heights[i-1]+0.002);
     routeResults.push(accepted);
-    const checked=controller.scene.elapsed>=8;
+    const checked=controller.scene.elapsed>=controller.scene.duration-1;
     ctx.globalAlpha=checked&&!accepted?0.5:1;
     ctx.lineWidth=checked&&accepted?3:1.5;
     stroke(samples,!checked||!accepted);
@@ -2947,7 +2979,7 @@ function drawProjectScene() {
   });
   controller.scene.routeResults=routeResults;
   const channel=controller.channel();
-  if(channel.length){ctx.globalAlpha=0.7;ctx.lineWidth=2;stroke(channel,controller.scene.elapsed<8);const goal=project(controller.goal());ctx.beginPath();ctx.arc(goal.x,goal.y,9,0,Math.PI*2);ctx.stroke();}
+  if(channel.length){ctx.globalAlpha=0.7;ctx.lineWidth=2;stroke(channel,controller.scene.elapsed<controller.scene.duration-1);const goal=project(controller.goal());ctx.beginPath();ctx.arc(goal.x,goal.y,9,0,Math.PI*2);ctx.stroke();}
   const target=sceneCursor.visible?sceneCursor:controller.scene.interaction?.point;
   if(target){const p=project(target);ctx.globalAlpha=1;ctx.lineWidth=2;ctx.setLineDash([]);ctx.beginPath();ctx.arc(p.x,p.y,11,0,Math.PI*2);ctx.moveTo(p.x-16,p.y);ctx.lineTo(p.x+16,p.y);ctx.moveTo(p.x,p.y-16);ctx.lineTo(p.x,p.y+16);ctx.stroke();}
   ctx.restore();

@@ -361,7 +361,7 @@ html[data-route-transition="section"]::view-transition-group(*) {
 }
 
 @media (max-width: 800px) {
-  .render-stats { display: none; }
+  .render-stats { display: flex; font-size: 9px; gap: 8px; padding: 4px 6px; }
 }
 
 /* Destinations stay in screen space while the mesh and camera move beneath them. */
