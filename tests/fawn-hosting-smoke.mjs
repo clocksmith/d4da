@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium, expect } from '@playwright/test';
 
 const root = new URL('../.fawn-hosting/', import.meta.url);
+const aliases = new Map(JSON.parse(await readFile(new URL('../firebase.fawn.json', import.meta.url), 'utf8')).hosting.rewrites.map(rule => [rule.source, rule.destination]));
 let migrated = false;
 const server = http.createServer(async (request, response) => {
   const pathname = new URL(request.url, 'http://localhost').pathname;
@@ -17,7 +18,7 @@ const server = http.createServer(async (request, response) => {
     return;
   }
   try {
-    const target = new URL('.' + (pathname === '/' ? '/index.html' : pathname), root);
+    const target = new URL('.' + (aliases.get(pathname) ?? (pathname === '/' ? '/index.html' : pathname)), root);
     if (!target.href.startsWith(root.href)) throw new Error('Outside public root');
     response.setHeader('Content-Type', pathname.endsWith('.js') ? 'text/javascript' : pathname.endsWith('.svg') ? 'image/svg+xml' : 'text/html');
     response.setHeader('Cache-Control', 'no-store');

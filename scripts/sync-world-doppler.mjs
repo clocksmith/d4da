@@ -20,10 +20,8 @@ import { fileURLToPath } from 'node:url';
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
 const dopplerRoot = path.resolve(repoRoot, '../doppler');
-const doeRoot = path.resolve(repoRoot, '../doe/browser/chromium/resources');
 const worldRoot = path.resolve(repoRoot, 'sites/d4da-com');
 const dopplerTargetRoot = path.resolve(worldRoot, 'doppler');
-const doeTargetRoot = path.resolve(worldRoot, 'doe');
 
 const RUNTIME_PATHS = ['src', 'benchmarks/vendors', 'models/catalog.json', 'LICENSE', 'NOTICE'];
 const OMITTED_VENDOR_DIRECTORIES = ['fixtures/qwen-3-5-2b-reference'];
@@ -357,11 +355,7 @@ function main() {
     runtime: retainedRuntime ?? { sourceCommit, ...runtimeIdentity(dopplerTargetRoot) },
     hostingRecipeSha256: createHash('sha256').update(readFileSync(fileURLToPath(import.meta.url))).digest('hex'),
   }, null, 2) + '\n');
-  if (!demoOnly && !dopplerOnly) {
-    ensureExists(doeRoot);
-    resetTarget(doeTargetRoot);
-    mkdirSync(doeTargetRoot, { recursive: true });
-  }
+
 
   syncTrackedDirectory(dopplerRoot, dopplerTargetRoot, 'demo', 'demo', { excludeTopLevel: ['archive'] });
   if (!demoOnly) {
@@ -409,13 +403,7 @@ function main() {
   syncFile(dopplerRoot, dopplerTargetRoot, 'LICENSE', 'LICENSE');
   syncFile(dopplerRoot, dopplerTargetRoot, 'NOTICE', 'NOTICE');
 
-  if (!dopplerOnly) {
-    syncFile(doeRoot, doeTargetRoot, 'fawn-start.html', 'fawn-start.html');
-    syncFile(doeRoot, doeTargetRoot, 'fawn-icon.svg', 'fawn-icon.svg');
-    syncFile(doeRoot, doeTargetRoot, 'fawn-heavy-particles.html', 'fawn-heavy-particles.html');
-    syncFile(doeRoot, doeTargetRoot, 'fawn-magnetic-fluids.html', 'fawn-magnetic-fluids.html');
-    syncFile(doeRoot, doeTargetRoot, 'fawn-prismatic-fluids.html', 'fawn-prismatic-fluids.html');
-  }
+
 
   sanitizePublishedPaths(dopplerTargetRoot);
   // Hash the hosted bytes after path rewriting and sanitization. The worker's

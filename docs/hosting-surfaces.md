@@ -327,15 +327,15 @@ The old Doe routes redirect to CanvasContext.
 
 ## Fawn GPU-demo hosting
 
-D4DA owns the standalone Fawn GPU demos at https://canvascontext.com/ through
+D4DA owns the unified CanvasContext artwork at https://canvascontext.com/ through
 `firebase.fawn.json`, using site and project `canvascontext-9da05`. Doppler must
 not deploy to that site. `npm run build:fawn` packages the demo source allowlist
 from `../doe/browser/chromium/resources/` into ignored `.fawn-hosting/` and
 serves the unified Flow → Wave → Particles cycle (`fawn-cycle.html`) at the root.
-The cycle's importable shaders are verified against the retained standalone Doe
-pages before packaging. All three legacy demo filenames alias that same unified page; no public selector
-or separate effect canvas remains. Standalone source pages stay in Doe for benchmark
-reproductions. The shared parcels preserve positions and material across effect
+The cycle imports canonical readable shader modules directly. Legacy demo URLs
+rewrite to the one packaged index page; no duplicate HTML or generated shader
+bundle is maintained. Active standalone workload fixtures live only under
+`../doe/bench/browser/fixtures/fawn/` and are excluded from hosting. The shared parcels preserve positions and material across effect
 changes; logo formation moves parcels rather than shrinking a textured sheet.
 No model assets are copied.
 `/release.json` identifies the D4DA and Fawn source commits. The source checkout
@@ -393,22 +393,11 @@ world deployment still performs the full sibling synchronization above.
 
 ## Doe world sync
 
-The retained `sites/d4da-com/doe` copy contains the current Fawn HTML demos from
-`../doe/browser/chromium/resources/`. Public `/doe` routes redirect to
-CanvasContext, preserving deep filenames. The dedicated deployment uses the
-same source files through `scripts/package-fawn-hosting.mjs`.
-The CanvasContext package exposes the unified cycle at the root and aliases
-`fawn-start.html`, `fawn-magnetic-fluids.html`, and `fawn-prismatic-fluids.html`
-to that same page. Particle Trails and Image Lab remain repository-only benchmarks and are
-excluded from that package.
-
-- `fawn-start.html` -> `sites/d4da-com/doe/fawn-start.html`
-- `fawn-heavy-particles.html`
-- `fawn-magnetic-fluids.html`
-- `fawn-prismatic-fluids.html`
-
-These files are refreshed by the same pre-deploy world sync that updates the
-hosted Doppler surface.
+Public `/doe` routes redirect to CanvasContext, preserving deep filenames.
+The obsolete world copy and its sync step are removed. CanvasContext has its own
+package and hosting target; the Doppler/world sync does not copy artwork pages.
+The unified page imports readable shader sources directly. Active historical
+workloads belong to Fawn's `bench/browser/fixtures/fawn/`, outside hosting.
 
 ## Dream world sync
 

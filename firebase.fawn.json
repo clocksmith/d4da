@@ -207,6 +207,24 @@
         "destination": "https://d4da.com/doppler/demo/settings.js",
         "type": 301
       }
+    ],
+    "rewrites": [
+      {
+        "source": "/fawn-cycle.html",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/fawn-start.html",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/fawn-magnetic-fluids.html",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/fawn-prismatic-fluids.html",
+        "destination": "/index.html"
+      }
     ]
   }
 }

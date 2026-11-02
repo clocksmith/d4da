@@ -7,28 +7,23 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = path.resolve(root, '../doe/browser/chromium/resources');
 const output = path.join(root, '.fawn-hosting');
 const files = [
-  'fawn-cycle.html',
   'fawn-cycle.js',
   'fawn-cycle-clock.js',
+  'fawn-cycle-interaction.js',
   'fawn-cycle-gpu.js',
   'fawn-cycle-transfers.js',
+  'fawn-scenes.js',
+  'fawn-scene-passes.js',
   'fawn-parcels.js',
   'fawn-parcel-renderer.js',
-  'fawn-shaders.js',
-  'fawn-start.html',
-  'fawn-magnetic-fluids.html',
-  'fawn-prismatic-fluids.html',
+  'fawn-flow-shaders.js',
+  'fawn-wave-shaders.js',
   'fawn-formation.js',
   'fawn-icon.svg',
 ];
 
-// Shader imports are generated from the retained Doe demos; reject stale projection bytes.
-execFileSync(process.execPath, ['browser/chromium/scripts/build-fawn-shaders.js', '--check'],
-  { cwd: path.join(root, '../doe'), stdio: 'pipe' });
-// Public legacy filenames alias the single canvas. Standalone benchmark pages stay in Doe.
-// Read the complete input before replacing the generated output.
-const pages = new Map(files.filter(file => file.endsWith('.html'))
-  .map(file => [file, readFileSync(path.join(source, 'fawn-cycle.html'), 'utf8')]));
+// One authored page and direct modules; legacy URLs are Firebase rewrites.
+const html = readFileSync(path.join(source, 'fawn-cycle.html'), 'utf8');
 rmSync(output, { force: true, recursive: true });
 mkdirSync(path.join(output, 'demo'), { recursive: true });
 for (const file of files) copyFileSync(path.join(source, file), path.join(output, file));
@@ -53,12 +48,9 @@ const migration = `if ('serviceWorker' in navigator) {
 }
 `;
 writeFileSync(path.join(output, 'fawn-domain-migration.js'), migration);
-for (const [file, html] of pages) {
-  const migrated = html.replace('</body>', '<script src="/fawn-domain-migration.js"></script>\n</body>');
-  if (migrated === html) throw new Error(`Missing body end in ${file}`);
-  writeFileSync(path.join(output, file), migrated);
-}
-copyFileSync(path.join(output, 'fawn-cycle.html'), path.join(output, 'index.html'));
+const migrated = html.replace('</body>', '<script src="/fawn-domain-migration.js"></script>\n</body>');
+if (migrated === html) throw new Error('Missing body end in fawn-cycle.html');
+writeFileSync(path.join(output, 'index.html'), migrated);
 writeFileSync(path.join(output, 'demo/sw.js'), `self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
 });
