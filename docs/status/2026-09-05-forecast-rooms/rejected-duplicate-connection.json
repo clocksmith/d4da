@@ -20,6 +20,6 @@
     "transfers": 69,
     "seedHash": "3204484b0105b8fc1b0f5e8c3f6ea35c67fe7b78956b434c4bf773d831dab1ce"
   },
-  "failure": "locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Send the connection reply to the room host.') to be visible\u001b[22m\n\n    at connect (/Users/xyz/deco/d4da/scripts/qualify-room-collaboration.mjs:29:93)\n    at async file:///Users/xyz/deco/d4da/scripts/qualify-room-collaboration.mjs:125:5",
+  "failure": "locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Send the connection reply to the room host.') to be visible\u001b[22m\n\n    at connect (/workspace/deco/d4da/scripts/qualify-room-collaboration.mjs:29:93)\n    at async file:///workspace/deco/d4da/scripts/qualify-room-collaboration.mjs:125:5",
   "completedAt": "2026-09-05T20:01:57.973Z"
 }

@@ -2,20 +2,20 @@
 > d4da-app@0.1.0 build
 > node scripts/build-rooms.mjs
 
-{"inventory":"/Users/xyz/deco/d4da/public/forecast-models/chronos-bolt-tiny-direct/inventory.json","files":28,"bytes":37058369,"profile":"/Users/xyz/deco/d4da/src/rooms/doppler-profile.json"}
+{"inventory":"/workspace/deco/d4da/public/forecast-models/chronos-bolt-tiny-direct/inventory.json","files":28,"bytes":37058369,"profile":"/workspace/deco/d4da/src/rooms/doppler-profile.json"}
 {"modelFiles":30,"archiveHash":"sha256:653b090e9df17c4035abe7e41a85b3c760220602972e080493f7568860ba5b77","duckdbFiles":7,"authority":"local-qualification","releaseExpiresAt":"2026-10-05T00:00:00.000Z"}
 vite v7.2.2 building client environment for production...
 transforming...
 ✓ 1232 modules transformed.
 rendering chunks...
 [plugin vite:reporter] 
-(!) /Users/xyz/deco/d4da/src/rooms/store.ts is dynamically imported by /Users/xyz/deco/d4da/src/rooms/room.ts but also statically imported by /Users/xyz/deco/d4da/src/app/rooms/RoomApp.tsx, dynamic import will not move module into another chunk.
+(!) /workspace/deco/d4da/src/rooms/store.ts is dynamically imported by /workspace/deco/d4da/src/rooms/room.ts but also statically imported by /workspace/deco/d4da/src/app/rooms/RoomApp.tsx, dynamic import will not move module into another chunk.
 
 [plugin vite:reporter] 
-(!) /Users/xyz/deco/d4da/src/rooms/model.ts is dynamically imported by /Users/xyz/deco/d4da/src/rooms/room.ts but also statically imported by /Users/xyz/deco/d4da/src/app/rooms/RoomApp.tsx, /Users/xyz/deco/d4da/src/app/rooms/RoomAutomation.tsx, /Users/xyz/deco/d4da/src/rooms/forecast-history.ts, /Users/xyz/deco/d4da/src/rooms/poolday-model.ts, /Users/xyz/deco/d4da/src/rooms/portable.ts, /Users/xyz/deco/d4da/src/rooms/worker-executor.ts, dynamic import will not move module into another chunk.
+(!) /workspace/deco/d4da/src/rooms/model.ts is dynamically imported by /workspace/deco/d4da/src/rooms/room.ts but also statically imported by /workspace/deco/d4da/src/app/rooms/RoomApp.tsx, /workspace/deco/d4da/src/app/rooms/RoomAutomation.tsx, /workspace/deco/d4da/src/rooms/forecast-history.ts, /workspace/deco/d4da/src/rooms/poolday-model.ts, /workspace/deco/d4da/src/rooms/portable.ts, /workspace/deco/d4da/src/rooms/worker-executor.ts, dynamic import will not move module into another chunk.
 
 [plugin vite:reporter] 
-(!) /Users/xyz/deco/d4da/src/rooms/forecast-history.ts is dynamically imported by /Users/xyz/deco/d4da/src/rooms/forecast.ts but also statically imported by /Users/xyz/deco/d4da/src/rooms/jobs.ts, dynamic import will not move module into another chunk.
+(!) /workspace/deco/d4da/src/rooms/forecast-history.ts is dynamically imported by /workspace/deco/d4da/src/rooms/forecast.ts but also statically imported by /workspace/deco/d4da/src/rooms/jobs.ts, dynamic import will not move module into another chunk.
 
 computing gzip size...
 dist/apps/dash/index.html                         1.09 kB │ gzip:   0.52 kB

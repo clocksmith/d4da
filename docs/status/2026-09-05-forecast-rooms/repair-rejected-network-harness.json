@@ -2,12 +2,12 @@
   "status": "failed",
   "class": "qualification-harness",
   "result": {
-    "directory": "/Users/xyz/deco/d4da/artifacts/forecast-rooms/2026-09-06T01-19-00.361Z-6da41e2b",
+    "directory": "/workspace/deco/d4da/artifacts/forecast-rooms/2026-09-06T01-19-00.361Z-6da41e2b",
     "status": "failed",
     "checks": [
       "Actual shipped room UI exchanges signed signaling automatically and selects TURN relay candidates at both endpoints"
     ],
-    "failure": "locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Room and model bytes accepted.') to be visible\u001b[22m\n\u001b[2m    235 \u00d7 locator resolved to hidden <p role=\"status\" class=\"room-muted\">Room and model bytes accepted. You can fork this \u2026</p>\u001b[22m\n\n    at /Users/xyz/deco/d4da/scripts/qualify-room-network.mjs:128:80"
+    "failure": "locator.waitFor: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByText('Room and model bytes accepted.') to be visible\u001b[22m\n\u001b[2m    235 \u00d7 locator resolved to hidden <p role=\"status\" class=\"room-muted\">Room and model bytes accepted. You can fork this \u2026</p>\u001b[22m\n\n    at /workspace/deco/d4da/scripts/qualify-room-network.mjs:128:80"
   },
   "logHash": "sha256:d1ce207d7bbf6da9215fcd48d0ae84df7c6d94b09e08648bc43a0d096a01292c",
   "receiptDefect": "finishRun was called with a string instead of its outcome object; the original malformed report is preserved. Connection details not retained there cannot be reconstructed."

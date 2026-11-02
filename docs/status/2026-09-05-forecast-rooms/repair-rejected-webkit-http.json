@@ -3,8 +3,8 @@
   "id": "2026-09-06T01-32-26.031Z-782ef8e3",
   "startedAt": "2026-09-06T01:32:26.031Z",
   "command": [
-    "/Users/xyz/.nvm/versions/node/v22.20.0/bin/node",
-    "/Users/xyz/deco/d4da/scripts/qualify-room-network.mjs",
+    "/workspace/.nvm/versions/node/v22.20.0/bin/node",
+    "/workspace/deco/d4da/scripts/qualify-room-network.mjs",
     "--webkit",
     "--no-recovery"
   ],
@@ -2238,7 +2238,7 @@
     "x-content-type-options": "nosniff"
   },
   "browser": "26.0",
-  "failure": "locator.click: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Add a CSV stream', exact: true })\u001b[22m\n\n    at createSyntheticRoom (/Users/xyz/deco/d4da/scripts/room-browser-fixtures.mjs:8:77)\n    at /Users/xyz/deco/d4da/scripts/qualify-room-network.mjs:114:9",
+  "failure": "locator.click: Timeout 120000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Add a CSV stream', exact: true })\u001b[22m\n\n    at createSyntheticRoom (/workspace/deco/d4da/scripts/room-browser-fixtures.mjs:8:77)\n    at /workspace/deco/d4da/scripts/qualify-room-network.mjs:114:9",
   "connectionsAtFailure": [
     [],
     []

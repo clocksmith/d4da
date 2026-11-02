@@ -3,8 +3,8 @@
   "id": "2026-09-06T02-00-31.597Z-29b50f36",
   "startedAt": "2026-09-06T02:00:31.597Z",
   "command": [
-    "/Users/xyz/.nvm/versions/node/v22.20.0/bin/node",
-    "/Users/xyz/deco/d4da/scripts/qualify-room-network.mjs"
+    "/workspace/.nvm/versions/node/v22.20.0/bin/node",
+    "/workspace/deco/d4da/scripts/qualify-room-network.mjs"
   ],
   "inputs": {
     "topology": "Two isolated browser contexts, one Mac/operator; loopback coturn. This is real relay protocol coverage, not independent NAT/mobile operators.",

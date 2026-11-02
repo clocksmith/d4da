@@ -3,8 +3,8 @@
   "id": "2026-09-05T23-44-24.925Z-eca3b912",
   "startedAt": "2026-09-05T23:44:24.925Z",
   "command": [
-    "/Users/xyz/.nvm/versions/node/v22.20.0/bin/node",
-    "/Users/xyz/deco/d4da/scripts/qualify-room-history.ts"
+    "/workspace/.nvm/versions/node/v22.20.0/bin/node",
+    "/workspace/deco/d4da/scripts/qualify-room-history.ts"
   ],
   "inputs": {
     "schema": "d4da.history-evaluation/v1",
@@ -2147,6 +2147,6 @@
   },
   "completedAt": "2026-09-05T23:48:01.418Z",
   "status": "failed",
-  "failure": "Error [ERR_PACKAGE_PATH_NOT_EXPORTED]: No \"exports\" main defined in /Users/xyz/deco/d4da/node_modules/@reploid/poolday-forecast/package.json\n    at exportsNotFound (node:internal/modules/esm/resolve:313:10)\n    at packageExportsResolve (node:internal/modules/esm/resolve:603:13)\n    at resolveExports (node:internal/modules/cjs/loader:650:36)\n    at Function._findPath (node:internal/modules/cjs/loader:717:31)\n    at node:internal/modules/cjs/loader:1369:27\n    at nextResolveSimple (/Users/xyz/deco/d4da/node_modules/tsx/dist/register-D46fvsV_.cjs:4:1004)\n    at /Users/xyz/deco/d4da/node_modules/tsx/dist/register-D46fvsV_.cjs:3:2630\n    at /Users/xyz/deco/d4da/node_modules/tsx/dist/register-D46fvsV_.cjs:3:1542\n    at resolveTsPaths (/Users/xyz/deco/d4da/node_modules/tsx/dist/register-D46fvsV_.cjs:4:760)\n    at /Users/xyz/deco/d4da/node_modules/tsx/dist/register-D46fvsV_.cjs:4:1102",
+  "failure": "Error [ERR_PACKAGE_PATH_NOT_EXPORTED]: No \"exports\" main defined in /workspace/deco/d4da/node_modules/@reploid/poolday-forecast/package.json\n    at exportsNotFound (node:internal/modules/esm/resolve:313:10)\n    at packageExportsResolve (node:internal/modules/esm/resolve:603:13)\n    at resolveExports (node:internal/modules/cjs/loader:650:36)\n    at Function._findPath (node:internal/modules/cjs/loader:717:31)\n    at node:internal/modules/cjs/loader:1369:27\n    at nextResolveSimple (/workspace/deco/d4da/node_modules/tsx/dist/register-D46fvsV_.cjs:4:1004)\n    at /workspace/deco/d4da/node_modules/tsx/dist/register-D46fvsV_.cjs:3:2630\n    at /workspace/deco/d4da/node_modules/tsx/dist/register-D46fvsV_.cjs:3:1542\n    at resolveTsPaths (/workspace/deco/d4da/node_modules/tsx/dist/register-D46fvsV_.cjs:4:760)\n    at /workspace/deco/d4da/node_modules/tsx/dist/register-D46fvsV_.cjs:4:1102",
   "completedOrigins": 68
 }

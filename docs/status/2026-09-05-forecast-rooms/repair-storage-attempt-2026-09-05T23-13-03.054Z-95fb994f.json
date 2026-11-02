@@ -3,8 +3,8 @@
   "id": "2026-09-05T23-13-03.054Z-95fb994f",
   "startedAt": "2026-09-05T23:13:03.054Z",
   "command": [
-    "/Users/xyz/.nvm/versions/node/v22.20.0/bin/node",
-    "/Users/xyz/deco/d4da/scripts/qualify-room-storage.mjs"
+    "/workspace/.nvm/versions/node/v22.20.0/bin/node",
+    "/workspace/deco/d4da/scripts/qualify-room-storage.mjs"
   ],
   "inputs": {
     "origin": "http://127.0.0.1:5185/",
@@ -4775,5 +4775,5 @@
     "sizeBytes": 36468
   },
   "browser": "152.0.7977.76",
-  "failure": "page.evaluate: Error: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file.:\n    at Yt.worker.onmessage (http://127.0.0.1:5185/assets/db-JfdmOfVj.js:3:16743)\n    at /Users/xyz/deco/d4da/scripts/qualify-room-storage.mjs:47:31"
+  "failure": "page.evaluate: Error: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file.:\n    at Yt.worker.onmessage (http://127.0.0.1:5185/assets/db-JfdmOfVj.js:3:16743)\n    at /workspace/deco/d4da/scripts/qualify-room-storage.mjs:47:31"
 }

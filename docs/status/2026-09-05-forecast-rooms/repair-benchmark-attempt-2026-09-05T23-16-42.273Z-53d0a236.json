@@ -3,8 +3,8 @@
   "id": "2026-09-05T23-16-42.273Z-53d0a236",
   "startedAt": "2026-09-05T23:16:42.273Z",
   "command": [
-    "/Users/xyz/.nvm/versions/node/v22.20.0/bin/node",
-    "/Users/xyz/deco/d4da/scripts/run-benchmarks.mjs",
+    "/workspace/.nvm/versions/node/v22.20.0/bin/node",
+    "/workspace/deco/d4da/scripts/run-benchmarks.mjs",
     "--url",
     "http://127.0.0.1:5185/bench/",
     "--json"

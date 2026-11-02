@@ -433,6 +433,6 @@
       "runHash": "sha256:8db455390bb47cf1632cf0a4af1970d0a17ffa485169434bea5dad3c9cd9bcb7"
     }
   ],
-  "failure": "Error: Signed disagreement did not reach the comparison oracle: Error: Error: Complete forecast assignment differs from its signed intent and provider\n    at file:///Users/xyz/deco/d4da/scripts/qualify-room-collaboration.mjs:178:90",
+  "failure": "Error: Signed disagreement did not reach the comparison oracle: Error: Error: Complete forecast assignment differs from its signed intent and provider\n    at file:///workspace/deco/d4da/scripts/qualify-room-collaboration.mjs:178:90",
   "completedAt": "2026-09-05T20:44:22.317Z"
 }

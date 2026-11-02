@@ -41,56 +41,92 @@
     {
       "source": "artifacts/forecast-rooms/room-peers-2026-09-05T18-42-14-893Z/report.json",
       "retained": "rejected-large-base64.json",
-      "sha256": "66ca22ba93787ffacb638b0291f912e0b51b478f8ad860f6575bbd7b67195a78",
-      "sizeBytes": 1028
+      "sha256": "6a22afa75bd63868b1f6bebd6663edec9bb1615610e2b27d40201ac2c2cf45f6",
+      "sizeBytes": 1028,
+      "originalSha256": "66ca22ba93787ffacb638b0291f912e0b51b478f8ad860f6575bbd7b67195a78",
+      "originalSizeBytes": 1028,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/room-collaboration-2026-09-05T19-23-35-922Z/report.json",
       "retained": "rejected-peer-panel-lifetime.json",
-      "sha256": "978b3c267e74e89b2497bbd231ac1e7b08f291fa0e70b151bef860d63a6ac86d",
-      "sizeBytes": 858
+      "sha256": "331831471b9f65e6e3049e2773487ee6e5808ffceb3ccdde4e6ddfe6f44b232f",
+      "sizeBytes": 858,
+      "originalSha256": "978b3c267e74e89b2497bbd231ac1e7b08f291fa0e70b151bef860d63a6ac86d",
+      "originalSizeBytes": 858,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/room-collaboration-2026-09-05T19-33-48-775Z/report.json",
       "retained": "rejected-form-label.json",
-      "sha256": "fdb94eb11951bb8848782e201a0fbec1762c1b3fe0ff7a39b7925ad5a6f2c1d6",
-      "sizeBytes": 965
+      "sha256": "795e3d36c18f6ef19b6707d88fafd4c785ba501c596849adde0ab664de2a7a56",
+      "sizeBytes": 965,
+      "originalSha256": "fdb94eb11951bb8848782e201a0fbec1762c1b3fe0ff7a39b7925ad5a6f2c1d6",
+      "originalSizeBytes": 965,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/room-collaboration-2026-09-05T19-59-36-920Z/report.json",
       "retained": "rejected-duplicate-connection.json",
-      "sha256": "fc43ecbac324074e37db31f3c9a653480df106a255e121b6e3098d94ae7b4dd9",
-      "sizeBytes": 1579
+      "sha256": "1025f94ecbadd8e28efbe6a213df7d4ff9936f1fc9fc02bbc36d17ff81b67b63",
+      "sizeBytes": 1579,
+      "originalSha256": "fc43ecbac324074e37db31f3c9a653480df106a255e121b6e3098d94ae7b4dd9",
+      "originalSizeBytes": 1579,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/room-foundations-2026-09-05T19-14-21-741Z/report.json",
       "retained": "rejected-dev-reload.json",
-      "sha256": "ce9c256dff81e825606b56aabdc74a2e42ed59b61075120ebc2ecd85e0f22cc4",
-      "sizeBytes": 429
+      "sha256": "f61e2ffabb12af2c4d5c9bf2816ab33333934a201f8882d554b1c07a2f750388",
+      "sizeBytes": 429,
+      "originalSha256": "ce9c256dff81e825606b56aabdc74a2e42ed59b61075120ebc2ecd85e0f22cc4",
+      "originalSizeBytes": 429,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "/private/tmp/d4da-jobs-tests.log",
       "retained": "full-tests.txt",
-      "sha256": "856f80c8633ff0d27d9bf2c25ce04f398e4acc85fbea75b62f1d19c7723919f9",
-      "sizeBytes": 431
+      "sha256": "5fb7ec75b6f79a6f7a03839f4acca02914bb0c635fedba28918bff89a8e2d0cc",
+      "sizeBytes": 431,
+      "originalSha256": "856f80c8633ff0d27d9bf2c25ce04f398e4acc85fbea75b62f1d19c7723919f9",
+      "originalSizeBytes": 431,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "/private/tmp/d4da-snapshot-checks.log",
       "retained": "snapshot-tests.txt",
-      "sha256": "20de683e598bb635bd40193236bf10326823f1332f45727c8024078bf0af9ea7",
-      "sizeBytes": 372
+      "sha256": "9ff38861369ebd27dff51d147b941daf65345ac0fc6d3dae9a0767eb4cdb4099",
+      "sizeBytes": 372,
+      "originalSha256": "20de683e598bb635bd40193236bf10326823f1332f45727c8024078bf0af9ea7",
+      "originalSizeBytes": 372,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/clean-install-2026-09-05T20-10-39-338Z/npm-ci.log",
       "retained": "clean-install.txt",
-      "sha256": "c958218566b0e88bd585cc29c49e344a8c655c5fc420c4834837e5ec0f87e7a5",
-      "sizeBytes": 618
+      "sha256": "d833e7a283f3bee3a18ab2959f77a1b633c7d1d0acbf05778129175c944c39b2",
+      "sizeBytes": 618,
+      "originalSha256": "c958218566b0e88bd585cc29c49e344a8c655c5fc420c4834837e5ec0f87e7a5",
+      "originalSizeBytes": 618,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/clean-install-2026-09-05T20-10-39-338Z/clean-build.log",
       "retained": "clean-build.txt",
-      "sha256": "4db70a4464b78f88515b327b0ec5d47f48020bc070a60581691f009637c770d5",
-      "sizeBytes": 6731
+      "sha256": "b6825bbfdfe4117ef111af9bc01af308e4961b01b585f1aa0ed2451d1867225d",
+      "sizeBytes": 6731,
+      "originalSha256": "4db70a4464b78f88515b327b0ec5d47f48020bc070a60581691f009637c770d5",
+      "originalSizeBytes": 6731,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/room-collaboration-2026-09-05T21-09-01-082Z/report.json",
@@ -107,14 +143,22 @@
     {
       "source": "artifacts/forecast-rooms/room-peers-2026-09-05T21-12-58-027Z/report.json",
       "retained": "peer-custody-revalidated.json",
-      "sha256": "286c049ab27ae33ed0a939f6b5cc89fc1be76672c5e6654fccb0c68acef89d7c",
-      "sizeBytes": 154308
+      "sha256": "925f1b5f266d070065be71aea94c30ef0794dc52737950a2b00c0cb028c7bc4a",
+      "sizeBytes": 154308,
+      "originalSha256": "286c049ab27ae33ed0a939f6b5cc89fc1be76672c5e6654fccb0c68acef89d7c",
+      "originalSizeBytes": 154308,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/room-collaboration-2026-09-05T20-38-44-908Z/report.json",
       "retained": "rejected-advert-refresh.json",
-      "sha256": "e5baed22baf3cb5112ff3ff2b6998b3aed8b3adf20e7ff665d777baa94057fb5",
-      "sizeBytes": 18573
+      "sha256": "01eaa6f689100f4511c683e16d0ece87bda74e722da93bef0b04383ee62b593e",
+      "sizeBytes": 18573,
+      "originalSha256": "e5baed22baf3cb5112ff3ff2b6998b3aed8b3adf20e7ff665d777baa94057fb5",
+      "originalSizeBytes": 18573,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/clean-install-final-2026-09-05-a3iqprs_/distribution-comparison.json",
@@ -131,8 +175,12 @@
     {
       "source": "/private/tmp/d4da-final-tests.log",
       "retained": "final-full-tests.txt",
-      "sha256": "8bbe8eb3196fd8b81230835e7ea904208e2652b320dea28f3d424a9c025ac1cd",
-      "sizeBytes": 431
+      "sha256": "86c2de2a0d0bbc18cabe87bc87a15cf765fc24520806cf33dece571943385102",
+      "sizeBytes": 431,
+      "originalSha256": "8bbe8eb3196fd8b81230835e7ea904208e2652b320dea28f3d424a9c025ac1cd",
+      "originalSizeBytes": 431,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "/private/tmp/d4da-final-typecheck.log",
@@ -143,38 +191,62 @@
     {
       "source": "/private/tmp/d4da-distribution-build.log",
       "retained": "final-build.txt",
-      "sha256": "884745ce4536349047c6e050e7a04fdbd6d83d7db34d985097aae0f085100c83",
-      "sizeBytes": 6461
+      "sha256": "ebf0fd366caed4fabfd9fee3a7db4e8614b59c69f012b206224e475031915615",
+      "sizeBytes": 6461,
+      "originalSha256": "884745ce4536349047c6e050e7a04fdbd6d83d7db34d985097aae0f085100c83",
+      "originalSizeBytes": 6461,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "/private/tmp/d4da-final-security-tests.log",
       "retained": "final-security-tests.txt",
-      "sha256": "cbccc7171329251b21d8d95491835cbd3645a069c846742559115bd8f2bd3c6b",
-      "sizeBytes": 374
+      "sha256": "b1cdb96d8347c3ed761bb96e85362c8f8197222a15831130cbfaa99b6f9ac25c",
+      "sizeBytes": 374,
+      "originalSha256": "cbccc7171329251b21d8d95491835cbd3645a069c846742559115bd8f2bd3c6b",
+      "originalSizeBytes": 374,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/clean-install-final-2026-09-05-a3iqprs_/npm-ci.log",
       "retained": "clean-jobs-install.txt",
-      "sha256": "157ad4166cd6390db686780b3d70221ba25061b68dc44da1e6afcf81b8972ea5",
-      "sizeBytes": 620
+      "sha256": "e8fa1d8cca95ce167a49c29095730c7a24b0b76c13019fb087a482fb828c2497",
+      "sizeBytes": 620,
+      "originalSha256": "157ad4166cd6390db686780b3d70221ba25061b68dc44da1e6afcf81b8972ea5",
+      "originalSizeBytes": 620,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/clean-install-final-2026-09-05-a3iqprs_/clean-build.log",
       "retained": "clean-jobs-build.txt",
-      "sha256": "f012435dfa7244c9bb139135bcdf1795b9533b6280cd2f3fdeeecd8e53870ef2",
-      "sizeBytes": 6977
+      "sha256": "06281ebfd7ffdd9088afdc4e2f8fa684ee303f057ff9a1733d5dc42a53878cfc",
+      "sizeBytes": 6977,
+      "originalSha256": "f012435dfa7244c9bb139135bcdf1795b9533b6280cd2f3fdeeecd8e53870ef2",
+      "originalSizeBytes": 6977,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/clean-release-2026-09-05-c9vyppvv/npm-ci.log",
       "retained": "clean-release-install.txt",
-      "sha256": "54ff99b2852c6b1d3d66a4023bc593fe5ea5096d96c869ab70a6b0195c056b0c",
-      "sizeBytes": 608
+      "sha256": "100c230b2b2332aeae183713befd09619a29b441cd48d93f0adcab89a61c1fdb",
+      "sizeBytes": 608,
+      "originalSha256": "54ff99b2852c6b1d3d66a4023bc593fe5ea5096d96c869ab70a6b0195c056b0c",
+      "originalSizeBytes": 608,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/clean-release-2026-09-05-c9vyppvv/clean-build.log",
       "retained": "clean-release-build.txt",
-      "sha256": "2a559cc0062bb1e90d330ced5c24cf1396570d79a6849c07dd05a0f33d0912c1",
-      "sizeBytes": 7405
+      "sha256": "312fa50ea1214b1c83992299021a7a4f6e4a905a1e0aa076ad9b31beb2c38184",
+      "sizeBytes": 7405,
+      "originalSha256": "2a559cc0062bb1e90d330ced5c24cf1396570d79a6849c07dd05a0f33d0912c1",
+      "originalSizeBytes": 7405,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/clean-release-2026-09-05-c9vyppvv/distribution-comparison.json",
@@ -191,8 +263,12 @@
     {
       "source": "artifacts/forecast-rooms/clean-release-2026-09-05-c9vyppvv/rejected-extra-asset.log",
       "retained": "rejected-extra-asset.txt",
-      "sha256": "9dc77407396bae64ad4f9d9b8ea59359e724eea3c6a3f1a6ed27f3c5d421f3fd",
-      "sizeBytes": 632
+      "sha256": "31f6495323ffd87ab555b93ece7011e3b6e51f305d48d765c3ad5a66d0854d9c",
+      "sizeBytes": 632,
+      "originalSha256": "9dc77407396bae64ad4f9d9b8ea59359e724eea3c6a3f1a6ed27f3c5d421f3fd",
+      "originalSizeBytes": 632,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "dist/room-build.json",
@@ -215,8 +291,12 @@
     {
       "source": "/private/tmp/d4da-rtc-full-tests-final-2.log",
       "retained": "repair-full-tests.txt",
-      "sha256": "a3960522f45bcc9751b366229680ba7b68a59f3e147be70cc84f9f51f186d4b7",
-      "sizeBytes": 263
+      "sha256": "373985c39866ae6e28cea6efd4f9619ee095b3e56c271a8403be4aafffde227d",
+      "sizeBytes": 263,
+      "originalSha256": "a3960522f45bcc9751b366229680ba7b68a59f3e147be70cc84f9f51f186d4b7",
+      "originalSizeBytes": 263,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "/private/tmp/d4da-rtc-type-check-final-2.log",
@@ -227,14 +307,22 @@
     {
       "source": "/private/tmp/d4da-rtc-lint-final-2.log",
       "retained": "repair-lint.txt",
-      "sha256": "9d87d156a7e33eb0433121871176f0cb085860a49d0bf53447747be56e94c62b",
-      "sizeBytes": 67477
+      "sha256": "9f7ec985d00fc3c6abd6e6ba1e392e2f3e8c58a56e1440feebc51d800c38381d",
+      "sizeBytes": 67477,
+      "originalSha256": "9d87d156a7e33eb0433121871176f0cb085860a49d0bf53447747be56e94c62b",
+      "originalSizeBytes": 67477,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "/private/tmp/d4da-rtc-build-release-2.log",
       "retained": "repair-build.txt",
-      "sha256": "ce4f1bd2c345ee51db585542091c2c0a7d17a15d0e61b5c9fec6b7f7ff1a10f6",
-      "sizeBytes": 7789
+      "sha256": "84ebbf6bacddb533cafa739cb1dc704ed71c011f8f5ddb45f5c498ba6b7098f9",
+      "sizeBytes": 7789,
+      "originalSha256": "ce4f1bd2c345ee51db585542091c2c0a7d17a15d0e61b5c9fec6b7f7ff1a10f6",
+      "originalSizeBytes": 7789,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "dist/room-build.json",
@@ -257,14 +345,22 @@
     {
       "source": "artifacts/forecast-rooms/clean-network-release/install.log",
       "retained": "repair-clean-install.txt",
-      "sha256": "cccb8a3e6a3f935bcdc0f6db67bda600008c8d0d7f8b0c2604f0ffcd9ad9377d",
-      "sizeBytes": 719
+      "sha256": "7fc5eb17d332582db605a2fbf71a90629d37487c7d03ef5c852ae4077c63f1ee",
+      "sizeBytes": 719,
+      "originalSha256": "cccb8a3e6a3f935bcdc0f6db67bda600008c8d0d7f8b0c2604f0ffcd9ad9377d",
+      "originalSizeBytes": 719,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/clean-network-release/build.log",
       "retained": "repair-clean-build.txt",
-      "sha256": "1b3f0be9270ce544e62fc72f6e4bbe4cdadf9894a4025c5de99633ed4db32552",
-      "sizeBytes": 9637
+      "sha256": "840c04ce3b878a2a1e6707d936a393205132fdfb7f0f2d8328c5be8f73ce3c74",
+      "sizeBytes": 9637,
+      "originalSha256": "1b3f0be9270ce544e62fc72f6e4bbe4cdadf9894a4025c5de99633ed4db32552",
+      "originalSizeBytes": 9637,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/clean-network-release/type-check.log",
@@ -299,38 +395,62 @@
     {
       "source": "artifacts/forecast-rooms/room-collaboration-2026-09-06T00-14-28-130Z/report.json",
       "retained": "repair-rejected-provider-loss.json",
-      "sha256": "68f5745c6252867a058aa2c1abb8765712f1115b80427857535badb33a06cc6e",
-      "sizeBytes": 30894
+      "sha256": "2afc57a876ed5bcc04c8b7164045bceca25a8ea17081f5f0efa111db700428ff",
+      "sizeBytes": 30894,
+      "originalSha256": "68f5745c6252867a058aa2c1abb8765712f1115b80427857535badb33a06cc6e",
+      "originalSizeBytes": 30894,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/2026-09-06T01-54-56.384Z-2551d1ab/report.json",
       "retained": "repair-storage.json",
-      "sha256": "6c84bfd25a1f5ff48d512443105e18454b30d2131c15f91c590df57927c3667d",
-      "sizeBytes": 197622
+      "sha256": "9f9238274554f4e9f7523597fd448177fd2d92cdcefcfc390a5c3de9688872d5",
+      "sizeBytes": 197622,
+      "originalSha256": "6c84bfd25a1f5ff48d512443105e18454b30d2131c15f91c590df57927c3667d",
+      "originalSizeBytes": 197622,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-history/2026-09-06T00-27-48.757Z-8282262a/report.json",
       "retained": "repair-history-selection.json",
-      "sha256": "58ebf9286e8e70c5eb27448ee92b5489b8ccf455cdec35a63373bb86549426e9",
-      "sizeBytes": 82768
+      "sha256": "ec81ade4def5c489b8516a0a51abdfaafc3d9b844e2a16e18d50698e88df9fd3",
+      "sizeBytes": 82768,
+      "originalSha256": "58ebf9286e8e70c5eb27448ee92b5489b8ccf455cdec35a63373bb86549426e9",
+      "originalSizeBytes": 82768,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-history/2026-09-05T23-44-24.925Z-eca3b912/report.json",
       "retained": "repair-rejected-history-harness.json",
-      "sha256": "9197bcc19404e1afaa7c116ccd6758e8f56f0545cf0a8c332f0d6e260ffbf869",
-      "sizeBytes": 81732
+      "sha256": "b35a68a70beaf55f48dbcfab2a0836b4ddf651467e091eedaea63df2196fbf76",
+      "sizeBytes": 81732,
+      "originalSha256": "9197bcc19404e1afaa7c116ccd6758e8f56f0545cf0a8c332f0d6e260ffbf869",
+      "originalSizeBytes": 81732,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/benchmarks/2026-09-06T02-03-34.596Z-6acdcada/report.json",
       "retained": "repair-benchmark-chrome.json",
-      "sha256": "b940e95a945eb231e6036f560ec3d378bb1448918aa34686595eca652b34c551",
-      "sizeBytes": 205530
+      "sha256": "6c3e04e4510f3b810e4fd633beb2b2458ff42b6c5c4984e268f0f6cc59ff85e2",
+      "sizeBytes": 205530,
+      "originalSha256": "b940e95a945eb231e6036f560ec3d378bb1448918aa34686595eca652b34c551",
+      "originalSizeBytes": 205530,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/benchmarks/2026-09-06T02-04-02.259Z-e469c338/report.json",
       "retained": "repair-benchmark-chromium.json",
-      "sha256": "25eda635cd87bdab3ef79a0a21a2f53d1e66f9af9f7e3bbf198a740b40d11a66",
-      "sizeBytes": 204719
+      "sha256": "51cf7475ae9b42e123ef7e135dfe9cc664c484d8b091d2e3a3d09492bffe10f8",
+      "sizeBytes": 204719,
+      "originalSha256": "25eda635cd87bdab3ef79a0a21a2f53d1e66f9af9f7e3bbf198a740b40d11a66",
+      "originalSizeBytes": 204719,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "/private/tmp/d4da-benchmark-summary-check.log",
@@ -341,176 +461,292 @@
     {
       "source": "artifacts/forecast-rooms/2026-09-06T02-00-31.597Z-29b50f36/report.json",
       "retained": "repair-turn-udp.json",
-      "sha256": "aefbfa4f04d5daf58feec20ff377e1b331053745f5e8d8c452643739ad5494fb",
-      "sizeBytes": 104900
+      "sha256": "d34876c0b6ee266202f1c142ddade50f92f744b746f754b1cde28e9e743819fa",
+      "sizeBytes": 104900,
+      "originalSha256": "aefbfa4f04d5daf58feec20ff377e1b331053745f5e8d8c452643739ad5494fb",
+      "originalSizeBytes": 104900,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/2026-09-06T01-29-32.777Z-af5607d8/report.json",
       "retained": "repair-turn-tcp.json",
-      "sha256": "4ba9da3b523f0225defd5670d2ece40beb6ce0bc531e9fa616cdbd7a66df04a3",
-      "sizeBytes": 103350
+      "sha256": "a457aa0d9a04d2b3496db1fde9bcf9d7187bb8f20d689d8460988258927e88ce",
+      "sizeBytes": 103350,
+      "originalSha256": "4ba9da3b523f0225defd5670d2ece40beb6ce0bc531e9fa616cdbd7a66df04a3",
+      "originalSizeBytes": 103350,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/2026-09-06T01-42-23.695Z-d3b29938/report.json",
       "retained": "repair-turn-webkit.json",
-      "sha256": "9dc7a6cba0f49fad878bcaf0ad63e9e8ece0df25bd97389f2fd8839877f0e9b4",
-      "sizeBytes": 89579
+      "sha256": "fa42d6700b2f7825cbdca95da0f74475cc6f903f3d41debc247d8ac1f6086411",
+      "sizeBytes": 89579,
+      "originalSha256": "9dc7a6cba0f49fad878bcaf0ad63e9e8ece0df25bd97389f2fd8839877f0e9b4",
+      "originalSizeBytes": 89579,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/2026-09-06T01-19-00.361Z-6da41e2b/harness-failure.json",
       "retained": "repair-rejected-network-harness.json",
-      "sha256": "8d96a81df3ec09f8b2f7816c1b3906b1e3a6251f0bc124ea61ac8a2d270548a5",
-      "sizeBytes": 1033
+      "sha256": "dfab2b2d31e8bc4421b32d30286a5f34bbc5365691834994fb0ac787276f25f4",
+      "sizeBytes": 1033,
+      "originalSha256": "8d96a81df3ec09f8b2f7816c1b3906b1e3a6251f0bc124ea61ac8a2d270548a5",
+      "originalSizeBytes": 1033,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/2026-09-06T01-32-26.031Z-782ef8e3/report.json",
       "retained": "repair-rejected-webkit-http.json",
-      "sha256": "52a9dd13dd2dc564c5bb7f9ce594d8ac48c31d82d6a6272cd17b1e3ae2e2e909",
-      "sizeBytes": 84158
+      "sha256": "dc325e907f80492ff57a3acb55da01a3d8f35f8b0938fb5e8fe3f151eaf4b05d",
+      "sizeBytes": 84158,
+      "originalSha256": "52a9dd13dd2dc564c5bb7f9ce594d8ac48c31d82d6a6272cd17b1e3ae2e2e909",
+      "originalSizeBytes": 84158,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/2026-09-06T01-39-38.281Z-f83c0117/report.json",
       "retained": "repair-rejected-webkit-stats.json",
-      "sha256": "4774af97d152da4154b518ed6749cd13a79004328087784bf8f2049e9d238166",
-      "sizeBytes": 89440
+      "sha256": "10a1440404ffe221ec241b355d59e500ced7049181c18037a0ff3a7f8cc4884f",
+      "sizeBytes": 89440,
+      "originalSha256": "4774af97d152da4154b518ed6749cd13a79004328087784bf8f2049e9d238166",
+      "originalSizeBytes": 89440,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "/private/tmp/d4da-network-packaging-check.log",
       "retained": "repair-rejected-package-probe.txt",
-      "sha256": "90d3e51fa11eff50cf7e3d6bda5b5836a9e46c28fcccfaa4ca07a856b1eee129",
-      "sizeBytes": 1035
+      "sha256": "d919f6521e555daac0c7e3138d4d433dc8ad59e34e7a0114250a86d35a1ca416",
+      "sizeBytes": 1035,
+      "originalSha256": "90d3e51fa11eff50cf7e3d6bda5b5836a9e46c28fcccfaa4ca07a856b1eee129",
+      "originalSizeBytes": 1035,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "/private/tmp/d4da-network-packaging-check-3.log",
       "retained": "repair-rejected-tls-probe.txt",
-      "sha256": "6e27e6a4caa407cb6b1fa7c3b3d0557659e1ae2912c87796476391ae5345e7ea",
-      "sizeBytes": 5530
+      "sha256": "60415c058a0c991ab43a465cae2a2aa8f147538e225abe459b1a15ac8723cc9e",
+      "sizeBytes": 5530,
+      "originalSha256": "6e27e6a4caa407cb6b1fa7c3b3d0557659e1ae2912c87796476391ae5345e7ea",
+      "originalSizeBytes": 5530,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/e2e/2026-09-06T00-26-41.053Z-4edafb66/report.json",
       "retained": "repair-e2e-previous.json",
-      "sha256": "04624bb2076b77bf66bf38c7e5991fe9d3e1bb654db8f41173686690b4953af3",
-      "sizeBytes": 83709
+      "sha256": "e3e9e14b463f6b9c70f1001d43123c68164236737aa247f7118a0397a88424ab",
+      "sizeBytes": 83709,
+      "originalSha256": "04624bb2076b77bf66bf38c7e5991fe9d3e1bb654db8f41173686690b4953af3",
+      "originalSizeBytes": 83709,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/e2e/2026-09-06T00-24-19.286Z-00458788/report.json",
       "retained": "repair-rejected-e2e.json",
-      "sha256": "d3dd8257403a74e7b1dc7adfd8662f36aa442ce37ab50ed64468c3d74e7e381e",
-      "sizeBytes": 84059
+      "sha256": "123dcc4ee7bcad4bcf7302e45e245f19aac1139a625427fff6d8951219621314",
+      "sizeBytes": 84059,
+      "originalSha256": "d3dd8257403a74e7b1dc7adfd8662f36aa442ce37ab50ed64468c3d74e7e381e",
+      "originalSizeBytes": 84059,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/benchmarks/2026-09-05T23-16-42.273Z-53d0a236/report.json",
       "retained": "repair-benchmark-attempt-2026-09-05T23-16-42.273Z-53d0a236.json",
-      "sha256": "65c071bf0bbb3d69cf34ef503438e04f618a96be780e571da21e3953fef8547d",
-      "sizeBytes": 195724
+      "sha256": "0d03fb552a716fa365729eba5bfe00ee1511beaa39cae6f235da0772e109764b",
+      "sizeBytes": 195724,
+      "originalSha256": "65c071bf0bbb3d69cf34ef503438e04f618a96be780e571da21e3953fef8547d",
+      "originalSizeBytes": 195724,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/benchmarks/2026-09-05T23-32-24.691Z-1ecb7104/report.json",
       "retained": "repair-benchmark-attempt-2026-09-05T23-32-24.691Z-1ecb7104.json",
-      "sha256": "5296692fae4c90604dd397ec6604e741b3a6b591f21f00647f55463b5ff0f9e7",
-      "sizeBytes": 196691
+      "sha256": "51c8942594424df88e037fe6121c52368532da7e77cbd8a58d897e618fc1ac1c",
+      "sizeBytes": 196691,
+      "originalSha256": "5296692fae4c90604dd397ec6604e741b3a6b591f21f00647f55463b5ff0f9e7",
+      "originalSizeBytes": 196691,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/benchmarks/2026-09-05T23-51-00.859Z-b4b053e3/report.json",
       "retained": "repair-benchmark-attempt-2026-09-05T23-51-00.859Z-b4b053e3.json",
-      "sha256": "1dc5f9b4c3c693a1dbc9af36b4183eedb640b93ba5ff20c8bafc9ea0ee7fd27c",
-      "sizeBytes": 197372
+      "sha256": "cadcda22d68c4834c596317d84a22d37b951f437e39f97df391f9e8e78789f6e",
+      "sizeBytes": 197372,
+      "originalSha256": "1dc5f9b4c3c693a1dbc9af36b4183eedb640b93ba5ff20c8bafc9ea0ee7fd27c",
+      "originalSizeBytes": 197372,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/benchmarks/2026-09-05T23-58-35.361Z-8be99efa/report.json",
       "retained": "repair-benchmark-attempt-2026-09-05T23-58-35.361Z-8be99efa.json",
-      "sha256": "d800fe8ac14c53df54abf3c16364484999964a8da1e6e5fe9d6851bf4bb5e3e9",
-      "sizeBytes": 197926
+      "sha256": "7e46bb446d2addf30dc89eda87a90f7aec178af32007f690ba210239f7330b3c",
+      "sizeBytes": 197926,
+      "originalSha256": "d800fe8ac14c53df54abf3c16364484999964a8da1e6e5fe9d6851bf4bb5e3e9",
+      "originalSizeBytes": 197926,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/benchmarks/2026-09-06T00-02-13.041Z-f1853030/report.json",
       "retained": "repair-benchmark-attempt-2026-09-06T00-02-13.041Z-f1853030.json",
-      "sha256": "408a3f742de72f26a9f46456b60b2ad71e6945a03ae36ac98f6b7e589c198228",
-      "sizeBytes": 197794
+      "sha256": "07625761f827baccc328c098c0e3466e9dece63f8127a11501432057cfd4c4fb",
+      "sizeBytes": 197794,
+      "originalSha256": "408a3f742de72f26a9f46456b60b2ad71e6945a03ae36ac98f6b7e589c198228",
+      "originalSizeBytes": 197794,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/benchmarks/2026-09-06T00-02-59.189Z-c4156ffb/report.json",
       "retained": "repair-benchmark-attempt-2026-09-06T00-02-59.189Z-c4156ffb.json",
-      "sha256": "113441310bd29bdd726279c2710a0aeab76d36c00c977cfb65825d49aef58950",
-      "sizeBytes": 198691
+      "sha256": "e36b68177ce061d390be011fcac6efab4882954f4e436c072e5a7f028c8d1750",
+      "sizeBytes": 198691,
+      "originalSha256": "113441310bd29bdd726279c2710a0aeab76d36c00c977cfb65825d49aef58950",
+      "originalSizeBytes": 198691,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/benchmarks/2026-09-06T00-11-36.241Z-a7ce605c/report.json",
       "retained": "repair-benchmark-attempt-2026-09-06T00-11-36.241Z-a7ce605c.json",
-      "sha256": "3e2e6c35ff53b96cf8a4ad4e914a7b5f3a2a6c994ce3931a45175a7b72c1bd1e",
-      "sizeBytes": 198676
+      "sha256": "50021357e4dc5cafa86194508aef0ad2e2e734ce1ae5ad0214aebd9dc96deed1",
+      "sizeBytes": 198676,
+      "originalSha256": "3e2e6c35ff53b96cf8a4ad4e914a7b5f3a2a6c994ce3931a45175a7b72c1bd1e",
+      "originalSizeBytes": 198676,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/benchmarks/2026-09-06T00-12-01.700Z-a0f73d36/report.json",
       "retained": "repair-benchmark-attempt-2026-09-06T00-12-01.700Z-a0f73d36.json",
-      "sha256": "ed8f7f1de741d43441b16b29c2f16db1f19fcc21c7ed07927bbd73593d90c42b",
-      "sizeBytes": 197815
+      "sha256": "b2923880ce91d3d16ac2ec45b84ec2e2fdcaf2f9959c2dbea00eb0fa8d657859",
+      "sizeBytes": 197815,
+      "originalSha256": "ed8f7f1de741d43441b16b29c2f16db1f19fcc21c7ed07927bbd73593d90c42b",
+      "originalSizeBytes": 197815,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/benchmarks/2026-09-06T00-18-56.371Z-28e18e7a/report.json",
       "retained": "repair-benchmark-attempt-2026-09-06T00-18-56.371Z-28e18e7a.json",
-      "sha256": "c77301ad8991285b6d75633cc201116f979261336c3d990699924e731f5d88b4",
-      "sizeBytes": 197750
+      "sha256": "17638d59e4b134338b862bd1e91ff970a1aa832d7685910d2f78879db234f98a",
+      "sizeBytes": 197750,
+      "originalSha256": "c77301ad8991285b6d75633cc201116f979261336c3d990699924e731f5d88b4",
+      "originalSizeBytes": 197750,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/benchmarks/2026-09-06T00-22-48.015Z-f0393d7d/report.json",
       "retained": "repair-benchmark-attempt-2026-09-06T00-22-48.015Z-f0393d7d.json",
-      "sha256": "7a12b6a2a194ff170812e9e64a5670f43bc2afc304b8ec22479b97b58fa377e1",
-      "sizeBytes": 198838
+      "sha256": "c715cb309dfaeadfb5ea65b5838bbc5e1df9b7cbbdb43ff8224ebd42b26cf230",
+      "sizeBytes": 198838,
+      "originalSha256": "7a12b6a2a194ff170812e9e64a5670f43bc2afc304b8ec22479b97b58fa377e1",
+      "originalSizeBytes": 198838,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/benchmarks/2026-09-06T00-23-47.407Z-80ad61ae/report.json",
       "retained": "repair-benchmark-attempt-2026-09-06T00-23-47.407Z-80ad61ae.json",
-      "sha256": "2bc02a12f86593feddf4d795acc839bfb3de66f99348c9f429d7fc0686febe4a",
-      "sizeBytes": 197917
+      "sha256": "42321e88700d7cb35ac62d80c6c95d282c7fd5c579854678036bc28901f9c3db",
+      "sizeBytes": 197917,
+      "originalSha256": "2bc02a12f86593feddf4d795acc839bfb3de66f99348c9f429d7fc0686febe4a",
+      "originalSizeBytes": 197917,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/2026-09-05T23-07-10.618Z-4301f969/report.json",
       "retained": "repair-storage-attempt-2026-09-05T23-07-10.618Z-4301f969.json",
-      "sha256": "b419ad43b6fb30e6bda66fc8c4a1adf946277b94ae2acc586af61f010c7ba880",
-      "sizeBytes": 182584
+      "sha256": "cc4bbce4d53929b25351985fbe1cbdb6461f33a430c4c1fb3643af3cfddc1e4c",
+      "sizeBytes": 182584,
+      "originalSha256": "b419ad43b6fb30e6bda66fc8c4a1adf946277b94ae2acc586af61f010c7ba880",
+      "originalSizeBytes": 182584,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/2026-09-05T23-07-58.531Z-1f170f40/report.json",
       "retained": "repair-storage-attempt-2026-09-05T23-07-58.531Z-1f170f40.json",
-      "sha256": "097e7f9766b3fc8a37157d2d9efd57100dabb4a0c09010b577a52f41d8b146b3",
-      "sizeBytes": 182526
+      "sha256": "47154a2f91b4314fe5c371e50c04e7395acd94f9f5438e51c6ea4ad65e615583",
+      "sizeBytes": 182526,
+      "originalSha256": "097e7f9766b3fc8a37157d2d9efd57100dabb4a0c09010b577a52f41d8b146b3",
+      "originalSizeBytes": 182526,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/2026-09-05T23-08-12.050Z-b9a5ff99/report.json",
       "retained": "repair-storage-attempt-2026-09-05T23-08-12.050Z-b9a5ff99.json",
-      "sha256": "426ecd82c40d81d7d78fd73bb19bbe52f6591bf0c899706e13db3f6303922e2a",
-      "sizeBytes": 182526
+      "sha256": "bf790699edd35e611d76e7e76e30cc896300567f02af0196846e0113bf13b54f",
+      "sizeBytes": 182526,
+      "originalSha256": "426ecd82c40d81d7d78fd73bb19bbe52f6591bf0c899706e13db3f6303922e2a",
+      "originalSizeBytes": 182526,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/2026-09-05T23-08-32.795Z-9145f228/report.json",
       "retained": "repair-storage-attempt-2026-09-05T23-08-32.795Z-9145f228.json",
-      "sha256": "1711eb609289310579b666610981807fe7cd76c2c15ceae7e2792904f30913be",
-      "sizeBytes": 182584
+      "sha256": "1b17c326951cda220b14e8df5e635e3c386324509c1705840a86cd961a957cfb",
+      "sizeBytes": 182584,
+      "originalSha256": "1711eb609289310579b666610981807fe7cd76c2c15ceae7e2792904f30913be",
+      "originalSizeBytes": 182584,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/2026-09-05T23-08-54.650Z-b6c9e73f/report.json",
       "retained": "repair-storage-attempt-2026-09-05T23-08-54.650Z-b6c9e73f.json",
-      "sha256": "b361ab86119aa8d336b51f41e6f104b4c7e975cd5a50d97ecf8baba2b8df3222",
-      "sizeBytes": 182862
+      "sha256": "7bdd497f30ce1f265ded0a671eedde1356252010bce0d6b3820bc8cb15d404b9",
+      "sizeBytes": 182862,
+      "originalSha256": "b361ab86119aa8d336b51f41e6f104b4c7e975cd5a50d97ecf8baba2b8df3222",
+      "originalSizeBytes": 182862,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/2026-09-05T23-13-03.054Z-95fb994f/report.json",
       "retained": "repair-storage-attempt-2026-09-05T23-13-03.054Z-95fb994f.json",
-      "sha256": "ac6ba4cf55917300a2b32390ac51c487b30ad275d9ecfd7f24593394564defcb",
-      "sizeBytes": 183209
+      "sha256": "806bed7387922be4d3f3864e2c53387565a89526181c8f46b34af6dc15f618f9",
+      "sizeBytes": 183209,
+      "originalSha256": "ac6ba4cf55917300a2b32390ac51c487b30ad275d9ecfd7f24593394564defcb",
+      "originalSizeBytes": 183209,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/2026-09-05T23-31-29.192Z-5e4de4a9/report.json",
       "retained": "repair-storage-attempt-2026-09-05T23-31-29.192Z-5e4de4a9.json",
-      "sha256": "8d66128f8882946793db95ad8b1af6b8e3ff4b61cd13833911d149f417bcda81",
-      "sizeBytes": 186005
+      "sha256": "e39f1d55f1f54d7c164605b58a54c46ddd66d095a0b97a81d334e5941514969c",
+      "sizeBytes": 186005,
+      "originalSha256": "8d66128f8882946793db95ad8b1af6b8e3ff4b61cd13833911d149f417bcda81",
+      "originalSizeBytes": 186005,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "/private/tmp/d4da-network-packaging-final.log",
       "retained": "repair-service-packaging.txt",
-      "sha256": "59981aadee5da9874c7cd91e8398e556edd706caca694e4d144c1a827375ab63",
-      "sizeBytes": 1476
+      "sha256": "52e937931a9b211249aa5f418d024285af7e837a73015d7ef5d0bf5a5a48c7b8",
+      "sizeBytes": 1476,
+      "originalSha256": "59981aadee5da9874c7cd91e8398e556edd706caca694e4d144c1a827375ab63",
+      "originalSizeBytes": 1476,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/room-service-package/room-service-package.json",
@@ -527,8 +763,12 @@
     {
       "source": "artifacts/e2e/2026-09-06T02-05-53.446Z-b3583541/report.json",
       "retained": "repair-e2e.json",
-      "sha256": "e6a0e12e3d09437746b8bc74de222a1683e0616af311b1f1c4f7c3214e51e2cd",
-      "sizeBytes": 87001
+      "sha256": "bdb51606dfb85926f0c99aeb58314394be1274dadeb2197f3aaf27d5a90e85a0",
+      "sizeBytes": 87001,
+      "originalSha256": "e6a0e12e3d09437746b8bc74de222a1683e0616af311b1f1c4f7c3214e51e2cd",
+      "originalSizeBytes": 87001,
+      "originalGitCommit": "c2dad3bce530a4a187e51cdc2dff09cb64cceb87",
+      "normalization": "Private macOS home prefixes replaced with /workspace in this text copy; original bytes remain in the named Git commit. Execution results and dates are unchanged."
     },
     {
       "source": "artifacts/forecast-rooms/live-network-route-probe.json",
@@ -568,7 +808,73 @@
         "poolday-charters.txt"
       ],
       "note": "Security, actual adapter, clean-install and complete distribution checks. Earlier rejected comparisons remain retained."
+    },
+    {
+      "recordedAt": "2026-11-02T02:47:21.987600+00:00",
+      "files": [
+        "clean-build.txt",
+        "clean-install.txt",
+        "clean-jobs-build.txt",
+        "clean-jobs-install.txt",
+        "clean-release-build.txt",
+        "clean-release-install.txt",
+        "final-build.txt",
+        "final-full-tests.txt",
+        "final-security-tests.txt",
+        "full-tests.txt",
+        "peer-custody-revalidated.json",
+        "rejected-advert-refresh.json",
+        "rejected-dev-reload.json",
+        "rejected-duplicate-connection.json",
+        "rejected-extra-asset.txt",
+        "rejected-form-label.json",
+        "rejected-large-base64.json",
+        "rejected-peer-panel-lifetime.json",
+        "repair-benchmark-attempt-2026-09-05T23-16-42.273Z-53d0a236.json",
+        "repair-benchmark-attempt-2026-09-05T23-32-24.691Z-1ecb7104.json",
+        "repair-benchmark-attempt-2026-09-05T23-51-00.859Z-b4b053e3.json",
+        "repair-benchmark-attempt-2026-09-05T23-58-35.361Z-8be99efa.json",
+        "repair-benchmark-attempt-2026-09-06T00-02-13.041Z-f1853030.json",
+        "repair-benchmark-attempt-2026-09-06T00-02-59.189Z-c4156ffb.json",
+        "repair-benchmark-attempt-2026-09-06T00-11-36.241Z-a7ce605c.json",
+        "repair-benchmark-attempt-2026-09-06T00-12-01.700Z-a0f73d36.json",
+        "repair-benchmark-attempt-2026-09-06T00-18-56.371Z-28e18e7a.json",
+        "repair-benchmark-attempt-2026-09-06T00-22-48.015Z-f0393d7d.json",
+        "repair-benchmark-attempt-2026-09-06T00-23-47.407Z-80ad61ae.json",
+        "repair-benchmark-chrome.json",
+        "repair-benchmark-chromium.json",
+        "repair-build.txt",
+        "repair-clean-build.txt",
+        "repair-clean-install.txt",
+        "repair-e2e-previous.json",
+        "repair-e2e.json",
+        "repair-full-tests.txt",
+        "repair-history-selection.json",
+        "repair-lint.txt",
+        "repair-rejected-e2e.json",
+        "repair-rejected-history-harness.json",
+        "repair-rejected-network-harness.json",
+        "repair-rejected-package-probe.txt",
+        "repair-rejected-provider-loss.json",
+        "repair-rejected-tls-probe.txt",
+        "repair-rejected-webkit-http.json",
+        "repair-rejected-webkit-stats.json",
+        "repair-service-packaging.txt",
+        "repair-storage-attempt-2026-09-05T23-07-10.618Z-4301f969.json",
+        "repair-storage-attempt-2026-09-05T23-07-58.531Z-1f170f40.json",
+        "repair-storage-attempt-2026-09-05T23-08-12.050Z-b9a5ff99.json",
+        "repair-storage-attempt-2026-09-05T23-08-32.795Z-9145f228.json",
+        "repair-storage-attempt-2026-09-05T23-08-54.650Z-b6c9e73f.json",
+        "repair-storage-attempt-2026-09-05T23-13-03.054Z-95fb994f.json",
+        "repair-storage-attempt-2026-09-05T23-31-29.192Z-5e4de4a9.json",
+        "repair-storage.json",
+        "repair-turn-tcp.json",
+        "repair-turn-udp.json",
+        "repair-turn-webkit.json",
+        "snapshot-tests.txt"
+      ],
+      "note": "Publication hygiene: normalized 397 private home prefixes in 60 evidence copies. Original hashes, sizes and Git revision are retained per entry; no measurements were rerun or reinterpreted."
     }
   ],
-  "updatedAt": "2026-09-06T02:10:47.121004+00:00"
+  "updatedAt": "2026-11-02T02:47:21.987600+00:00"
 }

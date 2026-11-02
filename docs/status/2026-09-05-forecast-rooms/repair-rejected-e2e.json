@@ -3,8 +3,8 @@
   "id": "2026-09-06T00-24-19.286Z-00458788",
   "startedAt": "2026-09-06T00:24:19.286Z",
   "command": [
-    "/Users/xyz/.nvm/versions/node/v22.20.0/bin/node",
-    "/Users/xyz/deco/d4da/node_modules/.bin/playwright",
+    "/workspace/.nvm/versions/node/v22.20.0/bin/node",
+    "/workspace/deco/d4da/node_modules/.bin/playwright",
     "test",
     "tests/e2e/cuj-asof-join.spec.ts",
     "--project=chromium"
@@ -2191,7 +2191,7 @@
         "CUJ: Cross-Source ASOF JOIN",
         "multi-source data aggregation with ASOF JOIN"
       ],
-      "file": "/Users/xyz/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
+      "file": "/workspace/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
       "line": 57,
       "expectedStatus": "passed",
       "status": "failed",
@@ -2201,9 +2201,9 @@
       "errors": [
         {
           "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoContain\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // indexOf\u001b[22m\n\nExpected value: \u001b[32m\"e255c113ddbaf93e49649a49b1ac10c9\"\u001b[39m\nReceived array: \u001b[31m[]\u001b[39m",
-          "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoContain\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // indexOf\u001b[22m\n\nExpected value: \u001b[32m\"e255c113ddbaf93e49649a49b1ac10c9\"\u001b[39m\nReceived array: \u001b[31m[]\u001b[39m\n    at /Users/xyz/deco/d4da/tests/e2e/cuj-asof-join.spec.ts:130:28",
+          "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoContain\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // indexOf\u001b[22m\n\nExpected value: \u001b[32m\"e255c113ddbaf93e49649a49b1ac10c9\"\u001b[39m\nReceived array: \u001b[31m[]\u001b[39m\n    at /workspace/deco/d4da/tests/e2e/cuj-asof-join.spec.ts:130:28",
           "location": {
-            "file": "/Users/xyz/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
+            "file": "/workspace/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
             "column": 28,
             "line": 130
           },
@@ -2234,7 +2234,7 @@
         "CUJ: Cross-Source ASOF JOIN",
         "temporal correlation query across feeds"
       ],
-      "file": "/Users/xyz/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
+      "file": "/workspace/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
       "line": 263,
       "expectedStatus": "passed",
       "status": "skipped",
@@ -2254,7 +2254,7 @@
         "CUJ: Data Verification",
         "verify data integrity after P2P transfer"
       ],
-      "file": "/Users/xyz/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
+      "file": "/workspace/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
       "line": 365,
       "expectedStatus": "passed",
       "status": "passed",

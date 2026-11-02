@@ -3,8 +3,8 @@
   "id": "2026-09-06T00-27-48.757Z-8282262a",
   "startedAt": "2026-09-06T00:27:48.757Z",
   "command": [
-    "/Users/xyz/.nvm/versions/node/v22.20.0/bin/node",
-    "/Users/xyz/deco/d4da/scripts/qualify-room-history.mjs"
+    "/workspace/.nvm/versions/node/v22.20.0/bin/node",
+    "/workspace/deco/d4da/scripts/qualify-room-history.mjs"
   ],
   "inputs": {
     "schema": "d4da.history-evaluation/v1",

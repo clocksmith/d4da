@@ -3,8 +3,8 @@
   "id": "2026-09-05T23-08-32.795Z-9145f228",
   "startedAt": "2026-09-05T23:08:32.795Z",
   "command": [
-    "/Users/xyz/.nvm/versions/node/v22.20.0/bin/node",
-    "/Users/xyz/deco/d4da/scripts/qualify-room-storage.mjs"
+    "/workspace/.nvm/versions/node/v22.20.0/bin/node",
+    "/workspace/deco/d4da/scripts/qualify-room-storage.mjs"
   ],
   "inputs": {
     "origin": "http://127.0.0.1:5185/",
@@ -4771,5 +4771,5 @@
     "sizeBytes": 36806
   },
   "browser": "152.0.7977.76",
-  "failure": "page.evaluate: Error: Worker error\n    at Yt.owner.onerror (http://127.0.0.1:5185/assets/db-C_A_HI9q.js:3:17190)\n    at /Users/xyz/deco/d4da/scripts/qualify-room-storage.mjs:35:31"
+  "failure": "page.evaluate: Error: Worker error\n    at Yt.owner.onerror (http://127.0.0.1:5185/assets/db-C_A_HI9q.js:3:17190)\n    at /workspace/deco/d4da/scripts/qualify-room-storage.mjs:35:31"
 }

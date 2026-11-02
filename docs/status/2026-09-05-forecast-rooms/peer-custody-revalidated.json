@@ -1644,7 +1644,7 @@
     "architecture": "arm64"
   },
   "seed": {
-    "path": "/Users/xyz/deco/d4da/artifacts/forecast-rooms/room-collaboration-2026-09-05T21-09-01-082Z/seed.d4da.json",
+    "path": "/workspace/deco/d4da/artifacts/forecast-rooms/room-collaboration-2026-09-05T21-09-01-082Z/seed.d4da.json",
     "hash": "sha256:26922a769877f2ec63c70cc1414342d2e193aef23400622432af2b1a9561dc0c"
   },
   "observed": {

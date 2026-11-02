@@ -3,8 +3,8 @@
   "id": "2026-09-05T23-08-12.050Z-b9a5ff99",
   "startedAt": "2026-09-05T23:08:12.050Z",
   "command": [
-    "/Users/xyz/.nvm/versions/node/v22.20.0/bin/node",
-    "/Users/xyz/deco/d4da/scripts/qualify-room-storage.mjs"
+    "/workspace/.nvm/versions/node/v22.20.0/bin/node",
+    "/workspace/deco/d4da/scripts/qualify-room-storage.mjs"
   ],
   "inputs": {
     "origin": "http://127.0.0.1:5185/",
@@ -4768,5 +4768,5 @@
     "sizeBytes": 36806
   },
   "browser": "152.0.7977.76",
-  "failure": "cdpSession.send: Protocol error (Target.setAutoAttach): Only flatten protocol is supported with browser level auto-attach\n    at /Users/xyz/deco/d4da/scripts/qualify-room-storage.mjs:38:21"
+  "failure": "cdpSession.send: Protocol error (Target.setAutoAttach): Only flatten protocol is supported with browser level auto-attach\n    at /workspace/deco/d4da/scripts/qualify-room-storage.mjs:38:21"
 }

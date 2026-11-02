@@ -3,8 +3,8 @@
   "id": "2026-09-06T02-05-53.446Z-b3583541",
   "startedAt": "2026-09-06T02:05:53.446Z",
   "command": [
-    "/Users/xyz/.nvm/versions/node/v22.20.0/bin/node",
-    "/Users/xyz/deco/d4da/node_modules/.bin/playwright",
+    "/workspace/.nvm/versions/node/v22.20.0/bin/node",
+    "/workspace/deco/d4da/node_modules/.bin/playwright",
     "test",
     "tests/e2e/cuj-asof-join.spec.ts",
     "--project=chromium"
@@ -2281,7 +2281,7 @@
         "CUJ: Cross-Source ASOF JOIN",
         "multi-source data aggregation with ASOF JOIN"
       ],
-      "file": "/Users/xyz/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
+      "file": "/workspace/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
       "line": 57,
       "expectedStatus": "passed",
       "status": "passed",
@@ -2323,7 +2323,7 @@
         "CUJ: Cross-Source ASOF JOIN",
         "temporal correlation query across feeds"
       ],
-      "file": "/Users/xyz/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
+      "file": "/workspace/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
       "line": 269,
       "expectedStatus": "passed",
       "status": "passed",
@@ -2346,7 +2346,7 @@
         "CUJ: Data Verification",
         "verify data integrity after P2P transfer"
       ],
-      "file": "/Users/xyz/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
+      "file": "/workspace/deco/d4da/tests/e2e/cuj-asof-join.spec.ts",
       "line": 371,
       "expectedStatus": "passed",
       "status": "passed",

@@ -3,8 +3,8 @@
   "id": "2026-09-06T01-42-23.695Z-d3b29938",
   "startedAt": "2026-09-06T01:42:23.695Z",
   "command": [
-    "/Users/xyz/.nvm/versions/node/v22.20.0/bin/node",
-    "/Users/xyz/deco/d4da/scripts/qualify-room-network.mjs",
+    "/workspace/.nvm/versions/node/v22.20.0/bin/node",
+    "/workspace/deco/d4da/scripts/qualify-room-network.mjs",
     "--webkit",
     "--no-recovery"
   ],

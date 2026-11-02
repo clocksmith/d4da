@@ -3,8 +3,8 @@
   "id": "2026-09-05T23-31-29.192Z-5e4de4a9",
   "startedAt": "2026-09-05T23:31:29.192Z",
   "command": [
-    "/Users/xyz/.nvm/versions/node/v22.20.0/bin/node",
-    "/Users/xyz/deco/d4da/scripts/qualify-room-storage.mjs"
+    "/workspace/.nvm/versions/node/v22.20.0/bin/node",
+    "/workspace/deco/d4da/scripts/qualify-room-storage.mjs"
   ],
   "inputs": {
     "origin": "http://127.0.0.1:5185/",
@@ -4900,5 +4900,5 @@
       44
     ]
   },
-  "failure": "page.evaluate: Error: DataCloneError: Failed to execute 'postMessage' on 'DedicatedWorkerGlobalScope': ArrayBuffer at index 2 is a duplicate of an earlier ArrayBuffer.\n    at Yt.worker.onmessage (http://127.0.0.1:5185/assets/db-D0fi8z5d.js:3:16743)\n    at /Users/xyz/deco/d4da/scripts/qualify-room-storage.mjs:91:38"
+  "failure": "page.evaluate: Error: DataCloneError: Failed to execute 'postMessage' on 'DedicatedWorkerGlobalScope': ArrayBuffer at index 2 is a duplicate of an earlier ArrayBuffer.\n    at Yt.worker.onmessage (http://127.0.0.1:5185/assets/db-D0fi8z5d.js:3:16743)\n    at /workspace/deco/d4da/scripts/qualify-room-storage.mjs:91:38"
 }

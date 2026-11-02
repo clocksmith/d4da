@@ -1,8 +1,8 @@
-(node:19162) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/xyz/deco/d4da/src/lib/signed-record.ts is not specified and it doesn't parse as CommonJS.
+(node:19162) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///workspace/deco/d4da/src/lib/signed-record.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
-To eliminate this warning, add "type": "module" to /Users/xyz/deco/d4da/package.json.
+To eliminate this warning, add "type": "module" to /workspace/deco/d4da/package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-file:///Users/xyz/deco/d4da/artifacts/forecast-rooms/network-packaging-check/check.mjs:56
+file:///workspace/deco/d4da/artifacts/forecast-rooms/network-packaging-check/check.mjs:56
   if (!tls.includes('Verify return code: 0 (ok)') && !tls.includes('Verification: OK')) throw new Error('TURN TLS handshake failed: ' + tlsError);
                                                                                               ^
 
@@ -91,6 +91,6 @@ usage: s_client [-4 | -6] [-alpn protocols] [-bugs] [-CAfile file]
  -xmpphost host     Connect to this virtual host on the xmpp server
 
 
-    at file:///Users/xyz/deco/d4da/artifacts/forecast-rooms/network-packaging-check/check.mjs:56:95
+    at file:///workspace/deco/d4da/artifacts/forecast-rooms/network-packaging-check/check.mjs:56:95
 
 Node.js v22.20.0

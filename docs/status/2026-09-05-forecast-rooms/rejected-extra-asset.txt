@@ -1,8 +1,8 @@
-file:///Users/xyz/deco/d4da/artifacts/forecast-rooms/clean-release-2026-09-05-c9vyppvv/scripts/prepare-room-assets.mjs:48
+file:///workspace/deco/d4da/artifacts/forecast-rooms/clean-release-2026-09-05-c9vyppvv/scripts/prepare-room-assets.mjs:48
   if (JSON.stringify(actual) !== JSON.stringify([...pin.files].sort())) throw new Error('Unexpected files beside the distributable model; retain diagnostics outside public assets');
                                                                               ^
 
 Error: Unexpected files beside the distributable model; retain diagnostics outside public assets
-    at file:///Users/xyz/deco/d4da/artifacts/forecast-rooms/clean-release-2026-09-05-c9vyppvv/scripts/prepare-room-assets.mjs:48:79
+    at file:///workspace/deco/d4da/artifacts/forecast-rooms/clean-release-2026-09-05-c9vyppvv/scripts/prepare-room-assets.mjs:48:79
 
 Node.js v22.20.0

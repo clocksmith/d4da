@@ -467,7 +467,7 @@
       "errors": []
     }
   },
-  "failure": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('alert') to be visible\u001b[22m\n\n    at /Users/xyz/deco/d4da/scripts/qualify-room-collaboration.mjs:202:38",
+  "failure": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('alert') to be visible\u001b[22m\n\n    at /workspace/deco/d4da/scripts/qualify-room-collaboration.mjs:202:38",
   "workerEvidence": [
     {
       "peer": 0,

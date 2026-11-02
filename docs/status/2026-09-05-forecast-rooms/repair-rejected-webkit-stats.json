@@ -3,8 +3,8 @@
   "id": "2026-09-06T01-39-38.281Z-f83c0117",
   "startedAt": "2026-09-06T01:39:38.281Z",
   "command": [
-    "/Users/xyz/.nvm/versions/node/v22.20.0/bin/node",
-    "/Users/xyz/deco/d4da/scripts/qualify-room-network.mjs",
+    "/workspace/.nvm/versions/node/v22.20.0/bin/node",
+    "/workspace/deco/d4da/scripts/qualify-room-network.mjs",
     "--webkit",
     "--no-recovery"
   ],
@@ -2324,7 +2324,7 @@
       }
     ]
   ],
-  "failure": "Error: Selected connection did not prove the requested TURN transport: [[{\"policy\":\"relay\",\"state\":\"connected\",\"ice\":\"connected\",\"generation\":\"+PvO\",\"events\":[{\"at\":\"2026-09-06T01:39:52.102Z\",\"state\":\"connecting\",\"ice\":\"checking\"},{\"at\":\"2026-09-06T01:39:52.102Z\",\"state\":\"connecting\",\"ice\":\"checking\"},{\"at\":\"2026-09-06T01:39:56.129Z\",\"state\":\"connecting\",\"ice\":\"connected\"},{\"at\":\"2026-09-06T01:39:56.131Z\",\"state\":\"connected\",\"ice\":\"connected\"}],\"localType\":\"relay\",\"remoteType\":\"relay\",\"relayProtocol\":null,\"bytesSent\":1192,\"bytesReceived\":1231,\"roundTripSeconds\":0}],[{\"policy\":\"relay\",\"state\":\"connected\",\"ice\":\"connected\",\"generation\":\"4n+f\",\"events\":[{\"at\":\"2026-09-06T01:39:56.101Z\",\"state\":\"connecting\",\"ice\":\"checking\"},{\"at\":\"2026-09-06T01:39:56.101Z\",\"state\":\"connecting\",\"ice\":\"checking\"},{\"at\":\"2026-09-06T01:39:56.101Z\",\"state\":\"connecting\",\"ice\":\"connected\"},{\"at\":\"2026-09-06T01:39:56.130Z\",\"state\":\"connected\",\"ice\":\"connected\"}],\"localType\":\"relay\",\"remoteType\":\"relay\",\"relayProtocol\":null,\"bytesSent\":1231,\"bytesReceived\":1192,\"roundTripSeconds\":0.001}]]\n    at requireRelays (file:///Users/xyz/deco/d4da/scripts/qualify-room-network.mjs:78:13)\n    at file:///Users/xyz/deco/d4da/scripts/qualify-room-network.mjs:143:81",
+  "failure": "Error: Selected connection did not prove the requested TURN transport: [[{\"policy\":\"relay\",\"state\":\"connected\",\"ice\":\"connected\",\"generation\":\"+PvO\",\"events\":[{\"at\":\"2026-09-06T01:39:52.102Z\",\"state\":\"connecting\",\"ice\":\"checking\"},{\"at\":\"2026-09-06T01:39:52.102Z\",\"state\":\"connecting\",\"ice\":\"checking\"},{\"at\":\"2026-09-06T01:39:56.129Z\",\"state\":\"connecting\",\"ice\":\"connected\"},{\"at\":\"2026-09-06T01:39:56.131Z\",\"state\":\"connected\",\"ice\":\"connected\"}],\"localType\":\"relay\",\"remoteType\":\"relay\",\"relayProtocol\":null,\"bytesSent\":1192,\"bytesReceived\":1231,\"roundTripSeconds\":0}],[{\"policy\":\"relay\",\"state\":\"connected\",\"ice\":\"connected\",\"generation\":\"4n+f\",\"events\":[{\"at\":\"2026-09-06T01:39:56.101Z\",\"state\":\"connecting\",\"ice\":\"checking\"},{\"at\":\"2026-09-06T01:39:56.101Z\",\"state\":\"connecting\",\"ice\":\"checking\"},{\"at\":\"2026-09-06T01:39:56.101Z\",\"state\":\"connecting\",\"ice\":\"connected\"},{\"at\":\"2026-09-06T01:39:56.130Z\",\"state\":\"connected\",\"ice\":\"connected\"}],\"localType\":\"relay\",\"remoteType\":\"relay\",\"relayProtocol\":null,\"bytesSent\":1231,\"bytesReceived\":1192,\"roundTripSeconds\":0.001}]]\n    at requireRelays (file:///workspace/deco/d4da/scripts/qualify-room-network.mjs:78:13)\n    at file:///workspace/deco/d4da/scripts/qualify-room-network.mjs:143:81",
   "connectionsAtFailure": [
     [
       {

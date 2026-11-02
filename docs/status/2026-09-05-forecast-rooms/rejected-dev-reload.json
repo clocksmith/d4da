@@ -5,6 +5,6 @@
   "checks": [],
   "failures": [],
   "commit": "13697f72f14c7e9bf9eb9ac1ab1e4f67bde29613",
-  "failure": "page.evaluate: Execution context was destroyed, most likely because of a navigation.\n    at /Users/xyz/deco/d4da/scripts/qualify-room-foundations.mjs:15:32",
+  "failure": "page.evaluate: Execution context was destroyed, most likely because of a navigation.\n    at /workspace/deco/d4da/scripts/qualify-room-foundations.mjs:15:32",
   "completedAt": "2026-09-05T19:14:25.251Z"
 }
